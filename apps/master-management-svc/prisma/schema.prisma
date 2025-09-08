@@ -1,0 +1,55 @@
+generator client {
+ provider = "prisma-client-js" 
+ binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+    provider = "postgresql"
+    url = "postgresql://keel:keelis@94.136.187.221:5432/master_management"
+}
+
+model VehicleMake {  
+  iplMakeId           String         @id @map("ipl_make_id")
+  name                String
+  logo                String?
+  iplVehicleCategory  String         @map("ipl_vehicle_category")
+  status              Boolean        @default(true)
+  models              VehicleModel[]
+  createdAt           DateTime       @default(now()) @map("created_at")
+  updatedAt           DateTime       @updatedAt @map("updated_at")
+
+  @@map("vehicle_make")
+}
+
+model VehicleModel {  
+  iplModelId  String        @id @map("ipl_model_id")
+  name        String  
+  iplVehicleCategory  String         @map("ipl_vehicle_category")
+  status      Boolean        @default(true)
+
+  iplMakeId             String          @map("ipl_make_id")
+  make               VehicleMake     @relation(fields: [iplMakeId], references: [iplMakeId])  
+  variants    VehicleVariant[]
+
+  createdAt           DateTime       @default(now()) @map("created_at")
+  updatedAt           DateTime       @updatedAt @map("updated_at")
+
+  @@unique([name, iplMakeId])
+  @@map("vehicle_model")
+}
+
+model VehicleVariant {
+  iplVariantId String        @id @map("ipl_variant_id")  
+  name        String
+  launchYear  Int?          @map("launch_year")
+  iplVehicleCategory  String         @map("ipl_vehicle_category")
+  status      Boolean       @default(true)
+
+  iplModelId   String        @map("ipl_model_id")
+  model        VehicleModel  @relation(fields: [iplModelId], references: [iplModelId])
+  createdAt           DateTime       @default(now()) @map("created_at")
+  updatedAt           DateTime       @updatedAt @map("updated_at")
+
+  @@unique([name, iplModelId])
+  @@map("vehicle_variant")
+}

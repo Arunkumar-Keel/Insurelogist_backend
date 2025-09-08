@@ -25,3 +25,8 @@ services:
     volumes:
       - ./apps/user-svc:/usr/src/app
       - /usr/src/app/node_modules
+
+  postgres:
+    image: postgres
+    ports:
+      - 5432:5432
