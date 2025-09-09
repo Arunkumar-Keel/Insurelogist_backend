@@ -12,15 +12,6 @@
         "tsConfigPath": "apps/api-gateway/tsconfig.app.json"
       }
     },
-    "user-svc": {
-      "type": "application",
-      "root": "apps/user-svc",
-      "entryFile": "main",
-      "sourceRoot": "apps/user-svc/src",
-      "compilerOptions": {
-        "tsConfigPath": "apps/user-svc/tsconfig.app.json"
-      }
-    },
     "master-management-svc": {
       "type": "application",
       "root": "apps/master-management-svc",

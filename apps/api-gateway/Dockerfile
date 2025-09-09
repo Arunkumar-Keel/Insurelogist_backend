@@ -1,34 +1,41 @@
-# FROM node:20-alpine AS base
-# WORKDIR /usr/src
+# # For sep deploy
+# FROM node:20-alpine AS development
+# WORKDIR /usr/src/ipl
+
+# COPY package.json ./
+# COPY pnpm-lock.yaml ./
+# COPY tsconfig.json ./
+# COPY nest-cli.json ./
+
 # RUN npm install -g pnpm
-# COPY package.json pnpm-lock.yaml tsconfig.json nest-cli.json ./
 # RUN pnpm install
 
-# FROM base AS development
-
-# WORKDIR /usr/src/api-gateway
-
-# COPY . .
+# COPY apps/api-gateway/ ./
+# # COPY . .
 
 # RUN pnpm run build api-gateway
-# CMD ["pnpm", "run", "start:dev", "api-gateway"]
-
 
 # For sep deploy
 FROM node:20-alpine AS development
-WORKDIR /usr/src/api-gateway
+WORKDIR /usr/src/ipl
 
+COPY pnpm-workspace.yaml ./
 COPY package.json ./
 COPY pnpm-lock.yaml ./
-COPY tsconfig.json tsconfig.json
-COPY nest-cli.json nest-cli.json
+COPY nest-cli.json ./
+COPY tsconfig.json ./
+
+COPY apps/api-gateway/package.json ./apps/api-gateway/
+COPY apps/api-gateway/tsconfig.app.json ./apps/api-gateway/
+
 
 RUN npm install -g pnpm
 RUN pnpm install
 
-# COPY apps/api-gateway apps/api-gateway
-COPY . .
+COPY apps/api-gateway/src ./apps/api-gateway/src
+COPY proto ./proto
 
-RUN cd apps/api-gateway && pnpm install
+
+# COPY . .
 
 RUN pnpm run build api-gateway

@@ -1,6 +1,6 @@
 generator client {
- provider = "prisma-client-js" 
- binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+  provider = "prisma-client-js" 
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
 }
 
 datasource db {
@@ -18,7 +18,7 @@ model VehicleMake {
   createdAt           DateTime       @default(now()) @map("created_at")
   updatedAt           DateTime       @updatedAt @map("updated_at")
 
-  @@map("vehicle_make")
+  @@map("motor_make")
 }
 
 model VehicleModel {  
@@ -35,7 +35,7 @@ model VehicleModel {
   updatedAt           DateTime       @updatedAt @map("updated_at")
 
   @@unique([name, iplMakeId])
-  @@map("vehicle_model")
+  @@map("motor_model")
 }
 
 model VehicleVariant {
@@ -51,5 +51,5 @@ model VehicleVariant {
   updatedAt           DateTime       @updatedAt @map("updated_at")
 
   @@unique([name, iplModelId])
-  @@map("vehicle_variant")
+  @@map("motor_variant")
 }

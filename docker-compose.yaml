@@ -10,23 +10,29 @@ services:
     ports:
       - "3000:3000"
     volumes:
-      - .:/usr/src/app     
-    depends_on:
-      - user-svc
+      - ./apps/api-gateway:/usr/src/ipl/apps/api-gateway
+      - /usr/src/ipl/node_modules
 
-  user-svc:
+    depends_on:
+      - master-management-svc
+
+  master-management-svc:
     build:
       context: .
-      dockerfile: ./apps/user-svc/Dockerfile
+      dockerfile: ./apps/master-management-svc/Dockerfile
       target: development
-    command: pnpm run start:dev user-svc
+    command: pnpm run start:dev master-management-svc
     ports:
       - "50052:50052"
     volumes:
-      - ./apps/user-svc:/usr/src/app
-      - /usr/src/app/node_modules
+      - ./apps/master-management-svc:/usr/src/ipl/apps/master-management-svc
+      - /usr/src/ipl/node_modules
 
   postgres:
     image: postgres
     ports:
-      - 5432:5432
+      - 5432:5432    
+    environment:
+      # POSTGRES_USER: postgres    
+      POSTGRES_PASSWORD: keelis
+      # POSTGRES_DB: mydatabase

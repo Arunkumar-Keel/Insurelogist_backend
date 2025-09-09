@@ -1,10 +1,7 @@
 import { Module } from '@nestjs/common';
-import { MasterManagementController } from './master-management.controller';
-import { MasterManagementService } from './master-management.service';
+import { MotorMasterModule } from './motor-master/motor-master.module';
 
 @Module({
-  imports: [],
-  controllers: [MasterManagementController],
-  providers: [MasterManagementService],
+  imports: [MotorMasterModule],
 })
 export class MasterManagementModule {}
