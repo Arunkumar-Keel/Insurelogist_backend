@@ -8,8 +8,7 @@ import { CreateVariantDto, UpdateVariantDto } from './dtos/motor-variant.dto';
 @Controller()
 export class MotorMasterController {
   constructor(private readonly vehicleService: MotorMasterService) {}
-
-  // Make
+  
   @GrpcMethod('MasterManagementService', 'CreateMake')
   createMake(data: CreateMakeDto) { return this.vehicleService.createMake(data); }
 

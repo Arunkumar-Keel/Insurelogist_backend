@@ -38,21 +38,19 @@ export class MasterManagementService implements OnModuleInit {
     this.grpcService = this.client.getService<IMasterManagementServiceGrpc>('MasterManagementService');
   }
 
-  // Make
   createMake(dto: CreateMakeDto) { return this.grpcService.createMake(dto).toPromise(); }
   getMake(iplMakeId: string) { return this.grpcService.getMake({ iplMakeId }).toPromise(); }
 //   listMakes() { return this.grpcService.listMakes().toPromise().then(res => res.items); }
   updateMake(dto: UpdateMakeDto & { iplMakeId: string }) { return this.grpcService.updateMake(dto).toPromise(); }
   deleteMake(iplMakeId: string) { return this.grpcService.deleteMake({ iplMakeId }).toPromise(); }
 
-  // Model
+
   createModel(dto: CreateModelDto) { return this.grpcService.createModel(dto).toPromise(); }
   getModel(iplModelId: string) { return this.grpcService.getModel({ iplModelId }).toPromise(); }
 //   listModels() { return this.grpcService.listModels().toPromise().then(res => res.items); }
   updateModel(dto: UpdateModelDto & { iplModelId: string }) { return this.grpcService.updateModel(dto).toPromise(); }
   deleteModel(iplModelId: string) { return this.grpcService.deleteModel({ iplModelId }).toPromise(); }
 
-  // Variant
   createVariant(dto: CreateVariantDto) { return this.grpcService.createVariant(dto).toPromise(); }
   getVariant(iplVariantId: string) { return this.grpcService.getVariant({ iplVariantId }).toPromise(); }
 //   listVariants() { return this.grpcService.listVariants().toPromise().then(res => res.items); }
