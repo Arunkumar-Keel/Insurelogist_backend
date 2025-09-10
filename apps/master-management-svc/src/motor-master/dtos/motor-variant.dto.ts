@@ -3,7 +3,7 @@ export class CreateVariantDto {
   name: string;
   iplVehicleCategoryId: string;
   iplModelId: string;
-  launchYear?: number;
+  launchYear?: number;  
 }
 
 export class UpdateVariantDto {
@@ -11,5 +11,5 @@ export class UpdateVariantDto {
   iplVehicleCategoryId?: string;
   iplModelId?: string;
   launchYear?: number;
-  status?: boolean;
+  status?: boolean;  
 }

@@ -21,6 +21,10 @@ service MasterManagementService  {
   rpc ListVariants(Empty) returns (VehicleVariantList);
   rpc UpdateVariant(UpdateVariantRequest) returns (VehicleVariant);
   rpc DeleteVariant(DeleteVariantRequest) returns (Empty);
+
+  rpc ParseVehicle (ParseVehicleRequest) returns (ParsrdMmv);
+
+
 }
 
 message Empty {}
@@ -47,3 +51,6 @@ message CreateVariantRequest { string iplVariantId = 1; string name = 2; string 
 message GetVariantRequest { string iplVariantId = 1; }
 message UpdateVariantRequest { string iplVariantId = 1; string name = 2; string iplVehicleCategoryId = 3; string iplModelId = 4; int32 launchYear = 5; bool status = 6; }
 message DeleteVariantRequest { string iplVariantId = 1; }
+
+message ParseVehicleRequest { string query = 1; int32 top_k = 2; }
+message ParsrdMmv { string make = 1; string model = 2; string variant = 3; double confidence = 4;}

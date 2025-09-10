@@ -4,7 +4,6 @@ import { MotorMasterService } from './motor-master.service';
 import { CreateMakeDto, UpdateMakeDto} from './dtos/motor-make.dto';
 import { CreateModelDto, UpdateModelDto} from './dtos/motor-model.dto';
 import { CreateVariantDto, UpdateVariantDto } from './dtos/motor-variant.dto';
-import { PrismaService } from '../prisma/prisma.service';
 
 @Controller()
 export class MotorMasterController {
@@ -85,5 +84,12 @@ export class MotorMasterController {
   async deleteVariant(data: { iplVariantId: string }) {
     await this.vehicleService.deleteVariant(data.iplVariantId);
     return {};
+  }
+
+  @GrpcMethod('MasterManagementService', 'ParseVehicle')
+  async parseVehicle(data: { query: string; top_k?: number }) {
+    const topK = data.top_k || 1;
+    return await this.vehicleService.parseVehicle(data.query, topK);
+
   }
 }

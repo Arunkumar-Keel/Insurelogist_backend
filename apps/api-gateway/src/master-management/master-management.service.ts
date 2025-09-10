@@ -7,6 +7,7 @@ import { CreateVariantDto, UpdateVariantDto } from './dtos/motor-variant.dto';
 import { VehicleMake } from './interfaces/motor-make.interface';
 import { VehicleModel } from './interfaces/motor-model.interface';
 import { VehicleVariant } from './interfaces/motor-variant.interface';
+import { ParseVehicleResponseDto } from './dtos/motor-mmv.dto';
 
 interface IMasterManagementServiceGrpc {
   createMake(data: CreateMakeDto): Observable<VehicleMake>;
@@ -26,6 +27,8 @@ interface IMasterManagementServiceGrpc {
   listVariants(data: {}): Observable<{ items: VehicleVariant[] }>;
   updateVariant(data: { iplVariantId: string } & UpdateVariantDto): Observable<VehicleVariant>;
   deleteVariant(data: { iplVariantId: string }): Observable<{}>;
+
+  parseVehicle(data: { query: string; top_k?: number }): Observable<ParseVehicleResponseDto>;
 }
 
 
@@ -61,8 +64,7 @@ export class MasterManagementService implements OnModuleInit {
       this.grpcService.deleteMake({ iplMakeId })
     );
   }
-
-  // ------------------- MODEL -------------------
+  
   async createModel(dto: CreateModelDto) {
     return await firstValueFrom(this.grpcService.createModel(dto));
   }
@@ -83,8 +85,7 @@ export class MasterManagementService implements OnModuleInit {
   async deleteModel(iplModelId: string) {
     return await firstValueFrom(this.grpcService.deleteModel({ iplModelId }));
   }
-
-  // ------------------- VARIANT -------------------
+  
   async createVariant(dto: CreateVariantDto) {
     return await firstValueFrom(this.grpcService.createVariant(dto));
   }
@@ -105,5 +106,10 @@ export class MasterManagementService implements OnModuleInit {
   async deleteVariant(iplVariantId: string) {
     return await firstValueFrom(this.grpcService.deleteVariant({ iplVariantId }));
   }
+
+async parseVehicle(query: string, top_k = 1): Promise<ParseVehicleResponseDto> {  
+  return await firstValueFrom(this.grpcService.parseVehicle({ query, top_k }));
+}
+
 
 }

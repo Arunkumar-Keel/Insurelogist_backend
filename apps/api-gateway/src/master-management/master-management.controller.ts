@@ -1,17 +1,18 @@
-import { Controller, Get, Post, Put, Delete, Param, Body } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Param, Body, Query } from '@nestjs/common';
 import { MasterManagementService } from './master-management.service';
 import { CreateMakeDto, UpdateMakeDto} from './dtos/motor-make.dto';
 import { CreateModelDto, UpdateModelDto} from './dtos/motor-model.dto';
 import { CreateVariantDto, UpdateVariantDto } from './dtos/motor-variant.dto';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ParseVehicleResponseDto } from './dtos/motor-mmv.dto';
 
 @ApiTags("Master Management")
 @Controller("reference")
 export class MasterManagementController {
   constructor(private readonly vehicleService: MasterManagementService) {}
 
-  @Post("make")
+  @Post("motor/make")
   @ApiOperation({ summary: "Create a new make" })
   @ApiResponse({
     status: 201,
@@ -165,4 +166,21 @@ export class MasterManagementController {
     await this.vehicleService.deleteVariant(iplVariantId);
     return ResponseFactory.success(null, "Variant deleted successfully");
   }
+
+  @Get('parse')
+  @ApiOperation({ summary: 'Parse full vehicle string into make, model, variant' })
+  @ApiResponse({ status: 200, type: BaseResponse<ParseVehicleResponseDto> })
+  async parse(
+    @Query('query') query: string,
+    @Query('top_k') topK?: string,
+  ): Promise<BaseResponse<ParseVehicleResponseDto>> {
+    const top_k_number = topK ? parseInt(topK, 10) : 1;
+    
+    const response: ParseVehicleResponseDto = await this.vehicleService.parseVehicle(query, top_k_number);
+
+    console.log('Parsed Vehicle Response:', response);
+
+    return ResponseFactory.success(response, "Vehicle parsed successfully");
+  }
+
 }

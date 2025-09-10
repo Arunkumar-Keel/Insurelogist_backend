@@ -19,6 +19,12 @@ export class CreateVariantDto {
   })
   iplModelId: string;
 
+  // @ApiProperty({
+  // example: 'tata nexon xm',
+  // description: 'normalized mmv',
+  // })
+  // normalizedMmv?: string;
+
   @ApiProperty({
     example: 2023,
     description: 'Launch year of the variant',

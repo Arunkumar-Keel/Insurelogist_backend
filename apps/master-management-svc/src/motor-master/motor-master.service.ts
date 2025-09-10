@@ -16,8 +16,7 @@ export class MotorMasterService {
   private models = new Map<string, VehicleModel>();
   private variants = new Map<string, VehicleVariant>();
 
-  async createMake(dto: CreateMakeDto) {
-    console.log('Creating make with DTO:', dto);
+  async createMake(dto: CreateMakeDto) {    
     return this.prisma.vehicleMake.create({
       data: {
         iplMakeId: dto.iplMakeId,
@@ -110,7 +109,9 @@ export class MotorMasterService {
   }
   
   async createVariant(dto: CreateVariantDto) {
-    return this.prisma.vehicleVariant.create({ data: dto });
+    return this.prisma.vehicleVariant.create({ 
+      data: dto 
+    });
   }
 
   async getVariant(iplVariantId: string) {
@@ -139,5 +140,42 @@ export class MotorMasterService {
     if (!existing) throw new NotFoundException(`Variant with ID ${iplVariantId} not found`);
     await this.prisma.vehicleVariant.delete({ where: { iplVariantId } });
     return {};
+  }
+
+  async parseVehicle(query: string, topK = 1) {
+    function normalizeForSearch(s: string): string {
+      return (s || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9 ]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    const normalized = normalizeForSearch(query);
+
+    console.log(`Normalized query: "${normalized}", query: "${query}"`);
+    
+
+    const sql = `
+      SELECT v.ipl_variant_id, v.name AS variant,
+             md.name AS model, mk.name AS make,
+             similarity(v."normalized_mmv", $1) AS score
+      FROM "motor_variant" v
+      JOIN "motor_model" md ON md.ipl_model_id = v.ipl_model_id
+      JOIN "motor_make" mk ON mk.ipl_make_id = md.ipl_make_id
+      ORDER BY score DESC
+      LIMIT $2;
+    `;
+
+    const rows: any[] = await this.prisma.$queryRawUnsafe(sql, normalized, topK);    
+
+    const candidates = rows.map(r => ({
+      make: r.make,
+      model: r.model,
+      variant: r.variant,
+      confidence: parseFloat(r.score) || 0,
+    }));
+
+    return { candidates: candidates };
   }
 }
