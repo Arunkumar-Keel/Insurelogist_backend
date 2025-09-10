@@ -20,11 +20,9 @@ export class GlobalResponseInterceptor<T> implements NestInterceptor<T, BaseResp
     const request = ctx.getRequest();
     const response = ctx.getResponse();
 
-    // Extract or generate request ID
     const requestId = request.headers['x-request-id'] as string || 
                      RequestIdUtil.generate();
-
-    // Set request ID in response headers
+    
     if (response && response.setHeader) {
       response.setHeader('x-request-id', requestId);
     }
@@ -34,14 +32,12 @@ export class GlobalResponseInterceptor<T> implements NestInterceptor<T, BaseResp
     );
   }
 
-  private transformResponse<T>(data: T, statusCode: number, requestId: string): BaseResponse<T> {
-    // If data is already a BaseResponse, update requestId and return
+  private transformResponse<T>(data: T, statusCode: number, requestId: string): BaseResponse<T> {    
     if (data instanceof BaseResponse) {
       data.setRequestId(requestId);
       return data;
     }
-
-    // Create new response wrapper
+    
     const message = this.getStatusMessage(statusCode);
     const response = ResponseFactory.success(data, message, statusCode);
     response.setRequestId(requestId);

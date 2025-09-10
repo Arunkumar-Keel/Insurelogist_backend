@@ -11,19 +11,19 @@ import { VehicleVariant } from './interfaces/motor-variant.interface';
 interface IMasterManagementServiceGrpc {
   createMake(data: CreateMakeDto): Observable<VehicleMake>;
   getMake(data: { iplMakeId: string }): Observable<VehicleMake>;
-  listMakes(): Observable<{ items: VehicleMake[] }>;
+  listMakes(data: {}): Observable<{ items: VehicleMake[] }>;
   updateMake(data: { iplMakeId: string } & UpdateMakeDto): Observable<VehicleMake>;
   deleteMake(data: { iplMakeId: string }): Observable<{}>;
 
   createModel(data: CreateModelDto): Observable<VehicleModel>;
   getModel(data: { iplModelId: string }): Observable<VehicleModel>;
-  listModels(): Observable<{ items: VehicleModel[] }>;
+  listModels(data: {}): Observable<{ items: VehicleModel[] }>;
   updateModel(data: { iplModelId: string } & UpdateModelDto): Observable<VehicleModel>;
   deleteModel(data: { iplModelId: string }): Observable<{}>;
 
   createVariant(data: CreateVariantDto): Observable<VehicleVariant>;
   getVariant(data: { iplVariantId: string }): Observable<VehicleVariant>;
-  listVariants(): Observable<{ items: VehicleVariant[] }>;
+  listVariants(data: {}): Observable<{ items: VehicleVariant[] }>;
   updateVariant(data: { iplVariantId: string } & UpdateVariantDto): Observable<VehicleVariant>;
   deleteVariant(data: { iplVariantId: string }): Observable<{}>;
 }
@@ -38,8 +38,7 @@ export class MasterManagementService implements OnModuleInit {
   onModuleInit() {
     this.grpcService = this.client.getService<IMasterManagementServiceGrpc>('MasterManagementService');
   }
-
-  // --- Make ---
+  
   async createMake(dto: CreateMakeDto) {
     return await firstValueFrom(this.grpcService.createMake(dto));
   }
@@ -48,20 +47,22 @@ export class MasterManagementService implements OnModuleInit {
     return await firstValueFrom(this.grpcService.getMake({ iplMakeId }));
   }
 
-  // async listMakes() {
-  //   const res = await firstValueFrom(this.grpcService.listMakes());
-  //   return res.items;
-  // }
-
   async updateMake(dto: UpdateMakeDto & { iplMakeId: string }) {
     return await firstValueFrom(this.grpcService.updateMake(dto));
   }
 
+  async listMakes() {
+    const res = await firstValueFrom(this.grpcService.listMakes({}));
+    return res.items; 
+  }
+  
   async deleteMake(iplMakeId: string) {
-    return await firstValueFrom(this.grpcService.deleteMake({ iplMakeId }));
+    return await firstValueFrom(
+      this.grpcService.deleteMake({ iplMakeId })
+    );
   }
 
-  // --- Model ---
+  // ------------------- MODEL -------------------
   async createModel(dto: CreateModelDto) {
     return await firstValueFrom(this.grpcService.createModel(dto));
   }
@@ -70,20 +71,20 @@ export class MasterManagementService implements OnModuleInit {
     return await firstValueFrom(this.grpcService.getModel({ iplModelId }));
   }
 
-  // async listModels() {
-  //   const res = await firstValueFrom(this.grpcService.listModels());
-  //   return res.items;
-  // }
-
   async updateModel(dto: UpdateModelDto & { iplModelId: string }) {
     return await firstValueFrom(this.grpcService.updateModel(dto));
+  }
+
+  async listModels() {
+    const res = await firstValueFrom(this.grpcService.listModels({}));
+    return res.items;
   }
 
   async deleteModel(iplModelId: string) {
     return await firstValueFrom(this.grpcService.deleteModel({ iplModelId }));
   }
 
-  // --- Variant ---
+  // ------------------- VARIANT -------------------
   async createVariant(dto: CreateVariantDto) {
     return await firstValueFrom(this.grpcService.createVariant(dto));
   }
@@ -92,16 +93,17 @@ export class MasterManagementService implements OnModuleInit {
     return await firstValueFrom(this.grpcService.getVariant({ iplVariantId }));
   }
 
-  // async listVariants() {
-  //   const res = await firstValueFrom(this.grpcService.listVariants());
-  //   return res.items;
-  // }
-
   async updateVariant(dto: UpdateVariantDto & { iplVariantId: string }) {
     return await firstValueFrom(this.grpcService.updateVariant(dto));
+  }
+
+  async listVariants() {
+    const res = await firstValueFrom(this.grpcService.listVariants({}));
+    return res.items;
   }
 
   async deleteVariant(iplVariantId: string) {
     return await firstValueFrom(this.grpcService.deleteVariant({ iplVariantId }));
   }
+
 }

@@ -46,6 +46,7 @@ model VehicleVariant {
   status      Boolean       @default(true)
 
   iplModelId   String        @map("ipl_model_id")
+  normalizedMmv String @map("normalized_mmv")
   model        VehicleModel  @relation(fields: [iplModelId], references: [iplModelId])
   createdAt           DateTime       @default(now()) @map("created_at")
   updatedAt           DateTime       @updatedAt @map("updated_at")

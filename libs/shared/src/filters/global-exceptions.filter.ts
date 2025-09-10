@@ -38,8 +38,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         message: exception.message
       }];
     }
-
-    // Log the error
+    
     this.logger.error(
       `${request.method} ${request.url} - ${status} - ${message}`,
       exception instanceof Error ? exception.stack : JSON.stringify(exception),
