@@ -12,7 +12,7 @@ model VehicleMake {
   iplMakeId           String         @id @map("ipl_make_id")
   name                String
   logo                String?
-  iplVehicleCategory  String         @map("ipl_vehicle_category")
+  iplVehicleCategoryId  String         @map("ipl_vehicle_category_id")
   status              Boolean        @default(true)
   models              VehicleModel[]
   createdAt           DateTime       @default(now()) @map("created_at")
@@ -24,7 +24,7 @@ model VehicleMake {
 model VehicleModel {  
   iplModelId  String        @id @map("ipl_model_id")
   name        String  
-  iplVehicleCategory  String         @map("ipl_vehicle_category")
+  iplVehicleCategoryId  String         @map("ipl_vehicle_category_id")
   status      Boolean        @default(true)
 
   iplMakeId             String          @map("ipl_make_id")
@@ -42,7 +42,7 @@ model VehicleVariant {
   iplVariantId String        @id @map("ipl_variant_id")  
   name        String
   launchYear  Int?          @map("launch_year")
-  iplVehicleCategory  String         @map("ipl_vehicle_category")
+  iplVehicleCategoryId  String         @map("ipl_vehicle_category_id")
   status      Boolean       @default(true)
 
   iplModelId   String        @map("ipl_model_id")
@@ -53,3 +53,17 @@ model VehicleVariant {
   @@unique([name, iplModelId])
   @@map("motor_variant")
 }
+
+model Rto {
+  ipl_rto_id   String   @id
+  ipl_city_id  String
+  ipl_state_id String
+  display_name String
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([ipl_rto_id])
+  @@map("motor_rto")
+}
+

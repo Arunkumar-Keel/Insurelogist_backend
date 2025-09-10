@@ -1,12 +1,18 @@
 import { NestFactory } from '@nestjs/core';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { ApiGatewayModule } from './api-gateway.module';
+import { GlobalResponseInterceptor, GlobalExceptionFilter } from '@app/shared';
+
 
 async function bootstrap() {
   const app = await NestFactory.create(ApiGatewayModule);
 
+  app.useGlobalInterceptors(new GlobalResponseInterceptor());
+  
+  app.useGlobalFilters(new GlobalExceptionFilter());
+
   const config = new DocumentBuilder()
-    .setTitle('Hybrid API Gateway')
+    .setTitle('IPL API Gateway')
     .setDescription('REST API → gRPC microservices')
     .setVersion('1.0')
     .addBearerAuth()

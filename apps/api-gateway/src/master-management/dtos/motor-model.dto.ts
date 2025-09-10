@@ -1,13 +1,13 @@
 export class CreateModelDto {
   iplModelId: string;
   name: string;
-  iplVehicleCategory: string;
+  iplVehicleCategoryId: string;
   iplMakeId: string;
 }
 
 export class UpdateModelDto {
   name?: string;
-  iplVehicleCategory?: string;
+  iplVehicleCategoryId?: string;
   iplMakeId?: string;
   status?: boolean;
 }

@@ -1,7 +1,7 @@
 export interface VehicleModel {
   iplModelId: string;
   name: string;
-  iplVehicleCategory: string;
+  iplVehicleCategoryId: string;
   iplMakeId: string;
   status: boolean;
 }

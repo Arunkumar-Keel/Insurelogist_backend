@@ -22,6 +22,9 @@
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false,
     "paths": {
+      
+      // "@app/shared": ["libs/shared/src/index.ts"]
+
       "@app/shared": [
         "libs/shared/src"
       ],

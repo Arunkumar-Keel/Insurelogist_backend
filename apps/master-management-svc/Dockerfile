@@ -37,6 +37,8 @@ RUN pnpm prisma generate
 
 COPY apps/master-management-svc/src ./apps/master-management-svc/src
 COPY proto ./proto
+COPY libs ./libs
+
 # COPY . .
 
 RUN pnpm run build master-management-svc

@@ -4,13 +4,31 @@ import { MotorMasterService } from './motor-master.service';
 import { CreateMakeDto, UpdateMakeDto} from './dtos/motor-make.dto';
 import { CreateModelDto, UpdateModelDto} from './dtos/motor-model.dto';
 import { CreateVariantDto, UpdateVariantDto } from './dtos/motor-variant.dto';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Controller()
 export class MotorMasterController {
-  constructor(private readonly vehicleService: MotorMasterService) {}
-  
+  constructor(
+    private readonly vehicleService: MotorMasterService,
+    private readonly prisma: PrismaService
+  ) {}
+
+
   @GrpcMethod('MasterManagementService', 'CreateMake')
-  createMake(data: CreateMakeDto) { return this.vehicleService.createMake(data); }
+  async createMake(data: CreateMakeDto) {
+    const make = await this.prisma.vehicleMake.create({
+      data: {
+        iplMakeId: data.iplMakeId,
+        name: data.name,
+        logo: data.logo,
+        iplVehicleCategoryId : data.iplVehicleCategoryId,
+        status: data.status ?? true,
+      },
+    });
+
+    return make;
+  }
+  
 
   @GrpcMethod('MasterManagementService', 'GetMake')
   getMake(data: { iplMakeId: string }) { return this.vehicleService.getMake(data.iplMakeId); }

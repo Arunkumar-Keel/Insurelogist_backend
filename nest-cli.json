@@ -9,7 +9,7 @@
       "entryFile": "main",
       "sourceRoot": "apps/api-gateway/src",
       "compilerOptions": {
-        "tsConfigPath": "apps/api-gateway/tsconfig.app.json"
+        "tsConfigPath": "apps/api-gateway/tsconfig.app.json" 
       }
     },
     "master-management-svc": {
@@ -18,7 +18,7 @@
       "entryFile": "main",
       "sourceRoot": "apps/master-management-svc",
       "compilerOptions": {
-        "tsConfigPath": "apps/master-management-svc/tsconfig.app.json"
+        "tsConfigPath": "apps/master-management-svc/tsconfig.app.json"        
       }
     }
   },

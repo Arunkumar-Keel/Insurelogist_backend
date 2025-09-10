@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { join } from 'path';
+import { cwd } from 'process';
 import { MasterManagementController } from './master-management.controller';
 import { MasterManagementService } from './master-management.service';
 
@@ -12,7 +13,8 @@ import { MasterManagementService } from './master-management.service';
         transport: Transport.GRPC,
         options: {
           package: 'masters',
-          protoPath: join(__dirname, '../../../../proto/master.proto'),
+          // protoPath: join(__dirname, '../../../../proto/master.proto'),
+          protoPath: join(cwd(), 'proto/master.proto'),
           url: 'master-management-svc:50052',
         },
       }      
