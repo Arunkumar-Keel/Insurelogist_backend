@@ -89,7 +89,10 @@ export class MotorMasterController {
   @GrpcMethod('MasterManagementService', 'ParseVehicle')
   async parseVehicle(data: { query: string; top_k?: number }) {
     const topK = data.top_k || 1;
-    return await this.vehicleService.parseVehicle(data.query, topK);
-
+    
+    
+    const mmvs = await this.vehicleService.parseVehicle(data.query, topK);
+    
+    return mmvs;
   }
 }

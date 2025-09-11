@@ -107,9 +107,11 @@ export class MasterManagementService implements OnModuleInit {
     return await firstValueFrom(this.grpcService.deleteVariant({ iplVariantId }));
   }
 
-async parseVehicle(query: string, top_k = 1): Promise<ParseVehicleResponseDto> {  
-  return await firstValueFrom(this.grpcService.parseVehicle({ query, top_k }));
-}
+  async parseVehicle(query: string, top_k = 1): Promise<ParseVehicleResponseDto> {              
+    const mmvs = await firstValueFrom(this.grpcService.parseVehicle({ query, top_k }));
+    
+    return mmvs;
+  }
 
 
 }

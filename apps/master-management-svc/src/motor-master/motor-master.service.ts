@@ -169,13 +169,13 @@ export class MotorMasterService {
 
     const rows: any[] = await this.prisma.$queryRawUnsafe(sql, normalized, topK);    
 
-    const candidates = rows.map(r => ({
+    const mmvs = rows.map(r => ({
       make: r.make,
       model: r.model,
       variant: r.variant,
       confidence: parseFloat(r.score) || 0,
     }));
 
-    return { candidates: candidates };
+    return { mmvs: mmvs };
   }
 }

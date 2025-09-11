@@ -6,7 +6,7 @@ export class ParseVehicleRequestDto {
   @IsString()
   query: string;
 
-  @ApiPropertyOptional({ example: 1, description: 'Number of top candidates to return' })
+  @ApiPropertyOptional({ example: 1, description: 'Number of top mmvs to return' })
   @IsOptional()
   @IsInt()
   @Min(1)
@@ -29,5 +29,5 @@ export class CandidateDto {
 
 export class ParseVehicleResponseDto {
   @ApiProperty({ type: [CandidateDto] })
-  candidates: CandidateDto[];
+  mmvs: CandidateDto[];
 }
