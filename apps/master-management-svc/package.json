@@ -1,5 +1,5 @@
 {
-  "name": "master-management-svc",
+  "name": "@ipl/master-management-svc",
   "version": "0.0.1",
   "description": "",
   "author": "",
@@ -12,6 +12,7 @@
     "prisma:reset": "prisma migrate reset"
   },
   "dependencies": {
+    "@ipl/shared": "workspace:*",
     "@grpc/grpc-js": "^1.13.4",
     "@grpc/proto-loader": "^0.8.0",
     "@nestjs/common": "^11.0.1",

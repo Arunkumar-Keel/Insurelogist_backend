@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { ApiGatewayModule } from './api-gateway.module';
 import { GlobalResponseInterceptor, GlobalExceptionFilter } from '@app/shared';
+import { ConfigService } from '@nestjs/config';
 
 
 async function bootstrap() {
@@ -19,12 +20,15 @@ async function bootstrap() {
     .build();
 
   app.setGlobalPrefix('api/v1');
+
+  const configService = app.get(ConfigService);
+  const port = configService.get<number>('PORT') ?? 3000;  
   
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('docs', app, document);
   
 
-  await app.listen(3000);
+  await app.listen(port);
   console.log('API Gateway running at http://localhost:3000');
   console.log('Swagger url: http://localhost:3000/docs');
 }

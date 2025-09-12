@@ -11,6 +11,7 @@ services:
       - "3000:3000"
     volumes:
       - ./apps/api-gateway:/usr/src/ipl/apps/api-gateway
+      - ./libs:/usr/src/ipl/libs
       - /usr/src/ipl/node_modules
 
     depends_on:
@@ -26,6 +27,7 @@ services:
       - "50052:50052"
     volumes:
       - ./apps/master-management-svc:/usr/src/ipl/apps/master-management-svc
+      - ./libs:/usr/src/ipl/libs
       - /usr/src/ipl/node_modules
 
   postgres:

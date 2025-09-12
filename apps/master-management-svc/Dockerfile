@@ -1,23 +1,9 @@
-
-# FROM node:20-alpine AS development
-# WORKDIR /usr/src/ipl
-
-# COPY package.json ./
-# COPY pnpm-lock.yaml ./
-# COPY tsconfig.json ./
-# COPY nest-cli.json ./
-
-# RUN npm install -g pnpm
-# RUN pnpm install
-
-# # COPY apps/api-gateway apps/api-gateway
-# COPY . .
-
-# RUN pnpm run build master-management-svc
-
-
 FROM node:20-alpine AS development
 WORKDIR /usr/src/ipl
+
+ENV PNPM_HOME="/pnpm"
+ENV PATH="$PNPM_HOME:$PATH"
+RUN corepack enable
 
 COPY pnpm-workspace.yaml ./
 COPY package.json ./
@@ -28,9 +14,8 @@ COPY apps/master-management-svc/prisma ./prisma
 
 COPY apps/master-management-svc/package.json ./apps/master-management-svc/
 COPY apps/master-management-svc/tsconfig.app.json ./apps/master-management-svc/
+COPY libs/shared/package.json ./libs/shared/
 
-
-RUN npm install -g pnpm
 RUN pnpm install
 
 RUN pnpm prisma generate

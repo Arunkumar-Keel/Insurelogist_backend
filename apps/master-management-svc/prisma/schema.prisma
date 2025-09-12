@@ -56,15 +56,63 @@ model VehicleVariant {
 }
 
 model Rto {
-  ipl_rto_id   String   @id
-  ipl_city_id  String
-  ipl_state_id String
-  display_name String
+  iplRtoId   String   @id @map("ipl_rto_id")
+  iplCityId  String   @map("ipl_city_id")
+  iplStateId String @map("ipl_state_id")
+  displayName String @map("display_name")
   active       Boolean  @default(true)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  @@unique([ipl_rto_id])
+  @@unique([iplRtoId])
   @@map("motor_rto")
 }
 
+model KeyValueCategory {
+  id   BigInt           @id @default(autoincrement())
+  categoryName String           @unique @map("category_name")
+  description  String?          @map("description")
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+
+  keyValues    KeyValueStore[]  @relation("CategoryKeyValues")
+  
+  @@map("key_value_category")
+}
+
+model KeyValueEntity {
+  id          BigInt     @id @default(autoincrement())
+  entityType  String     @map("entity_type") 
+  referenceId BigInt     @map("reference_id")
+  description String?    @map("description")
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  keyValues   KeyValueStore[] @relation("EntityKeyValues")
+
+  @@index([entityType, referenceId])
+  @@map("key_value_entity")
+}
+
+model KeyValueStore {
+  id           BigInt    @id @default(autoincrement())
+  categoryId   BigInt    @map("category_id")
+  entityId     BigInt?   @map("entity_id")
+  keyName      String    @map("key_name")
+  valueText    String?   @map("value_text")
+  valueNumber  Decimal?  @map("value_number")
+  valueBoolean Boolean?  @map("value_boolean")
+  valueJson    Json?     @map("value_json")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  
+  kvCategory     KeyValueCategory  @relation(fields: [categoryId], references: [id], name: "CategoryKeyValues")
+  entity      KeyValueEntity?   @relation(fields: [entityId], references: [id], name: "EntityKeyValues")
+
+
+  @@unique([categoryId, entityId, keyName])
+  @@index([categoryId, entityId])
+  @@index([categoryId, keyName])
+  
+  @@map("key_value_store")
+}
