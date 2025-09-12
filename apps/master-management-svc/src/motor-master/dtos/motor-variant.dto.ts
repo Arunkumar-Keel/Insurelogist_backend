@@ -11,5 +11,5 @@ export class UpdateVariantDto {
   iplVehicleCategoryId?: string;
   iplModelId?: string;
   launchYear?: number;
-  status?: boolean;  
+  active?: boolean;  
 }

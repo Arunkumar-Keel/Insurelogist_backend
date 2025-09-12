@@ -17,19 +17,19 @@ export class MotorMasterService {
   private variants = new Map<string, VehicleVariant>();
 
   async createMake(dto: CreateMakeDto) {    
-    return this.prisma.vehicleMake.create({
+    return this.prisma.motorMake.create({
       data: {
         iplMakeId: dto.iplMakeId,
         name: dto.name,
-        logo: dto.logo,
+        logo: dto.logo, 
         iplVehicleCategoryId: dto.iplVehicleCategoryId,
-        status: dto.status ?? true,
+        active: dto.active ?? true,
       },
     });
   }
 
   async getMake(iplMakeId: string) {
-    const make = await this.prisma.vehicleMake.findUnique({
+    const make = await this.prisma.motorMake.findUnique({
       where: { iplMakeId },
     });
     if (!make) throw new NotFoundException(`Make with ID ${iplMakeId} not found`);
@@ -37,24 +37,24 @@ export class MotorMasterService {
   }
 
   async updateMake(dto: { iplMakeId: string } & UpdateMakeDto) {
-    const existingMake = await this.prisma.vehicleMake.findUnique({
+    const existingMake = await this.prisma.motorMake.findUnique({
       where: { iplMakeId: dto.iplMakeId },
     });
     if (!existingMake) throw new NotFoundException(`Make with ID ${dto.iplMakeId} not found`);
 
-    return this.prisma.vehicleMake.update({
+    return this.prisma.motorMake.update({
       where: { iplMakeId: dto.iplMakeId },
       data: {
         name: dto.name ?? existingMake.name,
         logo: dto.logo ?? existingMake.logo,
         iplVehicleCategoryId: dto.iplVehicleCategoryId ?? existingMake.iplVehicleCategoryId,
-        status: dto.status ?? existingMake.status,
+        active: dto.active ?? existingMake.active,
       },
     });
   }
 
   async listMakes() {  
-    const makes = await this.prisma.vehicleMake.findMany();
+    const makes = await this.prisma.motorMake.findMany();
     
     if (makes.length === 0) throw new NotFoundException('No makes found');
     
@@ -63,13 +63,13 @@ export class MotorMasterService {
 
   async deleteMake(iplMakeId: string) {
     
-    const existingMake = await this.prisma.vehicleMake.findUnique({
+    const existingMake = await this.prisma.motorMake.findUnique({
       where: { iplMakeId },
     });
     
     if (!existingMake) throw new NotFoundException(`Make with ID ${iplMakeId} not found`);
 
-    await this.prisma.vehicleMake.delete({
+    await this.prisma.motorMake.delete({
       where: { iplMakeId },
     });
 
@@ -77,68 +77,68 @@ export class MotorMasterService {
   }
   
   async createModel(dto: CreateModelDto) {
-    return this.prisma.vehicleModel.create({ data: dto });
+    return this.prisma.motorModel.create({ data: dto });
   }
 
   async getModel(iplModelId: string) {
-    const model = await this.prisma.vehicleModel.findUnique({ where: { iplModelId } });
+    const model = await this.prisma.motorModel.findUnique({ where: { iplModelId } });
     if (!model) throw new NotFoundException(`Model with ID ${iplModelId} not found`);
     return model;
   }
 
   async updateModel(dto: { iplModelId: string } & UpdateModelDto) {
-    const existing = await this.prisma.vehicleModel.findUnique({ where: { iplModelId: dto.iplModelId } });
+    const existing = await this.prisma.motorModel.findUnique({ where: { iplModelId: dto.iplModelId } });
     if (!existing) throw new NotFoundException(`Model with ID ${dto.iplModelId} not found`);
-    return this.prisma.vehicleModel.update({
+    return this.prisma.motorModel.update({
       where: { iplModelId: dto.iplModelId },
       data: { ...dto },
     });
   }
 
   async listModels() {
-    const models = await this.prisma.vehicleModel.findMany();
+    const models = await this.prisma.motorModel.findMany();
     if (!models.length) throw new NotFoundException("No models found");
     return { items: models };
   }
 
   async deleteModel(iplModelId: string) {
-    const existing = await this.prisma.vehicleModel.findUnique({ where: { iplModelId } });
+    const existing = await this.prisma.motorModel.findUnique({ where: { iplModelId } });
     if (!existing) throw new NotFoundException(`Model with ID ${iplModelId} not found`);
-    await this.prisma.vehicleModel.delete({ where: { iplModelId } });
+    await this.prisma.motorModel.delete({ where: { iplModelId } });
     return {};
   }
   
   async createVariant(dto: CreateVariantDto) {
-    return this.prisma.vehicleVariant.create({ 
+    return this.prisma.motorVariant.create({ 
       data: dto 
     });
   }
 
   async getVariant(iplVariantId: string) {
-    const variant = await this.prisma.vehicleVariant.findUnique({ where: { iplVariantId } });
+    const variant = await this.prisma.motorVariant.findUnique({ where: { iplVariantId } });
     if (!variant) throw new NotFoundException(`Variant with ID ${iplVariantId} not found`);
     return variant;
   }
 
   async updateVariant(dto: { iplVariantId: string } & UpdateVariantDto) {
-    const existing = await this.prisma.vehicleVariant.findUnique({ where: { iplVariantId: dto.iplVariantId } });
+    const existing = await this.prisma.motorVariant.findUnique({ where: { iplVariantId: dto.iplVariantId } });
     if (!existing) throw new NotFoundException(`Variant with ID ${dto.iplVariantId} not found`);
-    return this.prisma.vehicleVariant.update({
+    return this.prisma.motorVariant.update({
       where: { iplVariantId: dto.iplVariantId },
       data: { ...dto },
     });
   }
 
   async listVariants() {
-    const variants = await this.prisma.vehicleVariant.findMany();
+    const variants = await this.prisma.motorVariant.findMany();
     if (!variants.length) throw new NotFoundException("No variants found");
     return { items: variants };
   }
 
   async deleteVariant(iplVariantId: string) {
-    const existing = await this.prisma.vehicleVariant.findUnique({ where: { iplVariantId } });
+    const existing = await this.prisma.motorVariant.findUnique({ where: { iplVariantId } });
     if (!existing) throw new NotFoundException(`Variant with ID ${iplVariantId} not found`);
-    await this.prisma.vehicleVariant.delete({ where: { iplVariantId } });
+    await this.prisma.motorVariant.delete({ where: { iplVariantId } });
     return {};
   }
 

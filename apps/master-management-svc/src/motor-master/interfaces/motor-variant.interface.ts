@@ -4,5 +4,5 @@ export interface VehicleVariant {
   iplVehicleCategoryId: string;
   iplModelId: string;
   launchYear?: number;
-  status: boolean;  
+  active: boolean;  
 }

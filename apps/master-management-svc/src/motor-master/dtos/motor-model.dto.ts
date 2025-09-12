@@ -9,5 +9,5 @@ export class UpdateModelDto {
   name?: string;
   iplVehicleCategoryId?: string;
   iplMakeId?: string;
-  status?: boolean;
+  active?: boolean;
 }

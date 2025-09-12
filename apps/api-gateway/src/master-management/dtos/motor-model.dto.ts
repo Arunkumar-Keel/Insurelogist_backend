@@ -20,7 +20,7 @@ export class CreateModelDto {
   iplMakeId: string;
 
   @ApiProperty({ example: true, description: 'Whether the model is active', required: false })
-  status?: boolean;
+  active?: boolean;
 }
 
 export class UpdateModelDto {
@@ -42,5 +42,5 @@ export class UpdateModelDto {
   iplMakeId?: string;
 
   @ApiProperty({ example: false, description: 'Updated active status', required: false })
-  status?: boolean;
+  active?: boolean;
 }

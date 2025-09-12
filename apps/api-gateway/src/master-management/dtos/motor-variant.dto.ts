@@ -33,7 +33,7 @@ export class CreateVariantDto {
   launchYear?: number;
 
   @ApiProperty({ example: true, description: 'Whether the variant is active', required: false })
-  status?: boolean;
+  active?: boolean;
 }
 
 export class UpdateVariantDto {
@@ -62,5 +62,5 @@ export class UpdateVariantDto {
   launchYear?: number;
 
   @ApiProperty({ example: false, description: 'Updated active status', required: false })
-  status?: boolean;
+  active?: boolean;
 }

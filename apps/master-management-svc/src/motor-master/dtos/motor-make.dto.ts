@@ -3,12 +3,12 @@ export class CreateMakeDto {
   name: string;
   logo?: string;
   iplVehicleCategoryId: string;
-  status?: boolean;
+  active?: boolean;
 }
 
 export class UpdateMakeDto {
   name?: string;
   logo?: string;
   iplVehicleCategoryId?: string;
-  status?: boolean;
+  active?: boolean;
 }

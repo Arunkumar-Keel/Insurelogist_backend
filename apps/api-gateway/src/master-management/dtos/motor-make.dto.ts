@@ -14,7 +14,7 @@ export class CreateMakeDto {
   iplVehicleCategoryId: string;
 
   @ApiProperty({ example: true, description: 'Whether the make is active', required: false })
-  status?: boolean;
+  active?: boolean;
 }
 
 export class UpdateMakeDto {
@@ -36,5 +36,5 @@ export class UpdateMakeDto {
   iplVehicleCategoryId?: string;
 
   @ApiProperty({ example: false, description: 'Updated active status', required: false })
-  status?: boolean;
+  active?: boolean;
 }
