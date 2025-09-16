@@ -2,6 +2,7 @@ export class CreateModelDto {
   iplModelId: string;
   name: string;
   iplVehicleCategoryId: string;
+  motorMakeId: string;
   iplMakeId: string;
 }
 

@@ -21,8 +21,7 @@ export class MotorMasterService {
       data: {
         iplMakeId: dto.iplMakeId,
         name: dto.name,
-        logo: dto.logo, 
-        iplVehicleCategoryId: dto.iplVehicleCategoryId,
+        logo: dto.logo,        
         active: dto.active ?? true,
       },
     });
@@ -46,8 +45,7 @@ export class MotorMasterService {
       where: { iplMakeId: dto.iplMakeId },
       data: {
         name: dto.name ?? existingMake.name,
-        logo: dto.logo ?? existingMake.logo,
-        iplVehicleCategoryId: dto.iplVehicleCategoryId ?? existingMake.iplVehicleCategoryId,
+        logo: dto.logo ?? existingMake.logo,        
         active: dto.active ?? existingMake.active,
       },
     });
@@ -77,8 +75,24 @@ export class MotorMasterService {
   }
   
   async createModel(dto: CreateModelDto) {
-    return this.prisma.motorModel.create({ data: dto });
+    const motorMake = await this.prisma.motorMake.findUnique({
+      where: { iplMakeId: dto.iplMakeId },
+      select: { id: true, iplMakeId: true }
+    });
+
+    if (!motorMake) throw new Error('Make not found');
+
+    return this.prisma.motorModel.create({
+      data: {
+        iplModelId: dto.iplModelId,
+        name: dto.name,
+        iplVehicleCategoryId: dto.iplVehicleCategoryId,  
+        iplMakeId: dto.iplMakeId,  
+        make: { connect: { id: motorMake.id } }
+      },
+    });
   }
+
 
   async getModel(iplModelId: string) {
     const model = await this.prisma.motorModel.findUnique({ where: { iplModelId } });
@@ -109,8 +123,24 @@ export class MotorMasterService {
   }
   
   async createVariant(dto: CreateVariantDto) {
-    return this.prisma.motorVariant.create({ 
-      data: dto 
+    const motorModel = await this.prisma.motorModel.findUnique({
+      where: { iplModelId: dto.iplModelId },
+      select: { id: true, iplMakeId: true },
+
+    });
+
+    if (!motorModel) throw new Error('Model not found');
+
+    return this.prisma.motorVariant.create({
+      data: {
+        iplVariantId: dto.iplVariantId,
+        name: dto.name,
+        launchYear: dto.launchYear,
+        iplVehicleCategoryId: dto.iplVehicleCategoryId,
+        iplModelId: dto.iplModelId,       
+        model: { connect: { id: motorModel.id } },
+        normalizedMmv: dto.normalizedMmv ?? '', 
+      },
     });
   }
 

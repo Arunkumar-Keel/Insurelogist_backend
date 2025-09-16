@@ -8,11 +8,11 @@ datasource db {
     url = "postgresql://keel:keelis@94.136.187.221:5432/master_management"
 }
 
-model MotorMake {  
-  iplMakeId           String         @id @map("ipl_make_id")
+model MotorMake { 
+  id          String   @id @default(uuid())
+  iplMakeId           String         @unique @map("ipl_make_id")
   name                String
   logo                String?
-  iplVehicleCategoryId  String         @map("ipl_vehicle_category_id")
   active              Boolean        @default(true)
   deleted             Boolean        @default(false)  
   createdBy           String?         @map("created_by")
@@ -27,10 +27,12 @@ model MotorMake {
 }
 
 model MotorModel {  
-  iplModelId  String        @id @map("ipl_model_id")
+  id          String   @id @default(uuid())
+  iplModelId  String        @unique @map("ipl_model_id")
   name        String  
   iplVehicleCategoryId  String         @map("ipl_vehicle_category_id")
   iplMakeId             String          @map("ipl_make_id")
+  motorMakeId String         @map("motor_make_id")
   active      Boolean        @default(true)
   deleted             Boolean        @default(false)
   createdBy           String?         @map("created_by")
@@ -38,20 +40,22 @@ model MotorModel {
   createdAt           DateTime       @default(now()) @map("created_at")
   updatedAt           DateTime       @updatedAt @map("updated_at")
 
-  make               MotorMake     @relation(fields: [iplMakeId], references: [iplMakeId])  
+  make               MotorMake     @relation(fields: [motorMakeId], references: [id])  
   variants    MotorVariant[]
 
-  @@unique([name, iplMakeId])
+  @@unique([name, motorMakeId])
   @@index([active, deleted], name: "idx_model_is_active_deleted")
   @@map("motor_model")
 }
 
 model MotorVariant {
-  iplVariantId String        @id @map("ipl_variant_id")  
+  id          String   @id @default(uuid())
+  iplVariantId String        @unique @map("ipl_variant_id")  
   name        String
   launchYear  Int?          @map("launch_year")
   iplVehicleCategoryId  String         @map("ipl_vehicle_category_id")
   iplModelId   String        @map("ipl_model_id")
+  motorModelId  String       @map("motor_model_id")
   normalizedMmv String @map("normalized_mmv")@default("") 
   active      Boolean       @default(true)
   deleted             Boolean        @default(false)    
@@ -60,15 +64,17 @@ model MotorVariant {
   createdAt           DateTime       @default(now()) @map("created_at")
   updatedAt           DateTime       @updatedAt @map("updated_at")
 
-  model        MotorModel  @relation(fields: [iplModelId], references: [iplModelId])
+  model        MotorModel  @relation(fields: [motorModelId], references: [id])
 
-  @@unique([name, iplModelId])
+  @@unique([name, motorModelId])
   @@index([active, deleted], name: "idx_variant_is_active_deleted")
   @@map("motor_variant")
 }
 
 model MotorRto {
-  iplRtoId   String   @id @map("ipl_rto_id")
+  id          String   @id @default(uuid())
+  iplRtoId   String   @unique @map("ipl_rto_id")
+  iplCityId  String   @map("ipl_city_id")
   iplDistrictId  String   @map("ipl_district_id")
   iplStateId String @map("ipl_state_id")
   displayName String @map("display_name")
@@ -79,13 +85,13 @@ model MotorRto {
   createdAt           DateTime       @default(now()) @map("created_at")
   updatedAt           DateTime       @updatedAt @map("updated_at")
 
-  @@unique([iplRtoId])
   @@index([active, deleted], name: "idx_rto_is_active_deleted")
   @@map("motor_rto")
 }
 
 model MotorBodyType {
-  iplBodyTypeId   String           @id @map("ipl_body_type_id")
+  id          String   @id @default(uuid())
+  iplBodyTypeId   String           @unique @map("ipl_body_type_id")
   name            String
   active          Boolean          @default(true)    
   deleted             Boolean        @default(false)    
@@ -101,9 +107,11 @@ model MotorBodyType {
 }
 
 model MotorBodyStyle {
-  iplBodyStyleId  String           @id @map("ipl_body_style_id")
+  id          String   @id @default(uuid())
+  iplBodyStyleId  String           @unique @map("ipl_body_style_id")
   name            String  
   iplBodyTypeId   String           @map("ipl_body_type_id")
+  motorBodyTypeId String           @map("motor_body_type_id")
   active          Boolean          @default(true)
   deleted             Boolean        @default(false)    
   createdBy           String?         @map("created_by")
@@ -112,17 +120,18 @@ model MotorBodyStyle {
   updatedAt       DateTime         @updatedAt @map("updated_at")  
   
 
-  bodyType        MotorBodyType    @relation(fields: [iplBodyTypeId], references: [iplBodyTypeId])
+  bodyType        MotorBodyType    @relation(fields: [motorBodyTypeId], references: [id])
 
+  @@unique([name, motorBodyTypeId])
   @@index([active, deleted], name: "idx_body_style_is_active_deleted")
   @@map("motor_body_style")
 }
 
 
 model MotorKeyValueCategory {
-  id            BigInt          @id @default(autoincrement())
+  id          String   @id @default(uuid())
   categoryName  String          @unique @map("category_name")
-  idFormat      String          @map("id_format")
+  iplIdFormat      String          @map("ipl_id_format")
   description   String?         @map("description")
   active      Boolean         @default(true)                        
   deleted             Boolean        @default(false)    
@@ -138,13 +147,13 @@ model MotorKeyValueCategory {
 }
 
 model MotorKeyValueStore {
-  iplId            BigInt          @id @default(autoincrement())  
-  categoryId    BigInt          @map("category_id")
+  id          String   @id @default(uuid())  
+  categoryId    String          @map("category_id")
   keyName       String          @map("key_name")
-  valueText     String?         @map("value_text")
-  parentKeyId   BigInt?         @map("parent_key_id")
+  iplId         String         @map("ipl_id")
+  parentKeyId   String?         @map("parent_key_id")
   sortOrder     Int             @default(0) @map("sort_order")                                   
-  active      Boolean         @default(true) @map("active")                                 
+  active      Boolean         @default(true) 
   deleted             Boolean        @default(false)    
   createdBy     String?         @map("created_by")                                               
   updatedBy     String?         @map("updated_by")
@@ -152,7 +161,7 @@ model MotorKeyValueStore {
   updatedAt     DateTime        @updatedAt @map("updated_at")
 
   category      MotorKeyValueCategory @relation(fields: [categoryId], references: [id], name: "MotorCategoryKeyValues")
-  parent        MotorKeyValueStore?   @relation("ParentChild", fields: [parentKeyId], references: [iplId])
+  parent        MotorKeyValueStore?   @relation("ParentChild", fields: [parentKeyId], references: [id])
   children      MotorKeyValueStore[]  @relation("ParentChild")
 
   @@unique([categoryId, keyName], name: "uq_motor_kvs_category_key")
@@ -162,42 +171,41 @@ model MotorKeyValueStore {
   @@map("motor_key_value_store")
 }
 
-
 model GeneralKeyValueCategory {
-  id            BigInt          @id @default(autoincrement())
-  categoryName  String          @unique @map("category_name")
-  idFormat      String          @map("id_format")
-  description   String?         @map("description")
-  active      Boolean         @default(true)                        
-  deleted             Boolean        @default(false)    
-  createdBy           String?         @map("created_by")
-  updatedBy           String?         @map("updated_by")  
-  createdAt     DateTime        @default(now()) @map("created_at")
-  updatedAt     DateTime        @updatedAt @map("updated_at")
+  id            String                   @id @default(uuid())
+  categoryName  String                   @unique @map("category_name")
+  iplIdFormat   String                   @map("ipl_id_format")
+  description   String?                  @map("description")
+  active        Boolean                  @default(true)                        
+  deleted       Boolean                  @default(false)    
+  createdBy     String?                  @map("created_by")
+  updatedBy     String?                  @map("updated_by")  
+  createdAt     DateTime                 @default(now()) @map("created_at")
+  updatedAt     DateTime                 @updatedAt @map("updated_at")
 
-  keyValues     GeneralKeyValueStore[] @relation("GeneralCategoryKeyValues")
+  keyValues     GeneralKeyValueStore[]   @relation("GeneralCategoryKeyValues")
 
   @@index([active, deleted], name: "idx_gkvc_is_active_deleted")
   @@map("general_key_value_category")  
 }
 
 model GeneralKeyValueStore {
-  iplId            BigInt          @id @default(autoincrement())  
-  categoryId    BigInt          @map("category_id")
-  keyName       String          @map("key_name")
-  valueText     String?         @map("value_text")
-  parentKeyId   BigInt?         @map("parent_key_id")
-  sortOrder     Int             @default(0) @map("sort_order")                                   
-  active      Boolean         @default(true) @map("active")                                 
-  deleted             Boolean        @default(false)    
-  createdBy     String?         @map("created_by")                                               
-  updatedBy     String?         @map("updated_by")
-  createdAt     DateTime        @default(now()) @map("created_at")
-  updatedAt     DateTime        @updatedAt @map("updated_at")
+  id           String                     @id @default(uuid())  
+  categoryId   String                     @map("category_id")   
+  keyName      String                     @map("key_name")
+  iplId         String         @map("ipl_id")
+  parentKeyId  String?                    @map("parent_key_id")
+  sortOrder    Int                        @default(0) @map("sort_order")                                   
+  active       Boolean                    @default(true)                                
+  deleted      Boolean                    @default(false)    
+  createdBy    String?                    @map("created_by")                                               
+  updatedBy    String?                    @map("updated_by")
+  createdAt    DateTime                   @default(now()) @map("created_at")
+  updatedAt    DateTime                   @updatedAt @map("updated_at")
 
-  category      GeneralKeyValueCategory @relation(fields: [categoryId], references: [id], name: "GeneralCategoryKeyValues")
-  parent        GeneralKeyValueStore?   @relation("ParentChild", fields: [parentKeyId], references: [iplId])
-  children      GeneralKeyValueStore[]  @relation("ParentChild")
+  category     GeneralKeyValueCategory    @relation(fields: [categoryId], references: [id], name: "GeneralCategoryKeyValues")
+  parent       GeneralKeyValueStore?      @relation("ParentChild", fields: [parentKeyId], references: [id])
+  children     GeneralKeyValueStore[]     @relation("ParentChild")
 
   @@unique([categoryId, keyName], name: "uq_general_kvs_category_key")
   @@index([categoryId, parentKeyId, sortOrder], name: "idx_general_kvs_hierarchy")
@@ -208,7 +216,8 @@ model GeneralKeyValueStore {
 
 
 model GeneralInsurer {
-  iplInsurerId String   @id @map("ipl_insurer_id") @db.VarChar(50)
+  id           String                     @id @default(uuid())
+  iplInsurerId String   @unique @map("ipl_insurer_id") @db.VarChar(50)
   companyName  String   @map("company_name") @db.VarChar(255)
   companyCode  String?  @map("company_code") @db.VarChar(50)
   companyType  String   @map("company_type") @db.VarChar(50)
@@ -226,5 +235,5 @@ model GeneralInsurer {
   @@index([companyCode], name: "idx_company_code")
   @@index([companyType], name: "idx_company_type")
   @@index([active, deleted], name: "idx_insurer_is_active_deleted")
-  @@map("general_insurer_master")
+  @@map("general_insurer")
 }

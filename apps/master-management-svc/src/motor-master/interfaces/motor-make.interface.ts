@@ -1,7 +1,6 @@
 export interface VehicleMake {
   iplMakeId: string;
   name: string;
-  logo?: string;
-  iplVehicleCategoryId: string;
+  logo?: string;  
   active: boolean;
 }

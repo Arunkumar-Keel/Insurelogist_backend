@@ -4,6 +4,7 @@ export class CreateVariantDto {
   iplVehicleCategoryId: string;
   iplModelId: string;
   launchYear?: number;  
+  normalizedMmv: string;
 }
 
 export class UpdateVariantDto {

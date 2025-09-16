@@ -29,7 +29,7 @@ service MasterManagementService  {
 
 message Empty {}
 
-message VehicleMake { string iplMakeId = 1; string name = 2; string logo = 3; string iplVehicleCategoryId = 4; bool active = 5; }
+message VehicleMake { string iplMakeId = 1; string name = 2; string logo = 3; bool active = 4; }
 message VehicleModel { string iplModelId = 1; string name = 2; string iplVehicleCategoryId = 3; string iplMakeId = 4; bool active = 5; }
 message VehicleVariant { string iplVariantId = 1; string name = 2; string iplVehicleCategoryId = 3; string iplModelId = 4; int32 launchYear = 5; bool active = 6; }
 
@@ -37,9 +37,9 @@ message VehicleMakeList { repeated VehicleMake items = 1; }
 message VehicleModelList { repeated VehicleModel items = 1; }
 message VehicleVariantList { repeated VehicleVariant items = 1; }
 
-message CreateMakeRequest { string iplMakeId = 1; string name = 2; string logo = 3; string iplVehicleCategoryId = 4; }
+message CreateMakeRequest { string iplMakeId = 1; string name = 2; string logo = 3; }
 message GetMakeRequest { string iplMakeId = 1; }
-message UpdateMakeRequest { string iplMakeId = 1; string name = 2; string logo = 3; string iplVehicleCategoryId = 4; bool active = 5; }
+message UpdateMakeRequest { string iplMakeId = 1; string name = 2; string logo = 3; bool active = 4; }
 message DeleteMakeRequest { string iplMakeId = 1; }
 
 message CreateModelRequest { string iplModelId = 1; string name = 2; string iplVehicleCategoryId = 3; string iplMakeId = 4; }

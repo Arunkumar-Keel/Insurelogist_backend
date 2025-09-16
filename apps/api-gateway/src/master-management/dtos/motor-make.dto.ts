@@ -10,9 +10,6 @@ export class CreateMakeDto {
   @ApiProperty({ example: 'toyota.png', description: 'Logo file name of the make', required: false, })
   logo?: string;
 
-  @ApiProperty({ example: 'IPLVC0001', description: 'Internal Vehicle category id (e.g. IPLVC0001, IPLVC0002)' })
-  iplVehicleCategoryId: string;
-
   @ApiProperty({ example: true, description: 'Whether the make is active', required: false })
   active?: boolean;
 }
@@ -27,13 +24,6 @@ export class UpdateMakeDto {
     required: false,
   })
   logo?: string;
-
-  @ApiProperty({
-    example: 'BIKE',
-    description: 'Updated vehicle category',
-    required: false,
-  })
-  iplVehicleCategoryId?: string;
 
   @ApiProperty({ example: false, description: 'Updated active status', required: false })
   active?: boolean;
