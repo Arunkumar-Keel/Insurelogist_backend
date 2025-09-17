@@ -274,6 +274,9 @@ model GeneralKeyValueStore {
   parent       GeneralKeyValueStore?      @relation("ParentChild", fields: [parentKeyId], references: [id])
   children     GeneralKeyValueStore[]     @relation("ParentChild")
   contacts     GeneralContact[]           @relation("ContactTypeKeyValues")
+  productCoverages GeneralProductCoverageMap[] @relation("ProductCoverage")
+  productAddons    GeneralProductAddonMap[]    @relation("ProductAddon")
+  productDiscounts GeneralProductDiscountMap[] @relation("ProductDiscount")
 
 
   @@unique([categoryId, keyName], name: "uq_general_kvs_category_key")
@@ -343,6 +346,106 @@ model GeneralContact {
   @@map("general_contact")
 }
 
+model GeneralAddon {
+  id            String   @id @default(uuid())
+  iplAddonId    String   @unique @map("ipl_addon_id") @db.VarChar(50)
+  name          String
+  description   String?  
+  autoApply     Boolean   @default(false) @map("auto_apply")
+  mandatory     Boolean  @default(false)
+  active        Boolean  @default(true)
+  deleted       Boolean  @default(false)
+  createdBy     String?  @map("created_by")
+  updatedBy     String?  @map("updated_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  productMappings GeneralProductAddonMap[] @relation("AddonProduct")
+
+
+  @@map("general_addon")
+}
+
+enum CoverageType {  
+  OPTIONAL
+  ADDITIONAL
+}
+
+model GeneralCoverage {
+  id            String   @id @default(uuid())
+  iplCoverageId String   @unique @map("ipl_coverage_id") @db.VarChar(50)
+  name          String
+  description   String?
+  coverageType  CoverageType   @map("coverage_type")
+  autoApply     Boolean   @default(false) @map("auto_apply")
+  mandatory     Boolean  @default(false)
+  active        Boolean  @default(true)
+  deleted       Boolean  @default(false)
+  createdBy     String?  @map("created_by")
+  updatedBy     String?  @map("updated_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  productMappings GeneralProductCoverageMap[] @relation("CoverageProduct")
+
+  @@map("general_coverage")
+}
+
+model GeneralDiscount {
+  id            String   @id @default(uuid())
+  iplDiscountId    String   @unique @map("ipl_discount_id") @db.VarChar(50)
+  name          String
+  description   String?  
+  maxLimit      Decimal?     @db.Decimal(10,2)
+  autoApply     Boolean   @default(false) @map("auto_apply")
+  mandatory     Boolean  @default(false)
+  active        Boolean  @default(true)
+  deleted       Boolean  @default(false)
+  createdBy     String?  @map("created_by")
+  updatedBy     String?  @map("updated_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  productMappings GeneralProductDiscountMap[] @relation("DiscountProduct")
+
+  @@map("general_discount")
+}
+
+model GeneralProductCoverageMap {
+  id         String   @id @default(uuid())
+  productId  String   @map("product_id")
+  coverageId String   @map("coverage_id")
+
+  product  GeneralKeyValueStore @relation("ProductCoverage", fields: [productId], references: [id])
+  coverage GeneralCoverage      @relation("CoverageProduct", fields: [coverageId], references: [id])
+
+  @@unique([productId, coverageId], name: "uq_product_coverage")
+  @@map("general_product_coverage_map")
+}
+
+model GeneralProductAddonMap {
+  id         String   @id @default(uuid())
+  productId  String   @map("product_id")
+  addonId    String   @map("addon_id")
+
+  product GeneralKeyValueStore @relation("ProductAddon", fields: [productId], references: [id])
+  addon   GeneralAddon         @relation("AddonProduct", fields: [addonId], references: [id])
+
+  @@unique([productId, addonId], name: "uq_product_addon")
+  @@map("general_product_addon_map")
+}
+
+model GeneralProductDiscountMap {
+  id         String   @id @default(uuid())
+  productId  String   @map("product_id")
+  discountId String   @map("discount_id")
+
+  product  GeneralKeyValueStore @relation("ProductDiscount", fields: [productId], references: [id])
+  discount GeneralDiscount      @relation("DiscountProduct", fields: [discountId], references: [id])
+
+  @@unique([productId, discountId], name: "uq_product_discount")
+  @@map("general_product_discount_map")
+}
 
 
 model MotorMake { 
