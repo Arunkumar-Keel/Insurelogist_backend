@@ -241,7 +241,7 @@ model GeneralBankBranch {
 model GeneralKeyValueCategory {
   id            String                   @id @default(uuid())
   categoryName  String                   @unique @map("category_name")
-  iplIdFormat   String                   @map("ipl_id_format")
+  iplIdFormat   String?                   @map("ipl_id_format")
   description   String?                  @map("description")
   active        Boolean                  @default(true)                        
   deleted       Boolean                  @default(false)    
@@ -579,7 +579,7 @@ model MotorBodyStyle {
 model MotorKeyValueCategory {
   id          String   @id @default(uuid())
   categoryName  String          @unique @map("category_name")
-  iplIdFormat      String          @map("ipl_id_format")
+  iplIdFormat      String?          @map("ipl_id_format")
   description   String?         @map("description")
   active      Boolean         @default(true)                        
   deleted             Boolean        @default(false)    
