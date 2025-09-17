@@ -30,11 +30,24 @@ services:
       - ./libs:/usr/src/ipl/libs
       - /usr/src/ipl/node_modules
 
-  postgres:
-    image: postgres
+  motor-insurance-svc:
+    build:
+      context: .
+      dockerfile: ./apps/motor-insurance-svc/Dockerfile
+      target: development
+    command: pnpm run start:dev motor-insurance-svc
     ports:
-      - 5432:5432    
-    environment:
-      # POSTGRES_USER: postgres    
-      POSTGRES_PASSWORD: keelis
-      # POSTGRES_DB: mydatabase
+      - "50053:50053"
+    volumes:
+      - ./apps/motor-insurance-svc:/usr/src/ipl/apps/motor-insurance-svc
+      - ./libs:/usr/src/ipl/libs
+      - /usr/src/ipl/node_modules
+
+  # postgres:
+  #   image: postgres
+  #   ports:
+  #     - 5432:5432    
+  #   environment:
+  #     # POSTGRES_USER: postgres    
+  #     POSTGRES_PASSWORD: keelis
+  #     # POSTGRES_DB: mydatabase

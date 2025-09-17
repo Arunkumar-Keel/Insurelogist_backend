@@ -1,0 +1,14 @@
+generator client {
+  provider = "prisma-client-js" 
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+    provider = "postgresql"
+    url = "postgresql://keel:keelis@94.136.187.221:5432/motor-insurance-management"
+}
+
+model test {
+  id          String   @id @default(uuid())
+  @@map("test")
+}
