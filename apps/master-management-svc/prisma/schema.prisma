@@ -25,8 +25,6 @@ model GeneralCountry {
   pincodes    GeneralPinCode[]
   addresses   GeneralAddress[]
 
-
-
   @@map("general_country")
 }
 
@@ -177,6 +175,7 @@ model GeneralEntityType {
   updatedAt DateTime @updatedAt
 
   addressMappings GeneralAddressMapping[]
+  contacts        GeneralContact[]
 
   @@map("general_entity_type")
 }
@@ -274,6 +273,8 @@ model GeneralKeyValueStore {
   category     GeneralKeyValueCategory    @relation(fields: [categoryId], references: [id], name: "GeneralCategoryKeyValues")
   parent       GeneralKeyValueStore?      @relation("ParentChild", fields: [parentKeyId], references: [id])
   children     GeneralKeyValueStore[]     @relation("ParentChild")
+  contacts     GeneralContact[]           @relation("ContactTypeKeyValues")
+
 
   @@unique([categoryId, keyName], name: "uq_general_kvs_category_key")
   @@index([categoryId, parentKeyId, sortOrder], name: "idx_general_kvs_hierarchy")
@@ -301,9 +302,47 @@ model GeneralInsurer {
   @@index([companyName], name: "idx_company_name")
   @@index([companyCode], name: "idx_company_code")
   @@index([companyType], name: "idx_company_type")
-  @@index([active, deleted], name: "idx_insurer_is_active_deleted")
+  @@index([active, deleted, sortOrder], name: "idx_insurer_is_active_deleted")
   @@map("general_insurer")
 }
+
+model GeneralFinancerList {
+  id           String    @id @default(uuid())
+  iplFinancerId String   @unique @map("ipl_financer_id") @db.VarChar(50)
+  name  String   @map("name") @db.VarChar(255)
+  sortOrder     Int     @default(0) @map("sort_order")
+  active      Boolean @default(true) @map("active")
+  deleted       Boolean @default(false)
+  createdBy     String? @map("created_by")
+  updatedBy     String? @map("updated_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([active, deleted, sortOrder], name: "idx_financer_list_is_active_deleted")
+  @@map("general_financer_list")
+}
+
+model GeneralContact {
+  id            String   @id @default(uuid())
+  entityTypeId  String @map("entity_type_id")
+  entityId      String @map("entity_id")
+  contactTypeId String @map("contact_type_id")
+  value         String 
+  primary     Boolean  @default(false)
+  active        Boolean  @default(true)
+  deleted       Boolean  @default(false)
+  createdBy     String?  @map("created_by")
+  updatedBy     String?  @map("updated_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  entityType    GeneralEntityType @relation(fields: [entityTypeId], references: [id])
+  contactType   GeneralKeyValueStore @relation("ContactTypeKeyValues", fields: [contactTypeId], references: [id])
+
+  @@index([entityTypeId, entityId, contactTypeId, active, deleted], name: "idx_contact_lookup")
+  @@map("general_contact")
+}
+
 
 
 model MotorMake { 
