@@ -16,7 +16,7 @@
       "type": "application",
       "root": "apps/master-management-svc",
       "entryFile": "main",
-      "sourceRoot": "apps/master-management-svc",
+      "sourceRoot": "apps/master-management-svc/src",
       "compilerOptions": {
         "tsConfigPath": "apps/master-management-svc/tsconfig.app.json"        
       }
