@@ -8,7 +8,72 @@ datasource db {
     url = "postgresql://keel:keelis@94.136.187.221:5432/motor-insurance-management"
 }
 
-model test {
-  id          String   @id @default(uuid())
-  @@map("test")
+model InsurerMMV {
+  id                String   @id @default(uuid())  
+  insurerId         String                                
+  insurerMmvId      String                                
+  make              String
+  makeCode          String                                
+  model             String
+  modelCode         String                                
+  variantName       String                                
+  fuelType          String                                
+  engineCapacity    Int?                                  
+  seatCapacity      Int?                                  
+  carryingCapacity  Int?                                  
+  iibCode           Int?                                  
+  risk              String?                               
+  bodyType          String?                               
+  isActive          Boolean  @default(true)              
+  lastSyncedAt      DateTime?  
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@unique([insurerId, insurerMmvId], name: "insurer_mmv_unique")
+}
+
+
+model InsurerMMVMapping {
+  id                 String   @id @default(uuid())   
+  iplMmvId           String                          
+  insurerId          String                          
+  insurerMmvId       String                          
+  insurerVariantName String                          
+  isActive           Boolean  @default(true)
+  lastSyncedAt       DateTime?                       
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@unique([insurerId, insurerMmvId], name: "insurer_mmv_mapping_unique")
+}
+
+
+model InsurerRTO {
+  id               String   @id @default(uuid())   
+  insurerId        String                          
+  iplRtoCode       String?                         
+  insurerRtoCode   String                          
+  insurerRtoName   String                          
+  stateCode        String                          
+  cityName         String?                           
+  isActive         Boolean  @default(true)           
+  lastSyncedAt     DateTime?                         
+  createdAt        DateTime  @default(now())         
+  updatedAt        DateTime  @updatedAt              
+
+  @@unique([insurerId, insurerRtoCode], name: "insurer_rto_unique")
+}
+
+
+model InsurerPrevious {
+  id                String   @id @default(uuid())   
+  insurerId         String                          
+  previousInsurerId String                          
+  previousInsurerName String?                       
+  isActive          Boolean  @default(true)
+  lastSyncedAt      DateTime?                       
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@unique([insurerId, previousInsurerId], name: "insurer_previous_unique")
 }
