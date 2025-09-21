@@ -1,27 +1,35 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { CreateMakeDto, UpdateMakeDto} from './dtos/motor-make.dto';
-import { CreateModelDto, UpdateModelDto} from './dtos/motor-model.dto';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { CreateMakeDto, UpdateMakeDto } from './dtos/motor-make.dto';
+import { CreateModelDto, UpdateModelDto } from './dtos/motor-model.dto';
 import { CreateVariantDto, UpdateVariantDto } from './dtos/motor-variant.dto';
 import { VehicleMake } from './interfaces/motor-make.interface';
 import { VehicleModel } from './interfaces/motor-model.interface';
 import { VehicleVariant } from './interfaces/motor-variant.interface';
 import { PrismaService } from '../prisma/prisma.service';
+import { CreateKeyValueCategoryDto, UpdateKeyValueCategoryDto } from './dtos/motor-key-value-category';
+import { CreateKeyValueStoreDto, UpdateKeyValueStoreDto, SearchKeyValueStoreDto } from './dtos/motor-key-value-store';
+import { CreateGeneralCountryDto, UpdateGeneralCountryDto, SearchGeneralCountryDto } from './dtos/motor-general-country';
+import { RpcException } from '@nestjs/microservices';
+import { CreateGeneralStateDto, SearchGeneralStateDto, UpdateGeneralStateDto } from './dtos/motor-general-state';
+import { generateIplId } from '@app/shared/utils/iplIdGenerator';
+import { CreateGeneralDistrictDto, SearchGeneralDistrictDto, UpdateGeneralDistrictDto } from './dtos/motor-general-district';
+import { status } from '@grpc/grpc-js';
 
 @Injectable()
 export class MotorMasterService {
-  constructor(    
+  constructor(
     private readonly prisma: PrismaService
-  ) {}
+  ) { }
   private makes = new Map<string, VehicleMake>();
   private models = new Map<string, VehicleModel>();
   private variants = new Map<string, VehicleVariant>();
 
-  async createMake(dto: CreateMakeDto) {    
+  async createMake(dto: CreateMakeDto) {
     return this.prisma.motorMake.create({
       data: {
         iplMakeId: dto.iplMakeId,
         name: dto.name,
-        logo: dto.logo,        
+        logo: dto.logo,
         active: dto.active ?? true,
       },
     });
@@ -45,26 +53,26 @@ export class MotorMasterService {
       where: { iplMakeId: dto.iplMakeId },
       data: {
         name: dto.name ?? existingMake.name,
-        logo: dto.logo ?? existingMake.logo,        
+        logo: dto.logo ?? existingMake.logo,
         active: dto.active ?? existingMake.active,
       },
     });
   }
 
-  async listMakes() {  
+  async listMakes() {
     const makes = await this.prisma.motorMake.findMany();
-    
+
     if (makes.length === 0) throw new NotFoundException('No makes found');
-    
-    return {items: makes} ;
+
+    return { items: makes };
   }
 
   async deleteMake(iplMakeId: string) {
-    
+
     const existingMake = await this.prisma.motorMake.findUnique({
       where: { iplMakeId },
     });
-    
+
     if (!existingMake) throw new NotFoundException(`Make with ID ${iplMakeId} not found`);
 
     await this.prisma.motorMake.delete({
@@ -73,7 +81,7 @@ export class MotorMasterService {
 
     return { message: `Make with ID ${iplMakeId} deleted successfully` };
   }
-  
+
   async createModel(dto: CreateModelDto) {
     const motorMake = await this.prisma.motorMake.findUnique({
       where: { iplMakeId: dto.iplMakeId },
@@ -86,8 +94,8 @@ export class MotorMasterService {
       data: {
         iplModelId: dto.iplModelId,
         name: dto.name,
-        iplVehicleCategoryId: dto.iplVehicleCategoryId,  
-        iplMakeId: dto.iplMakeId,  
+        iplVehicleCategoryId: dto.iplVehicleCategoryId,
+        iplMakeId: dto.iplMakeId,
         make: { connect: { id: motorMake.id } }
       },
     });
@@ -121,7 +129,7 @@ export class MotorMasterService {
     await this.prisma.motorModel.delete({ where: { iplModelId } });
     return {};
   }
-  
+
   async createVariant(dto: CreateVariantDto) {
     const motorModel = await this.prisma.motorModel.findUnique({
       where: { iplModelId: dto.iplModelId },
@@ -137,9 +145,9 @@ export class MotorMasterService {
         name: dto.name,
         launchYear: dto.launchYear,
         iplVehicleCategoryId: dto.iplVehicleCategoryId,
-        iplModelId: dto.iplModelId,       
+        iplModelId: dto.iplModelId,
         model: { connect: { id: motorModel.id } },
-        normalizedMmv: dto.normalizedMmv ?? '', 
+        normalizedMmv: dto.normalizedMmv ?? '',
       },
     });
   }
@@ -184,7 +192,7 @@ export class MotorMasterService {
     const normalized = normalizeForSearch(query);
 
     console.log(`Normalized query: "${normalized}", query: "${query}"`);
-    
+
 
     const sql = `
       SELECT v.ipl_variant_id, v.name AS variant,
@@ -197,7 +205,7 @@ export class MotorMasterService {
       LIMIT $2;
     `;
 
-    const rows: any[] = await this.prisma.$queryRawUnsafe(sql, normalized, topK);    
+    const rows: any[] = await this.prisma.$queryRawUnsafe(sql, normalized, topK);
 
     const mmvs = rows.map(r => ({
       make: r.make,
@@ -207,5 +215,950 @@ export class MotorMasterService {
     }));
 
     return { mmvs: mmvs };
+  }
+
+  async createCategory(dto: CreateKeyValueCategoryDto) {
+    try {
+      // Generate the auto-increment ID dynamically
+      const iplIdFormat = await generateIplId({
+        prefixSource: dto.categoryName,
+        model: this.prisma.motorKeyValueCategory,
+        fieldName: 'iplIdFormat',
+      });
+
+      return await this.prisma.motorKeyValueCategory.create({
+        data: {
+          categoryName: dto.categoryName,
+          iplIdFormat,
+          description: dto.description,
+          active: dto.active ?? true,
+        },
+      });
+    } catch (err: any) {
+      if (err.code === 'P2002') {
+        // Unique constraint error
+        throw new RpcException({
+          code: status.ALREADY_EXISTS,
+          message: `Category with this ${err.meta?.target?.join(', ')} already exists`,
+        });
+      }
+
+      // fallback for unknown errors
+      throw new RpcException({
+        code: status.INTERNAL,
+        message: err.message || 'Internal server error',
+      });
+    }
+  }
+
+
+
+  async listCategoryKeyValue() {
+    const category = await this.prisma.motorKeyValueCategory.findMany();
+
+    if (category.length === 0) throw new NotFoundException('No category key value found');
+
+    return { items: category };
+  }
+
+  async getCategoryKeyValue(id: string) {
+    const category = await this.prisma.motorKeyValueCategory.findUnique({
+      where: { id },
+    });
+    if (!category) throw new NotFoundException(`Category Key Value with ID ${id} not found`);
+    return category;
+  }
+  async listCategoryValue(
+    page: number,
+    limit: number,
+    filters: Record<string, any>
+  ) {
+    const skip = (page - 1) * limit;
+
+    const where: any = { deleted: false, ...filters };
+
+    if (filters.categoryName) {
+      where.categoryName = { contains: filters.categoryName, mode: 'insensitive' };
+    }
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.motorKeyValueCategory.findMany({
+        skip,
+        take: limit,
+        where,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.motorKeyValueCategory.count({ where }),
+    ]);
+
+    return { items, total, page, limit };
+  }
+  async updateCategoryKeyValue(id: string, dto: UpdateKeyValueCategoryDto) {
+    const existing = await this.prisma.motorKeyValueCategory.findUnique({
+      where: { id },
+    });
+
+    if (!existing) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `Category with ID ${id} not found`,
+      });
+    }
+
+    try {
+      // Check for duplicate categoryName if it's changing
+      if (dto.categoryName && dto.categoryName !== existing.categoryName) {
+        const duplicate = await this.prisma.motorKeyValueCategory.findUnique({
+          where: { categoryName: dto.categoryName },
+        });
+        if (duplicate) {
+          throw new RpcException({
+            code: status.ALREADY_EXISTS,
+            message: `Category name "${dto.categoryName}" already exists`,
+          });
+        }
+      }
+
+      return await this.prisma.motorKeyValueCategory.update({
+        where: { id },
+        data: {
+          categoryName: dto.categoryName ?? existing.categoryName,
+          iplIdFormat: dto.iplIdFormat ?? existing.iplIdFormat,
+          description: dto.description ?? existing.description,
+          active: dto.active ?? existing.active,
+        },
+      });
+    } catch (err: any) {
+      // fallback for unexpected errors
+      throw new RpcException({
+        code: status.INTERNAL,
+        message: err.message || 'Internal server error',
+      });
+    }
+  }
+
+
+
+  async deleteCategorykeyValue(id: string) {
+
+    const existingCategoryKeyValue = await this.prisma.motorKeyValueCategory.findUnique({
+      where: { id },
+    });
+
+    if (!existingCategoryKeyValue) throw new NotFoundException(`Category Key Value with ID ${id} not found`);
+
+    await this.prisma.motorKeyValueCategory.delete({
+      where: { id },
+    });
+
+    return { message: `Category Key Value with ID ${id} deleted successfully` };
+  }
+
+
+
+  async createKeyValueStore(dto: CreateKeyValueStoreDto) {
+    try {
+      // Optional: Validate category exists first
+      const category = await this.prisma.motorKeyValueCategory.findUnique({
+        where: { id: dto.categoryId },
+      });
+      if (!category) {
+        throw new RpcException({
+          code: status.NOT_FOUND,
+          message: `Category with ID ${dto.categoryId} not found`,
+        });
+      }
+
+      const iplId = await generateIplId({
+        prefixSource: dto.keyName,
+        model: this.prisma.motorKeyValueStore,
+        fieldName: 'iplId',
+      });
+
+      return await this.prisma.motorKeyValueStore.create({
+        data: {
+          categoryId: dto.categoryId,
+          keyName: dto.keyName,
+          iplId,
+          parentKeyId: dto.parentKeyId ?? null,
+          sortOrder: dto.sortOrder ?? 0,
+          active: dto.active ?? true,
+        },
+      });
+    } catch (err: any) {
+      // Prisma foreign key constraint
+      if (err.code === 'P2003') {
+        throw new RpcException({
+          code: status.NOT_FOUND,
+          message: `Category with ID ${dto.categoryId} does not exist`,
+        });
+      }
+
+      // Other unknown errors
+      throw new RpcException({
+        code: status.INTERNAL,
+        message: err.message || 'Internal server error',
+      });
+    }
+  }
+
+
+  async listKeyValueStore() {
+    const category = await this.prisma.motorKeyValueStore.findMany();
+
+    if (category.length === 0) throw new NotFoundException('No category key value found');
+
+    return { items: category };
+  }
+
+  async getKeyValueStore(id: string) {
+    const category = await this.prisma.motorKeyValueStore.findUnique({
+      where: { id },
+    });
+    if (!category) throw new NotFoundException(`Category Key Value with ID ${id} not found`);
+    return category;
+  }
+
+  async listKeyValueStoreAll(
+    page: number,
+    limit: number,
+    filters: Record<string, any>
+  ) {
+    const skip = (page - 1) * limit;
+
+    const where: any = { deleted: false, ...filters };
+
+    if (filters.keyName) {
+      where.keyName = { contains: filters.keyName, mode: 'insensitive' };
+    }
+    if (filters.categoryId) {
+      where.categoryId = filters.categoryId.trim();
+    }
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.motorKeyValueStore.findMany({
+        skip,
+        take: limit,
+        where,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.motorKeyValueStore.count({ where }),
+    ]);
+
+    return { items, total, page, limit };
+  }
+
+
+  async updateKeyValueStore(id: string, dto: UpdateKeyValueStoreDto) {
+    try {
+      const existing = await this.prisma.motorKeyValueStore.findUnique({
+        where: { id },
+      });
+
+      if (!existing) {
+        throw new RpcException({
+          code: status.NOT_FOUND,
+          message: `KeyValue Store with ID ${id} not found`,
+        });
+      }
+
+      // Check for duplicates if keyName or categoryId is being updated
+      if ((dto.keyName && dto.keyName !== existing.keyName) ||
+        (dto.categoryId && dto.categoryId !== existing.categoryId)) {
+        const duplicate = await this.prisma.motorKeyValueStore.findFirst({
+          where: {
+            keyName: dto.keyName ?? existing.keyName,
+            categoryId: dto.categoryId ?? existing.categoryId,
+          },
+        });
+        if (duplicate) {
+          throw new RpcException({
+            code: status.ALREADY_EXISTS,
+            message: `Key name "${dto.keyName}" already exists in this category`,
+          });
+        }
+      }
+
+      return await this.prisma.motorKeyValueStore.update({
+        where: { id },
+        data: {
+          categoryId: dto.categoryId ?? existing.categoryId,
+          keyName: dto.keyName ?? existing.keyName,
+          parentKeyId: dto.parentKeyId ?? existing.parentKeyId,
+          sortOrder: dto.sortOrder ?? existing.sortOrder,
+          active: dto.active ?? existing.active,
+        },
+      });
+    } catch (err: any) {
+      if (err instanceof RpcException) throw err;
+
+      throw new RpcException({
+        code: status.INTERNAL,
+        message: err.message || 'Internal server error',
+      });
+    }
+  }
+
+
+
+
+  async deletekeyValueStore(id: string) {
+
+    const existingCategoryKeyValue = await this.prisma.motorKeyValueStore.findUnique({
+      where: { id },
+    });
+
+    if (!existingCategoryKeyValue) throw new NotFoundException(`Category Key Value with ID ${id} not found`);
+
+    await this.prisma.motorKeyValueStore.delete({
+      where: { id },
+    });
+
+    return { message: `Category Key Value with ID ${id} deleted successfully` };
+  }
+
+  async keyValueStoreSearch(dto: SearchKeyValueStoreDto) {
+    const { page = 1, limit = 10, search } = dto;
+    const skip = (page - 1) * limit;
+    const where: any = { deleted: false };
+
+    if (search && search.trim() !== '') {
+      const term = search.trim();
+      where.OR = [
+        { keyName: { contains: term, mode: 'insensitive' } },
+        { iplId: { contains: term, mode: 'insensitive' } },
+        { categoryId: { contains: term, mode: 'insensitive' } },
+
+      ];
+    }
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.motorKeyValueStore.findMany({
+        skip,
+        take: limit,
+        where,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.motorKeyValueStore.count({ where }),
+    ]);
+
+    return { items, total, page, limit };
+  }
+
+
+  async createGeneralCountry(dto: CreateGeneralCountryDto) {
+    try {
+      // Find the last created country to generate the next ID
+      const lastCountry = await this.prisma.generalCountry.findFirst({
+        orderBy: { createdAt: 'desc' },
+      });
+
+      let newIdNumber = 1;
+      if (lastCountry?.iplCountryId) {
+        const match = lastCountry.iplCountryId.match(/(\d+)$/);
+        if (match) {
+          newIdNumber = parseInt(match[1], 10) + 1;
+        }
+      }
+
+      const iplCountryId = `${dto.code}${newIdNumber.toString().padStart(4, '0')}`;
+
+      return await this.prisma.generalCountry.create({
+        data: {
+          iplCountryId,
+          name: dto.name,
+          code: dto.code,
+          displayName: dto.displayName,
+          active: dto.active ?? true,
+        },
+      });
+    } catch (err: any) {
+      if (err.code === 'P2002') {
+        // Unique constraint error
+        throw new RpcException({
+          code: status.ALREADY_EXISTS,
+          message: `Country with this ${err.meta?.target?.join(', ')} already exists`,
+        });
+      }
+
+      throw new RpcException({
+        code: status.INTERNAL,
+        message: err.message || 'Internal server error',
+      });
+    }
+  }
+
+  async listCountryAll() {
+    const country = await this.prisma.generalCountry.findMany();
+
+    if (country.length === 0) throw new NotFoundException('No  country value found');
+
+    return { items: country };
+  }
+  async getCountry(id: string) {
+    const country = await this.prisma.generalCountry.findUnique({
+      where: { id },
+    });
+    console.log(country, id, "knnnk")
+    if (!country) throw new NotFoundException(`Country Value with ID ${id} not found`);
+    return country;
+  }
+  async listCountry(
+    page: number,
+    limit: number,
+    filters: {
+      name?: string;
+      code?: string;
+      displayName?: string;
+      active?: boolean;
+      createdBy?: string;
+      updatedBy?: string;
+      deleted?: boolean;
+    }
+  ): Promise<{ items: any[]; total: number }> {
+    const where: any = {};
+
+    if (filters.name) {
+      where.name = { contains: filters.name, mode: 'insensitive' };
+    }
+    if (filters.code) {
+      where.code = { contains: filters.code, mode: 'insensitive' };
+    }
+    if (filters.displayName) {
+      where.displayName = { contains: filters.displayName, mode: 'insensitive' };
+    }
+    if (filters.active !== undefined) {
+      where.active = filters.active;
+    }
+    if (filters.createdBy) {
+      where.createdBy = filters.createdBy;
+    }
+    if (filters.updatedBy) {
+      where.updatedBy = filters.updatedBy;
+    }
+    if (filters.deleted !== undefined) {
+      where.deleted = filters.deleted;
+    }
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.generalCountry.findMany({
+        where,
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.generalCountry.count({ where }),
+    ]);
+
+    return { items, total };
+  }
+  async updateCountry(id: string, dto: UpdateGeneralCountryDto) {
+    try {
+      const existing = await this.prisma.generalCountry.findUnique({
+        where: { id },
+      });
+
+      if (!existing) {
+        throw new RpcException({
+          code: status.NOT_FOUND,
+          message: `Country with ID ${id} not found`,
+        });
+      }
+
+      // Check for duplicate code
+      if (dto.code && dto.code !== existing.code) {
+        const duplicate = await this.prisma.generalCountry.findFirst({
+          where: {
+            code: dto.code,
+            deleted: false,
+            NOT: { id },
+          },
+        });
+        if (duplicate) {
+          throw new RpcException({
+            code: status.ALREADY_EXISTS,
+            message: `Country with code "${dto.code}" already exists`,
+          });
+        }
+      }
+
+      // Check for duplicate name
+      if (dto.name && dto.name !== existing.name) {
+        const duplicate = await this.prisma.generalCountry.findFirst({
+          where: {
+            name: dto.name,
+            deleted: false,
+            NOT: { id },
+          },
+        });
+        if (duplicate) {
+          throw new RpcException({
+            code: status.ALREADY_EXISTS,
+            message: `Country with name "${dto.name}" already exists`,
+          });
+        }
+      }
+
+      return await this.prisma.generalCountry.update({
+        where: { id },
+        data: {
+          name: dto.name ?? existing.name,
+          code: dto.code ?? existing.code,
+          displayName: dto.displayName ?? existing.displayName,
+          active: dto.active ?? existing.active,
+        },
+      });
+    } catch (err: any) {
+      // fallback for unknown errors
+      if (err instanceof RpcException) throw err;
+
+      throw new RpcException({
+        code: status.INTERNAL,
+        message: err.message || 'Internal server error',
+      });
+    }
+  }
+
+
+  async deleteCountry(id: string) {
+
+    const existing = await this.prisma.generalCountry.findUnique({
+      where: { id },
+    });
+
+    if (!existing) throw new NotFoundException(`Country Value with ID ${id} not found`);
+
+    await this.prisma.generalCountry.delete({
+      where: { id },
+    });
+
+    return { message: `Country Key Value with ID ${id} deleted successfully` };
+  }
+
+
+  async countrySearch(dto: SearchGeneralCountryDto) {
+    const { page = 1, limit = 10, search } = dto;
+    const skip = (page - 1) * limit;
+
+    const where: any = { deleted: false };
+
+    if (search && search.trim() !== '') {
+      const term = search.trim();
+
+      where.OR = [
+        { name: { contains: term, mode: 'insensitive' } },
+        { code: { contains: term, mode: 'insensitive' } },
+        { displayName: { contains: term, mode: 'insensitive' } },
+      ];
+    }
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.generalCountry.findMany({
+        skip,
+        take: limit,
+        where,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.generalCountry.count({ where }),
+    ]);
+
+    return { items, total, page, limit };
+  }
+
+ async createGeneralState(dto: CreateGeneralStateDto) {
+  try {
+    const iplStateId = await generateIplId({
+      prefixSource: dto.code,
+      model: this.prisma.generalState,
+      fieldName: 'iplCountryId',
+    });
+
+    return await this.prisma.generalState.create({
+      data: {
+        countryId: dto.countryId,
+        name: dto.name,
+        code: dto.code,
+        displayName: dto.displayName,
+        active: dto.active ?? true,
+        createdBy: dto.createdBy,
+        iplCountryId: iplStateId,
+      },
+    });
+  } catch (err: any) {
+    if (err.code === 'P2002') {
+      const target = Array.isArray(err.meta?.target)
+        ? err.meta?.target.join(', ')
+        : 'field';
+
+      throw new RpcException({
+        code: status.ALREADY_EXISTS,
+        message: `GeneralState with this ${target} already exists`,
+      });
+    }
+
+    if (err.code === 'P2003') {
+      // Foreign key violation
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `Referenced country with ID ${dto.countryId} does not exist`,
+      });
+    }
+
+    throw new RpcException({
+      code: status.INTERNAL,
+      message: err.message || 'Internal server error',
+    });
+  }
+}
+
+
+  async listStateAll() {
+    const state = await this.prisma.generalState.findMany();
+
+    if (state.length === 0) throw new NotFoundException('No  State value found');
+
+    return { items: state };
+  }
+  async getState(id: string) {
+    const state = await this.prisma.generalState.findUnique({
+      where: { id },
+    });
+    if (!state) throw new NotFoundException(`State Value with ID ${id} not found`);
+    return state;
+  }
+  async listState(
+    page: number,
+    limit: number,
+    filters: {
+      name?: string;
+      code?: string;
+      displayName?: string;
+      active?: boolean;
+      createdBy?: string;
+      updatedBy?: string;
+      deleted?: boolean;
+    }
+  ): Promise<{ items: any[]; total: number }> {
+    const where: any = {};
+
+    if (filters.name) {
+      where.name = { contains: filters.name, mode: 'insensitive' };
+    }
+    if (filters.code) {
+      where.code = { contains: filters.code, mode: 'insensitive' };
+    }
+    if (filters.displayName) {
+      where.displayName = { contains: filters.displayName, mode: 'insensitive' };
+    }
+    if (filters.active !== undefined) {
+      where.active = filters.active;
+    }
+    if (filters.createdBy) {
+      where.createdBy = filters.createdBy;
+    }
+    if (filters.updatedBy) {
+      where.updatedBy = filters.updatedBy;
+    }
+    if (filters.deleted !== undefined) {
+      where.deleted = filters.deleted;
+    }
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.generalState.findMany({
+        where,
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.generalState.count({ where }),
+    ]);
+
+    return { items, total };
+  }
+  async updateState(id: string, dto: UpdateGeneralStateDto) {
+    const existing = await this.prisma.generalState.findUnique({
+      where: { id },
+    });
+
+    if (!existing) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `State with ID ${id} not found`,
+      });
+    }
+
+    // Check for duplicate code
+    if (dto.code && dto.code !== existing.code) {
+      const duplicate = await this.prisma.generalState.findFirst({
+        where: {
+          code: dto.code,
+          deleted: false,
+          NOT: { id },
+        },
+      });
+      if (duplicate) {
+        throw new RpcException({
+          code: status.ALREADY_EXISTS,
+          message: `State with code "${dto.code}" already exists`,
+        });
+      }
+    }
+
+    // Check for duplicate name
+    if (dto.name && dto.name !== existing.name) {
+      const duplicate = await this.prisma.generalState.findFirst({
+        where: {
+          name: dto.name,
+          deleted: false,
+          NOT: { id },
+        },
+      });
+      if (duplicate) {
+        throw new RpcException({
+          code: status.ALREADY_EXISTS,
+          message: `State with name "${dto.name}" already exists`,
+        });
+      }
+    }
+
+    return this.prisma.generalState.update({
+      where: { id },
+      data: {
+        name: dto.name ?? existing.name,
+        code: dto.code ?? existing.code,
+        displayName: dto.displayName ?? existing.displayName,
+        active: dto.active ?? existing.active,
+      },
+    });
+  }
+
+
+  async deleteState(id: string) {
+
+    const existing = await this.prisma.generalState.findUnique({
+      where: { id },
+    });
+
+    if (!existing) throw new NotFoundException(`State Value with ID ${id} not found`);
+
+    await this.prisma.generalState.delete({
+      where: { id },
+    });
+
+    return { message: `State Key Value with ID ${id} deleted successfully` };
+  }
+
+  async stateSearch(dto: SearchGeneralStateDto) {
+    const { page = 1, limit = 10, search } = dto;
+    const skip = (page - 1) * limit;
+    const where: any = { deleted: false };
+
+    if (search && search.trim() !== '') {
+      const term = search.trim();
+      where.OR = [
+        { name: { contains: term, mode: 'insensitive' } },
+      ];
+    }
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.generalState.findMany({
+        skip,
+        take: limit,
+        where,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.generalState.count({ where }),
+    ]);
+
+    return { items, total, page, limit };
+  }
+
+ async createGeneralDistrict(dto: CreateGeneralDistrictDto) {
+  try {
+    const iplDistrictId = await generateIplId({
+      prefixSource: dto.name,
+      model: this.prisma.generalDistrict,
+      fieldName: 'iplDistrictId',
+    });
+
+    // Create the record
+    return await this.prisma.generalDistrict.create({
+      data: {
+        stateId: dto.stateId,
+        name: dto.name,
+        displayName: dto.displayName,
+        active: dto.active ?? true,
+        createdBy: dto.createdBy,
+        iplDistrictId,
+      },
+    });
+  } catch (error: any) {
+    if (error.code === 'P2002') {
+      // Unique constraint violation
+      const target = Array.isArray(error.meta?.target)
+        ? (error.meta?.target as string[]).join(', ')
+        : 'field';
+
+      throw new RpcException({
+        code: status.ALREADY_EXISTS,
+        message: `GeneralDistrict with this ${target} already exists`,
+      });
+    }
+
+    if (error.code === 'P2003') {
+      // Foreign key violation
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `Referenced state with ID ${dto.stateId} does not exist`,
+      });
+    }
+
+    // Fallback for other errors
+    throw new RpcException({
+      code: status.INTERNAL,
+      message: error.message || 'Internal server error',
+    });
+  }
+}
+
+
+  async listDistrictAll() {
+    const state = await this.prisma.generalDistrict.findMany();
+
+    if (state.length === 0) throw new NotFoundException('No  District value found');
+
+    return { items: state };
+  }
+  async getDistrict(id: string) {
+    const state = await this.prisma.generalDistrict.findUnique({
+      where: { id },
+    });
+    if (!state) throw new NotFoundException(`District  with ID ${id} not found`);
+    return state;
+  }
+  async listDistrict(
+    page: number,
+    limit: number,
+    filters: {
+      name?: string;
+      displayName?: string;
+      active?: boolean;
+      createdBy?: string;
+      updatedBy?: string;
+      deleted?: boolean;
+    }
+  ): Promise<{ items: any[]; total: number }> {
+    const where: any = {};
+
+    if (filters.name) {
+      where.name = { contains: filters.name, mode: 'insensitive' };
+    }
+
+    if (filters.displayName) {
+      where.displayName = { contains: filters.displayName, mode: 'insensitive' };
+    }
+    if (filters.active !== undefined) {
+      where.active = filters.active;
+    }
+    if (filters.createdBy) {
+      where.createdBy = filters.createdBy;
+    }
+    if (filters.updatedBy) {
+      where.updatedBy = filters.updatedBy;
+    }
+    if (filters.deleted !== undefined) {
+      where.deleted = filters.deleted;
+    }
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.generalDistrict.findMany({
+        where,
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.generalDistrict.count({ where }),
+    ]);
+
+    return { items, total };
+  }
+  async updateDistrict(id: string, dto: UpdateGeneralDistrictDto) {
+    const existing = await this.prisma.generalDistrict.findUnique({
+      where: { id },
+    });
+
+    if (!existing) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `District with ID ${id} not found`,
+      });
+    }
+
+    if (dto.name && dto.name !== existing.name) {
+      const duplicate = await this.prisma.generalDistrict.findFirst({
+        where: {
+          name: dto.name,
+          deleted: false,
+          NOT: { id },
+        },
+      });
+
+      if (duplicate) {
+        throw new RpcException({
+          code: status.ALREADY_EXISTS,
+          message: `District with name "${dto.name}" already exists`,
+        });
+      }
+    }
+
+    return this.prisma.generalDistrict.update({
+      where: { id },
+      data: {
+        name: dto.name ?? existing.name,
+        displayName: dto.displayName ?? existing.displayName,
+        active: dto.active ?? existing.active,
+      },
+    });
+  }
+
+
+  async deleteDistrict(id: string) {
+
+    const existing = await this.prisma.generalDistrict.findUnique({
+      where: { id },
+    });
+
+    if (!existing) throw new NotFoundException(`District with ID ${id} not found`);
+
+    await this.prisma.generalDistrict.delete({
+      where: { id },
+    });
+
+    return { message: `District with ID ${id} deleted successfully` };
+  }
+
+  async districtSearch(dto: SearchGeneralDistrictDto) {
+    const { page = 1, limit = 10, search } = dto;
+    const skip = (page - 1) * limit;
+    const where: any = { deleted: false };
+
+    if (search && search.trim() !== '') {
+      const term = search.trim();
+      where.OR = [
+        { name: { contains: term, mode: 'insensitive' } },
+      ];
+    }
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.generalDistrict.findMany({
+        skip,
+        take: limit,
+        where,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.generalDistrict.count({ where }),
+    ]);
+
+    return { items, total, page, limit };
   }
 }

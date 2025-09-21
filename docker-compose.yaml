@@ -30,11 +30,11 @@ services:
       - ./libs:/usr/src/ipl/libs
       - /usr/src/ipl/node_modules
 
-  postgres:
-    image: postgres
-    ports:
-      - 5432:5432    
-    environment:
-      # POSTGRES_USER: postgres    
-      POSTGRES_PASSWORD: keelis
-      # POSTGRES_DB: mydatabase
+  # postgres:
+  #   image: postgres
+  #   ports:
+  #     - 5432:5432    
+  #   environment:
+  #     # POSTGRES_USER: postgres    
+  #     POSTGRES_PASSWORD: keelis
+  #     # POSTGRES_DB: mydatabase
