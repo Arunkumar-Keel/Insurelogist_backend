@@ -9,42 +9,37 @@ datasource db {
 }
 
 model InsurerMMV {
-  id                String   @id @default(uuid())  
-  insurerId         String                                
-  insurerMmvId      String                                
+  id                String   @id @default(uuid())
+  iplInsurerId      String   @map("ipl_insurer_id")
+  insurerId         String   @map("insurer_id")                      
   make              String
-  makeCode          String                                
+  makeId            String   @map("make_id")  
+  iplMakeId         String   @map("ipl_make_id")                    
   model             String
-  modelCode         String                                
-  variantName       String                                
-  fuelType          String                                
-  engineCapacity    Int?                                  
-  seatCapacity      Int?                                  
-  carryingCapacity  Int?                                  
-  iibCode           Int?                                  
-  risk              String?                               
-  bodyType          String?                               
-  isActive          Boolean  @default(true)              
-  lastSyncedAt      DateTime?  
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  modelId           String   @map("model_id")     
+  iplModelId           String   @map("ipl_model_id")              
+  variantName       String   @map("variant_name")                     
+  insurerMmvId      String   @map("insurer_mmv_id")
+  iplMmvId          String  @map("ipl_mmv_id")
+  iibCode           Int     @map("iib_code")
+  fuelTypeId        String  @map(fuel_type_id)
+  bodyTypeId        String  @map("body_type_id")
+  bodyStyleId       String  @map("body_style_id")
+  engineCapacity    Int     @map("engine_capacity")               
+  seatCapacity      Int     @map("seat_capacity")          
+  carryingCapacity  Int    @map("carrying_capacity")                                      
+  wheels            Int
+  active      Boolean @default(true) @map("active")
+  deleted       Boolean @default(false)
+  createdBy     String? @map("created_by")
+  updatedBy     String? @map("updated_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")    
 
   @@unique([insurerId, insurerMmvId], name: "insurer_mmv_unique")
-}
-
-
-model InsurerMMVMapping {
-  id                 String   @id @default(uuid())   
-  iplMmvId           String                          
-  insurerId          String                          
-  insurerMmvId       String                          
-  insurerVariantName String                          
-  isActive           Boolean  @default(true)
-  lastSyncedAt       DateTime?                       
-  createdAt          DateTime  @default(now())
-  updatedAt          DateTime  @updatedAt
-
-  @@unique([insurerId, insurerMmvId], name: "insurer_mmv_mapping_unique")
+  @@index([insurerId, insurerMmvId])
+  @@index([makeId, modelId, active, deleted])
+  @@index([fuelTypeId, bodyTypeId])
 }
 
 
