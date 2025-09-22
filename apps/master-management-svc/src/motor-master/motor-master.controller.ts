@@ -17,8 +17,9 @@ import { CreateGeneralBankDto } from './dtos/general-bank.dto';
 import { CreateGeneralKeyValueCategoryDto,UpdateGeneralKeyValueCategoryDto } from './dtos/general-key-value-category';
 import { CreateRTODto,UpdateRTODto } from './dtos/motor-rto';
 import { CreateGeneralCityDto, UpdateGeneralCityDto } from './dtos/motor-general-city';
-import { CreateGeneralPincodeDto ,UpdateGeneralPincodeDto} from './dtos/motor-general-pincode';
+
 import { CreateGeneralKeyValueStoreDto, UpdateGeneralKeyValueStoreDto } from './dtos/general-key-value-store';
+import { CreateGeneralPincodeDto, UpdateGeneralPincodeDto } from './dtos/motor-general-pincode';
 
 @Controller()
 export class MotorMasterController {
