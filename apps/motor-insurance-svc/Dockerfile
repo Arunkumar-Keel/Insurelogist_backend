@@ -1,0 +1,29 @@
+FROM node:20-alpine AS development
+WORKDIR /usr/src/ipl
+
+ENV PNPM_HOME="/pnpm"
+ENV PATH="$PNPM_HOME:$PATH"
+RUN corepack enable
+
+COPY pnpm-workspace.yaml ./
+COPY package.json ./
+COPY pnpm-lock.yaml ./
+COPY nest-cli.json ./
+COPY tsconfig.json ./
+COPY apps/motor-insurance-svc/prisma ./prisma
+
+COPY apps/motor-insurance-svc/package.json ./apps/motor-insurance-svc/
+COPY apps/motor-insurance-svc/tsconfig.app.json ./apps/motor-insurance-svc/
+COPY libs/shared/package.json ./libs/shared/
+
+RUN pnpm install
+
+RUN pnpm prisma generate
+
+COPY apps/motor-insurance-svc/src ./apps/motor-insurance-svc/src
+COPY proto ./proto
+COPY libs ./libs
+
+# COPY . .
+
+RUN pnpm run build motor-insurance-svc

@@ -1,8 +1,6 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import  XLSX from 'xlsx';
 import Papa from 'papaparse';
-
-
 import { PrismaService } from 'apps/master-management-svc/src/prisma/prisma.service'; 
 import { BulkUploadConfig } from './bulk-upload.config';
 import { ForeignKeyConfig } from '@app/shared/interfaces/configs-handler.interface'; 

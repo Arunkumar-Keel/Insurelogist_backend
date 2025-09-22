@@ -25,8 +25,6 @@ model GeneralCountry {
   pincodes    GeneralPinCode[]
   addresses   GeneralAddress[]
 
-
-
   @@map("general_country")
 }
 
@@ -177,6 +175,7 @@ model GeneralEntityType {
   updatedAt DateTime @updatedAt
 
   addressMappings GeneralAddressMapping[]
+  contacts        GeneralContact[]
 
   @@map("general_entity_type")
 }
@@ -242,7 +241,7 @@ model GeneralBankBranch {
 model GeneralKeyValueCategory {
   id            String                   @id @default(uuid())
   categoryName  String                   @unique @map("category_name")
-  iplIdFormat   String                   @map("ipl_id_format")
+  iplIdFormat   String?                   @map("ipl_id_format")
   description   String?                  @map("description")
   active        Boolean                  @default(true)                        
   deleted       Boolean                  @default(false)    
@@ -274,6 +273,11 @@ model GeneralKeyValueStore {
   category     GeneralKeyValueCategory    @relation(fields: [categoryId], references: [id], name: "GeneralCategoryKeyValues")
   parent       GeneralKeyValueStore?      @relation("ParentChild", fields: [parentKeyId], references: [id])
   children     GeneralKeyValueStore[]     @relation("ParentChild")
+  contacts     GeneralContact[]           @relation("ContactTypeKeyValues")
+  productCoverages GeneralProductCoverageMap[] @relation("ProductCoverage")
+  productAddons    GeneralProductAddonMap[]    @relation("ProductAddon")
+  productDiscounts GeneralProductDiscountMap[] @relation("ProductDiscount")
+
 
   @@unique([categoryId, keyName], name: "uq_general_kvs_category_key")
   @@index([categoryId, parentKeyId, sortOrder], name: "idx_general_kvs_hierarchy")
@@ -301,8 +305,146 @@ model GeneralInsurer {
   @@index([companyName], name: "idx_company_name")
   @@index([companyCode], name: "idx_company_code")
   @@index([companyType], name: "idx_company_type")
-  @@index([active, deleted], name: "idx_insurer_is_active_deleted")
+  @@index([active, deleted, sortOrder], name: "idx_insurer_is_active_deleted")
   @@map("general_insurer")
+}
+
+model GeneralFinancerList {
+  id           String    @id @default(uuid())
+  iplFinancerId String   @unique @map("ipl_financer_id") @db.VarChar(50)
+  name  String   @map("name") @db.VarChar(255)
+  sortOrder     Int     @default(0) @map("sort_order")
+  active      Boolean @default(true) @map("active")
+  deleted       Boolean @default(false)
+  createdBy     String? @map("created_by")
+  updatedBy     String? @map("updated_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([active, deleted, sortOrder], name: "idx_financer_list_is_active_deleted")
+  @@map("general_financer_list")
+}
+
+model GeneralContact {
+  id            String   @id @default(uuid())
+  entityTypeId  String @map("entity_type_id")
+  entityId      String @map("entity_id")
+  contactTypeId String @map("contact_type_id")
+  value         String 
+  primary     Boolean  @default(false)
+  active        Boolean  @default(true)
+  deleted       Boolean  @default(false)
+  createdBy     String?  @map("created_by")
+  updatedBy     String?  @map("updated_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  entityType    GeneralEntityType @relation(fields: [entityTypeId], references: [id])
+  contactType   GeneralKeyValueStore @relation("ContactTypeKeyValues", fields: [contactTypeId], references: [id])
+
+  @@index([entityTypeId, entityId, contactTypeId, active, deleted], name: "idx_contact_lookup")
+  @@map("general_contact")
+}
+
+model GeneralAddon {
+  id            String   @id @default(uuid())
+  iplAddonId    String   @unique @map("ipl_addon_id") @db.VarChar(50)
+  name          String
+  description   String?  
+  autoApply     Boolean   @default(false) @map("auto_apply")
+  mandatory     Boolean  @default(false)
+  active        Boolean  @default(true)
+  deleted       Boolean  @default(false)
+  createdBy     String?  @map("created_by")
+  updatedBy     String?  @map("updated_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  productMappings GeneralProductAddonMap[] @relation("AddonProduct")
+
+
+  @@map("general_addon")
+}
+
+enum CoverageType {  
+  OPTIONAL
+  ADDITIONAL
+}
+
+model GeneralCoverage {
+  id            String   @id @default(uuid())
+  iplCoverageId String   @unique @map("ipl_coverage_id") @db.VarChar(50)
+  name          String
+  description   String?
+  coverageType  CoverageType   @map("coverage_type")
+  autoApply     Boolean   @default(false) @map("auto_apply")
+  mandatory     Boolean  @default(false)
+  active        Boolean  @default(true)
+  deleted       Boolean  @default(false)
+  createdBy     String?  @map("created_by")
+  updatedBy     String?  @map("updated_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  productMappings GeneralProductCoverageMap[] @relation("CoverageProduct")
+
+  @@map("general_coverage")
+}
+
+model GeneralDiscount {
+  id            String   @id @default(uuid())
+  iplDiscountId    String   @unique @map("ipl_discount_id") @db.VarChar(50)
+  name          String
+  description   String?  
+  maxLimit      Decimal?     @db.Decimal(10,2)
+  autoApply     Boolean   @default(false) @map("auto_apply")
+  mandatory     Boolean  @default(false)
+  active        Boolean  @default(true)
+  deleted       Boolean  @default(false)
+  createdBy     String?  @map("created_by")
+  updatedBy     String?  @map("updated_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  productMappings GeneralProductDiscountMap[] @relation("DiscountProduct")
+
+  @@map("general_discount")
+}
+
+model GeneralProductCoverageMap {
+  id         String   @id @default(uuid())
+  productId  String   @map("product_id")
+  coverageId String   @map("coverage_id")
+
+  product  GeneralKeyValueStore @relation("ProductCoverage", fields: [productId], references: [id])
+  coverage GeneralCoverage      @relation("CoverageProduct", fields: [coverageId], references: [id])
+
+  @@unique([productId, coverageId], name: "uq_product_coverage")
+  @@map("general_product_coverage_map")
+}
+
+model GeneralProductAddonMap {
+  id         String   @id @default(uuid())
+  productId  String   @map("product_id")
+  addonId    String   @map("addon_id")
+
+  product GeneralKeyValueStore @relation("ProductAddon", fields: [productId], references: [id])
+  addon   GeneralAddon         @relation("AddonProduct", fields: [addonId], references: [id])
+
+  @@unique([productId, addonId], name: "uq_product_addon")
+  @@map("general_product_addon_map")
+}
+
+model GeneralProductDiscountMap {
+  id         String   @id @default(uuid())
+  productId  String   @map("product_id")
+  discountId String   @map("discount_id")
+
+  product  GeneralKeyValueStore @relation("ProductDiscount", fields: [productId], references: [id])
+  discount GeneralDiscount      @relation("DiscountProduct", fields: [discountId], references: [id])
+
+  @@unique([productId, discountId], name: "uq_product_discount")
+  @@map("general_product_discount_map")
 }
 
 
@@ -437,7 +579,7 @@ model MotorBodyStyle {
 model MotorKeyValueCategory {
   id          String   @id @default(uuid())
   categoryName  String          @unique @map("category_name")
-  iplIdFormat      String          @map("ipl_id_format")
+  iplIdFormat      String?          @map("ipl_id_format")
   description   String?         @map("description")
   active      Boolean         @default(true)                        
   deleted             Boolean        @default(false)    

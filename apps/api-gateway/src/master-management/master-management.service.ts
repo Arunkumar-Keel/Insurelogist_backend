@@ -1,8 +1,8 @@
 import { Injectable, OnModuleInit, Inject } from '@nestjs/common';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { Observable, firstValueFrom } from 'rxjs';
-import { CreateMakeDto, UpdateMakeDto} from './dtos/motor-make.dto';
-import { CreateModelDto, UpdateModelDto} from './dtos/motor-model.dto';
+import { CreateMakeDto, UpdateMakeDto } from './dtos/motor-make.dto';
+import { CreateModelDto, UpdateModelDto } from './dtos/motor-model.dto';
 import { CreateVariantDto, UpdateVariantDto } from './dtos/motor-variant.dto';
 import { VehicleMake } from './interfaces/motor-make.interface';
 import { VehicleModel } from './interfaces/motor-model.interface';
@@ -14,6 +14,16 @@ import { VehicleBodyStyle } from './interfaces/motor-body-style';
 import { CreateBodyStyleDto, UpdateBodyStyleDto } from './dtos/motor-body-style.dto';
 import { CreateInsurerDto, UpdateInsurerDto } from './dtos/insurer-master.dto';
 import {  insurerMaster } from './interfaces/insurer-master.interface';
+import { CreateKeyValueCategoryDto, ListCategoryFilterDto, UpdateKeyValueCategoryDto } from './dtos/motor-key-value.category.dto';
+import { CategorykeyValue } from './interfaces/motor-category-key-value.interface';
+import { CreateKeyValueStoreDto, SearchCategoryDto, UpdateKeyValueStoreDto } from './dtos/motor-key-value-store.dto';
+import { KeyValueStore } from './interfaces/motor-key-value-store.interface';
+import { CreateGeneralCountryDto, ListGeneralCountryDto, SearchGeneralCountryDto, UpdateGeneralCountryDto } from './dtos/motor-general-store.dto';
+import { CountryValue } from './interfaces/motor-general-country.interface';
+import { CreateGeneralStateDto, ListGeneralStateDto, SearchGeneralStateDto, UpdateGeneralStateDto } from './dtos/motor-general-state.dto';
+import { StateValue } from './interfaces/motor-general-state.interface';
+import { GeneralDistrict } from './interfaces/motor-general-district-value.interface';
+import { CreateGeneralDistrictDto, ListGeneralDistrictDto, UpdateGeneralDistrictDto } from './dtos/motor-general-district.dto';
 
 interface IMasterManagementServiceGrpc {
   createMake(data: CreateMakeDto): Observable<VehicleMake>;
@@ -82,19 +92,62 @@ deleteInsurer(data: { iplInsurerId: string }): Observable<{}>;
     message: string;
     insertedCount: number;
   }>;
-}
 
+
+  createKeyValueCategory(data: CreateKeyValueCategoryDto): Observable<CategorykeyValue>;
+  listCategoryKeyValue(data: {}): Observable<{ items: CategorykeyValue[] }>;
+  getCategoryKeyValue(data: { id: string }): Observable<CategorykeyValue>;
+  listCategoryValue(data: { page: number; limit: number; categoryName?: string }): Observable<{ items: CategorykeyValue[]; total: number }>;
+  updateCategoryKeyValue(data: { id: string } & UpdateKeyValueCategoryDto): Observable<CategorykeyValue>;
+  deleteCategoryKeyValue(data: { id: string }): Observable<{}>;
+
+
+  createKeyValueStore(data: CreateKeyValueStoreDto): Observable<KeyValueStore>;
+  listKeyValueStore(data: {}): Observable<{ items: KeyValueStore[] }>;
+  getKeyValueStore(data: { id: string }): Observable<KeyValueStore>;
+  listKeyValueStorePaginated(data: { page: number; limit: number; categoryId?: string; keyName?: string; }): Observable<{ items: KeyValueStore[]; total: number; }>;
+  updateKeyValueStore(data: { id: string } & UpdateKeyValueStoreDto): Observable<KeyValueStore>;
+  deleteKeyValueStore(data: { id: string }): Observable<{}>;
+  keyValueStoreSearch(data: SearchCategoryDto): Observable<{ items: SearchCategoryDto[]; total: number }>;
+
+
+  createGeneralCountry(data: CreateGeneralCountryDto): Observable<CountryValue>;
+  listGeneralCountries(filter?: { search?: string; active?: boolean; page?: number; limit?: number }): Observable<CountryValue[]>;
+  getGeneralCountry(data: { id: string }): Observable<CountryValue>;
+  updateGeneralCountry(data: { id: string } & UpdateGeneralCountryDto): Observable<CountryValue>;
+  deleteGeneralCountry(data: { id: string }): Observable<{}>;
+  countrySearch(data: SearchGeneralCountryDto): Observable<{ items: SearchGeneralCountryDto[]; total: number }>;
+  listCountryAll(data: {}): Observable<{ items: CountryValue[] }>;
+
+
+  createGeneralState(data: CreateGeneralStateDto): Observable<StateValue>;
+  listGeneralState(filter?: { search?: string; active?: boolean; page?: number; limit?: number }): Observable<StateValue[]>;
+  getGeneralState(data: { id: string }): Observable<StateValue>;
+  updateGeneralState(data: { id: string } & UpdateGeneralStateDto): Observable<StateValue>;
+  deleteGeneralState(data: { id: string }): Observable<{}>;
+  listStateAll(data: {}): Observable<{ items: StateValue[] }>;
+  stateSearch(data: SearchGeneralStateDto): Observable<{ items: SearchGeneralStateDto[]; total: number }>;
+
+
+ createGeneralDistrict(data: CreateGeneralDistrictDto): Observable<GeneralDistrict>;
+  listGeneralDistrict(filter?: { search?: string; active?: boolean; page?: number; limit?: number }): Observable<GeneralDistrict[]>;
+  getGeneralDistrict(data: { id: string }): Observable<GeneralDistrict>;
+  updateGeneralDistrict(data: { id: string } & UpdateGeneralDistrictDto): Observable<GeneralDistrict>;
+  deleteGeneralDistrict(data: { id: string }): Observable<{}>;
+  listDistrictAll(data: {}): Observable<{ items: GeneralDistrict[] }>;
+
+}
 
 @Injectable()
 export class MasterManagementService implements OnModuleInit {
   private grpcService: IMasterManagementServiceGrpc;
 
-  constructor(@Inject('MASTER_MANAGEMENT') private readonly client: ClientGrpc) {}
+  constructor(@Inject('MASTER_MANAGEMENT') private readonly client: ClientGrpc) { }
 
   onModuleInit() {
     this.grpcService = this.client.getService<IMasterManagementServiceGrpc>('MasterManagementService');
   }
-  
+
   async createMake(dto: CreateMakeDto) {
     return await firstValueFrom(this.grpcService.createMake(dto));
   }
@@ -109,15 +162,15 @@ export class MasterManagementService implements OnModuleInit {
 
   async listMakes() {
     const res = await firstValueFrom(this.grpcService.listMakes({}));
-    return res.items; 
+    return res.items;
   }
-  
+
   async deleteMake(iplMakeId: string) {
     return await firstValueFrom(
       this.grpcService.deleteMake({ iplMakeId })
     );
   }
-  
+
   async createModel(dto: CreateModelDto) {
     return await firstValueFrom(this.grpcService.createModel(dto));
   }
@@ -138,7 +191,7 @@ export class MasterManagementService implements OnModuleInit {
   async deleteModel(iplModelId: string) {
     return await firstValueFrom(this.grpcService.deleteModel({ iplModelId }));
   }
-  
+
   async createVariant(dto: CreateVariantDto) {
     return await firstValueFrom(this.grpcService.createVariant(dto));
   }
@@ -160,9 +213,9 @@ export class MasterManagementService implements OnModuleInit {
     return await firstValueFrom(this.grpcService.deleteVariant({ iplVariantId }));
   }
 
-  async parseVehicle(query: string, top_k = 1): Promise<ParseVehicleResponseDto> {              
+  async parseVehicle(query: string, top_k = 1): Promise<ParseVehicleResponseDto> {
     const mmvs = await firstValueFrom(this.grpcService.parseVehicle({ query, top_k }));
-    
+
     return mmvs;
   }
 
@@ -269,4 +322,163 @@ export class MasterManagementService implements OnModuleInit {
 
   return await firstValueFrom(this.grpcService.BulkUpload(request));
 }
+  async createKeyValueStore(dto: CreateKeyValueStoreDto) {
+    return await firstValueFrom(this.grpcService.createKeyValueStore(dto));
+
+  }
+  async listKeyValueStore() {
+    const res = await firstValueFrom(this.grpcService.listKeyValueStore({}));
+    return res.items;
+  }
+
+  async getKeyValueStore(id: string) {
+    return await firstValueFrom(this.grpcService.getKeyValueStore({ id }));
+  }
+
+  async listKeyValueStoreAll(page = 1, limit = 10, categoryId?: string, keyName?: string) {
+    return await firstValueFrom(
+      this.grpcService.listKeyValueStorePaginated({ page, limit, categoryId, keyName })
+    );
+  }
+  async updateKeyValueStore(dto: UpdateKeyValueCategoryDto & { id: string }) {
+    return await firstValueFrom(this.grpcService.updateKeyValueStore(dto));
+  }
+
+  async deleteCategoryValue(id: string) {
+    return await firstValueFrom(
+      this.grpcService.deleteCategoryKeyValue({ id })
+    );
+  }
+
+
+  async createCategory(dto: CreateKeyValueCategoryDto) {
+    return await firstValueFrom(this.grpcService.createKeyValueCategory(dto));
+
+  }
+  async listCategorykeyValue() {
+    const res = await firstValueFrom(this.grpcService.listCategoryKeyValue({}));
+    return res.items;
+  }
+
+  async getCategoryKeyValue(id: string) {
+    return await firstValueFrom(this.grpcService.getCategoryKeyValue({ id }));
+  }
+  async listCategoryValue(filterDto: ListCategoryFilterDto) {
+    return await firstValueFrom(
+      this.grpcService.listCategoryValue(filterDto)
+    );
+  }
+  async updateCategoryKeyValue(dto: UpdateKeyValueCategoryDto & { id: string }) {
+    return await firstValueFrom(this.grpcService.updateCategoryKeyValue(dto));
+  }
+
+  async deleteKeyValueStore(id: string) {
+    return await firstValueFrom(
+      this.grpcService.deleteKeyValueStore({ id })
+    );
+  }
+
+  async keyValueStoreSearch(searchDto: SearchCategoryDto) {
+    return await firstValueFrom(
+      this.grpcService.keyValueStoreSearch(searchDto)
+    );
+
+  }
+  async createGeneralCountry(dto: CreateGeneralCountryDto) {
+    return await firstValueFrom(this.grpcService.createGeneralCountry(dto));
+  }
+
+  async listCountryAll() {
+    const res = await firstValueFrom(this.grpcService.listCountryAll({}));
+    return res.items;
+  }
+
+  async getCountry(id: string) {
+    return await firstValueFrom(this.grpcService.getGeneralCountry({ id }));
+  }
+  async listCountry(filterDto: ListGeneralCountryDto) {
+    return await firstValueFrom(
+      this.grpcService.listGeneralCountries(filterDto)
+    );
+  }
+
+  async updateCountry(dto: UpdateGeneralCountryDto & { id: string }) {
+    return await firstValueFrom(this.grpcService.updateGeneralCountry(dto));
+  }
+
+  async deleteCountry(id: string) {
+    return await firstValueFrom(
+      this.grpcService.deleteGeneralCountry({ id })
+    );
+  }
+
+  async countrySearch(searchDto: SearchCategoryDto) {
+    return await firstValueFrom(
+      this.grpcService.countrySearch(searchDto)
+    );
+
+  }
+
+
+  async createGeneralState(dto: CreateGeneralStateDto) {
+    return await firstValueFrom(this.grpcService.createGeneralState(dto));
+  }
+
+  async listStateAll() {
+    const res = await firstValueFrom(this.grpcService.listStateAll({}));
+    return res.items;
+  }
+
+  async getState(id: string) {
+    return await firstValueFrom(this.grpcService.getGeneralState({ id }));
+  }
+  async listState(filterDto: ListGeneralStateDto) {
+    return await firstValueFrom(
+      this.grpcService.listGeneralState(filterDto)
+    );
+  }
+
+  async updateState(dto: UpdateGeneralCountryDto & { id: string }) {
+    return await firstValueFrom(this.grpcService.updateGeneralState(dto));
+  }
+
+  async deleteState(id: string) {
+    return await firstValueFrom(
+      this.grpcService.deleteGeneralState({ id })
+    );
+  }
+  async stateSearch(searchDto: SearchGeneralStateDto) {
+    return await firstValueFrom(
+      this.grpcService.stateSearch(searchDto)
+    );
+
+  }
+
+   async createGeneralDistrict(dto: CreateGeneralDistrictDto) {
+    return await firstValueFrom(this.grpcService.createGeneralDistrict(dto));
+  }
+
+  async listDistrictAll() {
+    const res = await firstValueFrom(this.grpcService.listDistrictAll({}));
+    return res.items;
+  }
+
+  async getDistrict(id: string) {
+    return await firstValueFrom(this.grpcService.getGeneralDistrict({ id }));
+  }
+  async listDistrict(filterDto: ListGeneralDistrictDto) {
+    return await firstValueFrom(
+      this.grpcService.listGeneralDistrict(filterDto)
+    );
+  }
+
+  async updateDistrict(dto: UpdateGeneralDistrictDto & { id: string }) {
+    return await firstValueFrom(this.grpcService.updateGeneralDistrict(dto));
+  }
+
+  async deleteDistrict(id: string) {
+    return await firstValueFrom(
+      this.grpcService.deleteGeneralDistrict({ id })
+    );
+  }
 }
