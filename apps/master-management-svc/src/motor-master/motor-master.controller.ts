@@ -14,12 +14,13 @@ import { CreateGeneralCountryDto, UpdateGeneralCountryDto } from './dtos/motor-g
 import { CreateGeneralStateDto } from './dtos/motor-general-state';
 import { CreateGeneralDistrictDto, UpdateGeneralDistrictDto } from './dtos/motor-general-district';
 import { CreateGeneralBankDto } from './dtos/general-bank.dto';
-import { CreateGeneralKeyValueCategoryDto,UpdateGeneralKeyValueCategoryDto } from './dtos/general-key-value-category';
-import { CreateRTODto,UpdateRTODto } from './dtos/motor-rto';
-import { CreateGeneralCityDto, UpdateGeneralCityDto } from './dtos/motor-general-city';
 
+import { CreateGeneralCityDto, UpdateGeneralCityDto } from './dtos/motor-general-city';
+import { CreateRTODto, UpdateRTODto } from './dtos/motor-rto';
+import { CreateGeneralKeyValueCategoryDto, UpdateGeneralKeyValueCategoryDto } from './dtos/general-key-value-category';
 import { CreateGeneralKeyValueStoreDto, UpdateGeneralKeyValueStoreDto } from './dtos/general-key-value-store';
-import { CreateGeneralPincodeDto, UpdateGeneralPincodeDto } from './dtos/motor-general-pincode';
+import { CreateGeneralPincodeDto } from './dtos/motor-general-pincode';
+import { UpdateGeneralPincodeDto } from 'apps/api-gateway/src/master-management/dtos/motor-general-pincode.dto';
 
 @Controller()
 export class MotorMasterController {
@@ -781,7 +782,6 @@ async listGeneralBank(data: { page: number; limit: number }) {
     createdBy?: string;
     updatedBy?: string;
     deleted?: boolean;
-
   }) {
     return this.vehicleService.listRTO(dto.page || 1, dto.limit || 10, {
       displayName: dto.displayName,

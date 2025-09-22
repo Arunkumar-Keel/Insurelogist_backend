@@ -15,7 +15,8 @@ import { insurerMaster } from './interfaces/insurer-master.interface';
 import { CreateKeyValueCategoryDto, ListCategoryFilterDto, UpdateKeyValueCategoryDto } from './dtos/motor-key-value.category.dto';
 import { KeyValueStore } from './interfaces/motor-key-value-store.interface';
 import { CreateKeyValueStoreDto, ListKeyValueStoreDto, SearchCategoryDto, UpdateKeyValueStoreDto } from './dtos/motor-key-value-store.dto';
-import { CreateGeneralCountryDto,  ListGeneralCountryDto,  SearchGeneralCountryDto,  UpdateGeneralCountryDto } from './dtos/motor-general-store.dto';
+
+import { CreateGeneralCountryDto, ListGeneralCountryDto, SearchGeneralCountryDto, UpdateGeneralCountryDto } from './dtos/motor-general-store.dto';
 import { CountryValue } from './interfaces/motor-general-country.interface';
 import { CreateGeneralStateDto, ListGeneralStateDto, SearchGeneralStateDto, UpdateGeneralStateDto } from './dtos/motor-general-state.dto';
 import { StateValue } from './interfaces/motor-general-state.interface';
