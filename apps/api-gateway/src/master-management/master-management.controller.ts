@@ -817,15 +817,15 @@ export class MasterManagementController {
     type: BaseResponse<{ items: StateValue[]; total: number }>,
   })
 
- async listState(
-  @Body() dto: ListGeneralStateDto
-): Promise<BaseResponse<{ items: StateValue[]; total: number }>> {
-  const countryList = await this.vehicleService.listState(dto);
+  async listState(
+    @Body() dto: ListGeneralStateDto
+  ): Promise<BaseResponse<{ items: StateValue[]; total: number }>> {
+    const stateList = await this.vehicleService.listState(dto);
 
-  const result = {
-    items: countryList,
-    total: countryList.length,
-  };
+    const result = {
+      items: stateList,
+      total: stateList.length,
+    };
 
     return ResponseFactory.success(result, "State list retrieved successfully");
   }
@@ -889,9 +889,8 @@ export class MasterManagementController {
   async createGeneralDistrict(
     @Body() dto: CreateGeneralDistrictDto
   ): Promise<BaseResponse<GeneralDistrict>> {
-    const country = await this.vehicleService.createGeneralDistrict(dto);
-    console.log(dto,"arul")
-    return ResponseFactory.created(country, "District created successfully");
+    const district = await this.vehicleService.createGeneralDistrict(dto);
+    return ResponseFactory.created(district, "District created successfully");
   }
 
 
@@ -932,15 +931,15 @@ export class MasterManagementController {
     type: BaseResponse<{ items: GeneralDistrict[]; total: number }>,
   })
 
- async listDistrict(
-  @Body() dto: ListGeneralDistrictDto
-): Promise<BaseResponse<{ items: GeneralDistrict[]; total: number }>> {
-  const countryList = await this.vehicleService.listDistrict(dto);
+  async listDistrict(
+    @Body() dto: ListGeneralDistrictDto
+  ): Promise<BaseResponse<{ items: GeneralDistrict[]; total: number }>> {
+    const districtList = await this.vehicleService.listDistrict(dto);
 
-  const result = {
-    items: countryList,
-    total: countryList.length,
-  };
+    const result = {
+      items: districtList,
+      total: districtList.length,
+    };
 
     return ResponseFactory.success(result, "District list retrieved successfully");
   }
@@ -1537,64 +1536,5 @@ export class MasterManagementController {
     return ResponseFactory.success(result, 'General Key Value Store Search results retrieved successfully');
   }
 
-
-
-
-  // ------------------- General Bank -------------------
-
-  @Post("motor/general_bank")
-  @ApiOperation({ summary: "Create a new bank" })
-  @ApiTags('General Bank')
-  @ApiResponse({ status: 201, description: "Bank created successfully", type: BaseResponse<CreateGeneralBankDto> })
-  async createBank(@Body() dto: CreateGeneralBankDto): Promise<BaseResponse<CreateGeneralBankDto>> {
-
-    const bodyType = await this.vehicleService.createGeneralBank(dto);
-    return ResponseFactory.created(bodyType, "Bank created successfully");
-  }
-
-  @Get("motor/general_bank/:iplBankId")
-  @ApiOperation({ summary: "Get a body type by ID" })
-  @ApiTags('General Bank')
-  @ApiResponse({ status: 200, description: "Body type retrieved successfully", type: BaseResponse<CreateGeneralBankDto> })
-  async getGeneralBank(@Param("iplBankId") iplBankId: string): Promise<BaseResponse<CreateGeneralBankDto>> {
-    const generalbank = await this.vehicleService.getGeneralBank(iplBankId);
-    return ResponseFactory.success(generalbank, "Body type retrieved successfully");
-  }
-
-  @Put("motor/general_bank/:iplBankId")
-  @ApiOperation({ summary: "Update a bank by ID" })
-  @ApiTags('General Bank')
-  @ApiResponse({ status: 200, description: "bank updated successfully", type: BaseResponse<UpdateBodyTypeDto> })
-  async updateGeneralBank(@Param("iplBankId") iplBankId: string, @Body() dto: UpdateBodyTypeDto): Promise<BaseResponse<UpdateBodyTypeDto>> {
-    const updatedBodyType = await this.vehicleService.updateGeneralBank({ ...dto, iplBankId });
-    return ResponseFactory.success(updatedBodyType, "Bank updated successfully");
-  }
-
-  @Get("motor/general_bank")
-  @ApiOperation({ summary: "List all general Bank with pagination" })
-  @ApiTags('General Bank')
-  @ApiResponse({
-    status: 200,
-    description: "general bank retrieved successfully",
-    type: BaseResponse,
-  })
-  async listGeneralBank(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
-    const { page = 1, limit = 10 } = query;
-    const { items, total, currentPage, totalPages } = await this.vehicleService.listGeneralBank({ page, limit });
-
-    return ResponseFactory.success(
-      { items, total, page: currentPage, limit, totalPages },
-      "Bank retrieved successfully"
-    );
-  }
-
-  @Delete("motor/general_bank/:iplBankId")
-  @ApiOperation({ summary: "Delete a bank by ID" })
-  @ApiTags('General Bank')
-  @ApiResponse({ status: 200, description: "bank deleted successfully", type: BaseResponse<null> })
-  async deleteBank(@Param("iplBankId") iplBankId: string): Promise<BaseResponse<null>> {
-    await this.vehicleService.deleteBodyType(iplBankId);
-    return ResponseFactory.success(null, "bank deleted successfully");
-  }
 
 }

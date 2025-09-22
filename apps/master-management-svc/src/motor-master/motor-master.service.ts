@@ -1002,8 +1002,8 @@ export class MotorMasterService {
         : 'field';
 
       throw new RpcException({
-        code: status.ALREADY_EXISTS,
-        message: `GeneralState with this ${target} already exists`,
+        code: status.INTERNAL,
+        message: err.message || 'Internal server error',
       });
     }
 
@@ -1019,9 +1019,8 @@ export class MotorMasterService {
       message: err.message || 'Internal server error',
     });
   }
-}
 
-
+ }
   async listStateAll() {
     const state = await this.prisma.generalState.findMany();
 
@@ -2083,7 +2082,6 @@ export class MotorMasterService {
 
     return { message: `General Key Value Category with ID ${id} deleted successfully` };
   }
-
 
 
   async createGeneralKeyValueStore(dto: CreateKeyValueStoreDto) {

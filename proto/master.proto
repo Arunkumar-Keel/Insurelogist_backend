@@ -55,6 +55,7 @@ service MasterManagementService  {
 
 
   rpc CreateKeyValueStore(CreateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
+  rpc CreateKeyValueStore(CreateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
   rpc UpdateKeyValueStore(UpdateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
   rpc GetKeyValueStore(GetKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
   rpc ListKeyValueStore(Empty) returns (KeyValueStoreList);
@@ -97,6 +98,47 @@ service MasterManagementService  {
 
     rpc BulkUpload(BulkUploadRequest) returns (BulkUploadResponse);
 
+
+  rpc CreateGeneralPincode (CreateGeneralPincodeRequest) returns (GeneralPincodeResponse);
+  rpc UpdateGeneralPincode(UpdateGeneralPincodeRequest) returns (GeneralPincodeResponse);
+  rpc GetGeneralPincode(GetGeneralPincodeRequest) returns (GeneralPincodeResponse);
+  rpc ListGeneralPincode(ListGeneralPincodeRequest) returns (ListGeneralPincodeResponse);
+  rpc ListPincodeAll(Empty) returns (ListGeneralPincodeResponse);
+  rpc DeleteGeneralPincode(DeleteGeneralPincodeRequest) returns (Empty);
+  rpc PincodeSearch(GeneralPincodeRequest) returns (ListGeneralPincodeResponse);
+
+  rpc CreateGeneralCity (CreateGeneralCityRequest) returns (GeneralCityResponse);
+  rpc UpdateGeneralCity(UpdateGeneralCityRequest) returns (GeneralCityResponse);
+  rpc GetGeneralCity(GetGeneralCityRequest) returns (GeneralCityResponse);
+  rpc ListGeneralCity(ListGeneralCityRequest) returns (ListGeneralCityResponse);
+  rpc ListCityAll(Empty) returns (ListGeneralCityResponse);
+  rpc DeleteGeneralCity(DeleteGeneralCityRequest) returns (Empty);
+  rpc CitySearch(GeneralPincodeRequest) returns (ListGeneralCityResponse);
+
+   rpc CreateRTO (CreateRTORequest) returns (RTOResponse);
+  rpc UpdateRTO(UpdateRTORequest) returns (RTOResponse);
+  rpc GetRTO(GetRTORequest) returns (RTOResponse);
+  rpc ListRTO(ListRTORequest) returns (ListRTOResponse);
+  rpc ListRTOAll(Empty) returns (ListRTOResponse);
+  rpc DeleteRTO(DeleteRTORequest) returns (Empty);
+  rpc RTOSearch(SearchRTORequest) returns (ListRTOResponse);
+
+
+   rpc CreateGeneralKeyValueCategory (CreateGeneralKeyValueCategoryRequest) returns (CreateGeneralKeyValueCategoryResponse);
+  rpc GetGeneralKeyValueCategory (GetGeneralKeyValueCategoryRequest) returns (CreateGeneralKeyValueCategoryResponse);
+  rpc ListGeneralKeyValueCategory (ListGeneralKeyValueCategoryRequest) returns (GeneralKeyValueCategoryList);
+  rpc ListGeneralKeyValueCategoryAll (Empty) returns (GeneralKeyValueCategoryList); 
+  rpc UpdateGeneralKeyValueCategory (UpdateGeneralKeyValueCategoryRequest) returns (CreateGeneralKeyValueCategoryResponse);
+  rpc DeleteGeneralKeyValueCategory (DeleteGeneralKeyValueCategoryRequest) returns (Empty);
+
+
+  rpc CreateGeneralKeyValueStore(CreateGeneralKeyValueStoreRequest) returns (CreateGeneralKeyValueStoreResponse);
+  rpc UpdateGeneralKeyValueStore(UpdateGeneralKeyValueStoreRequest) returns (CreateGeneralKeyValueStoreResponse);
+  rpc GetGeneralKeyValueStore(GetGeneralKeyValueStoreRequest) returns (CreateGeneralKeyValueStoreResponse);
+  rpc ListGeneralKeyValueStore(Empty) returns (GeneralKeyValueStoreList);
+  rpc ListGeneralKeyValueStoreAll(ListGeneralKeyValueStoreRequest) returns (GeneralKeyValueStoreList); 
+  rpc DeleteGeneralKeyValueStore(DeleteGeneralKeyValueStoreRequest) returns (Empty);
+  rpc GeneralKeyValueStoreSearch(GeneralKeyValueStoreSearchRequest) returns (GeneralKeyValueStoreList);
 
   rpc CreateGeneralPincode (CreateGeneralPincodeRequest) returns (GeneralPincodeResponse);
   rpc UpdateGeneralPincode(UpdateGeneralPincodeRequest) returns (GeneralPincodeResponse);
@@ -316,6 +358,56 @@ message ListGeneralDistrictResponse {repeated DistrictValue items = 1;int32 tota
 message DeleteGeneralDistrictRequest {string id = 1;}
 message GeneralDistrictRequest {int32 page = 1;int32 limit = 2;string search = 3;}
 
+
+message CreateGeneralPincodeRequest {string cityId = 1;string districtId = 2;string stateId = 3;string countryId = 4;string code = 5;bool active = 6; string createdBy = 7;}
+message UpdateGeneralPincodeRequest {string id = 1;string cityId = 2;string districtId = 3;string stateId = 4;string countryId = 5;string code = 6;bool active = 7;}
+message GetGeneralPincodeRequest {string id = 1;}
+message DeleteGeneralPincodeRequest {string id = 1;}
+message ListGeneralPincodeRequest {int32 page = 1;int32 limit = 2;string cityId = 3;string districtId = 4;string stateId = 5;string countryId = 6;string code = 7;bool active = 8;string createdBy = 9;string updatedBy = 10;bool deleted = 11;}
+message PincodeValue {string id = 1;string cityId = 2;string districtId = 3;string stateId = 4;string countryId = 5;string code = 6;bool active = 7;}
+message ListGeneralPincodeResponse {repeated PincodeValue items = 1;int32 total = 2;}
+message GeneralPincodeResponse {string id = 1;string cityId = 2;string districtId = 3;string stateId = 4;string countryId = 5;string code = 6;bool active = 7;}
+message GeneralPincodeRequest {int32 page = 1;int32 limit = 2;string search = 3; }
+
+
+message CreateGeneralCityRequest {string districtId = 1;string name = 2;string displayName = 3;bool active = 4;string createdBy = 5;}
+message UpdateGeneralCityRequest {string id = 1;string districtId = 2;string name = 3;string displayName = 4;bool active = 5;string updatedBy = 6;}
+message GetGeneralCityRequest {string id = 1;}
+message DeleteGeneralCityRequest {string id = 1;}
+message ListGeneralCityRequest {int32 page = 1;int32 limit = 2;string name = 3;bool active = 4;}
+message SearchGeneralCityRequest {int32 page = 1;int32 limit = 2;string search = 3;}
+message CityValue {string id = 1;string districtId = 2;string name = 3;string displayName = 4;bool active = 5;bool deleted = 6;}
+message ListGeneralCityResponse {repeated CityValue items = 1;int32 total = 2;}
+message GeneralCityResponse {string id = 1;string districtId = 2;string name = 3;string displayName = 4;bool active = 5; bool deleted = 6;}
+
+
+message CreateRTORequest {string cityId = 1;string districtId = 2;string stateId = 3;string displayName = 4;bool active = 5;string createdBy = 6;string iplCityId = 7;string iplDistrictId = 8;string iplStateId = 9;}
+message UpdateRTORequest {string id = 1;string cityId = 2;string districtId = 3;string stateId = 4;string displayName = 5;bool active = 6;string updatedBy = 7;string iplCityId = 8;string iplDistrictId = 9;string iplStateId = 10;}
+message GetRTORequest {string id = 1;}
+message DeleteRTORequest {string id = 1;}
+message ListRTORequest {int32 page = 1;int32 limit = 2;string displayName = 3;string cityId = 4;string districtId = 5;string stateId = 6;bool active = 7;}
+message SearchRTORequest {int32 page = 1;int32 limit = 2;string search = 3; }
+message RTOValue {string id = 1;string cityId = 2;string districtId = 3;string stateId = 4;string displayName = 5;bool active = 6;bool deleted = 7;string iplRtoId = 8;string iplCityId = 9;string iplDistrictId = 10;string iplStateId = 11;}
+message ListRTOResponse {repeated RTOValue items = 1;int32 total = 2;}
+message RTOResponse {string id = 1;string cityId = 2;string districtId = 3;string stateId = 4;string displayName = 5;bool active = 6;bool deleted = 7;string iplRtoId = 8;string iplCityId = 9;string iplDistrictId = 10;string iplStateId = 11;}
+
+
+message CreateGeneralKeyValueCategoryRequest {string categoryName = 1;string description = 2;string iplIdFormat = 3;bool active = 4;string keyValues = 5;}
+message CreateGeneralKeyValueCategoryResponse {string id = 1;string categoryName = 2;string description = 3;string iplIdFormat = 4;bool active = 5;string keyValues = 6;}
+message GetGeneralKeyValueCategoryRequest {string id = 1;}
+message ListGeneralKeyValueCategoryRequest {int32 page = 1;int32 limit = 2;string categoryName = 3;bool active = 4;string keyValues = 5;string createdBy = 6;string updatedBy = 7;bool deleted = 8;}
+message GeneralKeyValueCategoryList {repeated CreateGeneralKeyValueCategoryResponse items = 1;int32 total = 2;int32 page = 3;int32 limit = 4;}
+message UpdateGeneralKeyValueCategoryRequest {string id = 1;string categoryName = 2;string description = 3;string keyValues = 4;string iplIdFormat = 5;bool active = 6;}
+message DeleteGeneralKeyValueCategoryRequest {string id = 1;}
+
+message CreateGeneralKeyValueStoreRequest {string categoryId = 1;string keyName = 2;string iplId = 3;string parentKeyId = 4;int32 sortOrder = 5;bool active = 6;}
+message CreateGeneralKeyValueStoreResponse {string id = 1; string categoryId = 2; string keyName = 3; string iplId = 4; string parentKeyId = 5; int32 sortOrder = 6; bool active = 7;}
+message UpdateGeneralKeyValueStoreRequest {string id = 1;string categoryId = 2;string keyName = 3;string iplId = 4;string parentKeyId = 5;int32 sortOrder = 6;bool active = 7;}
+message GetGeneralKeyValueStoreRequest {string id = 1;}
+message ListGeneralKeyValueStoreRequest {int32 page = 1;int32 limit = 2; string categoryId = 3;string keyName = 4;bool active = 5;string createdBy = 6;string updatedBy = 7;bool deleted = 8;}
+message GeneralKeyValueStoreList {repeated CreateGeneralKeyValueStoreResponse items = 1;int32 total = 2;int32 page = 3;int32 limit = 4;}
+message DeleteGeneralKeyValueStoreRequest {string id = 1;}
+message GeneralKeyValueStoreSearchRequest {int32 page = 1;int32 limit = 2;string search = 3;}
 message BulkUploadRequest {
   string entity = 1;
   bytes file = 2;   // file as raw bytes

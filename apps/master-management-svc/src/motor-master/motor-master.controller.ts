@@ -13,12 +13,12 @@ import { CreateKeyValueStoreDto, UpdateKeyValueStoreDto } from './dtos/motor-key
 import { CreateGeneralCountryDto, UpdateGeneralCountryDto } from './dtos/motor-general-country';
 import { CreateGeneralStateDto } from './dtos/motor-general-state';
 import { CreateGeneralDistrictDto, UpdateGeneralDistrictDto } from './dtos/motor-general-district';
-import { CreateGeneralPincodeDto, UpdateGeneralPincodeDto } from './dtos/motor-general-pincode';
-import { CreateGeneralCityDto, UpdateGeneralCityDto } from './dtos/motor-general-city';
-import { CreateRTODto, UpdateRTODto } from './dtos/motor-rto';
-import { CreateGeneralKeyValueCategoryDto, UpdateGeneralKeyValueCategoryDto } from './dtos/general-key-value-category';
-import { CreateGeneralKeyValueStoreDto, UpdateGeneralKeyValueStoreDto } from './dtos/general-key-value-store';
 import { CreateGeneralBankDto } from './dtos/general-bank.dto';
+import { CreateGeneralKeyValueCategoryDto,UpdateGeneralKeyValueCategoryDto } from './dtos/general-key-value-category';
+import { CreateRTODto,UpdateRTODto } from './dtos/motor-rto';
+import { CreateGeneralCityDto, UpdateGeneralCityDto } from './dtos/motor-general-city';
+import { CreateGeneralPincodeDto ,UpdateGeneralPincodeDto} from './dtos/motor-general-pincode';
+import { CreateGeneralKeyValueStoreDto, UpdateGeneralKeyValueStoreDto } from './dtos/general-key-value-store';
 
 @Controller()
 export class MotorMasterController {
@@ -577,6 +577,44 @@ async bulkUpload(data: { entity: string; filename: string; file: Buffer }) {
   }
 
 
+
+   // ---------------- General Bank ----------------
+  @GrpcMethod('MasterManagementService', 'CreateGeneralBank')
+  async CreateGeneralBank(data: CreateGeneralBankDto) {
+    return this.vehicleService.createGeneralBank(data);
+  }
+
+  @GrpcMethod('MasterManagementService', 'GetGeneralBank')
+  async getGeneralBank(data: { iplBankId: string }) {
+    return this.vehicleService.getBodyType(data.iplBankId);
+  }
+
+  @GrpcMethod('MasterManagementService', 'UpdateGeneralBank')
+  async updateGeneralBank(data: { iplBankId: string } & UpdateBodyTypeDto) {
+    return this.vehicleService.updateBank(data);
+  }
+
+@GrpcMethod('MasterManagementService', 'ListGeneralBank')
+async listGeneralBank(data: { page: number; limit: number }) {
+  const page = data.page || 1;
+  const limit = data.limit || 10;
+
+  const { items, totalItems } = await this.vehicleService.listGeneralBank(page, limit);
+
+  const totalPages = Math.ceil(totalItems / limit);
+
+  return {
+    items,
+    totalItems,
+    totalPages,
+    currentPage: page,
+  };
+}
+  @GrpcMethod('MasterManagementService', 'DeleteGeneralBank')
+  async deleteGeneralBank(data: { iplBankId: string }) {
+    await this.vehicleService.deleteGeneralBank(data.iplBankId);
+    return {};
+  }
   @GrpcMethod('MasterManagementService', 'CreateGeneralPincode')
   async createGeneralpincode(data: CreateGeneralPincodeDto) {
     return this.vehicleService.createGeneralPincode(data);
@@ -906,47 +944,6 @@ async bulkUpload(data: { entity: string; filename: string; file: Buffer }) {
       limit: limit || 10,
       search,
     });
-  }
-
-
-
-
-   // ---------------- General Bank ----------------
-  @GrpcMethod('MasterManagementService', 'CreateGeneralBank')
-  async CreateGeneralBank(data: CreateGeneralBankDto) {
-    return this.vehicleService.createGeneralBank(data);
-  }
-
-  @GrpcMethod('MasterManagementService', 'GetGeneralBank')
-  async getGeneralBank(data: { iplBankId: string }) {
-    return this.vehicleService.getBodyType(data.iplBankId);
-  }
-
-  @GrpcMethod('MasterManagementService', 'UpdateGeneralBank')
-  async updateGeneralBank(data: { iplBankId: string } & UpdateBodyTypeDto) {
-    return this.vehicleService.updateBank(data);
-  }
-
-@GrpcMethod('MasterManagementService', 'ListGeneralBank')
-async listGeneralBank(data: { page: number; limit: number }) {
-  const page = data.page || 1;
-  const limit = data.limit || 10;
-
-  const { items, totalItems } = await this.vehicleService.listGeneralBank(page, limit);
-
-  const totalPages = Math.ceil(totalItems / limit);
-
-  return {
-    items,
-    totalItems,
-    totalPages,
-    currentPage: page,
-  };
-}
-  @GrpcMethod('MasterManagementService', 'DeleteGeneralBank')
-  async deleteGeneralBank(data: { iplBankId: string }) {
-    await this.vehicleService.deleteGeneralBank(data.iplBankId);
-    return {};
   }
 
 }
