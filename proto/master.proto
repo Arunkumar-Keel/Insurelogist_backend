@@ -54,7 +54,7 @@ service MasterManagementService  {
   rpc DeleteCategoryKeyValue(DeleteCategoryKeyValueRequest) returns (Empty);
 
 
-rpc CreateKeyValueStore(CreateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
+  rpc CreateKeyValueStore(CreateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
   rpc UpdateKeyValueStore(UpdateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
   rpc GetKeyValueStore(GetKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
   rpc ListKeyValueStore(Empty) returns (KeyValueStoreList);
@@ -97,6 +97,47 @@ rpc CreateKeyValueStore(CreateKeyValueStoreRequest) returns (CreateKeyValueStore
 
     rpc BulkUpload(BulkUploadRequest) returns (BulkUploadResponse);
 
+
+  rpc CreateGeneralPincode (CreateGeneralPincodeRequest) returns (GeneralPincodeResponse);
+  rpc UpdateGeneralPincode(UpdateGeneralPincodeRequest) returns (GeneralPincodeResponse);
+  rpc GetGeneralPincode(GetGeneralPincodeRequest) returns (GeneralPincodeResponse);
+  rpc ListGeneralPincode(ListGeneralPincodeRequest) returns (ListGeneralPincodeResponse);
+  rpc ListPincodeAll(Empty) returns (ListGeneralPincodeResponse);
+  rpc DeleteGeneralPincode(DeleteGeneralPincodeRequest) returns (Empty);
+  rpc PincodeSearch(GeneralPincodeRequest) returns (ListGeneralPincodeResponse);
+
+  rpc CreateGeneralCity (CreateGeneralCityRequest) returns (GeneralCityResponse);
+  rpc UpdateGeneralCity(UpdateGeneralCityRequest) returns (GeneralCityResponse);
+  rpc GetGeneralCity(GetGeneralCityRequest) returns (GeneralCityResponse);
+  rpc ListGeneralCity(ListGeneralCityRequest) returns (ListGeneralCityResponse);
+  rpc ListCityAll(Empty) returns (ListGeneralCityResponse);
+  rpc DeleteGeneralCity(DeleteGeneralCityRequest) returns (Empty);
+  rpc CitySearch(GeneralPincodeRequest) returns (ListGeneralCityResponse);
+
+   rpc CreateRTO (CreateRTORequest) returns (RTOResponse);
+  rpc UpdateRTO(UpdateRTORequest) returns (RTOResponse);
+  rpc GetRTO(GetRTORequest) returns (RTOResponse);
+  rpc ListRTO(ListRTORequest) returns (ListRTOResponse);
+  rpc ListRTOAll(Empty) returns (ListRTOResponse);
+  rpc DeleteRTO(DeleteRTORequest) returns (Empty);
+  rpc RTOSearch(SearchRTORequest) returns (ListRTOResponse);
+
+
+   rpc CreateGeneralKeyValueCategory (CreateGeneralKeyValueCategoryRequest) returns (CreateGeneralKeyValueCategoryResponse);
+  rpc GetGeneralKeyValueCategory (GetGeneralKeyValueCategoryRequest) returns (CreateGeneralKeyValueCategoryResponse);
+  rpc ListGeneralKeyValueCategory (ListGeneralKeyValueCategoryRequest) returns (GeneralKeyValueCategoryList);
+  rpc ListGeneralKeyValueCategoryAll (Empty) returns (GeneralKeyValueCategoryList); 
+  rpc UpdateGeneralKeyValueCategory (UpdateGeneralKeyValueCategoryRequest) returns (CreateGeneralKeyValueCategoryResponse);
+  rpc DeleteGeneralKeyValueCategory (DeleteGeneralKeyValueCategoryRequest) returns (Empty);
+
+
+  rpc CreateGeneralKeyValueStore(CreateGeneralKeyValueStoreRequest) returns (CreateGeneralKeyValueStoreResponse);
+  rpc UpdateGeneralKeyValueStore(UpdateGeneralKeyValueStoreRequest) returns (CreateGeneralKeyValueStoreResponse);
+  rpc GetGeneralKeyValueStore(GetGeneralKeyValueStoreRequest) returns (CreateGeneralKeyValueStoreResponse);
+  rpc ListGeneralKeyValueStore(Empty) returns (GeneralKeyValueStoreList);
+  rpc ListGeneralKeyValueStoreAll(ListGeneralKeyValueStoreRequest) returns (GeneralKeyValueStoreList); 
+  rpc DeleteGeneralKeyValueStore(DeleteGeneralKeyValueStoreRequest) returns (Empty);
+  rpc GeneralKeyValueStoreSearch(GeneralKeyValueStoreSearchRequest) returns (GeneralKeyValueStoreList);
 }
 
   
@@ -341,22 +382,3 @@ message ListInsurersResponse {
   int32 totalPages = 3;
   int32 currentPage = 4;
 }
-
-// ---------------- General Bank ---------------------------------------
-
-message CreatGeneralBankRequest {
-  string iplBankId = 1;
-  string name = 2;
-  bool active = 3;
-  bool deleted = 4;
-  string createdBy = 5;
-}
-message GetGeneralBankRequest { string iplBankId = 1; }
-message UpdateGeneralBankRequest {
-  string iplBankId = 1;
-  string name = 2;
-  bool active = 3;
-  bool deleted = 4;
-  string updatedBy = 5;
-}
-message DeleteGeneralBankRequest { string iplBankId = 1; }

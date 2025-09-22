@@ -13,14 +13,19 @@ import { CreateKeyValueStoreDto, UpdateKeyValueStoreDto } from './dtos/motor-key
 import { CreateGeneralCountryDto, UpdateGeneralCountryDto } from './dtos/motor-general-country';
 import { CreateGeneralStateDto } from './dtos/motor-general-state';
 import { CreateGeneralDistrictDto, UpdateGeneralDistrictDto } from './dtos/motor-general-district';
+import { CreateGeneralPincodeDto, UpdateGeneralPincodeDto } from './dtos/motor-general-pincode';
+import { CreateGeneralCityDto, UpdateGeneralCityDto } from './dtos/motor-general-city';
+import { CreateRTODto, UpdateRTODto } from './dtos/motor-rto';
+import { CreateGeneralKeyValueCategoryDto, UpdateGeneralKeyValueCategoryDto } from './dtos/general-key-value-category';
+import { CreateGeneralKeyValueStoreDto, UpdateGeneralKeyValueStoreDto } from './dtos/general-key-value-store';
 import { CreateGeneralBankDto } from './dtos/general-bank.dto';
 
 @Controller()
 export class MotorMasterController {
-  constructor( private readonly vehicleService: MotorMasterService,
-         private readonly bulkUploadService: BulkUploadService,
+  constructor(private readonly vehicleService: MotorMasterService,
+    private readonly bulkUploadService: BulkUploadService,
 
-   ) {}
+  ) { }
 
   @GrpcMethod('MasterManagementService', 'CreateMake')
   async createMake(data: CreateMakeDto) {
@@ -125,22 +130,22 @@ export class MotorMasterController {
     return this.vehicleService.updateBodyStyle(data);
   }
 
-@GrpcMethod('MasterManagementService', 'ListBodyStyles')
-async listBodyStyle(data: { page: number; limit: number }) {
-  const page = data.page || 1;
-  const limit = data.limit || 10;
+  @GrpcMethod('MasterManagementService', 'ListBodyStyles')
+  async listBodyStyle(data: { page: number; limit: number }) {
+    const page = data.page || 1;
+    const limit = data.limit || 10;
 
-  const { items, totalItems } = await this.vehicleService.listBodyStyle(page, limit);
+    const { items, totalItems } = await this.vehicleService.listBodyStyle(page, limit);
 
-  const totalPages = Math.ceil(totalItems / limit);
+    const totalPages = Math.ceil(totalItems / limit);
 
-  return {
-    items,
-    totalItems,
-    totalPages,
-    currentPage: page,
-  };
-}
+    return {
+      items,
+      totalItems,
+      totalPages,
+      currentPage: page,
+    };
+  }
   @GrpcMethod('MasterManagementService', 'DeleteBodyStyle')
   async deleteBodyStyle(data: { iplBodyStyleId: string }) {
     await this.vehicleService.deleteBodyStyle(data.iplBodyStyleId);
@@ -163,22 +168,22 @@ async listBodyStyle(data: { page: number; limit: number }) {
     return this.vehicleService.updateBodyType(data);
   }
 
-@GrpcMethod('MasterManagementService', 'ListBodyType')
-async listBodyType(data: { page: number; limit: number }) {
-  const page = data.page || 1;
-  const limit = data.limit || 10;
+  @GrpcMethod('MasterManagementService', 'ListBodyType')
+  async listBodyType(data: { page: number; limit: number }) {
+    const page = data.page || 1;
+    const limit = data.limit || 10;
 
-  const { items, totalItems } = await this.vehicleService.listBodyStyle(page, limit);
+    const { items, totalItems } = await this.vehicleService.listBodyStyle(page, limit);
 
-  const totalPages = Math.ceil(totalItems / limit);
+    const totalPages = Math.ceil(totalItems / limit);
 
-  return {
-    items,
-    totalItems,
-    totalPages,
-    currentPage: page,
-  };
-}
+    return {
+      items,
+      totalItems,
+      totalPages,
+      currentPage: page,
+    };
+  }
   @GrpcMethod('MasterManagementService', 'DeleteBodyType')
   async deleteBodyType(data: { iplBodyTypeId: string }) {
     await this.vehicleService.deleteBodyType(data.iplBodyTypeId);
@@ -187,11 +192,11 @@ async listBodyType(data: { page: number; limit: number }) {
 
 
 
-    // ---------------- Insurer Master ----------------
+  // ---------------- Insurer Master ----------------
   @GrpcMethod('MasterManagementService', 'CreateInsurer')
   async createInsurerMaster(data: CreateInsurerDto) {
     return this.vehicleService.createInsurerMaster
-    (data);
+      (data);
   }
 
   @GrpcMethod('MasterManagementService', 'GetInsurer')
@@ -204,22 +209,22 @@ async listBodyType(data: { page: number; limit: number }) {
     return this.vehicleService.updateInsurerMaster(data);
   }
 
-@GrpcMethod('MasterManagementService', 'ListInsurers')
-async listInsurerMaster(data: { page: number; limit: number }) {
-  const page = data.page || 1;
-  const limit = data.limit || 10;
+  @GrpcMethod('MasterManagementService', 'ListInsurers')
+  async listInsurerMaster(data: { page: number; limit: number }) {
+    const page = data.page || 1;
+    const limit = data.limit || 10;
 
-  const { items, totalItems } = await this.vehicleService.listInsurerMaster(page, limit);
+    const { items, totalItems } = await this.vehicleService.listInsurerMaster(page, limit);
 
-  const totalPages = Math.ceil(totalItems / limit);
+    const totalPages = Math.ceil(totalItems / limit);
 
-  return {
-    items,
-    totalItems,
-    totalPages,
-    currentPage: page,
-  };
-}
+    return {
+      items,
+      totalItems,
+      totalPages,
+      currentPage: page,
+    };
+  }
   @GrpcMethod('MasterManagementService', 'DeleteInsurer')
   async deleteInsurerMaster(data: { iplInsurerId: string }) {
     await this.vehicleService.deleteInsurerMaster(data.iplInsurerId);
@@ -249,7 +254,7 @@ async bulkUpload(data: { entity: string; filename: string; file: Buffer }) {
 
   @GrpcMethod('MasterManagementService', 'CreateKeyValueCategory')
   async createCategory(data: CreateKeyValueCategoryDto) {
-    console.log(data,"dataaaaa")
+    console.log(data, "dataaaaa")
     return this.vehicleService.createCategory(data);
   }
 
@@ -373,58 +378,58 @@ async bulkUpload(data: { entity: string; filename: string; file: Buffer }) {
     });
   }
 
-@GrpcMethod('MasterManagementService', 'CreateGeneralCountry')
+  @GrpcMethod('MasterManagementService', 'CreateGeneralCountry')
   async createGeneralCountry(data: CreateGeneralCountryDto) {
     return this.vehicleService.createGeneralCountry(data);
   }
 
   @GrpcMethod('MasterManagementService', 'ListCountryAll')
-async listCountryAll(_: {}) {
-      return this.vehicleService.listCountryAll();
+  async listCountryAll(_: {}) {
+    return this.vehicleService.listCountryAll();
   }
-  
+
   @GrpcMethod('MasterManagementService', 'GetGeneralCountry')
   async getCountry({ id }: { id: string }) {
-    const  country= await this.vehicleService.getCountry(id);
+    const country = await this.vehicleService.getCountry(id);
     return country;
   }
 
- @GrpcMethod('MasterManagementService', 'ListGeneralCountries')
-async listCountry(dto: {
-  page: number;
-  limit: number;
-  name?: string;
-  code?: string;
-  displayName?: string;
-  active?: boolean;
-  createdBy?: string;
-  updatedBy?: string;
-  deleted?: boolean;
-}) {
-  return this.vehicleService.listCountry(dto.page || 1, dto.limit || 10, {
-    name: dto.name,
-    code: dto.code,
-    displayName: dto.displayName,
-    active: dto.active,
-    createdBy: dto.createdBy,
-    updatedBy: dto.updatedBy,
-    deleted: dto.deleted,
-  });
-}
+  @GrpcMethod('MasterManagementService', 'ListGeneralCountries')
+  async listCountry(dto: {
+    page: number;
+    limit: number;
+    name?: string;
+    code?: string;
+    displayName?: string;
+    active?: boolean;
+    createdBy?: string;
+    updatedBy?: string;
+    deleted?: boolean;
+  }) {
+    return this.vehicleService.listCountry(dto.page || 1, dto.limit || 10, {
+      name: dto.name,
+      code: dto.code,
+      displayName: dto.displayName,
+      active: dto.active,
+      createdBy: dto.createdBy,
+      updatedBy: dto.updatedBy,
+      deleted: dto.deleted,
+    });
+  }
 
 
- @GrpcMethod('MasterManagementService', 'UpdateGeneralCountry')
+  @GrpcMethod('MasterManagementService', 'UpdateGeneralCountry')
   async updateCountry(data: { id: string } & UpdateGeneralCountryDto) {
     const { id, ...dto } = data;
     return this.vehicleService.updateCountry(id, dto);
   }
 
-   @GrpcMethod('MasterManagementService', 'DeleteGeneralCountry')
+  @GrpcMethod('MasterManagementService', 'DeleteGeneralCountry')
   deleteCountry(data: { id: string }) {
     this.vehicleService.deleteCountry(data.id); return {};
   }
 
-   @GrpcMethod('MasterManagementService', 'CountrySearch')
+  @GrpcMethod('MasterManagementService', 'CountrySearch')
   async countrySearch({
     page,
     limit,
@@ -448,49 +453,49 @@ async listCountry(dto: {
 
   @GrpcMethod('MasterManagementService', 'GetGeneralState')
   async getState({ id }: { id: string }) {
-    const  state= await this.vehicleService.getState(id);
+    const state = await this.vehicleService.getState(id);
     return state;
   }
- @GrpcMethod('MasterManagementService', 'ListStateAll')
- async listStateAll(_: {}) {
-      return this.vehicleService.listStateAll();
+  @GrpcMethod('MasterManagementService', 'ListStateAll')
+  async listStateAll(_: {}) {
+    return this.vehicleService.listStateAll();
   }
- @GrpcMethod('MasterManagementService', 'ListGeneralState')
-async listState(dto: {
-  page: number;
-  limit: number;
-  name?: string;
-  code?: string;
-  displayName?: string;
-  active?: boolean;
-  createdBy?: string;
-  updatedBy?: string;
-  deleted?: boolean;
-}) {
-  return this.vehicleService.listState(dto.page || 1, dto.limit || 10, {
-    name: dto.name,
-    code: dto.code,
-    displayName: dto.displayName,
-    active: dto.active,
-    createdBy: dto.createdBy,
-    updatedBy: dto.updatedBy,
-    deleted: dto.deleted,
-  });
-}
+  @GrpcMethod('MasterManagementService', 'ListGeneralState')
+  async listState(dto: {
+    page: number;
+    limit: number;
+    name?: string;
+    code?: string;
+    displayName?: string;
+    active?: boolean;
+    createdBy?: string;
+    updatedBy?: string;
+    deleted?: boolean;
+  }) {
+    return this.vehicleService.listState(dto.page || 1, dto.limit || 10, {
+      name: dto.name,
+      code: dto.code,
+      displayName: dto.displayName,
+      active: dto.active,
+      createdBy: dto.createdBy,
+      updatedBy: dto.updatedBy,
+      deleted: dto.deleted,
+    });
+  }
 
 
- @GrpcMethod('MasterManagementService', 'UpdateGeneralState')
+  @GrpcMethod('MasterManagementService', 'UpdateGeneralState')
   async updateState(data: { id: string } & UpdateKeyValueStoreDto) {
     const { id, ...dto } = data;
     return this.vehicleService.updateState(id, dto);
   }
 
-   @GrpcMethod('MasterManagementService', 'DeleteGeneralState')
+  @GrpcMethod('MasterManagementService', 'DeleteGeneralState')
   deleteState(data: { id: string }) {
     this.vehicleService.deleteState(data.id); return {};
   }
 
-   @GrpcMethod('MasterManagementService', 'StateSearch')
+  @GrpcMethod('MasterManagementService', 'StateSearch')
   async StateSearch({
     page,
     limit,
@@ -507,54 +512,54 @@ async listState(dto: {
     });
   }
 
-   @GrpcMethod('MasterManagementService', 'CreateGeneralDistrict')
+  @GrpcMethod('MasterManagementService', 'CreateGeneralDistrict')
   async createGeneraldistrict(data: CreateGeneralDistrictDto) {
     return this.vehicleService.createGeneralDistrict(data);
   }
 
   @GrpcMethod('MasterManagementService', 'GetGeneralDistrict')
   async getDistrict({ id }: { id: string }) {
-    const  state= await this.vehicleService.getDistrict(id);
+    const state = await this.vehicleService.getDistrict(id);
     return state;
   }
- @GrpcMethod('MasterManagementService', 'ListDistrictAll')
- async listDistrictAll(_: {}) {
-      return this.vehicleService.listDistrictAll();
+  @GrpcMethod('MasterManagementService', 'ListDistrictAll')
+  async listDistrictAll(_: {}) {
+    return this.vehicleService.listDistrictAll();
   }
- @GrpcMethod('MasterManagementService', 'ListGeneralDistrict')
-async listDistrict(dto: {
-  page: number;
-  limit: number;
-  name?: string;
-  displayName?: string;
-  active?: boolean;
-  createdBy?: string;
-  updatedBy?: string;
-  deleted?: boolean;
-}) {
-  return this.vehicleService.listDistrict(dto.page || 1, dto.limit || 10, {
-    name: dto.name,
-    displayName: dto.displayName,
-    active: dto.active,
-    createdBy: dto.createdBy,
-    updatedBy: dto.updatedBy,
-    deleted: dto.deleted,
-  });
-}
+  @GrpcMethod('MasterManagementService', 'ListGeneralDistrict')
+  async listDistrict(dto: {
+    page: number;
+    limit: number;
+    name?: string;
+    displayName?: string;
+    active?: boolean;
+    createdBy?: string;
+    updatedBy?: string;
+    deleted?: boolean;
+  }) {
+    return this.vehicleService.listDistrict(dto.page || 1, dto.limit || 10, {
+      name: dto.name,
+      displayName: dto.displayName,
+      active: dto.active,
+      createdBy: dto.createdBy,
+      updatedBy: dto.updatedBy,
+      deleted: dto.deleted,
+    });
+  }
 
 
- @GrpcMethod('MasterManagementService', 'UpdateGeneralDistrict')
+  @GrpcMethod('MasterManagementService', 'UpdateGeneralDistrict')
   async updateDistrict(data: { id: string } & UpdateGeneralDistrictDto) {
     const { id, ...dto } = data;
     return this.vehicleService.updateDistrict(id, dto);
   }
 
-   @GrpcMethod('MasterManagementService', 'DeleteGeneralDistrict')
+  @GrpcMethod('MasterManagementService', 'DeleteGeneralDistrict')
   deleteDistrict(data: { id: string }) {
     this.vehicleService.deleteDistrict(data.id); return {};
   }
 
-   @GrpcMethod('MasterManagementService', 'DistrictSearch')
+  @GrpcMethod('MasterManagementService', 'DistrictSearch')
   async DistrictSearch({
     page,
     limit,
@@ -570,6 +575,339 @@ async listDistrict(dto: {
       search,
     });
   }
+
+
+  @GrpcMethod('MasterManagementService', 'CreateGeneralPincode')
+  async createGeneralpincode(data: CreateGeneralPincodeDto) {
+    return this.vehicleService.createGeneralPincode(data);
+  }
+
+  @GrpcMethod('MasterManagementService', 'GetGeneralPincode')
+  async getPincode({ id }: { id: string }) {
+    const state = await this.vehicleService.getPincode(id);
+    return state;
+  }
+  @GrpcMethod('MasterManagementService', 'ListPincodeAll')
+  async listPincodeAll(_: {}) {
+    return this.vehicleService.listPincodeAll();
+  }
+  @GrpcMethod('MasterManagementService', 'ListGeneralPincode')
+  async listPincode(dto: {
+    page: number;
+    limit: number;
+    cityId?: string;
+    districtId?: string;
+    stateId?: string;
+    countryId?: string;
+    code?: string;
+    active?: boolean;
+    createdBy?: string;
+    updatedBy?: string;
+    deleted?: boolean;
+  }) {
+    return this.vehicleService.listPincode(dto.page || 1, dto.limit || 10, {
+      cityId: dto.cityId,
+      districtId: dto.districtId,
+      stateId: dto.stateId,
+      countryId: dto.countryId,
+      code: dto.code,
+      active: dto.active,
+      createdBy: dto.createdBy,
+      updatedBy: dto.updatedBy,
+      deleted: dto.deleted,
+    });
+  }
+
+
+
+  @GrpcMethod('MasterManagementService', 'UpdateGeneralPincode')
+  async updatePincode(data: { id: string } & UpdateGeneralPincodeDto) {
+    const { id, ...dto } = data;
+    return this.vehicleService.updatePincode(id, dto);
+  }
+
+  @GrpcMethod('MasterManagementService', 'DeleteGeneralPincode')
+  deletePincode(data: { id: string }) {
+    this.vehicleService.deletePincode(data.id); return {};
+  }
+
+  @GrpcMethod('MasterManagementService', 'PincodeSearch')
+  async PincodeSearch({
+    page,
+    limit,
+    search,
+  }: {
+    page: number;
+    limit: number;
+    search?: string;
+  }) {
+    return this.vehicleService.pincodeSearch({
+      page: page || 1,
+      limit: limit || 10,
+      search,
+    });
+  }
+
+
+  @GrpcMethod('MasterManagementService', 'CreateGeneralCity')
+  async createGeneralCity(data: CreateGeneralCityDto) {
+    return this.vehicleService.createGeneralCity(data);
+  }
+
+  @GrpcMethod('MasterManagementService', 'GetGeneralCity')
+  async getCity({ id }: { id: string }) {
+    const state = await this.vehicleService.getCity(id);
+    return state;
+  }
+  @GrpcMethod('MasterManagementService', 'ListCityAll')
+  async listCityAll(_: {}) {
+    return this.vehicleService.listCityAll();
+  }
+  @GrpcMethod('MasterManagementService', 'ListGeneralCity')
+  async listCity(dto: {
+    page: number;
+    limit: number;
+    name: string;
+    active?: boolean;
+    createdBy?: string;
+    updatedBy?: string;
+    deleted?: boolean;
+  }) {
+    return this.vehicleService.listCity(dto.page || 1, dto.limit || 10, {
+      name: dto?.name,
+      active: dto.active,
+      createdBy: dto.createdBy,
+      updatedBy: dto.updatedBy,
+      deleted: dto.deleted,
+    });
+  }
+
+
+
+  @GrpcMethod('MasterManagementService', 'UpdateGeneralCity')
+  async updateCity(data: { id: string } & UpdateGeneralCityDto) {
+    const { id, ...dto } = data;
+    return this.vehicleService.updateCity(id, dto);
+  }
+
+  @GrpcMethod('MasterManagementService', 'DeleteGeneralCity')
+  deleteCity(data: { id: string }) {
+    this.vehicleService.deleteCity(data.id); return {};
+  }
+
+  @GrpcMethod('MasterManagementService', 'CitySearch')
+  async CitySearch({
+    page,
+    limit,
+    search,
+  }: {
+    page: number;
+    limit: number;
+    search?: string;
+  }) {
+    return this.vehicleService.citySearch({
+      page: page || 1,
+      limit: limit || 10,
+      search,
+    });
+  }
+
+  @GrpcMethod('MasterManagementService', 'CreateRTO')
+  async createRTO(data: CreateRTODto) {
+    return this.vehicleService.createRTO(data);
+  }
+
+  @GrpcMethod('MasterManagementService', 'GetRTO')
+  async getRTO({ id }: { id: string }) {
+    const state = await this.vehicleService.getRTO(id);
+    return state;
+  }
+  @GrpcMethod('MasterManagementService', 'ListRTOAll')
+  async listRTOAll(_: {}) {
+    return this.vehicleService.listRTOAll();
+  }
+  @GrpcMethod('MasterManagementService', 'ListRTO')
+  async listRTO(dto: {
+    page?: number;
+    limit?: number;
+    displayName?: string;
+    cityId?: string;
+    districtId?: string;
+    stateId?: string;
+    rtoRegionId?: string;
+    iplRtoRegionId?: string;
+    rtoZoneId?: string;
+    iplRtoZoneId?: string;
+    active?: boolean;
+    createdBy?: string;
+    updatedBy?: string;
+    deleted?: boolean;
+
+  }) {
+    return this.vehicleService.listRTO(dto.page || 1, dto.limit || 10, {
+      displayName: dto.displayName,
+      cityId: dto.cityId,
+      districtId: dto.districtId,
+      stateId: dto.stateId,
+      active: dto.active,
+      createdBy: dto.createdBy,
+      updatedBy: dto.updatedBy,
+      deleted: dto.deleted,
+    });
+  }
+
+  @GrpcMethod('MasterManagementService', 'UpdateRTO')
+  async updateRTO(data: { id: string } & UpdateRTODto) {
+    const { id, ...dto } = data;
+    return this.vehicleService.updateRTO(id, dto);
+  }
+
+  @GrpcMethod('MasterManagementService', 'DeleteRTO')
+  deleteRTO(data: { id: string }) {
+    this.vehicleService.deleteRTO(data.id); return {};
+  }
+
+  @GrpcMethod('MasterManagementService', 'RTOSearch')
+  async RTOSearch(dto: {
+    page?: number;
+    limit?: number;
+    search?: string;
+  }) {
+    return this.vehicleService.RTOSearch({
+      page: dto.page || 1,
+      limit: dto.limit || 10,
+      search: dto.search,
+    });
+  }
+
+
+  @GrpcMethod('MasterManagementService', 'CreateGeneralKeyValueCategory')
+  async createGeneralKeyValueCategory(data: CreateGeneralKeyValueCategoryDto) {
+    console.log(data, "dataaaaa")
+    return this.vehicleService.createGeneralKeyValueCategory(data);
+  }
+
+  @GrpcMethod('MasterManagementService', 'ListGeneralKeyValueCategoryAll')
+  async listGeneralKeyValueCategoryAll(_: {}) {
+    return this.vehicleService.listGeneralKeyValueCategoryAll();
+  }
+
+  @GrpcMethod('MasterManagementService', 'GetGeneralKeyValueCategory')
+  async getGeneralKeyValueCategory({ id }: { id: string }) {
+    const category = await this.vehicleService.getGeneralKeyValueCategory(id);
+    return category;
+  }
+  @GrpcMethod('MasterManagementService', 'ListGeneralKeyValueCategory')
+  async listGeneralKeyValueCategory({
+    page,
+    limit,
+    categoryName,
+    active,
+    createdBy,
+    updatedBy,
+    deleted,
+  }: {
+    page: number;
+    limit: number;
+    categoryName?: string;
+    active?: boolean;
+    createdBy?: string;
+    updatedBy?: string;
+    deleted?: boolean;
+  }) {
+    return this.vehicleService.listGeneralKeyValueCategory(
+      page || 1,
+      limit || 10,
+      { categoryName, active, createdBy, updatedBy, deleted }
+    );
+  }
+
+  @GrpcMethod('MasterManagementService', 'UpdateGeneralKeyValueCategory')
+  async updateGeneralKeyValueCategory(data: { id: string } & UpdateGeneralKeyValueCategoryDto) {
+    const { id, ...dto } = data;
+    return this.vehicleService.updateGeneralKeyValueCategory(id, dto);
+  }
+  @GrpcMethod('MasterManagementService', 'DeleteGeneralKeyValueCategory')
+  deleteGeneralkeyValueCategory(data: { id: string }) {
+    this.vehicleService.deleteGeneralkeyValueCategory(data.id); return {};
+  }
+
+
+
+  @GrpcMethod('MasterManagementService', 'CreateGeneralKeyValueStore')
+  async createGeneralKeyValueStore(data: CreateGeneralKeyValueStoreDto) {
+    console.log(data, "data")
+    return this.vehicleService.createGeneralKeyValueStore(data);
+  }
+
+  @GrpcMethod('MasterManagementService', 'ListGeneralKeyValueStore')
+  async listGeneralKeyValueStore(_: {}) {
+    return this.vehicleService.listGeneralKeyValueStore();
+  }
+
+  @GrpcMethod('MasterManagementService', 'GetGeneralKeyValueStore')
+  async getGeneralKeyValueStore({ id }: { id: string }) {
+    const category = await this.vehicleService.getGeneralKeyValueStore(id);
+    return category;
+  }
+  @GrpcMethod('MasterManagementService', 'ListGeneralKeyValueStoreAll')
+  async listGeneralKeyValueStoreAll({
+    page,
+    limit,
+    categoryId,
+    keyName,
+    active,
+    createdBy,
+    updatedBy,
+    deleted,
+  }: {
+    page: number;
+    limit: number;
+    categoryId?: string;
+    keyName?: string;
+    active?: boolean;
+    createdBy?: string;
+    updatedBy?: string;
+    deleted?: boolean;
+  }) {
+    return this.vehicleService.listGeneralKeyValueStoreAll(page || 1, limit || 10, {
+      categoryId,
+      keyName,
+      active,
+      createdBy,
+      updatedBy,
+      deleted,
+    });
+  }
+
+
+  @GrpcMethod('MasterManagementService', 'UpdateGeneralKeyValueStore')
+  async updateGeneralKeyValueStore(data: { id: string } & UpdateGeneralKeyValueStoreDto) {
+    const { id, ...dto } = data;
+    return this.vehicleService.updateGeneralKeyValueStore(id, dto);
+  }
+  @GrpcMethod('MasterManagementService', 'DeleteGeneralKeyValueStore')
+  deleteGeneralKeyValueStore(data: { id: string }) {
+    this.vehicleService.deleteGeneralKeyValueStore(data.id); return {};
+  }
+
+  @GrpcMethod('MasterManagementService', 'GeneralKeyValueStoreSearch')
+  async GeneralkeyValueStoreSearch({
+    page,
+    limit,
+    search,
+  }: {
+    page: number;
+    limit: number;
+    search?: string;
+  }) {
+    return this.vehicleService.GeneralkeyValueStoreSearch({
+      page: page || 1,
+      limit: limit || 10,
+      search,
+    });
+  }
+
 
 
 
