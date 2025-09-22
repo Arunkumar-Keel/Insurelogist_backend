@@ -3,11 +3,18 @@ import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { ApiGatewayModule } from './api-gateway.module';
 import { GlobalResponseInterceptor, GlobalExceptionFilter } from '@app/shared';
 import { ConfigService } from '@nestjs/config';
+import { ValidationPipe } from '@nestjs/common';
 
 
 async function bootstrap() {
   const app = await NestFactory.create(ApiGatewayModule);
-
+   app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
   app.useGlobalInterceptors(new GlobalResponseInterceptor());
   
   app.useGlobalFilters(new GlobalExceptionFilter());
