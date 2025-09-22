@@ -1,4 +1,4 @@
-export interface InsurerDto {
+export interface insurerMaster {
   id?: string;
   iplInsurerId?: string;
   companyName?: string;

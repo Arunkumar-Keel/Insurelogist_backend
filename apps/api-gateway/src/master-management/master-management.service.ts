@@ -13,7 +13,7 @@ import { VehicleBodyType } from './interfaces/motor-body-type';
 import { VehicleBodyStyle } from './interfaces/motor-body-style';
 import { CreateBodyStyleDto, UpdateBodyStyleDto } from './dtos/motor-body-style.dto';
 import { CreateInsurerDto, UpdateInsurerDto } from './dtos/insurer-master.dto';
-import { InsurerDto } from './interfaces/insurer-master.interface';
+import {  insurerMaster } from './interfaces/insurer-master.interface';
 
 interface IMasterManagementServiceGrpc {
   createMake(data: CreateMakeDto): Observable<VehicleMake>;
@@ -64,15 +64,15 @@ interface IMasterManagementServiceGrpc {
 
 
 
-  createInsurer(data: CreateInsurerDto): Observable<InsurerDto>;
-getInsurer(data: { iplInsurerId: string }): Observable<InsurerDto>;
+  createInsurer(data: CreateInsurerDto): Observable<insurerMaster>;
+getInsurer(data: { iplInsurerId: string }): Observable<insurerMaster>;
 listInsurers(data: { page: number; limit: number }): Observable<{
-  items: InsurerDto[];
+  items: insurerMaster[];
   totalItems: number;
   currentPage: number;
   totalPages: number;
 }>;
-updateInsurer(data: { iplInsurerId: string } & UpdateInsurerDto): Observable<InsurerDto>;
+updateInsurer(data: { iplInsurerId: string } & UpdateInsurerDto): Observable<insurerMaster>;
 deleteInsurer(data: { iplInsurerId: string }): Observable<{}>;
 
 

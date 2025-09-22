@@ -10,7 +10,8 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { PaginationDto } from './dtos/pagination.dto';
 import { CreateBodyTypeDto, UpdateBodyTypeDto } from './dtos/motor-body-type.dto';
 import { CreateBodyStyleDto, UpdateBodyStyleDto } from './dtos/motor-body-style.dto';
-import { CreateInsurerDto } from './dtos/insurer-master.dto';
+import { CreateInsurerDto, UpdateInsurerDto } from './dtos/insurer-master.dto';
+import { insurerMaster } from './interfaces/insurer-master.interface';
 
 @ApiTags("Master Management")
 @Controller("reference")
@@ -297,56 +298,95 @@ export class MasterManagementController {
 
 
     // ------------------- Insurer Master -------------------
+@Post("motor/insurer_master")
+@ApiOperation({ summary: "Create a new Insurer master" })
+@ApiResponse({
+  status: 201,
+  description: "Insurer master created successfully",
+  type: BaseResponse<insurerMaster>,
+})
+async createInsurerMaster(
+  @Body() dto: CreateInsurerDto
+): Promise<BaseResponse<insurerMaster>> {
+  const insurerMaster = await this.vehicleService.createInsurerMaster(dto);
+  return ResponseFactory.created(
+    insurerMaster,
+    "Insurer master created successfully"
+  );
+}
 
-  @Post("motor/insurer_master")
-  @ApiOperation({ summary: "Create a new Insurer master" })
-  @ApiResponse({ status: 201, description: "Insurer master created successfully", type: BaseResponse<CreateInsurerDto> })
-  async createInsurerMaster(@Body() dto: CreateInsurerDto): Promise<BaseResponse<CreateInsurerDto>> {
+@Get("motor/insurer_master/:iplInsurerId")
+@ApiOperation({ summary: "Get a insurer master by ID" })
+@ApiResponse({
+  status: 200,
+  description: "Insurer master retrieved successfully",
+  type: BaseResponse<insurerMaster>,
+})
+async getInsurerMaster(
+  @Param("iplInsurerId") iplInsurerId: string
+): Promise<BaseResponse<insurerMaster>> {
+  const insurerMaster = await this.vehicleService.getInsurerMaster(iplInsurerId);
+  return ResponseFactory.success(
+    insurerMaster,
+    "insurer master retrieved successfully"
+  );
+}
 
-    const insurerMaster = await this.vehicleService.createInsurerMaster(dto);
-    return ResponseFactory.created(insurerMaster, "Insurer master created successfully");
-  }
+@Put("motor/insurer_master/:iplInsurerId")
+@ApiOperation({ summary: "Update a insurer master by ID" })
+@ApiResponse({
+  status: 200,
+  description: "Insurer master updated successfully",
+  type: BaseResponse<insurerMaster>,
+})
+async updateInsurerMaster(
+  @Param("iplInsurerId") iplInsurerId: string,
+  @Body() dto: UpdateInsurerDto
+): Promise<BaseResponse<insurerMaster>> {
+  const updatedInsurerMaster = await this.vehicleService.updateInsurerMaster({
+    ...dto,
+    iplInsurerId,
+  });
+  return ResponseFactory.success(
+    updatedInsurerMaster,
+    "insurer master updated successfully"
+  );
+}
 
-    @Get("motor/insurer_master/:iplInsurerId")
-  @ApiOperation({ summary: "Get a insurer master by ID" })
-  @ApiResponse({ status: 200, description: "insurer master retrieved successfully", type: BaseResponse<CreateInsurerDto> })
-  async getInsurerMaster(@Param("iplInsurerId") iplInsurerId: string): Promise<BaseResponse<CreateInsurerDto>> {
-    const insurerMaster = await this.vehicleService.getInsurerMaster(iplInsurerId);
-    return ResponseFactory.success(insurerMaster, "insurer master retrieved successfully");
-  }
+@Get("motor/insurer_list")
+@ApiOperation({ summary: "List all insurer master data with pagination" })
+@ApiResponse({
+  status: 200,
+  description: "insurer master data retrieved successfully",
+  type: BaseResponse, // keep generic if list
+})
+async listInsurerMaster(
+  @Query() query: PaginationDto
+): Promise<BaseResponse<any>> {
+  const { page = 1, limit = 10 } = query;
+  const { items, total, currentPage, totalPages } =
+    await this.vehicleService.listInsurerMaster({ page, limit });
 
-  @Put("motor/bodyType/:iplInsurerId")
-  @ApiOperation({ summary: "Update a body style by ID" })
-  @ApiResponse({ status: 200, description: "insurer master updated successfully", type: BaseResponse<UpdateBodyTypeDto> })
-  async updateInsurerMaster(@Param("iplInsurerId") iplBodyTypeId: string, @Body() dto: UpdateBodyTypeDto): Promise<BaseResponse<UpdateBodyTypeDto>> {
-    const updatedInsurerMaster = await this.vehicleService.updateInsurerMaster({ ...dto, iplInsurerId });
-    return ResponseFactory.success(updatedInsurerMaster, "insurer master updated successfully");
-  }
+  return ResponseFactory.success(
+    { items, total, page: currentPage, limit, totalPages },
+    "insurer master data retrieved successfully"
+  );
+}
 
-   @Get("motor/insurer_list")
-  @ApiOperation({ summary: "List all insurer master data with pagination" })
-  @ApiResponse({
-    status: 200,
-    description: "insurer master data retrieved successfully",
-    type: BaseResponse,
-  })
-  async listInsurerMaster(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
-    const { page = 1, limit = 10 } = query;
-    const { items, total, currentPage, totalPages } = await this.vehicleService.listInsurerMaster({ page, limit });
+@Delete("motor/insurer_master/:iplInsurerId")
+@ApiOperation({ summary: "Delete a insurer master by ID" })
+@ApiResponse({
+  status: 200,
+  description: "insurer master deleted successfully",
+  type: BaseResponse<null>,
+})
+async deleteInsurerMaster(
+  @Param("iplInsurerId") iplInsurerId: string
+): Promise<BaseResponse<null>> {
+  await this.vehicleService.deleteInsurerMaster(iplInsurerId);
+  return ResponseFactory.success(null, "insurer master deleted successfully");
+}
 
-    return ResponseFactory.success(
-      { items, total, page: currentPage, limit, totalPages },
-      "insurer master data retrieved successfully"
-    );
-  }
-
-  @Delete("motor/insurer_master/:iplInsurerId")
-  @ApiOperation({ summary: "Delete a insurer master by ID" })
-  @ApiResponse({ status: 200, description: "insurer master deleted successfully", type: BaseResponse<null> })
-  async deleteInsurerMaster(@Param("iplInsurerId") iplInsurerId: string): Promise<BaseResponse<null>> {
-    await this.vehicleService.deleteBodyType(iplInsurerId);
-    return ResponseFactory.success(null, "insurer master deleted successfully");
-  }
 
 
 
