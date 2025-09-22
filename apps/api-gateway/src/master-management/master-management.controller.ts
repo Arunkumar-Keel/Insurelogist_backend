@@ -1,11 +1,16 @@
-import { Controller, Get, Post, Put, Delete, Param, Body, Query } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Param, Body, Query, UseInterceptors, UploadedFile } from '@nestjs/common';
 import { MasterManagementService } from './master-management.service';
 import { CreateMakeDto, UpdateMakeDto} from './dtos/motor-make.dto';
 import { CreateModelDto, UpdateModelDto} from './dtos/motor-model.dto';
 import { CreateVariantDto, UpdateVariantDto } from './dtos/motor-variant.dto';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiConsumes, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { ParseVehicleResponseDto } from './dtos/motor-mmv.dto';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { PaginationDto } from './dtos/pagination.dto';
+import { CreateBodyTypeDto, UpdateBodyTypeDto } from './dtos/motor-body-type.dto';
+import { CreateBodyStyleDto, UpdateBodyStyleDto } from './dtos/motor-body-style.dto';
+import { CreateInsurerDto } from './dtos/insurer-master.dto';
 
 @ApiTags("Master Management")
 @Controller("reference")
@@ -181,6 +186,190 @@ export class MasterManagementController {
     console.log('Parsed Vehicle Response:', response);
 
     return ResponseFactory.success(response, "Vehicle parsed successfully");
+  }
+
+  // ------------------- Body Style -------------------
+
+  @Post("motor/bodystyle")
+  @ApiOperation({ summary: "Create a new body style" })
+  @ApiResponse({ status: 201, description: "Body style created successfully", type: BaseResponse<CreateBodyStyleDto> })
+  async createBodyStyle(@Body() dto: CreateBodyStyleDto): Promise<BaseResponse<CreateBodyStyleDto>> {
+    console.log('reqqqqqqqqq', dto);
+
+    const bodyStyle = await this.vehicleService.createBodyStyle(dto);
+    return ResponseFactory.created(bodyStyle, "Body style created successfully");
+  }
+
+  @Get("motor/bodystyle/:iplBodyStyleId")
+  @ApiOperation({ summary: "Get a body style by ID" })
+  @ApiResponse({ status: 200, description: "Body style retrieved successfully", type: BaseResponse<CreateBodyStyleDto> })
+  async getBodyStyle(@Param("iplBodyStyleId") iplBodyStyleId: string): Promise<BaseResponse<CreateBodyStyleDto>> {
+    const bodyStyle = await this.vehicleService.getBodyStyle(iplBodyStyleId);
+    return ResponseFactory.success(bodyStyle, "Body style retrieved successfully");
+  }
+
+  @Put("motor/bodystyle/:iplBodyStyleId")
+  @ApiOperation({ summary: "Update a body style by ID" })
+  @ApiResponse({ status: 200, description: "Body style updated successfully", type: BaseResponse<UpdateBodyStyleDto> })
+  async updateBodyStyle(@Param("iplBodyStyleId") iplBodyStyleId: string, @Body() dto: UpdateBodyStyleDto): Promise<BaseResponse<UpdateBodyStyleDto>> {
+    const updatedBodyStyle = await this.vehicleService.updateBodyStyle({ ...dto, iplBodyStyleId });
+    return ResponseFactory.success(updatedBodyStyle, "Body style updated successfully");
+  }
+
+  @Get("motor/bodystyles")
+  @ApiOperation({ summary: "List all body styles with pagination" })
+  @ApiResponse({
+    status: 200,
+    description: "Body styles retrieved successfully",
+    type: BaseResponse,
+  })
+  async listBodyStyles(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
+    const { page = 1, limit = 10 } = query;
+    const { items, total, currentPage, totalPages } = await this.vehicleService.listBodyStyles({ page, limit });
+
+    return ResponseFactory.success(
+      { items, total, page: currentPage, limit, totalPages },
+      "Body styles retrieved successfully"
+    );
+  }
+
+  @Delete("motor/bodystyle/:iplBodyStyleId")
+  @ApiOperation({ summary: "Delete a body style by ID" })
+  @ApiResponse({ status: 200, description: "Body style deleted successfully", type: BaseResponse<null> })
+  async deleteBodyStyle(@Param("iplBodyStyleId") iplBodyStyleId: string): Promise<BaseResponse<null>> {
+    await this.vehicleService.deleteBodyStyle(iplBodyStyleId);
+    return ResponseFactory.success(null, "Body style deleted successfully");
+  }
+
+
+  // ------------------- Body Type -------------------
+
+  @Post("motor/bodytype")
+  @ApiOperation({ summary: "Create a new body type" })
+  @ApiResponse({ status: 201, description: "Body type created successfully", type: BaseResponse<CreateBodyTypeDto> })
+  async createBodyType(@Body() dto: CreateBodyTypeDto): Promise<BaseResponse<CreateBodyTypeDto>> {
+    console.log('reqqqqqqqqq', dto);
+
+    const bodyType = await this.vehicleService.createBodyType(dto);
+    return ResponseFactory.created(bodyType, "Body type created successfully");
+  }
+
+  @Get("motor/bodyType/:iplBodyTypeId")
+  @ApiOperation({ summary: "Get a body type by ID" })
+  @ApiResponse({ status: 200, description: "Body type retrieved successfully", type: BaseResponse<CreateBodyTypeDto> })
+  async getBodyType(@Param("iplBodyTypeId") iplBodyTypeId: string): Promise<BaseResponse<CreateBodyTypeDto>> {
+    const bodyType = await this.vehicleService.getBodyType(iplBodyTypeId);
+    return ResponseFactory.success(bodyType, "Body type retrieved successfully");
+  }
+
+  @Put("motor/bodyType/:iplBodyTypeId")
+  @ApiOperation({ summary: "Update a body style by ID" })
+  @ApiResponse({ status: 200, description: "Body type updated successfully", type: BaseResponse<UpdateBodyTypeDto> })
+  async updateBodyType(@Param("iplBodyTypeId") iplBodyTypeId: string, @Body() dto: UpdateBodyTypeDto): Promise<BaseResponse<UpdateBodyTypeDto>> {
+    const updatedBodyType = await this.vehicleService.updateBodyType({ ...dto, iplBodyTypeId });
+    return ResponseFactory.success(updatedBodyType, "Body type updated successfully");
+  }
+
+  @Get("motor/bodytypes")
+  @ApiOperation({ summary: "List all body styles with pagination" })
+  @ApiResponse({
+    status: 200,
+    description: "Body types retrieved successfully",
+    type: BaseResponse,
+  })
+  async listBodyTypes(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
+    const { page = 1, limit = 10 } = query;
+    const { items, total, currentPage, totalPages } = await this.vehicleService.listBodyStyles({ page, limit });
+
+    return ResponseFactory.success(
+      { items, total, page: currentPage, limit, totalPages },
+      "Body types retrieved successfully"
+    );
+  }
+
+  @Delete("motor/bodytype/:iplBodyTypeId")
+  @ApiOperation({ summary: "Delete a body type by ID" })
+  @ApiResponse({ status: 200, description: "Body type deleted successfully", type: BaseResponse<null> })
+  async deleteBodyType(@Param("iplBodyTypeId") iplBodyTypeId: string): Promise<BaseResponse<null>> {
+    await this.vehicleService.deleteBodyType(iplBodyTypeId);
+    return ResponseFactory.success(null, "Body type deleted successfully");
+  }
+
+
+    // ------------------- Insurer Master -------------------
+
+  @Post("motor/insurer_master")
+  @ApiOperation({ summary: "Create a new Insurer master" })
+  @ApiResponse({ status: 201, description: "Insurer master created successfully", type: BaseResponse<CreateInsurerDto> })
+  async createInsurerMaster(@Body() dto: CreateInsurerDto): Promise<BaseResponse<CreateInsurerDto>> {
+
+    const insurerMaster = await this.vehicleService.createInsurerMaster(dto);
+    return ResponseFactory.created(insurerMaster, "Insurer master created successfully");
+  }
+
+    @Get("motor/insurer_master/:iplInsurerId")
+  @ApiOperation({ summary: "Get a insurer master by ID" })
+  @ApiResponse({ status: 200, description: "insurer master retrieved successfully", type: BaseResponse<CreateInsurerDto> })
+  async getInsurerMaster(@Param("iplInsurerId") iplInsurerId: string): Promise<BaseResponse<CreateInsurerDto>> {
+    const insurerMaster = await this.vehicleService.getInsurerMaster(iplInsurerId);
+    return ResponseFactory.success(insurerMaster, "insurer master retrieved successfully");
+  }
+
+  @Put("motor/bodyType/:iplInsurerId")
+  @ApiOperation({ summary: "Update a body style by ID" })
+  @ApiResponse({ status: 200, description: "insurer master updated successfully", type: BaseResponse<UpdateBodyTypeDto> })
+  async updateInsurerMaster(@Param("iplInsurerId") iplBodyTypeId: string, @Body() dto: UpdateBodyTypeDto): Promise<BaseResponse<UpdateBodyTypeDto>> {
+    const updatedInsurerMaster = await this.vehicleService.updateInsurerMaster({ ...dto, iplInsurerId });
+    return ResponseFactory.success(updatedInsurerMaster, "insurer master updated successfully");
+  }
+
+   @Get("motor/insurer_list")
+  @ApiOperation({ summary: "List all insurer master data with pagination" })
+  @ApiResponse({
+    status: 200,
+    description: "insurer master data retrieved successfully",
+    type: BaseResponse,
+  })
+  async listInsurerMaster(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
+    const { page = 1, limit = 10 } = query;
+    const { items, total, currentPage, totalPages } = await this.vehicleService.listInsurerMaster({ page, limit });
+
+    return ResponseFactory.success(
+      { items, total, page: currentPage, limit, totalPages },
+      "insurer master data retrieved successfully"
+    );
+  }
+
+  @Delete("motor/insurer_master/:iplInsurerId")
+  @ApiOperation({ summary: "Delete a insurer master by ID" })
+  @ApiResponse({ status: 200, description: "insurer master deleted successfully", type: BaseResponse<null> })
+  async deleteInsurerMaster(@Param("iplInsurerId") iplInsurerId: string): Promise<BaseResponse<null>> {
+    await this.vehicleService.deleteBodyType(iplInsurerId);
+    return ResponseFactory.success(null, "insurer master deleted successfully");
+  }
+
+
+
+  @Post('/motor/bulkUpload/:entity')
+  @ApiOperation({ summary: "bulk data upload" })
+   @ApiConsumes('multipart/form-data')
+    @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        file: {
+          type: 'string',
+          format: 'binary',
+        },
+      },
+    },              
+  })
+  @UseInterceptors(FileInterceptor('file'))
+  async uploadFile(
+    @Param('entity') entity: string,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    return this.vehicleService.bulkUpload(entity, file);
   }
 
 }

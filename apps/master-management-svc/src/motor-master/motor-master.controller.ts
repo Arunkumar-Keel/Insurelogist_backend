@@ -4,10 +4,17 @@ import { MotorMasterService } from './motor-master.service';
 import { CreateMakeDto, UpdateMakeDto} from './dtos/motor-make.dto';
 import { CreateModelDto, UpdateModelDto} from './dtos/motor-model.dto';
 import { CreateVariantDto, UpdateVariantDto } from './dtos/motor-variant.dto';
+import { BulkUploadService } from '@app/shared/uploads/bulk-upload/bulk-upload.service';
+import { CreateBodyStyleDto, UpdateBodyStyleDto } from './dtos/motor-body-style.dto';
+import { CreateBodyTypeDto, UpdateBodyTypeDto } from './dtos/motor-body-type.dto';
+import { CreateInsurerDto, UpdateInsurerDto } from './dtos/insurer-master.dto';
 
 @Controller()
 export class MotorMasterController {
-  constructor( private readonly vehicleService: MotorMasterService ) {}
+  constructor( private readonly vehicleService: MotorMasterService,
+         private readonly bulkUploadService: BulkUploadService,
+
+   ) {}
 
   @GrpcMethod('MasterManagementService', 'CreateMake')
   async createMake(data: CreateMakeDto) {
@@ -94,5 +101,145 @@ export class MotorMasterController {
     const mmvs = await this.vehicleService.parseVehicle(data.query, topK);
     
     return mmvs;
+  }
+
+
+
+
+
+
+
+  // ---------------- BODY STYLE ----------------
+  @GrpcMethod('MasterManagementService', 'CreateBodyStyle')
+  async createBodyStyle(data: CreateBodyStyleDto) {
+    return this.vehicleService.createBodyStyle(data);
+  }
+
+  @GrpcMethod('MasterManagementService', 'GetBodyStyle')
+  async getBodyStyle(data: { iplBodyStyleId: string }) {
+    return this.vehicleService.getBodyStyle(data.iplBodyStyleId);
+  }
+
+  @GrpcMethod('MasterManagementService', 'UpdateBodyStyle')
+  async updateBodyStyle(data: { iplBodyStyleId: string } & UpdateBodyStyleDto) {
+    return this.vehicleService.updateBodyStyle(data);
+  }
+
+@GrpcMethod('MasterManagementService', 'ListBodyStyles')
+async listBodyStyle(data: { page: number; limit: number }) {
+  const page = data.page || 1;
+  const limit = data.limit || 10;
+
+  const { items, totalItems } = await this.vehicleService.listBodyStyle(page, limit);
+
+  const totalPages = Math.ceil(totalItems / limit);
+
+  return {
+    items,
+    totalItems,
+    totalPages,
+    currentPage: page,
+  };
+}
+  @GrpcMethod('MasterManagementService', 'DeleteBodyStyle')
+  async deleteBodyStyle(data: { iplBodyStyleId: string }) {
+    await this.vehicleService.deleteBodyStyle(data.iplBodyStyleId);
+    return {};
+  }
+
+  // ---------------- BODY TYPE ----------------
+  @GrpcMethod('MasterManagementService', 'CreateBodyType')
+  async createBodyType(data: CreateBodyTypeDto) {
+    return this.vehicleService.createBodyType(data);
+  }
+
+  @GrpcMethod('MasterManagementService', 'GetBodyType')
+  async getBodyType(data: { iplBodyTypeId: string }) {
+    return this.vehicleService.getBodyType(data.iplBodyTypeId);
+  }
+
+  @GrpcMethod('MasterManagementService', 'UpdateBodyType')
+  async updateBodyType(data: { iplBodyTypeId: string } & UpdateBodyTypeDto) {
+    return this.vehicleService.updateBodyType(data);
+  }
+
+@GrpcMethod('MasterManagementService', 'ListBodyType')
+async listBodyType(data: { page: number; limit: number }) {
+  const page = data.page || 1;
+  const limit = data.limit || 10;
+
+  const { items, totalItems } = await this.vehicleService.listBodyStyle(page, limit);
+
+  const totalPages = Math.ceil(totalItems / limit);
+
+  return {
+    items,
+    totalItems,
+    totalPages,
+    currentPage: page,
+  };
+}
+  @GrpcMethod('MasterManagementService', 'DeleteBodyType')
+  async deleteBodyType(data: { iplBodyTypeId: string }) {
+    await this.vehicleService.deleteBodyType(data.iplBodyTypeId);
+    return {};
+  }
+
+
+
+    // ---------------- Insurer Master ----------------
+  @GrpcMethod('MasterManagementService', 'CreateInsurer')
+  async createInsurerMaster(data: CreateInsurerDto) {
+    return this.vehicleService.createInsurerMaster
+    (data);
+  }
+
+  @GrpcMethod('MasterManagementService', 'GetInsurer')
+  async getInsurerMaster(data: { iplInsurerId: string }) {
+    return this.vehicleService.getBodyType(data.iplInsurerId);
+  }
+
+  @GrpcMethod('MasterManagementService', 'UpdateInsurer')
+  async updateInsurerMaster(data: { iplInsurerId: string } & UpdateInsurerDto) {
+    return this.vehicleService.updateInsurerMaster(data);
+  }
+
+@GrpcMethod('MasterManagementService', 'ListInsurers')
+async listInsurerMaster(data: { page: number; limit: number }) {
+  const page = data.page || 1;
+  const limit = data.limit || 10;
+
+  const { items, totalItems } = await this.vehicleService.listInsurerMaster(page, limit);
+
+  const totalPages = Math.ceil(totalItems / limit);
+
+  return {
+    items,
+    totalItems,
+    totalPages,
+    currentPage: page,
+  };
+}
+  @GrpcMethod('MasterManagementService', 'DeleteInsurer')
+  async deleteInsurerMaster(data: { iplInsurerId: string }) {
+    await this.vehicleService.deleteInsurerMaster(data.iplInsurerId);
+    return {};
+  }
+
+
+  @GrpcMethod('MasterManagementService', 'BulkUpload')
+  async bulkUpload(data: { entity: string; filename: string; file: Buffer }) {
+    const { entity, file } = data;
+
+    const result = await this.bulkUploadService.handleUpload(entity, {
+      originalname: data.filename,
+      buffer: file,
+    } as Express.Multer.File);
+
+    return {
+      success: true,
+      message: `${result.count} records inserted for ${entity}`,
+      insertedCount: result.count,
+    };
   }
 }

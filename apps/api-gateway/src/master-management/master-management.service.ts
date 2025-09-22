@@ -8,6 +8,12 @@ import { VehicleMake } from './interfaces/motor-make.interface';
 import { VehicleModel } from './interfaces/motor-model.interface';
 import { VehicleVariant } from './interfaces/motor-variant.interface';
 import { ParseVehicleResponseDto } from './dtos/motor-mmv.dto';
+import { CreateBodyTypeDto, UpdateBodyTypeDto } from './dtos/motor-body-type.dto';
+import { VehicleBodyType } from './interfaces/motor-body-type';
+import { VehicleBodyStyle } from './interfaces/motor-body-style';
+import { CreateBodyStyleDto, UpdateBodyStyleDto } from './dtos/motor-body-style.dto';
+import { CreateInsurerDto, UpdateInsurerDto } from './dtos/insurer-master.dto';
+import { InsurerDto } from './interfaces/insurer-master.interface';
 
 interface IMasterManagementServiceGrpc {
   createMake(data: CreateMakeDto): Observable<VehicleMake>;
@@ -29,6 +35,53 @@ interface IMasterManagementServiceGrpc {
   deleteVariant(data: { iplVariantId: string }): Observable<{}>;
 
   parseVehicle(data: { query: string; top_k?: number }): Observable<ParseVehicleResponseDto>;
+
+
+  createBodyStyle(data: CreateBodyStyleDto): Observable<VehicleBodyStyle>;
+  getBodyStyle(data: { iplBodyStyleId: string }): Observable<VehicleBodyStyle>;
+  listBodyStyles(data: { page: number; limit: number }): Observable<{
+    items: VehicleBodyStyle[];
+    totalItems: number;
+    currentPage: number;
+    totalPages: number;
+  }>;
+
+  updateBodyStyle(data: { iplBodyStyleId: string } & UpdateModelDto): Observable<VehicleBodyStyle>;
+  deleteBodyStyle(data: { iplBodyStyleId: string }): Observable<{}>;
+
+
+  createBodyType(data: CreateBodyTypeDto): Observable<VehicleBodyType>;
+  getBodyType(data: { iplBodyTypeId: string }): Observable<VehicleBodyType>;
+  listBodyTypes(data: { page: number; limit: number }): Observable<{
+    items: VehicleBodyType[];
+    totalItems: number;
+    currentPage: number;
+    totalPages: number;
+  }>;
+
+  updateBodyType(data: { iplBodyTypeId: string } & UpdateModelDto): Observable<VehicleBodyType>;
+  deleteBodyType(data: { iplBodyTypeId: string }): Observable<{}>;
+
+
+
+  createInsurer(data: CreateInsurerDto): Observable<InsurerDto>;
+getInsurer(data: { iplInsurerId: string }): Observable<InsurerDto>;
+listInsurers(data: { page: number; limit: number }): Observable<{
+  items: InsurerDto[];
+  totalItems: number;
+  currentPage: number;
+  totalPages: number;
+}>;
+updateInsurer(data: { iplInsurerId: string } & UpdateInsurerDto): Observable<InsurerDto>;
+deleteInsurer(data: { iplInsurerId: string }): Observable<{}>;
+
+
+
+   BulkUpload(data: { entity: string; filename: string; file: Buffer }): Observable<{
+    success: boolean;
+    message: string;
+    insertedCount: number;
+  }>;
 }
 
 
@@ -113,5 +166,107 @@ export class MasterManagementService implements OnModuleInit {
     return mmvs;
   }
 
+  async createBodyStyle(dto: CreateBodyStyleDto) {
+    return await firstValueFrom(this.grpcService.createBodyStyle(dto));
+  }
 
+  async getBodyStyle(iplBodyStyleId: string) {
+    return await firstValueFrom(this.grpcService.getBodyStyle({ iplBodyStyleId }));
+  }
+
+  async updateBodyStyle(dto: UpdateBodyStyleDto & { iplBodyStyleId: string }) {
+    return await firstValueFrom(this.grpcService.updateBodyStyle(dto));
+  }
+
+
+  async listBodyStyles(pagination: { page: number; limit: number }) {
+    const res = await firstValueFrom(
+      this.grpcService.listBodyStyles({ page: pagination.page, limit: pagination.limit })
+    );
+    console.log('resssssssss', res)
+
+    return {
+      items: res.items,
+      total: res.totalItems || res.items?.length,
+      currentPage: res.currentPage || pagination.page,
+      totalPages: res.totalPages || 1,
+    };
+  }
+
+
+  async deleteBodyStyle(iplBodyStyleId: string) {
+    return await firstValueFrom(this.grpcService.deleteBodyStyle({ iplBodyStyleId }));
+  }
+
+
+
+  async createBodyType(dto: CreateBodyTypeDto) {
+    return await firstValueFrom(this.grpcService.createBodyType(dto));
+  }
+
+  async getBodyType(iplBodyTypeId: string) {
+    return await firstValueFrom(this.grpcService.getBodyType({ iplBodyTypeId }));
+  }
+
+  async updateBodyType(dto: UpdateBodyTypeDto & { iplBodyTypeId: string }) {
+    return await firstValueFrom(this.grpcService.updateBodyType(dto));
+  }
+
+
+  async listBodyType(pagination: { page: number; limit: number }) {
+    const res = await firstValueFrom(
+      this.grpcService.listBodyStyles({ page: pagination.page, limit: pagination.limit })
+    );
+
+    return {
+      items: res.items,
+      total: res.totalItems || res.items?.length,
+      currentPage: res.currentPage || pagination.page,
+      totalPages: res.totalPages || 1,
+    };
+  }
+  async deleteBodyType(iplBodyTypeId: string) {
+    return await firstValueFrom(this.grpcService.deleteBodyType({ iplBodyTypeId }));
+  }
+
+//-----------------insurer-Master--------------------------------------------------
+
+    async createInsurerMaster(dto:CreateInsurerDto) {
+    return await firstValueFrom(this.grpcService.createInsurer(dto));
+  }
+
+    async getInsurerMaster(iplInsurerId: string) {
+    return await firstValueFrom(this.grpcService.getInsurer({ iplInsurerId }));
+  }
+
+  async updateInsurerMaster(dto: UpdateInsurerDto & { iplInsurerId: string }) {
+    return await firstValueFrom(this.grpcService.updateInsurer(dto));
+  }
+
+    async listInsurerMaster(pagination: { page: number; limit: number }) {
+    const res = await firstValueFrom(
+      this.grpcService.listInsurers({ page: pagination.page, limit: pagination.limit })
+    );
+
+    return {
+      items: res.items,
+      total: res.totalItems || res.items?.length,
+      currentPage: res.currentPage || pagination.page,
+      totalPages: res.totalPages || 1,
+    };
+  }
+  async deleteInsurerMaster(iplInsurerId: string) {
+    return await firstValueFrom(this.grpcService.deleteInsurer({ iplInsurerId }));
+  }
+
+
+  async bulkUpload(entity: string, file: Express.Multer.File) {
+  const request = {
+    entity,
+    filename: file.originalname,
+    file: file.buffer,
+  };
+
+  return await firstValueFrom(this.grpcService.BulkUpload(request));
+}
 }

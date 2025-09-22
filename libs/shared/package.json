@@ -12,6 +12,14 @@
   "packageManager": "pnpm@10.15.0",
   "dependencies": {
     "joi": "^18.0.1",
-    "rxjs": "^7.8.1"
+    "multer": "^2.0.2",
+    "papaparse": "^5.5.3",
+    "rxjs": "^7.8.1",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@types/multer": "^2.0.0",
+    "@types/papaparse": "^5.3.16",
+    "@types/xlsx": "^0.0.36"
   }
 }

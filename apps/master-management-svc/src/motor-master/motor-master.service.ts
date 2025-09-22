@@ -6,6 +6,9 @@ import { VehicleMake } from './interfaces/motor-make.interface';
 import { VehicleModel } from './interfaces/motor-model.interface';
 import { VehicleVariant } from './interfaces/motor-variant.interface';
 import { PrismaService } from '../prisma/prisma.service';
+import { CreateBodyStyleDto, UpdateBodyStyleDto } from './dtos/motor-body-style.dto';
+import { CreateBodyTypeDto } from './dtos/motor-body-type.dto';
+import { CreateInsurerDto, UpdateInsurerDto } from './dtos/insurer-master.dto';
 
 @Injectable()
 export class MotorMasterService {
@@ -172,6 +175,137 @@ export class MotorMasterService {
     return {};
   }
 
+
+  // ---------------- BODY STYLE ----------------
+  async createBodyStyle(dto: CreateBodyStyleDto) {
+    console.log('datadatadata', dto);
+
+     const bodyType = await this.prisma.motorBodyType.findUnique({
+    where: { iplBodyTypeId: dto.iplBodyTypeId },
+  });
+    
+ if (!bodyType) {
+    throw new Error(`MotorBodyType not found for iplBodyTypeId=${dto.iplBodyTypeId}`);
+  }
+
+  // Create the body style using resolved motorBodyTypeId
+  return this.prisma.motorBodyStyle.create({
+    data: {
+      iplBodyStyleId: dto.iplBodyStyleId,
+      name: dto.name,
+      iplBodyTypeId: dto.iplBodyTypeId,
+      motorBodyTypeId: bodyType.id, 
+      active: dto.active ?? true,
+      deleted: dto.deleted ?? false,
+      createdBy: dto.createdBy,
+    },
+  }); 
+ }
+
+  async getBodyStyle(iplBodyStyleId: string) {
+    const bodyStyle = await this.prisma.motorBodyStyle.findUnique({ where: { iplBodyStyleId },  
+      include: {
+        bodyType: {   
+          select: { id: true, name: true },
+        },
+      } });
+    if (!bodyStyle) throw new NotFoundException(`BodyStyle with ID ${iplBodyStyleId} not found`);
+    return bodyStyle;
+  }
+
+  async updateBodyStyle(dto: { iplBodyStyleId: string } & UpdateBodyStyleDto) {
+    console.log('dtoooo',dto)
+    const existing = await this.prisma.motorBodyStyle.findUnique({ where: { iplBodyStyleId: dto.iplBodyStyleId } });
+    if (!existing) throw new NotFoundException(`BodyStyle with ID ${dto.iplBodyStyleId} not found`);
+    return this.prisma.motorBodyStyle.update({
+      where: { iplBodyStyleId: dto.iplBodyStyleId },
+      data: { ...dto },
+      
+    });
+  }
+
+async listBodyStyle(page: number, limit: number) {
+  const skip = (page - 1) * limit;
+
+  const [items, totalItems] = await Promise.all([
+    this.prisma.motorBodyStyle.findMany({
+      skip,
+      take: limit,
+      where: { deleted: false },
+      include: {
+        bodyType: {   
+          select: { id: true, name: true },
+        },
+      },
+    }),
+    this.prisma.motorBodyStyle.count({ where: { deleted: false } }),
+  ]);
+
+  return { items, totalItems };
+}
+
+
+  async deleteBodyStyle(iplBodyStyleId: string) {
+    const existing = await this.prisma.motorBodyStyle.findUnique({ where: { iplBodyStyleId } });
+    if (!existing) throw new NotFoundException(`BodyStyle with ID ${iplBodyStyleId} not found`);
+    await this.prisma.motorBodyStyle.delete({ where: { iplBodyStyleId } });
+    return {};
+  }
+
+    // ---------------- BODY TYPE ----------------
+  async createBodyType(dto: CreateBodyTypeDto) {
+    
+// Create the body style using resolved motorBodyTypeId
+  return this.prisma.motorBodyType.create({
+    data: {
+      iplBodyTypeId: dto.iplBodyTypeId,
+      name: dto.name,
+      active: dto.active ?? true,
+      deleted: dto.deleted ?? false,
+      createdBy: dto.createdBy,
+    },
+  }); 
+ }
+
+  async getBodyType(iplBodyTypeId: string) {
+    const bodyStyle = await this.prisma.motorBodyType.findUnique({ where: { iplBodyTypeId } });
+    if (!bodyStyle) throw new NotFoundException(`BodyStyle with ID ${iplBodyTypeId} not found`);
+    return bodyStyle;
+  }
+
+  async updateBodyType(dto: { iplBodyTypeId: string } & UpdateBodyStyleDto) {
+    const existing = await this.prisma.motorBodyType.findUnique({ where: { iplBodyTypeId: dto.iplBodyTypeId } });
+    if (!existing) throw new NotFoundException(`BodyStyle with ID ${dto.iplBodyTypeId} not found`);
+    return this.prisma.motorBodyType.update({
+      where: { iplBodyTypeId: dto.iplBodyTypeId },
+      data: { ...dto },
+    });
+  }
+
+async listBodyType(page: number, limit: number) {
+  const skip = (page - 1) * limit;
+
+  const [items, totalItems] = await Promise.all([
+    this.prisma.motorBodyType.findMany({
+      skip,
+      take: limit,
+      where: { deleted: false },
+    }),
+    this.prisma.motorBodyType.count({ where: { deleted: false } }),
+  ]);
+
+  return { items, totalItems };
+}
+
+
+  async deleteBodyType(iplBodyTypeId: string) {
+    const existing = await this.prisma.motorBodyType.findUnique({ where: { iplBodyTypeId } });
+    if (!existing) throw new NotFoundException(`BodyType with ID ${iplBodyTypeId} not found`);
+    await this.prisma.motorBodyType.delete({ where: { iplBodyTypeId } });
+    return {};
+  }
+
+
   async parseVehicle(query: string, topK = 1) {
     function normalizeForSearch(s: string): string {
       return (s || '')
@@ -207,5 +341,64 @@ export class MotorMasterService {
     }));
 
     return { mmvs: mmvs };
+  }
+
+
+
+      // ---------------- insurer master ----------------
+  async createInsurerMaster(dto: CreateInsurerDto) {
+    
+  return this.prisma.generalInsurer.create({
+    data: {
+      iplInsurerId: dto.iplInsurerId,
+      companyName: dto.companyName,
+  companyCode: dto.companyCode,
+  companyType: dto.companyType,
+  iplIntegrated: dto.iplIntegrated,
+  websiteUrl: dto.websiteUrl,
+  sortOrder: dto.sortOrder,
+  active: dto.active,
+  deleted: dto.deleted ?? false,
+  createdBy: dto.createdBy,
+    },
+  }); 
+ }
+
+  async getInsurerMaster(iplInsurerId: string) {
+    const bodyStyle = await this.prisma.generalInsurer.findUnique({ where: { iplInsurerId } });
+    if (!bodyStyle) throw new NotFoundException(`BodyStyle with ID ${iplInsurerId} not found`);
+    return bodyStyle;
+  }
+
+  async updateInsurerMaster(dto: { iplInsurerId: string } & UpdateInsurerDto) {
+    const existing = await this.prisma.generalInsurer.findUnique({ where: { iplInsurerId: dto.iplInsurerId } });
+    if (!existing) throw new NotFoundException(`insurer master with ID ${dto.iplInsurerId} not found`);
+    return this.prisma.generalInsurer.update({
+      where: { iplInsurerId: dto.iplInsurerId },
+      data: { ...dto },
+    });
+  }
+
+async listInsurerMaster(page: number, limit: number) {
+  const skip = (page - 1) * limit;
+
+  const [items, totalItems] = await Promise.all([
+    this.prisma.generalInsurer.findMany({
+      skip,
+      take: limit,
+      where: { deleted: false },
+    }),
+    this.prisma.generalInsurer.count({ where: { deleted: false } }),
+  ]);
+
+  return { items, totalItems };
+}
+
+
+  async deleteInsurerMaster(iplInsurerId: string) {
+    const existing = await this.prisma.generalInsurer.findUnique({ where: { iplInsurerId } });
+    if (!existing) throw new NotFoundException(`insurer master with ID ${iplInsurerId} not found`);
+    await this.prisma.generalInsurer.delete({ where: { iplInsurerId } });
+    return {};
   }
 }
