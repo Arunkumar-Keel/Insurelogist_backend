@@ -307,30 +307,30 @@ export class MasterManagementController {
 
     // ------------------- Insurer Master -------------------
 
-  @Post("motor/insurer_master")
-  @ApiOperation({ summary: "Create a new Insurer master" })
-  @ApiResponse({ status: 201, description: "Insurer master created successfully", type: BaseResponse<CreateInsurerDto> })
-  async createInsurerMaster(@Body() dto: CreateInsurerDto): Promise<BaseResponse<CreateInsurerDto>> {
+  // @Post("motor/insurer_master")
+  // @ApiOperation({ summary: "Create a new Insurer master" })
+  // @ApiResponse({ status: 201, description: "Insurer master created successfully", type: BaseResponse<CreateInsurerDto> })
+  // async createInsurerMaster(@Body() dto: CreateInsurerDto): Promise<BaseResponse<CreateInsurerDto>> {
 
-    const insurerMaster = await this.vehicleService.createInsurerMaster(dto);
-    return ResponseFactory.created(insurerMaster, "Insurer master created successfully");
-  }
+  //   const insurerMaster = await this.vehicleService.createInsurerMaster(dto);
+  //   return ResponseFactory.created(insurerMaster, "Insurer master created successfully");
+  // }
 
-    @Get("motor/insurer_master/:iplInsurerId")
-  @ApiOperation({ summary: "Get a insurer master by ID" })
-  @ApiResponse({ status: 200, description: "insurer master retrieved successfully", type: BaseResponse<CreateInsurerDto> })
-  async getInsurerMaster(@Param("iplInsurerId") iplInsurerId: string): Promise<BaseResponse<CreateInsurerDto>> {
-    const insurerMaster = await this.vehicleService.getInsurerMaster(iplInsurerId);
-    return ResponseFactory.success(insurerMaster, "insurer master retrieved successfully");
-  }
+  //   @Get("motor/insurer_master/:iplInsurerId")
+  // @ApiOperation({ summary: "Get a insurer master by ID" })
+  // @ApiResponse({ status: 200, description: "insurer master retrieved successfully", type: BaseResponse<CreateInsurerDto> })
+  // async getInsurerMaster(@Param("iplInsurerId") iplInsurerId: string): Promise<BaseResponse<CreateInsurerDto>> {
+  //   const insurerMaster = await this.vehicleService.getInsurerMaster(iplInsurerId);
+  //   return ResponseFactory.success(insurerMaster, "insurer master retrieved successfully");
+  // }
 
-  @Put("motor/bodyType/:iplInsurerId")
-  @ApiOperation({ summary: "Update a body style by ID" })
-  @ApiResponse({ status: 200, description: "insurer master updated successfully", type: BaseResponse<UpdateBodyTypeDto> })
-  async updateInsurerMaster(@Param("iplInsurerId") iplBodyTypeId: string, @Body() dto: UpdateBodyTypeDto): Promise<BaseResponse<UpdateBodyTypeDto>> {
-    const updatedInsurerMaster = await this.vehicleService.updateInsurerMaster({ ...dto, iplInsurerId });
-    return ResponseFactory.success(updatedInsurerMaster, "insurer master updated successfully");
-  }
+  // @Put("motor/bodyType/:iplInsurerId")
+  // @ApiOperation({ summary: "Update a body style by ID" })
+  // @ApiResponse({ status: 200, description: "insurer master updated successfully", type: BaseResponse<UpdateBodyTypeDto> })
+  // async updateInsurerMaster(@Param("iplInsurerId") iplBodyTypeId: string, @Body() dto: UpdateBodyTypeDto): Promise<BaseResponse<UpdateBodyTypeDto>> {
+  //   const updatedInsurerMaster = await this.vehicleService.updateInsurerMaster({ ...dto, iplInsurerId });
+  //   return ResponseFactory.success(updatedInsurerMaster, "insurer master updated successfully");
+  // }
 
    @Get("motor/insurer_list")
   @ApiOperation({ summary: "List all insurer master data with pagination" })
