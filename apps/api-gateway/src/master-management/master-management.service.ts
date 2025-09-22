@@ -23,7 +23,17 @@ import { CountryValue } from './interfaces/motor-general-country.interface';
 import { CreateGeneralStateDto, ListGeneralStateDto, SearchGeneralStateDto, UpdateGeneralStateDto } from './dtos/motor-general-state.dto';
 import { StateValue } from './interfaces/motor-general-state.interface';
 import { GeneralDistrict } from './interfaces/motor-general-district-value.interface';
-import { CreateGeneralDistrictDto, ListGeneralDistrictDto, UpdateGeneralDistrictDto } from './dtos/motor-general-district.dto';
+import { CreateGeneralDistrictDto, ListGeneralDistrictDto, SearchGeneralDistrictDto, UpdateGeneralDistrictDto } from './dtos/motor-general-district.dto';
+import { CreateGeneralPincodeDto, ListGeneralPincodeDto, UpdateGeneralPincodeDto,SearchGeneralPincodeDto } from './dtos/motor-general-pincode.dto';
+import { GeneralPincodeValue } from './interfaces/motor-general-pincode.interface';
+import { CreateGeneralCityDto, ListGeneralCityDto, SearchGeneralCityDto, UpdateGeneralCityDto } from './dtos/motor-general-city.dto';
+import { CityValue } from './interfaces/motor-general-city.interface';
+import { CreateRTODto, ListRTODto, SearchGeneralRTODto, UpdateRTODto } from './dtos/motor-rto.dto';
+import { RTOValue } from './interfaces/motor-rto.interface';
+import { CreateGeneralKeyValueCategoryDto, ListGeneralKeyValueCategoryFilterDto, UpdateGeneralKeyValueCategoryDto } from './dtos/motor-general-key-value-category.dto';
+import { GeneralkeyValueCategory } from './interfaces/motor-general-key-value-category.interface';
+import { GeneralKeyValueStore } from './interfaces/general-key-value-store.interface';
+import { CreateGeneralKeyValueStoreDto, SearchGeneralKeyValueStoreDto } from './dtos/general-key-value-store.dto';
 import { CreateGeneralBankDto, UpdateGeneralBankDto } from './dtos/general-bank.dto';
 import { GeneralBankInterface } from './interfaces/general-bank.interface';
 
@@ -131,12 +141,68 @@ deleteInsurer(data: { iplInsurerId: string }): Observable<{}>;
   stateSearch(data: SearchGeneralStateDto): Observable<{ items: SearchGeneralStateDto[]; total: number }>;
 
 
- createGeneralDistrict(data: CreateGeneralDistrictDto): Observable<GeneralDistrict>;
+  createGeneralDistrict(data: CreateGeneralDistrictDto): Observable<GeneralDistrict>;
   listGeneralDistrict(filter?: { search?: string; active?: boolean; page?: number; limit?: number }): Observable<GeneralDistrict[]>;
   getGeneralDistrict(data: { id: string }): Observable<GeneralDistrict>;
   updateGeneralDistrict(data: { id: string } & UpdateGeneralDistrictDto): Observable<GeneralDistrict>;
   deleteGeneralDistrict(data: { id: string }): Observable<{}>;
   listDistrictAll(data: {}): Observable<{ items: GeneralDistrict[] }>;
+  districtSearch(data: SearchGeneralDistrictDto): Observable<{ items: SearchGeneralDistrictDto[]; total: number }>;
+
+
+  createGeneralPincode(data: CreateGeneralPincodeDto): Observable<GeneralPincodeValue>;
+  listGeneralPincode(filter?: { search?: string; active?: boolean; page?: number; limit?: number }): Observable<GeneralPincodeValue[]>;
+  getGeneralPincode(data: { id: string }): Observable<GeneralPincodeValue>;
+  updateGeneralPincode(data: { id: string } & UpdateGeneralPincodeDto): Observable<GeneralPincodeValue>;
+  deleteGeneralPincode(data: { id: string }): Observable<{}>;
+  listPincodeAll(data: {}): Observable<{ items: GeneralPincodeValue[] }>;
+  pincodeSearch(data: SearchGeneralPincodeDto): Observable<{ items: SearchGeneralPincodeDto[]; total: number }>;
+
+  createGeneralCity(data: CreateGeneralCityDto): Observable<CityValue>;
+  listGeneralCity(filter?: { search?: string; active?: boolean; page?: number; limit?: number }): Observable<CityValue[]>;
+  getGeneralCity(data: { id: string }): Observable<CityValue>;
+  updateGeneralCity(data: { id: string } & UpdateGeneralCityDto): Observable<CityValue>;
+  deleteGeneralCity(data: { id: string }): Observable<{}>;
+  listCityAll(data: {}): Observable<{ items: CityValue[] }>;
+  citySearch(data: SearchGeneralCityDto): Observable<{ items: SearchGeneralCityDto[]; total: number }>;
+
+  CreateRTO(data: CreateRTODto): Observable<RTOValue>;
+  ListRTO(filter?: { search?: string; active?: boolean; page?: number; limit?: number }): Observable<RTOValue[]>;
+  GetRTO(data: { id: string }): Observable<RTOValue>;
+  UpdateRTO(data: { id: string } & UpdateRTODto): Observable<RTOValue>;
+  DeleteRTO(data: { id: string }): Observable<{}>;
+  ListRTOAll(data: {}): Observable<{ items: RTOValue[] }>;
+  RTOSearch(data: SearchGeneralRTODto): Observable<{ items: SearchGeneralRTODto[]; total: number }>;
+
+  createGeneralKeyValueCategory(data: CreateGeneralKeyValueCategoryDto): Observable<GeneralkeyValueCategory>;
+  listGeneralKeyValueCategoryAll(data: {}): Observable<{ items: GeneralkeyValueCategory[] }>;
+  getGeneralKeyValueCategory(data: { id: string }): Observable<GeneralkeyValueCategory>;
+  listGeneralKeyValueCategory(data: { page: number; limit: number; categoryName?: string }): Observable<{ items: GeneralkeyValueCategory[]; total: number }>;
+  updateGeneralKeyValueCategory(data: { id: string } & UpdateGeneralKeyValueCategoryDto): Observable<GeneralkeyValueCategory>;
+  deleteGeneralKeyValueCategory(data: { id: string }): Observable<{}>;
+
+
+  createGeneralKeyValueStore(data: CreateGeneralKeyValueStoreDto): Observable<GeneralKeyValueStore>;
+  listGeneralKeyValueStore(data: {}): Observable<{ items: GeneralKeyValueStore[] }>;
+  getGeneralKeyValueStore(data: { id: string }): Observable<GeneralKeyValueStore>;
+  listGeneralKeyValueStoreAll(data: { page: number; limit: number; categoryId?: string; keyName?: string; }): Observable<{ items: GeneralKeyValueStore[]; total: number; }>;
+  updateGeneralKeyValueStore(data: { id: string } & UpdateKeyValueStoreDto): Observable<GeneralKeyValueStore>;
+  deleteGeneralKeyValueStore(data: { id: string }): Observable<{}>;
+  GeneralkeyValueStoreSearch(data: SearchGeneralKeyValueStoreDto): Observable<{ items: SearchGeneralKeyValueStoreDto[]; total: number }>;
+
+
+
+    createGeneralBank(data: CreateGeneralBankDto): Observable<GeneralBankInterface>;
+  getGeneralBank(data: { iplBankId: string }): Observable<GeneralBankInterface>;
+  listGeneralBank(data: { page: number; limit: number }): Observable<{
+    items: GeneralBankInterface[];
+    totalItems: number;
+    currentPage: number;
+    totalPages: number;
+  }>;
+
+  updateGeneralBank(data: { iplBankId: string } & UpdateGeneralBankDto): Observable<GeneralBankInterface>;
+  deleteGeneralBank(data: { iplBankId: string }): Observable<{}>;
 
 
 
@@ -455,7 +521,7 @@ export class MasterManagementService implements OnModuleInit {
     );
   }
 
-  async updateState(dto: UpdateGeneralCountryDto & { id: string }) {
+  async updateState(dto: UpdateGeneralStateDto & { id: string }) {
     return await firstValueFrom(this.grpcService.updateGeneralState(dto));
   }
 
@@ -497,6 +563,174 @@ export class MasterManagementService implements OnModuleInit {
     return await firstValueFrom(
       this.grpcService.deleteGeneralDistrict({ id })
     );
+  }
+  async districtSearch(searchDto: SearchGeneralDistrictDto) {
+    return await firstValueFrom(
+      this.grpcService.districtSearch(searchDto)
+    );
+
+  }
+  async createGeneralPincode(dto: CreateGeneralPincodeDto) {
+    return await firstValueFrom(this.grpcService.createGeneralPincode(dto));
+  }
+
+  async listPincodeAll() {
+    const res = await firstValueFrom(this.grpcService.listPincodeAll({}));
+    return res.items;
+  }
+
+  async getPincode(id: string) {
+    return await firstValueFrom(this.grpcService.getGeneralPincode({ id }));
+  }
+  async listPincode(filterDto: ListGeneralPincodeDto) {
+    return await firstValueFrom(
+      this.grpcService.listGeneralPincode(filterDto)
+    );
+  }
+
+  async updatePincode(dto: UpdateGeneralPincodeDto & { id: string }) {
+    return await firstValueFrom(this.grpcService.updateGeneralPincode(dto));
+  }
+
+  async deletePincode(id: string) {
+    return await firstValueFrom(
+      this.grpcService.deleteGeneralPincode({ id })
+    );
+  }
+async pincodeSearch(searchDto: SearchGeneralPincodeDto) {
+    return await firstValueFrom(
+      this.grpcService.pincodeSearch(searchDto)
+    );
+
+  }
+  async createGeneralCity(dto: CreateGeneralCityDto) {
+    return await firstValueFrom(this.grpcService.createGeneralCity(dto));
+  }
+
+  async listCityAll() {
+    const res = await firstValueFrom(this.grpcService.listCityAll({}));
+    return res.items;
+  }
+
+  async getCity(id: string) {
+    return await firstValueFrom(this.grpcService.getGeneralCity({ id }));
+  }
+  async listCity(filterDto: ListGeneralCityDto) {
+    return await firstValueFrom(
+      this.grpcService.listGeneralCity(filterDto)
+    );
+  }
+
+  async updateCity(dto: UpdateGeneralCityDto & { id: string }) {
+    return await firstValueFrom(this.grpcService.updateGeneralCity(dto));
+  }
+
+  async deleteCity(id: string) {
+    return await firstValueFrom(
+      this.grpcService.deleteGeneralCity({ id })
+    );
+  }
+  async citySearch(searchDto: SearchGeneralCityDto) {
+    return await firstValueFrom(
+      this.grpcService.citySearch(searchDto)
+    );
+
+  }
+
+  async createRTO(dto: CreateRTODto) {
+    return await firstValueFrom(this.grpcService.CreateRTO(dto));
+  }
+
+  async listRTOAll() {
+    const res = await firstValueFrom(this.grpcService.ListRTOAll({}));
+    return res.items;
+  }
+
+  async getRTO(id: string) {
+    return await firstValueFrom(this.grpcService.GetRTO({ id }));
+  }
+  async listRTO(filterDto: ListRTODto) {
+    return await firstValueFrom(
+      this.grpcService.ListRTO(filterDto)
+    );
+  }
+
+  async updateRTO(dto: UpdateRTODto & { id: string }) {
+    return await firstValueFrom(this.grpcService.UpdateRTO(dto));
+  }
+
+  async deleteRTO(id: string) {
+    return await firstValueFrom(
+      this.grpcService.DeleteRTO({ id })
+    );
+  }
+  async RTOSearch(searchDto: SearchGeneralRTODto) {
+    return await firstValueFrom(
+      this.grpcService.RTOSearch(searchDto)
+    );
+
+  }
+
+  async createGeneralKeyValueCategory(dto: CreateKeyValueCategoryDto) {
+    return await firstValueFrom(this.grpcService.createGeneralKeyValueCategory(dto));
+
+  }
+  async listGeneralKeyValueCategoryAll() {
+    const res = await firstValueFrom(this.grpcService.listGeneralKeyValueCategoryAll({}));
+    return res.items;
+  }
+
+  async getGeneralKeyValueCategory(id: string) {
+    return await firstValueFrom(this.grpcService.getGeneralKeyValueCategory({ id }));
+  }
+  async listGeneralKeyValueCategory(filterDto: ListGeneralKeyValueCategoryFilterDto) {
+    return await firstValueFrom(
+      this.grpcService.listGeneralKeyValueCategory(filterDto)
+    );
+  }
+  async updateGeneralKeyValueCategory(dto: UpdateKeyValueCategoryDto & { id: string }) {
+    return await firstValueFrom(this.grpcService.updateGeneralKeyValueCategory(dto));
+  }
+
+  async deleteGeneralKeyValueCategory(id: string) {
+    return await firstValueFrom(
+      this.grpcService.deleteGeneralKeyValueCategory({ id })
+    );
+  }
+  async createGeneralKeyValueStore(dto: CreateGeneralKeyValueStoreDto) {
+    return await firstValueFrom(this.grpcService.createGeneralKeyValueStore(dto));
+
+  }
+  
+  async listGeneralKeyValueStore() {
+    const res = await firstValueFrom(this.grpcService.listGeneralKeyValueStore({}));
+    return res.items;
+  }
+
+  async getGeneralKeyValueStore(id: string) {
+    return await firstValueFrom(this.grpcService.getGeneralKeyValueStore({ id }));
+  }
+
+  async listGeneralKeyValueStoreAll(page = 1, limit = 10, categoryId?: string, keyName?: string) {
+    return await firstValueFrom(
+      this.grpcService.listGeneralKeyValueStoreAll({ page, limit, categoryId, keyName })
+    );
+  }
+  async updateGeneralKeyValueStore(dto: UpdateGeneralKeyValueCategoryDto & { id: string }) {
+    return await firstValueFrom(this.grpcService.updateGeneralKeyValueStore(dto));
+  }
+
+  async deleteGeneralKeyStoreCategory(id: string) {
+    return await firstValueFrom(
+      this.grpcService.deleteGeneralKeyValueStore({ id })
+    );
+  }
+  
+ async GeneralkeyValueStoreSearch(searchDto: SearchGeneralKeyValueStoreDto) {
+    return await firstValueFrom(
+      this.grpcService.GeneralkeyValueStoreSearch(searchDto)
+    );
+
   }
 
 //---------------------------------------General Bank --------------------------------

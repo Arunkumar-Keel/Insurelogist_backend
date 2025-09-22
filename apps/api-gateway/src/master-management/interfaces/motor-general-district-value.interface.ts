@@ -1,5 +1,6 @@
 export interface GeneralDistrict {
   id: string;
+  iplStateId: string; 
   iplDistrictId: string;
   stateId: string;
   name: string;

@@ -17,6 +17,11 @@ import { CreateGeneralStateDto, SearchGeneralStateDto, UpdateGeneralStateDto } f
 import { generateIplId } from '@app/shared/utils/iplIdGenerator';
 import { CreateGeneralDistrictDto, SearchGeneralDistrictDto, UpdateGeneralDistrictDto } from './dtos/motor-general-district';
 import { status } from '@grpc/grpc-js';
+import { CreateGeneralPincodeDto, UpdateGeneralPincodeDto, SearchGeneralPincodeDto } from './dtos/motor-general-pincode';
+import { CreateGeneralCityDto, SearchGeneralCityDto, UpdateGeneralCityDto } from './dtos/motor-general-city';
+import { CreateRTODto, SearchGeneralRTODto, UpdateRTODto } from './dtos/motor-rto';
+import { CreateGeneralKeyValueCategoryDto, UpdateGeneralKeyValueCategoryDto } from './dtos/general-key-value-category';
+import { UpdateGeneralKeyValueStoreDto, SearchGeneralKeyValueStoreDto } from './dtos/general-key-value-store';
 import { CreateGeneralBankDto, UpdateGeneralBankDto } from './dtos/general-bank.dto';
 
 @Injectable()
@@ -134,27 +139,37 @@ export class MotorMasterService {
     return {};
   }
 
-  async createVariant(dto: CreateVariantDto) {
-    const motorModel = await this.prisma.motorModel.findUnique({
-      where: { iplModelId: dto.iplModelId },
-      select: { id: true, iplMakeId: true },
+ async createVariant(dto: CreateVariantDto) {
+  const motorModel = await this.prisma.motorModel.findUnique({
+    where: { iplModelId: dto.iplModelId },
+    select: { id: true, iplMakeId: true },
+  });
 
-    });
+  if (!motorModel) throw new Error('Model not found');
 
-    if (!motorModel) throw new Error('Model not found');
-
-    return this.prisma.motorVariant.create({
-      data: {
-        iplVariantId: dto.iplVariantId,
-        name: dto.name,
-        launchYear: dto.launchYear,
-        iplVehicleCategoryId: dto.iplVehicleCategoryId,
-        iplModelId: dto.iplModelId,
-        model: { connect: { id: motorModel.id } },
-        normalizedMmv: dto.normalizedMmv ?? '',
-      },
-    });
-  }
+  return this.prisma.motorVariant.create({
+    data: {
+      iplVariantId: dto.iplVariantId,
+      name: dto.name,
+      launchYear: dto.launchYear,
+      iplVehicleCategoryId: dto.iplVehicleCategoryId,
+      iplModelId: dto.iplModelId,
+      motorModelId: motorModel.id, 
+      normalizedMmv: dto.normalizedMmv ?? '',
+      fuelTypeId: dto.fuelTypeId,
+      bodyTypeId: dto.bodyTypeId, 
+      bodyStyleId: dto.bodyStyleId, 
+      engineCapacity: dto.engineCapacity,
+      seatCapacity: dto.seatCapacity, 
+      carryingCapacity: dto.carryingCapacity, 
+      iibCode: dto.iibCode,
+      wheels: dto.wheels, 
+      active: dto.active ?? true, 
+     
+    
+    },
+  });
+}
 
   async getVariant(iplVariantId: string) {
     const variant = await this.prisma.motorVariant.findUnique({ where: { iplVariantId } });
@@ -189,69 +204,71 @@ export class MotorMasterService {
   async createBodyStyle(dto: CreateBodyStyleDto) {
     console.log('datadatadata', dto);
 
-     const bodyType = await this.prisma.motorBodyType.findUnique({
-    where: { iplBodyTypeId: dto.iplBodyTypeId },
-  });
-    
- if (!bodyType) {
-    throw new Error(`MotorBodyType not found for iplBodyTypeId=${dto.iplBodyTypeId}`);
+    const bodyType = await this.prisma.motorBodyType.findUnique({
+      where: { iplBodyTypeId: dto.iplBodyTypeId },
+    });
+
+    if (!bodyType) {
+      throw new Error(`MotorBodyType not found for iplBodyTypeId=${dto.iplBodyTypeId}`);
+    }
+
+    // Create the body style using resolved motorBodyTypeId
+    return this.prisma.motorBodyStyle.create({
+      data: {
+        iplBodyStyleId: dto.iplBodyStyleId,
+        name: dto.name,
+        iplBodyTypeId: dto.iplBodyTypeId,
+        motorBodyTypeId: bodyType.id,
+        active: dto.active ?? true,
+        deleted: dto.deleted ?? false,
+        createdBy: dto.createdBy,
+      },
+    });
   }
 
-  // Create the body style using resolved motorBodyTypeId
-  return this.prisma.motorBodyStyle.create({
-    data: {
-      iplBodyStyleId: dto.iplBodyStyleId,
-      name: dto.name,
-      iplBodyTypeId: dto.iplBodyTypeId,
-      motorBodyTypeId: bodyType.id, 
-      active: dto.active ?? true,
-      deleted: dto.deleted ?? false,
-      createdBy: dto.createdBy,
-    },
-  }); 
- }
-
   async getBodyStyle(iplBodyStyleId: string) {
-    const bodyStyle = await this.prisma.motorBodyStyle.findUnique({ where: { iplBodyStyleId },  
+    const bodyStyle = await this.prisma.motorBodyStyle.findUnique({
+      where: { iplBodyStyleId },
       include: {
-        bodyType: {   
+        bodyType: {
           select: { id: true, name: true },
         },
-      } });
+      }
+    });
     if (!bodyStyle) throw new NotFoundException(`BodyStyle with ID ${iplBodyStyleId} not found`);
     return bodyStyle;
   }
 
   async updateBodyStyle(dto: { iplBodyStyleId: string } & UpdateBodyStyleDto) {
-    console.log('dtoooo',dto)
+    console.log('dtoooo', dto)
     const existing = await this.prisma.motorBodyStyle.findUnique({ where: { iplBodyStyleId: dto.iplBodyStyleId } });
     if (!existing) throw new NotFoundException(`BodyStyle with ID ${dto.iplBodyStyleId} not found`);
     return this.prisma.motorBodyStyle.update({
       where: { iplBodyStyleId: dto.iplBodyStyleId },
       data: { ...dto },
-      
+
     });
   }
 
-async listBodyStyle(page: number, limit: number) {
-  const skip = (page - 1) * limit;
+  async listBodyStyle(page: number, limit: number) {
+    const skip = (page - 1) * limit;
 
-  const [items, totalItems] = await Promise.all([
-    this.prisma.motorBodyStyle.findMany({
-      skip,
-      take: limit,
-      where: { deleted: false },
-      include: {
-        bodyType: {   
-          select: { id: true, name: true },
+    const [items, totalItems] = await Promise.all([
+      this.prisma.motorBodyStyle.findMany({
+        skip,
+        take: limit,
+        where: { deleted: false },
+        include: {
+          bodyType: {
+            select: { id: true, name: true },
+          },
         },
-      },
-    }),
-    this.prisma.motorBodyStyle.count({ where: { deleted: false } }),
-  ]);
+      }),
+      this.prisma.motorBodyStyle.count({ where: { deleted: false } }),
+    ]);
 
-  return { items, totalItems };
-}
+    return { items, totalItems };
+  }
 
 
   async deleteBodyStyle(iplBodyStyleId: string) {
@@ -261,20 +278,20 @@ async listBodyStyle(page: number, limit: number) {
     return {};
   }
 
-    // ---------------- BODY TYPE ----------------
+  // ---------------- BODY TYPE ----------------
   async createBodyType(dto: CreateBodyTypeDto) {
-    
-// Create the body style using resolved motorBodyTypeId
-  return this.prisma.motorBodyType.create({
-    data: {
-      iplBodyTypeId: dto.iplBodyTypeId,
-      name: dto.name,
-      active: dto.active ?? true,
-      deleted: dto.deleted ?? false,
-      createdBy: dto.createdBy,
-    },
-  }); 
- }
+
+    // Create the body style using resolved motorBodyTypeId
+    return this.prisma.motorBodyType.create({
+      data: {
+        iplBodyTypeId: dto.iplBodyTypeId,
+        name: dto.name,
+        active: dto.active ?? true,
+        deleted: dto.deleted ?? false,
+        createdBy: dto.createdBy,
+      },
+    });
+  }
 
   async getBodyType(iplBodyTypeId: string) {
     const bodyStyle = await this.prisma.motorBodyType.findUnique({ where: { iplBodyTypeId } });
@@ -291,20 +308,20 @@ async listBodyStyle(page: number, limit: number) {
     });
   }
 
-async listBodyType(page: number, limit: number) {
-  const skip = (page - 1) * limit;
+  async listBodyType(page: number, limit: number) {
+    const skip = (page - 1) * limit;
 
-  const [items, totalItems] = await Promise.all([
-    this.prisma.motorBodyType.findMany({
-      skip,
-      take: limit,
-      where: { deleted: false },
-    }),
-    this.prisma.motorBodyType.count({ where: { deleted: false } }),
-  ]);
+    const [items, totalItems] = await Promise.all([
+      this.prisma.motorBodyType.findMany({
+        skip,
+        take: limit,
+        where: { deleted: false },
+      }),
+      this.prisma.motorBodyType.count({ where: { deleted: false } }),
+    ]);
 
-  return { items, totalItems };
-}
+    return { items, totalItems };
+  }
 
 
   async deleteBodyType(iplBodyTypeId: string) {
@@ -354,24 +371,24 @@ async listBodyType(page: number, limit: number) {
 
 
 
-      // ---------------- insurer master ----------------
+  // ---------------- insurer master ----------------
   async createInsurerMaster(dto: CreateInsurerDto) {
-    
-  return this.prisma.generalInsurer.create({
-    data: {
-      iplInsurerId: dto.iplInsurerId,
-      companyName: dto.companyName,
-  companyCode: dto.companyCode,
-  companyType: dto.companyType,
-  iplIntegrated: dto.iplIntegrated,
-  websiteUrl: dto.websiteUrl,
-  sortOrder: dto.sortOrder,
-  active: dto.active,
-  deleted: dto.deleted ?? false,
-  createdBy: dto.createdBy,
-    },
-  }); 
- }
+
+    return this.prisma.generalInsurer.create({
+      data: {
+        iplInsurerId: dto.iplInsurerId,
+        companyName: dto.companyName,
+        companyCode: dto.companyCode,
+        companyType: dto.companyType,
+        iplIntegrated: dto.iplIntegrated,
+        websiteUrl: dto.websiteUrl,
+        sortOrder: dto.sortOrder,
+        active: dto.active,
+        deleted: dto.deleted ?? false,
+        createdBy: dto.createdBy,
+      },
+    });
+  }
 
   async getInsurerMaster(iplInsurerId: string) {
     const bodyStyle = await this.prisma.generalInsurer.findUnique({ where: { iplInsurerId } });
@@ -388,20 +405,20 @@ async listBodyType(page: number, limit: number) {
     });
   }
 
-async listInsurerMaster(page: number, limit: number) {
-  const skip = (page - 1) * limit;
+  async listInsurerMaster(page: number, limit: number) {
+    const skip = (page - 1) * limit;
 
-  const [items, totalItems] = await Promise.all([
-    this.prisma.generalInsurer.findMany({
-      skip,
-      take: limit,
-      where: { deleted: false },
-    }),
-    this.prisma.generalInsurer.count({ where: { deleted: false } }),
-  ]);
+    const [items, totalItems] = await Promise.all([
+      this.prisma.generalInsurer.findMany({
+        skip,
+        take: limit,
+        where: { deleted: false },
+      }),
+      this.prisma.generalInsurer.count({ where: { deleted: false } }),
+    ]);
 
-  return { items, totalItems };
-}
+    return { items, totalItems };
+  }
 
 
   async deleteInsurerMaster(iplInsurerId: string) {
@@ -694,8 +711,6 @@ async listInsurerMaster(page: number, limit: number) {
   }
 
 
-
-
   async deletekeyValueStore(id: string) {
 
     const existingCategoryKeyValue = await this.prisma.motorKeyValueStore.findUnique({
@@ -961,10 +976,11 @@ async listInsurerMaster(page: number, limit: number) {
 
  async createGeneralState(dto: CreateGeneralStateDto) {
   try {
+    // Generate IPL State ID, not Country ID
     const iplStateId = await generateIplId({
-      prefixSource: dto.code,
+      prefixSource: dto.code || dto.name,
       model: this.prisma.generalState,
-      fieldName: 'iplCountryId',
+      fieldName: 'iplStateId',
     });
 
     return await this.prisma.generalState.create({
@@ -975,7 +991,8 @@ async listInsurerMaster(page: number, limit: number) {
         displayName: dto.displayName,
         active: dto.active ?? true,
         createdBy: dto.createdBy,
-        iplCountryId: iplStateId,
+        iplStateId,              // Correct field
+        iplCountryId: dto.countryId, // Link to the country's IPL ID if needed
       },
     });
   } catch (err: any) {
@@ -985,13 +1002,12 @@ async listInsurerMaster(page: number, limit: number) {
         : 'field';
 
       throw new RpcException({
-        code: status.ALREADY_EXISTS,
-        message: `GeneralState with this ${target} already exists`,
+        code: status.INTERNAL,
+        message: err.message || 'Internal server error',
       });
     }
 
     if (err.code === 'P2003') {
-      // Foreign key violation
       throw new RpcException({
         code: status.NOT_FOUND,
         message: `Referenced country with ID ${dto.countryId} does not exist`,
@@ -1003,9 +1019,8 @@ async listInsurerMaster(page: number, limit: number) {
       message: err.message || 'Internal server error',
     });
   }
-}
 
-
+ }
   async listStateAll() {
     const state = await this.prisma.generalState.findMany();
 
@@ -1167,53 +1182,54 @@ async listInsurerMaster(page: number, limit: number) {
     return { items, total, page, limit };
   }
 
- async createGeneralDistrict(dto: CreateGeneralDistrictDto) {
-  try {
-    const iplDistrictId = await generateIplId({
-      prefixSource: dto.name,
-      model: this.prisma.generalDistrict,
-      fieldName: 'iplDistrictId',
-    });
+  async createGeneralDistrict(dto: CreateGeneralDistrictDto) {
+    try {
+      const iplDistrictId = await generateIplId({
+        prefixSource: dto.name,
+        model: this.prisma.generalDistrict,
+        fieldName: 'iplDistrictId',
+      });
 
-    // Create the record
-    return await this.prisma.generalDistrict.create({
-      data: {
-        stateId: dto.stateId,
-        name: dto.name,
-        displayName: dto.displayName,
-        active: dto.active ?? true,
-        createdBy: dto.createdBy,
-        iplDistrictId,
-      },
-    });
-  } catch (error: any) {
-    if (error.code === 'P2002') {
-      // Unique constraint violation
-      const target = Array.isArray(error.meta?.target)
-        ? (error.meta?.target as string[]).join(', ')
-        : 'field';
+      // Create the record
+      return await this.prisma.generalDistrict.create({
+        data: {
+          stateId: dto.stateId,
+          name: dto.name,
+          iplStateId: dto.iplStateId,
+          displayName: dto.displayName,
+          active: dto.active ?? true,
+          createdBy: dto.createdBy,
+          iplDistrictId,
+        },
+      });
+    } catch (error: any) {
+      if (error.code === 'P2002') {
+        // Unique constraint violation
+        const target = Array.isArray(error.meta?.target)
+          ? (error.meta?.target as string[]).join(', ')
+          : 'field';
 
+        throw new RpcException({
+          code: status.ALREADY_EXISTS,
+          message: `GeneralDistrict with this ${target} already exists`,
+        });
+      }
+
+      if (error.code === 'P2003') {
+        // Foreign key violation
+        throw new RpcException({
+          code: status.NOT_FOUND,
+          message: `Referenced state with ID ${dto.stateId} does not exist`,
+        });
+      }
+
+      // Fallback for other errors
       throw new RpcException({
-        code: status.ALREADY_EXISTS,
-        message: `GeneralDistrict with this ${target} already exists`,
+        code: status.INTERNAL,
+        message: error.message || 'Internal server error',
       });
     }
-
-    if (error.code === 'P2003') {
-      // Foreign key violation
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Referenced state with ID ${dto.stateId} does not exist`,
-      });
-    }
-
-    // Fallback for other errors
-    throw new RpcException({
-      code: status.INTERNAL,
-      message: error.message || 'Internal server error',
-    });
   }
-}
 
 
   async listDistrictAll() {
@@ -1355,6 +1371,906 @@ async listInsurerMaster(page: number, limit: number) {
 
     return { items, total, page, limit };
   }
+
+ async createGeneralPincode(dto: CreateGeneralPincodeDto) {
+  try {
+    return await this.prisma.generalPinCode.create({
+      data: {
+        cityId: dto.cityId,
+        iplCityId: dto.iplCityId,
+        districtId: dto.districtId,
+        iplDistrictId: dto.iplDistrictId,
+        stateId: dto.stateId,
+        iplStateId: dto.iplStateId,
+        countryId: dto.countryId,
+        iplCountryId: dto.iplCountryId,
+        code: dto.code,
+        active: dto.active ?? true,
+      },
+    });
+  } catch (error: any) {
+    if (error.code === "P2002") {
+      // Unique constraint violation
+      const target = Array.isArray(error.meta?.target)
+        ? (error.meta?.target as string[]).join(", ")
+        : "field";
+
+      throw new RpcException({
+        code: status.ALREADY_EXISTS,
+        message: `GeneralPincode with this ${target} already exists`,
+      });
+    }
+
+    if (error.code === "P2003") {
+      // Foreign key violation
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `Referenced entity does not exist. Please check cityId, districtId, stateId, and countryId.`,
+      });
+    }
+
+    // Fallback for other errors
+    throw new RpcException({
+      code: status.INTERNAL,
+      message: error.message || "Internal server error",
+    });
+  }
+}
+
+
+
+  async listPincodeAll() {
+    const state = await this.prisma.generalPinCode.findMany();
+
+    if (state.length === 0) throw new NotFoundException('No  Pincode value found');
+
+    return { items: state };
+  }
+  async getPincode(id: string) {
+    const state = await this.prisma.generalPinCode.findUnique({
+      where: { id },
+    });
+    if (!state) throw new NotFoundException(`Pincode  with ID ${id} not found`);
+    return state;
+  }
+  async listPincode(
+    page: number,
+    limit: number,
+    filters: {
+      cityId?: string;
+      districtId?: string;
+      stateId?: string;
+      countryId?: string;
+      code?: string;
+      active?: boolean;
+      createdBy?: string;
+      updatedBy?: string;
+      deleted?: boolean;
+    }
+  ): Promise<{ items: any[]; total: number }> {
+    const where: any = {};
+
+    if (filters.cityId) {
+      where.cityId = filters.cityId;
+    }
+    if (filters.districtId) {
+      where.districtId = filters.districtId;
+    }
+    if (filters.stateId) {
+      where.stateId = filters.stateId;
+    }
+    if (filters.countryId) {
+      where.countryId = filters.countryId;
+    }
+    if (filters.code) {
+      where.code = { contains: filters.code, mode: 'insensitive' };
+    }
+    if (filters.active !== undefined) {
+      where.active = filters.active;
+    }
+    if (filters.createdBy) {
+      where.createdBy = filters.createdBy;
+    }
+    if (filters.updatedBy) {
+      where.updatedBy = filters.updatedBy;
+    }
+    if (filters.deleted !== undefined) {
+      where.deleted = filters.deleted;
+    }
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.generalPinCode.findMany({
+        where,
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.generalPinCode.count({ where }),
+    ]);
+
+    return { items, total };
+  }
+
+  async updatePincode(id: string, dto: UpdateGeneralPincodeDto) {
+    const existing = await this.prisma.generalPinCode.findUnique({
+      where: { id },
+    });
+
+    if (!existing) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `Pincode with ID ${id} not found`,
+      });
+    }
+
+    // Check for duplicate code
+    if (dto.code && dto.code !== existing.code) {
+      const duplicate = await this.prisma.generalPinCode.findFirst({
+        where: {
+          code: dto.code,
+          deleted: false,
+          NOT: { id },
+        },
+      });
+
+      if (duplicate) {
+        throw new RpcException({
+          code: status.ALREADY_EXISTS,
+          message: `Pincode with code "${dto.code}" already exists`,
+        });
+      }
+    }
+
+    return this.prisma.generalPinCode.update({
+      where: { id },
+      data: {
+        code: dto.code ?? existing.code,
+        cityId: dto.cityId ?? existing.cityId,
+        districtId: dto.districtId ?? existing.districtId,
+        stateId: dto.stateId ?? existing.stateId,
+        countryId: dto.countryId ?? existing.countryId,
+        active: dto.active ?? existing.active,
+      },
+    });
+  }
+
+
+
+  async deletePincode(id: string) {
+
+    const existing = await this.prisma.generalPinCode.findUnique({
+      where: { id },
+    });
+
+    if (!existing) throw new NotFoundException(`Pincode with ID ${id} not found`);
+
+    await this.prisma.generalPinCode.delete({
+      where: { id },
+    });
+
+    return { message: `Pincode with ID ${id} deleted successfully` };
+  }
+
+  async pincodeSearch(dto: SearchGeneralPincodeDto) {
+    const { page = 1, limit = 10, search } = dto;
+    const skip = (page - 1) * limit;
+    const where: any = { deleted: false };
+
+    if (search && search.trim() !== '') {
+      const term = search.trim();
+      where.OR = [
+        { code: { contains: term, mode: 'insensitive' } },
+      ];
+    }
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.generalPinCode.findMany({
+        skip,
+        take: limit,
+        where,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.generalPinCode.count({ where }),
+    ]);
+
+    return { items, total, page, limit };
+  }
+
+
+  async createGeneralCity(dto: CreateGeneralCityDto) {
+    try {
+      const iplCityId = await generateIplId({
+        prefixSource: dto.name,
+        model: this.prisma.generalCity,
+        fieldName: 'iplCityId',
+      });
+
+      // Build data object
+      const data: any = {
+        iplCityId,
+        districtId: dto.districtId,
+        name: dto.name,
+        active: dto.active ?? true,
+      };
+
+      // Include displayName only if defined
+      if (dto.displayName !== undefined) {
+        data.displayName = dto.displayName;
+      }
+
+      return await this.prisma.generalCity.create({ data });
+    } catch (error: any) {
+      if (error.code === "P2002") {
+        const target = Array.isArray(error.meta?.target)
+          ? (error.meta?.target as string[]).join(", ")
+          : "field";
+
+        throw new RpcException({
+          code: status.ALREADY_EXISTS,
+          message: `GeneralCity with this ${target} already exists`,
+        });
+      }
+
+      if (error.code === "P2003") {
+        throw new RpcException({
+          code: status.NOT_FOUND,
+          message: `Referenced district with ID ${dto.districtId} does not exist`,
+        });
+      }
+
+      throw new RpcException({
+        code: status.INTERNAL,
+        message: error.message || "Internal server error",
+      });
+    }
+  }
+
+  async listCityAll() {
+    const state = await this.prisma.generalCity.findMany();
+
+    if (state.length === 0) throw new NotFoundException('No  Pincode value found');
+
+    return { items: state };
+  }
+  async getCity(id: string) {
+    const state = await this.prisma.generalCity.findUnique({
+      where: { id },
+    });
+    if (!state) throw new NotFoundException(`City  with ID ${id} not found`);
+    return state;
+  }
+  async listCity(
+    page: number,
+    limit: number,
+    filters: {
+      name?: string
+      active?: boolean;
+      createdBy?: string;
+      updatedBy?: string;
+      deleted?: boolean;
+    }
+  ): Promise<{ items: any[]; total: number }> {
+    const where: any = {};
+
+    if (filters.name) {
+      where.name = filters.name;
+    }
+
+    if (filters.active !== undefined) {
+      where.active = filters.active;
+    }
+    if (filters.createdBy) {
+      where.createdBy = filters.createdBy;
+    }
+    if (filters.updatedBy) {
+      where.updatedBy = filters.updatedBy;
+    }
+    if (filters.deleted !== undefined) {
+      where.deleted = filters.deleted;
+    }
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.generalCity.findMany({
+        where,
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.generalCity.count({ where }),
+    ]);
+
+    return { items, total };
+  }
+
+  async updateCity(id: string, dto: UpdateGeneralCityDto) {
+    // Find existing city
+    const existing = await this.prisma.generalCity.findUnique({ where: { id } });
+
+    if (!existing) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `City with ID ${id} not found`,
+      });
+    }
+
+    // Check for duplicate name in the same district
+    if (dto.name && dto.name !== existing.name) {
+      const duplicate = await this.prisma.generalCity.findFirst({
+        where: {
+          districtId: dto.districtId ?? existing.districtId,
+          name: dto.name,
+          deleted: false,
+          NOT: { id },
+        },
+      });
+
+      if (duplicate) {
+        throw new RpcException({
+          code: status.ALREADY_EXISTS,
+          message: `City with name "${dto.name}" already exists in this district`,
+        });
+      }
+    }
+
+    // Update city
+    return this.prisma.generalCity.update({
+      where: { id },
+      data: {
+        districtId: dto.districtId ?? existing.districtId,
+        name: dto.name ?? existing.name,
+        displayName: dto.displayName ?? existing.displayName,
+        active: dto.active ?? existing.active,
+      },
+    });
+  }
+
+
+
+  async deleteCity(id: string) {
+
+    const existing = await this.prisma.generalCity.findUnique({
+      where: { id },
+    });
+
+    if (!existing) throw new NotFoundException(`City with ID ${id} not found`);
+
+    await this.prisma.generalCity.delete({
+      where: { id },
+    });
+
+    return { message: `City with ID ${id} deleted successfully` };
+  }
+
+  async citySearch(dto: SearchGeneralCityDto) {
+    const { page = 1, limit = 10, search } = dto;
+    const skip = (page - 1) * limit;
+    const where: any = { deleted: false };
+
+    if (search && search.trim() !== '') {
+      const term = search.trim();
+      where.OR = [
+        { name: { contains: term, mode: 'insensitive' } },
+      ];
+    }
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.generalCity.findMany({
+        skip,
+        take: limit,
+        where,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.generalCity.count({ where }),
+    ]);
+
+    return { items, total, page, limit };
+  }
+
+
+  async createRTO(dto: CreateRTODto) {
+    try {
+      // Generate IPL RTO ID
+      const iplRtoId = await generateIplId({
+        prefixSource: dto.displayName,
+        model: this.prisma.motorRto,
+        fieldName: 'iplRtoId',
+      });
+
+      // Create RTO
+      const rto = await this.prisma.motorRto.create({
+        data: {
+          iplRtoId,
+          iplCityId: dto.iplCityId,
+          iplDistrictId: dto.iplDistrictId,
+          iplStateId: dto.iplStateId,
+          cityId: dto.cityId,
+          districtId: dto.districtId,
+          stateId: dto.stateId,
+          displayName: dto.displayName,
+          active: dto.active ?? true,
+          rtoRegionId: dto.rtoRegionId,
+          iplRtoRegionId: dto.iplRtoRegionId,
+          rtoZoneId: dto.rtoZoneId,
+          iplRtoZoneId: dto.iplRtoZoneId,
+        },
+      });
+
+      return rto;
+    } catch (error: any) {
+      throw new RpcException({
+        code: status.INTERNAL,
+        message: error.message || "Internal server error",
+      });
+    }
+  }
+
+  async listRTOAll() {
+    const state = await this.prisma.motorRto.findMany();
+
+    if (state.length === 0) throw new NotFoundException('No  RTO value found');
+
+    return { items: state };
+  }
+  async getRTO(id: string) {
+    const state = await this.prisma.motorRto.findUnique({
+      where: { id },
+    });
+    if (!state) throw new NotFoundException(`RTO  with ID ${id} not found`);
+    return state;
+  }
+
+  async listRTO(
+    page: number,
+    limit: number,
+    filters: {
+      active?: boolean;
+      deleted?: boolean;
+      createdBy?: string;
+      updatedBy?: string;
+      cityId?: string;
+      districtId?: string;
+      stateId?: string;
+      iplRtoId?: string;
+      displayName?: string; // partial search
+    }
+  ): Promise<{ items: any[]; total: number }> {
+    const where: any = {};
+
+    // Basic filters
+    if (filters.active !== undefined) where.active = filters.active;
+    if (filters.deleted !== undefined) where.deleted = filters.deleted;
+    if (filters.createdBy) where.createdBy = filters.createdBy;
+    if (filters.updatedBy) where.updatedBy = filters.updatedBy;
+
+    // Location filters
+    if (filters.cityId) where.cityId = filters.cityId;
+    if (filters.districtId) where.districtId = filters.districtId;
+    if (filters.stateId) where.stateId = filters.stateId;
+
+    // IPL RTO filter
+    if (filters.iplRtoId) where.iplRtoId = filters.iplRtoId;
+
+    // Partial search on display name
+    if (filters.displayName) {
+      where.displayName = { contains: filters.displayName, mode: 'insensitive' };
+    }
+
+    const skip = (page - 1) * limit;
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.motorRto.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.motorRto.count({ where }),
+    ]);
+
+    return { items, total };
+  }
+
+
+  async updateRTO(id: string, dto: UpdateRTODto) {
+    // Find existing RTO
+    const existing = await this.prisma.motorRto.findUnique({ where: { id } });
+
+    if (!existing) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `RTO with ID ${id} not found`,
+      });
+    }
+
+    // Update RTO
+    return this.prisma.motorRto.update({
+      where: { id },
+      data: {
+        displayName: dto.displayName ?? existing.displayName,
+        cityId: dto.cityId ?? existing.cityId,
+        districtId: dto.districtId ?? existing.districtId,
+        stateId: dto.stateId ?? existing.stateId,
+        iplCityId: dto.iplCityId ?? existing.iplCityId,
+        iplDistrictId: dto.iplDistrictId ?? existing.iplDistrictId,
+        iplStateId: dto.iplStateId ?? existing.iplStateId,
+        active: dto.active ?? existing.active,
+        updatedAt: new Date(),
+      },
+    });
+  }
+
+
+
+
+  async deleteRTO(id: string) {
+
+    const existing = await this.prisma.motorRto.findUnique({
+      where: { id },
+    });
+
+    if (!existing) throw new NotFoundException(`RTO with ID ${id} not found`);
+
+    await this.prisma.motorRto.delete({
+      where: { id },
+    });
+
+    return { message: `RTO with ID ${id} deleted successfully` };
+  }
+
+
+  async RTOSearch(dto: SearchGeneralRTODto) {
+    const { page = 1, limit = 10, search } = dto;
+    const skip = (page - 1) * limit;
+    const where: any = { deleted: false };
+
+    if (search && search.trim() !== '') {
+      const term = search.trim();
+      where.OR = [
+        { displayName: { contains: term, mode: 'insensitive' } },
+        { iplRtoId: { contains: term, mode: 'insensitive' } },
+        { iplCityId: { contains: term, mode: 'insensitive' } },
+        { iplDistrictId: { contains: term, mode: 'insensitive' } },
+        { iplStateId: { contains: term, mode: 'insensitive' } },
+      ];
+    }
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.motorRto.findMany({
+        skip,
+        take: limit,
+        where,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.motorRto.count({ where }),
+    ]);
+
+    return { items, total, page, limit };
+  }
+
+
+  async createGeneralKeyValueCategory(dto: CreateGeneralKeyValueCategoryDto) {
+    try {
+      // Generate the auto-increment ID dynamically
+      const iplIdFormat = await generateIplId({
+        prefixSource: dto.categoryName,
+        model: this.prisma.generalKeyValueCategory,
+        fieldName: 'iplIdFormat',
+      });
+
+      return await this.prisma.generalKeyValueCategory.create({
+        data: {
+          categoryName: dto.categoryName,
+          iplIdFormat,
+          description: dto.description,
+          active: dto.active ?? true,
+        },
+      });
+    } catch (err: any) {
+      if (err.code === 'P2002') {
+        // Unique constraint error
+        throw new RpcException({
+          code: status.ALREADY_EXISTS,
+          message: `General Key Value Category with this ${err.meta?.target?.join(', ')} already exists`,
+        });
+      }
+
+      // fallback for unknown errors
+      throw new RpcException({
+        code: status.INTERNAL,
+        message: err.message || 'Internal server error',
+      });
+    }
+  }
+
+
+
+  async listGeneralKeyValueCategoryAll() {
+    const category = await this.prisma.generalKeyValueCategory.findMany();
+
+    if (category.length === 0) throw new NotFoundException('No category key value found');
+
+    return { items: category };
+  }
+
+  async getGeneralKeyValueCategory(id: string) {
+    const category = await this.prisma.generalKeyValueCategory.findUnique({
+      where: { id },
+    });
+    if (!category) throw new NotFoundException(`General Key Value Category with ID ${id} not found`);
+    return category;
+  }
+  async listGeneralKeyValueCategory(
+    page: number,
+    limit: number,
+    filters: Record<string, any>
+  ) {
+    const skip = (page - 1) * limit;
+
+    const where: any = { deleted: false, ...filters };
+
+    if (filters.categoryName) {
+      where.categoryName = { contains: filters.categoryName, mode: 'insensitive' };
+    }
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.generalKeyValueCategory.findMany({
+        skip,
+        take: limit,
+        where,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.generalKeyValueCategory.count({ where }),
+    ]);
+
+    return { items, total, page, limit };
+  }
+  async updateGeneralKeyValueCategory(id: string, dto: UpdateGeneralKeyValueCategoryDto) {
+    const existing = await this.prisma.generalKeyValueCategory.findUnique({
+      where: { id },
+    });
+
+    if (!existing) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `General Key Value Category with ID ${id} not found`,
+      });
+    }
+
+    try {
+      // Check for duplicate categoryName if it's changing
+      if (dto.categoryName && dto.categoryName !== existing.categoryName) {
+        const duplicate = await this.prisma.generalKeyValueCategory.findUnique({
+          where: { categoryName: dto.categoryName },
+        });
+        if (duplicate) {
+          throw new RpcException({
+            code: status.ALREADY_EXISTS,
+            message: `Category name "${dto.categoryName}" already exists`,
+          });
+        }
+      }
+
+      return await this.prisma.generalKeyValueCategory.update({
+        where: { id },
+        data: {
+          categoryName: dto.categoryName ?? existing.categoryName,
+          iplIdFormat: dto.iplIdFormat ?? existing.iplIdFormat,
+          description: dto.description ?? existing.description,
+          active: dto.active ?? existing.active,
+        },
+      });
+    } catch (err: any) {
+      // fallback for unexpected errors
+      throw new RpcException({
+        code: status.INTERNAL,
+        message: err.message || 'Internal server error',
+      });
+    }
+  }
+
+  async deleteGeneralkeyValueCategory(id: string) {
+
+    const existingGeneralKeyValueCategory = await this.prisma.generalKeyValueCategory.findUnique({
+      where: { id },
+    });
+
+    if (!existingGeneralKeyValueCategory) throw new NotFoundException(`General Key Value Category with ID ${id} not found`);
+
+    await this.prisma.generalKeyValueCategory.delete({
+      where: { id },
+    });
+
+    return { message: `General Key Value Category with ID ${id} deleted successfully` };
+  }
+
+
+  async createGeneralKeyValueStore(dto: CreateKeyValueStoreDto) {
+    try {
+      // Optional: Validate category exists first
+      const category = await this.prisma.generalKeyValueCategory.findUnique({
+        where: { id: dto.categoryId },
+      });
+      if (!category) {
+        throw new RpcException({
+          code: status.NOT_FOUND,
+          message: `Category with ID ${dto.categoryId} not found`,
+        });
+      }
+
+      const iplId = await generateIplId({
+        prefixSource: dto.keyName,
+        model: this.prisma.generalKeyValueStore,
+        fieldName: 'iplId',
+      });
+
+      return await this.prisma.generalKeyValueStore.create({
+        data: {
+          categoryId: dto.categoryId,
+          keyName: dto.keyName,
+          iplId,
+          parentKeyId: dto.parentKeyId ?? null,
+          sortOrder: dto.sortOrder ?? 0,
+          active: dto.active ?? true,
+        },
+      });
+    } catch (err: any) {
+      // Prisma foreign key constraint
+      if (err.code === 'P2003') {
+        throw new RpcException({
+          code: status.NOT_FOUND,
+          message: `Category with ID ${dto.categoryId} does not exist`,
+        });
+      }
+
+      // Other unknown errors
+      throw new RpcException({
+        code: status.INTERNAL,
+        message: err.message || 'Internal server error',
+      });
+    }
+  }
+
+
+  async listGeneralKeyValueStore() {
+    const category = await this.prisma.generalKeyValueStore.findMany();
+
+    if (category.length === 0) throw new NotFoundException('No category key value found');
+
+    return { items: category };
+  }
+
+  async getGeneralKeyValueStore(id: string) {
+    const category = await this.prisma.generalKeyValueStore.findUnique({
+      where: { id },
+    });
+    if (!category) throw new NotFoundException(`Category Key Value with ID ${id} not found`);
+    return category;
+  }
+
+  async listGeneralKeyValueStoreAll(
+    page: number,
+    limit: number,
+    filters: Record<string, any>
+  ) {
+    const skip = (page - 1) * limit;
+
+    const where: any = { deleted: false, ...filters };
+
+    if (filters.keyName) {
+      where.keyName = { contains: filters.keyName, mode: 'insensitive' };
+    }
+    if (filters.categoryId) {
+      where.categoryId = filters.categoryId.trim();
+    }
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.generalKeyValueStore.findMany({
+        skip,
+        take: limit,
+        where,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.generalKeyValueStore.count({ where }),
+    ]);
+
+    return { items, total, page, limit };
+  }
+
+
+  async updateGeneralKeyValueStore(id: string, dto: UpdateGeneralKeyValueStoreDto) {
+    try {
+      const existing = await this.prisma.generalKeyValueStore.findUnique({
+        where: { id },
+      });
+
+      if (!existing) {
+        throw new RpcException({
+          code: status.NOT_FOUND,
+          message: `KeyValue Store with ID ${id} not found`,
+        });
+      }
+
+      // Check for duplicates if keyName or categoryId is being updated
+      if ((dto.keyName && dto.keyName !== existing.keyName) ||
+        (dto.categoryId && dto.categoryId !== existing.categoryId)) {
+        const duplicate = await this.prisma.generalKeyValueStore.findFirst({
+          where: {
+            keyName: dto.keyName ?? existing.keyName,
+            categoryId: dto.categoryId ?? existing.categoryId,
+          },
+        });
+        if (duplicate) {
+          throw new RpcException({
+            code: status.ALREADY_EXISTS,
+            message: `Key name "${dto.keyName}" already exists in this category`,
+          });
+        }
+      }
+
+      return await this.prisma.generalKeyValueStore.update({
+        where: { id },
+        data: {
+          categoryId: dto.categoryId ?? existing.categoryId,
+          keyName: dto.keyName ?? existing.keyName,
+          parentKeyId: dto.parentKeyId ?? existing.parentKeyId,
+          sortOrder: dto.sortOrder ?? existing.sortOrder,
+          active: dto.active ?? existing.active,
+        },
+      });
+    } catch (err: any) {
+      if (err instanceof RpcException) throw err;
+
+      throw new RpcException({
+        code: status.INTERNAL,
+        message: err.message || 'Internal server error',
+      });
+    }
+  }
+
+
+  async deleteGeneralKeyValueStore(id: string) {
+
+    const existingCategoryKeyValue = await this.prisma.generalKeyValueStore.findUnique({
+      where: { id },
+    });
+
+    if (!existingCategoryKeyValue) throw new NotFoundException(`Category Key Value with ID ${id} not found`);
+
+    await this.prisma.generalKeyValueStore.delete({
+      where: { id },
+    });
+
+    return { message: `Category Key Value with ID ${id} deleted successfully` };
+  }
+
+  async GeneralkeyValueStoreSearch(dto: SearchGeneralKeyValueStoreDto) {
+    const { page = 1, limit = 10, search } = dto;
+    const skip = (page - 1) * limit;
+    const where: any = { deleted: false };
+
+    if (search && search.trim() !== '') {
+      const term = search.trim();
+      where.OR = [
+        { keyName: { contains: term, mode: 'insensitive' } },
+        { iplId: { contains: term, mode: 'insensitive' } },
+        { categoryId: { contains: term, mode: 'insensitive' } },
+
+      ];
+    }
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.generalKeyValueStore.findMany({
+        skip,
+        take: limit,
+        where,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.generalKeyValueStore.count({ where }),
+    ]);
+
+    return { items, total, page, limit };
+  }
+
 
 
 

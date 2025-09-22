@@ -4,11 +4,18 @@ import { IsBoolean, IsInt, IsNumber, IsOptional, IsString, Min } from "class-val
 
 export class CreateGeneralDistrictDto {
   @ApiProperty({
-    example: 'IN0001',
-    description: 'ID of the District this state belongs to',
+    example: 'STATE001',
+    description: 'IPL State ID',
   })
   @IsString()
-  stateId: string;  
+  iplStateId: string;
+
+  @ApiProperty({
+    example: 'uuid-state-id',
+    description: 'State ID (UUID)',
+  })
+  @IsString()
+  stateId: string;
 
   @ApiProperty({
     example: 'Chennai',
@@ -18,13 +25,7 @@ export class CreateGeneralDistrictDto {
   name: string;
 
   @ApiProperty({
-    example: 'MH',
-    description: 'State code (e.g., MH, KA, TN)',
-    required: false,
-  })
-  
-  @ApiProperty({
-    example: 'Maharashtra',
+    example: 'Chennai District',
     description: 'Display name of the District',
     required: false,
   })
@@ -34,22 +35,38 @@ export class CreateGeneralDistrictDto {
 
   @ApiProperty({
     example: true,
-    description: 'Whether the state is active',
+    description: 'Whether the district is active',
     required: false,
   })
   @IsOptional()
   @IsBoolean()
   active?: boolean;
+
 }
 
 export class UpdateGeneralDistrictDto {
-  @ApiProperty({
-    example: 'IN0001',
-    description: 'Unique ID of the District to update',
-  })
  
+
   @ApiProperty({
-    example: 'India',
+    example: 'STATE001',
+    description: 'Updated IPL State ID',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  iplStateId?: string;
+
+  @ApiProperty({
+    example: 'uuid-state-id',
+    description: 'Updated State ID',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  stateId?: string;
+
+  @ApiProperty({
+    example: 'Chennai Updated',
     description: 'Updated name of the District',
     required: false,
   })
@@ -57,9 +74,8 @@ export class UpdateGeneralDistrictDto {
   @IsString()
   name?: string;
 
- 
   @ApiProperty({
-    example: 'India',
+    example: 'Chennai District Updated',
     description: 'Updated display name',
     required: false,
   })
@@ -75,30 +91,64 @@ export class UpdateGeneralDistrictDto {
   @IsOptional()
   @IsBoolean()
   active?: boolean;
+
+  @ApiProperty({
+    example: false,
+    description: 'Whether the District is deleted',
+    required: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  deleted?: boolean;
+
+  @ApiProperty({
+    example: 'user-uuid',
+    description: 'ID of the user who updated this record',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  updatedBy?: string;
 }
 
 export class ListGeneralDistrictDto {
   @ApiProperty({ example: 1, description: "Page number", required: false })
   @IsOptional()
-  @IsNumber()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
   page?: number = 1;
 
   @ApiProperty({ example: 10, description: "Items per page", required: false })
   @IsOptional()
-  @IsNumber()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
   limit?: number = 10;
 
-  @ApiProperty({ example: "India", description: "Filter by name", required: false })
+  @ApiProperty({ example: "Chennai", description: "Filter by district name", required: false })
   @IsOptional()
   @IsString()
   name?: string;
 
- 
+  @ApiProperty({ example: "uuid-state-id", description: "Filter by state ID", required: false })
+  @IsOptional()
+  @IsString()
+  stateId?: string;
+
+  @ApiProperty({ example: "DIST001", description: "Filter by IPL District ID", required: false })
+  @IsOptional()
+  @IsString()
+  iplDistrictId?: string;
+
+  @ApiProperty({ example: true, description: "Filter by active status", required: false })
+  @IsOptional()
+  @IsBoolean()
+  active?: boolean;
 }
 
-
 export class SearchGeneralDistrictDto {
-  @ApiProperty({ example: 'Ins', description: 'Search term for category name' })
+  @ApiProperty({ example: 'Chen', description: 'Search term for district name' })
   @IsOptional()
   @IsString()
   search?: string;
@@ -116,10 +166,15 @@ export class SearchGeneralDistrictDto {
   @IsInt()
   @Min(1)
   limit?: number = 10;
+
+  @ApiProperty({ example: "uuid-state-id", description: "Filter by state ID", required: false })
+  @IsOptional()
+  @IsString()
+  stateId?: string;
 }
 
 export class SearchDistrictDto {
-  @ApiProperty({ example: 'Ins', description: 'Search term for State name' })
+  @ApiProperty({ example: 'Chen', description: 'Search term for district name' })
   @IsOptional()
   @IsString()
   search?: string;
@@ -137,4 +192,9 @@ export class SearchDistrictDto {
   @IsInt()
   @Min(1)
   limit?: number = 10;
+
+  @ApiProperty({ example: "uuid-state-id", description: "Filter by state ID", required: false })
+  @IsOptional()
+  @IsString()
+  stateId?: string;
 }
