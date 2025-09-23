@@ -30,6 +30,7 @@ model GeneralCountry {
 
 model GeneralState {
   id          String   @id @default(uuid())
+  iplStateId   String  @map("ipl_state_id")
   iplCountryId String  @map("ipl_country_id")
   countryId   String   @map("country_id")
   name        String
@@ -57,6 +58,7 @@ model GeneralState {
 model GeneralDistrict {
   id            String   @id @default(uuid())
   iplDistrictId String   @map("ipl_district_id")
+  iplStateId   String  @map("ipl_state_id")
   stateId       String   @map("state_id")
   name          String
   displayName   String   @map("display_name")
@@ -81,6 +83,7 @@ model GeneralDistrict {
 model GeneralCity {
   id          String   @id @default(uuid())
   iplCityId   String   @map("ipl_city_id")
+  iplDistrictId String   @map("ipl_district_id")
   districtId  String   @map("district_id")
   name        String
   displayName String   @map("display_name")
@@ -103,9 +106,13 @@ model GeneralCity {
 
 model GeneralPinCode {
   id         String   @id @default(uuid())
+  iplCityId   String   @map("ipl_city_id")  
   cityId     String   @map("city_id")
-  districtId String   @map("district_id")
+  iplDistrictId String   @map("ipl_district_id")
+  districtId String   @map("district_id")  
+  iplStateId   String  @map("ipl_state_id")
   stateId    String   @map("state_id")
+  iplCountryId String  @map("ipl_country_id")
   countryId  String   @map("country_id")
   code       String   @map("pin_code")
   active     Boolean  @default(true)
@@ -220,6 +227,7 @@ model GeneralBank {
 model GeneralBankBranch {
   id        String   @id @default(uuid())
   iplBankBranchId   String   @map("ipl_bank_branch_id")
+  iplBankId   String   @map("ipl_bank_id")
   bankId    String   @map("bank_id")
   name      String                          
   code      String?  @unique                
@@ -277,6 +285,8 @@ model GeneralKeyValueStore {
   productCoverages GeneralProductCoverageMap[] @relation("ProductCoverage")
   productAddons    GeneralProductAddonMap[]    @relation("ProductAddon")
   productDiscounts GeneralProductDiscountMap[] @relation("ProductDiscount")
+  motorRtoRegions MotorRto[] @relation("rtoRegion")
+  motorRtoZones   MotorRto[] @relation("rtoZone")
 
 
   @@unique([categoryId, keyName], name: "uq_general_kvs_category_key")
@@ -492,11 +502,19 @@ model MotorVariant {
   id          String   @id @default(uuid())
   iplVariantId String        @unique @map("ipl_variant_id")  
   name        String
-  launchYear  Int?          @map("launch_year")
   iplVehicleCategoryId  String         @map("ipl_vehicle_category_id")
   iplModelId   String        @map("ipl_model_id")
   motorModelId  String       @map("motor_model_id")
-  normalizedMmv String @map("normalized_mmv")@default("") 
+  normalizedMmv String @map("normalized_mmv")@default("")
+  fuelTypeId        String  @map("fuel_type_id")
+  bodyTypeId        String  @map("body_type_id")
+  bodyStyleId       String  @map("body_style_id") 
+  engineCapacity    Int     @map("engine_capacity")               
+  seatCapacity      Int     @map("seat_capacity")          
+  carryingCapacity  Int     @map("carrying_capacity") 
+  iibCode           Int     @map("iib_code")
+  wheels            Int
+  launchYear  Int?          @map("launch_year")
   active      Boolean       @default(true)
   deleted             Boolean        @default(false)    
   createdBy           String?         @map("created_by")
@@ -522,6 +540,10 @@ model MotorRto {
   districtId    String   @map("district_id")
   stateId       String   @map("state_id")
   displayName   String   @map("display_name")
+  rtoRegionId     String   @map("rto_region")
+  iplRtoRegionId  String @map("ipl_rto_region_id")
+  rtoZoneId      String   @map("rto_zone")
+  iplRtoZoneId  String @map("ipl_rto_zone_id")
   active        Boolean  @default(true)
   deleted       Boolean  @default(false)
   createdBy     String?  @map("created_by")
@@ -532,6 +554,8 @@ model MotorRto {
   city          GeneralCity     @relation(fields: [cityId], references: [id])
   district      GeneralDistrict @relation(fields: [districtId], references: [id])
   state         GeneralState    @relation(fields: [stateId], references: [id])
+  rtoRegion     GeneralKeyValueStore @relation("rtoRegion", fields: [rtoRegionId], references: [id])
+  rtoZone       GeneralKeyValueStore @relation("rtoZone", fields: [rtoZoneId], references: [id])
 
   @@index([active, deleted], name: "idx_rto_is_active_deleted")
   @@map("motor_rto")
