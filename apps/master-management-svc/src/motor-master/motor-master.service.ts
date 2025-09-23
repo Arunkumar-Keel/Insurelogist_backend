@@ -17,6 +17,7 @@ import { CreateGeneralStateDto, SearchGeneralStateDto, UpdateGeneralStateDto } f
 import { generateIplId } from '@app/shared/utils/iplIdGenerator';
 import { CreateGeneralDistrictDto, SearchGeneralDistrictDto, UpdateGeneralDistrictDto } from './dtos/motor-general-district';
 import { status } from '@grpc/grpc-js';
+import { CreateGeneralBankDto, UpdateGeneralBankDto } from './dtos/general-bank.dto';
 
 @Injectable()
 export class MotorMasterService {
@@ -1353,5 +1354,58 @@ async listInsurerMaster(page: number, limit: number) {
     ]);
 
     return { items, total, page, limit };
+  }
+
+
+
+      // ---------------- General Bank ----------------
+  async createGeneralBank(dto: CreateGeneralBankDto) {
+      return this.prisma.generalBank.create({
+    data: {
+      iplBankId: dto.iplBankId,
+      name: dto.name,
+      active: dto.active ?? true,
+      deleted: dto.deleted ?? false,
+      createdBy: dto.createdBy,
+    },
+  }); 
+ }
+
+  async getGeneralBank(iplBankId: string) {
+    const bodyStyle = await this.prisma.generalBank.findUnique({ where: { iplBankId } });
+    if (!bodyStyle) throw new NotFoundException(`BodyStyle with ID ${iplBankId} not found`);
+    return bodyStyle;
+  }
+
+  async updateBank(dto: { iplBankId: string } & UpdateGeneralBankDto) {
+    const existing = await this.prisma.generalBank.findUnique({ where: { iplBankId: dto.iplBankId } });
+    if (!existing) throw new NotFoundException(`bank with ID ${dto.iplBankId} not found`);
+    return this.prisma.generalBank.update({
+      where: { iplBankId: dto.iplBankId },
+      data: { ...dto },
+    });
+  }
+
+async listGeneralBank(page: number, limit: number) {
+  const skip = (page - 1) * limit;
+
+  const [items, totalItems] = await Promise.all([
+    this.prisma.generalBank.findMany({
+      skip,
+      take: limit,
+      where: { deleted: false },
+    }),
+    this.prisma.generalBank.count({ where: { deleted: false } }),
+  ]);
+
+  return { items, totalItems };
+}
+
+
+  async deleteGeneralBank(iplBankId: string) {
+    const existing = await this.prisma.generalBank.findUnique({ where: { iplBankId } });
+    if (!existing) throw new NotFoundException(`Bank with ID ${iplBankId} not found`);
+    await this.prisma.generalBank.delete({ where: { iplBankId } });
+    return {};
   }
 }

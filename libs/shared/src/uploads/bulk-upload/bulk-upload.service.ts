@@ -9,18 +9,18 @@ import { ForeignKeyConfig } from '@app/shared/interfaces/configs-handler.interfa
 export class BulkUploadService {
   constructor(private prisma: PrismaService) {}
 
-  async handleUpload(entity: string, file: Express.Multer.File) {
-    if (!file) throw new BadRequestException('No file uploaded');
+  async handleUpload(entity: string, fileBuffer: Buffer, filename: string) {
+    if (!fileBuffer) throw new BadRequestException('No file uploaded');
 
     const config = BulkUploadConfig[entity];
     if (!config) throw new BadRequestException(`Unsupported entity: ${entity}`);
 
     // 1️⃣ Parse CSV / Excel
     let rows: any[] = [];
-    if (file.originalname.endsWith('.csv')) {
-      rows = Papa.parse(file.buffer.toString(), { header: true }).data;
-    } else if (file.originalname.endsWith('.xlsx') || file.originalname.endsWith('.xls')) {
-      const workbook = XLSX.read(file.buffer, { type: 'buffer' });
+    if (filename.endsWith('.csv')) {
+      rows = Papa.parse(fileBuffer.toString(), { header: true }).data;
+    } else if (filename.endsWith('.xlsx') || filename.endsWith('.xls')) {
+      const workbook = XLSX.read(fileBuffer, { type: 'buffer' });
       const sheet = workbook.Sheets[workbook.SheetNames[0]];
       rows = XLSX.utils.sheet_to_json(sheet);
     } else {
@@ -64,3 +64,4 @@ export class BulkUploadService {
     });
   }
 }
+
