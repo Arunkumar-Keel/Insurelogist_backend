@@ -30,6 +30,7 @@ model GeneralCountry {
 
 model GeneralState {
   id          String   @id @default(uuid())
+  iplStateId   String  @map("ipl_state_id")
   iplCountryId String  @map("ipl_country_id")
   countryId   String   @map("country_id")
   name        String
@@ -57,6 +58,7 @@ model GeneralState {
 model GeneralDistrict {
   id            String   @id @default(uuid())
   iplDistrictId String   @map("ipl_district_id")
+  iplStateId   String  @map("ipl_state_id")
   stateId       String   @map("state_id")
   name          String
   displayName   String   @map("display_name")
@@ -81,6 +83,7 @@ model GeneralDistrict {
 model GeneralCity {
   id          String   @id @default(uuid())
   iplCityId   String   @map("ipl_city_id")
+  iplDistrictId String   @map("ipl_district_id")
   districtId  String   @map("district_id")
   name        String
   displayName String   @map("display_name")
@@ -103,9 +106,13 @@ model GeneralCity {
 
 model GeneralPinCode {
   id         String   @id @default(uuid())
+  iplCityId   String   @map("ipl_city_id")  
   cityId     String   @map("city_id")
-  districtId String   @map("district_id")
+  iplDistrictId String   @map("ipl_district_id")
+  districtId String   @map("district_id")  
+  iplStateId   String  @map("ipl_state_id")
   stateId    String   @map("state_id")
+  iplCountryId String  @map("ipl_country_id")
   countryId  String   @map("country_id")
   code       String   @map("pin_code")
   active     Boolean  @default(true)
@@ -220,6 +227,7 @@ model GeneralBank {
 model GeneralBankBranch {
   id        String   @id @default(uuid())
   iplBankBranchId   String   @map("ipl_bank_branch_id")
+  iplBankId   String   @map("ipl_bank_id")
   bankId    String   @map("bank_id")
   name      String                          
   code      String?  @unique                
