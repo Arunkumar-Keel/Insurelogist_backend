@@ -713,7 +713,6 @@ export class MasterManagementController {
     @Body() dto: ListGeneralCountryDto
   ): Promise<BaseResponse<{ items: CountryValue[]; total: number }>> {
     const countryList = await this.vehicleService.listCountry(dto);
-
     const result = {
       items: countryList,
       total: countryList.length,
