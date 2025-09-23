@@ -55,7 +55,6 @@ service MasterManagementService  {
 
 
   rpc CreateKeyValueStore(CreateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
-  rpc CreateKeyValueStore(CreateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
   rpc UpdateKeyValueStore(UpdateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
   rpc GetKeyValueStore(GetKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
   rpc ListKeyValueStore(Empty) returns (KeyValueStoreList);
