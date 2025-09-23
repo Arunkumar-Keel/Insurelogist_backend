@@ -1,5 +1,5 @@
 import { Controller } from '@nestjs/common';
-import { GrpcMethod } from '@nestjs/microservices';
+import { GrpcMethod, RpcException } from '@nestjs/microservices';
 import { MotorMasterService } from './motor-master.service';
 import { CreateMakeDto, UpdateMakeDto } from './dtos/motor-make.dto';
 import { CreateModelDto, UpdateModelDto } from './dtos/motor-model.dto';
@@ -13,6 +13,7 @@ import { CreateKeyValueStoreDto, UpdateKeyValueStoreDto } from './dtos/motor-key
 import { CreateGeneralCountryDto, UpdateGeneralCountryDto } from './dtos/motor-general-country';
 import { CreateGeneralStateDto } from './dtos/motor-general-state';
 import { CreateGeneralDistrictDto, UpdateGeneralDistrictDto } from './dtos/motor-general-district';
+import { CreateGeneralBankDto } from './dtos/general-bank.dto';
 
 @Controller()
 export class MotorMasterController {
@@ -226,22 +227,25 @@ async listInsurerMaster(data: { page: number; limit: number }) {
   }
 
 
-  @GrpcMethod('MasterManagementService', 'BulkUpload')
-  async bulkUpload(data: { entity: string; filename: string; file: Buffer }) {
-    const { entity, file } = data;
+ @GrpcMethod('MasterManagementService', 'BulkUpload')
+async bulkUpload(data: { entity: string; filename: string; file: Buffer }) {
+  try {
+    const { entity, filename, file } = data;
 
-    const result = await this.bulkUploadService.handleUpload(entity, {
-      originalname: data.filename,
-      buffer: file,
-    } as Express.Multer.File);
+    console.log(`Uploading ${filename} for entity ${entity}, size: ${file.length} bytes`);
+
+    const result = await this.bulkUploadService.handleUpload(entity, file, filename);
 
     return {
       success: true,
       message: `${result.count} records inserted for ${entity}`,
       insertedCount: result.count,
     };
+  } catch (err) {
+    console.error('BulkUpload gRPC error:', err);
+    throw new RpcException({ message: err.message || 'Bulk upload failed' });
   }
-
+}
 
   @GrpcMethod('MasterManagementService', 'CreateKeyValueCategory')
   async createCategory(data: CreateKeyValueCategoryDto) {
@@ -566,6 +570,47 @@ async listDistrict(dto: {
       search,
     });
   }
+
+
+
+   // ---------------- General Bank ----------------
+  @GrpcMethod('MasterManagementService', 'CreateGeneralBank')
+  async CreateGeneralBank(data: CreateGeneralBankDto) {
+    return this.vehicleService.createGeneralBank(data);
+  }
+
+  @GrpcMethod('MasterManagementService', 'GetGeneralBank')
+  async getGeneralBank(data: { iplBankId: string }) {
+    return this.vehicleService.getBodyType(data.iplBankId);
+  }
+
+  @GrpcMethod('MasterManagementService', 'UpdateGeneralBank')
+  async updateGeneralBank(data: { iplBankId: string } & UpdateBodyTypeDto) {
+    return this.vehicleService.updateBank(data);
+  }
+
+@GrpcMethod('MasterManagementService', 'ListGeneralBank')
+async listGeneralBank(data: { page: number; limit: number }) {
+  const page = data.page || 1;
+  const limit = data.limit || 10;
+
+  const { items, totalItems } = await this.vehicleService.listGeneralBank(page, limit);
+
+  const totalPages = Math.ceil(totalItems / limit);
+
+  return {
+    items,
+    totalItems,
+    totalPages,
+    currentPage: page,
+  };
+}
+  @GrpcMethod('MasterManagementService', 'DeleteGeneralBank')
+  async deleteGeneralBank(data: { iplBankId: string }) {
+    await this.vehicleService.deleteGeneralBank(data.iplBankId);
+    return {};
+  }
+
 }
 
 

@@ -6,7 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { BulkUploadModule } from '@app/shared/uploads/bulk-upload/bulk-upload.module';
 
 @Module({
-   imports: [BulkUploadModule],
+  imports: [BulkUploadModule],
   controllers: [MotorMasterController],
   providers: [MotorMasterService, PrismaService]
 })

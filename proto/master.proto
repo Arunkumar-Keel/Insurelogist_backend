@@ -31,10 +31,10 @@ service MasterManagementService  {
   rpc DeleteBodyStyle(DeleteBodyStyleRequest) returns (Empty);
 
   
-  rpc CreateBodyType(CreateBodyTypeRequest) returns (VehicleBodyStyle);
-  rpc GetBodyType(GetBodyTypeRequest) returns (VehicleBodyStyle);
+  rpc CreateBodyType(CreateBodyTypeRequest) returns (VehicleBodyType);
+  rpc GetBodyType(GetBodyTypeRequest) returns (VehicleBodyType);
   rpc ListBodyType(ListPaginationRequest) returns (VehicleBodyTypeListResponse);
-  rpc UpdateBodyType(UpdateBodyTypeRequest) returns (VehicleBodyStyle);
+  rpc UpdateBodyType(UpdateBodyTypeRequest) returns (VehicleBodyType);
   rpc DeleteBodyType(DeleteBodyTypeRequest) returns (Empty);
 
     rpc ParseVehicle (ParseVehicleRequest) returns (ParseVehicleResposnse);
@@ -88,6 +88,15 @@ rpc CreateKeyValueStore(CreateKeyValueStoreRequest) returns (CreateKeyValueStore
   rpc DeleteGeneralDistrict(DeleteGeneralDistrictRequest) returns (Empty);
   rpc DistrictSearch(GeneralDistrictRequest) returns (ListGeneralDistrictResponse);
 
+
+  rpc CreateGeneralBank(CreatGeneralBankRequest) returns (GeneralBank);
+  rpc GetGeneralBank(GetGeneralBankRequest) returns (GeneralBank);
+  rpc ListGeneralBank(ListPaginationRequest) returns (GeneralBankListResponse);
+  rpc UpdateGeneralBank(UpdateGeneralBankRequest) returns (GeneralBank);
+  rpc DeleteGeneralBank(DeleteGeneralBankRequest) returns (Empty);
+
+    rpc BulkUpload(BulkUploadRequest) returns (BulkUploadResponse);
+
 }
 
   
@@ -127,6 +136,18 @@ message VehicleBodyType {
 }
 
 
+message GeneralBank {
+  string id = 1;                
+  string iplBankId = 2;     
+  string name = 3;
+  bool active = 4;
+  bool deleted = 5;
+  string createdBy = 6;
+  string updatedBy = 7;
+  string createdAt = 8;         
+  string updatedAt = 9;         
+}
+
 message VehicleMakeList { repeated VehicleMake items = 1; }
 message VehicleModelList { repeated VehicleModel items = 1; }
 message VehicleVariantList { repeated VehicleVariant items = 1; }
@@ -138,6 +159,12 @@ message VehicleBodyStyleListResponse {
   }
   message VehicleBodyTypeListResponse {  
   repeated VehicleBodyType items = 1;
+  int32 totalItems = 2;  
+  int32 totalPages = 3;  
+  int32 currentPage = 4;
+  }
+    message GeneralBankListResponse {  
+  repeated GeneralBank items = 1;
   int32 totalItems = 2;  
   int32 totalPages = 3;  
   int32 currentPage = 4;
@@ -314,3 +341,22 @@ message ListInsurersResponse {
   int32 totalPages = 3;
   int32 currentPage = 4;
 }
+
+// ---------------- General Bank ---------------------------------------
+
+message CreatGeneralBankRequest {
+  string iplBankId = 1;
+  string name = 2;
+  bool active = 3;
+  bool deleted = 4;
+  string createdBy = 5;
+}
+message GetGeneralBankRequest { string iplBankId = 1; }
+message UpdateGeneralBankRequest {
+  string iplBankId = 1;
+  string name = 2;
+  bool active = 3;
+  bool deleted = 4;
+  string updatedBy = 5;
+}
+message DeleteGeneralBankRequest { string iplBankId = 1; }
