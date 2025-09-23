@@ -1,4 +1,3 @@
-// interfaces/motor-body-style.interface.ts
 export interface VehicleBodyType {
   iplBodyTypeId: string;
   name: string;

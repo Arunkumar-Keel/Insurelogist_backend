@@ -13,7 +13,7 @@ export class BulkUploadController {
     @Param('entity') entity: string,
     @UploadedFile() file: Express.Multer.File,
   ) {
-    return this.bulkUploadService.handleUpload(entity, file);
+    return this.bulkUploadService.handleUpload(entity, file.buffer, file.originalname);
   }
 }
  

@@ -203,7 +203,7 @@ model GeneralAddressMapping {
 
 model GeneralBank {
   id          String   @id @default(uuid())
-  iplBankId   String   @map("ipl_bank_id")
+  iplBankId   String   @unique @map("ipl_bank_id")
   name        String   @unique           
   active      Boolean  @default(true)
   deleted     Boolean  @default(false)

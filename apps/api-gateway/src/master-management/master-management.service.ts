@@ -24,6 +24,8 @@ import { CreateGeneralStateDto, ListGeneralStateDto, SearchGeneralStateDto, Upda
 import { StateValue } from './interfaces/motor-general-state.interface';
 import { GeneralDistrict } from './interfaces/motor-general-district-value.interface';
 import { CreateGeneralDistrictDto, ListGeneralDistrictDto, UpdateGeneralDistrictDto } from './dtos/motor-general-district.dto';
+import { CreateGeneralBankDto, UpdateGeneralBankDto } from './dtos/general-bank.dto';
+import { GeneralBankInterface } from './interfaces/general-bank.interface';
 
 interface IMasterManagementServiceGrpc {
   createMake(data: CreateMakeDto): Observable<VehicleMake>;
@@ -135,6 +137,20 @@ deleteInsurer(data: { iplInsurerId: string }): Observable<{}>;
   updateGeneralDistrict(data: { id: string } & UpdateGeneralDistrictDto): Observable<GeneralDistrict>;
   deleteGeneralDistrict(data: { id: string }): Observable<{}>;
   listDistrictAll(data: {}): Observable<{ items: GeneralDistrict[] }>;
+
+
+
+    createGeneralBank(data: CreateGeneralBankDto): Observable<GeneralBankInterface>;
+  getGeneralBank(data: { iplBankId: string }): Observable<GeneralBankInterface>;
+  listGeneralBank(data: { page: number; limit: number }): Observable<{
+    items: GeneralBankInterface[];
+    totalItems: number;
+    currentPage: number;
+    totalPages: number;
+  }>;
+
+  updateGeneralBank(data: { iplBankId: string } & UpdateGeneralBankDto): Observable<GeneralBankInterface>;
+  deleteGeneralBank(data: { iplBankId: string }): Observable<{}>;
 
 }
 
@@ -317,7 +333,7 @@ export class MasterManagementService implements OnModuleInit {
   const request = {
     entity,
     filename: file.originalname,
-    file: file.buffer,
+     file: Buffer.from(file.buffer)
   };
 
   return await firstValueFrom(this.grpcService.BulkUpload(request));
@@ -480,5 +496,36 @@ export class MasterManagementService implements OnModuleInit {
     return await firstValueFrom(
       this.grpcService.deleteGeneralDistrict({ id })
     );
+  }
+
+//---------------------------------------General Bank --------------------------------
+
+async createGeneralBank(dto: CreateGeneralBankDto) {
+    return await firstValueFrom(this.grpcService.createGeneralBank(dto));
+  }
+
+  async getGeneralBank(iplBankId: string) {
+    return await firstValueFrom(this.grpcService.getGeneralBank({ iplBankId }));
+  }
+
+  async updateGeneralBank(dto: UpdateGeneralBankDto & { iplBankId: string }) {
+    return await firstValueFrom(this.grpcService.updateGeneralBank(dto));
+  }
+
+
+  async listGeneralBank(pagination: { page: number; limit: number }) {
+    const res = await firstValueFrom(
+      this.grpcService.listGeneralBank({ page: pagination.page, limit: pagination.limit })
+    );
+
+    return {
+      items: res.items,
+      total: res.totalItems || res.items?.length,
+      currentPage: res.currentPage || pagination.page,
+      totalPages: res.totalPages || 1,
+    };
+  }
+  async deleteGeneralBank(iplBankId: string) {
+    return await firstValueFrom(this.grpcService.deleteGeneralBank({ iplBankId }));
   }
 }
