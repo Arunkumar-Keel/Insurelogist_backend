@@ -98,30 +98,7 @@ service MasterManagementService  {
     rpc BulkUpload(BulkUploadRequest) returns (BulkUploadResponse);
 
 
-  rpc CreateGeneralPincode (CreateGeneralPincodeRequest) returns (GeneralPincodeResponse);
-  rpc UpdateGeneralPincode(UpdateGeneralPincodeRequest) returns (GeneralPincodeResponse);
-  rpc GetGeneralPincode(GetGeneralPincodeRequest) returns (GeneralPincodeResponse);
-  rpc ListGeneralPincode(ListGeneralPincodeRequest) returns (ListGeneralPincodeResponse);
-  rpc ListPincodeAll(Empty) returns (ListGeneralPincodeResponse);
-  rpc DeleteGeneralPincode(DeleteGeneralPincodeRequest) returns (Empty);
-  rpc PincodeSearch(GeneralPincodeRequest) returns (ListGeneralPincodeResponse);
-
-  rpc CreateGeneralCity (CreateGeneralCityRequest) returns (GeneralCityResponse);
-  rpc UpdateGeneralCity(UpdateGeneralCityRequest) returns (GeneralCityResponse);
-  rpc GetGeneralCity(GetGeneralCityRequest) returns (GeneralCityResponse);
-  rpc ListGeneralCity(ListGeneralCityRequest) returns (ListGeneralCityResponse);
-  rpc ListCityAll(Empty) returns (ListGeneralCityResponse);
-  rpc DeleteGeneralCity(DeleteGeneralCityRequest) returns (Empty);
-  rpc CitySearch(GeneralPincodeRequest) returns (ListGeneralCityResponse);
-
-   rpc CreateRTO (CreateRTORequest) returns (RTOResponse);
-  rpc UpdateRTO(UpdateRTORequest) returns (RTOResponse);
-  rpc GetRTO(GetRTORequest) returns (RTOResponse);
-  rpc ListRTO(ListRTORequest) returns (ListRTOResponse);
-  rpc ListRTOAll(Empty) returns (ListRTOResponse);
-  rpc DeleteRTO(DeleteRTORequest) returns (Empty);
-  rpc RTOSearch(SearchRTORequest) returns (ListRTOResponse);
-
+ 
 
    rpc CreateGeneralKeyValueCategory (CreateGeneralKeyValueCategoryRequest) returns (CreateGeneralKeyValueCategoryResponse);
   rpc GetGeneralKeyValueCategory (GetGeneralKeyValueCategoryRequest) returns (CreateGeneralKeyValueCategoryResponse);
@@ -164,21 +141,8 @@ service MasterManagementService  {
   rpc RTOSearch(SearchRTORequest) returns (ListRTOResponse);
 
 
-   rpc CreateGeneralKeyValueCategory (CreateGeneralKeyValueCategoryRequest) returns (CreateGeneralKeyValueCategoryResponse);
-  rpc GetGeneralKeyValueCategory (GetGeneralKeyValueCategoryRequest) returns (CreateGeneralKeyValueCategoryResponse);
-  rpc ListGeneralKeyValueCategory (ListGeneralKeyValueCategoryRequest) returns (GeneralKeyValueCategoryList);
-  rpc ListGeneralKeyValueCategoryAll (Empty) returns (GeneralKeyValueCategoryList); 
-  rpc UpdateGeneralKeyValueCategory (UpdateGeneralKeyValueCategoryRequest) returns (CreateGeneralKeyValueCategoryResponse);
-  rpc DeleteGeneralKeyValueCategory (DeleteGeneralKeyValueCategoryRequest) returns (Empty);
-
-
-  rpc CreateGeneralKeyValueStore(CreateGeneralKeyValueStoreRequest) returns (CreateGeneralKeyValueStoreResponse);
-  rpc UpdateGeneralKeyValueStore(UpdateGeneralKeyValueStoreRequest) returns (CreateGeneralKeyValueStoreResponse);
-  rpc GetGeneralKeyValueStore(GetGeneralKeyValueStoreRequest) returns (CreateGeneralKeyValueStoreResponse);
-  rpc ListGeneralKeyValueStore(Empty) returns (GeneralKeyValueStoreList);
-  rpc ListGeneralKeyValueStoreAll(ListGeneralKeyValueStoreRequest) returns (GeneralKeyValueStoreList); 
-  rpc DeleteGeneralKeyValueStore(DeleteGeneralKeyValueStoreRequest) returns (Empty);
-  rpc GeneralKeyValueStoreSearch(GeneralKeyValueStoreSearchRequest) returns (GeneralKeyValueStoreList);
+ 
+ 
 }
 
   
