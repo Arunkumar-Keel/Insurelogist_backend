@@ -19,8 +19,7 @@ import { CreateGeneralCityDto, UpdateGeneralCityDto } from './dtos/motor-general
 import { CreateRTODto, UpdateRTODto } from './dtos/motor-rto';
 import { CreateGeneralKeyValueCategoryDto, UpdateGeneralKeyValueCategoryDto } from './dtos/general-key-value-category';
 import { CreateGeneralKeyValueStoreDto, UpdateGeneralKeyValueStoreDto } from './dtos/general-key-value-store';
-import { CreateGeneralPincodeDto } from './dtos/motor-general-pincode';
-import { UpdateGeneralPincodeDto } from 'apps/api-gateway/src/master-management/dtos/motor-general-pincode.dto';
+import { CreateGeneralPincodeDto,UpdateGeneralPincodeDto } from './dtos/motor-general-pincode';
 
 @Controller()
 export class MotorMasterController {

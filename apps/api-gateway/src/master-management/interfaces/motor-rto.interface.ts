@@ -2,6 +2,8 @@ export interface RTOValue {
   id: string;
   iplRtoId: string;
   displayName: string;
+  name:string;
+  rtoCode:string
   cityId: string;
   districtId: string;
   stateId: string;

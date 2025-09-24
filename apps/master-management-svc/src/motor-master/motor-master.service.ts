@@ -614,50 +614,112 @@ export class MotorMasterService {
   }
 
 
-  async listKeyValueStore() {
-    const category = await this.prisma.motorKeyValueStore.findMany();
+ async listKeyValueStore() {
+  const items = await this.prisma.motorKeyValueStore.findMany({
+    include: {
+      category: true, // Include associated category details
+    },
+  });
 
-    if (category.length === 0) throw new NotFoundException('No category key value found');
+  if (items.length === 0) throw new NotFoundException('No category key value found');
 
-    return { items: category };
+  // Optional: format the response to include category details neatly
+  const formattedItems = items.map(item => ({
+    id: item.id,
+    keyName: item.keyName,
+    iplId: item.iplId,
+    sortOrder: item.sortOrder,
+    active: item.active,
+    parentKeyId: item.parentKeyId ?? null,
+    category: {
+      id: item.category.id,
+      name: item.category.categoryName,
+      iplIdFormat: item.category.iplIdFormat,
+      description: item.category.description,
+    },
+  }));
+
+  return { items: formattedItems };
+}
+
+
+ async getKeyValueStore(id: string) {
+  const keyValue = await this.prisma.motorKeyValueStore.findUnique({
+    where: { id },
+    include: {
+      category: true, // This will fetch the entire category row
+    },
+  });
+
+  if (!keyValue) {
+    throw new NotFoundException(`Key Value with ID ${id} not found`);
   }
 
-  async getKeyValueStore(id: string) {
-    const category = await this.prisma.motorKeyValueStore.findUnique({
-      where: { id },
-    });
-    if (!category) throw new NotFoundException(`Category Key Value with ID ${id} not found`);
-    return category;
-  }
+  // Return keyValue along with category details in a cleaner format
+  return {
+    id: keyValue.id,
+    keyName: keyValue.keyName,
+    iplId: keyValue.iplId,
+    sortOrder: keyValue.sortOrder,
+    active: keyValue.active,
+    category: {
+      id: keyValue.category.id,
+      name: keyValue.category.categoryName,
+      iplIdFormat: keyValue.category.iplIdFormat,
+      description: keyValue.category.description,
+    },
+  };
+}
+
 
   async listKeyValueStoreAll(
-    page: number,
-    limit: number,
-    filters: Record<string, any>
-  ) {
-    const skip = (page - 1) * limit;
+  page: number,
+  limit: number,
+  filters: Record<string, any>
+) {
+  const skip = (page - 1) * limit;
 
-    const where: any = { deleted: false, ...filters };
+  const where: any = { deleted: false, ...filters };
 
-    if (filters.keyName) {
-      where.keyName = { contains: filters.keyName, mode: 'insensitive' };
-    }
-    if (filters.categoryId) {
-      where.categoryId = filters.categoryId.trim();
-    }
-
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.motorKeyValueStore.findMany({
-        skip,
-        take: limit,
-        where,
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.motorKeyValueStore.count({ where }),
-    ]);
-
-    return { items, total, page, limit };
+  if (filters.keyName) {
+    where.keyName = { contains: filters.keyName, mode: 'insensitive' };
   }
+  if (filters.categoryId) {
+    where.categoryId = filters.categoryId.trim();
+  }
+
+  const [items, total] = await this.prisma.$transaction([
+    this.prisma.motorKeyValueStore.findMany({
+      skip,
+      take: limit,
+      where,
+      orderBy: { createdAt: 'desc' },
+      include: { category: true }, // Include category details
+    }),
+    this.prisma.motorKeyValueStore.count({ where }),
+  ]);
+
+  // Format items to include category info neatly
+  const formattedItems = items.map(item => ({
+    id: item.id,
+    keyName: item.keyName,
+    iplId: item.iplId,
+    sortOrder: item.sortOrder,
+    active: item.active,
+    parentKeyId: item.parentKeyId ?? null,
+    category: item.category
+      ? {
+          id: item.category.id,
+          name: item.category.categoryName,
+          iplIdFormat: item.category.iplIdFormat,
+          description: item.category.description,
+        }
+      : null,
+  }));
+
+  return { items: formattedItems, total, page, limit };
+}
+
 
 
   async updateKeyValueStore(id: string, dto: UpdateKeyValueStoreDto) {
@@ -1021,20 +1083,61 @@ export class MotorMasterService {
   }
 
  }
-  async listStateAll() {
-    const state = await this.prisma.generalState.findMany();
+ async listStateAll() {
+  const states = await this.prisma.generalState.findMany({
+    include: { country: true }, // Include associated country
+  });
 
-    if (state.length === 0) throw new NotFoundException('No  State value found');
+  if (states.length === 0)
+    throw new NotFoundException('No state value found');
 
-    return { items: state };
-  }
-  async getState(id: string) {
-    const state = await this.prisma.generalState.findUnique({
-      where: { id },
-    });
-    if (!state) throw new NotFoundException(`State Value with ID ${id} not found`);
-    return state;
-  }
+  const formatted = states.map(state => ({
+    id: state.id,
+    name: state.name,
+    code: state.code,
+    displayName: state.displayName,
+    active: state.active,
+    country: state.country
+      ? {
+          id: state.country.id,
+          name: state.country.name,
+          code: state.country.code,
+          displayName: state.country.displayName,
+          active: state.country.active,
+        }
+      : null,
+  }));
+
+  return { items: formatted };
+}
+
+ async getState(id: string) {
+  const state = await this.prisma.generalState.findUnique({
+    where: { id },
+    include: { country: true }, // Include associated country
+  });
+
+  if (!state)
+    throw new NotFoundException(`State Value with ID ${id} not found`);
+
+  return {
+    id: state.id,
+    name: state.name,
+    code: state.code,
+    displayName: state.displayName,
+    active: state.active,
+    country: state.country
+      ? {
+          id: state.country.id,
+          name: state.country.name,
+          code: state.country.code,
+          displayName: state.country.displayName,
+          active: state.country.active,
+        }
+      : null,
+  };
+}
+
   async listState(
     page: number,
     limit: number,
@@ -1072,17 +1175,35 @@ export class MotorMasterService {
       where.deleted = filters.deleted;
     }
 
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.generalState.findMany({
-        where,
-        skip: (page - 1) * limit,
-        take: limit,
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.generalState.count({ where }),
-    ]);
+   const [items, total] = await this.prisma.$transaction([
+  this.prisma.generalState.findMany({
+    where,
+    skip: (page - 1) * limit,
+    take: limit,
+    orderBy: { createdAt: 'desc' },
+    include: { country: true }, // Include associated country
+  }),
+  this.prisma.generalState.count({ where }),
+]);
 
-    return { items, total };
+const formattedItems = items.map(state => ({
+  id: state.id,
+  name: state.name,
+  code: state.code,
+  displayName: state.displayName,
+  active: state.active,
+  country: state.country
+    ? {
+        id: state.country.id,
+        name: state.country.name,
+        code: state.country.code,
+        displayName: state.country.displayName,
+        active: state.country.active,
+      }
+    : null,
+}));
+
+return { items: formattedItems, total };
   }
   async updateState(id: string, dto: UpdateGeneralStateDto) {
     const existing = await this.prisma.generalState.findUnique({
@@ -1157,30 +1278,58 @@ export class MotorMasterService {
     return { message: `State Key Value with ID ${id} deleted successfully` };
   }
 
-  async stateSearch(dto: SearchGeneralStateDto) {
-    const { page = 1, limit = 10, search } = dto;
-    const skip = (page - 1) * limit;
-    const where: any = { deleted: false };
+ async stateSearch(dto: SearchGeneralStateDto) {
+  const { page = 1, limit = 10, search } = dto;
+  const skip = (page - 1) * limit;
+  const where: any = { deleted: false };
 
-    if (search && search.trim() !== '') {
-      const term = search.trim();
-      where.OR = [
-        { name: { contains: term, mode: 'insensitive' } },
-      ];
-    }
-
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.generalState.findMany({
-        skip,
-        take: limit,
-        where,
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.generalState.count({ where }),
-    ]);
-
-    return { items, total, page, limit };
+  if (search && search.trim() !== '') {
+    const term = search.trim();
+    where.OR = [
+      { name: { contains: term, mode: 'insensitive' } },
+      { code: { contains: term, mode: 'insensitive' } }, // optional: allow code search
+      { displayName: { contains: term, mode: 'insensitive' } }, // optional: allow displayName search
+    ];
   }
+
+  const [states, total] = await this.prisma.$transaction([
+    this.prisma.generalState.findMany({
+      skip,
+      take: limit,
+      where,
+      orderBy: { createdAt: 'desc' },
+      include: { country: true }, // ✅ include country details
+    }),
+    this.prisma.generalState.count({ where }),
+  ]);
+
+  // ✅ format response
+  const items = states.map(state => ({
+    id: state.id,
+    iplStateId: state.iplStateId,
+    iplCountryId: state.iplCountryId,
+    countryId: state.countryId,
+    name: state.name,
+    code: state.code,
+    displayName: state.displayName,
+    active: state.active,
+    createdBy: state.createdBy,
+    updatedBy: state.updatedBy,
+    deleted: state.deleted,
+    country: state.country
+      ? {
+          id: state.country.id,
+          name: state.country.name,
+          code: state.country.code,
+          displayName: state.country.displayName,
+          active: state.country.active,
+        }
+      : null,
+  }));
+
+  return { items, total, page, limit };
+}
+
 
   async createGeneralDistrict(dto: CreateGeneralDistrictDto) {
     try {
@@ -1232,66 +1381,138 @@ export class MotorMasterService {
   }
 
 
-  async listDistrictAll() {
-    const state = await this.prisma.generalDistrict.findMany();
+ async listDistrictAll() {
+  const districts = await this.prisma.generalDistrict.findMany({
+    include: { state: true }, // ✅ pull in state details
+  });
 
-    if (state.length === 0) throw new NotFoundException('No  District value found');
+  if (districts.length === 0) throw new NotFoundException('No District value found');
 
-    return { items: state };
-  }
-  async getDistrict(id: string) {
-    const state = await this.prisma.generalDistrict.findUnique({
-      where: { id },
-    });
-    if (!state) throw new NotFoundException(`District  with ID ${id} not found`);
-    return state;
-  }
+  return {
+    items: districts.map(d => ({
+      id: d.id,
+      iplDistrictId: d.iplDistrictId,
+      iplStateId: d.iplStateId,
+      stateId: d.stateId,
+      name: d.name,
+      displayName: d.displayName,
+      active: d.active,
+      createdBy: d.createdBy,
+      updatedBy: d.updatedBy,
+      deleted: d.deleted,
+      state: d.state
+        ? {
+            id: d.state.id,
+            iplStateId: d.state.iplStateId,
+            name: d.state.name,
+            code: d.state.code,
+            displayName: d.state.displayName,
+          }
+        : null,
+    })),
+  };
+}
+
+ async getDistrict(id: string) {
+  const district = await this.prisma.generalDistrict.findUnique({
+    where: { id },
+    include: { state: true },
+  });
+
+  if (!district) throw new NotFoundException(`District with ID ${id} not found`);
+
+  return {
+    id: district.id,
+    iplDistrictId: district.iplDistrictId,
+    iplStateId: district.iplStateId,
+    stateId: district.stateId,
+    name: district.name,
+    displayName: district.displayName,
+    active: district.active,
+    createdBy: district.createdBy,
+    updatedBy: district.updatedBy,
+    deleted: district.deleted,
+    state: district.state
+      ? {
+          id: district.state.id,
+          iplStateId: district.state.iplStateId,
+          name: district.state.name,
+          code: district.state.code,
+          displayName: district.state.displayName,
+        }
+      : null,
+  };
+}
+
   async listDistrict(
-    page: number,
-    limit: number,
-    filters: {
-      name?: string;
-      displayName?: string;
-      active?: boolean;
-      createdBy?: string;
-      updatedBy?: string;
-      deleted?: boolean;
-    }
-  ): Promise<{ items: any[]; total: number }> {
-    const where: any = {};
-
-    if (filters.name) {
-      where.name = { contains: filters.name, mode: 'insensitive' };
-    }
-
-    if (filters.displayName) {
-      where.displayName = { contains: filters.displayName, mode: 'insensitive' };
-    }
-    if (filters.active !== undefined) {
-      where.active = filters.active;
-    }
-    if (filters.createdBy) {
-      where.createdBy = filters.createdBy;
-    }
-    if (filters.updatedBy) {
-      where.updatedBy = filters.updatedBy;
-    }
-    if (filters.deleted !== undefined) {
-      where.deleted = filters.deleted;
-    }
-
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.generalDistrict.findMany({
-        where,
-        skip: (page - 1) * limit,
-        take: limit,
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.generalDistrict.count({ where }),
-    ]);
-
-    return { items, total };
+  page: number,
+  limit: number,
+  filters: {
+    name?: string;
+    displayName?: string;
+    active?: boolean;
+    createdBy?: string;
+    updatedBy?: string;
+    deleted?: boolean;
   }
+): Promise<{ items: any[]; total: number }> {
+  const where: any = {};
+
+  if (filters.name) {
+    where.name = { contains: filters.name, mode: 'insensitive' };
+  }
+  if (filters.displayName) {
+    where.displayName = { contains: filters.displayName, mode: 'insensitive' };
+  }
+  if (filters.active !== undefined) {
+    where.active = filters.active;
+  }
+  if (filters.createdBy) {
+    where.createdBy = filters.createdBy;
+  }
+  if (filters.updatedBy) {
+    where.updatedBy = filters.updatedBy;
+  }
+  if (filters.deleted !== undefined) {
+    where.deleted = filters.deleted;
+  }
+
+  const [districts, total] = await this.prisma.$transaction([
+    this.prisma.generalDistrict.findMany({
+      where,
+      skip: (page - 1) * limit,
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+      include: { state: true }, // ✅ include state details
+    }),
+    this.prisma.generalDistrict.count({ where }),
+  ]);
+
+  const items = districts.map(d => ({
+    id: d.id,
+    iplDistrictId: d.iplDistrictId,
+    iplStateId: d.iplStateId,
+    stateId: d.stateId,
+    name: d.name,
+    displayName: d.displayName,
+    active: d.active,
+    createdBy: d.createdBy,
+    updatedBy: d.updatedBy,
+    deleted: d.deleted,
+    state: d.state
+      ? {
+          id: d.state.id,
+          iplStateId: d.state.iplStateId,
+          name: d.state.name,
+          code: d.state.code,
+          displayName: d.state.displayName,
+        }
+      : null,
+  }));
+
+  return { items, total };
+}
+
   async updateDistrict(id: string, dto: UpdateGeneralDistrictDto) {
     const existing = await this.prisma.generalDistrict.findUnique({
       where: { id },
@@ -1347,30 +1568,58 @@ export class MotorMasterService {
     return { message: `District with ID ${id} deleted successfully` };
   }
 
-  async districtSearch(dto: SearchGeneralDistrictDto) {
-    const { page = 1, limit = 10, search } = dto;
-    const skip = (page - 1) * limit;
-    const where: any = { deleted: false };
+ async districtSearch(dto: SearchGeneralDistrictDto) {
+  const { page = 1, limit = 10, search } = dto;
+  const skip = (page - 1) * limit;
 
-    if (search && search.trim() !== '') {
-      const term = search.trim();
-      where.OR = [
-        { name: { contains: term, mode: 'insensitive' } },
-      ];
-    }
+  const where: any = { deleted: false };
 
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.generalDistrict.findMany({
-        skip,
-        take: limit,
-        where,
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.generalDistrict.count({ where }),
-    ]);
-
-    return { items, total, page, limit };
+  if (search && search.trim() !== '') {
+    const term = search.trim();
+    where.OR = [
+      { name: { contains: term, mode: 'insensitive' } },
+    ];
   }
+
+  const [districts, total] = await this.prisma.$transaction([
+    this.prisma.generalDistrict.findMany({
+      skip,
+      take: limit,
+      where,
+      orderBy: { createdAt: 'desc' },
+      include: { state: true }, // ✅ include state details
+    }),
+    this.prisma.generalDistrict.count({ where }),
+  ]);
+
+  return {
+    items: districts.map(d => ({
+      id: d.id,
+      iplDistrictId: d.iplDistrictId,
+      iplStateId: d.iplStateId,
+      stateId: d.stateId,
+      name: d.name,
+      displayName: d.displayName,
+      active: d.active,
+      createdBy: d.createdBy,
+      updatedBy: d.updatedBy,
+      deleted: d.deleted,
+      state: d.state
+        ? {
+            id: d.state.id,
+            iplStateId: d.state.iplStateId,
+            name: d.state.name,
+            code: d.state.code,
+            displayName: d.state.displayName,
+          }
+        : null,
+    })),
+    total,
+    page,
+    limit,
+  };
+}
+
 
  async createGeneralPincode(dto: CreateGeneralPincodeDto) {
   try {
@@ -1418,78 +1667,155 @@ export class MotorMasterService {
 }
 
 
-
   async listPincodeAll() {
-    const state = await this.prisma.generalPinCode.findMany();
+  const pincodes = await this.prisma.generalPinCode.findMany({
+    include: {
+      city: true,
+      district: true,
+      state: true,
+      country: true,
+    },
+  });
 
-    if (state.length === 0) throw new NotFoundException('No  Pincode value found');
+  if (pincodes.length === 0) throw new NotFoundException('No Pincode value found');
 
-    return { items: state };
+  return {
+    items: pincodes.map(p => ({
+      id: p.id,
+      iplCityId: p.iplCityId,
+      iplDistrictId: p.iplDistrictId,
+      iplStateId: p.iplStateId,
+      iplCountryId: p.iplCountryId,
+      cityId: p.cityId,
+      districtId: p.districtId,
+      stateId: p.stateId,
+      countryId: p.countryId,
+      code: p.code,
+      active: p.active,
+      createdBy: p.createdBy,
+      updatedBy: p.updatedBy,
+      deleted: p.deleted,
+      city: p.city
+        ? { id: p.city.id, name: p.city.name, displayName: p.city.displayName }
+        : null,
+      district: p.district
+        ? { id: p.district.id, name: p.district.name, displayName: p.district.displayName }
+        : null,
+      state: p.state
+        ? { id: p.state.id, name: p.state.name, displayName: p.state.displayName }
+        : null,
+      country: p.country
+        ? { id: p.country.id, name: p.country.name, displayName: p.country.displayName }
+        : null,
+    })),
+  };
+}
+
+ async getPincode(id: string) {
+  const pincode = await this.prisma.generalPinCode.findUnique({
+    where: { id },
+    include: { city: true, district: true, state: true, country: true }, // ✅ include associations
+  });
+
+  if (!pincode) throw new NotFoundException(`Pincode with ID ${id} not found`);
+
+  return {
+    id: pincode.id,
+    iplCityId: pincode.iplCityId,
+    iplDistrictId: pincode.iplDistrictId,
+    iplStateId: pincode.iplStateId,
+    iplCountryId: pincode.iplCountryId,
+    cityId: pincode.cityId,
+    districtId: pincode.districtId,
+    stateId: pincode.stateId,
+    countryId: pincode.countryId,
+    code: pincode.code,
+    active: pincode.active,
+    createdBy: pincode.createdBy,
+    updatedBy: pincode.updatedBy,
+    deleted: pincode.deleted,
+    city: pincode.city
+      ? { id: pincode.city.id, name: pincode.city.name, displayName: pincode.city.displayName }
+      : null,
+    district: pincode.district
+      ? { id: pincode.district.id, name: pincode.district.name, displayName: pincode.district.displayName }
+      : null,
+    state: pincode.state
+      ? { id: pincode.state.id, name: pincode.state.name, displayName: pincode.state.displayName }
+      : null,
+    country: pincode.country
+      ? { id: pincode.country.id, name: pincode.country.name, displayName: pincode.country.displayName }
+      : null,
+  };
+}
+
+ async listPincode(
+  page: number,
+  limit: number,
+  filters: {
+    cityId?: string;
+    districtId?: string;
+    stateId?: string;
+    countryId?: string;
+    code?: string;
+    active?: boolean;
+    createdBy?: string;
+    updatedBy?: string;
+    deleted?: boolean;
   }
-  async getPincode(id: string) {
-    const state = await this.prisma.generalPinCode.findUnique({
-      where: { id },
-    });
-    if (!state) throw new NotFoundException(`Pincode  with ID ${id} not found`);
-    return state;
-  }
-  async listPincode(
-    page: number,
-    limit: number,
-    filters: {
-      cityId?: string;
-      districtId?: string;
-      stateId?: string;
-      countryId?: string;
-      code?: string;
-      active?: boolean;
-      createdBy?: string;
-      updatedBy?: string;
-      deleted?: boolean;
-    }
-  ): Promise<{ items: any[]; total: number }> {
-    const where: any = {};
+): Promise<{ items: any[]; total: number }> {
+  const where: any = {};
 
-    if (filters.cityId) {
-      where.cityId = filters.cityId;
-    }
-    if (filters.districtId) {
-      where.districtId = filters.districtId;
-    }
-    if (filters.stateId) {
-      where.stateId = filters.stateId;
-    }
-    if (filters.countryId) {
-      where.countryId = filters.countryId;
-    }
-    if (filters.code) {
-      where.code = { contains: filters.code, mode: 'insensitive' };
-    }
-    if (filters.active !== undefined) {
-      where.active = filters.active;
-    }
-    if (filters.createdBy) {
-      where.createdBy = filters.createdBy;
-    }
-    if (filters.updatedBy) {
-      where.updatedBy = filters.updatedBy;
-    }
-    if (filters.deleted !== undefined) {
-      where.deleted = filters.deleted;
-    }
+  if (filters.cityId) where.cityId = filters.cityId;
+  if (filters.districtId) where.districtId = filters.districtId;
+  if (filters.stateId) where.stateId = filters.stateId;
+  if (filters.countryId) where.countryId = filters.countryId;
+  if (filters.code) where.code = { contains: filters.code, mode: 'insensitive' };
+  if (filters.active !== undefined) where.active = filters.active;
+  if (filters.createdBy) where.createdBy = filters.createdBy;
+  if (filters.updatedBy) where.updatedBy = filters.updatedBy;
+  if (filters.deleted !== undefined) where.deleted = filters.deleted;
 
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.generalPinCode.findMany({
-        where,
-        skip: (page - 1) * limit,
-        take: limit,
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.generalPinCode.count({ where }),
-    ]);
+  const [items, total] = await this.prisma.$transaction([
+    this.prisma.generalPinCode.findMany({
+      where,
+      skip: (page - 1) * limit,
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+      include: { city: true, district: true, state: true, country: true }, // ✅ associations
+    }),
+    this.prisma.generalPinCode.count({ where }),
+  ]);
 
-    return { items, total };
-  }
+  return {
+    items: items.map(p => ({
+      id: p.id,
+      iplCityId: p.iplCityId,
+      iplDistrictId: p.iplDistrictId,
+      iplStateId: p.iplStateId,
+      iplCountryId: p.iplCountryId,
+      cityId: p.cityId,
+      districtId: p.districtId,
+      stateId: p.stateId,
+      countryId: p.countryId,
+      code: p.code,
+      active: p.active,
+      createdBy: p.createdBy,
+      updatedBy: p.updatedBy,
+      deleted: p.deleted,
+      city: p.city ? { id: p.city.id, name: p.city.name, displayName: p.city.displayName } : null,
+      district: p.district
+        ? { id: p.district.id, name: p.district.name, displayName: p.district.displayName }
+        : null,
+      state: p.state ? { id: p.state.id, name: p.state.name, displayName: p.state.displayName } : null,
+      country: p.country
+        ? { id: p.country.id, name: p.country.name, displayName: p.country.displayName }
+        : null,
+    })),
+    total,
+  };
+}
+
 
   async updatePincode(id: string, dto: UpdateGeneralPincodeDto) {
     const existing = await this.prisma.generalPinCode.findUnique({
@@ -1551,30 +1877,63 @@ export class MotorMasterService {
     return { message: `Pincode with ID ${id} deleted successfully` };
   }
 
-  async pincodeSearch(dto: SearchGeneralPincodeDto) {
-    const { page = 1, limit = 10, search } = dto;
-    const skip = (page - 1) * limit;
-    const where: any = { deleted: false };
+ async pincodeSearch(dto: SearchGeneralPincodeDto) {
+  const { page = 1, limit = 10, search } = dto;
+  const skip = (page - 1) * limit;
+  const where: any = { deleted: false };
 
-    if (search && search.trim() !== '') {
-      const term = search.trim();
-      where.OR = [
-        { code: { contains: term, mode: 'insensitive' } },
-      ];
-    }
-
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.generalPinCode.findMany({
-        skip,
-        take: limit,
-        where,
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.generalPinCode.count({ where }),
-    ]);
-
-    return { items, total, page, limit };
+  if (search && search.trim() !== '') {
+    const term = search.trim();
+    where.OR = [
+      { code: { contains: term, mode: 'insensitive' } },
+    ];
   }
+
+  const [pincodes, total] = await this.prisma.$transaction([
+    this.prisma.generalPinCode.findMany({
+      skip,
+      take: limit,
+      where,
+      orderBy: { createdAt: 'desc' },
+      include: { city: true, district: true, state: true, country: true }, // ✅ include associations
+    }),
+    this.prisma.generalPinCode.count({ where }),
+  ]);
+
+  return {
+    items: pincodes.map(p => ({
+      id: p.id,
+      iplCityId: p.iplCityId,
+      iplDistrictId: p.iplDistrictId,
+      iplStateId: p.iplStateId,
+      iplCountryId: p.iplCountryId,
+      cityId: p.cityId,
+      districtId: p.districtId,
+      stateId: p.stateId,
+      countryId: p.countryId,
+      code: p.code,
+      active: p.active,
+      createdBy: p.createdBy,
+      updatedBy: p.updatedBy,
+      deleted: p.deleted,
+      city: p.city
+        ? { id: p.city.id, name: p.city.name, displayName: p.city.displayName }
+        : null,
+      district: p.district
+        ? { id: p.district.id, name: p.district.name, displayName: p.district.displayName }
+        : null,
+      state: p.state
+        ? { id: p.state.id, name: p.state.name, displayName: p.state.displayName }
+        : null,
+      country: p.country
+        ? { id: p.country.id, name: p.country.name, displayName: p.country.displayName }
+        : null,
+    })),
+    total,
+    page,
+    limit,
+  };
+}
 
 
   async createGeneralCity(dto: CreateGeneralCityDto) {
@@ -1590,6 +1949,7 @@ export class MotorMasterService {
         iplCityId,
         districtId: dto.districtId,
         name: dto.name,
+        iplDistrictId:dto.iplDistrictId,
         active: dto.active ?? true,
       };
 
@@ -1625,62 +1985,158 @@ export class MotorMasterService {
     }
   }
 
-  async listCityAll() {
-    const state = await this.prisma.generalCity.findMany();
+ async listCityAll() {
+  const cities = await this.prisma.generalCity.findMany({
+    include: { district: { include: { state: true } } }, 
+  });
 
-    if (state.length === 0) throw new NotFoundException('No  Pincode value found');
+  if (cities.length === 0) throw new NotFoundException('No City value found');
 
-    return { items: state };
-  }
+  return {
+    items: cities.map(c => ({
+      id: c.id,
+      iplCityId: c.iplCityId,
+      districtId: c.districtId,
+      name: c.name,
+      displayName: c.displayName,
+      active: c.active,
+      createdBy: c.createdBy,
+      updatedBy: c.updatedBy,
+      deleted: c.deleted,
+      district: c.district
+        ? {
+            id: c.district.id,
+            iplDistrictId: c.district.iplDistrictId,
+            name: c.district.name,
+            displayName: c.district.displayName,
+            state: c.district.state
+              ? {
+                  id: c.district.state.id,
+                  iplStateId: c.district.state.iplStateId,
+                  name: c.district.state.name,
+                  displayName: c.district.state.displayName,
+                }
+              : null,
+          }
+        : null,
+    })),
+  };
+}
+
   async getCity(id: string) {
-    const state = await this.prisma.generalCity.findUnique({
-      where: { id },
-    });
-    if (!state) throw new NotFoundException(`City  with ID ${id} not found`);
-    return state;
+  const city = await this.prisma.generalCity.findUnique({
+    where: { id },
+    include: { district: { include: { state: true } } }, // Include associations
+  });
+
+  if (!city) throw new NotFoundException(`City with ID ${id} not found`);
+
+  return {
+    id: city.id,
+    iplCityId: city.iplCityId,
+    districtId: city.districtId,
+    name: city.name,
+    displayName: city.displayName,
+    active: city.active,
+    createdBy: city.createdBy,
+    updatedBy: city.updatedBy,
+    deleted: city.deleted,
+    district: city.district
+      ? {
+          id: city.district.id,
+          iplDistrictId: city.district.iplDistrictId,
+          name: city.district.name,
+          displayName: city.district.displayName,
+          state: city.district.state
+            ? {
+                id: city.district.state.id,
+                iplStateId: city.district.state.iplStateId,
+                name: city.district.state.name,
+                displayName: city.district.state.displayName,
+              }
+            : null,
+        }
+      : null,
+  };
+}
+ async listCity(
+  page: number,
+  limit: number,
+  filters: {
+    name?: string;
+    active?: boolean;
+    createdBy?: string;
+    updatedBy?: string;
+    deleted?: boolean;
   }
-  async listCity(
-    page: number,
-    limit: number,
-    filters: {
-      name?: string
-      active?: boolean;
-      createdBy?: string;
-      updatedBy?: string;
-      deleted?: boolean;
-    }
-  ): Promise<{ items: any[]; total: number }> {
-    const where: any = {};
+): Promise<{ items: any[]; total: number }> {
+  const where: any = {};
 
-    if (filters.name) {
-      where.name = filters.name;
-    }
-
-    if (filters.active !== undefined) {
-      where.active = filters.active;
-    }
-    if (filters.createdBy) {
-      where.createdBy = filters.createdBy;
-    }
-    if (filters.updatedBy) {
-      where.updatedBy = filters.updatedBy;
-    }
-    if (filters.deleted !== undefined) {
-      where.deleted = filters.deleted;
-    }
-
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.generalCity.findMany({
-        where,
-        skip: (page - 1) * limit,
-        take: limit,
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.generalCity.count({ where }),
-    ]);
-
-    return { items, total };
+  if (filters.name) {
+    where.name = { contains: filters.name, mode: 'insensitive' };
   }
+
+  if (filters.active !== undefined) {
+    where.active = filters.active;
+  }
+  if (filters.createdBy) {
+    where.createdBy = filters.createdBy;
+  }
+  if (filters.updatedBy) {
+    where.updatedBy = filters.updatedBy;
+  }
+  if (filters.deleted !== undefined) {
+    where.deleted = filters.deleted;
+  }
+
+  const [items, total] = await this.prisma.$transaction([
+    this.prisma.generalCity.findMany({
+      where,
+      skip: (page - 1) * limit,
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+      include: {
+        district: {
+          include: {
+            state: true, // include the state of the district
+          },
+        },
+      },
+    }),
+    this.prisma.generalCity.count({ where }),
+  ]);
+
+  // Map results to match your proto structure
+  const mappedItems = items.map(city => ({
+    id: city.id,
+    iplCityId: city.iplCityId,
+    name: city.name,
+    displayName: city.displayName,
+    active: city.active,
+    deleted: city.deleted,
+    district: city.district
+      ? {
+          id: city.district.id,
+          iplDistrictId: city.district.iplDistrictId,
+          name: city.district.name,
+          displayName: city.district.displayName,
+          active: city.district.active,
+          state: city.district.state
+            ? {
+                id: city.district.state.id,
+                iplStateId: city.district.state.iplStateId,
+                name: city.district.state.name,
+                code: city.district.state.code,
+                displayName: city.district.state.displayName,
+              }
+            : null,
+        }
+      : null,
+  }));
+
+  return { items: mappedItems, total };
+}
+
 
   async updateCity(id: string, dto: UpdateGeneralCityDto) {
     // Find existing city
@@ -1741,30 +2197,63 @@ export class MotorMasterService {
     return { message: `City with ID ${id} deleted successfully` };
   }
 
-  async citySearch(dto: SearchGeneralCityDto) {
-    const { page = 1, limit = 10, search } = dto;
-    const skip = (page - 1) * limit;
-    const where: any = { deleted: false };
+ async citySearch(dto: SearchGeneralCityDto) {
+  const { page = 1, limit = 10, search } = dto;
+  const skip = (page - 1) * limit;
+  const where: any = { deleted: false };
 
-    if (search && search.trim() !== '') {
-      const term = search.trim();
-      where.OR = [
-        { name: { contains: term, mode: 'insensitive' } },
-      ];
-    }
-
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.generalCity.findMany({
-        skip,
-        take: limit,
-        where,
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.generalCity.count({ where }),
-    ]);
-
-    return { items, total, page, limit };
+  if (search && search.trim() !== '') {
+    const term = search.trim();
+    where.OR = [
+      { name: { contains: term, mode: 'insensitive' } },
+    ];
   }
+
+  const [cities, total] = await this.prisma.$transaction([
+    this.prisma.generalCity.findMany({
+      skip,
+      take: limit,
+      where,
+      include: { district: { include: { state: true } } }, // Include associations
+      orderBy: { createdAt: 'desc' },
+    }),
+    this.prisma.generalCity.count({ where }),
+  ]);
+
+  return {
+    items: cities.map(c => ({
+      id: c.id,
+      iplCityId: c.iplCityId,
+      districtId: c.districtId,
+      name: c.name,
+      displayName: c.displayName,
+      active: c.active,
+      createdBy: c.createdBy,
+      updatedBy: c.updatedBy,
+      deleted: c.deleted,
+      district: c.district
+        ? {
+            id: c.district.id,
+            iplDistrictId: c.district.iplDistrictId,
+            name: c.district.name,
+            displayName: c.district.displayName,
+            state: c.district.state
+              ? {
+                  id: c.district.state.id,
+                  iplStateId: c.district.state.iplStateId,
+                  name: c.district.state.name,
+                  displayName: c.district.state.displayName,
+                }
+              : null,
+          }
+        : null,
+    })),
+    total,
+    page,
+    limit,
+  };
+}
+
 
 
   async createRTO(dto: CreateRTODto) {
@@ -1780,6 +2269,8 @@ export class MotorMasterService {
       const rto = await this.prisma.motorRto.create({
         data: {
           iplRtoId,
+           name: dto.name,          
+        rtoCode: dto.rtoCode,
           iplCityId: dto.iplCityId,
           iplDistrictId: dto.iplDistrictId,
           iplStateId: dto.iplStateId,
