@@ -255,8 +255,8 @@ export class MasterManagementService implements OnModuleInit {
     console.log('resssssssss', res)
 
     return {
-      items: res.items,
-      total: res.totalItems || res.items?.length,
+      items: res.items || [],
+      total: res.totalItems || 0,
       currentPage: res.currentPage || pagination.page,
       totalPages: res.totalPages || 1,
     };
@@ -285,11 +285,10 @@ export class MasterManagementService implements OnModuleInit {
   async listBodyType(pagination: { page: number; limit: number }) {
     const res = await firstValueFrom(
       this.grpcService.listBodyStyles({ page: pagination.page, limit: pagination.limit })
-    );
-
+    );    
     return {
-      items: res.items,
-      total: res.totalItems || res.items?.length,
+      items: res.items || [],
+      total: res.totalItems || 0,
       currentPage: res.currentPage || pagination.page,
       totalPages: res.totalPages || 1,
     };
@@ -338,6 +337,8 @@ export class MasterManagementService implements OnModuleInit {
 
   return await firstValueFrom(this.grpcService.BulkUpload(request));
 }
+
+
   async createKeyValueStore(dto: CreateKeyValueStoreDto) {
     return await firstValueFrom(this.grpcService.createKeyValueStore(dto));
 
