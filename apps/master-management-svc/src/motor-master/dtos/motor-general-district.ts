@@ -5,12 +5,18 @@ import { IsBoolean, IsOptional, IsString, IsNotEmpty, IsInt, Min } from "class-v
 export class CreateGeneralDistrictDto {
   @ApiProperty({
     example: '4e1fa1b1-2c79-42db-98a2-20eb0ac1694b',
-    description: 'Country UUID (Foreign key to GeneralDistrict)',
+    description: 'State UUID (Foreign key to GeneralDistrict)',
   })
   @IsString()
   @IsNotEmpty()
   stateId: string;
-
+   @ApiProperty({
+    example: 'IPLCI002',
+    description: 'State ID',
+  })
+  @IsString()
+  @IsNotEmpty()
+  iplStateId:string;
   @ApiProperty({ example: 'Chennai', description: 'District name' })
   @IsString()
   @IsNotEmpty()

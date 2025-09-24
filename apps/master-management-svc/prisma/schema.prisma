@@ -285,8 +285,6 @@ model GeneralKeyValueStore {
   productCoverages GeneralProductCoverageMap[] @relation("ProductCoverage")
   productAddons    GeneralProductAddonMap[]    @relation("ProductAddon")
   productDiscounts GeneralProductDiscountMap[] @relation("ProductDiscount")
-  motorRtoRegions MotorRto[] @relation("rtoRegion")
-  motorRtoZones   MotorRto[] @relation("rtoZone")
 
 
   @@unique([categoryId, keyName], name: "uq_general_kvs_category_key")
@@ -556,8 +554,8 @@ model MotorRto {
   city          GeneralCity     @relation(fields: [cityId], references: [id])
   district      GeneralDistrict @relation(fields: [districtId], references: [id])
   state         GeneralState    @relation(fields: [stateId], references: [id])
-  rtoRegion     GeneralKeyValueStore @relation("rtoRegion", fields: [rtoRegionId], references: [id])
-  rtoZone       GeneralKeyValueStore @relation("rtoZone", fields: [rtoZoneId], references: [id])
+  rtoRegion     MotorKeyValueStore @relation("rtoRegion", fields: [rtoRegionId], references: [id])
+  rtoZone       MotorKeyValueStore @relation("rtoZone", fields: [rtoZoneId], references: [id])
 
   @@index([active, deleted], name: "idx_rto_is_active_deleted")
   @@map("motor_rto")
@@ -637,6 +635,8 @@ model MotorKeyValueStore {
   category      MotorKeyValueCategory @relation(fields: [categoryId], references: [id], name: "MotorCategoryKeyValues")
   parent        MotorKeyValueStore?   @relation("ParentChild", fields: [parentKeyId], references: [id])
   children      MotorKeyValueStore[]  @relation("ParentChild")
+  motorRtoRegions MotorRto[] @relation("rtoRegion")
+  motorRtoZones   MotorRto[] @relation("rtoZone")
 
   @@unique([categoryId, keyName], name: "uq_motor_kvs_category_key")
   @@index([categoryId, parentKeyId, sortOrder], name: "idx_motor_kvs_hierarchy")

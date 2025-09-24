@@ -11,6 +11,15 @@ export class CreateGeneralStateDto {
   @IsNotEmpty()
   countryId: string;
 
+  @ApiProperty({
+    example: 'IPLST0001',
+    description: 'IPL Country ID',
+  })
+  @IsString()
+  @IsNotEmpty()
+  iplCountryId: string;
+
+
   @ApiProperty({ example: 'Tamil Nadu', description: 'State name' })
   @IsString()
   @IsNotEmpty()
@@ -51,9 +60,8 @@ export class CreateGeneralStateDto {
 
 export class UpdateGeneralStateDto extends PartialType(CreateGeneralStateDto) {}
 
-
 export class SearchGeneralStateDto {
-  @ApiProperty({ example: 'Ins', description: 'Search term for state name' })
+  @ApiProperty({ example: 'Tamil', description: 'Search term for state name' })
   @IsOptional()
   @IsString()
   search?: string;

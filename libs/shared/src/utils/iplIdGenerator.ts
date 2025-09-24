@@ -11,22 +11,22 @@ export async function generateIplId({
   fieldName,
   padLength = 4,
 }: GenerateIplIdOptions): Promise<string> {
-  // Always start with "IPL"
   const basePrefix = 'IPL';
 
-  // Optional: include initials from source
-  const words = prefixSource.trim().split(/\s+/);
-  const initials = words.map(w => w[0].toUpperCase()).join('');
+  // Take first + last character from the prefix source
+  let initials = '';
+  if (prefixSource) {
+    const clean = prefixSource.trim().toUpperCase();
+    initials = clean.length === 1 ? clean : clean[0] + clean[clean.length - 1];
+  }
 
   const prefix = `${basePrefix}${initials}`;
 
-  // Get last record
   const lastRecord = await model.findFirst({
     orderBy: { createdAt: 'desc' },
     select: { [fieldName]: true },
   });
 
-  // Compute next number
   let nextNumber = 1;
   const lastValue = lastRecord?.[fieldName];
   if (lastValue) {
