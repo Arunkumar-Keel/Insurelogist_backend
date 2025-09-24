@@ -1,9 +1,10 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
-import  XLSX from 'xlsx';
+import * as XLSX from 'xlsx';
 import Papa from 'papaparse';
-import { PrismaService } from 'apps/master-management-svc/src/prisma/prisma.service'; 
+import { PrismaService } from 'apps/master-management-svc/src/prisma/prisma.service';
 import { BulkUploadConfig } from './bulk-upload.config';
-import { ForeignKeyConfig } from '@app/shared/interfaces/configs-handler.interface'; 
+import { ForeignKeyConfig } from '@app/shared/interfaces/configs-handler.interface';
+import * as Handlers from './bulk-upload.handlers'; // 👈 custom handlers live here
 
 @Injectable()
 export class BulkUploadService {
@@ -57,11 +58,24 @@ export class BulkUploadService {
       }
     }
 
-    // 4️⃣ Bulk Insert
+    // 4️⃣ Custom handler logic (if defined in config)
+    if (config.handler && typeof Handlers[config.handler] === 'function') {
+      let inserted = 0;
+      for (const row of rows) {
+        try {
+          await Handlers[config.handler](this.prisma, row);
+          inserted++;
+        } catch (err) {
+          console.error(`Row failed: ${JSON.stringify(row)} -> ${err.message}`);
+        }
+      }
+      return { success: true, count: inserted };
+    }
+
+    // 5️⃣ Default bulk insert
     return this.prisma[config.table].createMany({
       data: rows,
       skipDuplicates: true,
     });
   }
 }
-
