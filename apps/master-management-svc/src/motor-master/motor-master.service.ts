@@ -1372,18 +1372,18 @@ async listInsurerMaster(page: number, limit: number) {
  }
 
   async getGeneralBank(iplBankId: string) {
-    const generalBank = await this.prisma.generalBank.findUnique({ where: { iplBankId: iplBankId }, });
+    const generalBank = await this.prisma.generalBank.findFirst({ where: { iplBankId } });
     if (!generalBank) throw new NotFoundException(`generalBank with ID ${iplBankId} not found`);
     return generalBank;
   }
 
   async updateBank(dto: { iplBankId: string } & UpdateGeneralBankDto) {
-   const existing = await this.prisma.generalBank.findUnique({
+   const existing = await this.prisma.generalBank.findFirst({
       where: { iplBankId: dto.iplBankId }, 
     })
         if (!existing) throw new NotFoundException(`bank with ID ${dto.iplBankId} not found`);
     return this.prisma.generalBank.update({
-      where: { iplBankId: dto.iplBankId },
+      where: { id: existing.id },
       data: { ...dto , iplBankId: undefined },
     });
   }
@@ -1405,9 +1405,9 @@ async listGeneralBank(page: number, limit: number) {
 
 
   async deleteGeneralBank(iplBankId: string) {
-    const existing = await this.prisma.generalBank.findUnique({ where: { iplBankId: iplBankId }, });
+    const existing = await this.prisma.generalBank.findFirst({ where: { iplBankId } });
     if (!existing) throw new NotFoundException(`Bank with ID ${iplBankId} not found`);
-    await this.prisma.generalBank.delete({ where: { iplBankId: iplBankId }, });
+    await this.prisma.generalBank.delete({ where: {id: existing.id  } });
     return {};
   }
 }
