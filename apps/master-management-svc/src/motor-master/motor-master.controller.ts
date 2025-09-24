@@ -691,6 +691,7 @@ async listGeneralBank(data: { page: number; limit: number }) {
 
   @GrpcMethod('MasterManagementService', 'CreateGeneralCity')
   async createGeneralCity(data: CreateGeneralCityDto) {
+    console.log(data,"hbhbjnn")
     return this.vehicleService.createGeneralCity(data);
   }
 
@@ -782,6 +783,7 @@ async listGeneralBank(data: { page: number; limit: number }) {
     createdBy?: string;
     updatedBy?: string;
     deleted?: boolean;
+
   }) {
     return this.vehicleService.listRTO(dto.page || 1, dto.limit || 10, {
       displayName: dto.displayName,

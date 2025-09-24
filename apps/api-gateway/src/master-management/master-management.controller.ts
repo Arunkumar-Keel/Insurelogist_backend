@@ -40,6 +40,7 @@ export class MasterManagementController {
 
   @Post("motor/make")
   @ApiOperation({ summary: "Create a new make" })
+  @ApiTags('Make')
   @ApiResponse({
     status: 201,
     description: "Make created successfully",
@@ -54,6 +55,7 @@ export class MasterManagementController {
 
   @Get("motor/make/:iplMakeId")
   @ApiOperation({ summary: "Get a make by ID" })
+           @ApiTags('Make')
   @ApiResponse({
     status: 200,
     description: "Make retrieved successfully",
@@ -68,6 +70,7 @@ export class MasterManagementController {
 
   @Put("motor/make/:iplMakeId")
   @ApiOperation({ summary: "Update a make by ID" })
+           @ApiTags('Make')
   @ApiResponse({
     status: 200,
     description: "Make updated successfully",
@@ -87,6 +90,7 @@ export class MasterManagementController {
 
   @Get("motor/makes")
   @ApiOperation({ summary: "List all makes" })
+           @ApiTags('Make')
   @ApiResponse({
     status: 200,
     description: "Makes retrieved successfully",
@@ -101,6 +105,7 @@ export class MasterManagementController {
 
   @Delete("motor/make/:iplMakeId")
   @ApiOperation({ summary: "Delete a make by ID" })
+           @ApiTags('Make')
   @ApiResponse({
     status: 200,
     description: "Make deleted successfully",
@@ -114,6 +119,7 @@ export class MasterManagementController {
 
   @Post("motor/model")
   @ApiOperation({ summary: "Create a new model" })
+           @ApiTags('Model')
   @ApiResponse({ status: 201, description: "Model created successfully", type: BaseResponse<CreateModelDto> })
   async createModel(@Body() dto: CreateModelDto): Promise<BaseResponse<CreateModelDto>> {
     const model = await this.vehicleService.createModel(dto);
@@ -122,6 +128,7 @@ export class MasterManagementController {
 
   @Get("motor/model/:iplModelId")
   @ApiOperation({ summary: "Get a model by ID" })
+             @ApiTags('Model')
   @ApiResponse({ status: 200, description: "Model retrieved successfully", type: BaseResponse<CreateModelDto> })
   async getModel(@Param("iplModelId") iplModelId: string): Promise<BaseResponse<CreateModelDto>> {
     const model = await this.vehicleService.getModel(iplModelId);
@@ -130,6 +137,7 @@ export class MasterManagementController {
 
   @Put("motor/model/:iplModelId")
   @ApiOperation({ summary: "Update a model by ID" })
+             @ApiTags('Model')
   @ApiResponse({ status: 200, description: "Model updated successfully", type: BaseResponse<CreateModelDto> })
   async updateModel(@Param("iplModelId") iplModelId: string, @Body() dto: UpdateModelDto): Promise<BaseResponse<CreateModelDto>> {
     const updatedModel = await this.vehicleService.updateModel({ ...dto, iplModelId });
@@ -138,6 +146,7 @@ export class MasterManagementController {
 
   @Get("motor/models")
   @ApiOperation({ summary: "List all models" })
+    @ApiTags('Model')
   @ApiResponse({ status: 200, description: "Models retrieved successfully", type: BaseResponse<CreateModelDto[]> })
   async listModels(): Promise<BaseResponse<CreateModelDto[]>> {
     const models = await this.vehicleService.listModels();
@@ -146,6 +155,7 @@ export class MasterManagementController {
 
   @Delete("motor/model/:iplModelId")
   @ApiOperation({ summary: "Delete a model by ID" })
+             @ApiTags('Model')
   @ApiResponse({ status: 200, description: "Model deleted successfully", type: BaseResponse<null> })
   async deleteModel(@Param("iplModelId") iplModelId: string): Promise<BaseResponse<null>> {
     await this.vehicleService.deleteModel(iplModelId);
@@ -155,6 +165,7 @@ export class MasterManagementController {
   // ------------------- VARIANT -------------------
   @Post("motor/variant")
   @ApiOperation({ summary: "Create a new variant" })
+             @ApiTags('Variant')
   @ApiResponse({ status: 201, description: "Variant created successfully", type: BaseResponse<CreateVariantDto> })
   async createVariant(@Body() dto: CreateVariantDto): Promise<BaseResponse<CreateVariantDto>> {
     const variant = await this.vehicleService.createVariant(dto);
@@ -163,6 +174,7 @@ export class MasterManagementController {
 
   @Get("motor/variant/:iplVariantId")
   @ApiOperation({ summary: "Get a variant by ID" })
+               @ApiTags('Variant')
   @ApiResponse({ status: 200, description: "Variant retrieved successfully", type: BaseResponse<CreateVariantDto> })
   async getVariant(@Param("iplVariantId") iplVariantId: string): Promise<BaseResponse<CreateVariantDto>> {
     const variant = await this.vehicleService.getVariant(iplVariantId);
@@ -171,6 +183,7 @@ export class MasterManagementController {
 
   @Put("motor/variant/:iplVariantId")
   @ApiOperation({ summary: "Update a variant by ID" })
+               @ApiTags('Variant')
   @ApiResponse({ status: 200, description: "Variant updated successfully", type: BaseResponse<CreateVariantDto> })
   async updateVariant(@Param("iplVariantId") iplVariantId: string, @Body() dto: UpdateVariantDto): Promise<BaseResponse<CreateVariantDto>> {
     const updatedVariant = await this.vehicleService.updateVariant({ ...dto, iplVariantId });
@@ -179,6 +192,7 @@ export class MasterManagementController {
 
   @Get("motor/variants")
   @ApiOperation({ summary: "List all variants" })
+               @ApiTags('Variant')
   @ApiResponse({ status: 200, description: "Variants retrieved successfully", type: BaseResponse<CreateVariantDto[]> })
   async listVariants(): Promise<BaseResponse<CreateVariantDto[]>> {
     const variants = await this.vehicleService.listVariants();
@@ -187,6 +201,7 @@ export class MasterManagementController {
 
   @Delete("motor/variant/:iplVariantId")
   @ApiOperation({ summary: "Delete a variant by ID" })
+               @ApiTags('Variant')
   @ApiResponse({ status: 200, description: "Variant deleted successfully", type: BaseResponse<null> })
   async deleteVariant(@Param("iplVariantId") iplVariantId: string): Promise<BaseResponse<null>> {
     await this.vehicleService.deleteVariant(iplVariantId);
@@ -195,6 +210,7 @@ export class MasterManagementController {
 
   @Get('parse')
   @ApiOperation({ summary: 'Parse full vehicle string into make, model, variant' })
+               @ApiTags('Parse')
   @ApiResponse({ status: 200, type: BaseResponse<ParseVehicleResponseDto> })
   async parse(
     @Query('query') query: string,
@@ -453,7 +469,8 @@ export class MasterManagementController {
 
   @Post("motor/category-value")
   @ApiOperation({ summary: "Create a new category" })
-  @ApiResponse({
+  @ApiTags('Key Value Category')
+ @ApiResponse({
     status: 201,
     description: "category created successfully",
     type: BaseResponse<CreateKeyValueCategoryDto>,
@@ -469,6 +486,8 @@ export class MasterManagementController {
 
   @Get("motor/category-value-list-all")
   @ApiOperation({ summary: "List all Category key Value" })
+  @ApiTags('Key Value Category')
+
   @ApiResponse({
     status: 200,
     description: "Category key Value retrieved successfully",
@@ -482,6 +501,7 @@ export class MasterManagementController {
 
   @Get("motor/category-key-value/:id")
   @ApiOperation({ summary: "Get a Category Key Value  by ID" })
+    @ApiTags('Key Value Category')
   @ApiResponse({
     status: 200,
     description: "Category Key Value retrieved successfully",
@@ -496,6 +516,7 @@ export class MasterManagementController {
 
   @Post("motor/category-value-list")
   @ApiOperation({ summary: "List Category key Values with filters, pagination and sort" })
+    @ApiTags('Key Value Category')
   @ApiResponse({
     status: 200,
     description: "Category key Values retrieved successfully",
@@ -515,6 +536,7 @@ export class MasterManagementController {
 
   @Put("motor/category-key-value/:id")
   @ApiOperation({ summary: "Update a Category Key Value by ID" })
+    @ApiTags('Key Value Category')
   @ApiResponse({
     status: 200,
     description: "Category Key Value updated successfully",
@@ -537,6 +559,7 @@ export class MasterManagementController {
 
   @Delete("motor/delete-category-key-value/:id")
   @ApiOperation({ summary: "Delete a Category Key Value by ID" })
+  @ApiTags('Key Value Category')
   @ApiResponse({
     status: 200,
     description: "Category Key Value deleted successfully",
@@ -553,6 +576,7 @@ export class MasterManagementController {
   // Create KeyValueStore
   @Post("motor/key-value-store")
   @ApiOperation({ summary: "Create a new keyValue Store" })
+  @ApiTags('Key Value Store')
   @ApiResponse({
     status: 201,
     description: "Key Value Store created successfully",
@@ -568,6 +592,7 @@ export class MasterManagementController {
   // List all KeyValueStore (without pagination)
   @Get("motor/key-value-store-list-all")
   @ApiOperation({ summary: "List all key Value Store" })
+   @ApiTags('Key Value Store')
   @ApiResponse({
     status: 200,
     description: "Key Value Store retrieved successfully",
@@ -581,6 +606,7 @@ export class MasterManagementController {
   // Get KeyValueStore by ID
   @Get("motor/key-value-store/:id")
   @ApiOperation({ summary: "Get a Key Value Store by ID" })
+   @ApiTags('Key Value Store')
   @ApiResponse({
     status: 200,
     description: "Key Value Store retrieved successfully",
@@ -596,6 +622,7 @@ export class MasterManagementController {
   // List KeyValueStore with pagination
   @Post("motor/key-value-store-list")
   @ApiOperation({ summary: "List Key Values Store with pagination" })
+  @ApiTags('Key Value Store')
   @ApiResponse({
     status: 200,
     description: "Key Values Store retrieved successfully",
@@ -613,6 +640,7 @@ export class MasterManagementController {
   // Update KeyValueStore
   @Put("motor/key-value-store/:id")
   @ApiOperation({ summary: "Update a Key Value Store by ID" })
+    @ApiTags('Key Value Store')
   @ApiResponse({
     status: 200,
     description: "Key Value Store updated successfully",
@@ -629,6 +657,7 @@ export class MasterManagementController {
   // Delete KeyValueStore
   @Delete("motor/key-value-store/:id")
   @ApiOperation({ summary: "Delete a Key Value Store by ID" })
+    @ApiTags('Key Value Store')
   @ApiResponse({
     status: 200,
     description: "Key Value Store deleted successfully",
@@ -643,6 +672,7 @@ export class MasterManagementController {
   // KeyValueStore Search
   @Post("motor/key-value-store-search")
   @ApiOperation({ summary: "Create a keyValue Search" })
+    @ApiTags('Key Value Store')
   @ApiResponse({
     status: 201,
     description: "Key Value Search retrieved successfully",
@@ -660,6 +690,7 @@ export class MasterManagementController {
 
   @Post("motor/general-country-create")
   @ApiOperation({ summary: "Create a new Country" })
+  @ApiTags('General Country')
   @ApiResponse({
     status: 201,
     description: "Country created successfully",
@@ -676,6 +707,7 @@ export class MasterManagementController {
   // List all Country (without pagination)
   @Get("motor/country-list-all")
   @ApiOperation({ summary: "List all  Countries" })
+  @ApiTags('General Country')
   @ApiResponse({
     status: 200,
     description: "Country List Retrieved Successfully",
@@ -689,6 +721,7 @@ export class MasterManagementController {
   // Get CountryList by ID
   @Get("motor/country/:id")
   @ApiOperation({ summary: "Get a  Country by ID" })
+  @ApiTags('General Country')
   @ApiResponse({
     status: 200,
     description: "Get Country retrieved successfully",
@@ -704,6 +737,7 @@ export class MasterManagementController {
   // List Country with pagination
   @Post("motor/country-list")
   @ApiOperation({ summary: "Country List with pagination" })
+   @ApiTags('General Country')
   @ApiResponse({
     status: 200,
     description: "Country List retrieved successfully",
@@ -725,6 +759,7 @@ export class MasterManagementController {
   // Update Country
   @Put("motor/country-update/:id")
   @ApiOperation({ summary: "Update a Country by ID" })
+  @ApiTags('General Country')
   @ApiResponse({
     status: 200,
     description: "Country updated successfully",
@@ -741,6 +776,7 @@ export class MasterManagementController {
   // Delete Country
   @Delete("motor/delete-country/:id")
   @ApiOperation({ summary: "Delete a Country by ID" })
+  @ApiTags('General Country')
   @ApiResponse({
     status: 200,
     description: "Country deleted successfully",
@@ -755,6 +791,7 @@ export class MasterManagementController {
   // Country Search
   @Post("motor/country-search")
   @ApiOperation({ summary: "Create a country Search" })
+  @ApiTags('General Country')
   @ApiResponse({
     status: 201,
     description: "country retrieved successfully",
@@ -771,6 +808,7 @@ export class MasterManagementController {
 
   @Post("motor/general-state-create")
   @ApiOperation({ summary: "Create a new State" })
+  @ApiTags('General State')
   @ApiResponse({
     status: 201,
     description: "State created successfully",
@@ -784,6 +822,7 @@ export class MasterManagementController {
   }
   @Get("motor/state-list-all")
   @ApiOperation({ summary: "List all state" })
+  @ApiTags('General State')
   @ApiResponse({
     status: 200,
     description: "state List Retrieved Successfully",
@@ -796,6 +835,7 @@ export class MasterManagementController {
 
   @Get("motor/state/:id")
   @ApiOperation({ summary: "Get a  State by ID" })
+  @ApiTags('General State')
   @ApiResponse({
     status: 200,
     description: "Get State retrieved successfully",
@@ -811,6 +851,7 @@ export class MasterManagementController {
   // List State with pagination
   @Post("motor/state-list")
   @ApiOperation({ summary: "State List  with filters, pagination and sort" })
+  @ApiTags('General State')
   @ApiResponse({
     status: 200,
     description: "State List retrieved successfully",
@@ -833,6 +874,7 @@ export class MasterManagementController {
   // Update State
   @Put("motor/state-update/:id")
   @ApiOperation({ summary: "Update a State by ID" })
+  @ApiTags('General State')
   @ApiResponse({
     status: 200,
     description: "State updated successfully",
@@ -849,6 +891,7 @@ export class MasterManagementController {
   // Delete State
   @Delete("motor/delete-state/:id")
   @ApiOperation({ summary: "Delete a State by ID" })
+   @ApiTags('General State')
   @ApiResponse({
     status: 200,
     description: "State deleted successfully",
@@ -863,6 +906,7 @@ export class MasterManagementController {
 
   @Post("motor/state-search")
   @ApiOperation({ summary: "Create a state Search" })
+  @ApiTags('General State')
   @ApiResponse({
     status: 201,
     description: "state retrieved successfully",
@@ -879,6 +923,7 @@ export class MasterManagementController {
 
   @Post("motor/general-district-create")
   @ApiOperation({ summary: "Create a new District" })
+  @ApiTags('General District')
   @ApiResponse({
     status: 201,
     description: "District created successfully",
@@ -897,6 +942,7 @@ export class MasterManagementController {
   // List all District (without pagination)
   @Get("motor/district-list-all")
   @ApiOperation({ summary: "List all  District" })
+  @ApiTags('General District')
   @ApiResponse({
     status: 200,
     description: "District List Retrieved Successfully",
@@ -910,6 +956,7 @@ export class MasterManagementController {
   // Get DistrictList by ID
   @Get("motor/district/:id")
   @ApiOperation({ summary: "Get a  District by ID" })
+  @ApiTags('General District')
   @ApiResponse({
     status: 200,
     description: "Get District retrieved successfully",
@@ -925,6 +972,7 @@ export class MasterManagementController {
   // List District with pagination
   @Post("motor/district-list")
   @ApiOperation({ summary: "District List with pagination" })
+  @ApiTags('General District')
   @ApiResponse({
     status: 200,
     description: "District List retrieved successfully",
@@ -947,6 +995,7 @@ export class MasterManagementController {
   // Update District
   @Put("motor/district-update/:id")
   @ApiOperation({ summary: "Update a District by ID" })
+   @ApiTags('General District')
   @ApiResponse({
     status: 200,
     description: "District updated successfully",
@@ -963,6 +1012,7 @@ export class MasterManagementController {
   // Delete District
   @Delete("motor/delete-district/:id")
   @ApiOperation({ summary: "Delete a District by ID" })
+  @ApiTags('General District')
   @ApiResponse({
     status: 200,
     description: "District deleted successfully",
@@ -977,6 +1027,7 @@ export class MasterManagementController {
 
   @Post("motor/district-search")
   @ApiOperation({ summary: "Create a District Search" })
+  @ApiTags('General District')
   @ApiResponse({
     status: 201,
     description: "District retrieved successfully",
@@ -991,6 +1042,8 @@ export class MasterManagementController {
   }
   @Post("motor/general-pincode-create")
   @ApiOperation({ summary: "Create a new Pincode" })
+    @ApiTags('General Pincode')
+
   @ApiResponse({
     status: 201,
     description: "Pincode created successfully",
@@ -1009,6 +1062,7 @@ export class MasterManagementController {
   // List all Pincode (without pagination)
   @Get("motor/pincode-list-all")
   @ApiOperation({ summary: "List all  Pincode" })
+  @ApiTags('General Pincode')
   @ApiResponse({
     status: 200,
     description: "Pincode List Retrieved Successfully",
@@ -1022,6 +1076,7 @@ export class MasterManagementController {
   // Get PincodeList by ID
   @Get("motor/pincode/:id")
   @ApiOperation({ summary: "Get a  Pincode by ID" })
+      @ApiTags('General Pincode')
   @ApiResponse({
     status: 200,
     description: "Get Pincode retrieved successfully",
@@ -1037,6 +1092,7 @@ export class MasterManagementController {
   // List Pincode with pagination
   @Post("motor/pincode-list")
   @ApiOperation({ summary: "Pincode List with pagination" })
+      @ApiTags('General Pincode')
   @ApiResponse({
     status: 200,
     description: "Pincode List retrieved successfully",
@@ -1059,6 +1115,7 @@ export class MasterManagementController {
   // Update Pincode
   @Put("motor/pincode-update/:id")
   @ApiOperation({ summary: "Update a Pincode by ID" })
+    @ApiTags('General Pincode')
   @ApiResponse({
     status: 200,
     description: "Pincode updated successfully",
@@ -1075,6 +1132,7 @@ export class MasterManagementController {
   // Delete Pincode
   @Delete("motor/delete-pincode/:id")
   @ApiOperation({ summary: "Delete a Pincode by ID" })
+  @ApiTags('General Pincode')
   @ApiResponse({
     status: 200,
     description: "Pincode deleted successfully",
@@ -1089,6 +1147,7 @@ export class MasterManagementController {
 
   @Post("motor/pincode-search")
   @ApiOperation({ summary: "Create a Pincode Search" })
+  @ApiTags('General Pincode')
   @ApiResponse({
     status: 201,
     description: "Pincode retrieved successfully",
@@ -1103,6 +1162,7 @@ export class MasterManagementController {
   }
   @Post("motor/general-city-create")
   @ApiOperation({ summary: "Create a new City" })
+ @ApiTags('General City')
   @ApiResponse({
     status: 201,
     description: "Pincode created successfully",
@@ -1121,6 +1181,7 @@ export class MasterManagementController {
   // List all Pincode (without pagination)
   @Get("motor/city-list-all")
   @ApiOperation({ summary: "List all  city" })
+   @ApiTags('General City')
   @ApiResponse({
     status: 200,
     description: "city List Retrieved Successfully",
@@ -1134,6 +1195,7 @@ export class MasterManagementController {
   // Get CityList by ID
   @Get("motor/city/:id")
   @ApiOperation({ summary: "Get a  city by ID" })
+   @ApiTags('General City')
   @ApiResponse({
     status: 200,
     description: "Get City retrieved successfully",
@@ -1149,6 +1211,7 @@ export class MasterManagementController {
   // List City with pagination
   @Post("motor/city-list")
   @ApiOperation({ summary: "City List with pagination" })
+   @ApiTags('General City')
   @ApiResponse({
     status: 200,
     description: "City List retrieved successfully",
@@ -1171,6 +1234,7 @@ export class MasterManagementController {
   // Update City
   @Put("motor/city-update/:id")
   @ApiOperation({ summary: "Update a City by ID" })
+   @ApiTags('General City')
   @ApiResponse({
     status: 200,
     description: "City updated successfully",
@@ -1187,6 +1251,7 @@ export class MasterManagementController {
   // Delete City
   @Delete("motor/delete-city/:id")
   @ApiOperation({ summary: "Delete a City by ID" })
+   @ApiTags('General City')
   @ApiResponse({
     status: 200,
     description: "City deleted successfully",
@@ -1201,6 +1266,7 @@ export class MasterManagementController {
 
   @Post("motor/city-search")
   @ApiOperation({ summary: "Create a city Search" })
+   @ApiTags('General City')
   @ApiResponse({
     status: 201,
     description: "city retrieved successfully",
@@ -1217,6 +1283,8 @@ export class MasterManagementController {
 
   @Post("motor/rto-create")
   @ApiOperation({ summary: "Create a new RTO" })
+   @ApiTags('RTO')
+
   @ApiResponse({
     status: 201,
     description: "RTO created successfully",
@@ -1235,6 +1303,7 @@ export class MasterManagementController {
   // List all RTO (without pagination)
   @Get("motor/rto-list-all")
   @ApiOperation({ summary: "List all  rto" })
+  @ApiTags('RTO')
   @ApiResponse({
     status: 200,
     description: "Rto List Retrieved Successfully",
@@ -1248,6 +1317,7 @@ export class MasterManagementController {
   // Get RTO by ID
   @Get("motor/rto/:id")
   @ApiOperation({ summary: "Get a  RTO by ID" })
+     @ApiTags('RTO')
   @ApiResponse({
     status: 200,
     description: "Get RTO retrieved successfully",
@@ -1263,6 +1333,7 @@ export class MasterManagementController {
   // List RTO with pagination
   @Post("motor/rto-list")
   @ApiOperation({ summary: "RTO List with pagination" })
+  @ApiTags('RTO')
   @ApiResponse({
     status: 200,
     description: "RTO List retrieved successfully",
@@ -1285,6 +1356,7 @@ export class MasterManagementController {
   // Update RTO
   @Put("motor/rto-update/:id")
   @ApiOperation({ summary: "Update a RTO by ID" })
+   @ApiTags('RTO')
   @ApiResponse({
     status: 200,
     description: "RTO updated successfully",
@@ -1301,6 +1373,7 @@ export class MasterManagementController {
   // Delete RTO
   @Delete("motor/delete-rto/:id")
   @ApiOperation({ summary: "Delete a RTO by ID" })
+     @ApiTags('RTO')
   @ApiResponse({
     status: 200,
     description: "RTO deleted successfully",
@@ -1315,6 +1388,7 @@ export class MasterManagementController {
 
   @Post("motor/rto-search")
   @ApiOperation({ summary: "Create a RTO Search" })
+     @ApiTags('RTO')
   @ApiResponse({
     status: 201,
     description: "RTO retrieved successfully",
@@ -1333,6 +1407,7 @@ export class MasterManagementController {
 
   @Post("motor/general-key-value-category")
   @ApiOperation({ summary: "Create a new General Key Value Category" })
+     @ApiTags('General Key Value Category')
   @ApiResponse({
     status: 201,
     description: "General Key Value Category created successfully",
@@ -1349,6 +1424,7 @@ export class MasterManagementController {
 
   @Get("motor/general-key-value-category-list-all")
   @ApiOperation({ summary: "List all General key Value Category" })
+       @ApiTags('General Key Value Category')
   @ApiResponse({
     status: 200,
     description: "General key Value Category retrieved successfully",
@@ -1362,6 +1438,7 @@ export class MasterManagementController {
 
   @Get("motor/general-key-value-category/:id")
   @ApiOperation({ summary: "Get a  Key Value Category by ID" })
+       @ApiTags('General Key Value Category')
   @ApiResponse({
     status: 200,
     description: "General Key Value Category retrieved successfully",
@@ -1376,6 +1453,7 @@ export class MasterManagementController {
 
   @Post("motor/general-key-value-category-list")
   @ApiOperation({ summary: "List General  key Values Category with filters, pagination and sort" })
+       @ApiTags('General Key Value Category')
   @ApiResponse({
     status: 200,
     description: "General  key Values Category retrieved successfully",
@@ -1395,6 +1473,7 @@ export class MasterManagementController {
 
   @Put("motor/general-key-value-category/:id")
   @ApiOperation({ summary: "Update a General  Key Value Category  by ID" })
+  @ApiTags('General Key Value Category')
   @ApiResponse({
     status: 200,
     description: "General Key Value Category updated successfully",
@@ -1417,6 +1496,7 @@ export class MasterManagementController {
 
   @Delete("motor/delete-general-key-value-category/:id")
   @ApiOperation({ summary: "Delete a General Key Value Category by ID" })
+  @ApiTags('General Key Value Category')
   @ApiResponse({
     status: 200,
     description: "General  Key Value Category deleted successfully",
@@ -1433,6 +1513,7 @@ export class MasterManagementController {
    // Create General KeyValueStore
   @Post("motor/general-key-value-store")
   @ApiOperation({ summary: "Create a new keyValue Store" })
+       @ApiTags('General Key Value Store')
   @ApiResponse({
     status: 201,
     description: "General Key Value Store created successfully",
@@ -1448,6 +1529,7 @@ export class MasterManagementController {
   // List all General KeyValueStore (without pagination)
   @Get("motor/general-key-value-store-list-all")
   @ApiOperation({ summary: "List all General key Value Store" })
+   @ApiTags('General Key Value Store')
   @ApiResponse({
     status: 200,
     description: "General Key Value Store retrieved successfully",
@@ -1461,6 +1543,7 @@ export class MasterManagementController {
   // Get KeyValueStore by ID
   @Get("motor/general-key-value-store/:id")
   @ApiOperation({ summary: "Get a General Key Value Store by ID" })
+  @ApiTags('General Key Value Store')
   @ApiResponse({
     status: 200,
     description: "General Key Value Store retrieved successfully",
@@ -1476,6 +1559,7 @@ export class MasterManagementController {
   // List General KeyValueStore with pagination
   @Post("motor/general-key-value-store-list")
   @ApiOperation({ summary: "List General Key Values Store with pagination" })
+   @ApiTags('General Key Value Store')
   @ApiResponse({
     status: 200,
     description: "General Key Values Store retrieved successfully",
@@ -1493,6 +1577,7 @@ export class MasterManagementController {
   // Update General KeyValueStore
   @Put("motor/general-key-value-store/:id")
   @ApiOperation({ summary: "Update a General Key Value Store by ID" })
+  @ApiTags('General Key Value Store')
   @ApiResponse({
     status: 200,
     description: "General Key Value Store updated successfully",
@@ -1509,6 +1594,7 @@ export class MasterManagementController {
   // Delete General  KeyValueStore
   @Delete("motor/general-key-value-store/:id")
   @ApiOperation({ summary: "Delete a General  Key Value Store by ID" })
+   @ApiTags('General Key Value Store')
   @ApiResponse({
     status: 200,
     description: "General Key Value Store deleted successfully",
@@ -1523,6 +1609,7 @@ export class MasterManagementController {
   // KeyValueStore Search
   @Post("motor/general-key-value-store-search")
   @ApiOperation({ summary: "Create a General keyValue Search" })
+   @ApiTags('General Key Value Store')
   @ApiResponse({
     status: 201,
     description: "General Key Value Store Search retrieved successfully",

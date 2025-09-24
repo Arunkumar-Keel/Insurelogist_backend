@@ -1,14 +1,23 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { IsBoolean, IsInt, IsNumber, IsOptional, IsString, Min } from "class-validator";
+import { IsBoolean, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from "class-validator";
 
-  export class CreateGeneralCityDto {
-  @ApiProperty({ example: "D0001", description: "Unique ID of the District this city belongs to" })
+ export class CreateGeneralCityDto {
+ 
+
+  @ApiProperty({ example: "D0001", description: "District ID this city belongs to" })
   @IsString()
+  @IsNotEmpty()
   districtId: string;
+
+  @ApiProperty({ example: "D0001", description: "IPL District ID this city belongs to" })
+  @IsString()
+  @IsNotEmpty()
+  iplDistrictId: string;
 
   @ApiProperty({ example: "Chennai", description: "Name of the city" })
   @IsString()
+  @IsNotEmpty()
   name: string;
 
   @ApiProperty({ example: "Chennai Metropolitan", description: "Display name of the city", required: false })
@@ -20,8 +29,8 @@ import { IsBoolean, IsInt, IsNumber, IsOptional, IsString, Min } from "class-val
   @IsOptional()
   @IsBoolean()
   active?: boolean;
-
 }
+
 export class UpdateGeneralCityDto {
 
   @ApiProperty({ example: "D0001", description: "District ID this city belongs to", required: false })

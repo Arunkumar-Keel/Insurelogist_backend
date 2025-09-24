@@ -1,7 +1,8 @@
 export interface CityValue {
   id: string;           
   iplCityId: string;     
-  districtId: string;     
+  districtId: string; 
+  iplDistrictId:string;    
   name: string;           
   displayName?: string;   
   active: boolean;        
