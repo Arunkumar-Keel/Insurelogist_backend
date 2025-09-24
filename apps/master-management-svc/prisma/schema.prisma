@@ -539,7 +539,9 @@ model MotorRto {
   cityId        String   @map("city_id")
   districtId    String   @map("district_id")
   stateId       String   @map("state_id")
+  name          String
   displayName   String   @map("display_name")
+  rtoCode       String   @map("rto_code")
   rtoRegionId     String   @map("rto_region")
   iplRtoRegionId  String @map("ipl_rto_region_id")
   rtoZoneId      String   @map("rto_zone")
