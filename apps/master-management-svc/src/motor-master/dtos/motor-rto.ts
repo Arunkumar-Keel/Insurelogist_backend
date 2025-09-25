@@ -7,7 +7,14 @@ export class CreateRTODto {
   @IsString()
   @IsNotEmpty()
   displayName: string;
-
+   @ApiProperty({ example: "RTO ", description: " name of the RTO" })
+  @IsString()
+  @IsNotEmpty()
+  name: string;
+  @ApiProperty({ example: "RTO Chennai", description: "Code  of the RTO" })
+  @IsString()
+  @IsNotEmpty()
+  rtoCode: string;
   @ApiProperty({ example: "city-uuid", description: "City ID" })
   @IsString()
   @IsNotEmpty()
