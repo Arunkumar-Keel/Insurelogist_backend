@@ -15,8 +15,8 @@ import { MasterManagementService } from './master-management.service';
           package: 'masters',
           // protoPath: join(__dirname, '../../../../proto/master.proto'),
           protoPath: join(cwd(), 'proto/master.proto'),
-          // url: 'master-management-svc:50052',
-         url: 'localhost:50052',
+          url: 'master-management-svc:50052',
+        //  url: 'localhost:50052',
 
           
         },

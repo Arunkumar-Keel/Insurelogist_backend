@@ -30,10 +30,6 @@ export class CreateRTODto {
   @IsNotEmpty()
   stateId: string;
 
-  @ApiProperty({ example: "IPLRTO001", description: "Generated IPL RTO ID", required: false })
-  @IsOptional()
-  @IsString()
-  iplRtoId?: string;
 
   @ApiProperty({ example: "IPLCI0001", description: "IPL City ID" })
   @IsString()

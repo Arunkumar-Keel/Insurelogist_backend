@@ -23,6 +23,9 @@ import { CreateRTODto, SearchGeneralRTODto, UpdateRTODto } from './dtos/motor-rt
 import { CreateGeneralKeyValueCategoryDto, UpdateGeneralKeyValueCategoryDto } from './dtos/general-key-value-category';
 import { UpdateGeneralKeyValueStoreDto, SearchGeneralKeyValueStoreDto } from './dtos/general-key-value-store';
 import { CreateGeneralBankDto, UpdateGeneralBankDto } from './dtos/general-bank.dto';
+import { SearchGeneralFinancerListDto } from 'apps/api-gateway/src/master-management/dtos/general-financer-list-master.dto';
+import { CreateGeneralFinancerListDto, UpdateGeneralFinancerListDto } from './dtos/general-financer-list-master';
+import { CreateAddonsDto, SearchAddonsDto, UpdateAddonsDto } from 'apps/api-gateway/src/master-management/dtos/addons.dto';
 
 @Injectable()
 export class MotorMasterService {
@@ -1714,7 +1717,7 @@ return { items: formattedItems, total };
  async getPincode(id: string) {
   const pincode = await this.prisma.generalPinCode.findUnique({
     where: { id },
-    include: { city: true, district: true, state: true, country: true }, // ✅ include associations
+    include: { city: true, district: true, state: true, country: true }, 
   });
 
   if (!pincode) throw new NotFoundException(`Pincode with ID ${id} not found`);
@@ -2295,71 +2298,190 @@ return { items: formattedItems, total };
     }
   }
 
-  async listRTOAll() {
-    const state = await this.prisma.motorRto.findMany();
+ async listRTOAll() {
+  const rtos = await this.prisma.motorRto.findMany({
+    include: {
+      city: true,
+      district: true,
+      state: true,
+      rtoRegion: true,
+      rtoZone: true,
+    },
+  });
 
-    if (state.length === 0) throw new NotFoundException('No  RTO value found');
-
-    return { items: state };
+  if (rtos.length === 0) {
+    throw new NotFoundException('No RTO value found');
   }
-  async getRTO(id: string) {
-    const state = await this.prisma.motorRto.findUnique({
-      where: { id },
-    });
-    if (!state) throw new NotFoundException(`RTO  with ID ${id} not found`);
-    return state;
+
+  const items = rtos.map(rto => ({
+    id: rto.id,
+    name: rto.name,
+    displayName: rto.displayName,
+    active: rto.active,
+    deleted: rto.deleted,
+    cityId: rto.cityId,
+    districtId: rto.districtId,
+    stateId: rto.stateId,
+    iplRtoId: rto.iplRtoId,
+    iplCityId: rto.iplCityId,
+    iplDistrictId: rto.iplDistrictId,
+    iplStateId: rto.iplStateId,
+    rtoRegionId: rto.rtoRegionId,
+    iplRtoRegionId: rto.iplRtoRegionId,
+    rtoZoneId: rto.rtoZoneId,
+    iplRtoZoneId: rto.iplRtoZoneId,
+    city: rto.city ? { id: rto.city.id, name: rto.city.name, displayName: rto.city.displayName } : null,
+    district: rto.district ? { id: rto.district.id, name: rto.district.name, displayName: rto.district.displayName } : null,
+    state: rto.state ? { id: rto.state.id, name: rto.state.name, displayName: rto.state.displayName } : null,
+    rtoRegion: rto.rtoRegion ? { id: rto.rtoRegion.id, keyName: rto.rtoRegion.keyName } : null,
+    rtoZone: rto.rtoZone ? { id: rto.rtoZone.id, keyName: rto.rtoZone.keyName } : null,
+  }));
+  return {
+    items,
+    total: items.length,
+  };
+}
+
+
+ async getRTO(id: string) {
+  const rto = await this.prisma.motorRto.findUnique({
+    where: { id },
+    include: {
+      city: true,       // include city details
+      district: true,   // include district details
+      state: true,      // include state details
+      rtoRegion: true,  // include RTO region details
+      rtoZone: true,    // include RTO zone details
+    },
+  });
+
+  if (!rto) throw new NotFoundException(`RTO with ID ${id} not found`);
+
+  return {
+    id: rto.id,
+    displayName: rto.displayName,
+    name: rto.name,
+    rtoCode: rto.rtoCode,
+    active: rto.active,
+    deleted: rto.deleted,
+    iplRtoId: rto.iplRtoId,
+    iplCityId: rto.iplCityId,
+    iplDistrictId: rto.iplDistrictId,
+    iplStateId: rto.iplStateId,
+    rtoRegionId: rto.rtoRegionId,
+    iplRtoRegionId: rto.iplRtoRegionId,
+    rtoZoneId: rto.rtoZoneId,
+    iplRtoZoneId: rto.iplRtoZoneId,
+    city: rto.city
+      ? { id: rto.city.id, name: rto.city.name, displayName: rto.city.displayName }
+      : null,
+    district: rto.district
+      ? { id: rto.district.id, name: rto.district.name, displayName: rto.district.displayName }
+      : null,
+    state: rto.state
+      ? { id: rto.state.id, name: rto.state.name, displayName: rto.state.displayName }
+      : null,
+    rtoRegion: rto.rtoRegion
+      ? { id: rto.rtoRegion.id, keyName: rto.rtoRegion.keyName }
+      : null,
+    rtoZone: rto.rtoZone
+      ? { id: rto.rtoZone.id, keyName: rto.rtoZone.keyName}
+      : null,
+  };
+}
+
+
+ async listRTO(
+  page: number,
+  limit: number,
+  filters: {
+    active?: boolean;
+    deleted?: boolean;
+    createdBy?: string;
+    updatedBy?: string;
+    cityId?: string;
+    districtId?: string;
+    stateId?: string;
+    iplRtoId?: string;
+    displayName?: string; 
+  }
+): Promise<{ items: any[]; total: number }> {
+  const where: any = {};
+
+  // Basic filters
+  if (filters.active !== undefined) where.active = filters.active;
+  if (filters.deleted !== undefined) where.deleted = filters.deleted;
+  if (filters.createdBy) where.createdBy = filters.createdBy;
+  if (filters.updatedBy) where.updatedBy = filters.updatedBy;
+
+  // Location filters
+  if (filters.cityId) where.cityId = filters.cityId;
+  if (filters.districtId) where.districtId = filters.districtId;
+  if (filters.stateId) where.stateId = filters.stateId;
+
+  // IPL RTO filter
+  if (filters.iplRtoId) where.iplRtoId = filters.iplRtoId;
+
+  // Partial search on display name
+  if (filters.displayName) {
+    where.displayName = { contains: filters.displayName, mode: 'insensitive' };
   }
 
-  async listRTO(
-    page: number,
-    limit: number,
-    filters: {
-      active?: boolean;
-      deleted?: boolean;
-      createdBy?: string;
-      updatedBy?: string;
-      cityId?: string;
-      districtId?: string;
-      stateId?: string;
-      iplRtoId?: string;
-      displayName?: string; // partial search
-    }
-  ): Promise<{ items: any[]; total: number }> {
-    const where: any = {};
+  const skip = (page - 1) * limit;
 
-    // Basic filters
-    if (filters.active !== undefined) where.active = filters.active;
-    if (filters.deleted !== undefined) where.deleted = filters.deleted;
-    if (filters.createdBy) where.createdBy = filters.createdBy;
-    if (filters.updatedBy) where.updatedBy = filters.updatedBy;
+  const [rtoItems, total] = await this.prisma.$transaction([
+    this.prisma.motorRto.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+      include: {
+        city: true,
+        district: true,
+        state: true,
+        rtoRegion: true,
+        rtoZone: true,
+      },
+    }),
+    this.prisma.motorRto.count({ where }),
+  ]);
 
-    // Location filters
-    if (filters.cityId) where.cityId = filters.cityId;
-    if (filters.districtId) where.districtId = filters.districtId;
-    if (filters.stateId) where.stateId = filters.stateId;
+  // Map to structured response
+  const items = rtoItems.map((rto) => ({
+    id: rto.id,
+    displayName: rto.displayName,
+    name: rto.name,
+    rtoCode: rto.rtoCode,
+    active: rto.active,
+    deleted: rto.deleted,
+    iplRtoId: rto.iplRtoId,
+    iplCityId: rto.iplCityId,
+    iplDistrictId: rto.iplDistrictId,
+    iplStateId: rto.iplStateId,
+    rtoRegionId: rto.rtoRegionId,
+    iplRtoRegionId: rto.iplRtoRegionId,
+    rtoZoneId: rto.rtoZoneId,
+    iplRtoZoneId: rto.iplRtoZoneId,
+    city: rto.city
+      ? { id: rto.city.id, name: rto.city.name, displayName: rto.city.displayName }
+      : null,
+    district: rto.district
+      ? { id: rto.district.id, name: rto.district.name, displayName: rto.district.displayName }
+      : null,
+    state: rto.state
+      ? { id: rto.state.id, name: rto.state.name, displayName: rto.state.displayName }
+      : null,
+    rtoRegion: rto.rtoRegion
+      ? { id: rto.rtoRegion.id, keyName: rto.rtoRegion.keyName }
+      : null,
+    rtoZone: rto.rtoZone
+      ? { id: rto.rtoZone.id, keyName: rto.rtoZone.keyName }
+      : null,
+  }));
 
-    // IPL RTO filter
-    if (filters.iplRtoId) where.iplRtoId = filters.iplRtoId;
+  return { items, total };
+}
 
-    // Partial search on display name
-    if (filters.displayName) {
-      where.displayName = { contains: filters.displayName, mode: 'insensitive' };
-    }
-
-    const skip = (page - 1) * limit;
-
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.motorRto.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.motorRto.count({ where }),
-    ]);
-
-    return { items, total };
-  }
 
 
   async updateRTO(id: string, dto: UpdateRTODto) {
@@ -2409,34 +2531,74 @@ return { items: formattedItems, total };
   }
 
 
-  async RTOSearch(dto: SearchGeneralRTODto) {
-    const { page = 1, limit = 10, search } = dto;
-    const skip = (page - 1) * limit;
-    const where: any = { deleted: false };
+ async RTOSearch(dto: SearchGeneralRTODto) {
+  const { page = 1, limit = 10, search } = dto;
+  const skip = (page - 1) * limit;
+  const where: any = { deleted: false };
 
-    if (search && search.trim() !== '') {
-      const term = search.trim();
-      where.OR = [
-        { displayName: { contains: term, mode: 'insensitive' } },
-        { iplRtoId: { contains: term, mode: 'insensitive' } },
-        { iplCityId: { contains: term, mode: 'insensitive' } },
-        { iplDistrictId: { contains: term, mode: 'insensitive' } },
-        { iplStateId: { contains: term, mode: 'insensitive' } },
-      ];
-    }
-
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.motorRto.findMany({
-        skip,
-        take: limit,
-        where,
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.motorRto.count({ where }),
-    ]);
-
-    return { items, total, page, limit };
+  if (search && search.trim() !== '') {
+    const term = search.trim();
+    where.OR = [
+      { displayName: { contains: term, mode: 'insensitive' } },
+      { iplRtoId: { contains: term, mode: 'insensitive' } },
+      { iplCityId: { contains: term, mode: 'insensitive' } },
+      { iplDistrictId: { contains: term, mode: 'insensitive' } },
+      { iplStateId: { contains: term, mode: 'insensitive' } },
+    ];
   }
+
+  const [rtoItems, total] = await this.prisma.$transaction([
+    this.prisma.motorRto.findMany({
+      skip,
+      take: limit,
+      where,
+      orderBy: { createdAt: 'desc' },
+      include: {
+        city: true,
+        district: true,
+        state: true,
+        rtoRegion: true,
+        rtoZone: true,
+      },
+    }),
+    this.prisma.motorRto.count({ where }),
+  ]);
+
+  const items = rtoItems.map((rto) => ({
+    id: rto.id,
+    displayName: rto.displayName,
+    name: rto.name,
+    rtoCode: rto.rtoCode,
+    active: rto.active,
+    deleted: rto.deleted,
+    iplRtoId: rto.iplRtoId,
+    iplCityId: rto.iplCityId,
+    iplDistrictId: rto.iplDistrictId,
+    iplStateId: rto.iplStateId,
+    rtoRegionId: rto.rtoRegionId,
+    iplRtoRegionId: rto.iplRtoRegionId,
+    rtoZoneId: rto.rtoZoneId,
+    iplRtoZoneId: rto.iplRtoZoneId,
+    city: rto.city
+      ? { id: rto.city.id, name: rto.city.name, displayName: rto.city.displayName }
+      : null,
+    district: rto.district
+      ? { id: rto.district.id, name: rto.district.name, displayName: rto.district.displayName }
+      : null,
+    state: rto.state
+      ? { id: rto.state.id, name: rto.state.name, displayName: rto.state.displayName }
+      : null,
+    rtoRegion: rto.rtoRegion
+      ? { id: rto.rtoRegion.id, keyName: rto.rtoRegion.keyName}
+      : null,
+    rtoZone: rto.rtoZone
+      ? { id: rto.rtoZone.id, keyName: rto.rtoZone.keyName}
+      : null,
+  }));
+
+  return { items, total, page, limit };
+}
+
 
 
   async createGeneralKeyValueCategory(dto: CreateGeneralKeyValueCategoryDto) {
@@ -2623,49 +2785,98 @@ return { items: formattedItems, total };
 
 
   async listGeneralKeyValueStore() {
-    const category = await this.prisma.generalKeyValueStore.findMany();
+  const stores = await this.prisma.generalKeyValueStore.findMany({
+    include: {
+      category: true, 
+    },
+  });
 
-    if (category.length === 0) throw new NotFoundException('No category key value found');
+  if (stores.length === 0) throw new NotFoundException('No key-value store found');
 
-    return { items: category };
-  }
+  const items = stores.map((store) => ({
+    id: store.id,
+    categoryId: store.categoryId,
+    keyName: store.keyName,
+    parentKeyId: store.parentKeyId,
+    sortOrder: store.sortOrder,
+    active: store.active,
+    category: store.category
+      ? { id: store.category.id, categoryName: store.category.categoryName }
+      : null,
+  }));
+
+  return { items };
+}
+
 
   async getGeneralKeyValueStore(id: string) {
-    const category = await this.prisma.generalKeyValueStore.findUnique({
-      where: { id },
-    });
-    if (!category) throw new NotFoundException(`Category Key Value with ID ${id} not found`);
-    return category;
+  const store = await this.prisma.generalKeyValueStore.findUnique({
+    where: { id },
+    include: { category: true }, 
+  });
+
+  if (!store) throw new NotFoundException(`Category Key Value with ID ${id} not found`);
+
+  return {
+    id: store.id,
+    categoryId: store.categoryId,
+    keyName: store.keyName,
+    iplId: store.iplId,
+    parentKeyId: store.parentKeyId,
+    sortOrder: store.sortOrder,
+    active: store.active,
+    category: store.category
+      ? { id: store.category.id, categoryName: store.category.categoryName }
+      : null,
+  };
+}
+
+async listGeneralKeyValueStoreAll(
+  page: number,
+  limit: number,
+  filters: Record<string, any>
+) {
+  const skip = (page - 1) * limit;
+
+  const where: any = { deleted: false };
+
+  // Apply filters
+  if (filters.keyName) {
+    where.keyName = { contains: filters.keyName, mode: 'insensitive' };
   }
-
-  async listGeneralKeyValueStoreAll(
-    page: number,
-    limit: number,
-    filters: Record<string, any>
-  ) {
-    const skip = (page - 1) * limit;
-
-    const where: any = { deleted: false, ...filters };
-
-    if (filters.keyName) {
-      where.keyName = { contains: filters.keyName, mode: 'insensitive' };
-    }
-    if (filters.categoryId) {
-      where.categoryId = filters.categoryId.trim();
-    }
-
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.generalKeyValueStore.findMany({
-        skip,
-        take: limit,
-        where,
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.generalKeyValueStore.count({ where }),
-    ]);
-
-    return { items, total, page, limit };
+  if (filters.categoryId) {
+    where.categoryId = filters.categoryId.trim();
   }
+  if (filters.active !== undefined) where.active = filters.active;
+
+  const [items, total] = await this.prisma.$transaction([
+    this.prisma.generalKeyValueStore.findMany({
+      skip,
+      take: limit,
+      where,
+      orderBy: { createdAt: 'desc' },
+      include: { category: true }, 
+    }),
+    this.prisma.generalKeyValueStore.count({ where }),
+  ]);
+
+  // Format response
+  const responseItems = items.map((store) => ({
+    id: store.id,
+    categoryId: store.categoryId,
+    keyName: store.keyName,
+    iplId: store.iplId,
+    parentKeyId: store.parentKeyId,
+    sortOrder: store.sortOrder,
+    active: store.active,
+    category: store.category
+      ? { id: store.category.id, categoryName: store.category.categoryName }
+      : null,
+  }));
+
+  return { items: responseItems, total, page, limit };
+}
+
 
 
   async updateGeneralKeyValueStore(id: string, dto: UpdateGeneralKeyValueStoreDto) {
@@ -2734,33 +2945,48 @@ return { items: formattedItems, total };
     return { message: `Category Key Value with ID ${id} deleted successfully` };
   }
 
-  async GeneralkeyValueStoreSearch(dto: SearchGeneralKeyValueStoreDto) {
-    const { page = 1, limit = 10, search } = dto;
-    const skip = (page - 1) * limit;
-    const where: any = { deleted: false };
+ async GeneralkeyValueStoreSearch(dto: SearchGeneralKeyValueStoreDto) {
+  const { page = 1, limit = 10, search } = dto;
+  const skip = (page - 1) * limit;
+  const where: any = { deleted: false };
 
-    if (search && search.trim() !== '') {
-      const term = search.trim();
-      where.OR = [
-        { keyName: { contains: term, mode: 'insensitive' } },
-        { iplId: { contains: term, mode: 'insensitive' } },
-        { categoryId: { contains: term, mode: 'insensitive' } },
-
-      ];
-    }
-
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.generalKeyValueStore.findMany({
-        skip,
-        take: limit,
-        where,
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.generalKeyValueStore.count({ where }),
-    ]);
-
-    return { items, total, page, limit };
+  if (search && search.trim() !== '') {
+    const term = search.trim();
+    where.OR = [
+      { keyName: { contains: term, mode: 'insensitive' } },
+      { iplId: { contains: term, mode: 'insensitive' } },
+      { categoryId: { contains: term, mode: 'insensitive' } },
+    ];
   }
+
+  const [items, total] = await this.prisma.$transaction([
+    this.prisma.generalKeyValueStore.findMany({
+      skip,
+      take: limit,
+      where,
+      orderBy: { createdAt: 'desc' },
+      include: { category: true }, 
+    }),
+    this.prisma.generalKeyValueStore.count({ where }),
+  ]);
+
+  // Format response
+  const responseItems = items.map((store) => ({
+    id: store.id,
+    categoryId: store.categoryId,
+    keyName: store.keyName,
+    iplId: store.iplId,
+    parentKeyId: store.parentKeyId,
+    sortOrder: store.sortOrder,
+    active: store.active,
+    category: store.category
+      ? { id: store.category.id, categoryName: store.category.categoryName }
+      : null,
+  }));
+
+  return { items: responseItems, total, page, limit };
+}
+
 
 
 
@@ -2817,4 +3043,327 @@ async listGeneralBank(page: number, limit: number) {
     await this.prisma.generalBank.delete({ where: {id: existing.id  } });
     return {};
   }
+
+
+
+  async createGeneralFinancerListMaster(dto: CreateGeneralFinancerListDto) {
+  try {
+    const iplFinancerId = await generateIplId({
+      prefixSource: dto.name,
+      model: this.prisma.generalFinancerList,
+      fieldName: 'iplFinancerId',
+    });
+
+    const financer = await this.prisma.generalFinancerList.create({
+      data: {
+        iplFinancerId,
+        name: dto.name,
+        sortOrder: dto.sortOrder ?? 0,
+        active: dto.active ?? true,
+      },
+    });
+
+    return financer;
+  } catch (error: any) {
+    throw new RpcException({
+      code: status.INTERNAL,
+      message: error.message || "Internal server error",
+    });
+  }
+}
+
+  async listGeneralFinancerListMasterAll() {
+  const financer = await this.prisma.generalFinancerList.findMany();
+
+  if (financer.length === 0) throw new NotFoundException('No Financer List Master value found');
+
+  return { items: financer };
+}
+  async getGeneralFinancerListMaster(id: string) {
+    const financer = await this.prisma.generalFinancerList.findUnique({
+      where: { id },
+    });
+    if (!financer) throw new NotFoundException(`Financer List Master  with ID ${id} not found`);
+    return financer;
+  }
+
+async listGeneralFinancerListMaster(
+  page: number,
+  limit: number,
+  filters: {
+    active?: boolean;
+    deleted?: boolean;
+    createdBy?: string;
+    updatedBy?: string;
+    name?: string; 
+  },
+  sort?: number 
+): Promise<{ items: any[]; total: number }> {
+  const where: any = {};
+
+  // Basic filters
+  if (filters.active !== undefined) where.active = filters.active;
+  if (filters.deleted !== undefined) where.deleted = filters.deleted;
+  if (filters.createdBy) where.createdBy = filters.createdBy;
+  if (filters.updatedBy) where.updatedBy = filters.updatedBy;
+
+  if (filters.name) {
+    where.name = {
+      contains: filters.name,
+      mode: 'insensitive',
+    };
+  }
+
+  const skip = (page - 1) * limit;
+
+  // Decide order direction
+  const sortDirection = sort === 1 ? 'desc' : 'asc';
+
+  const [items, total] = await this.prisma.$transaction([
+    this.prisma.generalFinancerList.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: [
+        { sortOrder: sortDirection }, 
+        { name: sortDirection },     
+      ],
+    }),
+    this.prisma.generalFinancerList.count({ where }),
+  ]);
+
+  return { items, total };
+}
+
+
+  async updateGeneralFinancerListMaster(id: string, dto: UpdateGeneralFinancerListDto) {
+  const existing = await this.prisma.generalFinancerList.findUnique({ where: { id } });
+
+  if (!existing) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `Financer List Master with ID ${id} not found`,
+    });
+  }
+
+  return this.prisma.generalFinancerList.update({
+    where: { id },
+    data: {
+      name: dto.name ?? existing.name,
+      sortOrder: dto.sortOrder ?? existing.sortOrder,
+      active: dto.active ?? existing.active,
+      updatedAt: new Date(),
+    },
+  });
+}
+
+
+
+  async deleteGeneralFinancerListMaster(id: string) {
+  const existing = await this.prisma.generalFinancerList.findUnique({
+    where: { id },
+  });
+
+  if (!existing) throw new NotFoundException(`Financer List Master with ID ${id} not found`);
+
+  await this.prisma.generalFinancerList.delete({
+    where: { id },
+  });
+
+  return { message: `Financer List Master with ID ${id} deleted successfully` };
+}
+
+
+  async GeneralFinancerListMasterSearch(dto: SearchGeneralFinancerListDto) {
+  const { page = 1, limit = 10, search } = dto;
+  const skip = (page - 1) * limit;
+  const where: any = { deleted: false };
+
+  if (search && search.trim() !== '') {
+    const term = search.trim();
+    where.OR = [
+      { name: { contains: term, mode: 'insensitive' } },
+    ];
+  }
+
+  const [items, total] = await this.prisma.$transaction([
+    this.prisma.generalFinancerList.findMany({
+      skip,
+      take: limit,
+      where,
+      orderBy: { createdAt: 'desc' },
+    }),
+    this.prisma.generalFinancerList.count({ where }),
+  ]);
+
+  return { items, total, page, limit };
+}
+
+ async createGeneralAddons(dto: CreateAddonsDto) {
+  try {
+    const iplAddonId = await generateIplId({
+      prefixSource: dto.name,
+      model: this.prisma.generalAddon,
+      fieldName: 'iplAddonId', 
+    });
+
+    const addons = await this.prisma.generalAddon.create({
+      data: {
+        iplAddonId,
+        name: dto.name,
+        description: dto.description,
+        autoApply: dto.autoApply,
+        mandatory: dto.mandatory,
+        active: dto.active ?? true,
+      },
+    });
+
+    return addons;
+  } catch (error: any) {
+    throw new RpcException({
+      code: status.INTERNAL,
+      message: error.message || "Internal server error",
+    });
+  }
+}
+
+
+  async listGeneralAddonsAll() {
+  const financer = await this.prisma.generalAddon.findMany();
+
+  if (financer.length === 0) throw new NotFoundException('No Addons value found');
+
+  return { items: financer };
+}
+  async getGeneralAddons(id: string) {
+    const financer = await this.prisma.generalAddon.findUnique({
+      where: { id },
+    });
+    if (!financer) throw new NotFoundException(`Addons  with ID ${id} not found`);
+    return financer;
+  }
+
+async listGeneralAddons(
+  page: number,
+  limit: number,
+  filters: {
+    active?: boolean;
+    deleted?: boolean;
+    createdBy?: string;
+    updatedBy?: string;
+    name?: string;
+    description?: string;
+    autoApply?: boolean;
+    mandatory?: boolean;
+  },
+  sort?: number
+): Promise<{ items: any[]; total: number }> {
+  const where: any = {};
+
+  // Apply filters
+  if (filters.active !== undefined) where.active = filters.active;
+  if (filters.deleted !== undefined) where.deleted = filters.deleted;
+  if (filters.createdBy) where.createdBy = filters.createdBy;
+  if (filters.updatedBy) where.updatedBy = filters.updatedBy;
+  if (filters.autoApply !== undefined) where.autoApply = filters.autoApply;
+  if (filters.mandatory !== undefined) where.mandatory = filters.mandatory;
+
+  if (filters.name) {
+    where.name = {
+      contains: filters.name,
+      mode: "insensitive",
+    };
+  }
+
+  if (filters.description) {
+    where.description = {
+      contains: filters.description,
+      mode: "insensitive",
+    };
+  }
+
+  const skip = (page - 1) * limit;
+
+  // Sorting by name
+  const sortDirection = sort === 1 ? "desc" : "asc";
+
+  const [items, total] = await this.prisma.$transaction([
+    this.prisma.generalAddon.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: { name: sortDirection },
+    }),
+    this.prisma.generalAddon.count({ where }),
+  ]);
+
+  return { items, total };
+}
+
+
+  async updateGeneralAddons(id: string, dto: UpdateAddonsDto) {
+  const existing = await this.prisma.generalAddon.findUnique({ where: { id } });
+
+  if (!existing) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `Addon with ID ${id} not found`,
+    });
+  }
+
+  return this.prisma.generalAddon.update({
+    where: { id },
+    data: {
+      name: dto.name ?? existing.name,
+      description: dto.description ?? existing.description,
+      autoApply: dto.autoApply ?? existing.autoApply,
+      mandatory: dto.mandatory ?? existing.mandatory,
+      active: dto.active ?? existing.active,
+      updatedAt: new Date(),
+    },
+  });
+}
+
+
+
+
+  async deleteGeneralAddons(id: string) {
+  const existing = await this.prisma.generalAddon.findUnique({
+    where: { id },
+  });
+
+  if (!existing) throw new NotFoundException(`Addons with ID ${id} not found`);
+
+  await this.prisma.generalAddon.delete({
+    where: { id },
+  });
+
+  return { message: `Addons with ID ${id} deleted successfully` };
+}
+
+
+  async GeneralAddonsSearch(dto: SearchAddonsDto) {
+  const { page = 1, limit = 10, search } = dto;
+  const skip = (page - 1) * limit;
+  const where: any = { deleted: false };
+
+  if (search && search.trim() !== '') {
+    const term = search.trim();
+    where.OR = [
+      { name: { contains: term, mode: 'insensitive' } },
+    ];
+  }
+
+  const [items, total] = await this.prisma.$transaction([
+    this.prisma.generalAddon.findMany({
+      skip,
+      take: limit,
+      where,
+      orderBy: { createdAt: 'desc' },
+    }),
+    this.prisma.generalAddon.count({ where }),
+  ]);
+
+  return { items, total, page, limit };
+}
 }
