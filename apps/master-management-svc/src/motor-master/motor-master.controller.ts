@@ -588,7 +588,7 @@ async bulkUpload(data: { entity: string; filename: string; file: Buffer }) {
 
   @GrpcMethod('MasterManagementService', 'GetGeneralBank')
   async getGeneralBank(data: { iplBankId: string }) {
-    return this.vehicleService.getBodyType(data.iplBankId);
+    return this.vehicleService.getGeneralBank(data.iplBankId);
   }
 
   @GrpcMethod('MasterManagementService', 'UpdateGeneralBank')
@@ -951,11 +951,26 @@ async listGeneralBank(data: { page: number; limit: number }) {
 
   //------------------ Branch + Address ----------------------------------------
 
-   @GrpcMethod('MasterManagementService', 'CreateBranch')
-  async createBranch(data: CreateBranchWithAddressDto) {
-    
-    return this.vehicleService.createBranchWithAddress(data);
-  }
+@GrpcMethod('MasterManagementService', 'CreateBranch')
+async createBranch(dto: any) {
+    console.log('gRPC payload:', JSON.stringify(dto));
+
+  const payload = {
+    branch: { ...dto.branch },
+    address: { ...dto.address },
+  };
+
+  const { branch, address } = await this.vehicleService.createBranchWithAddress(payload);
+
+  return {
+    branch: {
+      branch: { ...branch },
+      address: { ...address },
+    },
+  };
+}
+
+
 
   @GrpcMethod('MasterManagementService', 'GetBranch')
   async getBranch(data: { iplBankBranchId: string }) {

@@ -3,7 +3,7 @@ import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { ApiGatewayModule } from './api-gateway.module';
 import { GlobalResponseInterceptor, GlobalExceptionFilter } from '@app/shared';
 import { ConfigService } from '@nestjs/config';
-import { ValidationPipe } from '@nestjs/common';
+import { BadRequestException, ValidationPipe } from '@nestjs/common';
 
 
 async function bootstrap() {
@@ -13,12 +13,23 @@ async function bootstrap() {
     origin: '*', 
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
   });
-
+  
    app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
+      transformOptions: {
+      enableImplicitConversion: true, 
+    },
+       exceptionFactory: (errors) => {
+      const detailedErrors = errors.map(err => ({
+        property: err.property,
+        constraints: err.constraints,
+         children: err.children,
+      }));
+      return new BadRequestException({ message: 'Validation failed', errors: detailedErrors });
+    },
     }),
   );
   app.useGlobalInterceptors(new GlobalResponseInterceptor());
