@@ -14,6 +14,7 @@ import { CreateGeneralCountryDto, UpdateGeneralCountryDto } from './dtos/motor-g
 import { CreateGeneralStateDto } from './dtos/motor-general-state';
 import { CreateGeneralDistrictDto, UpdateGeneralDistrictDto } from './dtos/motor-general-district';
 import { CreateGeneralBankDto } from './dtos/general-bank.dto';
+import { CreateBranchWithAddressDto, UpdateBranchWithAddressDto } from './dtos/branch-address-map.dto';
 
 import { CreateGeneralCityDto, UpdateGeneralCityDto } from './dtos/motor-general-city';
 import { CreateRTODto, UpdateRTODto } from './dtos/motor-rto';
@@ -947,6 +948,41 @@ async listGeneralBank(data: { page: number; limit: number }) {
       search,
     });
   }
+
+  //------------------ Branch + Address ----------------------------------------
+
+   @GrpcMethod('MasterManagementService', 'CreateBranch')
+  async createBranch(data: CreateBranchWithAddressDto) {
+    
+    return this.vehicleService.createBranchWithAddress(data);
+  }
+
+  @GrpcMethod('MasterManagementService', 'GetBranch')
+  async getBranch(data: { iplBankBranchId: string }) {
+    return this.vehicleService.getBranch(data.iplBankBranchId);
+  }
+
+  @GrpcMethod('MasterManagementService', 'UpdateBranch')
+  async updateBranch(data: { iplBankBranchId: string } & UpdateBranchWithAddressDto) {
+    return this.vehicleService.updateBranch(data);
+  }
+
+  @GrpcMethod('MasterManagementService', 'ListBranch')
+  async listBranch(data: { page: number; limit: number }) {
+    const page = data.page || 1;
+    const limit = data.limit || 10;
+    const { items, totalItems } = await this.vehicleService.listBranch(page, limit);
+    const totalPages = Math.ceil(totalItems / limit);
+
+    return { items, totalItems, totalPages, currentPage: page };
+  }
+
+  @GrpcMethod('MasterManagementService', 'DeleteBranch')
+  async deleteBranch(data: { iplBankBranchId: string }) {
+    await this.vehicleService.deleteBranch(data.iplBankBranchId);
+    return {};
+  }
+  
 
 }
 
