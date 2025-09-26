@@ -227,37 +227,37 @@ deleteInsurer(data: { iplInsurerId: string }): Observable<{}>;
   deleteGeneralBank(data: { iplBankId: string }): Observable<{}>;
 
 
-//     createBranch(data: CreateBranchWithAddressDto): Observable<BranchWithAddress>;
-// getBranch(data: { iplBankBranchId: string }): Observable<BranchWithAddress>;
-// listBranches(data: { page: number; limit: number }): Observable<{
-//   items: BranchWithAddress[];
-//   totalItems: number;
-//   currentPage: number;
-//   totalPages: number;
-// }>;
-// updateBankBranch(data: { iplBankBranchId: string } & UpdateBranchWithAddressDto): Observable<BranchWithAddress>;
-// deleteBankBranch(data: { iplBankBranchId: string }): Observable<{}>;
+    createBranch(data: CreateBranchWithAddressDto): Observable<BranchWithAddress>;
+getBranch(data: { iplBankBranchId: string }): Observable<BranchWithAddress>;
+listBranches(data: { page: number; limit: number }): Observable<{
+  items: BranchWithAddress[];
+  totalItems: number;
+  currentPage: number;
+  totalPages: number;
+}>;
+updateBankBranch(data: { iplBankBranchId: string } & UpdateBranchWithAddressDto): Observable<BranchWithAddress>;
+deleteBankBranch(data: { iplBankBranchId: string }): Observable<{}>;
 
   
 
   
   
-//   CreateGeneralFinancerListMaster(data: CreateGeneralFinancerListDto): Observable<GeneralFinancerList>;
-//   ListGeneralFinancerListMasterAll(data: {}): Observable<{ items: GeneralFinancerList[] }>;
-//   GetGeneralFinancerListMaster(data: { id: string }): Observable<GeneralFinancerList>;
-//   ListGeneralFinancerListMaster(data: { page: number; limit: number; categoryId?: string; keyName?: string; }): Observable<{ items: GeneralFinancerList[]; total: number; }>;
-//   updateGeneralFinancerListMaster(data: { id: string } & UpdateGeneralFinancerListDto): Observable<GeneralFinancerList>;
-//   deleteGeneralFinancerListMaster(data: { id: string }): Observable<{}>;
-//   SearchGeneralFinancerListMaster(data: SearchGeneralFinancerListDto): Observable<{ items: SearchGeneralFinancerListDto[]; total: number }>;
+  CreateGeneralFinancerListMaster(data: CreateGeneralFinancerListDto): Observable<GeneralFinancerList>;
+  ListGeneralFinancerListMasterAll(data: {}): Observable<{ items: GeneralFinancerList[] }>;
+  GetGeneralFinancerListMaster(data: { id: string }): Observable<GeneralFinancerList>;
+  ListGeneralFinancerListMaster(data: { page: number; limit: number; categoryId?: string; keyName?: string; }): Observable<{ items: GeneralFinancerList[]; total: number; }>;
+  updateGeneralFinancerListMaster(data: { id: string } & UpdateGeneralFinancerListDto): Observable<GeneralFinancerList>;
+  deleteGeneralFinancerListMaster(data: { id: string }): Observable<{}>;
+  SearchGeneralFinancerListMaster(data: SearchGeneralFinancerListDto): Observable<{ items: SearchGeneralFinancerListDto[]; total: number }>;
 
-//   CreateGeneralAddons(data: CreateAddonsDto): Observable<GeneralAddon>;
-//   ListGeneralAddonsAll(data: {}): Observable<{ items: GeneralAddon[] }>;
-//   GetGeneralAddons(data: { id: string }): Observable<GeneralAddon>;
-//   listGeneralAddons(data: { page: number; limit: number; categoryId?: string; keyName?: string; }): Observable<{ items: GeneralAddon[]; total: number; }>;
-//   updateGeneralAddons(data: { id: string } & UpdateAddonsDto): Observable<GeneralAddon>;
-//   deleteGeneralAddons(data: { id: string }): Observable<{}>;
-//   SearchGeneralAddons(data: SearchAddonsDto): Observable<{ items: SearchAddonsDto[]; total: number }>;
-// }
+  CreateGeneralAddons(data: CreateAddonsDto): Observable<GeneralAddon>;
+  ListGeneralAddonsAll(data: {}): Observable<{ items: GeneralAddon[] }>;
+  GetGeneralAddons(data: { id: string }): Observable<GeneralAddon>;
+  listGeneralAddons(data: { page: number; limit: number; categoryId?: string; keyName?: string; }): Observable<{ items: GeneralAddon[]; total: number; }>;
+  updateGeneralAddons(data: { id: string } & UpdateAddonsDto): Observable<GeneralAddon>;
+  deleteGeneralAddons(data: { id: string }): Observable<{}>;
+  SearchGeneralAddons(data: SearchAddonsDto): Observable<{ items: SearchAddonsDto[]; total: number }>;
+}
 
 @Injectable()
 export class MasterManagementService implements OnModuleInit {
