@@ -23,6 +23,7 @@ import { CreateRTODto, SearchGeneralRTODto, UpdateRTODto } from './dtos/motor-rt
 import { CreateGeneralKeyValueCategoryDto, UpdateGeneralKeyValueCategoryDto } from './dtos/general-key-value-category';
 import { UpdateGeneralKeyValueStoreDto, SearchGeneralKeyValueStoreDto } from './dtos/general-key-value-store';
 import { CreateGeneralBankDto, UpdateGeneralBankDto } from './dtos/general-bank.dto';
+import { CreateBranchWithAddressDto, UpdateBranchWithAddressDto } from './dtos/branch-address-map.dto';
 import { SearchGeneralFinancerListDto } from 'apps/api-gateway/src/master-management/dtos/general-financer-list-master.dto';
 import { CreateGeneralFinancerListDto, UpdateGeneralFinancerListDto } from './dtos/general-financer-list-master';
 import { CreateAddonsDto, SearchAddonsDto, UpdateAddonsDto } from 'apps/api-gateway/src/master-management/dtos/addons.dto';
@@ -3366,4 +3367,120 @@ async listGeneralAddons(
 
   return { items, total, page, limit };
 }
+
+
+
+  async createBranchWithAddress(dto: CreateBranchWithAddressDto) {
+    return this.prisma.$transaction(async (tx) => {
+      const branch = await tx.generalBankBranch.create({
+        data: {
+          iplBankBranchId: dto.branch.iplBankBranchId,
+          iplBankId: dto.branch.iplBankId,
+          bankId: dto.branch.bankId,
+          name: dto.branch.name,
+          code: dto.branch.code,
+          active: dto.branch.active ?? true,
+          deleted: dto.branch.deleted ?? false,
+          createdBy: dto.branch.createdBy,
+        },
+      });
+
+      const address = await tx.generalAddress.create({
+        data: {
+          addressLine1: dto.address.addressLine1,
+          addressLine2: dto.address.addressLine2,
+          landmark: dto.address.landmark,
+          pinCodeId: dto.address.pinCodeId,
+          cityId: dto.address.cityId,
+          districtId: dto.address.districtId,
+          stateId: dto.address.stateId,
+          countryId: dto.address.countryId,
+          latitude: dto.address.latitude,
+          longitude: dto.address.longitude,
+          createdBy: dto.address.createdBy,
+        },
+      });
+
+      const entityTypeId = '1'; // static example
+      await tx.generalAddressMapping.create({
+        data: {
+          addressId: address.id,
+          entityId: branch.id,
+          entityTypeId,
+          createdBy: dto.branch.createdBy,
+        },
+      });
+
+      return { branch, address };
+    });
+  }
+
+  async getBranch(iplBankBranchId: string) {
+    const branch = await this.prisma.generalBankBranch.findFirst({
+      where: { iplBankBranchId },
+      include: { addresses: true },
+    });
+    if (!branch) throw new NotFoundException(`Branch with ID ${iplBankBranchId} not found`);
+    return branch;
+  }
+
+async updateBranch(dto: { iplBankBranchId: string } & UpdateBranchWithAddressDto) {
+  const existing = await this.prisma.generalBankBranch.findFirst({
+    where: { iplBankBranchId: dto.iplBankBranchId },
+    include: { addresses: { include: { address: true } } },
+  });
+  if (!existing) throw new NotFoundException(`Branch with ID ${dto.iplBankBranchId} not found`);
+
+  const existingMapping = existing.addresses[0]; // assume only one address
+
+  return this.prisma.generalBankBranch.update({
+    where: { id: existing.id },
+    data: {
+      ...dto.branch,
+      iplBankBranchId: undefined,
+      addresses: {
+        update: {
+          where: { id: existingMapping.id }, // mapping id
+          data: {
+            address: {
+              update: { 
+                ...dto.address,
+                pinCodeId: dto.address.pinCodeId,
+                cityId: dto.address.cityId,
+                districtId: dto.address.districtId,
+                stateId: dto.address.stateId,
+                countryId: dto.address.countryId,
+              },
+            },
+          },
+        },
+      },
+    },
+    include: { addresses: { include: { address: true } } },
+  });
+}
+
+
+  async listBranch(page: number, limit: number) {
+    const skip = (page - 1) * limit;
+
+    const [items, totalItems] = await Promise.all([
+      this.prisma.generalBankBranch.findMany({
+        skip,
+        take: limit,
+        where: { deleted: false },
+        include: { addresses: true },
+      }),
+      this.prisma.generalBankBranch.count({ where: { deleted: false } }),
+    ]);
+
+    return { items, totalItems };
+  }
+
+  async deleteBranch(iplBankBranchId: string) {
+    const existing = await this.prisma.generalBankBranch.findFirst({ where: { iplBankBranchId } });
+    if (!existing) throw new NotFoundException(`Branch with ID ${iplBankBranchId} not found`);
+    await this.prisma.generalBankBranch.delete({ where: { id: existing.id } });
+    return {};
+  }
 }

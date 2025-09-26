@@ -36,6 +36,8 @@ import { GeneralKeyValueStore } from './interfaces/general-key-value-store.inter
 import { CreateGeneralKeyValueStoreDto, SearchGeneralKeyValueStoreDto } from './dtos/general-key-value-store.dto';
 import { CreateGeneralBankDto, UpdateGeneralBankDto } from './dtos/general-bank.dto';
 import { GeneralBankInterface } from './interfaces/general-bank.interface';
+import { CreateBranchWithAddressDto, UpdateBranchWithAddressDto } from './dtos/branch-address-map.dto';
+import { BranchWithAddress } from './interfaces/branch-address-map.interface';
 import { CreateGeneralFinancerListDto, SearchGeneralFinancerListDto, UpdateGeneralFinancerListDto } from './dtos/general-financer-list-master.dto';
 import { GeneralAddon, GeneralFinancerList } from '@prisma/client';
 import { CreateAddonsDto, SearchAddonsDto, UpdateAddonsDto } from './dtos/addons.dto';
@@ -99,6 +101,9 @@ listInsurers(data: { page: number; limit: number }): Observable<{
 }>;
 updateInsurer(data: { iplInsurerId: string } & UpdateInsurerDto): Observable<insurerMaster>;
 deleteInsurer(data: { iplInsurerId: string }): Observable<{}>;
+
+
+
 
 
 
@@ -221,24 +226,38 @@ deleteInsurer(data: { iplInsurerId: string }): Observable<{}>;
   updateGeneralBank(data: { iplBankId: string } & UpdateGeneralBankDto): Observable<GeneralBankInterface>;
   deleteGeneralBank(data: { iplBankId: string }): Observable<{}>;
 
-  
-  
-  CreateGeneralFinancerListMaster(data: CreateGeneralFinancerListDto): Observable<GeneralFinancerList>;
-  ListGeneralFinancerListMasterAll(data: {}): Observable<{ items: GeneralFinancerList[] }>;
-  GetGeneralFinancerListMaster(data: { id: string }): Observable<GeneralFinancerList>;
-  ListGeneralFinancerListMaster(data: { page: number; limit: number; categoryId?: string; keyName?: string; }): Observable<{ items: GeneralFinancerList[]; total: number; }>;
-  updateGeneralFinancerListMaster(data: { id: string } & UpdateGeneralFinancerListDto): Observable<GeneralFinancerList>;
-  deleteGeneralFinancerListMaster(data: { id: string }): Observable<{}>;
-  SearchGeneralFinancerListMaster(data: SearchGeneralFinancerListDto): Observable<{ items: SearchGeneralFinancerListDto[]; total: number }>;
 
-  CreateGeneralAddons(data: CreateAddonsDto): Observable<GeneralAddon>;
-  ListGeneralAddonsAll(data: {}): Observable<{ items: GeneralAddon[] }>;
-  GetGeneralAddons(data: { id: string }): Observable<GeneralAddon>;
-  listGeneralAddons(data: { page: number; limit: number; categoryId?: string; keyName?: string; }): Observable<{ items: GeneralAddon[]; total: number; }>;
-  updateGeneralAddons(data: { id: string } & UpdateAddonsDto): Observable<GeneralAddon>;
-  deleteGeneralAddons(data: { id: string }): Observable<{}>;
-  SearchGeneralAddons(data: SearchAddonsDto): Observable<{ items: SearchAddonsDto[]; total: number }>;
-}
+//     createBranch(data: CreateBranchWithAddressDto): Observable<BranchWithAddress>;
+// getBranch(data: { iplBankBranchId: string }): Observable<BranchWithAddress>;
+// listBranches(data: { page: number; limit: number }): Observable<{
+//   items: BranchWithAddress[];
+//   totalItems: number;
+//   currentPage: number;
+//   totalPages: number;
+// }>;
+// updateBankBranch(data: { iplBankBranchId: string } & UpdateBranchWithAddressDto): Observable<BranchWithAddress>;
+// deleteBankBranch(data: { iplBankBranchId: string }): Observable<{}>;
+
+  
+
+  
+  
+//   CreateGeneralFinancerListMaster(data: CreateGeneralFinancerListDto): Observable<GeneralFinancerList>;
+//   ListGeneralFinancerListMasterAll(data: {}): Observable<{ items: GeneralFinancerList[] }>;
+//   GetGeneralFinancerListMaster(data: { id: string }): Observable<GeneralFinancerList>;
+//   ListGeneralFinancerListMaster(data: { page: number; limit: number; categoryId?: string; keyName?: string; }): Observable<{ items: GeneralFinancerList[]; total: number; }>;
+//   updateGeneralFinancerListMaster(data: { id: string } & UpdateGeneralFinancerListDto): Observable<GeneralFinancerList>;
+//   deleteGeneralFinancerListMaster(data: { id: string }): Observable<{}>;
+//   SearchGeneralFinancerListMaster(data: SearchGeneralFinancerListDto): Observable<{ items: SearchGeneralFinancerListDto[]; total: number }>;
+
+//   CreateGeneralAddons(data: CreateAddonsDto): Observable<GeneralAddon>;
+//   ListGeneralAddonsAll(data: {}): Observable<{ items: GeneralAddon[] }>;
+//   GetGeneralAddons(data: { id: string }): Observable<GeneralAddon>;
+//   listGeneralAddons(data: { page: number; limit: number; categoryId?: string; keyName?: string; }): Observable<{ items: GeneralAddon[]; total: number; }>;
+//   updateGeneralAddons(data: { id: string } & UpdateAddonsDto): Observable<GeneralAddon>;
+//   deleteGeneralAddons(data: { id: string }): Observable<{}>;
+//   SearchGeneralAddons(data: SearchAddonsDto): Observable<{ items: SearchAddonsDto[]; total: number }>;
+// }
 
 @Injectable()
 export class MasterManagementService implements OnModuleInit {
@@ -783,6 +802,37 @@ async createGeneralBank(dto: CreateGeneralBankDto) {
   async deleteGeneralBank(iplBankId: string) {
     return await firstValueFrom(this.grpcService.deleteGeneralBank({ iplBankId }));
   }
+
+  //------------------------ Branch + Address ------------------------------------------------
+
+  async createBranch(dto: CreateBranchWithAddressDto) {
+    return await firstValueFrom(this.grpcService.createBranch(dto));
+  }
+
+  async getBranch(iplBankBranchId: string) {
+    return await firstValueFrom(this.grpcService.getBranch({ iplBankBranchId }));
+  }
+
+  async updateBranch(dto: UpdateBranchWithAddressDto & { iplBankBranchId: string }) {
+    return await firstValueFrom(this.grpcService.updateBankBranch(dto));
+  }
+
+  async listBranches(pagination: { page: number; limit: number }) {
+    const res = await firstValueFrom(this.grpcService.listBranches({ page: pagination.page, limit: pagination.limit }));
+    return {
+      items: res.items || [],
+      total: res.totalItems || 0,
+      currentPage: res.currentPage || pagination.page,
+      totalPages: res.totalPages || 1,
+    };
+  }
+
+  async deleteBranch(iplBankBranchId: string) {
+    return await firstValueFrom(this.grpcService.deleteBankBranch({ iplBankBranchId }));
+  }
+
+
+  
 
   async CreateGeneralFinancerListMaster(dto: CreateGeneralFinancerListDto) {
     return await firstValueFrom(this.grpcService.CreateGeneralFinancerListMaster(dto));

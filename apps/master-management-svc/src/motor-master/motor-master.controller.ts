@@ -14,6 +14,7 @@ import { CreateGeneralCountryDto, UpdateGeneralCountryDto } from './dtos/motor-g
 import { CreateGeneralStateDto } from './dtos/motor-general-state';
 import { CreateGeneralDistrictDto, UpdateGeneralDistrictDto } from './dtos/motor-general-district';
 import { CreateGeneralBankDto } from './dtos/general-bank.dto';
+import { CreateBranchWithAddressDto, UpdateBranchWithAddressDto } from './dtos/branch-address-map.dto';
 
 import { CreateGeneralCityDto, UpdateGeneralCityDto } from './dtos/motor-general-city';
 import { CreateRTODto, UpdateRTODto } from './dtos/motor-rto';
@@ -589,7 +590,7 @@ async bulkUpload(data: { entity: string; filename: string; file: Buffer }) {
 
   @GrpcMethod('MasterManagementService', 'GetGeneralBank')
   async getGeneralBank(data: { iplBankId: string }) {
-    return this.vehicleService.getBodyType(data.iplBankId);
+    return this.vehicleService.getGeneralBank(data.iplBankId);
   }
 
   @GrpcMethod('MasterManagementService', 'UpdateGeneralBank')
@@ -955,6 +956,56 @@ async getPincode({ id }: { id: string }) {
       search,
     });
   }
+
+  //------------------ Branch + Address ----------------------------------------
+
+@GrpcMethod('MasterManagementService', 'CreateBranch')
+async createBranch(dto: any) {
+    console.log('gRPC payload:', JSON.stringify(dto));
+
+  const payload = {
+    branch: { ...dto.branch },
+    address: { ...dto.address },
+  };
+
+  const { branch, address } = await this.vehicleService.createBranchWithAddress(payload);
+
+  return {
+    branch: {
+      branch: { ...branch },
+      address: { ...address },
+    },
+  };
+}
+
+
+
+  @GrpcMethod('MasterManagementService', 'GetBranch')
+  async getBranch(data: { iplBankBranchId: string }) {
+    return this.vehicleService.getBranch(data.iplBankBranchId);
+  }
+
+  @GrpcMethod('MasterManagementService', 'UpdateBranch')
+  async updateBranch(data: { iplBankBranchId: string } & UpdateBranchWithAddressDto) {
+    return this.vehicleService.updateBranch(data);
+  }
+
+  @GrpcMethod('MasterManagementService', 'ListBranch')
+  async listBranch(data: { page: number; limit: number }) {
+    const page = data.page || 1;
+    const limit = data.limit || 10;
+    const { items, totalItems } = await this.vehicleService.listBranch(page, limit);
+    const totalPages = Math.ceil(totalItems / limit);
+
+    return { items, totalItems, totalPages, currentPage: page };
+  }
+
+  @GrpcMethod('MasterManagementService', 'DeleteBranch')
+  async deleteBranch(data: { iplBankBranchId: string }) {
+    await this.vehicleService.deleteBranch(data.iplBankBranchId);
+    return {};
+  }
+  
 
 
    @GrpcMethod('MasterManagementService', 'CreateGeneralFinancerListMaster')

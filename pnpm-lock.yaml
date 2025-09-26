@@ -331,9 +331,6 @@ importers:
       uuid:
         specifier: ^11.1.0
         version: 11.1.0
-      xlsx:
-        specifier: ^0.18.5
-        version: 0.18.5
     devDependencies:
       '@eslint/eslintrc':
         specifier: ^3.2.0
@@ -359,24 +356,15 @@ importers:
       '@types/multer':
         specifier: ^2.0.0
         version: 2.0.0
-      '@types/multer':
-        specifier: ^2.0.0
-        version: 2.0.0
       '@types/node':
         specifier: ^22.10.7
         version: 22.18.1
       '@types/papaparse':
         specifier: ^5.3.16
         version: 5.3.16
-      '@types/papaparse':
-        specifier: ^5.3.16
-        version: 5.3.16
       '@types/supertest':
         specifier: ^6.0.2
         version: 6.0.3
-      '@types/xlsx':
-        specifier: ^0.0.36
-        version: 0.0.36
       '@types/xlsx':
         specifier: ^0.0.36
         version: 0.0.36
@@ -570,28 +558,9 @@ importers:
       papaparse:
         specifier: ^5.5.3
         version: 5.5.3
-      multer:
-        specifier: ^2.0.2
-        version: 2.0.2
-      papaparse:
-        specifier: ^5.5.3
-        version: 5.5.3
       rxjs:
         specifier: ^7.8.2
         version: 7.8.2
-      xlsx:
-        specifier: ^0.18.5
-        version: 0.18.5
-    devDependencies:
-      '@types/multer':
-        specifier: ^2.0.0
-        version: 2.0.0
-      '@types/papaparse':
-        specifier: ^5.3.16
-        version: 5.3.16
-      '@types/xlsx':
-        specifier: ^0.0.36
-        version: 0.0.36
       xlsx:
         specifier: ^0.18.5
         version: 0.18.5
