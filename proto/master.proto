@@ -139,9 +139,6 @@ service MasterManagementService  {
   rpc ListRTOAll(Empty) returns (ListRTOResponse);
   rpc DeleteRTO(DeleteRTORequest) returns (Empty);
   rpc RTOSearch(SearchRTORequest) returns (ListRTOResponse);
-
-
- 
  
     //-------------------------- branch + address -----------------------------------------------------------
   rpc CreateBranch(CreateBranchRequest) returns (BranchResponse);
@@ -357,16 +354,16 @@ message GeneralCityResponse {string id = 1;string districtId = 2;string name = 3
 
   
 
-message CreateRTORequest {string cityId = 1;string districtId = 2;string stateId = 3;string displayName = 4;bool active = 5;string createdBy = 6;string iplCityId = 7;string iplDistrictId = 8;string iplStateId = 9;string rtoRegionId=10;string iplRtoRegionId=11;string rtoZoneId=12;string iplRtoZoneId=13;}
+message CreateRTORequest {string cityId = 1;string districtId = 2;string stateId = 3;string displayName = 4;bool active = 5;string createdBy = 6;string iplCityId = 7;string iplDistrictId = 8;string iplStateId = 9;string rtoRegionId=10;string iplRtoRegionId=11;string rtoZoneId=12;string iplRtoZoneId=13;string name=14;string rtoCode=15;}
 message UpdateRTORequest {string id = 1;string cityId = 2;string districtId = 3;string stateId = 4;string displayName = 5;bool active = 6;string updatedBy = 7;string iplCityId = 8;string iplDistrictId = 9;string iplStateId = 10;string rtoRegionId=11;string iplRtoRegionId=12;string rtoZoneId=13;string iplRtoZoneId=14;}
 message GetRTORequest {string id = 1;}
 message DeleteRTORequest {string id = 1;}
 message ListRTORequest {int32 page = 1;int32 limit = 2;string displayName = 3;string cityId = 4;string districtId = 5;string stateId = 6;bool active = 7;}
 message SearchRTORequest {int32 page = 1;int32 limit = 2;string search = 3; }
-message RTOValue {string id = 1;string cityId = 2;string districtId = 3;string stateId = 4;string displayName = 5;bool active = 6;bool deleted = 7;string iplRtoId = 8;string iplCityId = 9;string iplDistrictId = 10;string iplStateId = 11;string rtoRegionId=12;string iplRtoRegionId=13;string rtoZoneId=14;string iplRtoZoneId=15;}
+message RTOValue {string id = 1;string cityId = 2;string districtId = 3;string stateId = 4;string displayName = 5;bool active = 6;bool deleted = 7;string iplRtoId = 8;string iplCityId = 9;string iplDistrictId = 10;string iplStateId = 11;string rtoRegionId=12;string iplRtoRegionId=13;string rtoZoneId=14;string iplRtoZoneId=15; CityValue city = 16;DistrictValue district = 17; StateValue state = 18; KeyValueStoreValue rtoRegion = 19;KeyValueStoreValue rtoZone = 20;}
 message ListRTOResponse {repeated RTOValue items = 1;int32 total = 2;}
-message RTOResponse {string id = 1;string cityId = 2;string districtId = 3;string stateId = 4;string displayName = 5;bool active = 6;bool deleted = 7;string iplRtoId = 8;string iplCityId = 9;string iplDistrictId = 10;string iplStateId = 11;}
-
+message RTOResponse {string id = 1;string cityId = 2;string districtId = 3;string stateId = 4;string displayName = 5;bool active = 6;bool deleted = 7;string iplRtoId = 8;string iplCityId = 9;string iplDistrictId = 10;string iplStateId = 11;CityValue city = 12;DistrictValue district = 13;StateValue state = 14;KeyValueStoreValue rtoRegion = 15;KeyValueStoreValue rtoZone = 16;}
+message KeyValueStoreValue {string id = 1;string keyName = 2;string displayName = 3;}
 
 message CreateGeneralKeyValueCategoryRequest {string categoryName = 1;string description = 2;string iplIdFormat = 3;bool active = 4;string keyValues = 5;}
 message CreateGeneralKeyValueCategoryResponse {string id = 1;string categoryName = 2;string description = 3;string iplIdFormat = 4;bool active = 5;string keyValues = 6;}
@@ -377,9 +374,10 @@ message UpdateGeneralKeyValueCategoryRequest {string id = 1;string categoryName 
 message DeleteGeneralKeyValueCategoryRequest {string id = 1;}
 
 message CreateGeneralKeyValueStoreRequest {string categoryId = 1;string keyName = 2;string iplId = 3;string parentKeyId = 4;int32 sortOrder = 5;bool active = 6;}
-message CreateGeneralKeyValueStoreResponse {string id = 1; string categoryId = 2; string keyName = 3; string iplId = 4; string parentKeyId = 5; int32 sortOrder = 6; bool active = 7;}
+message CreateGeneralKeyValueStoreResponse {string id = 1; string categoryId = 2; string keyName = 3; string iplId = 4; string parentKeyId = 5; int32 sortOrder = 6; bool active = 7; GeneralKeyValueCategoryValue category = 8;}
 message UpdateGeneralKeyValueStoreRequest {string id = 1;string categoryId = 2;string keyName = 3;string iplId = 4;string parentKeyId = 5;int32 sortOrder = 6;bool active = 7;}
 message GetGeneralKeyValueStoreRequest {string id = 1;}
+message GeneralKeyValueCategoryValue {string id = 1;string categoryName = 2;}
 message ListGeneralKeyValueStoreRequest {int32 page = 1;int32 limit = 2; string categoryId = 3;string keyName = 4;bool active = 5;string createdBy = 6;string updatedBy = 7;bool deleted = 8;}
 message GeneralKeyValueStoreList {repeated CreateGeneralKeyValueStoreResponse items = 1;int32 total = 2;int32 page = 3;int32 limit = 4;}
 message DeleteGeneralKeyValueStoreRequest {string id = 1;}
@@ -527,4 +525,143 @@ message DeleteBranchRequest {
 // ---------------- Responses ----------------
 message BranchResponse {
   BranchWithAddress branch = 1;
+}
+
+
+message GeneralFinancerListMaster {
+  string id = 1;
+  string iplFinancerId = 2;
+  string name = 3;
+  int32 sortOrder = 4;
+  bool active = 5;
+  bool deleted = 6;
+  string createdBy = 7;
+  string updatedBy = 8;
+  string createdAt = 9;
+  string updatedAt = 10;
+}
+
+
+message CreateGeneralFinancerListMasterRequest {
+  string name = 1;
+  int32 sortOrder = 2;
+  bool active = 3;
+  string createdBy = 4;
+}
+
+message UpdateGeneralFinancerListMasterRequest {
+  string id = 1;
+  string name = 2;
+  int32 sortOrder = 3;
+  bool active = 4;
+  string updatedBy = 5;
+}
+
+message GetGeneralFinancerListMasterRequest {
+  string id = 1;
+}
+
+message ListGeneralFinancerListMasterRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  bool active = 3;
+  bool deleted = 4;
+  string createdBy = 5;
+  string updatedBy = 6;
+  string name = 7;
+  int32 sort = 8; 
+}
+
+message DeleteGeneralFinancerListMasterRequest {
+  string id = 1;
+}
+
+message SearchGeneralFinancerListMasterRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  string search = 3;
+}
+
+
+message GeneralFinancerListMasterResponse {
+  GeneralFinancerListMaster financer = 1;
+}
+
+message ListGeneralFinancerListMasterResponse {
+  repeated GeneralFinancerListMaster items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+
+
+message CreateGeneralAddonsRequest {
+  string name = 1;
+  string description = 2;
+  bool autoApply = 3;
+  bool mandatory = 4;
+  int32 sortOrder = 5;
+  bool active = 6;
+  string createdBy = 7;
+}
+
+message UpdateGeneralAddonsRequest {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  bool autoApply = 4;
+  bool mandatory = 5;
+  int32 sortOrder = 6;
+  bool active = 7;
+  string updatedBy = 8;
+}
+
+message GetGeneralAddonsRequest {
+  string id = 1;
+}
+
+message ListGeneralAddonsRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  bool active = 3;
+  bool deleted = 4;
+  string createdBy = 5;
+  string updatedBy = 6;
+  string name = 7;
+  int32 sort = 8; // 1 = desc, 0 = asc
+}
+
+message DeleteGeneralAddonsRequest {
+  string id = 1;
+}
+
+message SearchGeneralAddonsRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  string search = 3;
+}
+
+// Responses
+
+message GeneralAddonsResponse {
+  GeneralAddons addon = 1;
+}
+message GeneralAddons {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  bool autoApply = 4;
+  bool mandatory = 5;
+  int32 sortOrder = 6;
+  bool active = 7;
+  string createdBy = 8;
+  string updatedBy = 9;
+  string createdAt = 10;
+  string updatedAt = 11;
+}
+message ListGeneralAddonsResponse {
+  repeated GeneralAddons items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
 }
