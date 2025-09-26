@@ -982,7 +982,7 @@ async createBranch(dto: any) {
     return this.vehicleService.updateBranch(data);
   }
 
-  @GrpcMethod('MasterManagementService', 'ListBranch')
+  @GrpcMethod('MasterManagementService', 'ListBranches')
   async listBranch(data: { page: number; limit: number }) {
     const page = data.page || 1;
     const limit = data.limit || 10;
