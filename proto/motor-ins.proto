@@ -2,4 +2,61 @@ syntax = "proto3";
 
 package motor_ins;
 
+service MotorInsuranceService {
+  rpc CreateInsurerKeyValueCategory(CreateInsKeyValCatRequest) returns (InsKeyValCatResponse);
+  rpc GetInsurerKeyValueCategory(GetInsurerKeyValueCategoryRequest) returns (InsKeyValCatResponse);
+  rpc ListInsurerKeyValueCategorys(ListPaginationRequest) returns (InsKeyValCatListResponse);
+  rpc UpdateInsurerKeyValueCategory(UpdateInsurerKeyValueCategoryRequest) returns (InsKeyValCatResponse);
+  rpc DeleteInsurerKeyValueCategory(DeleteInsurerKeyValueCategoryRequest) returns (Empty);
+}
 message Empty {}
+
+message ListPaginationRequest {
+  int32 page = 1;  
+  int32 limit = 2; 
+}
+
+//----------------- Insurer key value category -------------------------------------
+//----------------- request ------------------
+message CreateInsKeyValCatRequest { 
+  string iplIdFormat = 1; 
+  string iplInsurerId = 2;
+  string categoryName = 3; 
+  string description = 4; 
+  bool active = 4; 
+  bool deleted = 5;
+  string createdBy = 6;
+}
+message GetInsKeyValCatRequest { string iplIdFormat = 1; }
+message UpdateInsKeyValCatRequest { 
+  string iplIdFormat = 1; 
+  string iplInsurerId = 2;
+  string categoryName = 3; 
+  string description = 4; 
+  bool active = 5;    
+  bool deleted = 6;
+  string updatedBy = 7;
+}
+message DeleteInsKeyValCatRequest { string iplIdFormat = 1; }
+
+//------------------- response ---------------------------
+
+message InsKeyValCatResponse { 
+  string iplIdFormat = 1; 
+    string iplInsurerId = 2; 
+  string categoryName = 3;
+  string description = 4; 
+  bool active = 5;
+  bool deleted = 6;
+  string createdBy = 7;
+  string updatedBy = 8;
+  string createdAt = 9;
+  string updatedAt = 10;
+  }
+
+  message InsKeyValCatListResponse {  
+  repeated InsKeyValCatResponse items = 1;
+  int32 totalItems = 2;  
+  int32 totalPages = 3;  
+  int32 currentPage = 4;
+  }

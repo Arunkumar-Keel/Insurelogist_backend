@@ -5,15 +5,151 @@ generator client {
 
 datasource db {
     provider = "postgresql"
-    url = "postgresql://keel:keelis@94.136.187.221:5432/master_management"
+    url = "postgresql://keel:keelis@94.136.187.221:5432/motor-insurance-management"
 }
 
-model GeneralCountry {
+model InsurerBodyType {
+  id             String   @id @default(uuid())
+  iplInsurerId   String   @map("ipl_insurer_id")
+  iplBodyTypeId  String?   @map("ipl_body_type_id")
+  insurerBodyTypeId     String?  @map("insurer_body_type_id")
+  name           String
+  active         Boolean  @default(true) @map("active")
+  deleted        Boolean  @default(false)
+  createdBy      String?  @map("created_by")
+  updatedBy      String?  @map("updated_by")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  styles         InsurerBodyStyle[]  
+  mmvs InsurerMMV[]
+
+
+  @@unique([iplInsurerId, name])
+  @@map("insurer_body_type")
+}
+
+model InsurerBodyStyle {
+  id               String   @id @default(uuid())
+  iplInsurerId     String   @map("ipl_insurer_id")
+  iplBodyStyleId  String?   @map("ipl_body_style_id")
+  insurerBodyStyleId      String?  @map("insurer_body_style_id")  
+  name             String
+  insurerBodyTypeId String  @map("insurer_body_type_id")   
+  bodyTypeId       String  @map("body_type_id")      //fk
+  active           Boolean  @default(true) @map("active")
+  deleted          Boolean  @default(false)
+  createdBy        String?  @map("created_by")
+  updatedBy        String?  @map("updated_by")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  insurerBodyType  InsurerBodyType @relation(fields: [bodyTypeId], references: [id])
+  mmvs InsurerMMV[]
+  
+
+
+  @@unique([bodyTypeId, name])
+  @@map("insurer_body_style")
+}
+
+
+model InsurerMake {
+  id         String @id @default(uuid())
+  iplInsurerId      String   @map("ipl_insurer_id")
+  iplMakeId   String   @map("ipl_make_id")
+  insurerMakeId     String   @map("insurer_make_id")  
+  name       String
+  active            Boolean @default(true) @map("active")
+  deleted           Boolean @default(false)
+  createdBy         String? @map("created_by")
+  updatedBy         String? @map("updated_by")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at") 
+
+  models     InsurerModel[]
+  mmvs InsurerMMV[]
+
+
+  @@unique([iplInsurerId, name])
+  @@map("insurer_make")
+}
+
+model InsurerModel {
+  id          String @id @default(uuid())
+  iplInsurerId      String   @map("ipl_insurer_id")
+  iplModelId   String   @map("ipl_model_id")
+  insurerModelId           String   @map("insurer_model_id")
+  name          String
+  insurerMakeId     String  @map("insurer_make_id")
+  makeId             String  @map("make_id")                   //fk
+  active            Boolean @default(true) @map("active")
+  deleted           Boolean @default(false)
+  createdBy         String? @map("created_by")
+  updatedBy         String? @map("updated_by")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at") 
+  
+  mmvs InsurerMMV[]
+
+
+  make        InsurerMake @relation(fields: [makeId], references: [id])
+  @@unique([makeId, insurerModelId])
+
+  @@map("insurer_model")
+}
+
+model InsurerMMV {
+  id                String   @id @default(uuid())
+  iplInsurerId      String   @map("ipl_insurer_id")  
+  iplMmvId          String  @map("ipl_mmv_id")                  //base variant id
+  insurerMakeId            String   @map("insurer_make_id")  
+  makeId            String    @map("make_id")
+  insurerModelId             String @map("insurer_model_id")  
+  modelId           String   @map("model_id")
+  variantName       String   @map("variant_name")                     
+  insurerMmvId      String   @map("insurer_mmv_id")
+  insurerFuelTypeId        String  @map("insurer_fuel_type_id")
+  fuelTypeId        String  @map("fuel_type_id")
+  insurerBodyTypeId        String  @map("insurer_body_type_id")
+  bodyTypeId        String @map("body_type_id")               
+  insurerBodyStyleId       String  @map("insurer_body_style_id")
+  bodyStyleId       String  @map("body_style_id")
+  engineCapacity    Int     @map("engine_capacity")               
+  seatCapacity      Int     @map("seat_capacity")          
+  carryingCapacity  Int     @map("carrying_capacity")                                      
+  wheels            Int
+  launchYear        Int?    @map("launch_year")
+  active            Boolean @default(true) @map("active")
+  deleted           Boolean @default(false)
+  createdBy         String? @map("created_by")
+  updatedBy         String? @map("updated_by")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")    
+  
+  make        InsurerMake? @relation(fields: [makeId], references: [id])
+  model       InsurerModel? @relation(fields: [modelId], references: [id])
+  bodyType    InsurerBodyType? @relation(fields: [bodyTypeId], references: [id])
+  bodyStyle   InsurerBodyStyle? @relation(fields: [bodyStyleId], references: [id])
+  fuelType    InsurerKeyValueStore? @relation("FuelTypeRef", fields: [fuelTypeId], references: [id])
+
+  @@unique([iplInsurerId, insurerMmvId], name: "insurer_mmv_unique")
+  @@index([iplInsurerId, makeId, modelId, active, deleted], name: "idx_mmv_per_insurer_make_model")
+  @@index([iplInsurerId, insurerMmvId])
+  @@index([makeId, modelId, active, deleted])
+  @@index([fuelTypeId, bodyTypeId])
+
+  @@map("insurer_mmv")
+}
+
+
+model InsurerCountry {
   id          String   @id @default(uuid())
+  iplInsurerId      String   @map("ipl_insurer_id")  
   iplCountryId String  @map("ipl_country_id")
+  insurerCountryId   String  @map("insurer_country_id")
   name        String   @unique
-  code        String?  @unique
-  displayName String   @map("display_name")
+  code        String  @unique
   active      Boolean  @default(true)
   deleted     Boolean  @default(false)
   createdBy   String?  @map("created_by")
@@ -21,21 +157,21 @@ model GeneralCountry {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  states      GeneralState[]
-  pincodes    GeneralPinCode[]
-  addresses   GeneralAddress[]
+  states InsurerState[]
+  pincodes InsurerPinCode[]
 
-  @@map("general_country")
+  @@map("insurer_country")
 }
 
-model GeneralState {
-  id          String   @id @default(uuid())
-  iplStateId   String  @map("ipl_state_id")
-  iplCountryId String  @map("ipl_country_id")
+model InsurerState {
+  id           String   @id @default(uuid())
+  iplInsurerId String   @map("ipl_insurer_id")
+  iplStateId String  @map("ipl_state_id")
+  insurerCountryId   String   @map("insurer_country_id")
   countryId   String   @map("country_id")
+  insurerStateId     String   @map("insurer_state_id")
   name        String
   code        String
-  displayName String   @map("display_name")
   active      Boolean  @default(true)
   deleted     Boolean  @default(false)
   createdBy   String?  @map("created_by")
@@ -43,25 +179,25 @@ model GeneralState {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  country     GeneralCountry @relation(fields: [countryId], references: [id])
-  districts   GeneralDistrict[]
-  rtos        MotorRto[]
-  addresses   GeneralAddress[]
-  pincodes    GeneralPinCode[]
+  country     InsurerCountry @relation(fields: [countryId], references: [id])
+  districts   InsurerDistrict[]
+  rtos        InsurerRto[]
+  pincodes    InsurerPinCode[]
 
-  @@unique([countryId, name])
-  @@unique([countryId, code])
-  @@index([countryId])
-  @@map("general_state")
+  @@unique([insurerCountryId, name])
+  @@unique([insurerCountryId, code])
+  @@index([insurerCountryId, iplInsurerId])
+  @@map("insurer_state")
 }
 
-model GeneralDistrict {
+model InsurerDistrict {
   id            String   @id @default(uuid())
+  iplInsurerId String   @map("ipl_insurer_id")
   iplDistrictId String   @map("ipl_district_id")
-  iplStateId   String  @map("ipl_state_id")
+  insurerStateId   String   @map("insurer_state_id")
   stateId       String   @map("state_id")
+  insurerDistrictId       String   @map("insurer_district_id")
   name          String
-  displayName   String   @map("display_name")
   active        Boolean  @default(true)
   deleted       Boolean  @default(false)
   createdBy     String?  @map("created_by")
@@ -69,24 +205,24 @@ model GeneralDistrict {
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
-  state         GeneralState @relation(fields: [stateId], references: [id])
-  cities        GeneralCity[]
-  rtos          MotorRto[]
-  pincodes      GeneralPinCode[]
-  addresses   GeneralAddress[]
+  state         InsurerState @relation(fields: [stateId], references: [id])
+  cities        InsurerCity[]
+  rtos          InsurerRto[]
+  pincodes      InsurerPinCode[]  
 
-  @@unique([stateId, name])
-  @@index([stateId])
-  @@map("general_district")
+  @@unique([insurerStateId, name])
+  @@index([insurerStateId, iplInsurerId])
+  @@map("insurer_district")
 }
 
-model GeneralCity {
+model InsurerCity {
   id          String   @id @default(uuid())
+  iplInsurerId String   @map("ipl_insurer_id")
   iplCityId   String   @map("ipl_city_id")
-  iplDistrictId String   @map("ipl_district_id")
-  districtId  String   @map("district_id")
+  insurerDistrictId  String   @map("insurer_district_id")
+  districtId  String  @map("district_id")
+  insurerCityId      String  @map("insurer_city_id")
   name        String
-  displayName String   @map("display_name")
   active      Boolean  @default(true)
   deleted     Boolean  @default(false)
   createdBy   String?  @map("created_by")
@@ -94,27 +230,28 @@ model GeneralCity {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  district    GeneralDistrict @relation(fields: [districtId], references: [id])
-  pincodes    GeneralPinCode[]
-  rtos        MotorRto[]
-  addresses   GeneralAddress[]
+  district    InsurerDistrict @relation(fields: [districtId], references: [id])
+  pincodes    InsurerPinCode[]
+  rtos        InsurerRto[]
 
-  @@unique([districtId, name])
-  @@index([districtId])
-  @@map("general_city")
+  @@unique([insurerDistrictId, name])
+  @@index([insurerDistrictId])
+  @@map("insurer_city")
 }
 
-model GeneralPinCode {
+model InsurerPinCode {
   id         String   @id @default(uuid())
-  iplCityId   String   @map("ipl_city_id")  
-  cityId     String   @map("city_id")
-  iplDistrictId String   @map("ipl_district_id")
-  districtId String   @map("district_id")  
-  iplStateId   String  @map("ipl_state_id")
-  stateId    String   @map("state_id")
-  iplCountryId String  @map("ipl_country_id")
+  iplInsurerId String   @map("ipl_insurer_id")
+  iplPincodeId String  @map("ipl_pincode_id")
+  insurerCityId String  @map("insurer_city_id")    //for insurer specific id
+  cityId     String   @map("city_id")     //for rel
+  insurerDistrictId String  @map("insurer_district_id")    //for insurer specific id
+  districtId String   @map("district_id")  //for rel
+  insurerStateId String  @map("insurer_state_id")    //for insurer specific id
+  stateId    String   @map("state_id")              //for rel
+  insurerCountryId String  @map("insurer_country_id")    //for insurer specific id
   countryId  String   @map("country_id")
-  code       String   @map("pin_code")
+  pinCode       String   @map("pin_code")
   active     Boolean  @default(true)
   deleted    Boolean  @default(false)
   createdBy  String?  @map("created_by")
@@ -122,132 +259,116 @@ model GeneralPinCode {
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
 
-  city       GeneralCity     @relation(fields: [cityId], references: [id])
-  district   GeneralDistrict @relation(fields: [districtId], references: [id])
-  state      GeneralState    @relation(fields: [stateId], references: [id])
-  country    GeneralCountry  @relation(fields: [countryId], references: [id])
-  addresses   GeneralAddress[]
+  city       InsurerCity     @relation(fields: [cityId], references: [id])
+  district   InsurerDistrict @relation(fields: [districtId], references: [id])
+  state      InsurerState    @relation(fields: [stateId], references: [id])
+  country    InsurerCountry  @relation(fields: [countryId], references: [id])  
 
-  @@unique([code, cityId])
-  @@index([districtId, code])
-  @@index([stateId, code])
-  @@map("general_pincode")
+  @@unique([pinCode, cityId])
+  @@index([insurerDistrictId, pinCode])
+  @@index([insurerStateId, pinCode])
+  @@map("insurer_pincode")
 }
 
 
-model GeneralAddress {
-  id           String   @id @default(uuid())
-  addressLine1 String   @map("address_line1") 
-  addressLine2 String?  @map("address_line2")
-  landmark     String?  
-  pinCodeId    String   @map("pin_code_id")
-  cityId       String   @map("city_id")
-  districtId   String   @map("district_id")
-  stateId      String   @map("state_id")
-  countryId    String   @map("country_id")
-  latitude     Float?  
-  longitude    Float?
+model InsurerRto {
+  id               String   @id @default(uuid())   
+  iplInsurerId      String   @map("ipl_insurer_id")
+  iplRtoId          String?                         
+  insurerRtoId      String                          
+  rtoCode   String  
+  rtoName   String  
+  insurerRtoRegionId  String  @map("insurer_rto_region_id")
+  rtoRegionId  String @map("rto_region_id")
+  insurerZoneId  String @map("insurer_rto_zone_id")
+  rtoZoneId  String @map("rto_zone_id")
+  insurerCityId        String   @map("insurer_city_id")
+  cityId        String   @map("city_id")
+  insurerDistrictId    String   @map("insurer_district_id")
+  districtId    String   @map("district_id")
+  insurerStateId       String   @map("insurer_state_id")                 
+  stateId       String   @map("state_id")                 
+    
   
-  addressTypeId  String?  @map("address_type_id")
+  active            Boolean @default(true) @map("active")
+  deleted           Boolean @default(false)
+  createdBy         String? @map("created_by")
+  updatedBy         String? @map("updated_by")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")          
 
-  active       Boolean  @default(true)
-  deleted      Boolean  @default(false)
-  createdBy    String?  @map("created_by")
-  updatedBy    String?  @map("updated_by")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  city          InsurerCity     @relation(fields: [cityId], references: [id])
+  district      InsurerDistrict @relation(fields: [districtId], references: [id])
+  state         InsurerState    @relation(fields: [stateId], references: [id])
+  rtoRegion   InsurerKeyValueStore @relation("RtoRegion", fields: [rtoRegionId], references: [id])
+  rtoZone     InsurerKeyValueStore @relation("RtoZone", fields: [rtoZoneId], references: [id])
 
-  mappings     GeneralAddressMapping[]   
-  pinCode      GeneralPinCode  @relation(fields: [pinCodeId], references: [id])
-  city         GeneralCity     @relation(fields: [cityId], references: [id])
-  district     GeneralDistrict @relation(fields: [districtId], references: [id])
-  state        GeneralState    @relation(fields: [stateId], references: [id])
-  country      GeneralCountry  @relation(fields: [countryId], references: [id])
-
-  @@index([pinCodeId, cityId, districtId, stateId, countryId, addressTypeId, active, deleted], name: "idx_geo_dept")
-  @@index([addressTypeId, active, deleted], name: "idx_type_status")
-
-  @@map("general_address")
+  @@unique([iplInsurerId, iplRtoId], name: "insurer_rto_unique")
+  @@map("insurer_rto")
 }
 
-model GeneralEntityType {
-  id        String   @id @default(uuid())  
-  name      String   @unique
-  description String? 
-  active    Boolean  @default(true)
-  deleted   Boolean  @default(false)
-  createdBy String?
-  updatedBy String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+model InsurerBank {
+  id            String   @id @default(uuid())
+  iplInsurerId  String   @map("ipl_insurer_id")
+  iplBankId     String?  @map("ipl_bank_id")         
+  insurerBankId String   @map("insurer_bank_id")     
+  name          String    
+  active        Boolean  @default(true)
+  deleted       Boolean  @default(false)
+  createdBy     String?
+  updatedBy     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
-  addressMappings GeneralAddressMapping[]
-  contacts        GeneralContact[]
+  branches      InsurerBankBranch[]
 
-  @@map("general_entity_type")
+  @@unique([iplInsurerId, insurerBankId], name: "uq_insurer_bank")
+  @@map("insurer_bank")
 }
 
-model GeneralAddressMapping {
-  id           String   @id @default(uuid())
-  addressId    String   @map("address_id")
-  entityId     String   @map("entity_id")      
-  entityTypeId String   @map("entity_type_id")
-  active       Boolean  @default(true)
-  deleted      Boolean  @default(false)
-  createdBy    String?
-  updatedBy    String?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  
-  address    GeneralAddress @relation(fields: [addressId], references: [id])
-  entityType GeneralEntityType     @relation(fields: [entityTypeId], references: [id])
-  bankBranch GeneralBankBranch? @relation("BankBranchAddresses", fields: [entityId], references: [id])
+model InsurerBankBranch {
+  id                String   @id @default(uuid())
+  iplInsurerId      String   @map("ipl_insurer_id")
+  iplBankBranchId   String?  @map("ipl_bank_branch_id") 
+  insurerBranchId   String   @map("insurer_branch_id")  
+  insurerBankId      String   @map("insurer_bank_id") 
+  bankId            String    @map("bank_id")
+  name              String
+  code              String?  
+  active            Boolean  @default(true)
+  deleted           Boolean  @default(false)
+  createdBy         String?
+  updatedBy         String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
-  @@index([entityId, entityTypeId, active, deleted], name: "idx_entity_address")
-  @@unique([entityId, entityTypeId, addressId], name: "uq_entity_address")
-  @@map("general_address_mapping")
+  insurerBank       InsurerBank?      @relation(fields: [bankId], references: [id])
+
+  @@unique([iplInsurerId, insurerBranchId], name: "uq_insurer_bank_branch")
+  @@map("insurer_bank_branch")
 }
 
-model GeneralBank {
-  id          String   @id @default(uuid())
-  iplBankId   String   @unique @map("ipl_bank_id")
-  name        String   @unique           
-  active      Boolean  @default(true)
-  deleted     Boolean  @default(false)
-  createdBy   String?
-  updatedBy   String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+model InsurerFinancer {
+  id             String   @id @default(uuid())
+  iplInsurerId   String   @map("ipl_insurer_id") 
+  iplFinancerId  String?  @map("ipl_financer_id")         
+  insurerFinancerId String @map("insurer_financer_id")    
+  name           String                                   
+  active         Boolean  @default(true)
+  deleted        Boolean  @default(false)
+  createdBy      String?
+  updatedBy      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
-  branches    GeneralBankBranch[]               
-
-  @@map("general_bank")
+  @@unique([iplInsurerId, insurerFinancerId], name: "uq_insurer_financer")
+  @@map("insurer_financer")
 }
 
-model GeneralBankBranch {
-  id        String   @id @default(uuid())
-  iplBankBranchId   String   @map("ipl_bank_branch_id")
-  iplBankId   String   @map("ipl_bank_id")
-  bankId    String   @map("bank_id")
-  name      String                          
-  code      String?  @unique                
-  active    Boolean  @default(true)
-  deleted   Boolean  @default(false)
-  createdBy String?
-  updatedBy String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
 
-  bank      GeneralBank     @relation(fields: [bankId], references: [id])
-  addresses GeneralAddressMapping[] @relation("BankBranchAddresses")      
-
-  @@unique([bankId, name])                  
-  @@index([bankId, active, deleted])
-  @@map("general_bank_branch")
-}
-
-model GeneralKeyValueCategory {
+model InsurerKeyValueCategory {
   id            String                   @id @default(uuid())
+  iplInsurerId String?  @map("ipl_insurer_id")                          //optional
   categoryName  String                   @unique @map("category_name")
   iplIdFormat   String?                   @map("ipl_id_format")
   description   String?                  @map("description")
@@ -258,17 +379,19 @@ model GeneralKeyValueCategory {
   createdAt     DateTime                 @default(now()) @map("created_at")
   updatedAt     DateTime                 @updatedAt @map("updated_at")
 
-  keyValues     GeneralKeyValueStore[]   @relation("GeneralCategoryKeyValues")
+  keyValues     InsurerKeyValueStore[]   @relation("InsurerCategoryKeyValues")
 
-  @@index([active, deleted], name: "idx_gkvc_is_active_deleted")
-  @@map("general_key_value_category")  
+  @@index([active, deleted], name: "idx_ikvc_is_active_deleted")
+  @@map("insurer_key_value_category")  
 }
 
-model GeneralKeyValueStore {
-  id           String                     @id @default(uuid())  
-  categoryId   String                     @map("category_id")   
+model InsurerKeyValueStore {
+  id           String                     @id @default(uuid())
+  iplInsurerId   String   @map("ipl_insurer_id")
+  categoryId   String                     @map("category_id")
+  iplId         String                    @map("ipl_id")
   keyName      String                     @map("key_name")
-  iplId         String         @map("ipl_id")
+  insurerValueId  String                  @map("insurer_value_id")
   parentKeyId  String?                    @map("parent_key_id")
   sortOrder    Int                        @default(0) @map("sort_order")                                   
   active       Boolean                    @default(true)                                
@@ -278,369 +401,18 @@ model GeneralKeyValueStore {
   createdAt    DateTime                   @default(now()) @map("created_at")
   updatedAt    DateTime                   @updatedAt @map("updated_at")
 
-  category     GeneralKeyValueCategory    @relation(fields: [categoryId], references: [id], name: "GeneralCategoryKeyValues")
-  parent       GeneralKeyValueStore?      @relation("ParentChild", fields: [parentKeyId], references: [id])
-  children     GeneralKeyValueStore[]     @relation("ParentChild")
-  contacts     GeneralContact[]           @relation("ContactTypeKeyValues")
-  productCoverages GeneralProductCoverageMap[] @relation("ProductCoverage")
-  productAddons    GeneralProductAddonMap[]    @relation("ProductAddon")
-  productDiscounts GeneralProductDiscountMap[] @relation("ProductDiscount")
+  category     InsurerKeyValueCategory    @relation(fields: [categoryId], references: [id], name: "InsurerCategoryKeyValues")
+  parent       InsurerKeyValueStore?      @relation("ParentChild", fields: [parentKeyId], references: [id])
+  children     InsurerKeyValueStore[]     @relation("ParentChild")    
+  fuelTypeMmvs InsurerMMV[] @relation("FuelTypeRef")
+  rtoZone      InsurerRto[] @relation("RtoZone")
+  rtoRegion      InsurerRto[] @relation("RtoRegion")
 
 
-  @@unique([categoryId, keyName], name: "uq_general_kvs_category_key")
-  @@index([categoryId, parentKeyId, sortOrder], name: "idx_general_kvs_hierarchy")
-  @@index([categoryId, sortOrder], name: "idx_kvs_general_category_order")
-  @@index([active, deleted], name: "idx_gkvs_is_active_deleted")
-  @@map("general_key_value_store")
-}
-
-model GeneralInsurer {
-  id           String                     @id @default(uuid())
-  iplInsurerId String   @unique @map("ipl_insurer_id") @db.VarChar(50)
-  companyName  String   @map("company_name") @db.VarChar(255)
-  companyCode  String?  @map("company_code") @db.VarChar(50)
-  companyType  String   @map("company_type") @db.VarChar(50)
-  iplIntegrated Boolean @map("ipl_integrated") @default(false)
-  websiteUrl    String  @map("website_url")
-  sortOrder     Int     @default(0) @map("sort_order")
-  active      Boolean @default(true) @map("active")
-  deleted       Boolean @default(false)
-  createdBy     String? @map("created_by")
-  updatedBy     String? @map("updated_by")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")    
-  
-  @@index([companyName], name: "idx_company_name")
-  @@index([companyCode], name: "idx_company_code")
-  @@index([companyType], name: "idx_company_type")
-  @@index([active, deleted, sortOrder], name: "idx_insurer_is_active_deleted")
-  @@map("general_insurer")
-}
-
-model GeneralFinancerList {
-  id           String    @id @default(uuid())
-  iplFinancerId String   @unique @map("ipl_financer_id") @db.VarChar(50)
-  name  String   @map("name") @db.VarChar(255)
-  sortOrder     Int     @default(0) @map("sort_order")
-  active      Boolean @default(true) @map("active")
-  deleted       Boolean @default(false)
-  createdBy     String? @map("created_by")
-  updatedBy     String? @map("updated_by")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
-
-  @@index([active, deleted, sortOrder], name: "idx_financer_list_is_active_deleted")
-  @@map("general_financer_list")
-}
-
-model GeneralContact {
-  id            String   @id @default(uuid())
-  entityTypeId  String @map("entity_type_id")
-  entityId      String @map("entity_id")
-  contactTypeId String @map("contact_type_id")
-  value         String 
-  primary     Boolean  @default(false)
-  active        Boolean  @default(true)
-  deleted       Boolean  @default(false)
-  createdBy     String?  @map("created_by")
-  updatedBy     String?  @map("updated_by")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
-
-  entityType    GeneralEntityType @relation(fields: [entityTypeId], references: [id])
-  contactType   GeneralKeyValueStore @relation("ContactTypeKeyValues", fields: [contactTypeId], references: [id])
-
-  @@index([entityTypeId, entityId, contactTypeId, active, deleted], name: "idx_contact_lookup")
-  @@map("general_contact")
-}
-
-model GeneralAddon {
-  id            String   @id @default(uuid())
-  iplAddonId    String   @unique @map("ipl_addon_id") @db.VarChar(50)
-  name          String
-  description   String?  
-  autoApply     Boolean   @default(false) @map("auto_apply")
-  mandatory     Boolean  @default(false)
-  active        Boolean  @default(true)
-  deleted       Boolean  @default(false)
-  createdBy     String?  @map("created_by")
-  updatedBy     String?  @map("updated_by")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
-
-  productMappings GeneralProductAddonMap[] @relation("AddonProduct")
-
-
-  @@map("general_addon")
-}
-
-enum CoverageType {  
-  OPTIONAL
-  ADDITIONAL
-}
-
-model GeneralCoverage {
-  id            String   @id @default(uuid())
-  iplCoverageId String   @unique @map("ipl_coverage_id") @db.VarChar(50)
-  name          String
-  description   String?
-  coverageType  CoverageType   @map("coverage_type")
-  autoApply     Boolean   @default(false) @map("auto_apply")
-  mandatory     Boolean  @default(false)
-  active        Boolean  @default(true)
-  deleted       Boolean  @default(false)
-  createdBy     String?  @map("created_by")
-  updatedBy     String?  @map("updated_by")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
-
-  productMappings GeneralProductCoverageMap[] @relation("CoverageProduct")
-
-  @@map("general_coverage")
-}
-
-model GeneralDiscount {
-  id            String   @id @default(uuid())
-  iplDiscountId    String   @unique @map("ipl_discount_id") @db.VarChar(50)
-  name          String
-  description   String?  
-  maxLimit      Decimal?     @db.Decimal(10,2)
-  autoApply     Boolean   @default(false) @map("auto_apply")
-  mandatory     Boolean  @default(false)
-  active        Boolean  @default(true)
-  deleted       Boolean  @default(false)
-  createdBy     String?  @map("created_by")
-  updatedBy     String?  @map("updated_by")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
-
-  productMappings GeneralProductDiscountMap[] @relation("DiscountProduct")
-
-  @@map("general_discount")
-}
-
-model GeneralProductCoverageMap {
-  id         String   @id @default(uuid())
-  productId  String   @map("product_id")
-  coverageId String   @map("coverage_id")
-
-  product  GeneralKeyValueStore @relation("ProductCoverage", fields: [productId], references: [id])
-  coverage GeneralCoverage      @relation("CoverageProduct", fields: [coverageId], references: [id])
-
-  @@unique([productId, coverageId], name: "uq_product_coverage")
-  @@map("general_product_coverage_map")
-}
-
-model GeneralProductAddonMap {
-  id         String   @id @default(uuid())
-  productId  String   @map("product_id")
-  addonId    String   @map("addon_id")
-
-  product GeneralKeyValueStore @relation("ProductAddon", fields: [productId], references: [id])
-  addon   GeneralAddon         @relation("AddonProduct", fields: [addonId], references: [id])
-
-  @@unique([productId, addonId], name: "uq_product_addon")
-  @@map("general_product_addon_map")
-}
-
-model GeneralProductDiscountMap {
-  id         String   @id @default(uuid())
-  productId  String   @map("product_id")
-  discountId String   @map("discount_id")
-
-  product  GeneralKeyValueStore @relation("ProductDiscount", fields: [productId], references: [id])
-  discount GeneralDiscount      @relation("DiscountProduct", fields: [discountId], references: [id])
-
-  @@unique([productId, discountId], name: "uq_product_discount")
-  @@map("general_product_discount_map")
-}
-
-
-model MotorMake { 
-  id          String   @id @default(uuid())
-  iplMakeId           String         @unique @map("ipl_make_id")
-  name                String
-  logo                String?
-  active              Boolean        @default(true)
-  deleted             Boolean        @default(false)  
-  createdBy           String?         @map("created_by")
-  updatedBy           String?        @map("updated_by")
-  createdAt           DateTime       @default(now()) @map("created_at")
-  updatedAt           DateTime       @updatedAt @map("updated_at")
-
-  models              MotorModel[]
-
-  @@index([active, deleted], name: "idx_make_is_active_deleted")
-  @@map("motor_make")
-}
-
-model MotorModel {  
-  id          String   @id @default(uuid())
-  iplModelId  String        @unique @map("ipl_model_id")
-  name        String  
-  iplVehicleCategoryId  String         @map("ipl_vehicle_category_id")
-  iplMakeId             String          @map("ipl_make_id")
-  motorMakeId String         @map("motor_make_id")
-  active      Boolean        @default(true)
-  deleted             Boolean        @default(false)
-  createdBy           String?         @map("created_by")
-  updatedBy           String?         @map("updated_by")
-  createdAt           DateTime       @default(now()) @map("created_at")
-  updatedAt           DateTime       @updatedAt @map("updated_at")
-
-  make               MotorMake     @relation(fields: [motorMakeId], references: [id])  
-  variants    MotorVariant[]
-
-  @@unique([name, motorMakeId])
-  @@index([active, deleted], name: "idx_model_is_active_deleted")
-  @@map("motor_model")
-}
-
-model MotorVariant {
-  id          String   @id @default(uuid())
-  iplVariantId String        @unique @map("ipl_variant_id")  
-  name        String
-  iplVehicleCategoryId  String         @map("ipl_vehicle_category_id")
-  iplModelId   String        @map("ipl_model_id")
-  motorModelId  String       @map("motor_model_id")
-  normalizedMmv String @map("normalized_mmv")@default("")
-  fuelTypeId        String  @map("fuel_type_id")
-  bodyTypeId        String  @map("body_type_id")
-  bodyStyleId       String  @map("body_style_id") 
-  engineCapacity    Int     @map("engine_capacity")               
-  seatCapacity      Int     @map("seat_capacity")          
-  carryingCapacity  Int     @map("carrying_capacity") 
-  iibCode           Int     @map("iib_code")
-  wheels            Int
-  launchYear  Int?          @map("launch_year")
-  active      Boolean       @default(true)
-  deleted             Boolean        @default(false)    
-  createdBy           String?         @map("created_by")
-  updatedBy           String?         @map("updated_by")  
-  createdAt           DateTime       @default(now()) @map("created_at")
-  updatedAt           DateTime       @updatedAt @map("updated_at")
-
-  model        MotorModel  @relation(fields: [motorModelId], references: [id])
-
-  @@unique([name, motorModelId])
-  @@index([active, deleted], name: "idx_variant_is_active_deleted")
-  @@map("motor_variant")
-}
-
-
-model MotorRto {
-  id            String   @id @default(uuid())
-  iplRtoId      String   @unique @map("ipl_rto_id")
-  iplCityId     String   @map("ipl_city_id")
-  iplDistrictId String   @map("ipl_district_id")
-  iplStateId    String   @map("ipl_state_id")
-  cityId        String   @map("city_id")
-  districtId    String   @map("district_id")
-  stateId       String   @map("state_id")
-  name          String
-  displayName   String   @map("display_name")
-  rtoCode       String   @map("rto_code")
-  rtoRegionId     String   @map("rto_region")
-  iplRtoRegionId  String @map("ipl_rto_region_id")
-  rtoZoneId      String   @map("rto_zone")
-  iplRtoZoneId  String @map("ipl_rto_zone_id")
-  active        Boolean  @default(true)
-  deleted       Boolean  @default(false)
-  createdBy     String?  @map("created_by")
-  updatedBy     String?  @map("updated_by")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
-
-  city          GeneralCity     @relation(fields: [cityId], references: [id])
-  district      GeneralDistrict @relation(fields: [districtId], references: [id])
-  state         GeneralState    @relation(fields: [stateId], references: [id])
-  rtoRegion     MotorKeyValueStore @relation("rtoRegion", fields: [rtoRegionId], references: [id])
-  rtoZone       MotorKeyValueStore @relation("rtoZone", fields: [rtoZoneId], references: [id])
-
-  @@index([active, deleted], name: "idx_rto_is_active_deleted")
-  @@map("motor_rto")
-}
-
-model MotorBodyType {
-  id          String   @id @default(uuid())
-  iplBodyTypeId   String           @unique @map("ipl_body_type_id")
-  name            String
-  active          Boolean          @default(true)    
-  deleted             Boolean        @default(false)    
-  createdBy           String?         @map("created_by")
-  updatedBy           String?         @map("updated_by")  
-  createdAt       DateTime         @default(now()) @map("created_at")
-  updatedAt       DateTime         @updatedAt @map("updated_at")
-  
-  styles          MotorBodyStyle[]
-
-  @@index([active, deleted], name: "idx_body_type_is_active_deleted")
-  @@map("motor_body_type")
-}
-
-model MotorBodyStyle {
-  id          String   @id @default(uuid())
-  iplBodyStyleId  String           @unique @map("ipl_body_style_id")
-  name            String  
-  iplBodyTypeId   String           @map("ipl_body_type_id")
-  motorBodyTypeId String           @map("motor_body_type_id")
-  active          Boolean          @default(true)
-  deleted             Boolean        @default(false)    
-  createdBy           String?         @map("created_by")
-  updatedBy           String?         @map("updated_by")  
-  createdAt       DateTime         @default(now()) @map("created_at")
-  updatedAt       DateTime         @updatedAt @map("updated_at")  
-  
-
-  bodyType        MotorBodyType    @relation(fields: [motorBodyTypeId], references: [id])
-
-  @@unique([name, motorBodyTypeId])
-  @@index([active, deleted], name: "idx_body_style_is_active_deleted")
-  @@map("motor_body_style")
-}
-
-
-model MotorKeyValueCategory {
-  id          String   @id @default(uuid())
-  categoryName  String          @unique @map("category_name")
-  iplIdFormat      String?          @map("ipl_id_format")
-  description   String?         @map("description")
-  active      Boolean         @default(true)                        
-  deleted             Boolean        @default(false)    
-  createdBy           String?         @map("created_by")
-  updatedBy           String?         @map("updated_by")  
-  createdAt     DateTime        @default(now()) @map("created_at")
-  updatedAt     DateTime        @updatedAt @map("updated_at")
-
-  keyValues     MotorKeyValueStore[] @relation("MotorCategoryKeyValues")
-
-  @@index([active, deleted], name: "idx_kvc_is_active_deleted")
-  @@map("motor_key_value_category")  
-}
-
-model MotorKeyValueStore {
-  id          String   @id @default(uuid())  
-  categoryId    String          @map("category_id")
-  keyName       String          @map("key_name")
-  iplId         String         @map("ipl_id")
-  parentKeyId   String?         @map("parent_key_id")
-  sortOrder     Int             @default(0) @map("sort_order")                                   
-  active      Boolean         @default(true) 
-  deleted             Boolean        @default(false)    
-  createdBy     String?         @map("created_by")                                               
-  updatedBy     String?         @map("updated_by")
-  createdAt     DateTime        @default(now()) @map("created_at")
-  updatedAt     DateTime        @updatedAt @map("updated_at")
-
-  category      MotorKeyValueCategory @relation(fields: [categoryId], references: [id], name: "MotorCategoryKeyValues")
-  parent        MotorKeyValueStore?   @relation("ParentChild", fields: [parentKeyId], references: [id])
-  children      MotorKeyValueStore[]  @relation("ParentChild")
-  motorRtoRegions MotorRto[] @relation("rtoRegion")
-  motorRtoZones   MotorRto[] @relation("rtoZone")
-
-  @@unique([categoryId, keyName], name: "uq_motor_kvs_category_key")
-  @@index([categoryId, parentKeyId, sortOrder], name: "idx_motor_kvs_hierarchy")
-  @@index([categoryId, sortOrder], name: "idx_motor_kvs_category_order")
-  @@index([active, deleted], name: "idx_motor_kvs_is_active_deleted")
-  @@map("motor_key_value_store")
+  @@unique([categoryId, keyName], name: "uq_insurer_kvs_category_key")
+  @@index([iplInsurerId, categoryId, active, deleted], name: "idx_insurer_category_active")
+  @@index([iplInsurerId, insurerValueId], name: "idx_insurer_value_lookup")
+  @@index([categoryId, parentKeyId, sortOrder], name: "idx_insurer_kvs_hierarchy")
+  @@index([categoryId, sortOrder], name: "idx_insurer_category_order")
+  @@map("insurer_key_value_store")
 }

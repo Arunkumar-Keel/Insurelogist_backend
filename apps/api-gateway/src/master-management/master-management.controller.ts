@@ -32,6 +32,7 @@ import { CreateGeneralKeyValueStoreDto, ListGeneralKeyValueStoreDto, SearchGener
 import { GeneralKeyValueStore } from './interfaces/general-key-value-store.interface';
 import { GeneralDistrict } from './interfaces/motor-general-district-value.interface';
 import { CreateGeneralBankDto } from './dtos/general-bank.dto';
+import { CreateBranchWithAddressDto, UpdateBranchWithAddressDto } from './dtos/branch-address-map.dto';
 
 @ApiTags("Master Management")
 @Controller("reference")
@@ -1622,6 +1623,111 @@ export class MasterManagementController {
     const result = await this.vehicleService.GeneralkeyValueStoreSearch(searchDto);
     return ResponseFactory.success(result, 'General Key Value Store Search results retrieved successfully');
   }
+
+
+  //--------------- branch + address---------------------------------
+
+   @Post('branch')
+  @ApiOperation({ summary: 'Create a new branch with address' })
+  @ApiResponse({ status: 201, description: 'Branch created successfully', type: BaseResponse })
+  async createBranch(@Body() dto: CreateBranchWithAddressDto): Promise<BaseResponse<any>> {
+    console.log('Creating branch:', dto);
+    const branch = await this.vehicleService.createBranch(dto);
+    return ResponseFactory.created(branch, 'Branch created successfully');
+  }
+
+  @Get('branch/:iplBankBranchId')
+  @ApiOperation({ summary: 'Get branch by ID' })
+  @ApiResponse({ status: 200, description: 'Branch retrieved successfully', type: BaseResponse })
+  async getBranch(@Param('iplBankBranchId') iplBankBranchId: string): Promise<BaseResponse<any>> {
+    const branch = await this.vehicleService.getBranch(iplBankBranchId);
+    return ResponseFactory.success(branch, 'Branch retrieved successfully');
+  }
+
+  @Put('branch/:iplBankBranchId')
+  @ApiOperation({ summary: 'Update branch with address by ID' })
+  @ApiResponse({ status: 200, description: 'Branch updated successfully', type: BaseResponse })
+  async updateBranch(
+    @Param('iplBankBranchId') iplBankBranchId: string,
+    @Body() dto: UpdateBranchWithAddressDto
+  ): Promise<BaseResponse<any>> {
+    const updatedBranch = await this.vehicleService.updateBranch({ ...dto, iplBankBranchId });
+    return ResponseFactory.success(updatedBranch, 'Branch updated successfully');
+  }
+
+  @Get('branches')
+  @ApiOperation({ summary: 'List all branches with pagination' })
+  @ApiResponse({ status: 200, description: 'Branches retrieved successfully', type: BaseResponse })
+  async listBranches(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
+    const { page = 1, limit = 10 } = query;
+    const { items, total, currentPage, totalPages } = await this.vehicleService.listBranches({ page, limit });
+    return ResponseFactory.success({ items, total, page: currentPage, limit, totalPages }, 'Branches retrieved successfully');
+  }
+
+  @Delete('branch/:iplBankBranchId')
+  @ApiOperation({ summary: 'Delete branch by ID' })
+  @ApiResponse({ status: 200, description: 'Branch deleted successfully', type: BaseResponse })
+  async deleteBranch(@Param('iplBankBranchId') iplBankBranchId: string): Promise<BaseResponse<null>> {
+    await this.vehicleService.deleteBranch(iplBankBranchId);
+    return ResponseFactory.success(null, 'Branch deleted successfully');
+  }
+
+
+  //-------------------------- General Bank --------------------------------------------------------
+
+  @Post("motor/general_bank")
+@ApiOperation({ summary: "Create a new bank" })
+@ApiTags('General Bank')
+@ApiResponse({ status: 201, description: "Bank created successfully", type: BaseResponse<CreateGeneralBankDto> })
+async createBank(@Body() dto: CreateGeneralBankDto): Promise<BaseResponse<CreateGeneralBankDto>> {
+  const bodyType = await this.vehicleService.createGeneralBank(dto);
+  return ResponseFactory.created(bodyType, "Bank created successfully");
+}
+
+@Get("motor/general_bank/:iplBankId")
+@ApiOperation({ summary: "Get a body type by ID" })
+@ApiTags('General Bank')
+@ApiResponse({ status: 200, description: "Body type retrieved successfully", type: BaseResponse<CreateGeneralBankDto> })
+async getGeneralBank(@Param("iplBankId") iplBankId: string): Promise<BaseResponse<CreateGeneralBankDto>> {
+  const generalbank = await this.vehicleService.getGeneralBank(iplBankId);
+  return ResponseFactory.success(generalbank, "Body type retrieved successfully");
+}
+
+@Put("motor/general_bank/:iplBankId")
+@ApiOperation({ summary: "Update a bank by ID" })
+@ApiTags('General Bank')
+@ApiResponse({ status: 200, description: "bank updated successfully", type: BaseResponse<UpdateBodyTypeDto> })
+async updateGeneralBank(@Param("iplBankId") iplBankId: string, @Body() dto: UpdateBodyTypeDto): Promise<BaseResponse<UpdateBodyTypeDto>> {
+  const updatedBodyType = await this.vehicleService.updateGeneralBank({ ...dto, iplBankId });
+  return ResponseFactory.success(updatedBodyType, "Bank updated successfully");
+}
+
+@Get("motor/general_bank")
+@ApiOperation({ summary: "List all general Bank with pagination" })
+@ApiTags('General Bank')
+@ApiResponse({
+  status: 200,
+  description: "general bank retrieved successfully",
+  type: BaseResponse,
+})
+async listGeneralBank(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
+  const { page = 1, limit = 10 } = query;
+  const { items, total, currentPage, totalPages } = await this.vehicleService.listGeneralBank({ page, limit });
+
+  return ResponseFactory.success(
+    { items, total, page: currentPage, limit, totalPages },
+    "Bank retrieved successfully"
+  );
+}
+
+@Delete("motor/general_bank/:iplBankId")
+@ApiOperation({ summary: "Delete a bank by ID" })
+@ApiTags('General Bank')
+@ApiResponse({ status: 200, description: "bank deleted successfully", type: BaseResponse<null> })
+async deleteBank(@Param("iplBankId") iplBankId: string): Promise<BaseResponse<null>> {
+  await this.vehicleService.deleteBodyType(iplBankId);
+  return ResponseFactory.success(null, "bank deleted successfully");
+}
 
 
 }
