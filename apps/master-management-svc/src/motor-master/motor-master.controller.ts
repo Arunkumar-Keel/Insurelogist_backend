@@ -22,7 +22,7 @@ import { CreateGeneralKeyValueCategoryDto, UpdateGeneralKeyValueCategoryDto } fr
 import { CreateGeneralKeyValueStoreDto, UpdateGeneralKeyValueStoreDto } from './dtos/general-key-value-store';
 import { CreateGeneralPincodeDto,UpdateGeneralPincodeDto } from './dtos/motor-general-pincode';
 import { CreateGeneralFinancerListDto } from './dtos/general-financer-list-master';
-import { CreateAddonsDto, UpdateAddonsDto } from 'apps/api-gateway/src/master-management/dtos/addons.dto';
+import { CreateAddonsDto, UpdateAddonsDto } from './dtos/addons.dto';
 
 @Controller()
 export class MotorMasterController {

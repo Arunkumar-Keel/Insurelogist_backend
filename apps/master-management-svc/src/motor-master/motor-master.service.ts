@@ -24,9 +24,9 @@ import { CreateGeneralKeyValueCategoryDto, UpdateGeneralKeyValueCategoryDto } fr
 import { UpdateGeneralKeyValueStoreDto, SearchGeneralKeyValueStoreDto } from './dtos/general-key-value-store';
 import { CreateGeneralBankDto, UpdateGeneralBankDto } from './dtos/general-bank.dto';
 import { CreateBranchWithAddressDto, UpdateBranchWithAddressDto } from './dtos/branch-address-map.dto';
-import { SearchGeneralFinancerListDto } from 'apps/api-gateway/src/master-management/dtos/general-financer-list-master.dto';
+import { SearchGeneralFinancerListDto } from './dtos/general-financer-list-master.dto';
 import { CreateGeneralFinancerListDto, UpdateGeneralFinancerListDto } from './dtos/general-financer-list-master';
-import { CreateAddonsDto, SearchAddonsDto, UpdateAddonsDto } from 'apps/api-gateway/src/master-management/dtos/addons.dto';
+import { CreateAddonsDto, SearchAddonsDto, UpdateAddonsDto } from './dtos/addons.dto';
 
 @Injectable()
 export class MotorMasterService {
