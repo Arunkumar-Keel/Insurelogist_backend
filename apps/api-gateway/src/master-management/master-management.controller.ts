@@ -34,8 +34,9 @@ import { GeneralDistrict } from './interfaces/motor-general-district-value.inter
 import { CreateGeneralBankDto } from './dtos/general-bank.dto';
 import { CreateBranchWithAddressDto, UpdateBranchWithAddressDto } from './dtos/branch-address-map.dto';
 import { CreateGeneralFinancerListDto, ListGeneralFinancerListDto, SearchGeneralFinancerListDto, UpdateGeneralFinancerListDto } from './dtos/general-financer-list-master.dto';
-import { GeneralAddon, GeneralFinancerList } from '@prisma/client';
+import {  GeneralFinancerList } from './interfaces/general-financer-list.interface';
 import { CreateAddonsDto, ListAddonsDto, SearchAddonsDto, UpdateAddonsDto } from './dtos/addons.dto';
+import { GeneralAddonsValue } from './interfaces/general-addons.interface';
 
 @ApiTags("Master Management")
 @Controller("reference")
@@ -1958,11 +1959,11 @@ async deleteBank(@Param("iplBankId") iplBankId: string): Promise<BaseResponse<nu
   @ApiResponse({
     status: 201,
     description: "General Addons created successfully",
-    type: BaseResponse<GeneralAddon>,
+    type: BaseResponse<GeneralAddonsValue>,
   })
   async CreateGeneralAddons(
     @Body() dto: CreateAddonsDto
-  ): Promise<BaseResponse<GeneralAddon>> {
+  ): Promise<BaseResponse<GeneralAddonsValue>> {
     const addons = await this.vehicleService.CreateGeneralAddons(dto);
     return ResponseFactory.created(addons, "General Addons created successfully");
   }
@@ -1974,9 +1975,9 @@ async deleteBank(@Param("iplBankId") iplBankId: string): Promise<BaseResponse<nu
   @ApiResponse({
     status: 200,
     description: "General Addons retrieved successfully",
-    type: BaseResponse<GeneralAddon[]>,
+    type: BaseResponse<GeneralAddonsValue[]>,
   })
-  async ListGeneralAddonsAll(): Promise<BaseResponse<GeneralAddon[]>> {
+  async ListGeneralAddonsAll(): Promise<BaseResponse<GeneralAddonsValue[]>> {
     const list = await this.vehicleService.ListGeneralAddonsAll();
     return ResponseFactory.success(list, "General Addons retrieved successfully");
   }
@@ -1988,11 +1989,11 @@ async deleteBank(@Param("iplBankId") iplBankId: string): Promise<BaseResponse<nu
   @ApiResponse({
     status: 200,
     description: "General Addons retrieved successfully",
-    type: BaseResponse<GeneralAddon>,
+    type: BaseResponse<GeneralAddonsValue>,
   })
   async GetGeneralAddons(
     @Param("id") id: string
-  ): Promise<BaseResponse<GeneralAddon>> {
+  ): Promise<BaseResponse<GeneralAddonsValue>> {
     const keyValue = await this.vehicleService.GetGeneralAddons(id);
     return ResponseFactory.success(keyValue, "General Addons  Master successfully");
   }
@@ -2004,12 +2005,12 @@ async deleteBank(@Param("iplBankId") iplBankId: string): Promise<BaseResponse<nu
   @ApiResponse({
     status: 200,
     description: "General Addons retrieved successfully",
-    type: BaseResponse<{ items: GeneralAddon[]; total: number }>,
+    type: BaseResponse<{ items: GeneralAddonsValue[]; total: number }>,
   })
 
   async listGeneralAddons(
     @Body() dto: ListAddonsDto
-  ): Promise<BaseResponse<{ items: GeneralAddon[]; total: number }>> {
+  ): Promise<BaseResponse<{ items: GeneralAddonsValue[]; total: number }>> {
     const { page, limit } = dto;
     const result = await this.vehicleService.listGeneralAddons(page, limit);
     return ResponseFactory.success(result, "General Addons retrieved successfully");
@@ -2022,12 +2023,12 @@ async deleteBank(@Param("iplBankId") iplBankId: string): Promise<BaseResponse<nu
   @ApiResponse({
     status: 200,
     description: "Addons updated successfully",
-    type: BaseResponse<GeneralAddon>,
+    type: BaseResponse<GeneralAddonsValue>,
   })
   async updateGeneralAddons(
     @Param("id") id: string,
     @Body() dto: UpdateAddonsDto
-  ): Promise<BaseResponse<GeneralAddon>> {
+  ): Promise<BaseResponse<GeneralAddonsValue>> {
     const updated = await this.vehicleService.updateGeneralAddons({ ...dto, id });
     return ResponseFactory.success(updated, "Addons  updated successfully");
   }
@@ -2054,7 +2055,7 @@ async deleteBank(@Param("iplBankId") iplBankId: string): Promise<BaseResponse<nu
   @ApiResponse({
     status: 201,
     description: "General Addons Search retrieved successfully",
-    type: BaseResponse<GeneralAddon>,
+    type: BaseResponse<GeneralAddonsValue>,
   })
   async GeneralAddonsSearch(
     @Body() searchDto: SearchAddonsDto,

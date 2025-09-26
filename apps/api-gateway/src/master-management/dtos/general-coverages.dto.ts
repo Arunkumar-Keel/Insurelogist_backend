@@ -1,5 +1,4 @@
 import { ApiProperty, PartialType } from "@nestjs/swagger";
-import { CoverageType } from "@prisma/client";
 import { IsBoolean, IsOptional, IsString, MaxLength, IsEnum } from "class-validator";
 
 export class CreateGeneralCoveragesDto {
@@ -12,9 +11,9 @@ export class CreateGeneralCoveragesDto {
   @IsString()
   description: string;
 
-  @ApiProperty({ example: 'Finance', description: 'Coverage type', enum: CoverageType })
-  @IsEnum(CoverageType)
-  coverageType: CoverageType;
+  @ApiProperty({ example: 'Finance', description: 'Coverage type' })
+  @IsString()
+  coverageType: string;
 
   @ApiProperty({ example: true, description: 'Whether this addon is auto applied' })
   @IsBoolean()

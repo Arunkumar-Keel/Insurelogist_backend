@@ -1,9 +1,8 @@
-import { CoverageType } from "@prisma/client";
 
 export interface CoverageValue {
   iplCoverageId:string;
   name:string;
-  coverageType:CoverageType;
+  coverageType:string;
   description:string;
   autoApply:boolean;
   mandatory:boolean;

@@ -39,8 +39,9 @@ import { GeneralBankInterface } from './interfaces/general-bank.interface';
 import { CreateBranchWithAddressDto, UpdateBranchWithAddressDto } from './dtos/branch-address-map.dto';
 import { BranchWithAddress } from './interfaces/branch-address-map.interface';
 import { CreateGeneralFinancerListDto, SearchGeneralFinancerListDto, UpdateGeneralFinancerListDto } from './dtos/general-financer-list-master.dto';
-import { GeneralAddon, GeneralFinancerList } from '@prisma/client';
+import {  GeneralFinancerList } from './interfaces/general-financer-list.interface';
 import { CreateAddonsDto, SearchAddonsDto, UpdateAddonsDto } from './dtos/addons.dto';
+import { GeneralAddonsValue } from './interfaces/general-addons.interface';
 
 interface IMasterManagementServiceGrpc {
   createMake(data: CreateMakeDto): Observable<VehicleMake>;
@@ -250,11 +251,11 @@ deleteBankBranch(data: { iplBankBranchId: string }): Observable<{}>;
   deleteGeneralFinancerListMaster(data: { id: string }): Observable<{}>;
   SearchGeneralFinancerListMaster(data: SearchGeneralFinancerListDto): Observable<{ items: SearchGeneralFinancerListDto[]; total: number }>;
 
-  CreateGeneralAddons(data: CreateAddonsDto): Observable<GeneralAddon>;
-  ListGeneralAddonsAll(data: {}): Observable<{ items: GeneralAddon[] }>;
-  GetGeneralAddons(data: { id: string }): Observable<GeneralAddon>;
-  listGeneralAddons(data: { page: number; limit: number; categoryId?: string; keyName?: string; }): Observable<{ items: GeneralAddon[]; total: number; }>;
-  updateGeneralAddons(data: { id: string } & UpdateAddonsDto): Observable<GeneralAddon>;
+  CreateGeneralAddons(data: CreateAddonsDto): Observable<GeneralAddonsValue>;
+  ListGeneralAddonsAll(data: {}): Observable<{ items: GeneralAddonsValue[] }>;
+  GetGeneralAddons(data: { id: string }): Observable<GeneralAddonsValue>;
+  listGeneralAddons(data: { page: number; limit: number; categoryId?: string; keyName?: string; }): Observable<{ items: GeneralAddonsValue[]; total: number; }>;
+  updateGeneralAddons(data: { id: string } & UpdateAddonsDto): Observable<GeneralAddonsValue>;
   deleteGeneralAddons(data: { id: string }): Observable<{}>;
   SearchGeneralAddons(data: SearchAddonsDto): Observable<{ items: SearchAddonsDto[]; total: number }>;
 }
