@@ -147,6 +147,22 @@ service MasterManagementService  {
   rpc DeleteBranch(DeleteBranchRequest) returns (Empty);
   rpc ListBranches(ListPaginationRequest) returns (BranchListResponse);
 
+  rpc CreateGeneralAddons (CreateGeneralAddonsRequest) returns (GeneralAddonsResponse);
+  rpc UpdateGeneralAddons(UpdateGeneralAddonsRequest) returns (GeneralAddonsResponse);
+  rpc GetGeneralAddons(GetGeneralAddonsRequest) returns (GeneralAddonsResponse);
+  rpc ListGeneralAddons(ListGeneralAddonsRequest) returns (ListGeneralAddonsResponse);
+  rpc ListGeneralAddonsAll(Empty) returns (ListGeneralAddonsResponse);
+  rpc DeleteGeneralAddons(DeleteGeneralAddonsRequest) returns (Empty);
+  rpc SearchGeneralAddons(SearchGeneralAddonsRequest) returns (ListGeneralAddonsResponse);
+  
+   rpc CreateGeneralCoverage (CreateGeneralCoverageRequest) returns (GeneralCoverageResponse);
+  rpc UpdateGeneralCoverage (UpdateGeneralCoverageRequest) returns (GeneralCoverageResponse);
+  rpc GetGeneralCoverage (GetGeneralCoverageRequest) returns (GeneralCoverageResponse);
+  rpc DeleteGeneralCoverage (DeleteGeneralCoverageRequest) returns (DeleteGeneralCoverageResponse);
+  rpc ListGeneralCoverage (ListGeneralCoverageRequest) returns (GeneralCoverageListResponse);
+  rpc ListGeneralCoverageAll (Empty) returns (GeneralCoverageListResponse);
+  rpc GeneralCoverageSearch (SearchGeneralCoverageRequest) returns (GeneralCoverageListResponse);
+
 }
 
   
@@ -664,4 +680,82 @@ message ListGeneralAddonsResponse {
   int32 total = 2;
   int32 page = 3;
   int32 limit = 4;
+}
+
+enum CoverageType {
+   OPTIONAL=0;
+  ADDITIONAL=1;
+}
+message CreateGeneralCoverageRequest {
+  string name = 1;
+  string description = 2;
+  CoverageType coverageType = 3;
+  bool autoApply = 4;
+  bool mandatory = 5;
+  bool active = 6;
+}
+
+message UpdateGeneralCoverageRequest {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  CoverageType coverageType = 4;
+  bool autoApply = 5;
+  bool mandatory = 6;
+  bool active = 7;
+}
+
+message GetGeneralCoverageRequest {
+  string id = 1;
+}
+
+message DeleteGeneralCoverageRequest {
+  string id = 1;
+}
+
+message ListGeneralCoverageRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  string name = 3;
+  string description = 4;
+  bool active = 5;
+  bool autoApply = 6;
+  bool mandatory = 7;
+  int32 sort = 8; 
+}
+
+message SearchGeneralCoverageRequest {
+  string search = 1;
+  int32 page = 2;
+  int32 limit = 3;
+}
+
+message GeneralCoverage {
+  string id = 1;
+  string iplCoverageId = 2;
+  string name = 3;
+  string description = 4;
+  CoverageType coverageType = 5;
+  bool autoApply = 6;
+  bool mandatory = 7;
+  bool active = 8;
+  string createdBy = 9;
+  string updatedBy = 10;
+  string createdAt = 11;
+  string updatedAt = 12;
+}
+
+message GeneralCoverageListResponse {
+  repeated GeneralCoverage items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+
+message GeneralCoverageResponse {
+  GeneralCoverage coverage = 1;
+}
+
+message DeleteGeneralCoverageResponse {
+  string message = 1;
 }

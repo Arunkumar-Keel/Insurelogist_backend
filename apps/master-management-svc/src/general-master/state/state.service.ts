@@ -1,0 +1,303 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../../prisma/prisma.service';
+import { RpcException } from '@nestjs/microservices';
+import { status } from '@grpc/grpc-js';
+import { CreateGeneralStateDto, UpdateGeneralStateDto,SearchGeneralStateDto } from './dto/state.dto';
+import { generateIplId } from '@app/shared/utils/iplIdGenerator';
+
+@Injectable()
+export class StateService {
+ constructor(
+         private readonly prisma: PrismaService
+       ) { }
+ async createGeneralState(dto: CreateGeneralStateDto) {
+  try {
+    // Generate IPL State ID, not Country ID
+    const iplStateId = await generateIplId({
+      prefixSource: dto.code || dto.name,
+      model: this.prisma.generalState,
+      fieldName: 'iplStateId',
+    });
+
+    return await this.prisma.generalState.create({
+      data: {
+        countryId: dto.countryId,
+        name: dto.name,
+        code: dto.code,
+        displayName: dto.displayName,
+        active: dto.active ?? true,
+        createdBy: dto.createdBy,
+        iplStateId,             
+        iplCountryId: dto.countryId,
+      },
+    });
+  } catch (err: any) {
+    if (err.code === 'P2002') {
+     
+      throw new RpcException({
+        code: status.INTERNAL,
+        message: err.message || 'Internal server error',
+      });
+    }
+
+    if (err.code === 'P2003') {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `Referenced country with ID ${dto.countryId} does not exist`,
+      });
+    }
+
+    throw new RpcException({
+      code: status.INTERNAL,
+      message: err.message || 'Internal server error',
+    });
+  }
+
+ }
+ async listStateAll() {
+  const states = await this.prisma.generalState.findMany({
+    include: { country: true }, 
+  });
+
+  if (states.length === 0)
+    throw new NotFoundException('No state value found');
+
+  const formatted = states.map(state => ({
+    id: state.id,
+    name: state.name,
+    code: state.code,
+    displayName: state.displayName,
+    active: state.active,
+    country: state.country
+      ? {
+          id: state.country.id,
+          name: state.country.name,
+          code: state.country.code,
+          displayName: state.country.displayName,
+          active: state.country.active,
+        }
+      : null,
+  }));
+
+  return { items: formatted };
+}
+
+ async getState(id: string) {
+  const state = await this.prisma.generalState.findUnique({
+    where: { id },
+    include: { country: true }, 
+  });
+
+  if (!state)
+    throw new NotFoundException(`State Value with ID ${id} not found`);
+
+  return {
+    id: state.id,
+    name: state.name,
+    code: state.code,
+    displayName: state.displayName,
+    active: state.active,
+    country: state.country
+      ? {
+          id: state.country.id,
+          name: state.country.name,
+          code: state.country.code,
+          displayName: state.country.displayName,
+          active: state.country.active,
+        }
+      : null,
+  };
+}
+
+  async listState(
+    page: number,
+    limit: number,
+    filters: {
+      name?: string;
+      code?: string;
+      displayName?: string;
+      active?: boolean;
+      createdBy?: string;
+      updatedBy?: string;
+      deleted?: boolean;
+    }
+  ): Promise<{ items: any[]; total: number }> {
+    const where: any = {};
+
+    if (filters.name) {
+      where.name = { contains: filters.name, mode: 'insensitive' };
+    }
+    if (filters.code) {
+      where.code = { contains: filters.code, mode: 'insensitive' };
+    }
+    if (filters.displayName) {
+      where.displayName = { contains: filters.displayName, mode: 'insensitive' };
+    }
+    if (filters.active !== undefined) {
+      where.active = filters.active;
+    }
+    if (filters.createdBy) {
+      where.createdBy = filters.createdBy;
+    }
+    if (filters.updatedBy) {
+      where.updatedBy = filters.updatedBy;
+    }
+    if (filters.deleted !== undefined) {
+      where.deleted = filters.deleted;
+    }
+
+   const [items, total] = await this.prisma.$transaction([
+  this.prisma.generalState.findMany({
+    where,
+    skip: (page - 1) * limit,
+    take: limit,
+    orderBy: { createdAt: 'desc' },
+    include: { country: true }, 
+  }),
+  this.prisma.generalState.count({ where }),
+]);
+
+const formattedItems = items.map(state => ({
+  id: state.id,
+  name: state.name,
+  code: state.code,
+  displayName: state.displayName,
+  active: state.active,
+  country: state.country
+    ? {
+        id: state.country.id,
+        name: state.country.name,
+        code: state.country.code,
+        displayName: state.country.displayName,
+        active: state.country.active,
+      }
+    : null,
+}));
+
+return { items: formattedItems, total };
+  }
+  async updateState(id: string, dto: UpdateGeneralStateDto) {
+    const existing = await this.prisma.generalState.findUnique({
+      where: { id },
+    });
+
+    if (!existing) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `State with ID ${id} not found`,
+      });
+    }
+
+    // Check for duplicate code
+    if (dto.code && dto.code !== existing.code) {
+      const duplicate = await this.prisma.generalState.findFirst({
+        where: {
+          code: dto.code,
+          deleted: false,
+          NOT: { id },
+        },
+      });
+      if (duplicate) {
+        throw new RpcException({
+          code: status.ALREADY_EXISTS,
+          message: `State with code "${dto.code}" already exists`,
+        });
+      }
+    }
+
+    // Check for duplicate name
+    if (dto.name && dto.name !== existing.name) {
+      const duplicate = await this.prisma.generalState.findFirst({
+        where: {
+          name: dto.name,
+          deleted: false,
+          NOT: { id },
+        },
+      });
+      if (duplicate) {
+        throw new RpcException({
+          code: status.ALREADY_EXISTS,
+          message: `State with name "${dto.name}" already exists`,
+        });
+      }
+    }
+
+    return this.prisma.generalState.update({
+      where: { id },
+      data: {
+        name: dto.name ?? existing.name,
+        code: dto.code ?? existing.code,
+        displayName: dto.displayName ?? existing.displayName,
+        active: dto.active ?? existing.active,
+      },
+    });
+  }
+
+
+  async deleteState(id: string) {
+
+    const existing = await this.prisma.generalState.findUnique({
+      where: { id },
+    });
+
+    if (!existing) throw new NotFoundException(`State Value with ID ${id} not found`);
+
+    await this.prisma.generalState.delete({
+      where: { id },
+    });
+
+    return { message: `State Key Value with ID ${id} deleted successfully` };
+  }
+
+ async stateSearch(dto: SearchGeneralStateDto) {
+  const { page = 1, limit = 10, search } = dto;
+  const skip = (page - 1) * limit;
+  const where: any = { deleted: false };
+
+  if (search && search.trim() !== '') {
+    const term = search.trim();
+    where.OR = [
+      { name: { contains: term, mode: 'insensitive' } },
+      { code: { contains: term, mode: 'insensitive' } }, 
+      { displayName: { contains: term, mode: 'insensitive' } }, 
+    ];
+  }
+
+  const [states, total] = await this.prisma.$transaction([
+    this.prisma.generalState.findMany({
+      skip,
+      take: limit,
+      where,
+      orderBy: { createdAt: 'desc' },
+      include: { country: true }, 
+    }),
+    this.prisma.generalState.count({ where }),
+  ]);
+
+  // ✅ format response
+  const items = states.map(state => ({
+    id: state.id,
+    iplStateId: state.iplStateId,
+    iplCountryId: state.iplCountryId,
+    countryId: state.countryId,
+    name: state.name,
+    code: state.code,
+    displayName: state.displayName,
+    active: state.active,
+    createdBy: state.createdBy,
+    updatedBy: state.updatedBy,
+    deleted: state.deleted,
+    country: state.country
+      ? {
+          id: state.country.id,
+          name: state.country.name,
+          code: state.country.code,
+          displayName: state.country.displayName,
+          active: state.country.active,
+        }
+      : null,
+  }));
+
+  return { items, total, page, limit };
+}
+}
