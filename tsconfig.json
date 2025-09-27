@@ -21,8 +21,14 @@
     "noImplicitAny": false,
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false,
-    "paths": {
-      // "@app/shared": ["libs/shared/src/index.ts"]
+    "paths": {      
+      "*": ["node_modules/*"],
+      "@app/config": [
+        "libs/config/src"
+      ],
+      "@app/config/*": [
+        "libs/config/src/*"
+      ],
       "@app/shared": [
         "libs/shared/src"
       ],

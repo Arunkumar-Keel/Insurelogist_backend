@@ -14,7 +14,6 @@ COPY apps/master-management-svc/prisma ./prisma
 
 COPY apps/master-management-svc/package.json ./apps/master-management-svc/
 COPY apps/master-management-svc/tsconfig.app.json ./apps/master-management-svc/
-COPY libs/shared/package.json ./libs/shared/
 
 RUN pnpm install
 
@@ -23,6 +22,8 @@ RUN pnpm prisma generate
 COPY apps/master-management-svc/src ./apps/master-management-svc/src
 COPY proto ./proto
 COPY libs ./libs
+COPY .env.development ./
+# COPY .env.production ./
 
 # COPY . .
 

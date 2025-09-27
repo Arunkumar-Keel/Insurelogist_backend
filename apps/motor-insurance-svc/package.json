@@ -9,8 +9,7 @@
     "prisma:generate": "prisma generate",
     "prisma:reset": "prisma migrate reset"
   },
-  "dependencies": {
-    "@ipl/shared": "workspace:*",
+  "dependencies": {    
     "@grpc/grpc-js": "^1.13.4",
     "@grpc/proto-loader": "^0.8.0",
     "@nestjs/common": "^11.0.1",

@@ -1,5 +1,4 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { ResponseStatus } from '../enums/response-status.enum';
 import type { ErrorDetail, PaginationMeta, CacheMeta } from '../interfaces/error-detail.interface';
 import { RequestIdUtil } from '../utils/request-id.util';
 import { ServiceInfoUtil } from '../utils/service-info.util';
@@ -32,8 +31,8 @@ export class ResponseMetadata {
 }
 
 export class BaseResponse<T = unknown> {
-  @ApiProperty({ enum: ResponseStatus, example: ResponseStatus.SUCCESS })
-  status: ResponseStatus;
+  @ApiProperty({ example: true })
+  success: boolean;
 
   @ApiProperty({ example: 'Operation completed successfully' })
   message: string;
@@ -51,13 +50,13 @@ export class BaseResponse<T = unknown> {
   statusCode: number;
 
   constructor(
-    status: ResponseStatus,
+    success: boolean,
     message: string,
     data?: T,
     statusCode: number = 200,
     errors?: ErrorDetail[]
   ) {
-    this.status = status;
+    this.success = success;
     this.message = message;
     this.data = data;
     this.statusCode = statusCode;

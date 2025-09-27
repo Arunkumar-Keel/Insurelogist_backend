@@ -9,7 +9,7 @@ import { BadRequestException, ValidationPipe } from '@nestjs/common';
 async function bootstrap() {
   const app = await NestFactory.create(ApiGatewayModule);
 
-    app.enableCors({
+  app.enableCors({
     origin: '*', 
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
   });
@@ -53,7 +53,7 @@ async function bootstrap() {
   
 
   await app.listen(port);
-  console.log('API Gateway running at http://localhost:3000');
-  console.log('Swagger url: http://localhost:3000/docs');
+  console.log(`API Gateway running at http://localhost:${port}`);
+  console.log(`Swagger url: http://localhost:${port}/docs`);
 }
 bootstrap();
