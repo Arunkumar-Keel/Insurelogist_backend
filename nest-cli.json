@@ -12,6 +12,24 @@
         "tsConfigPath": "apps/api-gateway/tsconfig.app.json"
       }
     },
+    "config": {
+      "type": "library",
+      "root": "libs/config",
+      "entryFile": "index",
+      "sourceRoot": "libs/config/src",
+      "compilerOptions": {
+        "tsConfigPath": "libs/config/tsconfig.lib.json"
+      }
+    },
+    "shared": {
+      "type": "library",
+      "root": "libs/shared",
+      "entryFile": "index",
+      "sourceRoot": "shared/config/src",
+      "compilerOptions": {
+        "tsConfigPath": "shared/config/tsconfig.lib.json"
+      }
+    },
     "master-management-svc": {
       "type": "application",
       "root": "apps/master-management-svc",
@@ -32,5 +50,8 @@
     }
   },
   "monorepo": true,
-  "root": ""
+  "root": "",
+  "compilerOptions": {
+    "webpack": true
+  }
 }
