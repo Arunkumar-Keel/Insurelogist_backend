@@ -14,7 +14,6 @@ COPY apps/motor-insurance-svc/prisma ./prisma
 
 COPY apps/motor-insurance-svc/package.json ./apps/motor-insurance-svc/
 COPY apps/motor-insurance-svc/tsconfig.app.json ./apps/motor-insurance-svc/
-COPY libs/shared/package.json ./libs/shared/
 
 RUN pnpm install
 
@@ -23,6 +22,8 @@ RUN pnpm prisma generate
 COPY apps/motor-insurance-svc/src ./apps/motor-insurance-svc/src
 COPY proto ./proto
 COPY libs ./libs
+COPY .env.development ./
+# COPY .env.production ./
 
 # COPY . .
 

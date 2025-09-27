@@ -13,13 +13,14 @@ COPY tsconfig.json ./
 
 COPY apps/api-gateway/package.json ./apps/api-gateway/
 COPY apps/api-gateway/tsconfig.app.json ./apps/api-gateway/
-COPY libs/shared/package.json ./libs/shared/
 
 RUN pnpm install
 
 COPY apps/api-gateway/src ./apps/api-gateway/src
 COPY proto ./proto
 COPY libs ./libs
+COPY .env.development ./
+# COPY .env.production ./
 
 
 

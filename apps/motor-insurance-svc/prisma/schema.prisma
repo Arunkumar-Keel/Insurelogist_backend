@@ -6,7 +6,7 @@ generator client {
 
 datasource db {
     provider = "postgresql"
-    url = "postgresql://keel:keelis@94.136.187.221:5432/motor-insurance-management"
+    url = env("MOTOR_INSURANCE_DATABASE_URL")
 }
 
 model InsurerBodyType {

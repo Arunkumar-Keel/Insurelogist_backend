@@ -4,7 +4,7 @@ import { MotorMasterService } from './motor-master.service';
 import { CreateMakeDto, UpdateMakeDto } from './dtos/motor-make.dto';
 import { CreateModelDto, UpdateModelDto } from './dtos/motor-model.dto';
 import { CreateVariantDto, UpdateVariantDto } from './dtos/motor-variant.dto';
-import { BulkUploadService } from '@app/shared/uploads/bulk-upload/bulk-upload.service';
+// import { BulkUploadService } from '@app/shared/uploads/bulk-upload/bulk-upload.service';
 import { CreateBodyStyleDto, UpdateBodyStyleDto } from './dtos/motor-body-style.dto';
 import { CreateBodyTypeDto, UpdateBodyTypeDto } from './dtos/motor-body-type.dto';
 import { CreateInsurerDto, UpdateInsurerDto } from './dtos/insurer-master.dto';
@@ -27,7 +27,7 @@ import { CreateAddonsDto, UpdateAddonsDto } from './dtos/addons.dto';
 @Controller()
 export class MotorMasterController {
   constructor(private readonly vehicleService: MotorMasterService,
-    private readonly bulkUploadService: BulkUploadService,
+    // private readonly bulkUploadService: BulkUploadService,
 
   ) { }
 
@@ -236,25 +236,25 @@ export class MotorMasterController {
   }
 
 
- @GrpcMethod('MasterManagementService', 'BulkUpload')
-async bulkUpload(data: { entity: string; filename: string; file: Buffer }) {
-  try {
-    const { entity, filename, file } = data;
+//  @GrpcMethod('MasterManagementService', 'BulkUpload')
+// async bulkUpload(data: { entity: string; filename: string; file: Buffer }) {
+//   try {
+//     const { entity, filename, file } = data;
 
-    console.log(`Uploading ${filename} for entity ${entity}, size: ${file.length} bytes`);
+//     console.log(`Uploading ${filename} for entity ${entity}, size: ${file.length} bytes`);
 
-    const result = await this.bulkUploadService.handleUpload(entity, file, filename);
+//     const result = await this.bulkUploadService.handleUpload(entity, file, filename);
 
-    return {
-      success: true,
-      message: `${result.count} records inserted for ${entity}`,
-      insertedCount: result.count,
-    };
-  } catch (err) {
-    console.error('BulkUpload gRPC error:', err);
-    throw new RpcException({ message: err.message || 'Bulk upload failed' });
-  }
-}
+//     return {
+//       success: true,
+//       message: `${result.count} records inserted for ${entity}`,
+//       insertedCount: result.count,
+//     };
+//   } catch (err) {
+//     console.error('BulkUpload gRPC error:', err);
+//     throw new RpcException({ message: err.message || 'Bulk upload failed' });
+//   }
+// }
 
   @GrpcMethod('MasterManagementService', 'CreateKeyValueCategory')
   async createCategory(data: CreateKeyValueCategoryDto) {

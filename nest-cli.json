@@ -25,9 +25,9 @@
       "type": "library",
       "root": "libs/shared",
       "entryFile": "index",
-      "sourceRoot": "shared/config/src",
+      "sourceRoot": "libs/shared/src",
       "compilerOptions": {
-        "tsConfigPath": "shared/config/tsconfig.lib.json"
+        "tsConfigPath": "libs/shared/tsconfig.lib.json"
       }
     },
     "master-management-svc": {
@@ -50,8 +50,5 @@
     }
   },
   "monorepo": true,
-  "root": "",
-  "compilerOptions": {
-    "webpack": true
-  }
+  "root": ""
 }
