@@ -15,4 +15,4 @@ export * from './filters/global-exceptions.filter';
 export * from './utils/request-id.util';
 export * from './utils/service-info.util';
 
-export * from './config/validation-schema';
+// export * from '../../config/src/config/validation-schema';

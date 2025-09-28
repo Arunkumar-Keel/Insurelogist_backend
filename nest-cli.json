@@ -9,7 +9,25 @@
       "entryFile": "main",
       "sourceRoot": "apps/api-gateway/src",
       "compilerOptions": {
-        "tsConfigPath": "apps/api-gateway/tsconfig.app.json" 
+        "tsConfigPath": "apps/api-gateway/tsconfig.app.json"
+      }
+    },
+    "config": {
+      "type": "library",
+      "root": "libs/config",
+      "entryFile": "index",
+      "sourceRoot": "libs/config/src",
+      "compilerOptions": {
+        "tsConfigPath": "libs/config/tsconfig.lib.json"
+      }
+    },
+    "shared": {
+      "type": "library",
+      "root": "libs/shared",
+      "entryFile": "index",
+      "sourceRoot": "libs/shared/src",
+      "compilerOptions": {
+        "tsConfigPath": "libs/shared/tsconfig.lib.json"
       }
     },
     "master-management-svc": {
@@ -18,7 +36,16 @@
       "entryFile": "main",
       "sourceRoot": "apps/master-management-svc/src",
       "compilerOptions": {
-        "tsConfigPath": "apps/master-management-svc/tsconfig.app.json"        
+        "tsConfigPath": "apps/master-management-svc/tsconfig.app.json"
+      }
+    },
+    "motor-insurance-svc": {
+      "type": "application",
+      "root": "apps/motor-insurance-svc",
+      "entryFile": "main",
+      "sourceRoot": "apps/motor-insurance-svc/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/motor-insurance-svc/tsconfig.app.json"
       }
     }
   },

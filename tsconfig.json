@@ -21,22 +21,29 @@
     "noImplicitAny": false,
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false,
-    "paths": {
-      
-      // "@app/shared": ["libs/shared/src/index.ts"]
-
+    "paths": {      
+      "*": ["node_modules/*"],
+      "@app/config": [
+        "libs/config/src"
+      ],
+      "@app/config/*": [
+        "libs/config/src/*"
+      ],
       "@app/shared": [
         "libs/shared/src"
       ],
       "@app/shared/*": [
         "libs/shared/src/*"
       ]
-    },    
+    }
   },
   "watchOptions": {
     "watchFile": "dynamicPriorityPolling",
     "watchDirectory": "dynamicPriorityPolling",
-    "excludeDirectories": ["**/node_modules", "dist"],
+    "excludeDirectories": [
+      "**/node_modules",
+      "dist"
+    ],
     "fallbackPolling": "dynamicPriority",
     "synchronousWatchDirectory": true
   }

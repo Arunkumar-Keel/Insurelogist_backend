@@ -1,5 +1,4 @@
 import { BaseResponse } from '../dtos/base-response.dto';
-import { ResponseStatus } from '../enums/response-status.enum';
 import { ErrorDetail, PaginationMeta, CacheMeta } from '../interfaces/error-detail.interface';
 
 export class ResponseFactory {
@@ -8,14 +7,14 @@ export class ResponseFactory {
     message: string = 'Operation successful',
     statusCode: number = 200
   ): BaseResponse<T> {
-    return new BaseResponse(ResponseStatus.SUCCESS, message, data, statusCode);
+    return new BaseResponse(true, message, data, statusCode);
   }
 
   static created<T>(
     data: T,
     message: string = 'Resource created successfully'
   ): BaseResponse<T> {
-    return new BaseResponse(ResponseStatus.SUCCESS, message, data, 201);
+    return new BaseResponse(true, message, data, 201);
   }
 
   static error(
@@ -23,7 +22,7 @@ export class ResponseFactory {
     errors: ErrorDetail[] = [],
     statusCode: number = 400
   ): BaseResponse<null> {
-    return new BaseResponse(ResponseStatus.ERROR, message, null, statusCode, errors);
+    return new BaseResponse(false, message, null, statusCode, errors);
   }
 
   static partial<T>(
@@ -32,11 +31,11 @@ export class ResponseFactory {
     errors: ErrorDetail[],
     statusCode: number = 206
   ): BaseResponse<T> {
-    return new BaseResponse(ResponseStatus.PARTIAL, message, data, statusCode, errors);
+    return new BaseResponse(false, message, data, statusCode, errors);
   }
 
   static noContent(message: string = 'Operation completed successfully'): BaseResponse<null> {
-    return new BaseResponse(ResponseStatus.SUCCESS, message, null, 204);
+    return new BaseResponse(true, message, null, 204);
   }
 
   static notFound(message: string = 'Resource not found'): BaseResponse<null> {

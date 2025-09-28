@@ -20,7 +20,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
 
-    const requestId = request.headers['x-request-id'] as string || 
+    const requestId = request.headers['x-request-id'] as string ||
                      RequestIdUtil.generate();
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
@@ -32,13 +32,27 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       message = exception.message;
       errors = this.extractErrorDetails(exception.getResponse());
     } else if (exception instanceof Error) {
-      message = exception.message;
-      errors = [{
-        code: 'INTERNAL_ERROR',
-        message: exception.message
-      }];
+      // normalize gRPC style message if present
+      const rawMessage = exception.message;
+      const match = rawMessage.match(/^(\d+)\s+([A-Z_]+):\s+(.+)$/);
+
+      if (match) {
+        const grpcCode = parseInt(match[1], 10);
+        message = match[3];
+        status = this.mapGrpcCodeToHttp(grpcCode);
+        errors = [{
+          code: status.toString(),
+          message
+        }];
+      } else {
+        message = rawMessage;
+        errors = [{
+          code: 'INTERNAL_ERROR',
+          message
+        }];
+      }
     }
-    
+
     this.logger.error(
       `${request.method} ${request.url} - ${status} - ${message}`,
       exception instanceof Error ? exception.stack : JSON.stringify(exception),
@@ -64,6 +78,14 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     }
 
     if (typeof response?.message === 'string') {
+      // handle gRPC string here as well
+      const match = response.message.match(/^(\d+)\s+([A-Z_]+):\s+(.+)$/);
+      if (match) {
+        return [{
+          code: this.mapGrpcCodeToHttp(parseInt(match[1], 10)).toString(),
+          message: match[3]
+        }];
+      }
       return [{
         code: 'HTTP_EXCEPTION',
         message: response.message
@@ -74,5 +96,22 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       code: 'UNKNOWN_ERROR',
       message: 'An unknown error occurred'
     }];
+  }
+
+  private mapGrpcCodeToHttp(code?: number): number {
+    switch (code) {
+      case 6: // ALREADY_EXISTS
+        return HttpStatus.CONFLICT;
+      case 5: // NOT_FOUND
+        return HttpStatus.NOT_FOUND;
+      case 3: // INVALID_ARGUMENT
+        return HttpStatus.BAD_REQUEST;
+      case 7: // PERMISSION_DENIED
+        return HttpStatus.FORBIDDEN;
+      case 16: // UNAUTHENTICATED
+        return HttpStatus.UNAUTHORIZED;
+      default:
+        return HttpStatus.INTERNAL_SERVER_ERROR;
+    }
   }
 }

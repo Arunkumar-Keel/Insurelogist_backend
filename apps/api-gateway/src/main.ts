@@ -3,11 +3,35 @@ import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { ApiGatewayModule } from './api-gateway.module';
 import { GlobalResponseInterceptor, GlobalExceptionFilter } from '@app/shared';
 import { ConfigService } from '@nestjs/config';
+import { BadRequestException, ValidationPipe } from '@nestjs/common';
 
 
 async function bootstrap() {
   const app = await NestFactory.create(ApiGatewayModule);
 
+  app.enableCors({
+    origin: '*', 
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
+  });
+  
+   app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+      transformOptions: {
+      enableImplicitConversion: true, 
+    },
+       exceptionFactory: (errors) => {
+      const detailedErrors = errors.map(err => ({
+        property: err.property,
+        constraints: err.constraints,
+         children: err.children,
+      }));
+      return new BadRequestException({ message: 'Validation failed', errors: detailedErrors });
+    },
+    }),
+  );
   app.useGlobalInterceptors(new GlobalResponseInterceptor());
   
   app.useGlobalFilters(new GlobalExceptionFilter());
@@ -29,7 +53,7 @@ async function bootstrap() {
   
 
   await app.listen(port);
-  console.log('API Gateway running at http://localhost:3000');
-  console.log('Swagger url: http://localhost:3000/docs');
+  console.log(`API Gateway running at http://localhost:${port}`);
+  console.log(`Swagger url: http://localhost:${port}/docs`);
 }
 bootstrap();
