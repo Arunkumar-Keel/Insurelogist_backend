@@ -25,7 +25,7 @@ import {
 import { InsurerFinancer } from '../interfaces/insurer-financer.interface';
 import { InsurerFinancerService } from './insurer-financer.service';
 
-@ApiTags('Master Management')
+@ApiTags("Insurer-Financer")
 @Controller('reference/motor/insurer/financer')
 export class InsurerFinancerController {
   constructor(private readonly financerService: InsurerFinancerService) {}

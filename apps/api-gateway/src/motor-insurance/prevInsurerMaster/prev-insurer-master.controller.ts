@@ -23,7 +23,7 @@ import { CreateInsurerPreviousInsurerDto, UpdateInsurerPreviousInsurerDto } from
 import { InsurerPreviousInsurer } from '../interfaces/prev-insurer-master.interface';
 import { InsurerPreviousInsurerService } from './prev-insurer-master.service';
 
-@ApiTags('Master Management')
+@ApiTags('Previous Insurer Master')
 @Controller('reference/motor/insurer/previous-insurer')
 export class InsurerPreviousInsurerController {
   constructor(

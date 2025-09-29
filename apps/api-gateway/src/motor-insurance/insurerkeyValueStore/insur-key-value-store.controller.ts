@@ -16,8 +16,8 @@ import {
 import { InsurerKeyValueStore } from '../interfaces/insurer-key-value-store.interface';
 import { InsuranceKeyValueStoreService } from './insur-key-value-store.service';
 
-@ApiTags('Master Management')
-@Controller('reference/motor/insurer/store')
+@ApiTags('Insurer Key Value Store')
+@Controller('reference/motor/insurer/key_value_store')
 export class InsuranceKeyValueStoreController {
     constructor(
         private readonly keyValueStoreService: InsuranceKeyValueStoreService,
