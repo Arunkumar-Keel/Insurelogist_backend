@@ -5,7 +5,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 
 
 @Module({
-  controllers: [InsurerKeyValueCategoryService],
-  providers: [InsurerKeyValueCategoryController, PrismaService]
+  controllers: [ InsurerKeyValueCategoryController],
+  providers: [InsurerKeyValueCategoryService, PrismaService]
 })
 export class MotorInsurerKeyValueCatModule {}

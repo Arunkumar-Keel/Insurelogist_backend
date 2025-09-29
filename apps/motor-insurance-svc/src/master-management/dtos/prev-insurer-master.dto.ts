@@ -1,6 +1,6 @@
 export class CreatePreviousInsurerMasterDto {
   iplInsurerId: string;
-  iplPrevInsId?: string;
+  iplPrevInsId: string;
   prevInsurerName: string;
   prevInsId: string;
   iplBusinessTypeId: string;

@@ -1,9 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../../prisma/prisma.service';
 import {
   CreatePreviousInsurerMasterDto,
   UpdatePreviousInsurerMasterDto,
-} from '../master-management/dtos/prev-insurer-master.dto';
+} from '../dtos/prev-insurer-master.dto';
 
 @Injectable()
 export class InsurerPreviousInsurerService {

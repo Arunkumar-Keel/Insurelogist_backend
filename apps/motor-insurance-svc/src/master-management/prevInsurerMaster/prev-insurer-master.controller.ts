@@ -1,6 +1,6 @@
 import { Controller } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
-import { CreatePreviousInsurerMasterDto, UpdatePreviousInsurerMasterDto } from '../master-management/dtos/prev-insurer-master.dto';
+import { CreatePreviousInsurerMasterDto, UpdatePreviousInsurerMasterDto } from '../dtos/prev-insurer-master.dto';
 import { InsurerPreviousInsurerService } from './prev-insurer-master.service';
 
 
