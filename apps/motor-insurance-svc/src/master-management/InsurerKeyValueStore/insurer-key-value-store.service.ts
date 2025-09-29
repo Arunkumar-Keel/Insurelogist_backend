@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { CreateInsurerKeyValueStoreDto, UpdateInsurerKeyValueStoreDto } from '../dtos/insurer-key-value-store.dto';
+import { CreateInsurerKeyValueStoreDto, UpdateInsurerKeyValueStoreDto } from '../model/dtos/insurer-key-value-store.dto';
 
 @Injectable()
 export class InsuranceKeyValueStoreService {

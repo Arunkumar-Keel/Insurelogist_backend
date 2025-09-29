@@ -4,7 +4,7 @@ import { InsurerFinancerService } from './insurer-financer.service';
 import {
   CreateInsurerFinancerDto,
   UpdateInsurerFinancerDto,
-} from '../dtos/insurer-financer.dto';
+} from '../model/dtos/insurer-financer.dto';
 
 @Controller()
 export class InsurerFinancerController {

@@ -3,7 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import {
   CreatePreviousInsurerMasterDto,
   UpdatePreviousInsurerMasterDto,
-} from '../dtos/prev-insurer-master.dto';
+} from '../model/dtos/prev-insurer-master.dto';
 
 @Injectable()
 export class InsurerPreviousInsurerService {

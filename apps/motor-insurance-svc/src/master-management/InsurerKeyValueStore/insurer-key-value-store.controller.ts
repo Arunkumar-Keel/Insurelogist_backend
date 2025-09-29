@@ -1,6 +1,6 @@
 import { Controller } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
-import { CreateInsurerKeyValueStoreDto, UpdateInsurerKeyValueStoreDto } from '../dtos/insurer-key-value-store.dto';
+import { CreateInsurerKeyValueStoreDto, UpdateInsurerKeyValueStoreDto } from '../model/dtos/insurer-key-value-store.dto';
 import { InsuranceKeyValueStoreService } from './insurer-key-value-store.service';
 
 @Controller()
