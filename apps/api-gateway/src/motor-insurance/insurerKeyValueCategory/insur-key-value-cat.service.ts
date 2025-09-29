@@ -37,9 +37,9 @@ interface insurKeyValCat {
 export class InsuranceKeyValueCatService implements OnModuleInit {
       private grpcService: insurKeyValCat;
     
-      constructor(@Inject('MASTER_MANAGEMENT') private readonly client: ClientGrpc) { }
+      constructor(@Inject('MOTOR_INSURANCE') private readonly client: ClientGrpc) { }
   onModuleInit() {
-    this.grpcService = this.client.getService<insurKeyValCat>('MasterManagementService');
+    this.grpcService = this.client.getService<insurKeyValCat>('MotorInsuranceService');
   }
   
    async createInsKeyvalue(dto: CreateInsurerKeyValueCategoryDto) {
