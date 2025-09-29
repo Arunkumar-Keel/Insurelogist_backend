@@ -13,7 +13,13 @@ services:
       - ./apps/api-gateway:/usr/src/ipl/apps/api-gateway
       - ./libs:/usr/src/ipl/libs
       - /usr/src/ipl/node_modules
-
+    env_file:
+      - ./.env.development
+      - ./apps/api-gateway/.env      
+    environment:
+      - SERVICE=api-gateway
+      - NODE_ENV=development
+      - LOCAL=false
     depends_on:
       - master-management-svc
 
@@ -29,6 +35,13 @@ services:
       - ./apps/master-management-svc:/usr/src/ipl/apps/master-management-svc
       - ./libs:/usr/src/ipl/libs
       - /usr/src/ipl/node_modules
+    env_file:
+      - ./.env.development
+      - ./apps/master-management-svc/.env
+    environment:
+      - SERVICE=master-management-svc
+      - NODE_ENV=development
+      - LOCAL=false
 
   motor-insurance-svc:
     build:
@@ -42,6 +55,13 @@ services:
       - ./apps/motor-insurance-svc:/usr/src/ipl/apps/motor-insurance-svc
       - ./libs:/usr/src/ipl/libs
       - /usr/src/ipl/node_modules
+    env_file:
+      - ./.env.development
+      - ./apps/motor-insurance-svc/.env
+    environment:
+      - SERVICE=motor-insurance-svc
+      - NODE_ENV=development
+      - LOCAL=false
 
   # postgres:
   #   image: postgres

@@ -4,7 +4,7 @@ import { MotorMasterService } from './motor-master.service';
 import { CreateMakeDto, UpdateMakeDto } from './dtos/motor-make.dto';
 import { CreateModelDto, UpdateModelDto } from './dtos/motor-model.dto';
 import { CreateVariantDto, UpdateVariantDto } from './dtos/motor-variant.dto';
-import { BulkUploadService } from '@app/shared/uploads/bulk-upload/bulk-upload.service';
+// import { BulkUploadService } from '@app/shared/uploads/bulk-upload/bulk-upload.service';
 import { CreateBodyStyleDto, UpdateBodyStyleDto } from './dtos/motor-body-style.dto';
 import { CreateBodyTypeDto, UpdateBodyTypeDto } from './dtos/motor-body-type.dto';
 import { CreateInsurerDto, UpdateInsurerDto } from './dtos/insurer-master.dto';
@@ -21,11 +21,13 @@ import { CreateRTODto, UpdateRTODto } from './dtos/motor-rto';
 import { CreateGeneralKeyValueCategoryDto, UpdateGeneralKeyValueCategoryDto } from './dtos/general-key-value-category';
 import { CreateGeneralKeyValueStoreDto, UpdateGeneralKeyValueStoreDto } from './dtos/general-key-value-store';
 import { CreateGeneralPincodeDto,UpdateGeneralPincodeDto } from './dtos/motor-general-pincode';
+import { CreateGeneralFinancerListDto } from './dtos/general-financer-list-master';
+import { CreateAddonsDto, UpdateAddonsDto } from './dtos/addons.dto';
 
 @Controller()
 export class MotorMasterController {
   constructor(private readonly vehicleService: MotorMasterService,
-    private readonly bulkUploadService: BulkUploadService,
+    // private readonly bulkUploadService: BulkUploadService,
 
   ) { }
 
@@ -234,25 +236,25 @@ export class MotorMasterController {
   }
 
 
- @GrpcMethod('MasterManagementService', 'BulkUpload')
-async bulkUpload(data: { entity: string; filename: string; file: Buffer }) {
-  try {
-    const { entity, filename, file } = data;
+//  @GrpcMethod('MasterManagementService', 'BulkUpload')
+// async bulkUpload(data: { entity: string; filename: string; file: Buffer }) {
+//   try {
+//     const { entity, filename, file } = data;
 
-    console.log(`Uploading ${filename} for entity ${entity}, size: ${file.length} bytes`);
+//     console.log(`Uploading ${filename} for entity ${entity}, size: ${file.length} bytes`);
 
-    const result = await this.bulkUploadService.handleUpload(entity, file, filename);
+//     const result = await this.bulkUploadService.handleUpload(entity, file, filename);
 
-    return {
-      success: true,
-      message: `${result.count} records inserted for ${entity}`,
-      insertedCount: result.count,
-    };
-  } catch (err) {
-    console.error('BulkUpload gRPC error:', err);
-    throw new RpcException({ message: err.message || 'Bulk upload failed' });
-  }
-}
+//     return {
+//       success: true,
+//       message: `${result.count} records inserted for ${entity}`,
+//       insertedCount: result.count,
+//     };
+//   } catch (err) {
+//     console.error('BulkUpload gRPC error:', err);
+//     throw new RpcException({ message: err.message || 'Bulk upload failed' });
+//   }
+// }
 
   @GrpcMethod('MasterManagementService', 'CreateKeyValueCategory')
   async createCategory(data: CreateKeyValueCategoryDto) {
@@ -622,11 +624,20 @@ async listGeneralBank(data: { page: number; limit: number }) {
     return this.vehicleService.createGeneralPincode(data);
   }
 
-  @GrpcMethod('MasterManagementService', 'GetGeneralPincode')
-  async getPincode({ id }: { id: string }) {
-    const state = await this.vehicleService.getPincode(id);
-    return state;
+ @GrpcMethod('MasterManagementService', 'GetGeneralPincode')
+async getPincode({ id }: { id: string }) {
+  const pincode = await this.vehicleService.getPincode(id);
+
+  if (!pincode) {
+    return { items: [], total: 0 };
   }
+
+  return {
+    items: [pincode], 
+    total: 1,
+  };
+}
+
   @GrpcMethod('MasterManagementService', 'ListPincodeAll')
   async listPincodeAll(_: {}) {
     return this.vehicleService.listPincodeAll();
@@ -691,7 +702,6 @@ async listGeneralBank(data: { page: number; limit: number }) {
 
   @GrpcMethod('MasterManagementService', 'CreateGeneralCity')
   async createGeneralCity(data: CreateGeneralCityDto) {
-    console.log(data,"hbhbjnn")
     return this.vehicleService.createGeneralCity(data);
   }
 
@@ -760,8 +770,8 @@ async listGeneralBank(data: { page: number; limit: number }) {
 
   @GrpcMethod('MasterManagementService', 'GetRTO')
   async getRTO({ id }: { id: string }) {
-    const state = await this.vehicleService.getRTO(id);
-    return state;
+    const rto = await this.vehicleService.getRTO(id);
+    return rto;
   }
   @GrpcMethod('MasterManagementService', 'ListRTOAll')
   async listRTOAll(_: {}) {
@@ -824,7 +834,6 @@ async listGeneralBank(data: { page: number; limit: number }) {
 
   @GrpcMethod('MasterManagementService', 'CreateGeneralKeyValueCategory')
   async createGeneralKeyValueCategory(data: CreateGeneralKeyValueCategoryDto) {
-    console.log(data, "dataaaaa")
     return this.vehicleService.createGeneralKeyValueCategory(data);
   }
 
@@ -877,7 +886,6 @@ async listGeneralBank(data: { page: number; limit: number }) {
 
   @GrpcMethod('MasterManagementService', 'CreateGeneralKeyValueStore')
   async createGeneralKeyValueStore(data: CreateGeneralKeyValueStoreDto) {
-    console.log(data, "data")
     return this.vehicleService.createGeneralKeyValueStore(data);
   }
 
@@ -998,6 +1006,146 @@ async createBranch(dto: any) {
     return {};
   }
   
+
+
+   @GrpcMethod('MasterManagementService', 'CreateGeneralFinancerListMaster')
+  async createGeneralFinancerListMaster(data: CreateGeneralFinancerListDto) {
+    return this.vehicleService.createGeneralFinancerListMaster(data);
+  }
+
+  @GrpcMethod('MasterManagementService', 'ListGeneralFinancerListMasterAll')
+  async listGeneralFinancerListMasterAll(_: {}) {
+    return this.vehicleService.listGeneralFinancerListMasterAll();
+  }
+
+ @GrpcMethod('MasterManagementService', 'GetGeneralFinancerListMaster')
+async getGeneralFinancerListMaster({ id }: { id: string }) {
+  const financer = await this.vehicleService.getGeneralFinancerListMaster(id);
+  return { financer };
+}
+
+  @GrpcMethod('MasterManagementService', 'ListGeneralFinancerListMaster')
+  async listGeneralFinancerListMaster({
+    page,
+    limit,
+    active,
+    createdBy,
+    updatedBy,
+    deleted,
+  }: {
+    page: number;
+    limit: number;
+    active?: boolean;
+    createdBy?: string;
+    updatedBy?: string;
+    deleted?: boolean;
+  }) {
+    return this.vehicleService.listGeneralFinancerListMaster(page || 1, limit || 10, {
+    
+      active,
+      createdBy,
+      updatedBy,
+      deleted,
+    });
+  }
+
+
+  @GrpcMethod('MasterManagementService', 'UpdateGeneralFinancerListMaster')
+  async updateGeneralFinancerListMaster(data: { id: string } & UpdateGeneralKeyValueStoreDto) {
+    const { id, ...dto } = data;
+    return this.vehicleService.updateGeneralFinancerListMaster(id, dto);
+  }
+  @GrpcMethod('MasterManagementService', 'DeleteGeneralFinancerListMaster')
+  deleteGeneralFinancerListMaster(data: { id: string }) {
+    this.vehicleService.deleteGeneralFinancerListMaster(data.id); return {};
+  }
+
+  @GrpcMethod('MasterManagementService', 'SearchGeneralFinancerListMaster')
+  async GeneralFinancerListMasterSearch({
+    page,
+    limit,
+    search,
+  }: {
+    page: number;
+    limit: number;
+    search?: string;
+  }) {
+    return this.vehicleService.GeneralFinancerListMasterSearch({
+      page: page || 1,
+      limit: limit || 10,
+      search,
+    });
+  }
+
+  
+   @GrpcMethod('MasterManagementService', 'CreateGeneralAddons')
+  async createGeneralAddons(data: CreateAddonsDto) {
+    return this.vehicleService.createGeneralAddons(data);
+  }
+
+  @GrpcMethod('MasterManagementService', 'ListGeneralAddonsAll')
+  async listGeneralAddonsAll(_: {}) {
+    return this.vehicleService.listGeneralAddonsAll();
+  }
+
+@GrpcMethod('MasterManagementService', 'GetGeneralAddons')
+async getGeneralAddons({ id }: { id: string }) {
+  const addon = await this.vehicleService.getGeneralAddons(id);
+  return { addon }; 
+}
+
+  @GrpcMethod('MasterManagementService', 'ListGeneralAddons')
+  async listGeneralAddons({
+    page,
+    limit,
+    active,
+    createdBy,
+    updatedBy,
+    deleted,
+  }: {
+    page: number;
+    limit: number;
+    active?: boolean;
+    createdBy?: string;
+    updatedBy?: string;
+    deleted?: boolean;
+  }) {
+    return this.vehicleService.listGeneralAddons(page || 1, limit || 10, {
+    
+      active,
+      createdBy,
+      updatedBy,
+      deleted,
+    });
+  }
+
+
+  @GrpcMethod('MasterManagementService', 'UpdateGeneralAddons')
+  async updateGeneralAddons(data: { id: string } & UpdateAddonsDto) {
+    const { id, ...dto } = data;
+    return this.vehicleService.updateGeneralAddons(id, dto);
+  }
+  @GrpcMethod('MasterManagementService', 'DeleteGeneralAddons')
+  deleteGeneralAddons(data: { id: string }) {
+    this.vehicleService.deleteGeneralAddons(data.id); return {};
+  }
+
+  @GrpcMethod('MasterManagementService', 'SearchGeneralAddons')
+  async GeneralAddonsSearch({
+    page,
+    limit,
+    search,
+  }: {
+    page: number;
+    limit: number;
+    search?: string;
+  }) {
+    return this.vehicleService.GeneralAddonsSearch({
+      page: page || 1,
+      limit: limit || 10,
+      search,
+    });
+  }
 
 }
 

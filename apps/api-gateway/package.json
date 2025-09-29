@@ -11,8 +11,7 @@
   "license": "ISC",
   "dependencies": {
     "@grpc/grpc-js": "^1.13.4",
-    "@grpc/proto-loader": "^0.8.0",
-    "@ipl/shared": "workspace:*",
+    "@grpc/proto-loader": "^0.8.0",    
     "@nestjs/common": "^11.0.1",
     "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.0.1",

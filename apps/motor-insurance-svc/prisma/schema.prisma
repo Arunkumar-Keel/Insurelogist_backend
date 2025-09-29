@@ -1,12 +1,12 @@
 generator client {
   provider = "prisma-client-js" 
   binaryTargets = ["native", "debian-openssl-3.0.x"]
-  output   = "../src/generated/prisma-client"
+  output = "../../../node_modules/@prisma/client-motor"
 }
 
 datasource db {
     provider = "postgresql"
-    url = "postgresql://keel:keelis@94.136.187.221:5432/motor-insurance-management"
+    url = env("MOTOR_INSURANCE_DATABASE_URL")
 }
 
 model InsurerBodyType {
@@ -436,4 +436,27 @@ model InsurerKeyValueStore {
   @@index([categoryId, parentKeyId, sortOrder], name: "idx_insurer_kvs_hierarchy")
   @@index([categoryId, sortOrder], name: "idx_insurer_category_order")
   @@map("insurer_key_value_store")
+}
+
+
+model InsurerPreviousInsurer {
+  id                     String   @id @default(uuid())
+  iplInsurerId           String   @map("ipl_insurer_id")
+  iplPrevInsId String @map("ipl_prev_ins_id")
+  prevInsurerName String @map("prev_insurer_name")
+  prevInsId       String   @map("prev_ins_Id")
+  iplBusinessTypeId String @map("ipl_business_type_id")  
+  active         Boolean  @default(true) @map("active")
+  deleted        Boolean  @default(false)
+  createdBy      String?  @map("created_by")
+  updatedBy      String?  @map("updated_by")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  
+  @@index([iplInsurerId])
+  @@index([iplPrevInsId])
+  @@index([iplBusinessTypeId])
+  @@index([active, deleted])
+  
+  @@map("insurer_previous_insurer")
 }

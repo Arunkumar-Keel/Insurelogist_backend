@@ -33,6 +33,10 @@ import { GeneralKeyValueStore } from './interfaces/general-key-value-store.inter
 import { GeneralDistrict } from './interfaces/motor-general-district-value.interface';
 import { CreateGeneralBankDto } from './dtos/general-bank.dto';
 import { CreateBranchWithAddressDto, UpdateBranchWithAddressDto } from './dtos/branch-address-map.dto';
+import { CreateGeneralFinancerListDto, ListGeneralFinancerListDto, SearchGeneralFinancerListDto, UpdateGeneralFinancerListDto } from './dtos/general-financer-list-master.dto';
+import {  GeneralFinancerList } from './interfaces/general-financer-list.interface';
+import { CreateAddonsDto, ListAddonsDto, SearchAddonsDto, UpdateAddonsDto } from './dtos/addons.dto';
+import { GeneralAddonsValue } from './interfaces/general-addons.interface';
 
 @ApiTags("Master Management")
 @Controller("reference")
@@ -1622,8 +1626,7 @@ export class MasterManagementController {
 
     const result = await this.vehicleService.GeneralkeyValueStoreSearch(searchDto);
     return ResponseFactory.success(result, 'General Key Value Store Search results retrieved successfully');
-  }
-
+ 
 
   //--------------- branch + address---------------------------------
 
@@ -1731,5 +1734,336 @@ async deleteBank(@Param("iplBankId") iplBankId: string): Promise<BaseResponse<nu
   return ResponseFactory.success(null, "bank deleted successfully");
 }
 
+
+  //--------------- branch + address---------------------------------
+
+   @Post('branch')
+  @ApiOperation({ summary: 'Create a new branch with address' })
+  @ApiResponse({ status: 201, description: 'Branch created successfully', type: BaseResponse })
+  async createBranch(@Body() dto: CreateBranchWithAddressDto): Promise<BaseResponse<any>> {
+    console.log('Creating branch:', dto);
+    const branch = await this.vehicleService.createBranch(dto);
+    return ResponseFactory.created(branch, 'Branch created successfully');
+  }
+
+  @Get('branch/:iplBankBranchId')
+  @ApiOperation({ summary: 'Get branch by ID' })
+  @ApiResponse({ status: 200, description: 'Branch retrieved successfully', type: BaseResponse })
+  async getBranch(@Param('iplBankBranchId') iplBankBranchId: string): Promise<BaseResponse<any>> {
+    const branch = await this.vehicleService.getBranch(iplBankBranchId);
+    return ResponseFactory.success(branch, 'Branch retrieved successfully');
+  }
+
+  @Put('branch/:iplBankBranchId')
+  @ApiOperation({ summary: 'Update branch with address by ID' })
+  @ApiResponse({ status: 200, description: 'Branch updated successfully', type: BaseResponse })
+  async updateBranch(
+    @Param('iplBankBranchId') iplBankBranchId: string,
+    @Body() dto: UpdateBranchWithAddressDto
+  ): Promise<BaseResponse<any>> {
+    const updatedBranch = await this.vehicleService.updateBranch({ ...dto, iplBankBranchId });
+    return ResponseFactory.success(updatedBranch, 'Branch updated successfully');
+  }
+
+  @Get('branches')
+  @ApiOperation({ summary: 'List all branches with pagination' })
+  @ApiResponse({ status: 200, description: 'Branches retrieved successfully', type: BaseResponse })
+  async listBranches(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
+    const { page = 1, limit = 10 } = query;
+    const { items, total, currentPage, totalPages } = await this.vehicleService.listBranches({ page, limit });
+    return ResponseFactory.success({ items, total, page: currentPage, limit, totalPages }, 'Branches retrieved successfully');
+  }
+
+  @Delete('branch/:iplBankBranchId')
+  @ApiOperation({ summary: 'Delete branch by ID' })
+  @ApiResponse({ status: 200, description: 'Branch deleted successfully', type: BaseResponse })
+  async deleteBranch(@Param('iplBankBranchId') iplBankBranchId: string): Promise<BaseResponse<null>> {
+    await this.vehicleService.deleteBranch(iplBankBranchId);
+    return ResponseFactory.success(null, 'Branch deleted successfully');
+  }
+
+
+  //-------------------------- General Bank --------------------------------------------------------
+
+//   @Post("motor/general_bank")
+// @ApiOperation({ summary: "Create a new bank" })
+// @ApiTags('General Bank')
+// @ApiResponse({ status: 201, description: "Bank created successfully", type: BaseResponse<CreateGeneralBankDto> })
+// async createBank(@Body() dto: CreateGeneralBankDto): Promise<BaseResponse<CreateGeneralBankDto>> {
+//   const bodyType = await this.vehicleService.createGeneralBank(dto);
+//   return ResponseFactory.created(bodyType, "Bank created successfully");
+// }
+
+// @Get("motor/general_bank/:iplBankId")
+// @ApiOperation({ summary: "Get a body type by ID" })
+// @ApiTags('General Bank')
+// @ApiResponse({ status: 200, description: "Body type retrieved successfully", type: BaseResponse<CreateGeneralBankDto> })
+// async getGeneralBank(@Param("iplBankId") iplBankId: string): Promise<BaseResponse<CreateGeneralBankDto>> {
+//   const generalbank = await this.vehicleService.getGeneralBank(iplBankId);
+//   return ResponseFactory.success(generalbank, "Body type retrieved successfully");
+// }
+
+// @Put("motor/general_bank/:iplBankId")
+// @ApiOperation({ summary: "Update a bank by ID" })
+// @ApiTags('General Bank')
+// @ApiResponse({ status: 200, description: "bank updated successfully", type: BaseResponse<UpdateBodyTypeDto> })
+// async updateGeneralBank(@Param("iplBankId") iplBankId: string, @Body() dto: UpdateBodyTypeDto): Promise<BaseResponse<UpdateBodyTypeDto>> {
+//   const updatedBodyType = await this.vehicleService.updateGeneralBank({ ...dto, iplBankId });
+//   return ResponseFactory.success(updatedBodyType, "Bank updated successfully");
+// }
+
+// @Get("motor/general_bank")
+// @ApiOperation({ summary: "List all general Bank with pagination" })
+// @ApiTags('General Bank')
+// @ApiResponse({
+//   status: 200,
+//   description: "general bank retrieved successfully",
+//   type: BaseResponse,
+// })
+// async listGeneralBank(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
+//   const { page = 1, limit = 10 } = query;
+//   const { items, total, currentPage, totalPages } = await this.vehicleService.listGeneralBank({ page, limit });
+
+//   return ResponseFactory.success(
+//     { items, total, page: currentPage, limit, totalPages },
+//     "Bank retrieved successfully"
+//   );
+// }
+
+// @Delete("motor/general_bank/:iplBankId")
+// @ApiOperation({ summary: "Delete a bank by ID" })
+// @ApiTags('General Bank')
+// @ApiResponse({ status: 200, description: "bank deleted successfully", type: BaseResponse<null> })
+// async deleteBank(@Param("iplBankId") iplBankId: string): Promise<BaseResponse<null>> {
+//   await this.vehicleService.deleteBodyType(iplBankId);
+//   return ResponseFactory.success(null, "bank deleted successfully");
+// }
+
+
+    // Create General Financer
+  @Post("motor/general-financer-list-master")
+  @ApiOperation({ summary: "Create a  General Financer List Master" })
+  @ApiTags('General Financer List Master')
+  @ApiResponse({
+    status: 201,
+    description: "General Financer List Master created successfully",
+    type: BaseResponse<GeneralFinancerList>,
+  })
+  async CreateGeneralFinancerListMaster(
+    @Body() dto: CreateGeneralFinancerListDto
+  ): Promise<BaseResponse<GeneralFinancerList>> {
+    const financer = await this.vehicleService.CreateGeneralFinancerListMaster(dto);
+    return ResponseFactory.created(financer, "General Financer List Master created successfully");
+  }
+
+  // List all General Financer List Master (without pagination)
+  @Get("motor/general-financer-list-master-all")
+  @ApiOperation({ summary: "List all General Financer List Master" })
+  @ApiTags('General Financer List Master')
+  @ApiResponse({
+    status: 200,
+    description: "General Financer List Master retrieved successfully",
+    type: BaseResponse<GeneralFinancerList[]>,
+  })
+  async ListGeneralFinancerListMasterAll(): Promise<BaseResponse<GeneralFinancerList[]>> {
+    const list = await this.vehicleService.ListGeneralFinancerListMasterAll();
+    return ResponseFactory.success(list, "General Financer List Master retrieved successfully");
+  }
+
+  // Get Financer List Master by ID
+  @Get("motor/general-financer-list-master/:id")
+  @ApiOperation({ summary: "Get a General Financer List Master by ID" })
+  @ApiTags('General Financer List Master')
+  @ApiResponse({
+    status: 200,
+    description: "General Financer List Master retrieved successfully",
+    type: BaseResponse<GeneralFinancerList>,
+  })
+  async GetGeneralFinancerListMaster(
+    @Param("id") id: string
+  ): Promise<BaseResponse<GeneralFinancerList>> {
+    const keyValue = await this.vehicleService.GetGeneralFinancerListMaster(id);
+    return ResponseFactory.success(keyValue, "General Financer List Master successfully");
+  }
+
+  // List General Financer List Master with pagination
+  @Post("motor/general-financer-list-master-list")
+  @ApiOperation({ summary: "General Financer List Master with pagination" })
+  @ApiTags('General Financer List Master')
+  @ApiResponse({
+    status: 200,
+    description: "General Financer List Master retrieved successfully",
+    type: BaseResponse<{ items: GeneralFinancerList[]; total: number }>,
+  })
+
+  async listGeneralFinancerListMaster(
+    @Body() dto: ListGeneralFinancerListDto
+  ): Promise<BaseResponse<{ items: GeneralFinancerList[]; total: number }>> {
+    const { page, limit } = dto;
+    const result = await this.vehicleService.listGeneralFinancerListMaster(page, limit);
+    return ResponseFactory.success(result, "General Financer List Master retrieved successfully");
+  }
+
+  // Update General Financer List Master
+  @Put("motor/general-financer-list-master-update/:id")
+  @ApiOperation({ summary: "Update a Financer List Master by ID" })
+  @ApiTags('General Financer List Master')
+  @ApiResponse({
+    status: 200,
+    description: "Financer List Master updated successfully",
+    type: BaseResponse<GeneralFinancerList>,
+  })
+  async updateGeneralFinancerListMaster(
+    @Param("id") id: string,
+    @Body() dto: UpdateGeneralFinancerListDto
+  ): Promise<BaseResponse<GeneralFinancerList>> {
+    const updated = await this.vehicleService.updateGeneralFinancerListMaster({ ...dto, id });
+    return ResponseFactory.success(updated, "Financer List Master  updated successfully");
+  }
+
+  // Delete General  Finacer List Master
+  @Delete("motor/general-financer-list-master/:id")
+  @ApiOperation({ summary: "Delete a Financer List Master by ID" })
+  @ApiTags('General Financer List Master')
+  @ApiResponse({
+    status: 200,
+    description: "General Financer List Master  deleted successfully",
+    type: BaseResponse<null>,
+  })
+  async deleteGeneralFinancerListMaster(
+    @Param("id") id: string
+  ): Promise<BaseResponse<null>> {
+    await this.vehicleService.deleteGeneralFinancerListMaster(id);
+    return ResponseFactory.success(null, "General Financer List Master deleted successfully");
+  }
+  // Financer List Master Search
+  @Post("motor/general-financer-list-master-search")
+  @ApiOperation({ summary: "Create a General Financer List Master Search" })
+  @ApiTags('General Financer List Master')
+  @ApiResponse({
+    status: 201,
+    description: "General Financer List Master Search retrieved successfully",
+    type: BaseResponse<GeneralFinancerList>,
+  })
+  async GeneralFinancerListMasterSearch(
+    @Body() searchDto: SearchGeneralFinancerListDto,
+  ): Promise<BaseResponse<{ items: SearchGeneralFinancerListDto[]; total: number }>> {
+
+    const result = await this.vehicleService.GeneralFinancerListMasterSearch(searchDto);
+    return ResponseFactory.success(result, 'General Financer List Master results retrieved successfully');
+  }
+
+   // Create General Addons
+  @Post("motor/general-addons")
+  @ApiOperation({ summary: "Create a  Addons" })
+  @ApiTags('General Addons')
+  @ApiResponse({
+    status: 201,
+    description: "General Addons created successfully",
+    type: BaseResponse<GeneralAddonsValue>,
+  })
+  async CreateGeneralAddons(
+    @Body() dto: CreateAddonsDto
+  ): Promise<BaseResponse<GeneralAddonsValue>> {
+    const addons = await this.vehicleService.CreateGeneralAddons(dto);
+    return ResponseFactory.created(addons, "General Addons created successfully");
+  }
+
+  // List all General Addons (without pagination)
+  @Get("motor/general-addons-list-all")
+  @ApiOperation({ summary: "List all General Addons" })
+  @ApiTags('General Addons')
+  @ApiResponse({
+    status: 200,
+    description: "General Addons retrieved successfully",
+    type: BaseResponse<GeneralAddonsValue[]>,
+  })
+  async ListGeneralAddonsAll(): Promise<BaseResponse<GeneralAddonsValue[]>> {
+    const list = await this.vehicleService.ListGeneralAddonsAll();
+    return ResponseFactory.success(list, "General Addons retrieved successfully");
+  }
+
+  // Get Addons by ID
+  @Get("motor/general-addons/:id")
+  @ApiOperation({ summary: "Get a General Addons by ID" })
+  @ApiTags('General Addons')
+  @ApiResponse({
+    status: 200,
+    description: "General Addons retrieved successfully",
+    type: BaseResponse<GeneralAddonsValue>,
+  })
+  async GetGeneralAddons(
+    @Param("id") id: string
+  ): Promise<BaseResponse<GeneralAddonsValue>> {
+    const keyValue = await this.vehicleService.GetGeneralAddons(id);
+    return ResponseFactory.success(keyValue, "General Addons  Master successfully");
+  }
+
+  // List General Addons with pagination
+  @Post("motor/general-addons-list")
+  @ApiOperation({ summary: "General Addons with pagination" })
+  @ApiTags('General Addons')
+  @ApiResponse({
+    status: 200,
+    description: "General Addons retrieved successfully",
+    type: BaseResponse<{ items: GeneralAddonsValue[]; total: number }>,
+  })
+
+  async listGeneralAddons(
+    @Body() dto: ListAddonsDto
+  ): Promise<BaseResponse<{ items: GeneralAddonsValue[]; total: number }>> {
+    const { page, limit } = dto;
+    const result = await this.vehicleService.listGeneralAddons(page, limit);
+    return ResponseFactory.success(result, "General Addons retrieved successfully");
+  }
+
+  // Update General Addons
+  @Put("motor/general-addons-update/:id")
+  @ApiOperation({ summary: "Update a Addons by ID" })
+  @ApiTags('General Addons')
+  @ApiResponse({
+    status: 200,
+    description: "Addons updated successfully",
+    type: BaseResponse<GeneralAddonsValue>,
+  })
+  async updateGeneralAddons(
+    @Param("id") id: string,
+    @Body() dto: UpdateAddonsDto
+  ): Promise<BaseResponse<GeneralAddonsValue>> {
+    const updated = await this.vehicleService.updateGeneralAddons({ ...dto, id });
+    return ResponseFactory.success(updated, "Addons  updated successfully");
+  }
+
+  // Delete General  Addons
+  @Delete("motor/general-addons-master/:id")
+  @ApiOperation({ summary: "Delete a Addons  by ID" })
+  @ApiTags('General Addons')
+  @ApiResponse({
+    status: 200,
+    description: "General Addons  deleted successfully",
+    type: BaseResponse<null>,
+  })
+  async deleteGeneralAddons(
+    @Param("id") id: string
+  ): Promise<BaseResponse<null>> {
+    await this.vehicleService.deleteGeneralAddons(id);
+    return ResponseFactory.success(null, "General Addons deleted successfully");
+  }
+  // Addons Search
+  @Post("motor/general-addons-search")
+  @ApiOperation({ summary: "Create a General Addons Search" })
+  @ApiTags('General Addons')
+  @ApiResponse({
+    status: 201,
+    description: "General Addons Search retrieved successfully",
+    type: BaseResponse<GeneralAddonsValue>,
+  })
+  async GeneralAddonsSearch(
+    @Body() searchDto: SearchAddonsDto,
+  ): Promise<BaseResponse<{ items: SearchGeneralFinancerListDto[]; total: number }>> {
+
+    const result = await this.vehicleService.GeneralAddonsSearch(searchDto);
+    return ResponseFactory.success(result, 'General Addons results retrieved successfully');
+  }
 
 }

@@ -38,6 +38,10 @@ import { CreateGeneralBankDto, UpdateGeneralBankDto } from './dtos/general-bank.
 import { GeneralBankInterface } from './interfaces/general-bank.interface';
 import { CreateBranchWithAddressDto, UpdateBranchWithAddressDto } from './dtos/branch-address-map.dto';
 import { BranchWithAddress } from './interfaces/branch-address-map.interface';
+import { CreateGeneralFinancerListDto, SearchGeneralFinancerListDto, UpdateGeneralFinancerListDto } from './dtos/general-financer-list-master.dto';
+import {  GeneralFinancerList } from './interfaces/general-financer-list.interface';
+import { CreateAddonsDto, SearchAddonsDto, UpdateAddonsDto } from './dtos/addons.dto';
+import { GeneralAddonsValue } from './interfaces/general-addons.interface';
 
 interface IMasterManagementServiceGrpc {
   createMake(data: CreateMakeDto): Observable<VehicleMake>;
@@ -189,7 +193,7 @@ deleteInsurer(data: { iplInsurerId: string }): Observable<{}>;
   listGeneralKeyValueStoreAll(data: { page: number; limit: number; categoryId?: string; keyName?: string; }): Observable<{ items: GeneralKeyValueStore[]; total: number; }>;
   updateGeneralKeyValueStore(data: { id: string } & UpdateKeyValueStoreDto): Observable<GeneralKeyValueStore>;
   deleteGeneralKeyValueStore(data: { id: string }): Observable<{}>;
-  GeneralkeyValueStoreSearch(data: SearchGeneralKeyValueStoreDto): Observable<{ items: SearchGeneralKeyValueStoreDto[]; total: number }>;
+  GeneralKeyValueStoreSearch(data: SearchGeneralKeyValueStoreDto): Observable<{ items: SearchGeneralKeyValueStoreDto[]; total: number }>;
 
 
 
@@ -231,6 +235,22 @@ listBranches(data: { page: number; limit: number }): Observable<{
 updateBankBranch(data: { iplBankBranchId: string } & UpdateBranchWithAddressDto): Observable<BranchWithAddress>;
 deleteBankBranch(data: { iplBankBranchId: string }): Observable<{}>;
 
+  
+  CreateGeneralFinancerListMaster(data: CreateGeneralFinancerListDto): Observable<GeneralFinancerList>;
+  ListGeneralFinancerListMasterAll(data: {}): Observable<{ items: GeneralFinancerList[] }>;
+  GetGeneralFinancerListMaster(data: { id: string }): Observable<GeneralFinancerList>;
+  ListGeneralFinancerListMaster(data: { page: number; limit: number; categoryId?: string; keyName?: string; }): Observable<{ items: GeneralFinancerList[]; total: number; }>;
+  updateGeneralFinancerListMaster(data: { id: string } & UpdateGeneralFinancerListDto): Observable<GeneralFinancerList>;
+  deleteGeneralFinancerListMaster(data: { id: string }): Observable<{}>;
+  SearchGeneralFinancerListMaster(data: SearchGeneralFinancerListDto): Observable<{ items: SearchGeneralFinancerListDto[]; total: number }>;
+
+  CreateGeneralAddons(data: CreateAddonsDto): Observable<GeneralAddonsValue>;
+  ListGeneralAddonsAll(data: {}): Observable<{ items: GeneralAddonsValue[] }>;
+  GetGeneralAddons(data: { id: string }): Observable<GeneralAddonsValue>;
+  listGeneralAddons(data: { page: number; limit: number; categoryId?: string; keyName?: string; }): Observable<{ items: GeneralAddonsValue[]; total: number; }>;
+  updateGeneralAddons(data: { id: string } & UpdateAddonsDto): Observable<GeneralAddonsValue>;
+  deleteGeneralAddons(data: { id: string }): Observable<{}>;
+  SearchGeneralAddons(data: SearchAddonsDto): Observable<{ items: SearchAddonsDto[]; total: number }>;
 }
 
 @Injectable()
@@ -741,7 +761,7 @@ async pincodeSearch(searchDto: SearchGeneralPincodeDto) {
   
  async GeneralkeyValueStoreSearch(searchDto: SearchGeneralKeyValueStoreDto) {
     return await firstValueFrom(
-      this.grpcService.GeneralkeyValueStoreSearch(searchDto)
+      this.grpcService.GeneralKeyValueStoreSearch(searchDto)
     );
 
   }
@@ -805,4 +825,76 @@ async createGeneralBank(dto: CreateGeneralBankDto) {
     return await firstValueFrom(this.grpcService.deleteBankBranch({ iplBankBranchId }));
   }
   
+
+  async CreateGeneralFinancerListMaster(dto: CreateGeneralFinancerListDto) {
+    return await firstValueFrom(this.grpcService.CreateGeneralFinancerListMaster(dto));
+
+  }
+  
+  async ListGeneralFinancerListMasterAll() {
+    const res = await firstValueFrom(this.grpcService.ListGeneralFinancerListMasterAll({}));
+    return res.items;
+  }
+
+  async GetGeneralFinancerListMaster(id: string) {
+    return await firstValueFrom(this.grpcService.GetGeneralFinancerListMaster({ id }));
+  }
+
+  async listGeneralFinancerListMaster(page = 1, limit = 10) {
+    return await firstValueFrom(
+      this.grpcService.ListGeneralFinancerListMaster({ page, limit })
+    );
+  }
+  async updateGeneralFinancerListMaster(dto: UpdateGeneralFinancerListDto & { id: string }) {
+    return await firstValueFrom(this.grpcService.updateGeneralFinancerListMaster(dto));
+  }
+
+  async deleteGeneralFinancerListMaster(id: string) {
+    return await firstValueFrom(
+      this.grpcService.deleteGeneralFinancerListMaster({ id })
+    );
+  }
+  
+ async GeneralFinancerListMasterSearch(searchDto: SearchGeneralKeyValueStoreDto) {
+    return await firstValueFrom(
+      this.grpcService.SearchGeneralFinancerListMaster(searchDto)
+    );
+
+  }
+
+    async CreateGeneralAddons(dto: CreateAddonsDto) {
+    return await firstValueFrom(this.grpcService.CreateGeneralAddons(dto));
+
+  }
+  
+  async ListGeneralAddonsAll() {
+    const res = await firstValueFrom(this.grpcService.ListGeneralAddonsAll({}));
+    return res.items;
+  }
+
+  async GetGeneralAddons(id: string) {
+    return await firstValueFrom(this.grpcService.GetGeneralAddons({ id }));
+  }
+
+  async listGeneralAddons(page = 1, limit = 10) {
+    return await firstValueFrom(
+      this.grpcService.listGeneralAddons({ page, limit })
+    );
+  }
+  async updateGeneralAddons(dto: UpdateAddonsDto & { id: string }) {
+    return await firstValueFrom(this.grpcService.updateGeneralAddons(dto));
+  }
+
+  async deleteGeneralAddons(id: string) {
+    return await firstValueFrom(
+      this.grpcService.deleteGeneralAddons({ id })
+    );
+  }
+  
+ async GeneralAddonsSearch(searchDto: SearchAddonsDto) {
+    return await firstValueFrom(
+      this.grpcService.SearchGeneralAddons(searchDto)
+    );
+
+  }
 }
