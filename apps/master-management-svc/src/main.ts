@@ -16,6 +16,6 @@ async function bootstrap() {
   });
 
   await app.listen();
-  console.log('User Service running on port 50052');
+  console.log('master management service running on port 50052');
 }
 bootstrap();

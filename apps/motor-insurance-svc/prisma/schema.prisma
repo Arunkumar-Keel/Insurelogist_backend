@@ -1,6 +1,7 @@
 generator client {
   provider = "prisma-client-js" 
   binaryTargets = ["native", "debian-openssl-3.0.x"]
+  output   = "../src/generated/prisma-client"
 }
 
 datasource db {
@@ -365,8 +366,28 @@ model InsurerFinancer {
   @@map("insurer_financer")
 }
 
+model InsurerPreviousInsurer {
+  id                     String   @id @default(uuid())
+  iplInsurerId           String   @map("ipl_insurer_id")
+  iplPrevInsId String @map("ipl_prev_ins_id")
+  prevInsurerName String @map("prev_insurer_name")
+  prevInsId       String   @map("prev_ins_Id")
+  iplBusinessTypeId String @map("ipl_business_type_id")  
+  active         Boolean  @default(true) @map("active")
+  deleted        Boolean  @default(false)
+  createdBy      String?  @map("created_by")
+  updatedBy      String?  @map("updated_by")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  @@index([iplInsurerId])
+  @@index([iplPrevInsId])
+  @@index([iplBusinessTypeId])
+  @@index([active, deleted])
+  @@map("insurer_previous_insurer")
+}
 
-model InsurerKeyValueCategory {
+
+model InsurerKeyValueCategory{
   id            String                   @id @default(uuid())
   iplInsurerId String?  @map("ipl_insurer_id")                          //optional
   categoryName  String                   @unique @map("category_name")

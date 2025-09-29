@@ -100,10 +100,6 @@ updateInsurer(data: { iplInsurerId: string } & UpdateInsurerDto): Observable<ins
 deleteInsurer(data: { iplInsurerId: string }): Observable<{}>;
 
 
-
-
-
-
    BulkUpload(data: { entity: string; filename: string; file: Buffer }): Observable<{
     success: boolean;
     message: string;
@@ -234,8 +230,6 @@ listBranches(data: { page: number; limit: number }): Observable<{
 }>;
 updateBankBranch(data: { iplBankBranchId: string } & UpdateBranchWithAddressDto): Observable<BranchWithAddress>;
 deleteBankBranch(data: { iplBankBranchId: string }): Observable<{}>;
-
-  
 
 }
 
@@ -810,7 +804,5 @@ async createGeneralBank(dto: CreateGeneralBankDto) {
   async deleteBranch(iplBankBranchId: string) {
     return await firstValueFrom(this.grpcService.deleteBankBranch({ iplBankBranchId }));
   }
-
-
   
 }

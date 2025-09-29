@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
-import { MasterManagementModule } from './master-management/master-management.module';
 import { PrismaService } from './prisma/prisma.service';
+import { MotorInsurerKeyValueCatModule } from './master-management/InsurerKeyValueCategory/insurer-key-value-categ.module';
 
 @Module({
-  imports: [MasterManagementModule],
+  imports: [MotorInsurerKeyValueCatModule],
   providers: [PrismaService],  
 })
 export class MotorInsuranceSvcModule {}

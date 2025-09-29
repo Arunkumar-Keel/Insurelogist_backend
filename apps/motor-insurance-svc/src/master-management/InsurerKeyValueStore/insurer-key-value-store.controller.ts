@@ -1,0 +1,40 @@
+import { Controller } from '@nestjs/common';
+import { GrpcMethod } from '@nestjs/microservices';
+import { CreateInsurerKeyValueStoreDto, UpdateInsurerKeyValueStoreDto } from '../dtos/insurer-key-value-store.dto';
+import { InsuranceKeyValueStoreService } from './insurer-key-value-store.service';
+
+@Controller()
+export class InsuranceKeyValueStoreController {
+  constructor(private readonly storeService: InsuranceKeyValueStoreService) {}
+
+  @GrpcMethod('InsurerService', 'CreateStore')
+  async createStore(data: CreateInsurerKeyValueStoreDto) {
+    return this.storeService.createStore(data);
+  }
+
+  @GrpcMethod('InsurerService', 'GetStore')
+  async getStore(data: { id: string }) {
+    return this.storeService.getStore(data.id);
+  }
+
+  @GrpcMethod('InsurerService', 'UpdateStore')
+  async updateStore(data: { id: string } & UpdateInsurerKeyValueStoreDto) {
+    return this.storeService.updateStore(data);
+  }
+
+  @GrpcMethod('InsurerService', 'ListStores')
+  async listStores(data: { page: number; limit: number }) {
+    const page = data.page || 1;
+    const limit = data.limit || 10;
+
+    const { items, totalItems } = await this.storeService.listStores(page, limit);
+    const totalPages = Math.ceil(totalItems / limit);
+
+    return { items, totalItems, totalPages, currentPage: page };
+  }
+
+  @GrpcMethod('InsurerService', 'DeleteStore')
+  async deleteStore(data: { id: string }) {
+    return this.storeService.deleteStore(data.id);
+  }
+}
