@@ -7,4 +7,4 @@ import { InsurerPreviousInsurerController } from './prev-insurer-master.controll
   controllers: [ InsurerPreviousInsurerController],
   providers: [InsurerPreviousInsurerService, PrismaService]
 })
-export class InsuranceKeyValueStoreModule {}
+export class PreviousInsurerModule {}

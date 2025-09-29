@@ -34,16 +34,24 @@ import { ConfigService } from '@nestjs/config';
           };
         },
       },
-       // Second service: Motor Insurance
       {
-        name: 'MOTOR_INSURANCE',
-        transport: Transport.GRPC,
-        options: {
-          package: 'motor_ins',
-          protoPath: join(cwd(), 'proto/motor_ins.proto'),
-          url: 'localhost:50053',
+        name: 'MOTOR_INSURANCE',        
+        inject: [ConfigService],
+        useFactory: (configService: ConfigService) => {
+          const host = configService.get<string>('GRPC_MOTOR_INSURANCE_HOST');
+          const port = configService.get<number>('GRPC_MOTOR_INSURANCE_PORT');
+          const url = `${host}:${port}`;                            
+
+          return {
+            transport: Transport.GRPC,
+            options: {
+              package: 'motor_ins',
+              protoPath: join(process.cwd(), 'proto/motor_ins.proto'),
+              url,
+            },
+          };
         },
-      },      
+      },   
     ]),
   ],
   controllers: [
