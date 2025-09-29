@@ -73,7 +73,6 @@ interface IMasterManagementServiceGrpc {
     currentPage: number;
     totalPages: number;
   }>;
-
   updateBodyStyle(data: { iplBodyStyleId: string } & UpdateModelDto): Observable<VehicleBodyStyle>;
   deleteBodyStyle(data: { iplBodyStyleId: string }): Observable<{}>;
 
@@ -103,13 +102,11 @@ listInsurers(data: { page: number; limit: number }): Observable<{
 updateInsurer(data: { iplInsurerId: string } & UpdateInsurerDto): Observable<insurerMaster>;
 deleteInsurer(data: { iplInsurerId: string }): Observable<{}>;
 
-
    BulkUpload(data: { entity: string; filename: string; file: Buffer }): Observable<{
     success: boolean;
     message: string;
     insertedCount: number;
   }>;
-
 
   createKeyValueCategory(data: CreateKeyValueCategoryDto): Observable<CategorykeyValue>;
   listCategoryKeyValue(data: {}): Observable<{ items: CategorykeyValue[] }>;

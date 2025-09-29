@@ -8,6 +8,13 @@ service MotorInsuranceService {
   rpc ListInsurerKeyValueCategorys(ListPaginationRequest) returns (InsKeyValCatListResponse);
   rpc UpdateInsurerKeyValueCategory(UpdateInsKeyValCatRequest) returns (InsKeyValCatResponse);
   rpc DeleteInsurerKeyValueCategory(DeleteInsKeyValCatRequest) returns (Empty);
+
+
+  rpc CreateInsurerKeyValueStore(CreateInsKeyValStoreRequest) returns (InsKeyValStoreResponse);
+  rpc GetInsurerKeyValueStore(GetInsKeyValStoreRequest) returns (InsKeyValStoreResponse);
+  rpc ListInsurerKeyValueStores(ListPaginationRequest) returns (InsKeyValCatListResponse);
+  rpc UpdateInsurerKeyValueStore(UpdateInsKeyValSoreRequest) returns (InsKeyValStoreResponse);
+  rpc DeleteInsurerKeyValueStore(DeleteInsKeyValStoreRequest) returns (Empty);
 }
 message Empty {}
 
@@ -56,6 +63,61 @@ message InsKeyValCatResponse {
 
   message InsKeyValCatListResponse {  
   repeated InsKeyValCatResponse items = 1;
+  int32 totalItems = 2;  
+  int32 totalPages = 3;  
+  int32 currentPage = 4;
+  }
+
+  //----------------- Insurer key value store -------------------------------------
+
+//----------------- request ------------------
+message CreateInsKeyValStoreRequest { 
+  string iplInsurerId = 1; 
+  string iplId = 2;
+  string keyName = 3; 
+  string insurerValueId = 4; 
+  bool parentKeyId = 5; 
+  bool sortOrder = 6;
+  string active = 7;
+  bool deleted = 8;
+  string createdBy = 9;
+  string categoryId = 10;
+
+}
+message GetInsKeyValStoreRequest { string id = 1; }
+message UpdateInsKeyValSoreRequest { 
+  string  id = 1;
+string iplInsurerId = 2; 
+  string iplId = 3;
+  string keyName = 4; 
+  string insurerValueId = 5; 
+  bool parentKeyId = 6; 
+  bool sortOrder = 7;
+  string active = 8;
+  bool deleted = 9;
+  string updatedBy = 10;
+}
+message DeleteInsKeyValStoreRequest { string id = 1; }
+
+//------------------- response ---------------------------
+
+message InsKeyValStoreResponse { 
+   string iplInsurerId = 1; 
+  string iplId = 2;
+  string keyName = 3; 
+  string insurerValueId = 4; 
+  bool parentKeyId = 5; 
+  bool sortOrder = 6;
+  string active = 7;
+  bool deleted = 8;
+  string createdBy = 9;
+  string updatedBy = 10;
+  string createdAt = 11;
+  string updatedAt = 12;
+  }
+
+  message InsKeyValStoreListResponse {  
+  repeated InsKeyValStoreResponse items = 1;
   int32 totalItems = 2;  
   int32 totalPages = 3;  
   int32 currentPage = 4;

@@ -5,16 +5,16 @@ import { InsurerKeyValueStore } from '../interfaces/insurer-key-value-store.inte
 import { CreateInsurerKeyValueStoreDto, UpdateInsurerKeyValueStoreDto } from '../dtos/insurer-key-value-store.dto';
 
 interface MotorInsKeyValueStore {
-  createInsuranceKeyValStore(data: CreateInsurerKeyValueStoreDto): Observable<InsurerKeyValueStore>;
-  getInsurancekeyValueStore(data: { id: string }): Observable<InsurerKeyValueStore>;
-  listInsuranceKeyValueStore(data: { page: number; limit: number }): Observable<{
+  CreateInsurerKeyValueStore(data: CreateInsurerKeyValueStoreDto): Observable<InsurerKeyValueStore>;
+  GetInsurerKeyValueStore(data: { id: string }): Observable<InsurerKeyValueStore>;
+  ListInsurerKeyValueStores(data: { page: number; limit: number }): Observable<{
     items: InsurerKeyValueStore[];
     totalItems: number;
     currentPage: number;
     totalPages: number;
   }>;
-  updateInsuranceKeyValueStore(data: { id: string } & UpdateInsurerKeyValueStoreDto): Observable<InsurerKeyValueStore>;
-  deleteInsuranceKeyValueStore(data: { id: string }): Observable<{}>;
+  UpdateInsurerKeyValueStore(data: { id: string } & UpdateInsurerKeyValueStoreDto): Observable<InsurerKeyValueStore>;
+  DeleteInsurerKeyValueStore(data: { id: string }): Observable<{}>;
 }
 
 @Injectable()
@@ -28,19 +28,19 @@ export class InsuranceKeyValueStoreService implements OnModuleInit {
   }
 
   async createKeyValueStore(dto: CreateInsurerKeyValueStoreDto) {
-    return await firstValueFrom(this.grpcService.createInsuranceKeyValStore(dto));
+    return await firstValueFrom(this.grpcService.CreateInsurerKeyValueStore(dto));
   }
 
   async findById(id: string) {
-    return await firstValueFrom(this.grpcService.getInsurancekeyValueStore({ id }));
+    return await firstValueFrom(this.grpcService.GetInsurerKeyValueStore({ id }));
   }
 
  async update(dto: UpdateInsurerKeyValueStoreDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.updateInsuranceKeyValueStore(dto));
+    return await firstValueFrom(this.grpcService.UpdateInsurerKeyValueStore(dto));
   }
 
   async list(pagination: { page: number; limit: number }) {
-    const res = await firstValueFrom(this.grpcService.listInsuranceKeyValueStore(pagination));
+    const res = await firstValueFrom(this.grpcService.ListInsurerKeyValueStores(pagination));
     return {
       items: res.items || [],
       total: res.totalItems || 0,
@@ -50,7 +50,7 @@ export class InsuranceKeyValueStoreService implements OnModuleInit {
   }
 
   async delete(id: string) {
-    return await firstValueFrom(this.grpcService.deleteInsuranceKeyValueStore({ id }));
+    return await firstValueFrom(this.grpcService.DeleteInsurerKeyValueStore({ id }));
   }
 
 }
