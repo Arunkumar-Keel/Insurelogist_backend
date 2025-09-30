@@ -321,6 +321,41 @@ CREATE TABLE "public"."insurer_key_value_store" (
     CONSTRAINT "insurer_key_value_store_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "public"."insurer_previous_insurer" (
+    "id" TEXT NOT NULL,
+    "ipl_insurer_id" TEXT NOT NULL,
+    "ipl_prev_ins_id" TEXT NOT NULL,
+    "prev_insurer_name" TEXT NOT NULL,
+    "prev_ins_Id" TEXT NOT NULL,
+    "ipl_business_type_id" TEXT NOT NULL,
+    "active" BOOLEAN NOT NULL DEFAULT true,
+    "deleted" BOOLEAN NOT NULL DEFAULT false,
+    "created_by" TEXT,
+    "updated_by" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "insurer_previous_insurer_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "public"."insurer_addon" (
+    "id" TEXT NOT NULL,
+    "ipl_insurer_id" TEXT NOT NULL,
+    "ipl_addon_id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "ins_addon_id" TEXT NOT NULL,
+    "active" BOOLEAN NOT NULL DEFAULT true,
+    "deleted" BOOLEAN NOT NULL DEFAULT false,
+    "created_by" TEXT,
+    "updated_by" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "insurer_addon_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "insurer_body_type_ipl_insurer_id_name_key" ON "public"."insurer_body_type"("ipl_insurer_id", "name");
 
@@ -416,6 +451,30 @@ CREATE INDEX "idx_insurer_category_order" ON "public"."insurer_key_value_store"(
 
 -- CreateIndex
 CREATE UNIQUE INDEX "insurer_key_value_store_category_id_key_name_key" ON "public"."insurer_key_value_store"("category_id", "key_name");
+
+-- CreateIndex
+CREATE INDEX "insurer_previous_insurer_ipl_insurer_id_idx" ON "public"."insurer_previous_insurer"("ipl_insurer_id");
+
+-- CreateIndex
+CREATE INDEX "insurer_previous_insurer_ipl_prev_ins_id_idx" ON "public"."insurer_previous_insurer"("ipl_prev_ins_id");
+
+-- CreateIndex
+CREATE INDEX "insurer_previous_insurer_ipl_business_type_id_idx" ON "public"."insurer_previous_insurer"("ipl_business_type_id");
+
+-- CreateIndex
+CREATE INDEX "insurer_previous_insurer_active_deleted_idx" ON "public"."insurer_previous_insurer"("active", "deleted");
+
+-- CreateIndex
+CREATE INDEX "insurer_addon_ipl_insurer_id_idx" ON "public"."insurer_addon"("ipl_insurer_id");
+
+-- CreateIndex
+CREATE INDEX "insurer_addon_ipl_addon_id_idx" ON "public"."insurer_addon"("ipl_addon_id");
+
+-- CreateIndex
+CREATE INDEX "insurer_addon_ins_addon_id_idx" ON "public"."insurer_addon"("ins_addon_id");
+
+-- CreateIndex
+CREATE INDEX "insurer_addon_active_deleted_idx" ON "public"."insurer_addon"("active", "deleted");
 
 -- AddForeignKey
 ALTER TABLE "public"."insurer_body_style" ADD CONSTRAINT "insurer_body_style_body_type_id_fkey" FOREIGN KEY ("body_type_id") REFERENCES "public"."insurer_body_type"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
