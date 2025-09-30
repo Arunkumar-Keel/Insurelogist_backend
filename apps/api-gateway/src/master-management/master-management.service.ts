@@ -49,7 +49,6 @@ interface IMasterManagementServiceGrpc {
     currentPage: number;
     totalPages: number;
   }>;
-
   updateBodyStyle(data: { iplBodyStyleId: string } & UpdateModelDto): Observable<VehicleBodyStyle>;
   deleteBodyStyle(data: { iplBodyStyleId: string }): Observable<{}>;
 
@@ -78,11 +77,6 @@ listInsurers(data: { page: number; limit: number }): Observable<{
 }>;
 updateInsurer(data: { iplInsurerId: string } & UpdateInsurerDto): Observable<insurerMaster>;
 deleteInsurer(data: { iplInsurerId: string }): Observable<{}>;
-
-
-
-
-
 
    BulkUpload(data: { entity: string; filename: string; file: Buffer }): Observable<{
     success: boolean;
@@ -409,8 +403,6 @@ async createGeneralBank(dto: CreateGeneralBankDto) {
   async deleteBranch(iplBankBranchId: string) {
     return await firstValueFrom(this.grpcService.deleteBankBranch({ iplBankBranchId }));
   }
-
-
   
 
  

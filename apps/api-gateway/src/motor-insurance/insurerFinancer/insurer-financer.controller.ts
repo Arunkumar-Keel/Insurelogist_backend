@@ -1,0 +1,109 @@
+import {
+  BaseResponse,
+  ResponseFactory
+} from '@app/shared';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Param,
+  Body,
+  Query
+} from '@nestjs/common';
+import {
+  ApiOperation,
+  ApiResponse,
+  ApiTags
+} from '@nestjs/swagger';
+import { PaginationDto } from '../../master-management/dtos/pagination.dto';
+import {
+  CreateInsurerFinancerDto,
+  UpdateInsurerFinancerDto
+} from '../dtos/insurer-financer.dto';
+import { InsurerFinancer } from '../interfaces/insurer-financer.interface';
+import { InsurerFinancerService } from './insurer-financer.service';
+
+@ApiTags("Insurer-Financer")
+@Controller('reference/motor/insurer/financer')
+export class InsurerFinancerController {
+  constructor(private readonly financerService: InsurerFinancerService) {}
+
+  @Post()
+  @ApiOperation({ summary: 'Create a new Insurer Financer entry' })
+  @ApiResponse({
+    status: 201,
+    description: 'Insurer Financer created successfully',
+    type: BaseResponse<CreateInsurerFinancerDto>,
+  })
+  async create(
+    @Body() dto: CreateInsurerFinancerDto,
+  ): Promise<BaseResponse<InsurerFinancer>> {
+    const created = await this.financerService.createFinancer(dto);
+    return ResponseFactory.created(created, 'Insurer Financer created successfully');
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Get Insurer Financer by ID' })
+  @ApiResponse({
+    status: 200,
+    description: 'Insurer Financer retrieved successfully',
+    type: BaseResponse<InsurerFinancer>,
+  })
+  async getById(
+    @Param('id') id: string,
+  ): Promise<BaseResponse<InsurerFinancer>> {
+    const financer = await this.financerService.findById(id);
+    return ResponseFactory.success(financer, 'Insurer Financer retrieved successfully');
+  }
+
+  @Put(':id')
+  @ApiOperation({ summary: 'Update Insurer Financer by ID' })
+  @ApiResponse({
+    status: 200,
+    description: 'Insurer Financer updated successfully',
+    type: BaseResponse<UpdateInsurerFinancerDto>,
+  })
+  async update(
+    @Param('id') id: string,
+    @Body() dto: UpdateInsurerFinancerDto,
+  ): Promise<BaseResponse<InsurerFinancer>> {
+    const updated = await this.financerService.update({ ...dto, id });
+    return ResponseFactory.success(updated, 'Insurer Financer updated successfully');
+  }
+
+  @Get()
+  @ApiOperation({ summary: 'List all Insurer Financer entries with pagination' })
+  @ApiResponse({
+    status: 200,
+    description: 'Insurer Financer list retrieved successfully',
+    type: BaseResponse,
+  })
+  async list(
+    @Query() query: PaginationDto,
+  ): Promise<BaseResponse<any>> {
+    const { page = 1, limit = 10 } = query;
+    const { items, total, currentPage, totalPages } =
+      await this.financerService.list({ page, limit });
+
+    return ResponseFactory.success(
+      { items, total, page: currentPage, limit, totalPages },
+      'Insurer Financer list retrieved successfully',
+    );
+  }
+
+  @Delete(':id')
+  @ApiOperation({ summary: 'Delete Insurer Financer by ID' })
+  @ApiResponse({
+    status: 200,
+    description: 'Insurer Financer deleted successfully',
+    type: BaseResponse<null>,
+  })
+  async delete(
+    @Param('id') id: string,
+  ): Promise<BaseResponse<null>> {
+    await this.financerService.delete(id);
+    return ResponseFactory.success(null, 'Insurer Financer deleted successfully');
+  }
+}

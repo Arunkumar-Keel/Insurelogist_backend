@@ -366,7 +366,8 @@ model InsurerFinancer {
 }
 
 
-model InsurerKeyValueCategory {
+
+model InsurerKeyValueCategory{
   id            String                   @id @default(uuid())
   iplInsurerId String?  @map("ipl_insurer_id")                          //optional
   categoryName  String                   @unique @map("category_name")
