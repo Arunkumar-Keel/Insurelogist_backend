@@ -23,11 +23,12 @@ if (process.env.NODE_ENV === 'development' && process.env.LOCAL === 'true') {
       isGlobal: true,
       envFilePath: [
         join(process.cwd(), `apps/${process.env.SERVICE}/.env`),
-        join(process.cwd(), rootEnvFile),
+        ...(rootEnvFile ? [join(process.cwd(), rootEnvFile)] : []),
       ],
       validationSchema: rootEnvValidationSchema,
     }),
   ],
   exports: [ConfigModule],
 })
+
 export class AppConfigModule {}
