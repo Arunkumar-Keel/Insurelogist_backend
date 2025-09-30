@@ -4,7 +4,6 @@ import { PrismaService } from './prisma/prisma.service';
 import { GeneralMasterModule } from './general-master/general-master.module';
 import { AppConfigModule } from '@app/config';
 // import { BulkUploadModule } from '@app/shared/uploads/bulk-upload/bulk-upload.module';
-
 @Module({
   imports: [
     AppConfigModule, 
@@ -12,5 +11,6 @@ import { AppConfigModule } from '@app/config';
     GeneralMasterModule, 
   ],
   providers: [PrismaService],  
+  
 })
 export class MasterManagementModule {}

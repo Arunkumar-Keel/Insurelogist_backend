@@ -17,6 +17,7 @@ import { MotorKeyValueCategoryModule } from './motor-key-value-category/motor-ke
 import { MotorKeyValueStoreModule } from './motor-key-value-store/motor-key-value-store.module';
 import { CoverageModule } from './coverage/coverage.module';
 import { ConfigService } from '@nestjs/config';
+import { GeneralDiscountModule } from './general-discount/general-discount.module';
 
 @Module({
   imports: [
@@ -53,6 +54,7 @@ import { ConfigService } from '@nestjs/config';
     MotorKeyValueCategoryModule,
     MotorKeyValueStoreModule,
     CoverageModule,
+    GeneralDiscountModule,
   ],
   controllers: [MasterManagementController],
   providers: [MasterManagementService],
