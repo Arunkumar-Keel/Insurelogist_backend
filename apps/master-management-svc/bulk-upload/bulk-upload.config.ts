@@ -1,6 +1,6 @@
-import { EntityConfig } from "@app/shared/interfaces/configs-handler.interface";
+import { BulkUploadConfig } from '@app/shared/interfaces/configs-handler.interface';
 
-export const BulkUploadConfig : Record<string, EntityConfig & { handler?: string }> = {
+export const MASTER_BULK_UPLOAD_CONFIG: BulkUploadConfig = {
   'body-styles': {
     table: 'motorBodyStyle',
     requiredFields: ['iplBodyStyleId', 'name', 'iplBodyTypeId'],

@@ -85,23 +85,6 @@ deleteInsurer(data: { iplInsurerId: string }): Observable<{}>;
   }>;
 
 
- 
-
-  
- 
-
-
-  
-
-  
-
- 
- 
-  
-  
-
-  
-
 
     createGeneralBank(data: CreateGeneralBankDto): Observable<GeneralBankInterface>;
   getGeneralBank(data: { iplBankId: string }): Observable<GeneralBankInterface>;
@@ -141,12 +124,6 @@ listBranches(data: { page: number; limit: number }): Observable<{
 updateBankBranch(data: { iplBankBranchId: string } & UpdateBranchWithAddressDto): Observable<BranchWithAddress>;
 deleteBankBranch(data: { iplBankBranchId: string }): Observable<{}>;
 
-  
-
-  
-  
- 
- 
 }
 
 @Injectable()
@@ -332,18 +309,6 @@ export class MasterManagementService implements OnModuleInit {
 
   return await firstValueFrom(this.grpcService.BulkUpload(request));
 }
-
-
- 
- 
-
-  
- 
-
- 
-
-  
- 
 
 //---------------------------------------General Bank --------------------------------
 

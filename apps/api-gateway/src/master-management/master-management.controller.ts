@@ -420,12 +420,9 @@ export class MasterManagementController {
     return ResponseFactory.success(null, "insurer master deleted successfully");
   }
 
-
-
-
-  @Post('/motor/bulkUpload/:entity')
+  @Post('/motor/master/bulkUpload/:entity')
   @ApiOperation({ summary: "bulk data upload" })
-  @ApiTags('Bulk Upload')
+  @ApiTags('Bulk Upload Master Management')
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {

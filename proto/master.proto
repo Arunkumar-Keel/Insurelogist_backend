@@ -95,10 +95,7 @@ service MasterManagementService  {
   rpc UpdateGeneralBank(UpdateGeneralBankRequest) returns (GeneralBank);
   rpc DeleteGeneralBank(DeleteGeneralBankRequest) returns (Empty);
 
-    rpc BulkUpload(BulkUploadRequest) returns (BulkUploadResponse);
-
-
- 
+  rpc BulkUpload(BulkUploadRequest) returns (BulkUploadResponse);
 
    rpc CreateGeneralKeyValueCategory (CreateGeneralKeyValueCategoryRequest) returns (CreateGeneralKeyValueCategoryResponse);
   rpc GetGeneralKeyValueCategory (GetGeneralKeyValueCategoryRequest) returns (CreateGeneralKeyValueCategoryResponse);

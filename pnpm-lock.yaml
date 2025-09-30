@@ -62,6 +62,9 @@ importers:
       papaparse:
         specifier: ^5.5.3
         version: 5.5.3
+      pino:
+        specifier: ^9.12.0
+        version: 9.12.0
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -105,6 +108,9 @@ importers:
       '@types/papaparse':
         specifier: ^5.3.16
         version: 5.3.16
+      '@types/pino':
+        specifier: ^7.0.5
+        version: 7.0.5
       '@types/supertest':
         specifier: ^6.0.2
         version: 6.0.3
@@ -331,6 +337,12 @@ importers:
       multer:
         specifier: ^2.0.2
         version: 2.0.2
+      nestjs-pino:
+        specifier: ^4.4.1
+        version: 4.4.1(@nestjs/common@11.1.6(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(pino-http@10.5.0)(pino@9.12.0)(rxjs@7.8.2)
+      pino:
+        specifier: ^9.12.0
+        version: 9.12.0
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -371,6 +383,9 @@ importers:
       '@types/papaparse':
         specifier: ^5.3.16
         version: 5.3.16
+      '@types/pino':
+        specifier: ^7.0.5
+        version: 7.0.5
       '@types/supertest':
         specifier: ^6.0.2
         version: 6.0.3
@@ -1469,6 +1484,10 @@ packages:
 
   '@types/papaparse@5.3.16':
     resolution: {integrity: sha512-T3VuKMC2H0lgsjI9buTB3uuKj3EMD2eap1MOuEQuBQ44EnDx/IkGhU6EwiTf9zG3za4SKlmwKAImdDKdNnCsXg==}
+
+  '@types/pino@7.0.5':
+    resolution: {integrity: sha512-wKoab31pknvILkxAF8ss+v9iNyhw5Iu/0jLtRkUD74cNfOOLJNnqfFKAv0r7wVaTQxRZtWrMpGfShwwBjOcgcg==}
+    deprecated: This is a stub types definition. pino provides its own type definitions, so you do not need this installed.
 
   '@types/qs@6.14.0':
     resolution: {integrity: sha512-eOunJqu0K1923aExK6y8p6fsihYEn/BYuQ4g0CxAAgFc4b/ZLN4CrsRZ55srTdqoiLzU2B2evC+apEIxprEzkQ==}
@@ -5006,6 +5025,10 @@ snapshots:
   '@types/papaparse@5.3.16':
     dependencies:
       '@types/node': 22.18.1
+
+  '@types/pino@7.0.5':
+    dependencies:
+      pino: 9.12.0
 
   '@types/qs@6.14.0': {}
 

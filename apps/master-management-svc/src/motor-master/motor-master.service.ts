@@ -410,27 +410,6 @@ export class MotorMasterService {
     return {};
   }
 
- 
-
- 
-
- 
-
-
-
- 
-
- 
-  
- 
-
-  
-
- 
-
-
-
-
       // ---------------- General Bank ----------------
   async createGeneralBank(dto: CreateGeneralBankDto) {
       return this.prisma.generalBank.create({
