@@ -3,6 +3,19 @@ import { ClientsModule, Transport } from '@nestjs/microservices';
 import { join } from 'path';
 import { MasterManagementController } from './master-management.controller';
 import { MasterManagementService } from './master-management.service';
+import { StateModule } from './state/state.module';
+import { CountryModule } from './country/country.module';
+import { DistrictModule } from './district/district.module';
+import { CityModule } from './city/city.module';
+import { PincodeModule } from './pincode/pincode.module';
+import { RtoModule } from './rto/rto.module';
+import { GeneralKeyValueCategoryModule } from './general-key-value-category/general-key-value-category.module';
+import { GeneralKeyValueStoreModule } from './general-key-value-store/general-key-value-store.module';
+import { GeneralFinancerListMasterModule } from './general-financer-list-master/general-financer-list-master.module';
+import { GeneralAddonsModule } from './general-addons/general-addons.module';
+import { MotorKeyValueCategoryModule } from './motor-key-value-category/motor-key-value-category.module';
+import { MotorKeyValueStoreModule } from './motor-key-value-store/motor-key-value-store.module';
+import { CoverageModule } from './coverage/coverage.module';
 import { ConfigService } from '@nestjs/config';
 
 @Module({
@@ -27,8 +40,25 @@ import { ConfigService } from '@nestjs/config';
         },
       },
     ]),
+    StateModule,
+    CountryModule,
+    DistrictModule,
+    CityModule,
+    PincodeModule,
+    RtoModule,
+    GeneralKeyValueCategoryModule,
+    GeneralKeyValueStoreModule,
+    GeneralFinancerListMasterModule,
+    GeneralAddonsModule,
+    MotorKeyValueCategoryModule,
+    MotorKeyValueStoreModule,
+    CoverageModule,
   ],
   controllers: [MasterManagementController],
-  providers: [MasterManagementService]
+  providers: [MasterManagementService],
+  exports: [
+    ClientsModule,            
+    MasterManagementService,
+  ],
 })
 export class MasterManagementModule {}

@@ -645,3 +645,17 @@ model MotorKeyValueStore {
   @@index([active, deleted], name: "idx_motor_kvs_is_active_deleted")
   @@map("motor_key_value_store")
 }
+
+
+ model AuditLog {
+  id         String   @id @default(uuid())           
+  userId     String?                                  
+  action     String                                  
+  entity     String                                  
+  ip         String? 
+   message   Json?
+  userAgent  String?                                  
+  createdAt  DateTime @default(now())                
+
+  @@map("audit_logs")                                
+}

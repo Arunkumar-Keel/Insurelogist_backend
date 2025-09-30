@@ -49,8 +49,7 @@ export class UpdateGeneralCountryDto {
     example: 'IN0001',
     description: 'Unique ID of the country to update',
   })
-  @IsString()
-  iplCountryId: string;
+
 
   @ApiProperty({
     example: 'India',
