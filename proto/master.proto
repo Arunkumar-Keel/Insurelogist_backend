@@ -163,6 +163,13 @@ service MasterManagementService  {
   rpc ListGeneralCoverageAll (Empty) returns (GeneralCoverageListResponse);
   rpc GeneralCoverageSearch (SearchGeneralCoverageRequest) returns (GeneralCoverageListResponse);
 
+   rpc CreateGeneralDiscount (CreateGeneralDiscountRequest) returns (GeneralDiscountResponse);
+  rpc UpdateGeneralDiscount(UpdateGeneralDiscountRequest) returns (GeneralDiscountResponse);
+  rpc GetGeneralDiscount(GetGeneralDiscountRequest) returns (GeneralDiscountResponse);
+  rpc ListGeneralDiscount(ListGeneralDiscountRequest) returns (ListGeneralDiscountResponse);
+  rpc ListGeneralDiscountAll(Empty) returns (ListGeneralDiscountResponse);
+  rpc DeleteGeneralDiscount(DeleteGeneralDiscountRequest) returns (Empty);
+
 }
 
   
@@ -759,3 +766,70 @@ message GeneralCoverageResponse {
 message DeleteGeneralCoverageResponse {
   string message = 1;
 }
+
+
+message GeneralDiscount {
+  string id = 1;
+  string iplDiscountId = 2;
+  string name = 3;
+  string description = 4;
+  double maxLimit = 5;
+  bool autoApply = 6;
+  bool mandatory = 7;
+  bool active = 8;
+  bool deleted = 9;
+}
+
+// Request messages
+message CreateGeneralDiscountRequest {
+  string iplDiscountId = 1;
+  string name = 2;
+  string description = 3;
+  double maxLimit = 4;
+  bool autoApply = 5;
+  bool mandatory = 6;
+  bool active = 7;
+}
+
+message UpdateGeneralDiscountRequest {
+  string id = 1;
+  string iplDiscountId = 2;
+  string name = 3;
+  string description = 4;
+  double maxLimit = 5;
+  bool autoApply = 6;
+  bool mandatory = 7;
+  bool active = 8;
+}
+
+message GetGeneralDiscountRequest {
+  string id = 1;
+}
+
+message DeleteGeneralDiscountRequest {
+  string id = 1;
+}
+
+message ListGeneralDiscountRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  string name = 3;
+  string description = 4;
+  bool active = 5;
+  bool mandatory = 6;
+  bool autoApply = 7;
+}
+
+message SearchGeneralDiscountRequest {
+  string key = 1;
+}
+
+message GeneralDiscountResponse {
+  GeneralDiscount discount = 1;
+}
+
+message ListGeneralDiscountResponse {
+  repeated GeneralDiscount items = 1;
+  int32 total = 2;
+}
+
