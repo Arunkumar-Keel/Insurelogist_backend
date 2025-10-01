@@ -443,7 +443,7 @@ model GeneralProductAddonMap {
   addonId         String @map("addon_id")
   policyTypeId    String @map("policy_type_id")
   iplPolicyTypeId String @map("ipl_policy_type_id")
-
+ createdAt   DateTime @default(now()) @map("created_at")
   product    GeneralKeyValueStore @relation("ProductAddon", fields: [productId], references: [id])
   policyType GeneralKeyValueStore @relation("AddonPolicyType", fields: [policyTypeId], references: [id])
   addon      GeneralAddon         @relation("AddonProduct", fields: [addonId], references: [id])

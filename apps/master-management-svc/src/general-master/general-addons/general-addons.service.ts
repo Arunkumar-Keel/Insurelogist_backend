@@ -15,10 +15,17 @@ export class GeneralAddonsService {
     const iplAddonId = await generateIplId({
       prefixSource: dto.name,
       model: this.prisma.generalAddon,
-      fieldName: 'iplAddonId', 
+      fieldName: 'iplAddonId',
     });
 
-    const addons = await this.prisma.generalAddon.create({
+    const iplProductId = await generateIplId({
+      prefixSource: dto.name,
+      model: this.prisma.generalProductAddonMap,
+      fieldName: 'iplProductId',
+    });
+
+    // Step 1: Create the addon
+    const addon = await this.prisma.generalAddon.create({
       data: {
         iplAddonId,
         name: dto.name,
@@ -26,17 +33,30 @@ export class GeneralAddonsService {
         autoApply: dto.autoApply,
         mandatory: dto.mandatory,
         active: dto.active ?? true,
+        
       },
     });
 
-    return addons;
+    // Step 2: Create the mapping to product
+    const addonProductMap = await this.prisma.generalProductAddonMap.create({
+      data: {
+        iplProductId,
+        productId: dto.productId,   
+        addonId: addon.id,          
+        policyTypeId: dto.policyTypeId, 
+        iplPolicyTypeId: dto.iplPolicyTypeId,
+      },
+    });
+
+    return { addon, addonProductMap };
   } catch (error: any) {
     throw new RpcException({
       code: status.INTERNAL,
-      message: error.message || "Internal server error",
+      message: error.message || 'Internal server error',
     });
   }
 }
+
 
 
   async listGeneralAddonsAll() {

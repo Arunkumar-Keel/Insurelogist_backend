@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { CreateInsurerCountryDto } from './dto/insurer-country.dto';
-import { UpdateInsurerCountryDto } from './dto/update-insurer-country.dto';
 
 @Injectable()
 export class InsurerCountryService {
@@ -16,9 +15,7 @@ export class InsurerCountryService {
     return `This action returns a #${id} insurerCountry`;
   }
 
-  update(id: number, updateInsurerCountryDto: UpdateInsurerCountryDto) {
-    return `This action updates a #${id} insurerCountry`;
-  }
+  
 
   remove(id: number) {
     return `This action removes a #${id} insurerCountry`;

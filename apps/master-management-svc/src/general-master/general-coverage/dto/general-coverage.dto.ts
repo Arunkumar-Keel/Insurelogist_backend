@@ -1,35 +1,39 @@
 import { ApiProperty, PartialType } from "@nestjs/swagger";
-import { CoverageType } from "@prisma/client";
 import { Type } from "class-transformer";
-import { IsBoolean, IsOptional, IsString, MaxLength, IsEnum, IsInt, Min } from "class-validator";
+import { IsBoolean, IsOptional, IsString, MaxLength, IsInt, Min, IsUUID } from "class-validator";
 
 export class CreateGeneralCoveragesDto {
-    @ApiProperty({ example: 'HDFC Bank Finance', description: 'Name of the addon' })
-    @IsString()
-    @MaxLength(255)
-    name: string;
+  @ApiProperty({ example: 'Accidental Damage', description: 'Name of the coverage' })
+  @IsString()
+  @MaxLength(255)
+  name: string;
 
-    @ApiProperty({ example: 'Finance description', description: 'Description of the addon' })
-    @IsString()
-    description: string;
+  @ApiProperty({ example: 'Covers accidental damage expenses', description: 'Description of the coverage' })
+  @IsString()
+  description: string;
 
-    @ApiProperty({ example: 'OPTIONAL', description: 'Coverage type' })
-    @IsEnum(CoverageType)
-    coverageType: CoverageType;
+  @ApiProperty({ example: 'uuid-of-coverage-type', description: 'Coverage type ID' })
+  @IsUUID()
+  coverageTypeId: string;
 
-    @ApiProperty({ example: true, description: 'Whether this addon is auto applied' })
-    @IsBoolean()
-    autoApply: boolean;
+  @ApiProperty({ example: 'ipl-coverage-type-id', description: 'External IPL coverage type ID' })
+  @IsString()
+  iplCoverageTypeId: string;
 
-    @ApiProperty({ example: false, description: 'Whether this addon is mandatory' })
-    @IsBoolean()
-    mandatory: boolean;
+  @ApiProperty({ example: true, description: 'Whether this coverage is auto applied' })
+  @IsBoolean()
+  autoApply: boolean;
 
-    @ApiProperty({ example: true, description: 'Whether the addon is active', required: false })
-    @IsOptional()
-    @IsBoolean()
-    active?: boolean;
+  @ApiProperty({ example: false, description: 'Whether this coverage is mandatory' })
+  @IsBoolean()
+  mandatory: boolean;
+
+  @ApiProperty({ example: true, description: 'Whether the coverage is active', required: false })
+  @IsOptional()
+  @IsBoolean()
+  active?: boolean;
 }
+
 
 export class UpdateCoveragedto extends PartialType(CreateGeneralCoveragesDto) { }
 

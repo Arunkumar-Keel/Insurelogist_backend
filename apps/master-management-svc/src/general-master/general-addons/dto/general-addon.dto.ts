@@ -1,6 +1,6 @@
 import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsString, IsOptional, IsBoolean, IsInt, MaxLength, Min } from 'class-validator';
+import { IsString, IsOptional, IsBoolean, IsInt, MaxLength, Min, IsUUID } from 'class-validator';
 
 export class CreateAddonsDto {
   @ApiProperty({ example: 'HDFC Bank Finance', description: 'Name of the addon' })
@@ -24,9 +24,27 @@ export class CreateAddonsDto {
   @IsOptional()
   @IsBoolean()
   active?: boolean;
+
+  @ApiProperty({ example: 'uuid-of-product', description: 'ID of the product' })
+  @IsUUID()
+  productId: string;
+
+
+
+  @ApiProperty({ example: 'uuid-of-addon', description: 'ID of the addon' })
+  @IsUUID()
+  addonId: string;
+
+  @ApiProperty({ example: 'uuid-of-policy-type', description: 'ID of the policy type' })
+  @IsUUID()
+  policyTypeId: string;
+
+  @ApiProperty({ example: 'ipl-policy-type-id', description: 'External policy type ID (IPL)' })
+  @IsString()
+  iplPolicyTypeId: string;
 }
 
-export class UpdateAddonsDto extends PartialType(CreateAddonsDto) {}
+export class UpdateAddonsDto extends PartialType(CreateAddonsDto) { }
 
 export class ListAddonsDto {
   @ApiProperty({ example: 1, required: false, description: 'Page number for pagination' })
@@ -52,6 +70,30 @@ export class ListAddonsDto {
   @IsOptional()
   @IsBoolean()
   active?: boolean;
+  @ApiProperty({ example: false, required: false, description: 'Filter by mandatory status' })
+  @IsOptional()
+  @IsBoolean()
+  mandatory?: boolean;
+
+  @ApiProperty({ example: 'uuid-of-product', required: false, description: 'Filter by product ID' })
+  @IsOptional()
+  @IsUUID()
+  productId?: string;
+
+  @ApiProperty({ example: 'uuid-of-addon', required: false, description: 'Filter by addon ID' })
+  @IsOptional()
+  @IsUUID()
+  addonId?: string;
+
+  @ApiProperty({ example: 'uuid-of-policy-type', required: false, description: 'Filter by policy type ID' })
+  @IsOptional()
+  @IsUUID()
+  policyTypeId?: string;
+
+  @ApiProperty({ example: 'ipl-policy-type-id', required: false, description: 'Filter by external policy type ID (IPL)' })
+  @IsOptional()
+  @IsString()
+  iplPolicyTypeId?: string;
 
   @ApiProperty({ example: 'asc', required: false, enum: ['asc', 'desc'], description: 'Sort by created date' })
   @IsOptional()

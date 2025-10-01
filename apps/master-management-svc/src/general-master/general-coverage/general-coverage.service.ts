@@ -32,11 +32,12 @@ export class GeneralCoverageService {
         description: dto.description,
         autoApply: dto.autoApply,
         mandatory: dto.mandatory,
-        coverageType: coverageTypeMap[dto.coverageType],
+        iplCoverageTypeId:dto.iplCoverageTypeId,
+        coverageTypeId:dto.coverageTypeId,
         active: dto.active ?? true,
       },
     });
-
+ 
     // Safe audit logging
    let a= await this.auditLogUtil.log({
       userId: '123',
@@ -44,7 +45,6 @@ export class GeneralCoverageService {
       entity: 'GeneralCoverage',
       ip: '12njn',
     });
-console.log(a,"hbhb")
     return coverage;
   } catch (error: any) {
     // Only throw the message to RpcException

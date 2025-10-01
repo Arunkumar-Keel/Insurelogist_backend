@@ -18,7 +18,6 @@ import { MotorKeyValueStoreModule } from './motor-key-value-store/motor-key-valu
 import { CoverageModule } from './coverage/coverage.module';
 import { ConfigService } from '@nestjs/config';
 import { GeneralDiscountModule } from './general-discount/general-discount.module';
-import { InsurerModule } from './-/insurer/insurer.module';
 import { InsurerCountryModule } from './insurer-country/insurer-country.module';
 
 @Module({
@@ -57,7 +56,6 @@ import { InsurerCountryModule } from './insurer-country/insurer-country.module';
     MotorKeyValueStoreModule,
     CoverageModule,
     GeneralDiscountModule,
-    InsurerModule,
     InsurerCountryModule,
   ],
   controllers: [MasterManagementController],
