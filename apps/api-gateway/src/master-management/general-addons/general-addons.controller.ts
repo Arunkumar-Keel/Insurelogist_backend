@@ -5,7 +5,7 @@ import { BaseResponse, ResponseFactory } from '@app/shared';
 import { CreateAddonsDto, ListAddonsDto, SearchAddonsDto, UpdateAddonsDto } from './dto/general-addon.dto';
 import { GeneralAddonsValue } from './interface/general-addons.interface';
 
-@Controller('general-addons')
+@Controller("reference")
 export class GeneralAddonsController {
   constructor(private readonly generalAddonsService: GeneralAddonsService) {}
 

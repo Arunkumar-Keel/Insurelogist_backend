@@ -4,7 +4,7 @@ import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { ListGeneralKeyValueCategoryFilterDto ,CreateGeneralKeyValueCategoryDto,UpdateGeneralKeyValueCategoryDto} from './dto/general-key-value-category.dto';
 
-@Controller('general-key-value-category')
+@Controller("reference")
 export class GeneralKeyValueCategoryController {
   constructor(private readonly generalKeyValueCategoryService: GeneralKeyValueCategoryService) {}
 

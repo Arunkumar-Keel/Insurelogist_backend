@@ -19,11 +19,41 @@ export class GeneralCoverageService {
       model: this.prisma.generalCoverage,
       fieldName: 'iplCoverageId',
     });
+ const coverageType = await this.prisma.generalKeyValueStore.findUnique({
+      where: { id: dto.coverageTypeId },
+    });
+    if (!coverageType) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `Referenced coverageTypeId ${dto.coverageTypeId} does not exist`,
+      });
+    }
 
-    const coverageTypeMap = {
-      0: 'OPTIONAL',
-      1: 'ADDITIONAL',
-    };
+    const product = await this.prisma.generalKeyValueStore.findUnique({
+      where: { id: dto.productId },
+    });
+    if (!product) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `Referenced productId ${dto.productId} does not exist`,
+      });
+    }
+
+    const policyType = await this.prisma.generalKeyValueStore.findUnique({
+      where: { id: dto.policyTypeId },
+    });
+    if (!policyType) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `Referenced policyTypeId ${dto.policyTypeId} does not exist`,
+      });
+    }
+      // Generate IPL Product ID
+    const iplProductId = await generateIplId({
+      prefixSource:  'CP', 
+      model: this.prisma.generalProductCoverageMap,
+      fieldName: 'iplProductId',
+    });
 
     const coverage = await this.prisma.generalCoverage.create({
       data: {
@@ -37,9 +67,18 @@ export class GeneralCoverageService {
         active: dto.active ?? true,
       },
     });
+     await this.prisma.generalProductCoverageMap.create({
+        data: {
+          productId: dto.productId,
+          coverageId: coverage.id,
+          policyTypeId: dto.policyTypeId,
+          iplProductId,                    
+          iplPolicyTypeId: dto.iplPolicyTypeId ?? '',
+        },
+      });
  
     // Safe audit logging
-   let a= await this.auditLogUtil.log({
+    await this.auditLogUtil.log({
       userId: '123',
       action: 'CREATE',
       entity: 'GeneralCoverage',
@@ -47,8 +86,12 @@ export class GeneralCoverageService {
     });
     return coverage;
   } catch (error: any) {
-    // Only throw the message to RpcException
-    throw new RpcException(error.message || 'Internal server error');
+  if (error.code === 'P2003') {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: 'Referenced foreign key does not exist (invalid productId, policyTypeId, or coverageTypeId).',
+      });
+    }    throw new RpcException(error.message || 'Internal server error');
   }
 }
 

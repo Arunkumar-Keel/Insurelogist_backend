@@ -5,7 +5,7 @@ import { BaseResponse, ResponseFactory } from '@app/shared';
 import { GeneralFinancerList } from './interface/general-financer-list-master.interface';
 import { CreateGeneralFinancerListDto, ListGeneralFinancerListDto, SearchGeneralFinancerListDto, UpdateGeneralFinancerListDto } from './dto/general-financer-list-master.dto';
 
-@Controller('general-financer-list-master')
+@Controller("reference")
 export class GeneralFinancerListMasterController {
   constructor(private readonly generalFinancerListMasterService: GeneralFinancerListMasterService) {}
 

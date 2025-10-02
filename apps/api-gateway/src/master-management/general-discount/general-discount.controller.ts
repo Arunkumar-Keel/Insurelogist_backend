@@ -5,7 +5,7 @@ import { BaseResponse, ResponseFactory } from '@app/shared';
 import { CreateGeneralDiscountDto, ListDiscountDto, UpdateGeneralDiscountDto } from './dto/general-discount.dto';
 import { DiscountValue } from './interface/general-discount.interface';
 
-@Controller('general-discount')
+@Controller("reference")
 export class GeneralDiscountController {
   constructor(private readonly generalDiscountService: GeneralDiscountService) {}
 

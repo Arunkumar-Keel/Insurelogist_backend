@@ -5,7 +5,7 @@ import { BaseResponse, ResponseFactory } from '@app/shared';
 import { CreateKeyValueStoreDto ,UpdateKeyValueStoreDto,SearchCategoryDto,ListKeyValueStoreDto} from './dto/motor-key-value-store.dto';
 import { KeyValueStore } from './interface/key-value-store.interface';
 
-@Controller('motor-key-value-store')
+@Controller("reference")
 export class MotorKeyValueStoreController {
   constructor(private readonly motorKeyValueStoreService: MotorKeyValueStoreService) {}
 

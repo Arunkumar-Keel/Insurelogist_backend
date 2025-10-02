@@ -12,50 +12,92 @@ export class GeneralAddonsService {
           ) { }
  async createGeneralAddons(dto: CreateAddonsDto) {
   try {
+    // Step 1: Create Addon
     const iplAddonId = await generateIplId({
       prefixSource: dto.name,
       model: this.prisma.generalAddon,
       fieldName: 'iplAddonId',
     });
 
-    const iplProductId = await generateIplId({
-      prefixSource: dto.name,
-      model: this.prisma.generalProductAddonMap,
-      fieldName: 'iplProductId',
-    });
-
-    // Step 1: Create the addon
     const addon = await this.prisma.generalAddon.create({
       data: {
         iplAddonId,
         name: dto.name,
         description: dto.description,
-        autoApply: dto.autoApply,
-        mandatory: dto.mandatory,
+        autoApply: dto.autoApply ?? false,
+        mandatory: dto.mandatory ?? false,
         active: dto.active ?? true,
-        
       },
     });
 
-    // Step 2: Create the mapping to product
-    const addonProductMap = await this.prisma.generalProductAddonMap.create({
+    // Step 2: Validate product & policy references (instead of letting FK error throw)
+    if (!dto.productId) {
+      throw new RpcException({
+        code: status.INVALID_ARGUMENT,
+        message: `Missing required field: productId`,
+      });
+    }
+    const productExists = await this.prisma.generalKeyValueStore.findUnique({
+      where: { id: dto.productId },
+    });
+    if (!productExists) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `Referenced productId ${dto.productId} does not exist`,
+      });
+    }
+
+    if (!dto.policyTypeId) {
+      throw new RpcException({
+        code: status.INVALID_ARGUMENT,
+        message: `Missing required field: policyTypeId`,
+      });
+    }
+    const policyExists = await this.prisma.generalKeyValueStore.findUnique({
+      where: { id: dto.policyTypeId },
+    });
+    if (!policyExists) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `Referenced policyTypeId ${dto.policyTypeId} does not exist`,
+      });
+    }
+
+    // Step 3: Create Product-Addon Mapping
+    const iplProductId = await generateIplId({
+      prefixSource: 'AP', // or similar
+      model: this.prisma.generalProductAddonMap,
+      fieldName: 'iplProductId',
+    });
+
+    await this.prisma.generalProductAddonMap.create({
       data: {
         iplProductId,
-        productId: dto.productId,   
-        addonId: addon.id,          
-        policyTypeId: dto.policyTypeId, 
-        iplPolicyTypeId: dto.iplPolicyTypeId,
+        productId: dto.productId,
+        addonId: addon.id,
+        policyTypeId: dto.policyTypeId,
+        iplPolicyTypeId: dto.iplPolicyTypeId ?? '', // must be string, not String
       },
     });
 
-    return { addon, addonProductMap };
+    return addon;
   } catch (error: any) {
-    throw new RpcException({
-      code: status.INTERNAL,
-      message: error.message || 'Internal server error',
-    });
+    if (error.code === 'P2003') {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `Invalid reference: one of productId, addonId, or policyTypeId does not exist.`,
+      });
+    }
+    if (error.code === 'P2002') {
+      throw new RpcException({
+        code: status.ALREADY_EXISTS,
+        message: `Duplicate value: record with this unique field already exists.`,
+      });
+    }
+    throw new RpcException(error.message || 'Internal server error');
   }
 }
+
 
 
 

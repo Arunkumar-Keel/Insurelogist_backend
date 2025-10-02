@@ -31,9 +31,6 @@ export class CreateAddonsDto {
 
 
 
-  @ApiProperty({ example: 'uuid-of-addon', description: 'ID of the addon' })
-  @IsUUID()
-  addonId: string;
 
   @ApiProperty({ example: 'uuid-of-policy-type', description: 'ID of the policy type' })
   @IsUUID()
@@ -80,10 +77,7 @@ export class ListAddonsDto {
   @IsUUID()
   productId?: string;
 
-  @ApiProperty({ example: 'uuid-of-addon', required: false, description: 'Filter by addon ID' })
-  @IsOptional()
-  @IsUUID()
-  addonId?: string;
+  
 
   @ApiProperty({ example: 'uuid-of-policy-type', required: false, description: 'Filter by policy type ID' })
   @IsOptional()

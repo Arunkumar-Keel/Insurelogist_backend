@@ -12,5 +12,9 @@ export interface DiscountValue {
   updatedBy?: string;
   createdAt: Date;
   updatedAt: Date;
+  productId: string;
+  policyTypeId: string;
+  iplPolicyTypeId: string;
+  iplProductId: string;
 
 }

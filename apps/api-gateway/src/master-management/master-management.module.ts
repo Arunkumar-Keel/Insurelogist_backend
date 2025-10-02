@@ -18,7 +18,8 @@ import { MotorKeyValueStoreModule } from './motor-key-value-store/motor-key-valu
 import { CoverageModule } from './coverage/coverage.module';
 import { ConfigService } from '@nestjs/config';
 import { GeneralDiscountModule } from './general-discount/general-discount.module';
-import { InsurerCountryModule } from './insurer-country/insurer-country.module';
+import { InsurerCountryModule } from '../motor-insurance/insurer-country/insurer-country.module';
+import { PrismaService } from '@app/prisma';
 
 @Module({
   imports: [
@@ -59,10 +60,11 @@ import { InsurerCountryModule } from './insurer-country/insurer-country.module';
     InsurerCountryModule,
   ],
   controllers: [MasterManagementController],
-  providers: [MasterManagementService],
+  providers: [MasterManagementService,PrismaService],
   exports: [
     ClientsModule,            
     MasterManagementService,
+    PrismaService
   ],
 })
 export class MasterManagementModule {}

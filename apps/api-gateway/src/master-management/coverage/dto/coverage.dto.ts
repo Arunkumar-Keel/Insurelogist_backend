@@ -32,9 +32,23 @@ export class CreateGeneralCoveragesDto {
   @IsOptional()
   @IsBoolean()
   active?: boolean;
+
+  @ApiProperty({ example: 'uuid-of-product', description: 'Product ID to map this coverage' })
+  @IsUUID()
+  productId: string;
+
+  @ApiProperty({ example: 'uuid-of-policy-type', description: 'Policy type ID for mapping' })
+  @IsUUID()
+  policyTypeId: string;
+
+  @ApiProperty({ example: 'ipl-policy-type-id', description: 'External IPL policy type ID', required: false })
+  @IsOptional()
+  @IsString()
+  iplPolicyTypeId?: string;
+
 }
 
-export class UpdateCoveragedto extends PartialType(CreateGeneralCoveragesDto) {}
+export class UpdateCoveragedto extends PartialType(CreateGeneralCoveragesDto) { }
 
 
 export class ListGeneralCoveragesDto {

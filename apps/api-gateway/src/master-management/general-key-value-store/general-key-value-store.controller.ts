@@ -5,7 +5,7 @@ import { BaseResponse, ResponseFactory } from '@app/shared';
 import {CreateGeneralKeyValueStoreDto, ListGeneralKeyValueStoreDto, SearchGeneralKeyValueStoreDto, UpdateGeneralKeyValueStoreDto } from './dto/general-key-value-store.dto';
 import { GeneralKeyValueStore } from './interface/general-key-value-store';
 
-@Controller('general-key-value-store')
+@Controller("reference")
 export class GeneralKeyValueStoreController {
   constructor(private readonly generalKeyValueStoreService: GeneralKeyValueStoreService) {}
 

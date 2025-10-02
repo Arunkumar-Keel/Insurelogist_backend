@@ -626,6 +626,9 @@ message CreateGeneralAddonsRequest {
   int32 sortOrder = 5;
   bool active = 6;
   string createdBy = 7;
+  string productId = 9;
+  string policyTypeId = 10;
+  string iplPolicyTypeId = 11;
 }
 
 message UpdateGeneralAddonsRequest {
@@ -681,6 +684,9 @@ message GeneralAddons {
   string updatedBy = 9;
   string createdAt = 10;
   string updatedAt = 11;
+   string productId = 12;       
+  string policyTypeId = 13;     
+  string iplPolicyTypeId = 14; 
 }
 message ListGeneralAddonsResponse {
   repeated GeneralAddons items = 1;
@@ -696,11 +702,16 @@ enum CoverageType {
 message CreateGeneralCoverageRequest {
   string name = 1;
   string description = 2;
-  CoverageType coverageType = 3;
-  bool autoApply = 4;
-  bool mandatory = 5;
-  bool active = 6;
+  string coverageTypeId = 3;
+  string iplCoverageTypeId = 4; 
+  bool autoApply = 5;
+  bool mandatory = 6;
+  bool active = 7;
+  string productId = 8;
+  string policyTypeId = 9;
+  string iplPolicyTypeId = 10;
 }
+
 
 message UpdateGeneralCoverageRequest {
   string id = 1;
@@ -778,6 +789,9 @@ message GeneralDiscount {
   bool mandatory = 7;
   bool active = 8;
   bool deleted = 9;
+  string productId = 10;
+  string policyTypeId = 11;
+  string iplPolicyTypeId = 12;
 }
 
 // Request messages
@@ -789,6 +803,9 @@ message CreateGeneralDiscountRequest {
   bool autoApply = 5;
   bool mandatory = 6;
   bool active = 7;
+  string productId = 8;
+  string policyTypeId = 9;
+  string iplPolicyTypeId = 10;
 }
 
 message UpdateGeneralDiscountRequest {

@@ -10,15 +10,21 @@ export class GeneralDiscountService {
   constructor(
     private readonly prisma: PrismaService
   ) { }
-  async createGeneralDiscount(dto: CreateGeneralDiscountDto) {
-    try {
-      const iplDiscountId = await generateIplId({
-        prefixSource: dto.name,
-        model: this.prisma.generalDiscount,
-        fieldName: 'iplDiscountId',
-      });
-
-      const discount = await this.prisma.generalDiscount.create({
+ async createGeneralDiscount(dto: CreateGeneralDiscountDto) {
+  try {
+    const iplDiscountId = await generateIplId({
+      prefixSource: dto.name,
+      model: this.prisma.generalDiscount,
+      fieldName: 'iplDiscountId',
+    });
+ const iplProductId = await generateIplId({
+      prefixSource: dto.name,
+      model: this.prisma.generalProductDiscountMap,
+      fieldName: 'iplProductId',
+    });
+    return await this.prisma.$transaction(async (tx) => {
+      // Step 1: create discount
+      const discount = await tx.generalDiscount.create({
         data: {
           iplDiscountId,
           name: dto.name,
@@ -30,15 +36,27 @@ export class GeneralDiscountService {
         },
       });
 
-      return discount;
-
-    } catch (error: any) {
-      throw new RpcException({
-        code: status.INTERNAL,
-        message: error.message || "Internal server error",
+      // Step 2: create mapping
+      await tx.generalProductDiscountMap.create({
+        data: {
+          productId: dto.productId,
+          iplProductId,
+          discountId: discount.id,
+          policyTypeId: dto.policyTypeId,
+          iplPolicyTypeId: dto.iplPolicyTypeId,
+        },
       });
-    }
+
+      return discount;
+    });
+  } catch (error: any) {
+    throw new RpcException({
+      code: status.INTERNAL,
+      message: error.message || 'Internal server error',
+    });
   }
+}
+
 
 
   async listGeneralDiscountAll() {

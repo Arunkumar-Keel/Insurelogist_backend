@@ -29,7 +29,6 @@ export class CoverageService {
    
      async listCoverageAll() {
        const res = await firstValueFrom(this.grpcService.ListGeneralCoverageAll({}));
-       console.log(res,"njnj")
        return res.items;
      }
    

@@ -427,6 +427,7 @@ model GeneralProductCoverageMap {
   coverageId      String @map("coverage_id")
   policyTypeId    String @map("policy_type_id")
   iplPolicyTypeId String @map("ipl_policy_type_id")
+  createdAt         DateTime @default(now()) @map("created_at")
 
   product    GeneralKeyValueStore @relation("ProductCoverage", fields: [productId], references: [id])
   policyType GeneralKeyValueStore @relation("CoveragePolicyType", fields: [policyTypeId], references: [id])
@@ -459,7 +460,7 @@ model GeneralProductDiscountMap {
   discountId      String @map("discount_id")
   policyTypeId    String @map("policy_type_id")
   iplPolicyTypeId String @map("ipl_policy_type_id")
-
+  createdAt       DateTime @default(now()) @map("created_at")
   product    GeneralKeyValueStore @relation("ProductDiscount", fields: [productId], references: [id])
   policyType GeneralKeyValueStore @relation("DiscountPolicyType", fields: [policyTypeId], references: [id])
   discount   GeneralDiscount      @relation("DiscountProduct", fields: [discountId], references: [id])

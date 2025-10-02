@@ -34,7 +34,8 @@
       ],
       "@app/shared/*": [
         "libs/shared/src/*"
-      ]
+      ],
+      "@app/prisma": ["libs/prisma/src"]
     }
   },
   "watchOptions": {

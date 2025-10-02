@@ -4,7 +4,7 @@ import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { CreateKeyValueCategoryDto, ListCategoryFilterDto, UpdateKeyValueCategoryDto } from './dto/motor-key-value-category.dto';
 
-@Controller('motor-key-value-category')
+@Controller("reference")
 export class MotorKeyValueCategoryController {
   constructor(private readonly motorKeyValueCategoryService: MotorKeyValueCategoryService) {}
 

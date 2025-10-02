@@ -31,7 +31,21 @@ export class CreateGeneralCoveragesDto {
   @ApiProperty({ example: true, description: 'Whether the coverage is active', required: false })
   @IsOptional()
   @IsBoolean()
+
   active?: boolean;
+  @ApiProperty({ example: 'uuid-of-product', description: 'Product ID to map this coverage' })
+  @IsUUID()
+  productId: string;
+
+  @ApiProperty({ example: 'uuid-of-policy-type', description: 'Policy type ID for mapping' })
+  @IsUUID()
+  policyTypeId: string;
+
+  @ApiProperty({ example: 'ipl-policy-type-id', description: 'External IPL policy type ID', required: false })
+  @IsOptional()
+  @IsString()
+  iplPolicyTypeId?: string;
+
 }
 
 
@@ -42,22 +56,22 @@ export class UpdateCoveragedto extends PartialType(CreateGeneralCoveragesDto) { 
 
 
 export class SearchGeneralCoverageDto {
-    @ApiProperty({ example: 'Ins', description: 'Search term for coverages name' })
-    @IsOptional()
-    @IsString()
-    search?: string;
+  @ApiProperty({ example: 'Ins', description: 'Search term for coverages name' })
+  @IsOptional()
+  @IsString()
+  search?: string;
 
-    @ApiProperty({ example: 1, description: 'Page number' })
-    @IsOptional()
-    @Type(() => Number)
-    @IsInt()
-    @Min(1)
-    page?: number = 1;
+  @ApiProperty({ example: 1, description: 'Page number' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number = 1;
 
-    @ApiProperty({ example: 10, description: 'Items per page' })
-    @IsOptional()
-    @Type(() => Number)
-    @IsInt()
-    @Min(1)
-    limit?: number = 10;
+  @ApiProperty({ example: 10, description: 'Items per page' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  limit?: number = 10;
 }
