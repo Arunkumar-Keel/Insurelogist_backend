@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Delete, Put } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/common';
 import { StateService } from './state.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
@@ -10,7 +10,7 @@ export class StateController {
   constructor(private readonly stateService: StateService) { }
 
 
-  @Post("motor/general-state-create")
+  @Post("general/state")
   @ApiOperation({ summary: "Create a new State" })
   @ApiResponse({
     status: 201,
@@ -23,7 +23,7 @@ export class StateController {
     const country = await this.stateService.createGeneralState(dto);
     return ResponseFactory.created(country, "State created successfully");
   }
-  @Get("motor/state-list-all")
+  @Get("general/state")
   @ApiOperation({ summary: "List all state" })
   @ApiResponse({
     status: 200,
@@ -35,7 +35,7 @@ export class StateController {
     return ResponseFactory.success(list, "State list retrieved successfully");
   }
 
-  @Get("motor/state/:id")
+  @Get("general/state/:id")
   @ApiOperation({ summary: "Get a  State by ID" })
   @ApiResponse({
     status: 200,
@@ -50,7 +50,7 @@ export class StateController {
   }
 
   // List State with pagination
-  @Post("motor/state-list")
+  @Get("general/state")
   @ApiOperation({ summary: "State List  with filters, pagination and sort" })
   @ApiResponse({
     status: 200,
@@ -58,37 +58,40 @@ export class StateController {
     type: BaseResponse<{ items: StateValue[]; total: number }>,
   })
 
-  async listState(
-    @Body() dto: ListGeneralStateDto
-  ): Promise<BaseResponse<{ items: StateValue[]; total: number }>> {
-    const stateList = await this.stateService.listState(dto);
-
-    const result = {
-      items: stateList,
-      total: stateList.length,
-    };
-
-    return ResponseFactory.success(result, "State list retrieved successfully");
-  }
+  async listState(@Query() query: ListGeneralStateDto): Promise<BaseResponse<any>> {
+  const { page = 1, limit = 10 } = query;
+      const { items, total, currentPage, totalPages } = await this.stateService.listState({ page, limit });
+ return ResponseFactory.success(
+      { items, total, page: currentPage, limit, totalPages },
+      "State retrieved successfully"
+    );  }
 
   // Update State
-  @Put("motor/state-update/:id")
+  @Put("general/state/:id")
   @ApiOperation({ summary: "Update a State by ID" })
   @ApiResponse({
     status: 200,
     description: "State updated successfully",
     type: BaseResponse<StateValue>,
   })
-  async updateState(
-    @Param("id") id: string,
-    @Body() dto: UpdateGeneralStateDto
-  ): Promise<BaseResponse<StateValue>> {
-    const updated = await this.stateService.updateState({ ...dto, id });
-    return ResponseFactory.success(updated, "State updated successfully");
-  }
+  // Update State
+@Put("general/state/:id")
+@ApiOperation({ summary: "Update a State by ID" })
+@ApiResponse({
+  status: 200,
+  description: "State updated successfully",
+  type: BaseResponse<StateValue>,
+})
+async updateState(
+  @Param("id") id: string,
+  @Body() dto: UpdateGeneralStateDto
+): Promise<BaseResponse<StateValue>> {
+  const updated = await this.stateService.updateState(id, dto); 
+  return ResponseFactory.success(updated, "State updated successfully");
+}
 
   // Delete State
-  @Delete("motor/delete-state/:id")
+  @Delete("general/state/:id")
   @ApiOperation({ summary: "Delete a State by ID" })
   @ApiResponse({
     status: 200,
@@ -102,7 +105,7 @@ export class StateController {
     return ResponseFactory.success(null, "State deleted successfully");
   }
 
-  @Post("motor/state-search")
+  @Post("general/state-search")
   @ApiOperation({ summary: "Create a state Search" })
   @ApiResponse({
     status: 201,

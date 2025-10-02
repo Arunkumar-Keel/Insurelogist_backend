@@ -8,7 +8,12 @@ interface IMasterManagementServiceGrpc {
   CreateGeneralDiscount(data: CreateGeneralDiscountDto): Observable<DiscountValue>;
     ListGeneralDiscountAll(data: {}): Observable<{ items: DiscountValue[] }>;
     GetGeneralDiscount(data: { id: string }): Observable<DiscountValue>;
-    listGeneralDiscount(data: { page: number; limit: number; categoryId?: string; keyName?: string; }): Observable<{ items: DiscountValue[]; total: number; }>;
+    listGeneralDiscount(data: { page: number; limit: number }): Observable<{
+        items: DiscountValue[];
+        totalItems: number;
+        currentPage: number;
+        totalPages: number;
+    }>;
     updateGeneralDiscount(data: { id: string } & UpdateGeneralDiscountDto): Observable<DiscountValue>;
     deleteGeneralDiscount(data: { id: string }): Observable<{}>;
 }
@@ -35,11 +40,21 @@ export class GeneralDiscountService {
      return await firstValueFrom(this.grpcService.GetGeneralDiscount({ id }));
    }
  
-   async listGeneralDiscount(page = 1, limit = 10) {
-     return await firstValueFrom(
-       this.grpcService.listGeneralDiscount({ page, limit })
-     );
-   }
+   async listGeneralDiscount(pagination: { page: number; limit: number }) {
+  const res = await firstValueFrom(
+    this.grpcService.listGeneralDiscount({
+      page: pagination.page,
+      limit: pagination.limit,
+    })
+  );
+
+  return {
+    items: res.items || [],
+    total: res.totalItems || 0,   // proto fields
+    currentPage: pagination.page, // derive locally
+    totalPages: Math.ceil((res.totalItems || 0) / pagination.limit), // calculate manually
+  };
+}
    async updateGeneralDiscount(dto: UpdateGeneralDiscountDto & { id: string }) {
      return await firstValueFrom(this.grpcService.updateGeneralDiscount(dto));
    }

@@ -1,4 +1,4 @@
-import { ApiProperty, PartialType } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional, PartialType } from "@nestjs/swagger";
 import { IsBoolean, IsInt, IsOptional, IsString, MaxLength, Min } from "class-validator";
 
 export class CreateInsurerCountryDto {
@@ -33,31 +33,16 @@ export class CreateInsurerCountryDto {
 
 export class UpdateInsurerCountryDto extends PartialType(CreateInsurerCountryDto) {}
 
-export class ListInsurerCountryDto {
-  @ApiProperty({ example: 1, required: false })
+export class PaginationDto {
+  @ApiPropertyOptional({ example: 1, description: 'Page number for pagination' })
   @IsOptional()
-  @IsInt()
-  @Min(1)
-  page?: number = 1;
+  @IsInt({ message: 'page must be an integer number' })
+  @Min(1, { message: 'page must not be less than 1' })
+  page?: number;
 
-  @ApiProperty({ example: 10, required: false })
+  @ApiPropertyOptional({ example: 10, description: 'Number of items per page' })
   @IsOptional()
-  @IsInt()
-  @Min(1)
-  limit?: number = 10;
-
-  @ApiProperty({ example: true, required: false })
-  @IsOptional()
-  @IsBoolean()
-  active?: boolean;
-
-  @ApiProperty({ example: false, required: false })
-  @IsOptional()
-  @IsBoolean()
-  deleted?: boolean;
-
-  @ApiProperty({ example: 'India', required: false })
-  @IsOptional()
-  @IsString()
-  name?: string;
+  @IsInt({ message: 'limit must be an integer number' })
+  @Min(1, { message: 'limit must not be less than 1' })
+  limit?: number;
 }

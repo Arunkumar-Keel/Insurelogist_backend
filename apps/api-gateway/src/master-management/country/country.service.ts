@@ -1,12 +1,17 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { firstValueFrom, Observable } from 'rxjs';
-import { ListGeneralCountryDto, SearchGeneralCountryDto, UpdateGeneralCountryDto,CreateGeneralCountryDto } from './dto/country.dto';
-import { CountryValue } from './interfaces/general-country.interface';
+import { SearchGeneralCountryDto, UpdateGeneralCountryDto,CreateGeneralCountryDto } from '../../master-management/country/dto/country.dto';
+import { CountryValue } from '../../master-management/country/interfaces/general-country.interface';
 interface IMasterManagementServiceGrpc {
 
     createGeneralCountry(data: CreateGeneralCountryDto): Observable<CountryValue>;
-    listGeneralCountries(filter?: { search?: string; active?: boolean; page?: number; limit?: number }): Observable<CountryValue[]>;
+    listGeneralCountries(ata: { page: number; limit: number }): Observable<{
+        items: CountryValue[];
+        totalItems: number;
+        currentPage: number;
+        totalPages: number;
+      }>;
     getGeneralCountry(data: { id: string }): Observable<CountryValue>;
     updateGeneralCountry(data: { id: string } & UpdateGeneralCountryDto): Observable<CountryValue>;
     deleteGeneralCountry(data: { id: string }): Observable<{}>;
@@ -35,10 +40,21 @@ export class CountryService {
    async getCountry(id: string) {
      return await firstValueFrom(this.grpcService.getGeneralCountry({ id }));
    }
-   async listCountry(filterDto: ListGeneralCountryDto) {
-     return await firstValueFrom(
-       this.grpcService.listGeneralCountries(filterDto)
-     );
+   async listCountry(pagination: { page: number; limit: number }) {
+  const res = await firstValueFrom(
+    this.grpcService.listGeneralCountries({
+      page: pagination.page,
+      limit: pagination.limit,
+    })
+  );
+
+  return {
+    items: res.items || [],
+    total: res.totalItems || 0,   // proto fields
+    currentPage: pagination.page, // derive locally
+    totalPages: Math.ceil((res.totalItems || 0) / pagination.limit), // calculate manually
+  };
+
    }
  
    async updateCountry(dto: UpdateGeneralCountryDto & { id: string }) {

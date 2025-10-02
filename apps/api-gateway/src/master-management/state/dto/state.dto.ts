@@ -1,4 +1,4 @@
-import { ApiProperty, PartialType } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional, PartialType } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import { IsBoolean, IsInt, IsOptional, IsString, Min } from "class-validator";
 
@@ -60,34 +60,19 @@ export class UpdateGeneralStateDto extends PartialType(CreateGeneralStateDto) {}
 
 // List DTO for filtering/pagination
 export class ListGeneralStateDto {
-  @ApiProperty({ example: 1, description: 'Page number', required: false })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  page?: number = 1;
-
-  @ApiProperty({ example: 10, description: 'Items per page', required: false })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  limit?: number = 10;
-
-  @ApiProperty({ example: 'Maharashtra', description: 'Filter by state name', required: false })
-  @IsOptional()
-  @IsString()
-  name?: string;
-
-  @ApiProperty({ example: 'MH', description: 'Filter by state code', required: false })
-  @IsOptional()
-  @IsString()
-  code?: string;
-
-  @ApiProperty({ example: true, description: 'Filter by active status', required: false })
-  @IsOptional()
-  @IsBoolean()
-  active?: boolean;
+  @ApiPropertyOptional({ example: 1, description: 'Page number for pagination' })
+   @IsOptional()
+   @Type(() => Number)  
+   @IsInt({ message: 'page must be an integer number' })
+   @Min(1, { message: 'page must not be less than 1' })
+   page?: number;
+ 
+   @ApiPropertyOptional({ example: 10, description: 'Number of items per page' })
+   @IsOptional()
+   @Type(() => Number) 
+   @IsInt({ message: 'limit must be an integer number' })
+   @Min(1, { message: 'limit must not be less than 1' })
+   limit?: number;
 }
 
 // Search DTOs

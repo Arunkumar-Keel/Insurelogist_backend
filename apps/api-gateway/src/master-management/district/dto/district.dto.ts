@@ -124,27 +124,7 @@ export class ListGeneralDistrictDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  limit?: number = 10;
-
-  @ApiProperty({ example: "Chennai", description: "Filter by district name", required: false })
-  @IsOptional()
-  @IsString()
-  name?: string;
-
-  @ApiProperty({ example: "uuid-state-id", description: "Filter by state ID", required: false })
-  @IsOptional()
-  @IsString()
-  stateId?: string;
-
-  @ApiProperty({ example: "DIST001", description: "Filter by IPL District ID", required: false })
-  @IsOptional()
-  @IsString()
-  iplDistrictId?: string;
-
-  @ApiProperty({ example: true, description: "Filter by active status", required: false })
-  @IsOptional()
-  @IsBoolean()
-  active?: boolean;
+  limit?: number = 10
 }
 
 export class SearchGeneralDistrictDto {

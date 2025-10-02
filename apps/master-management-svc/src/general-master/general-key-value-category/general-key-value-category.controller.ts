@@ -1,7 +1,7 @@
 import { Controller} from '@nestjs/common';
 import { GeneralKeyValueCategoryService } from './general-key-value-category.service';
 import { GrpcMethod } from '@nestjs/microservices';
-import { CreateGeneralKeyValueCategoryDto,UpdateGeneralKeyValueCategoryDto } from '../../motor-master/dtos/general-key-value-category';
+import { CreateGeneralKeyValueCategoryDto,UpdateGeneralKeyValueCategoryDto } from './dto/general-key-value-category.dto';
 
 @Controller('general-key-value-category')
 export class GeneralKeyValueCategoryController {

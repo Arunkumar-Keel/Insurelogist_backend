@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { firstValueFrom, Observable } from 'rxjs';
-import { ListGeneralKeyValueCategoryFilterDto ,CreateGeneralKeyValueCategoryDto,UpdateGeneralKeyValueCategoryDto} from './dto/general-key-value-category.dto';
+import {CreateGeneralKeyValueCategoryDto,UpdateGeneralKeyValueCategoryDto} from './dto/general-key-value-category.dto';
 import { GeneralkeyValueCategory } from './interface/general-key-value-category.interface';
 import type { ClientGrpc } from '@nestjs/microservices';
 
@@ -9,7 +9,12 @@ interface IMasterManagementServiceGrpc {
 createGeneralKeyValueCategory(data: CreateGeneralKeyValueCategoryDto): Observable<GeneralkeyValueCategory>;
   listGeneralKeyValueCategoryAll(data: {}): Observable<{ items: GeneralkeyValueCategory[] }>;
   getGeneralKeyValueCategory(data: { id: string }): Observable<GeneralkeyValueCategory>;
-  listGeneralKeyValueCategory(data: { page: number; limit: number; categoryName?: string }): Observable<{ items: GeneralkeyValueCategory[]; total: number }>;
+  listGeneralKeyValueCategory(data: { page: number; limit: number }): Observable<{
+      items: GeneralkeyValueCategory[];
+      totalItems: number;
+      currentPage: number;
+      totalPages: number;
+    }>;
   updateGeneralKeyValueCategory(data: { id: string } & UpdateGeneralKeyValueCategoryDto): Observable<GeneralkeyValueCategory>;
   deleteGeneralKeyValueCategory(data: { id: string }): Observable<{}>;
 }
@@ -35,11 +40,21 @@ export class GeneralKeyValueCategoryService {
    async getGeneralKeyValueCategory(id: string) {
      return await firstValueFrom(this.grpcService.getGeneralKeyValueCategory({ id }));
    }
-   async listGeneralKeyValueCategory(filterDto: ListGeneralKeyValueCategoryFilterDto) {
-     return await firstValueFrom(
-       this.grpcService.listGeneralKeyValueCategory(filterDto)
-     );
-   }
+   async listGeneralKeyValueCategory(pagination: { page: number; limit: number }) {
+  const res = await firstValueFrom(
+    this.grpcService.listGeneralKeyValueCategory({
+      page: pagination.page,
+      limit: pagination.limit,
+    })
+  );
+
+  return {
+    items: res.items || [],
+    total: res.totalItems || 0,   // proto fields
+    currentPage: pagination.page, // derive locally
+    totalPages: Math.ceil((res.totalItems || 0) / pagination.limit), // calculate manually
+  };
+}
    async updateGeneralKeyValueCategory(dto: UpdateGeneralKeyValueCategoryDto & { id: string }) {
      return await firstValueFrom(this.grpcService.updateGeneralKeyValueCategory(dto));
    }

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CreateGeneralCityDto, ListGeneralCityDto, SearchGeneralCityDto, UpdateGeneralCityDto } from '../dtos/motor-general-city.dto';
+import { CreateGeneralCityDto, SearchGeneralCityDto, UpdateGeneralCityDto } from './dto/city.dto';
 import { firstValueFrom, Observable } from 'rxjs';
 import { CityValue } from './interface/general-city.interface';
 import type { ClientGrpc } from '@nestjs/microservices';
@@ -7,7 +7,12 @@ import type { ClientGrpc } from '@nestjs/microservices';
 interface IMasterManagementServiceGrpc {
 
 createGeneralCity(data: CreateGeneralCityDto): Observable<CityValue>;
-  listGeneralCity(filter?: { search?: string; active?: boolean; page?: number; limit?: number }): Observable<CityValue[]>;
+  listGeneralCity(data: { page: number; limit: number }): Observable<{
+      items: CityValue[];
+      totalItems: number;
+      currentPage: number;
+      totalPages: number;
+    }>;
   getGeneralCity(data: { id: string }): Observable<CityValue>;
   updateGeneralCity(data: { id: string } & UpdateGeneralCityDto): Observable<CityValue>;
   deleteGeneralCity(data: { id: string }): Observable<{}>;
@@ -34,11 +39,22 @@ export class CityService {
    async getCity(id: string) {
      return await firstValueFrom(this.grpcService.getGeneralCity({ id }));
    }
-   async listCity(filterDto: ListGeneralCityDto) {
-     return await firstValueFrom(
-       this.grpcService.listGeneralCity(filterDto)
-     );
-   }
+   async listCity(pagination: { page: number; limit: number }) {
+  const res = await firstValueFrom(
+    this.grpcService.listGeneralCity({
+      page: pagination.page,
+      limit: pagination.limit,
+    })
+  );
+
+  return {
+    items: res.items || [],
+    total: res.totalItems || 0,   // proto fields
+    currentPage: pagination.page, // derive locally
+    totalPages: Math.ceil((res.totalItems || 0) / pagination.limit), // calculate manually
+  };
+}
+
  
    async updateCity(dto: UpdateGeneralCityDto & { id: string }) {
      return await firstValueFrom(this.grpcService.updateGeneralCity(dto));

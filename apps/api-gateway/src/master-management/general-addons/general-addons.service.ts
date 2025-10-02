@@ -9,7 +9,12 @@ interface IMasterManagementServiceGrpc {
  CreateGeneralAddons(data: CreateAddonsDto): Observable<GeneralAddonsValue>;
   ListGeneralAddonsAll(data: {}): Observable<{ items: GeneralAddonsValue[] }>;
   GetGeneralAddons(data: { id: string }): Observable<GeneralAddonsValue>;
-  listGeneralAddons(data: { page: number; limit: number; categoryId?: string; keyName?: string; }): Observable<{ items: GeneralAddonsValue[]; total: number; }>;
+  listGeneralAddons(data: { page: number; limit: number }): Observable<{
+      items: GeneralAddonsValue[];
+      totalItems: number;
+      currentPage: number;
+      totalPages: number;
+    }>;
   updateGeneralAddons(data: { id: string } & UpdateAddonsDto): Observable<GeneralAddonsValue>;
   deleteGeneralAddons(data: { id: string }): Observable<{}>;
   SearchGeneralAddons(data: SearchAddonsDto): Observable<{ items: SearchAddonsDto[]; total: number }>;
@@ -37,11 +42,23 @@ export class GeneralAddonsService {
     return await firstValueFrom(this.grpcService.GetGeneralAddons({ id }));
   }
 
-  async listGeneralAddons(page = 1, limit = 10) {
-    return await firstValueFrom(
-      this.grpcService.listGeneralAddons({ page, limit })
+  async listGeneralAddons(pagination: { page: number; limit: number }) {
+    const res = await firstValueFrom(
+      this.grpcService.listGeneralAddons({
+        page: pagination.page,
+        limit: pagination.limit,
+      })
     );
+  
+    return {
+      items: res.items || [],
+      total: res.totalItems || 0,   // proto fields
+      currentPage: pagination.page, // derive locally
+      totalPages: Math.ceil((res.totalItems || 0) / pagination.limit), // calculate manually
+    };
   }
+
+    
   async updateGeneralAddons(dto: UpdateAddonsDto & { id: string }) {
     return await firstValueFrom(this.grpcService.updateGeneralAddons(dto));
   }

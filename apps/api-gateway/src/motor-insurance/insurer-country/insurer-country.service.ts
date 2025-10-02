@@ -4,42 +4,56 @@ import { CreateInsurerCountryDto, UpdateInsurerCountryDto } from './dto/insurer-
 import type { ClientGrpc } from '@nestjs/microservices';
 import { InsurerCountryValue } from './interface/insurer-country.interface';
 
-interface IMasterManagementServiceGrpc {
+interface IMotorInsuranceServiceGrpc {
   CreateInsurerCountry(data: CreateInsurerCountryDto): Observable<InsurerCountryValue>;
-    ListInsurerCountryAll(data: {}): Observable<{ items: InsurerCountryValue[] }>;
-    GetInsurerCountry(data: { id: string }): Observable<InsurerCountryValue>;
-    listInsurerCountry(data: { page: number; limit: number; categoryId?: string; keyName?: string; }): Observable<{ items: InsurerCountryValue[]; total: number; }>;
-    updateInsurerCountry(data: { id: string } & UpdateInsurerCountryDto): Observable<InsurerCountryValue>;
-    deleteInsurerCountry(data: { id: string }): Observable<{}>;
+  GetInsurerCountry(data: { id: string }): Observable<InsurerCountryValue>;
+  ListInsurerCountries(data: { page: number; limit: number }): Observable<{
+    items: InsurerCountryValue[];
+    totalItems: number;
+    currentPage: number;
+    totalPages: number;
+  }>;
+
+  updateInsurerCountry(data: { id: string } & UpdateInsurerCountryDto): Observable<InsurerCountryValue>;
+  deleteInsurerCountry(data: { id: string }): Observable<{}>;
 }
 @Injectable()
 export class InsurerCountryService {
- private grpcService: IMasterManagementServiceGrpc;
+ private grpcService: IMotorInsuranceServiceGrpc;
      
-       constructor(@Inject('MASTER_MANAGEMENT') private readonly client: ClientGrpc) { }
      
+           constructor(@Inject('MOTOR_INSURANCE') private readonly client: ClientGrpc) { }
        onModuleInit() {
-         this.grpcService = this.client.getService<IMasterManagementServiceGrpc>('MasterManagementService');
+         this.grpcService = this.client.getService<IMotorInsuranceServiceGrpc>('MotorInsuranceService');
        }
    async CreateInsurerCountry(dto: CreateInsurerCountryDto) {
       return await firstValueFrom(this.grpcService.CreateInsurerCountry(dto));
   
     }
     
-    async ListInsurerCountryAll() {
-      const res = await firstValueFrom(this.grpcService.ListInsurerCountryAll({}));
-      return res.items;
-    }
-  
+   
     async GetInsurerCountry(id: string) {
       return await firstValueFrom(this.grpcService.GetInsurerCountry({ id }));
     }
   
-    async listInsurerCountry(page = 1, limit = 10) {
-      return await firstValueFrom(
-        this.grpcService.listInsurerCountry({ page, limit })
-      );
-    }
+    async listInsurerCountry(pagination: { page: number; limit: number }) {
+  const res = await firstValueFrom(
+    this.grpcService.ListInsurerCountries({
+      page: pagination.page,
+      limit: pagination.limit,
+    })
+  );
+
+  return {
+    items: res.items || [],
+    total: res.totalItems || 0,   
+    currentPage: pagination.page, 
+    totalPages: Math.ceil((res.totalItems || 0) / pagination.limit), 
+  };
+}
+
+
+   
     async updateInsurerCountry(dto: UpdateInsurerCountryDto & { id: string }) {
       return await firstValueFrom(this.grpcService.updateInsurerCountry(dto));
     }

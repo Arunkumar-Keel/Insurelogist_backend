@@ -15,6 +15,24 @@ service MotorInsuranceService {
   rpc ListInsurerKeyValueStores(ListPaginationRequest) returns (InsKeyValCatListResponse);
   rpc UpdateInsurerKeyValueStore(UpdateInsKeyValSoreRequest) returns (InsKeyValStoreResponse);
   rpc DeleteInsurerKeyValueStore(DeleteInsKeyValStoreRequest) returns (Empty);
+
+   rpc CreateInsurerCountry (CreateInsurerCountryRequest) returns (InsurerCountryResponse);
+  rpc UpdateInsurerCountry (UpdateInsurerCountryRequest) returns (InsurerCountryResponse);
+  rpc DeleteInsurerCountry (DeleteInsurerCountryRequest) returns (InsurerCountryResponse);
+  rpc GetInsurerCountry (GetInsurerCountryRequest) returns (InsurerCountryResponse);
+  rpc ListInsurerCountries (ListInsurerCountryRequest) returns (ListInsurerCountryResponse);
+
+   rpc CreateInsurerState (CreateInsurerStateRequest) returns (InsurerStateResponse);
+  rpc GetInsurerState (GetInsurerStateRequest) returns (InsurerStateResponse);
+  rpc ListInsurerState (ListInsurerStateRequest) returns (ListInsurerStateResponse);
+  rpc UpdateInsurerState (UpdateInsurerStateRequest) returns (InsurerStateResponse);
+  rpc DeleteInsurerState (DeleteInsurerStateRequest) returns (DeleteInsurerStateResponse);
+
+   rpc CreateInsurerDistrict (CreateInsurerDistrictRequest) returns (InsurerDistrictResponse);
+  rpc GetInsurerDistrict (GetInsurerDistrictRequest) returns (InsurerDistrictResponse);
+  rpc ListInsurerDistrict (ListInsurerDistrictRequest) returns (ListInsurerDistrictResponse);
+  rpc UpdateInsurerDistrict (UpdateInsurerDistrictRequest) returns (InsurerDistrictResponse);
+  rpc DeleteInsurerDistrict (DeleteInsurerDistrictRequest) returns (DeleteInsurerDistrictResponse);
 }
 message Empty {}
 
@@ -122,3 +140,208 @@ message InsKeyValStoreResponse {
   int32 totalPages = 3;  
   int32 currentPage = 4;
   }
+//----------------- Insurer Country -------------------------------------
+
+  // REQUESTS
+// =====================
+message CreateInsurerCountryRequest {
+  string iplInsurerId = 1;
+  string insurerCountryId = 2; 
+  string iplCountryId=3;
+  string name = 4;
+  string code = 5;
+  bool active = 6;
+}
+message InsurerCountry {
+  string id = 1;
+  string iplInsurerId = 2;
+  string insurerCountryId = 3;
+  string name = 4;
+  string code = 5;
+  bool active = 6;
+  string createdAt = 7;
+  string updatedAt = 8;
+  string iplCountryId=9;
+}
+
+message UpdateInsurerCountryRequest {
+  string id = 1;
+  string name = 2;
+  string code = 3;
+  bool active = 4;
+}
+
+message DeleteInsurerCountryRequest {
+  string id = 1;
+}
+
+message GetInsurerCountryRequest {
+  string id = 1;
+}
+
+message ListInsurerCountryRequest {
+  int32 page = 1;
+  int32 limit = 2;
+}
+
+// =====================
+// RESPONSES
+// =====================
+message InsurerCountryResponse {
+  InsurerCountry country = 1;
+}
+
+message ListInsurerCountryResponse {
+  repeated InsurerCountry items = 1;
+  int32 totalItems = 2;
+  int32 currentPage = 3;
+  int32 totalPages = 4;
+}
+
+
+// =====================
+// INSURER STATE MESSAGES
+// =====================
+
+// REQUESTS
+message CreateInsurerStateRequest {
+  string countryId = 1;
+  string iplStateId = 2;
+  string insurerStateId = 3;
+  string insurerCountryId = 4;
+  string name = 5;
+  string code = 6;
+  bool active = 7;
+  string createdBy = 8;
+}
+
+message GetInsurerStateRequest {
+  string id = 1;
+}
+
+message ListInsurerStateRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  string insurerCountryId = 3; // Optional filter by country
+}
+
+message UpdateInsurerStateRequest {
+  string id = 1;
+  string countryId = 2;
+  string iplStateId = 3;
+  string insurerStateId = 4;
+  string insurerCountryId = 5;
+  string name = 6;
+  string code = 7;
+  bool active = 8;
+  string updatedBy = 9;
+}
+
+message DeleteInsurerStateRequest {
+  string id = 1;
+}
+
+// RESPONSES
+message InsurerState {
+  string id = 1;
+  string iplInsurerId = 2;
+  string iplStateId = 3;
+  string insurerCountryId = 4;
+  string countryId = 5;
+  string insurerStateId = 6;
+  string name = 7;
+  string code = 8;
+  bool active = 9;
+  bool deleted = 10;
+  string createdBy = 11;
+  string updatedBy = 12;
+  string createdAt = 13;
+  string updatedAt = 14;
+  InsurerCountry country = 15; // Related country
+}
+
+message InsurerStateResponse {
+  InsurerState state = 1;
+}
+
+message ListInsurerStateResponse {
+  repeated InsurerState items = 1;
+  int32 totalItems = 2;
+  int32 currentPage = 3;
+  int32 totalPages = 4;
+}
+
+message DeleteInsurerStateResponse {
+  string message = 1;
+}
+
+
+// =====================
+// INSURER DISTRICT MESSAGES
+// =====================
+
+// REQUESTS
+message CreateInsurerDistrictRequest {
+  string iplDistrictId = 1;
+  string stateId = 2;
+  string insurerStateId = 3;
+  string insurerDistrictId = 4;
+  string name = 5;
+  bool active = 6;
+}
+
+message GetInsurerDistrictRequest {
+  string id = 1;
+}
+
+message ListInsurerDistrictRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  string stateId = 3;        // Optional filter by state UUID
+  string insurerStateId = 4; // Optional filter by insurer state ID
+}
+
+message UpdateInsurerDistrictRequest {
+  string id = 1;
+  string iplDistrictId = 2;
+  string stateId = 3;
+  string insurerStateId = 4;
+  string insurerDistrictId = 5;
+  string name = 6;
+  bool active = 7;
+}
+
+message DeleteInsurerDistrictRequest {
+  string id = 1;
+}
+
+// RESPONSES
+message InsurerDistrict {
+  string id = 1;
+  string iplInsurerId = 2;
+  string iplDistrictId = 3;
+  string insurerStateId = 4;
+  string stateId = 5;
+  string insurerDistrictId = 6;
+  string name = 7;
+  bool active = 8;
+  bool deleted = 9;
+  string createdAt = 10;
+  string updatedAt = 11;
+  InsurerState state = 12; // Related state
+}
+
+message InsurerDistrictResponse {
+  InsurerDistrict district = 1;
+}
+
+message ListInsurerDistrictResponse {
+  repeated InsurerDistrict items = 1;
+  int32 totalItems = 2;
+  int32 currentPage = 3;
+  int32 totalPages = 4;
+}
+
+message DeleteInsurerDistrictResponse {
+  string message = 1;
+}

@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Delete, Put } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/common';
 import { GeneralDiscountService } from './general-discount.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { BaseResponse, ResponseFactory } from '@app/shared';
@@ -10,7 +10,7 @@ export class GeneralDiscountController {
   constructor(private readonly generalDiscountService: GeneralDiscountService) {}
 
   // Create General Discount
-    @Post("motor/general-discount")
+    @Post("general/discount")
     @ApiOperation({ summary: "Create a  discount" })
     @ApiResponse({
       status: 201,
@@ -25,7 +25,7 @@ export class GeneralDiscountController {
     }
   
     // List all General Discount (without pagination)
-    @Get("motor/general-discount-list-all")
+    @Get("general/discount")
     @ApiOperation({ summary: "List all General Discount" })
     @ApiResponse({
       status: 200,
@@ -38,7 +38,7 @@ export class GeneralDiscountController {
     }
   
     // Get Discount by ID
-    @Get("motor/general-discount/:id")
+    @Get("general/discount/:id")
     @ApiOperation({ summary: "Get a General discount by ID" })
     @ApiResponse({
       status: 200,
@@ -53,7 +53,7 @@ export class GeneralDiscountController {
     }
   
     // List General Discount with pagination
-    @Post("motor/general-discount-list")
+    @Get("general/discount")
     @ApiOperation({ summary: "General Discount with pagination" })
     @ApiResponse({
       status: 200,
@@ -62,15 +62,18 @@ export class GeneralDiscountController {
     })
   
     async listGeneralDiscount(
-      @Body() dto: ListDiscountDto
-    ): Promise<BaseResponse<{ items: DiscountValue[]; total: number }>> {
-      const { page, limit } = dto;
-      const result = await this.generalDiscountService.listGeneralDiscount(page, limit);
-      return ResponseFactory.success(result, "General Discount retrieved successfully");
-    }
+    @Query() query: ListDiscountDto): Promise<BaseResponse<any>> {
+    const { page = 1, limit = 10 } = query;
+        const { items, total, currentPage, totalPages } = await this.generalDiscountService.listGeneralDiscount({ page, limit });
+    
+        return ResponseFactory.success(
+          { items, total, page: currentPage, limit, totalPages },
+          "General Discount retrieved successfully"
+        );
+      }
   
     // Update General Discount
-    @Put("motor/general-discount-update/:id")
+    @Put("general/discount/:id")
     @ApiOperation({ summary: "Update a Discount by ID" })
     @ApiResponse({
       status: 200,
@@ -86,7 +89,7 @@ export class GeneralDiscountController {
     }
   
     // Delete General  Discount
-    @Delete("motor/general-discount/:id")
+    @Delete("general/discount/:id")
     @ApiOperation({ summary: "Delete a Discount  by ID" })
     @ApiResponse({
       status: 200,

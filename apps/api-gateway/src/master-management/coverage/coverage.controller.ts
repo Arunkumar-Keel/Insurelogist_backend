@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Delete, Put } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/common';
 import { CoverageService } from './coverage.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
@@ -11,7 +11,7 @@ export class CoverageController {
 
 
  
-   @Post("motor/general-coverage-create")
+   @Post("general/coverage")
     @ApiOperation({ summary: "Create a new Coverage" })
     @ApiResponse({
       status: 201,
@@ -27,7 +27,7 @@ export class CoverageController {
   
   
     // List all Coverages (without pagination)
-    @Get("motor/coverage-list-all")
+    @Get("general/coverage")
     @ApiOperation({ summary: "List all  Coverages" })
     @ApiResponse({
       status: 200,
@@ -40,7 +40,7 @@ export class CoverageController {
     }
   
     // Get CoveragesList by ID
-    @Get("motor/coverage/:id")
+    @Get("general/coverage/:id")
     @ApiOperation({ summary: "Get a  Coverage by ID" })
     @ApiResponse({
       status: 200,
@@ -55,7 +55,7 @@ export class CoverageController {
     }
   
     // List Coverages with pagination
-    @Post("motor/coverage-list")
+    @Get("general/coverage")
     @ApiOperation({ summary: "Coverages List with pagination" })
     @ApiResponse({
       status: 200,
@@ -64,19 +64,19 @@ export class CoverageController {
     })
   
     async listGeneralCoverage(
-      @Body() dto: ListGeneralCoveragesDto
-    ): Promise<BaseResponse<{ items: CoverageValue[]; total: number }>> {
-      const CoverageList = await this.coverageService.listGeneralCoverage(dto);
-      const result = {
-        items: CoverageList,
-        total: CoverageList.length,
-      };
-  
-      return ResponseFactory.success(result, "Coverages list retrieved successfully");
+     @Query() query: ListGeneralCoveragesDto): Promise<BaseResponse<any>> {
+     const { page = 1, limit = 10 } = query;
+         const { items, total, currentPage, totalPages } = await this.coverageService.listGeneralCoverage({ page, limit });
+     
+         return ResponseFactory.success(
+           { items, total, page: currentPage, limit, totalPages },
+           "Coverages list retrieved successfully"
+         );
+       
     }
   
     // Update Coverages
-    @Put("motor/coverage-update/:id")
+    @Put("general/coverage/:id")
     @ApiOperation({ summary: "Update a Coverages by ID" })
     @ApiResponse({
       status: 200,
@@ -92,7 +92,7 @@ export class CoverageController {
     }
   
     // Delete Coverages
-    @Delete("motor/delete-coverage/:id")
+    @Delete("general/coverage/:id")
     @ApiOperation({ summary: "Delete a Coverages by ID" })
     @ApiResponse({
       status: 200,

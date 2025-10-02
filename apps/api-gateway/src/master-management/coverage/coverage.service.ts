@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CreateGeneralCoveragesDto, ListGeneralCoveragesDto, SearchGeneralCoverageDto, UpdateCoveragedto } from './dto/coverage.dto';
+import { CreateGeneralCoveragesDto, SearchGeneralCoverageDto, UpdateCoveragedto } from './dto/coverage.dto';
 import { firstValueFrom, Observable } from 'rxjs';
 import { CoverageValue } from '../interfaces/coverage.interface';
 import type { ClientGrpc } from '@nestjs/microservices';
@@ -7,7 +7,12 @@ import type { ClientGrpc } from '@nestjs/microservices';
 interface IMasterManagementServiceGrpc {
 
     CreateGeneralCoverage(data: CreateGeneralCoveragesDto): Observable<CoverageValue>;
-    ListGeneralCoverage(filter?: { search?: string; active?: boolean; page?: number; limit?: number }): Observable<CoverageValue[]>;
+    ListGeneralCoverage(data: { page: number; limit: number }): Observable<{
+        items: CoverageValue[];
+        totalItems: number;
+        currentPage: number;
+        totalPages: number;
+      }>;
     GetGeneralCoverage(data: { id: string }): Observable<CoverageValue>;
     UpdateGeneralCoverage(data: { id: string } & UpdateCoveragedto): Observable<CoverageValue>;
     DeleteGeneralCoverage(data: { id: string }): Observable<{}>;
@@ -35,11 +40,21 @@ export class CoverageService {
      async getGeneralCoverage(id: string) {
        return await firstValueFrom(this.grpcService.GetGeneralCoverage({ id }));
      }
-     async listGeneralCoverage(filterDto: ListGeneralCoveragesDto) {
-       return await firstValueFrom(
-         this.grpcService.ListGeneralCoverage(filterDto)
-       );
-     }
+     async listGeneralCoverage(pagination: { page: number; limit: number }) {
+  const res = await firstValueFrom(
+    this.grpcService.ListGeneralCoverage({
+      page: pagination.page,
+      limit: pagination.limit,
+    })
+  );
+
+  return {
+    items: res.items || [],
+    total: res.totalItems || 0,   // proto fields
+    currentPage: pagination.page, // derive locally
+    totalPages: Math.ceil((res.totalItems || 0) / pagination.limit), // calculate manually
+  };
+}
    
      async updateGeneralCoverage(dto: UpdateCoveragedto & { id: string }) {
        return await firstValueFrom(this.grpcService.UpdateGeneralCoverage(dto));

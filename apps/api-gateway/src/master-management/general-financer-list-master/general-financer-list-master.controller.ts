@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Delete, Put } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/common';
 import { GeneralFinancerListMasterService } from './general-financer-list-master.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
@@ -11,7 +11,7 @@ export class GeneralFinancerListMasterController {
 
  
      // Create General Financer
-   @Post("motor/general-financer-list-master")
+   @Post("general/financer-list-master")
    @ApiOperation({ summary: "Create a  General Financer List Master" })
    @ApiResponse({
      status: 201,
@@ -26,7 +26,7 @@ export class GeneralFinancerListMasterController {
    }
  
    // List all General Financer List Master (without pagination)
-   @Get("motor/general-financer-list-master-all")
+   @Get("general/financer-list-master")
    @ApiOperation({ summary: "List all General Financer List Master" })
    @ApiResponse({
      status: 200,
@@ -39,7 +39,7 @@ export class GeneralFinancerListMasterController {
    }
  
    // Get Financer List Master by ID
-   @Get("motor/general-financer-list-master/:id")
+   @Get("general/financer-list-master/:id")
    @ApiOperation({ summary: "Get a General Financer List Master by ID" })
    @ApiResponse({
      status: 200,
@@ -54,7 +54,7 @@ export class GeneralFinancerListMasterController {
    }
  
    // List General Financer List Master with pagination
-   @Post("motor/general-financer-list-master-list")
+   @Get("general/financer-list-master")
    @ApiOperation({ summary: "General Financer List Master with pagination" })
    @ApiResponse({
      status: 200,
@@ -63,15 +63,19 @@ export class GeneralFinancerListMasterController {
    })
  
    async listGeneralFinancerListMaster(
-     @Body() dto: ListGeneralFinancerListDto
-   ): Promise<BaseResponse<{ items: GeneralFinancerList[]; total: number }>> {
-     const { page, limit } = dto;
-     const result = await this.generalFinancerListMasterService.listGeneralFinancerListMaster(page, limit);
-     return ResponseFactory.success(result, "General Financer List Master retrieved successfully");
-   }
+    @Query() query: ListGeneralFinancerListDto): Promise<BaseResponse<any>> {
+    const { page = 1, limit = 10 } = query;
+        const { items, total, currentPage, totalPages } = await this.generalFinancerListMasterService.listGeneralFinancerListMaster({ page, limit });
+    
+        return ResponseFactory.success(
+          { items, total, page: currentPage, limit, totalPages },
+          "General Financer List Master retrieved successfully"
+        );
+      }
+    
  
    // Update General Financer List Master
-   @Put("motor/general-financer-list-master-update/:id")
+   @Put("general/financer-list-master/:id")
    @ApiOperation({ summary: "Update a Financer List Master by ID" })
    @ApiResponse({
      status: 200,
@@ -87,7 +91,7 @@ export class GeneralFinancerListMasterController {
    }
  
    // Delete General  Finacer List Master
-   @Delete("motor/general-financer-list-master/:id")
+   @Delete("general/financer-list-master/:id")
    @ApiOperation({ summary: "Delete a Financer List Master by ID" })
    @ApiResponse({
      status: 200,
@@ -101,7 +105,7 @@ export class GeneralFinancerListMasterController {
      return ResponseFactory.success(null, "General Financer List Master deleted successfully");
    }
    // Financer List Master Search
-   @Post("motor/general-financer-list-master-search")
+   @Post("general/financer-list-master-search")
    @ApiOperation({ summary: "Create a General Financer List Master Search" })
    @ApiResponse({
      status: 201,

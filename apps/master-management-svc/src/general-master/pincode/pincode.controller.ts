@@ -1,6 +1,6 @@
 import { Controller } from '@nestjs/common';
 import { PincodeService } from './pincode.service';
-import { CreateGeneralPincodeDto, UpdateGeneralPincodeDto } from '../../motor-master/dtos/motor-general-pincode';
+import { CreateGeneralPincodeDto, UpdateGeneralPincodeDto } from './dto/pincode.dto';
 import { GrpcMethod } from '@nestjs/microservices';
 
 @Controller('pincode')
@@ -31,31 +31,21 @@ export class PincodeController {
      return this.pincodeService.listPincodeAll();
    }
    @GrpcMethod('MasterManagementService', 'ListGeneralPincode')
-   async listPincode(dto: {
-     page: number;
-     limit: number;
-     cityId?: string;
-     districtId?: string;
-     stateId?: string;
-     countryId?: string;
-     code?: string;
-     active?: boolean;
-     createdBy?: string;
-     updatedBy?: string;
-     deleted?: boolean;
-   }) {
-     return this.pincodeService.listPincode(dto.page || 1, dto.limit || 10, {
-       cityId: dto.cityId,
-       districtId: dto.districtId,
-       stateId: dto.stateId,
-       countryId: dto.countryId,
-       code: dto.code,
-       active: dto.active,
-       createdBy: dto.createdBy,
-       updatedBy: dto.updatedBy,
-       deleted: dto.deleted,
-     });
-   }
+   async listPincode(data: { page: number; limit: number }) {
+    const page = data.page || 1;
+    const limit = data.limit || 10;
+
+    const { items, totalItems } = await this.pincodeService.listPincode(page, limit);
+
+    const totalPages = Math.ceil(totalItems / limit);
+
+    return {
+      items,
+      totalItems,
+      totalPages,
+      currentPage: page,
+    };
+  }
  
  
  
