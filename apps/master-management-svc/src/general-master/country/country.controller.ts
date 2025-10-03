@@ -25,28 +25,21 @@ export class CountryController {
       }
     
       @GrpcMethod('MasterManagementService', 'ListGeneralCountries')
-      async listCountry(dto: {
-        page: number;
-        limit: number;
-        name?: string;
-        code?: string;
-        displayName?: string;
-        active?: boolean;
-        createdBy?: string;
-        updatedBy?: string;
-        deleted?: boolean;
-      }) {
-        return this.countryService.listCountry(dto.page || 1, dto.limit || 10, {
-          name: dto.name,
-          code: dto.code,
-          displayName: dto.displayName,
-          active: dto.active,
-          createdBy: dto.createdBy,
-          updatedBy: dto.updatedBy,
-          deleted: dto.deleted,
-        });
-      }
-    
+      async listCountry(data: { page: number; limit: number }) {
+    const page = data.page || 1;
+    const limit = data.limit || 10;
+
+    const { items, totalItems } = await this.countryService.listCountry(page, limit);
+
+    const totalPages = Math.ceil(totalItems / limit);
+
+    return {
+      items,
+      totalItems,
+      totalPages,
+      currentPage: page,
+    };
+  }
     
       @GrpcMethod('MasterManagementService', 'UpdateGeneralCountry')
       async updateCountry(data: { id: string } & UpdateGeneralCountryDto) {

@@ -22,26 +22,21 @@ export class DistrictController {
       return this.districtService.listDistrictAll();
     }
     @GrpcMethod('MasterManagementService', 'ListGeneralDistrict')
-    async listDistrict(dto: {
-      page: number;
-      limit: number;
-      name?: string;
-      displayName?: string;
-      active?: boolean;
-      createdBy?: string;
-      updatedBy?: string;
-      deleted?: boolean;
-    }) {
-      return this.districtService.listDistrict(dto.page || 1, dto.limit || 10, {
-        name: dto.name,
-        displayName: dto.displayName,
-        active: dto.active,
-        createdBy: dto.createdBy,
-        updatedBy: dto.updatedBy,
-        deleted: dto.deleted,
-      });
-    }
-  
+    async listDistrict(data: { page: number; limit: number }) {
+    const page = data.page || 1;
+    const limit = data.limit || 10;
+
+    const { items, totalItems } = await this.districtService.listDistrict(page, limit);
+
+    const totalPages = Math.ceil(totalItems / limit);
+
+    return {
+      items,
+      totalItems,
+      totalPages,
+      currentPage: page,
+    };
+  }
   
     @GrpcMethod('MasterManagementService', 'UpdateGeneralDistrict')
     async updateDistrict(data: { id: string } & UpdateGeneralDistrictDto) {

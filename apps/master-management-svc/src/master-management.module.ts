@@ -13,5 +13,6 @@ import { BulkUploadModule } from '../bulk-upload/bulk-upload.module';
     BulkUploadModule,
   ],
   providers: [PrismaService],  
+  
 })
 export class MasterManagementModule {}

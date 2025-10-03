@@ -8,7 +8,12 @@ interface IMasterManagementServiceGrpc {
  CreateGeneralFinancerListMaster(data: CreateGeneralFinancerListDto): Observable<GeneralFinancerList>;
   ListGeneralFinancerListMasterAll(data: {}): Observable<{ items: GeneralFinancerList[] }>;
   GetGeneralFinancerListMaster(data: { id: string }): Observable<GeneralFinancerList>;
-  ListGeneralFinancerListMaster(data: { page: number; limit: number; categoryId?: string; keyName?: string; }): Observable<{ items: GeneralFinancerList[]; total: number; }>;
+  ListGeneralFinancerListMaster(data: { page: number; limit: number }): Observable<{
+      items: GeneralFinancerList[];
+      totalItems: number;
+      currentPage: number;
+      totalPages: number;
+    }>;
   updateGeneralFinancerListMaster(data: { id: string } & UpdateGeneralFinancerListDto): Observable<GeneralFinancerList>;
   deleteGeneralFinancerListMaster(data: { id: string }): Observable<{}>;
   SearchGeneralFinancerListMaster(data: SearchGeneralFinancerListDto): Observable<{ items: SearchGeneralFinancerListDto[]; total: number }>;
@@ -36,11 +41,22 @@ export class GeneralFinancerListMasterService {
      return await firstValueFrom(this.grpcService.GetGeneralFinancerListMaster({ id }));
    }
  
-   async listGeneralFinancerListMaster(page = 1, limit = 10) {
-     return await firstValueFrom(
-       this.grpcService.ListGeneralFinancerListMaster({ page, limit })
-     );
-   }
+   async listGeneralFinancerListMaster(pagination: { page: number; limit: number }) {
+  const res = await firstValueFrom(
+    this.grpcService.ListGeneralFinancerListMaster({
+      page: pagination.page,
+      limit: pagination.limit,
+    })
+  );
+
+  return {
+    items: res.items || [],
+    total: res.totalItems || 0,   // proto fields
+    currentPage: pagination.page, // derive locally
+    totalPages: Math.ceil((res.totalItems || 0) / pagination.limit), // calculate manually
+  };
+}
+
    async updateGeneralFinancerListMaster(dto: UpdateGeneralFinancerListDto & { id: string }) {
      return await firstValueFrom(this.grpcService.updateGeneralFinancerListMaster(dto));
    }

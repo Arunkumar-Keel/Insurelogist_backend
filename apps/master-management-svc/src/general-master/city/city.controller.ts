@@ -22,23 +22,21 @@ export class CityController {
      return this.cityService.listCityAll();
    }
    @GrpcMethod('MasterManagementService', 'ListGeneralCity')
-   async listCity(dto: {
-     page: number;
-     limit: number;
-     name: string;
-     active?: boolean;
-     createdBy?: string;
-     updatedBy?: string;
-     deleted?: boolean;
-   }) {
-     return this.cityService.listCity(dto.page || 1, dto.limit || 10, {
-       name: dto?.name,
-       active: dto.active,
-       createdBy: dto.createdBy,
-       updatedBy: dto.updatedBy,
-       deleted: dto.deleted,
-     });
-   }
+   async listCity(data: { page: number; limit: number }) {
+    const page = data.page || 1;
+    const limit = data.limit || 10;
+
+    const { items, totalItems } = await this.cityService.listCity(page, limit);
+
+    const totalPages = Math.ceil(totalItems / limit);
+
+    return {
+      items,
+      totalItems,
+      totalPages,
+      currentPage: page,
+    };
+  }
  
  
  

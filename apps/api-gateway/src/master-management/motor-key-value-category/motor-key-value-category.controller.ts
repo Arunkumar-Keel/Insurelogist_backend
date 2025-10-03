@@ -4,7 +4,7 @@ import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { CreateKeyValueCategoryDto, ListCategoryFilterDto, UpdateKeyValueCategoryDto } from './dto/motor-key-value-category.dto';
 
-@Controller('motor-key-value-category')
+@Controller("reference")
 export class MotorKeyValueCategoryController {
   constructor(private readonly motorKeyValueCategoryService: MotorKeyValueCategoryService) {}
 
@@ -26,7 +26,7 @@ export class MotorKeyValueCategoryController {
  
    // KeyValueCategory ListAll
  
-   @Get("motor/category-value-list-all")
+   @Get("motor/key-value-category")
    @ApiOperation({ summary: "List all Category key Value" })
  
    @ApiResponse({
@@ -40,7 +40,7 @@ export class MotorKeyValueCategoryController {
      return ResponseFactory.success(categoryvalue, "Category key Value  retrieved successfully");
    }
  
-   @Get("motor/category-key-value/:id")
+   @Get("motor/key-value-category/:id")
    @ApiOperation({ summary: "Get a Category Key Value  by ID" })
    @ApiResponse({
      status: 200,
@@ -54,7 +54,7 @@ export class MotorKeyValueCategoryController {
      return ResponseFactory.success(category, "Category Key Value retrieved successfully");
    }
  
-   @Post("motor/category-value-list")
+   @Post("motor/key-value-category")
    @ApiOperation({ summary: "List Category key Values with filters, pagination and sort" })
    @ApiResponse({
      status: 200,
@@ -73,7 +73,7 @@ export class MotorKeyValueCategoryController {
      );
    }
  
-   @Put("motor/category-key-value/:id")
+   @Put("motor/key-value-category/:id")
    @ApiOperation({ summary: "Update a Category Key Value by ID" })
    @ApiResponse({
      status: 200,
@@ -95,7 +95,7 @@ export class MotorKeyValueCategoryController {
      );
    }
  
-   @Delete("motor/delete-category-key-value/:id")
+   @Delete("motor/key-value-category/:id")
    @ApiOperation({ summary: "Delete a Category Key Value by ID" })
    @ApiResponse({
      status: 200,

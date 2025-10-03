@@ -6,4 +6,7 @@ iplAddonId:string;
   mandatory:boolean;
   active:boolean;
   deleted:boolean;
+   productId: string,
+    policyTypeId: string,
+    iplPolicyTypeId: string,
 }  

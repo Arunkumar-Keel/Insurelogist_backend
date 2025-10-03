@@ -65,15 +65,6 @@ export class ListGeneralCityDto {
   @IsNumber()
   limit?: number = 10;
 
-  @ApiProperty({ example: "Chennai", description: "Filter by city name", required: false })
-  @IsOptional()
-  @IsString()
-  name?: string;
-
-  @ApiProperty({ example: true, description: "Filter by active status", required: false })
-  @IsOptional()
-  @IsBoolean()
-  active?: boolean;
 }
 
 export class SearchGeneralCityDto {
