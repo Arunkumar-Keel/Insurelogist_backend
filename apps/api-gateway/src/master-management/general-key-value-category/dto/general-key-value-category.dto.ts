@@ -33,53 +33,18 @@ export class ListGeneralKeyValueCategoryFilterDto {
   @Min(1)
   limit: number = 10;
 
-  @ApiProperty({ example: 'createdAt', description: 'Field to sort by', required: false })
-  @IsOptional()
-  @IsString()
-  sortBy?: string = 'createdAt';
+  
 
   @ApiProperty({ example: 'desc', description: 'Sort direction', required: false })
   @IsOptional()
   @IsString()
   sortOrder?: 'asc' | 'desc' = 'desc';
 
-  // Filters
-  @ApiProperty({ example: '123', description: 'Filter by ID', required: false })
-  @IsOptional()
-  @IsString()
-  id?: string;
-
+ 
   @ApiProperty({ example: 'Insurance', description: 'Filter by categoryName', required: false })
   @IsOptional()
   @IsString()
   categoryName?: string;
-
-  @ApiProperty({ example: 'Some description', description: 'Filter by description', required: false })
-  @IsOptional()
-  @IsString()
-  description?: string;
-
-
-
-  @ApiProperty({ example: true, description: 'Filter by active status', required: false })
-  @IsOptional()
-  @IsBoolean()
-  active?: boolean;
-
-  @ApiProperty({ example: 'user1', description: 'Filter by createdBy', required: false })
-  @IsOptional()
-  @IsString()
-  createdBy?: string;
-
-  @ApiProperty({ example: 'user2', description: 'Filter by updatedBy', required: false })
-  @IsOptional()
-  @IsString()
-  updatedBy?: string;
-
-  @ApiProperty({ example: false, description: 'Filter by deleted', required: false })
-  @IsOptional()
-  @IsBoolean()
-  deleted?: boolean;
 }
 export class UpdateGeneralKeyValueCategoryDto {
   @ApiProperty({ example: 'InsuranceType', description: 'Updated category name', required: false })

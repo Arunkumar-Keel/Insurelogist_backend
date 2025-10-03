@@ -10,6 +10,12 @@ import { InsuranceKeyValueStoreService } from '../motor-insurance/insurerkeyValu
 import { InsurerPreviousInsurerController } from '../motor-insurance/prevInsurerMaster/prev-insurer-master.controller';
 import { InsurerPreviousInsurerService } from '../motor-insurance/prevInsurerMaster/prev-insurer-master.service';
 import { ConfigService } from '@nestjs/config';
+import { InsurerCountryController } from './insurer-country/insurer-country.controller';
+import { InsurerCountryService } from './insurer-country/insurer-country.service';
+import { InsurerStateController } from './insurer-state/insurer-state.controller';
+import { InsurerStateService } from './insurer-state/insurer-state.service';
+import { InsurerDistrictController } from './insurer-district/insurer-district.controller';
+import { InsurerDistrictService } from './insurer-district/insurer-district.service';
 
 @Module({
   imports: [
@@ -38,13 +44,19 @@ import { ConfigService } from '@nestjs/config';
      InsurerFinancerController,
      InsuranceKeyValueCatController,
     InsuranceKeyValueStoreController,
-    InsurerPreviousInsurerController
+    InsurerPreviousInsurerController,
+    InsurerCountryController,
+    InsurerStateController,
+    InsurerDistrictController,
   ],
   providers: [
     InsurerFinancerService, 
     InsuranceKeyValueCatService,
     InsuranceKeyValueStoreService,
-    InsurerPreviousInsurerService
+    InsurerPreviousInsurerService,
+    InsurerCountryService,
+    InsurerStateService,
+    InsurerDistrictService,
   ]
 })
 export class MotorInsuranceModule {}

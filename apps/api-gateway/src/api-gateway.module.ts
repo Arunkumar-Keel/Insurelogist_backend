@@ -7,7 +7,7 @@ import { MotorInsuranceModule } from './motor-insurance/motor-insurance.module';
   imports: [
     AppConfigModule,
     MasterManagementModule,
-    MotorInsuranceModule
+    MotorInsuranceModule,
   ],  
 })
 export class ApiGatewayModule {}

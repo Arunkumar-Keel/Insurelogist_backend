@@ -99,15 +99,7 @@ export class ListGeneralCountryDto {
   @IsNumber()
   limit?: number = 10;
 
-  @ApiProperty({ example: "India", description: "Filter by name", required: false })
-  @IsOptional()
-  @IsString()
-  name?: string;
-
-  @ApiProperty({ example: "IN", description: "Filter by code", required: false })
-  @IsOptional()
-  @IsString()
-  code?: string;
+ 
 }
 
 

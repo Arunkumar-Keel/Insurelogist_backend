@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Delete, Put } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/common';
 import { CityService } from './city.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
@@ -10,11 +10,11 @@ import { CityValue } from './interface/general-city.interface';
 export class CityController {
   constructor(private readonly cityService: CityService) {}
 
- @Post("motor/general-city-create")
+ @Post("general/create")
   @ApiOperation({ summary: "Create a new City" })
   @ApiResponse({
     status: 201,
-    description: "Pincode created successfully",
+    description: "City created successfully",
     type: BaseResponse<CreateGeneralCityDto>,
   })
 
@@ -28,7 +28,7 @@ export class CityController {
 
 
   // List all Pincode (without pagination)
-  @Get("motor/city-list-all")
+  @Get("general/city")
   @ApiOperation({ summary: "List all  city" })
   @ApiResponse({
     status: 200,
@@ -41,7 +41,7 @@ export class CityController {
   }
 
   // Get CityList by ID
-  @Get("motor/city/:id")
+  @Get("general/city/:id")
   @ApiOperation({ summary: "Get a  city by ID" })
   @ApiResponse({
     status: 200,
@@ -56,7 +56,7 @@ export class CityController {
   }
 
   // List City with pagination
-  @Post("motor/city-list")
+  @Get("general/city-list")
   @ApiOperation({ summary: "City List with pagination" })
   @ApiResponse({
     status: 200,
@@ -64,21 +64,22 @@ export class CityController {
     type: BaseResponse<{ items: CityValue[]; total: number }>,
   })
 
-  async listCity(
-    @Body() dto: ListGeneralCityDto
-  ): Promise<BaseResponse<{ items: CityValue[]; total: number }>> {
-    const cityList = await this.cityService.listCity(dto);
+  async listCity
+   (@Query() query: ListGeneralCityDto): Promise<BaseResponse<any>> {
+   const { page = 1, limit = 10 } = query;
+       const { items, total, currentPage, totalPages } = await this.cityService.listCity({ page, limit });
+   
+       return ResponseFactory.success(
+         { items, total, page: currentPage, limit, totalPages },
+         "City list retrieved successfully"
+       );
+     }
+     
 
-    const result = {
-      items: cityList,
-      total: cityList.length,
-    };
-
-    return ResponseFactory.success(result, "City list retrieved successfully");
-  }
+  
 
   // Update City
-  @Put("motor/city-update/:id")
+  @Put("general/city/:id")
   @ApiOperation({ summary: "Update a City by ID" })
   @ApiResponse({
     status: 200,
@@ -94,7 +95,7 @@ export class CityController {
   }
 
   // Delete City
-  @Delete("motor/delete-city/:id")
+  @Delete("general/city/:id")
   @ApiOperation({ summary: "Delete a City by ID" })
   @ApiResponse({
     status: 200,
@@ -108,7 +109,7 @@ export class CityController {
     return ResponseFactory.success(null, "City deleted successfully");
   }
 
-  @Post("motor/city-search")
+  @Post("general/city-search")
   @ApiOperation({ summary: "Create a city Search" })
   @ApiResponse({
     status: 201,

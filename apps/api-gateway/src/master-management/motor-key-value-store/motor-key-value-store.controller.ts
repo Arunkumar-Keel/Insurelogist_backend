@@ -5,7 +5,7 @@ import { BaseResponse, ResponseFactory } from '@app/shared';
 import { CreateKeyValueStoreDto ,UpdateKeyValueStoreDto,SearchCategoryDto,ListKeyValueStoreDto} from './dto/motor-key-value-store.dto';
 import { KeyValueStore } from './interface/key-value-store.interface';
 
-@Controller('motor-key-value-store')
+@Controller("reference")
 export class MotorKeyValueStoreController {
   constructor(private readonly motorKeyValueStoreService: MotorKeyValueStoreService) {}
 
@@ -25,7 +25,7 @@ export class MotorKeyValueStoreController {
    }
  
    // List all KeyValueStore (without pagination)
-   @Get("motor/key-value-store-list-all")
+   @Get("motor/key-value-store")
    @ApiOperation({ summary: "List all key Value Store" })
    @ApiResponse({
      status: 200,
@@ -53,7 +53,7 @@ export class MotorKeyValueStoreController {
    }
  
    // List KeyValueStore with pagination
-   @Post("motor/key-value-store-list")
+   @Post("motor/key-value-store")
    @ApiOperation({ summary: "List Key Values Store with pagination" })
    @ApiResponse({
      status: 200,

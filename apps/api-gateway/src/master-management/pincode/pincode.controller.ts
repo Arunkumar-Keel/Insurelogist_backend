@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Delete, Put } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/common';
 import { PincodeService } from './pincode.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
@@ -9,7 +9,7 @@ import { GeneralPincodeValue } from '../interfaces/motor-general-pincode.interfa
 export class PincodeController {
   constructor(private readonly pincodeService: PincodeService) {}
 
- @Post("motor/general-pincode-create")
+ @Post("general/pincode")
    @ApiOperation({ summary: "Create a new Pincode" })
  
    @ApiResponse({
@@ -28,7 +28,7 @@ export class PincodeController {
  
  
    // List all Pincode (without pagination)
-   @Get("motor/pincode-list-all")
+   @Get("general/pincode")
    @ApiOperation({ summary: "List all  Pincode" })
    @ApiResponse({
      status: 200,
@@ -41,7 +41,7 @@ export class PincodeController {
    }
  
    // Get PincodeList by ID
-   @Get("motor/pincode/:id")
+   @Get("general/pincode/:id")
    @ApiOperation({ summary: "Get a  Pincode by ID" })
    @ApiResponse({
      status: 200,
@@ -56,7 +56,7 @@ export class PincodeController {
    }
  
    // List Pincode with pagination
-   @Post("motor/pincode-list")
+   @Get("general/pincode")
    @ApiOperation({ summary: "Pincode List with pagination" })
    @ApiResponse({
      status: 200,
@@ -64,21 +64,18 @@ export class PincodeController {
      type: BaseResponse<{ items: GeneralPincodeValue[]; total: number }>,
    })
  
-   async listPincode(
-     @Body() dto: ListGeneralPincodeDto
-   ): Promise<BaseResponse<{ items: GeneralPincodeValue[]; total: number }>> {
-     const pincodeList = await this.pincodeService.listPincode(dto);
- 
-     const result = {
-       items: pincodeList,
-       total: pincodeList.length,
-     };
- 
-     return ResponseFactory.success(result, "Pincode list retrieved successfully");
+   async listPincode(@Query() query: ListGeneralPincodeDto): Promise<BaseResponse<any>> {
+   const { page = 1, limit = 10 } = query;
+       const { items, total, currentPage, totalPages } = await this.pincodeService.listPincode({ page, limit });
+   
+       return ResponseFactory.success(
+         { items, total, page: currentPage, limit, totalPages },
+         "Pincode list retrieved successfully"
+       );
    }
  
    // Update Pincode
-   @Put("motor/pincode-update/:id")
+   @Put("general/pincode/:id")
    @ApiOperation({ summary: "Update a Pincode by ID" })
    @ApiResponse({
      status: 200,
@@ -94,7 +91,7 @@ export class PincodeController {
    }
  
    // Delete Pincode
-   @Delete("motor/delete-pincode/:id")
+   @Delete("general/pincode/:id")
    @ApiOperation({ summary: "Delete a Pincode by ID" })
    @ApiResponse({
      status: 200,
@@ -108,7 +105,7 @@ export class PincodeController {
      return ResponseFactory.success(null, "Pincode deleted successfully");
    }
  
-   @Post("motor/pincode-search")
+   @Post("general/pincode-search")
    @ApiOperation({ summary: "Create a Pincode Search" })
    @ApiResponse({
      status: 201,

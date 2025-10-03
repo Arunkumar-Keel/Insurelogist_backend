@@ -1,17 +1,18 @@
-import { Controller, Get, Post, Body, Param, Delete, Put } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/common';
 import { GeneralKeyValueStoreService } from './general-key-value-store.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import {CreateGeneralKeyValueStoreDto, ListGeneralKeyValueStoreDto, SearchGeneralKeyValueStoreDto, UpdateGeneralKeyValueStoreDto } from './dto/general-key-value-store.dto';
+import {CreateGeneralKeyValueStoreDto, SearchGeneralKeyValueStoreDto, UpdateGeneralKeyValueStoreDto } from './dto/general-key-value-store.dto';
 import { GeneralKeyValueStore } from './interface/general-key-value-store';
+import { ListGeneralDistrictDto } from '../dtos/motor-general-district.dto';
 
-@Controller('general-key-value-store')
+@Controller("reference")
 export class GeneralKeyValueStoreController {
   constructor(private readonly generalKeyValueStoreService: GeneralKeyValueStoreService) {}
 
  
     // Create General KeyValueStore
-   @Post("motor/general-key-value-store")
+   @Post("general/key-value-store")
    @ApiOperation({ summary: "Create a new keyValue Store" })
    @ApiResponse({
      status: 201,
@@ -26,7 +27,7 @@ export class GeneralKeyValueStoreController {
    }
  
    // List all General KeyValueStore (without pagination)
-   @Get("motor/general-key-value-store-list-all")
+   @Get("general/key-value-store")
    @ApiOperation({ summary: "List all General key Value Store" })
    @ApiResponse({
      status: 200,
@@ -39,7 +40,7 @@ export class GeneralKeyValueStoreController {
    }
  
    // Get KeyValueStore by ID
-   @Get("motor/general-key-value-store/:id")
+   @Get("general/key-value-store/:id")
    @ApiOperation({ summary: "Get a General Key Value Store by ID" })
    @ApiResponse({
      status: 200,
@@ -54,7 +55,7 @@ export class GeneralKeyValueStoreController {
    }
  
    // List General KeyValueStore with pagination
-   @Post("motor/general-key-value-store-list")
+   @Get("general/key-value-store")
    @ApiOperation({ summary: "List General Key Values Store with pagination" })
    @ApiResponse({
      status: 200,
@@ -63,15 +64,19 @@ export class GeneralKeyValueStoreController {
    })
  
    async listGeneralKeyValueStoreAll(
-     @Body() dto: ListGeneralKeyValueStoreDto
-   ): Promise<BaseResponse<{ items: GeneralKeyValueStore[]; total: number }>> {
-     const { page, limit, categoryId, keyName } = dto;
-     const result = await this.generalKeyValueStoreService.listGeneralKeyValueStoreAll(page, limit, categoryId, keyName);
-     return ResponseFactory.success(result, "General Key Values Store retrieved successfully");
-   }
+@Query() query: ListGeneralDistrictDto): Promise<BaseResponse<any>> {
+const { page = 1, limit = 10 } = query;
+    const { items, total, currentPage, totalPages } = await this.generalKeyValueStoreService.listGeneralKeyValueStoreAll({ page, limit });
+
+    return ResponseFactory.success(
+      { items, total, page: currentPage, limit, totalPages },
+      "General Key Values Store retrieved successfully"
+    );
+  }
+    
  
    // Update General KeyValueStore
-   @Put("motor/general-key-value-store/:id")
+   @Put("general/key-value-store/:id")
    @ApiOperation({ summary: "Update a General Key Value Store by ID" })
    @ApiResponse({
      status: 200,
@@ -87,7 +92,7 @@ export class GeneralKeyValueStoreController {
    }
  
    // Delete General  KeyValueStore
-   @Delete("motor/general-key-value-store/:id")
+   @Delete("general/key-value-store/:id")
    @ApiOperation({ summary: "Delete a General  Key Value Store by ID" })
    @ApiResponse({
      status: 200,
@@ -101,7 +106,7 @@ export class GeneralKeyValueStoreController {
      return ResponseFactory.success(null, "General Key Value Store deleted successfully");
    }
    // KeyValueStore Search
-   @Post("motor/general-key-value-store-search")
+   @Post("general/key-value-store-search")
    @ApiOperation({ summary: "Create a General keyValue Search" })
    @ApiResponse({
      status: 201,

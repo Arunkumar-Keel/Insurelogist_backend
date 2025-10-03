@@ -12,10 +12,11 @@ import { GeneralKeyValueStoreModule } from './general-key-value-store/general-ke
 import { GeneralFinancerListMasterModule } from './general-financer-list-master/general-financer-list-master.module';
 import { GeneralAddonsModule } from './general-addons/general-addons.module';
 import { GeneralCoverageModule } from './general-coverage/general-coverage.module';
+import { GeneralDiscountModule } from './general-discount/general-discount.module';
 
 @Module({
-  imports:[CountryModule, StateModule, DistrictModule, CityModule, PincodeModule, RtoModule, GeneralKeyValueCategoryModule, GeneralKeyValueStoreModule, GeneralFinancerListMasterModule, GeneralAddonsModule, GeneralCoverageModule],
+  imports:[CountryModule, StateModule, DistrictModule, CityModule, PincodeModule, RtoModule, GeneralKeyValueCategoryModule, GeneralKeyValueStoreModule, GeneralFinancerListMasterModule, GeneralAddonsModule, GeneralCoverageModule, GeneralDiscountModule],
   controllers: [GeneralMasterController],
-  providers: [GeneralMasterService]
+  providers: [GeneralMasterService],
 })
 export class GeneralMasterModule {}

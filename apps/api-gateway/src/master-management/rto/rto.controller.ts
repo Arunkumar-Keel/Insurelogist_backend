@@ -9,7 +9,7 @@ import { CreateRTODto, ListRTODto, SearchGeneralRTODto, UpdateRTODto } from './d
 export class RtoController {
   constructor(private readonly rtoService: RtoService) {}
 
- @Post("motor/rto-create")
+ @Post("general/rto")
   @ApiOperation({ summary: "Create a new RTO" })
 
   @ApiResponse({
@@ -28,7 +28,7 @@ export class RtoController {
 
 
   // List all RTO (without pagination)
-  @Get("motor/rto-list-all")
+  @Get("general/rto")
   @ApiOperation({ summary: "List all  rto" })
   @ApiResponse({
     status: 200,
@@ -41,7 +41,7 @@ export class RtoController {
   }
 
   // Get RTO by ID
-  @Get("motor/rto/:id")
+  @Get("general/rto/:id")
   @ApiOperation({ summary: "Get a  RTO by ID" })
   @ApiResponse({
     status: 200,
@@ -56,7 +56,7 @@ export class RtoController {
   }
 
   // List RTO with pagination
-  @Post("motor/rto-list")
+  @Post("general/rto")
   @ApiOperation({ summary: "RTO List with pagination" })
   @ApiResponse({
     status: 200,
@@ -78,7 +78,7 @@ export class RtoController {
   }
 
   // Update RTO
-  @Put("motor/rto-update/:id")
+  @Put("general/rto/:id")
   @ApiOperation({ summary: "Update a RTO by ID" })
   @ApiResponse({
     status: 200,
@@ -94,7 +94,7 @@ export class RtoController {
   }
 
   // Delete RTO
-  @Delete("motor/delete-rto/:id")
+  @Delete("general/rto/:id")
   @ApiOperation({ summary: "Delete a RTO by ID" })
   @ApiResponse({
     status: 200,
@@ -108,7 +108,7 @@ export class RtoController {
     return ResponseFactory.success(null, "RTO deleted successfully");
   }
 
-  @Post("motor/rto-search")
+  @Post("general/rto-search")
   @ApiOperation({ summary: "Create a RTO Search" })
   @ApiResponse({
     status: 201,
