@@ -16,6 +16,8 @@ import { InsurerStateController } from './insurer-state/insurer-state.controller
 import { InsurerStateService } from './insurer-state/insurer-state.service';
 import { InsurerDistrictController } from './insurer-district/insurer-district.controller';
 import { InsurerDistrictService } from './insurer-district/insurer-district.service';
+import { InsurerBankService } from './InsurerBank/insurer-bank.service';
+import { InsurerBankController } from './InsurerBank/insurer-bank.controller';
 
 @Module({
   imports: [
@@ -41,6 +43,7 @@ import { InsurerDistrictService } from './insurer-district/insurer-district.serv
     ]),
   ],
   controllers: [
+    InsurerBankController,
      InsurerFinancerController,
      InsuranceKeyValueCatController,
     InsuranceKeyValueStoreController,
@@ -50,6 +53,7 @@ import { InsurerDistrictService } from './insurer-district/insurer-district.serv
     InsurerDistrictController,
   ],
   providers: [
+    InsurerBankService,
     InsurerFinancerService, 
     InsuranceKeyValueCatService,
     InsuranceKeyValueStoreService,

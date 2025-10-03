@@ -97,7 +97,7 @@ service MasterManagementService  {
 
   rpc BulkUpload(BulkUploadRequest) returns (BulkUploadResponse);
 
-   rpc CreateGeneralKeyValueCategory (CreateGeneralKeyValueCategoryRequest) returns (CreateGeneralKeyValueCategoryResponse);
+  rpc CreateGeneralKeyValueCategory (CreateGeneralKeyValueCategoryRequest) returns (CreateGeneralKeyValueCategoryResponse);
   rpc GetGeneralKeyValueCategory (GetGeneralKeyValueCategoryRequest) returns (CreateGeneralKeyValueCategoryResponse);
   rpc ListGeneralKeyValueCategory (ListGeneralKeyValueCategoryRequest) returns (GeneralKeyValueCategoryList);
   rpc ListGeneralKeyValueCategoryAll (Empty) returns (GeneralKeyValueCategoryList); 

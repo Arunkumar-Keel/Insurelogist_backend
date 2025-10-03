@@ -2,11 +2,11 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsBoolean, IsOptional, IsString } from 'class-validator';
 
 export class CreateBodyTypeDto {
-  @ApiProperty({ example: 'uuid-1234', description: 'Unique ID of the body style' })
+  @ApiProperty({ example: 'uuid-1234', description: 'Unique ID of the body type' })
   @IsString()
   iplBodyTypeId: string;
 
-  @ApiProperty({ example: 'ABC', description: 'Name of the body style' })
+  @ApiProperty({ example: 'ABC', description: 'Name of the body type' })
   @IsString()
   name: string;
 
