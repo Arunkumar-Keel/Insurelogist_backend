@@ -7,15 +7,39 @@ import { CreateVariantDto, UpdateVariantDto } from "./dtos/motor-variant.dto";
 @Injectable()
 export class MmvService {
   constructor(private readonly prisma: PrismaService) {}
+  private makeRepo: BaseRepository<
+    prisma.MotorMake,
+    Prisma.MotorMakeCreateInput,
+    Prisma.MotorMakeUpdateInput
+  >;
+  private modelRepo: BaseRepository<
+    MotorModel,
+    Prisma.MotorModelCreateInput,
+    Prisma.MotorModelUpdateInput
+  >;
+  private variantRepo: BaseRepository<
+    MotorVariant,
+    Prisma.MotorVariantCreateInput,
+    Prisma.MotorVariantUpdateInput
+  >;
 
+  constructor(private readonly prisma: PrismaService) {
+    // Initialize base repos with service-specific PrismaService
+    this.makeRepo = new BaseRepository(this.prisma, this.prisma.motorMake);
+    this.modelRepo = new BaseRepository(this.prisma, this.prisma.motorModel);
+    this.variantRepo = new BaseRepository(
+      this.prisma,
+      this.prisma.motorVariant
+    );
+  }
+
+  // Example: create a Make
   async createMake(dto: CreateMakeDto) {
-    return this.prisma.motorMake.create({
-      data: {
-        iplMakeId: dto.iplMakeId,
-        name: dto.name,
-        logo: dto.logo,
-        active: dto.active ?? true,
-      },
+    return this.makeRepo.create({
+      iplMakeId: "ipl001",
+      name: dto.name,
+      logo: dto.logo,
+      active: dto.active ?? true,
     });
   }
 
@@ -193,22 +217,20 @@ export class MmvService {
     return {};
   }
 
-  
-    async parseVehicle(query: string, topK = 1) {
-      function normalizeForSearch(s: string): string {
-        return (s || '')
-          .toLowerCase()
-          .replace(/[^a-z0-9 ]/g, '')
-          .replace(/\s+/g, ' ')
-          .trim();
-      }
-  
-      const normalized = normalizeForSearch(query);
-  
-      console.log(`Normalized query: "${normalized}", query: "${query}"`);
-  
-  
-      const sql = `
+  async parseVehicle(query: string, topK = 1) {
+    function normalizeForSearch(s: string): string {
+      return (s || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9 ]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    const normalized = normalizeForSearch(query);
+
+    console.log(`Normalized query: "${normalized}", query: "${query}"`);
+
+    const sql = `
         SELECT v.ipl_variant_id, v.name AS variant,
                md.name AS model, mk.name AS make,
                similarity(v."normalized_mmv", $1) AS score
@@ -218,16 +240,20 @@ export class MmvService {
         ORDER BY score DESC
         LIMIT $2;
       `;
-  
-      const rows: any[] = await this.prisma.$queryRawUnsafe(sql, normalized, topK);
-  
-      const mmvs = rows.map(r => ({
-        make: r.make,
-        model: r.model,
-        variant: r.variant,
-        confidence: parseFloat(r.score) || 0,
-      }));
-  
-      return { mmvs: mmvs };
-    }
+
+    const rows: any[] = await this.prisma.$queryRawUnsafe(
+      sql,
+      normalized,
+      topK
+    );
+
+    const mmvs = rows.map((r) => ({
+      make: r.make,
+      model: r.model,
+      variant: r.variant,
+      confidence: parseFloat(r.score) || 0,
+    }));
+
+    return { mmvs: mmvs };
+  }
 }

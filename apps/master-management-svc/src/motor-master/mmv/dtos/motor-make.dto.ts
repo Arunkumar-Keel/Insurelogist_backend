@@ -1,5 +1,4 @@
-export class CreateMakeDto {
-  iplMakeId: string;
+export class CreateMakeDto {  
   name: string;
   logo?: string;  
   active?: boolean;
