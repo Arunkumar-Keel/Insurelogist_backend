@@ -7,7 +7,7 @@ import { InsurerDistrictValue } from './interface/insurer-district.interface';
 
 @Controller('reference')
 export class InsurerDistrictController {
-  constructor(private readonly insurerDistrictService: InsurerDistrictService) {}
+  constructor(private readonly insurerDistrictService: InsurerDistrictService) { }
 
   // Create Insurer District
   @Post("insurer/district")
@@ -33,7 +33,7 @@ export class InsurerDistrictController {
     type: BaseResponse<{ items: InsurerDistrictValue[]; total: number; page: number; limit: number; totalPages: number }>,
   })
   async listInsurerDistrict(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
-const { page = 1, limit = 10 } = query;
+    const { page = 1, limit = 10 } = query;
     const { items, total, currentPage, totalPages } = await this.insurerDistrictService.listDistrict({ page, limit });
 
     return ResponseFactory.success(
@@ -41,7 +41,7 @@ const { page = 1, limit = 10 } = query;
       "Insurer District retrieved successfully"
     );
   }
-  
+
   // Get Insurer District by ID
   @Get('insurer/district/:id')
   @ApiOperation({ summary: 'Get an insurer district by ID' })
@@ -69,7 +69,7 @@ const { page = 1, limit = 10 } = query;
     @Param('id') id: string,
     @Body() dto: UpdateInsurerDistrictDto,
   ): Promise<BaseResponse<InsurerDistrictValue>> {
-    const updated = await this.insurerDistrictService.updateDistrict({...dto,id});
+    const updated = await this.insurerDistrictService.updateDistrict({ ...dto, id });
     return ResponseFactory.success(updated, 'Insurer District updated successfully');
   }
 
