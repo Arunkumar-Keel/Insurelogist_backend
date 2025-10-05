@@ -8,6 +8,7 @@ import { CreateBodyTypeDto } from './dtos/motor-body-type.dto';
 import { CreateInsurerDto, UpdateInsurerDto } from './dtos/insurer-master.dto';
 import { CreateGeneralBankDto, UpdateGeneralBankDto } from './dtos/general-bank.dto';
 import { CreateBranchWithAddressDto, UpdateBranchWithAddressDto } from './dtos/branch-address-map.dto';
+import { handlePrismaError } from '@app/shared/helpers/prisma-error.helper';
 
 @Injectable()
 export class MotorMasterService {
@@ -410,27 +411,6 @@ export class MotorMasterService {
     return {};
   }
 
- 
-
- 
-
- 
-
-
-
- 
-
- 
-  
- 
-
-  
-
- 
-
-
-
-
       // ---------------- General Bank ----------------
   async createGeneralBank(dto: CreateGeneralBankDto) {
       return this.prisma.generalBank.create({
@@ -491,7 +471,8 @@ async listGeneralBank(page: number, limit: number) {
 
 
   async createBranchWithAddress(dto: CreateBranchWithAddressDto) {
-    return this.prisma.$transaction(async (tx) => {
+  try {
+      return await this.prisma.$transaction(async (tx) => {
       const branch = await tx.generalBankBranch.create({
         data: {
           iplBankBranchId: dto.branch.iplBankBranchId,
@@ -521,18 +502,21 @@ async listGeneralBank(page: number, limit: number) {
         },
       });
 
-      const entityTypeId = '1'; // static example
       await tx.generalAddressMapping.create({
         data: {
           addressId: address.id,
           entityId: branch.id,
-          entityTypeId,
+          entityTypeId :"1", 
           createdBy: dto.branch.createdBy,
         },
       });
 
       return { branch, address };
     });
+  } catch (error) {
+    handlePrismaError(error, 'Branch creation');
+    throw error;
+  }
   }
 
   async getBranch(iplBankBranchId: string) {

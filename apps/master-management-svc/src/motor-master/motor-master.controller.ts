@@ -219,33 +219,7 @@ export class MotorMasterController {
     await this.vehicleService.deleteInsurerMaster(data.iplInsurerId);
     return {};
   }
-
-
-//  @GrpcMethod('MasterManagementService', 'BulkUpload')
-// async bulkUpload(data: { entity: string; filename: string; file: Buffer }) {
-//   try {
-//     const { entity, filename, file } = data;
-
-//     console.log(`Uploading ${filename} for entity ${entity}, size: ${file.length} bytes`);
-
-//     const result = await this.bulkUploadService.handleUpload(entity, file, filename);
-
-//     return {
-//       success: true,
-//       message: `${result.count} records inserted for ${entity}`,
-//       insertedCount: result.count,
-//     };
-//   } catch (err) {
-//     console.error('BulkUpload gRPC error:', err);
-//     throw new RpcException({ message: err.message || 'Bulk upload failed' });
-//   }
-// }
-
- 
- 
- 
-
-
+  y
    // ---------------- General Bank ----------------
   @GrpcMethod('MasterManagementService', 'CreateGeneralBank')
   async CreateGeneralBank(data: CreateGeneralBankDto) {
@@ -284,34 +258,24 @@ async listGeneralBank(data: { page: number; limit: number }) {
     return {};
   }
  
- 
-
-
- 
-
 
   //------------------ Branch + Address ----------------------------------------
 
 @GrpcMethod('MasterManagementService', 'CreateBranch')
-async createBranch(dto: any) {
+  async createBranch(dto: { branchWithAddress: CreateBranchWithAddressDto }) {
     console.log('gRPC payload:', JSON.stringify(dto));
+    const { branch, address } = dto.branchWithAddress;
 
-  const payload = {
-    branch: { ...dto.branch },
-    address: { ...dto.address },
-  };
+     const result = await this.vehicleService.createBranchWithAddress({ branch, address });
 
-  const { branch, address } = await this.vehicleService.createBranchWithAddress(payload);
 
   return {
     branch: {
-      branch: { ...branch },
-      address: { ...address },
+      branch: result.branch,
+        address: result.address,
     },
   };
 }
-
-
 
   @GrpcMethod('MasterManagementService', 'GetBranch')
   async getBranch(data: { iplBankBranchId: string }) {

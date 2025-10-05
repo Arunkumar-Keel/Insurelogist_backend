@@ -16,6 +16,8 @@ import { InsurerStateController } from './insurer-state/insurer-state.controller
 import { InsurerStateService } from './insurer-state/insurer-state.service';
 import { InsurerDistrictController } from './insurer-district/insurer-district.controller';
 import { InsurerDistrictService } from './insurer-district/insurer-district.service';
+import { InsurerBankService } from './InsurerBank/insurer-bank.service';
+import { InsurerBankController } from './InsurerBank/insurer-bank.controller';
 import { InsurerPincodeController } from './insurer-pincode/insurer-pincode.controller';
 import { InsurerPincodeService } from './insurer-pincode/insurer-pincode.service';
 import { InsurerCityController } from './insurer-city/insurer-city.controller';
@@ -47,6 +49,7 @@ import { InsurerRtoMasterService } from './insurer-rto-master/insurer-rto-master
     ]),
   ],
   controllers: [
+    InsurerBankController,
      InsurerFinancerController,
      InsuranceKeyValueCatController,
     InsuranceKeyValueStoreController,
@@ -59,6 +62,7 @@ import { InsurerRtoMasterService } from './insurer-rto-master/insurer-rto-master
     InsurerRtoMasterController,
   ],
   providers: [
+    InsurerBankService,
     InsurerFinancerService, 
     InsuranceKeyValueCatService,
     InsuranceKeyValueStoreService,

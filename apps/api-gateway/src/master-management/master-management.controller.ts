@@ -14,6 +14,8 @@ import { CreateInsurerDto, UpdateInsurerDto } from './dtos/insurer-master.dto';
 import { insurerMaster } from './interfaces/insurer-master.interface';
 import { CreateGeneralBankDto } from './dtos/general-bank.dto';
 import { CreateBranchWithAddressDto, UpdateBranchWithAddressDto } from './dtos/branch-address-map.dto';
+import { LocalProvider } from '@app/shared/uploads/file-upload/providers/local.provider';
+import { FileUploadEngine } from '@app/shared/uploads/file-upload/file-upload.engine';
 
 @ApiTags("Master Management")
 @Controller("reference")
@@ -23,16 +25,37 @@ export class MasterManagementController {
   @Post("motor/make")
   @ApiOperation({ summary: "Create a new make" })
   @ApiTags('Make')
+    @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('logo'))
   @ApiResponse({
     status: 201,
     description: "Make created successfully",
     type: BaseResponse<CreateMakeDto>,
   })
   async createMake(
+        @UploadedFile() logo: Express.Multer.File,
     @Body() dto: CreateMakeDto
   ): Promise<BaseResponse<CreateMakeDto>> {
-    const make = await this.vehicleService.createMake(dto);
-    return ResponseFactory.created(make, "Make created successfully");
+         console.log('--- Request Body ---');
+  console.log(dto); // Logs all fields sent in body
+     const uploadEngine = new FileUploadEngine(
+      new LocalProvider()
+      // Or use S3:
+      // new S3Provider(bucket, accessKeyId, secretKey, region)
+    );
+        let logoPath: string | undefined;
+ 
+    if (logo) {
+      const uploaded = await uploadEngine.upload(
+        logo.buffer,
+        logo.originalname,
+        logo.mimetype,
+      );
+      logoPath = uploaded.url;
+    }
+
+    const make = await this.vehicleService.createMake({ ...dto, logo: logoPath });
+    return ResponseFactory.created(make, 'Make created successfully');
   }
 
   @Get("motor/make/:iplMakeId")
@@ -420,12 +443,9 @@ export class MasterManagementController {
     return ResponseFactory.success(null, "insurer master deleted successfully");
   }
 
-
-
-
-  @Post('/motor/bulkUpload/:entity')
+  @Post('/motor/master/bulkUpload/:entity')
   @ApiOperation({ summary: "bulk data upload" })
-  @ApiTags('Bulk Upload')
+  @ApiTags('Bulk Upload Master Management')
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
