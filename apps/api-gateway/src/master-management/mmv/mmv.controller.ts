@@ -14,15 +14,21 @@ import {
   ApiBody,
   ApiConsumes,
   ApiOperation,
+  ApiProperty,
   ApiResponse,
   ApiTags,
 } from "@nestjs/swagger";
 import { BaseResponse, ResponseFactory } from "@app/shared";
 import { MmvService } from "./mmv.service";
-import { CreateMakeDto, UpdateMakeDto } from "./dtos/motor-make.dto";
+import { CreateMakeDto, MakeResponseDto, UpdateMakeDto } from "./dtos/motor-make.dto";
 import { CreateModelDto, UpdateModelDto } from "./dtos/motor-model.dto";
 import { CreateVariantDto, UpdateVariantDto } from "./dtos/motor-variant.dto";
 import { ParseVehicleResponseDto } from "./dtos/motor-mmv.dto";
+
+export class BaseMakeResponse extends BaseResponse<MakeResponseDto> {
+  @ApiProperty({ type: MakeResponseDto })
+  declare data: MakeResponseDto;
+}
 
 @Controller("reference/motor/mmv")
 export class MmvController {
@@ -33,13 +39,22 @@ export class MmvController {
   @ApiResponse({
     status: 201,
     description: "Make created successfully",
-    type: BaseResponse<CreateMakeDto>,
+    type: BaseMakeResponse,
   })
   async createMake(
     @Body() dto: CreateMakeDto
-  ): Promise<BaseResponse<CreateMakeDto>> {
+  ): Promise<BaseResponse<MakeResponseDto>> {
     const make = await this.mmvService.createMake(dto);
-    return ResponseFactory.created(make, "Make created successfully");
+    const response: MakeResponseDto = {
+      id: make.id,
+      iplMakeId: make.iplMakeId,
+      name: make.name,
+      // logo: make.logo,
+      active: make.active,
+      createdAt: make.createdAt,
+      updatedAt: make.updatedAt,
+    };
+    return ResponseFactory.created(response, "Make created successfully");
   }
 
   @Get("/make/:iplMakeId")

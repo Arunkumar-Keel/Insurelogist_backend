@@ -4,4 +4,6 @@ export interface VehicleMake {
   name: string;
   logo?: string;
   active: boolean;
+  createdAt: Date;
+  updatedAt: Date;
 }

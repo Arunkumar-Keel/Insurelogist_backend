@@ -288,6 +288,8 @@ model GeneralKeyValueStore {
   coveragePolicyTypes GeneralProductCoverageMap[] @relation("CoveragePolicyType")
   discountPolicyTypes GeneralProductDiscountMap[] @relation("DiscountPolicyType")
   CoveragePolicyTypes GeneralCoverage[]           @relation("CoveragePolicyType")
+  motorModels         MotorModel[]                @relation("MotorCategoryModels")
+  motorVariants         MotorVariant[]                @relation("MotorCategoryVariants")
 
   @@unique([categoryId, keyName], name: "uq_general_kvs_category_key")
   @@index([categoryId, parentKeyId, sortOrder], name: "idx_general_kvs_hierarchy")
@@ -487,21 +489,23 @@ model MotorMake {
 }
 
 model MotorModel {
-  id                   String   @id @default(uuid())
-  iplModelId           String   @unique @map("ipl_model_id")
-  name                 String
-  iplVehicleCategoryId String   @map("ipl_vehicle_category_id")
-  iplMakeId            String   @map("ipl_make_id")
-  motorMakeId          String   @map("motor_make_id")
-  active               Boolean  @default(true)
-  deleted              Boolean  @default(false)
-  createdBy            String?  @map("created_by")
-  updatedBy            String?  @map("updated_by")
-  createdAt            DateTime @default(now()) @map("created_at")
-  updatedAt            DateTime @updatedAt @map("updated_at")
+  id                 String   @id @default(uuid())
+  iplModelId         String   @unique @map("ipl_model_id")
+  name               String
+  motorCategoryId    String   @map("motor_category_id")
+  iplMotorCategoryId String?   @map("ipl_motor_category_id")
+  iplMakeId          String?   @map("ipl_make_id")
+  motorMakeId        String   @map("motor_make_id")
+  active             Boolean  @default(true)
+  deleted            Boolean  @default(false)
+  createdBy          String?  @map("created_by")
+  updatedBy          String?  @map("updated_by")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
 
-  make     MotorMake      @relation(fields: [motorMakeId], references: [id])
-  variants MotorVariant[]
+  make          MotorMake             @relation(fields: [motorMakeId], references: [id])
+  motorCategory GeneralKeyValueStore? @relation("MotorCategoryModels", fields: [motorCategoryId], references: [id])
+  variants      MotorVariant[]
 
   @@unique([name, motorMakeId])
   @@index([active, deleted], name: "idx_model_is_active_deleted")
@@ -512,18 +516,20 @@ model MotorVariant {
   id                   String   @id @default(uuid())
   iplVariantId         String   @unique @map("ipl_variant_id")
   name                 String
-  iplVehicleCategoryId String   @map("ipl_vehicle_category_id")
-  iplModelId           String   @map("ipl_model_id")
+  motorCategoryId    String   @map("motor_category_id")
+  iplMotorCategoryId String?   @map("ipl_motor_category_id")
+  iplModelId           String?   @map("ipl_model_id")
   motorModelId         String   @map("motor_model_id")
   normalizedMmv        String   @default("") @map("normalized_mmv")
+  iplFuelTypeId        String?  @map("ipl_fuel_type_id")
   fuelTypeId           String   @map("fuel_type_id")
+  iplBodyTypeId       String?  @map("ipl_body_type_id")
   bodyTypeId           String   @map("body_type_id")
-  bodyStyleId          String   @map("body_style_id")
   engineCapacity       Int      @map("engine_capacity")
   seatCapacity         Int      @map("seat_capacity")
   carryingCapacity     Int      @map("carrying_capacity")
-  iibCode              Int      @map("iib_code")
-  wheels               Int
+  iibCode              Int?      @map("iib_code")
+  wheels               Int?
   launchYear           Int?     @map("launch_year")
   active               Boolean  @default(true)
   deleted              Boolean  @default(false)
@@ -532,7 +538,8 @@ model MotorVariant {
   createdAt            DateTime @default(now()) @map("created_at")
   updatedAt            DateTime @updatedAt @map("updated_at")
 
-  model MotorModel @relation(fields: [motorModelId], references: [id])
+  model           MotorModel            @relation(fields: [motorModelId], references: [id])
+  motorCategory GeneralKeyValueStore? @relation("MotorCategoryVariants", fields: [motorCategoryId], references: [id])
 
   @@unique([name, motorModelId])
   @@index([active, deleted], name: "idx_variant_is_active_deleted")

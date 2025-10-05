@@ -8,7 +8,7 @@ service MasterManagementService  {
 
   rpc CreateMake(CreateMakeRequest) returns (VehicleMake);
   rpc GetMake(GetMakeRequest) returns (VehicleMake);
-  rpc ListMakes(Empty) returns (VehicleMakeList);
+  rpc ListMakes(Empty) returns (VehicleMakeqList);
   rpc UpdateMake(UpdateMakeRequest) returns (VehicleMake);
   rpc DeleteMake(DeleteMakeRequest) returns (Empty);
   
@@ -173,9 +173,6 @@ message ListPaginationRequest {
   int32 limit = 2; 
 }
 
-message VehicleMake { string iplMakeId = 1; string name = 2; string logo = 3; bool active = 4; }
-message VehicleModel { string iplModelId = 1; string name = 2; string iplVehicleCategoryId = 3; string iplMakeId = 4; bool active = 5; }
-message VehicleVariant { string iplVariantId = 1; string name = 2; string iplVehicleCategoryId = 3; string iplModelId = 4; int32 launchYear = 5; bool active = 6; }
 message VehicleBodyStyle { 
   string iplBodyStyleId = 1; 
   string name = 2; 
@@ -190,8 +187,8 @@ message VehicleBodyStyle {
   VehicleBodyType bodyType = 10;
 }
 message VehicleBodyType {
-  string id = 1;                // internal UUID (DB primary key)
-  string iplBodyTypeId = 2;     // unique external ID
+  string id = 1;               
+  string iplBodyTypeId = 2; 
   string name = 3;
   bool active = 4;
   bool deleted = 5;
@@ -214,9 +211,6 @@ message GeneralBank {
   string updatedAt = 9;         
 }
 
-message VehicleMakeList { repeated VehicleMake items = 1; }
-message VehicleModelList { repeated VehicleModel items = 1; }
-message VehicleVariantList { repeated VehicleVariant items = 1; }
 message VehicleBodyStyleListResponse {  
   repeated VehicleBodyStyle items = 1;
   int32 totalItems = 2;  
@@ -242,20 +236,27 @@ message VehicleBodyStyleListResponse {
   int32 totalPages = 3;  
   int32 currentPage = 4;
   }
-message CreateMakeRequest { string iplMakeId = 1; string name = 2; string logo = 3; }
-message GetMakeRequest { string iplMakeId = 1; }
-message UpdateMakeRequest { string iplMakeId = 1; string name = 2; string logo = 3; bool active = 4; }
-message DeleteMakeRequest { string iplMakeId = 1; }
+message CreateMakeRequest { string name = 1; string logo = 2; bool active = 3; }
+message GetMakeRequest { string id = 1; }
+message UpdateMakeRequest { string id = 1; string name = 2; string logo = 3; bool active = 4; bool deleted = 5; }
+message DeleteMakeRequest { string id = 1; }
 
-message CreateModelRequest { string iplModelId = 1; string name = 2; string iplVehicleCategoryId = 3; string iplMakeId = 4; }
-message GetModelRequest { string iplModelId = 1; }
-message UpdateModelRequest { string iplModelId = 1; string name = 2; string iplVehicleCategoryId = 3; string iplMakeId = 4; bool active = 5; }
-message DeleteModelRequest { string iplModelId = 1; }
+message CreateModelRequest { string name = 1; string motorCategoryId = 2; string motorMakeId = 3; string active = 4;}
+message GetModelRequest { string id = 1; }
+message UpdateModelRequest { string id = 1; string name = 2; string motorCategoryId = 3; string motorMakeId = 4; string active = 5; bool deleted = 6; }
+message DeleteModelRequest { string id = 1; }
 
-message CreateVariantRequest { string iplVariantId = 1; string name = 2; string iplVehicleCategoryId = 3; string iplModelId = 4; int32 launchYear = 5; }
-message GetVariantRequest { string iplVariantId = 1; }
-message UpdateVariantRequest { string iplVariantId = 1; string name = 2; string iplVehicleCategoryId = 3; string iplModelId = 4; int32 launchYear = 5; bool active = 6; }
-message DeleteVariantRequest { string iplVariantId = 1; }
+message CreateVariantRequest { string name = 1; string motorCategoryId = 2; string motorModelId = 3; string fuelTypeId = 4; string bodyTypeId = 5; int32 engineCapacity = 6; int32 seatCapacity = 7;  int32 carryingCapacity = 8;  int32 iibCode = 9;  int32 wheels = 10; int32 launchYear = 11; bool active = 12; }
+message GetVariantRequest { string id = 1; }
+message UpdateVariantRequest { string id = 1; string name = 2; string motorCategoryId = 3; string motorModelId = 4; string fuelTypeId = 5; string bodyTypeId = 6; int32 engineCapacity = 7; int32 seatCapacity = 8;  int32 carryingCapacity = 9;  int32 iibCode = 10;  int32 wheels = 11; int32 launchYear = 12; bool active = 13; bool deleted = 14; }
+message DeleteVariantRequest { string id = 1; }
+
+message MakeResponse { string id = 1; string iplMakeId = 2; string name = 3; string logo = 4; bool active = 5; string createdAt = 6; string updatedAt = 7; }
+message ModelResponse { string id = 1; string iplModelId = 2; string name = 3; string motorCategoryId = 4; string iplMotorCategoryId = 5; string iplMakeId = 6; string motorMakeId = 7; bool active = 8; string createdAt = 9; string updatedAt = 10; }
+message VariantResponse { string id = 1; string iplVariantId = 2; string name = 3; string motorCategoryId = 4; string iplMotorCategoryId = 5; string iplModelId = 6; string motorModelId = 7; string normalizedMmv = 8; string iplFuelTypeId = 9; string fuelTypeId = 10; string iplBodyTypeId = 11; string bodyTypeId = 12; int32 engineCapacity = 13; int32 seatCapacity = 14; int32 carryingCapacity = 15; int32 iibCode = 16; int32 wheels = 17; int32 launchYear = 18; bool active = 19; string createdAt = 20; string updatedAt = 21; }
+message MakeListResponse { repeated MakeResponse items = 1; }
+message ModelListResponse { repeated ModelResponse items = 1; }
+message VariantListResponse { repeated VariantResponse items = 1; }
 
 message CreateBodyStyleRequest { 
   string iplBodyStyleId = 1; 

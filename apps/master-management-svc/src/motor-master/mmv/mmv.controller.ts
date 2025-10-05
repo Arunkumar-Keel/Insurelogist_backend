@@ -12,7 +12,8 @@ export class MmvController {
 
   @GrpcMethod("MasterManagementService", "CreateMake")
   async createMake(data: CreateMakeDto) {
-    return this.vehicleService.createMake(data);
+    const make = await this.vehicleService.createMake(data);      
+    return make;
   }
 
   @GrpcMethod("MasterManagementService", "GetMake")

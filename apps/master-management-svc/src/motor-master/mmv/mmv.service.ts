@@ -3,44 +3,32 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { CreateMakeDto, UpdateMakeDto } from "./dtos/motor-make.dto";
 import { CreateModelDto, UpdateModelDto } from "./dtos/motor-model.dto";
 import { CreateVariantDto, UpdateVariantDto } from "./dtos/motor-variant.dto";
+import { RepositoryService } from "@app/shared/repositories/prisma.respository";
+import { generateIplId } from "@app/shared/utils/iplIdGenerator";
 
 @Injectable()
 export class MmvService {
-  constructor(private readonly prisma: PrismaService) {}
-  private makeRepo: BaseRepository<
-    prisma.MotorMake,
-    Prisma.MotorMakeCreateInput,
-    Prisma.MotorMakeUpdateInput
-  >;
-  private modelRepo: BaseRepository<
-    MotorModel,
-    Prisma.MotorModelCreateInput,
-    Prisma.MotorModelUpdateInput
-  >;
-  private variantRepo: BaseRepository<
-    MotorVariant,
-    Prisma.MotorVariantCreateInput,
-    Prisma.MotorVariantUpdateInput
-  >;
+  private readonly repo: RepositoryService;
 
   constructor(private readonly prisma: PrismaService) {
-    // Initialize base repos with service-specific PrismaService
-    this.makeRepo = new BaseRepository(this.prisma, this.prisma.motorMake);
-    this.modelRepo = new BaseRepository(this.prisma, this.prisma.motorModel);
-    this.variantRepo = new BaseRepository(
-      this.prisma,
-      this.prisma.motorVariant
-    );
+    this.repo = new RepositoryService(prisma);
   }
 
-  // Example: create a Make
   async createMake(dto: CreateMakeDto) {
-    return this.makeRepo.create({
-      iplMakeId: "ipl001",
+    const iplCoverageId = await generateIplId({
+      prefixSource: "MA",
+      model: this.prisma.motorMake,
+      fieldName: "iplMakeId",
+    });
+
+    const make = await this.repo.create("motorMake", {
+      iplMakeId: iplCoverageId,
       name: dto.name,
       logo: dto.logo,
       active: dto.active ?? true,
-    });
+    });    
+
+    return make;
   }
 
   async getMake(iplMakeId: string) {

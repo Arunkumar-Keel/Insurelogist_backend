@@ -3,7 +3,9 @@ import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { ApiGatewayModule } from './api-gateway.module';
 import { GlobalResponseInterceptor, GlobalExceptionFilter } from '@app/shared';
 import { ConfigService } from '@nestjs/config';
-import { BadRequestException, ValidationPipe } from '@nestjs/common';
+import { BadRequestException, RequestMethod, ValidationPipe } from '@nestjs/common';
+import { Reflector } from "@nestjs/core";
+
 
 
 async function bootstrap() {
@@ -32,7 +34,9 @@ async function bootstrap() {
     },
     }),
   );
-  app.useGlobalInterceptors(new GlobalResponseInterceptor());
+
+  const reflector = app.get(Reflector);    
+  app.useGlobalInterceptors(new GlobalResponseInterceptor(reflector));
   
   app.useGlobalFilters(new GlobalExceptionFilter());
 
@@ -43,7 +47,9 @@ async function bootstrap() {
     .addBearerAuth()
     .build();
 
-  app.setGlobalPrefix('api/v1');
+  app.setGlobalPrefix("api/v1", {
+    exclude: [{ path: "/", method: RequestMethod.GET }],
+  });
 
   const configService = app.get(ConfigService);
   const port = configService.get<number>('PORT') ?? 3000;  

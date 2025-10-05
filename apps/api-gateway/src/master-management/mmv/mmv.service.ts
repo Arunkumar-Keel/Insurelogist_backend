@@ -46,7 +46,8 @@ export class MmvService {
   }
 
   async createMake(dto: CreateMakeDto) {
-    return await firstValueFrom(this.grpcService.createMake(dto));
+    const make = await firstValueFrom(this.grpcService.createMake(dto));    
+    return make;
   }
 
   async getMake(iplMakeId: string) {
