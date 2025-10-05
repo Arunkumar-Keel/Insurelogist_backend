@@ -5,8 +5,7 @@ import { PrismaClient } from '@prisma/client-master';
 export class PrismaService
   extends PrismaClient
   implements OnModuleInit, OnModuleDestroy
-{
-  auditLog: any;
+{  
   async onModuleInit() {
     await this.$connect();
   }
