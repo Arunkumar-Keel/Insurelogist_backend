@@ -137,40 +137,7 @@ export class ListRTODto {
   @IsInt()
   limit?: number = 10;
 
-  @ApiProperty({ example: "RTO Chennai", description: "Filter by display name", required: false })
-  @IsOptional()
-  @IsString()
-  displayName?: string;
-
-  @ApiProperty({ example: "city-uuid", description: "Filter by city ID", required: false })
-  @IsOptional()
-  @IsString()
-  cityId?: string;
-
-  @ApiProperty({ example: "district-uuid", description: "Filter by district ID", required: false })
-  @IsOptional()
-  @IsString()
-  districtId?: string;
-
-  @ApiProperty({ example: "state-uuid", description: "Filter by state ID", required: false })
-  @IsOptional()
-  @IsString()
-  stateId?: string;
-
-  @ApiProperty({ example: "region-uuid", description: "Filter by region ID", required: false })
-  @IsOptional()
-  @IsString()
-  rtoRegionId?: string;
-
-  @ApiProperty({ example: "zone-uuid", description: "Filter by zone ID", required: false })
-  @IsOptional()
-  @IsString()
-  rtoZoneId?: string;
-
-  @ApiProperty({ example: true, description: "Filter by active status", required: false })
-  @IsOptional()
-  @IsBoolean()
-  active?: boolean;
+ 
 }
 
 export class SearchGeneralRTODto {

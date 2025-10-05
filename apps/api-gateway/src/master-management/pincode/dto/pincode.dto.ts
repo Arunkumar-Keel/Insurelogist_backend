@@ -108,35 +108,6 @@ export class ListGeneralPincodeDto {
   @IsNumber()
   limit?: number = 10;
 
-  @ApiProperty({ example: "600001", description: "Filter by Pincode value", required: false })
-  @IsOptional()
-  @IsString()
-  code?: string;
-
-  @ApiProperty({ example: "CT0001", description: "Filter by City ID", required: false })
-  @IsOptional()
-  @IsString()
-  cityId?: string;
-
-  @ApiProperty({ example: "D0001", description: "Filter by District ID", required: false })
-  @IsOptional()
-  @IsString()
-  districtId?: string;
-
-  @ApiProperty({ example: "S0001", description: "Filter by State ID", required: false })
-  @IsOptional()
-  @IsString()
-  stateId?: string;
-
-  @ApiProperty({ example: "C0001", description: "Filter by Country ID", required: false })
-  @IsOptional()
-  @IsString()
-  countryId?: string;
-
-  @ApiProperty({ example: true, description: "Filter by active status", required: false })
-  @IsOptional()
-  @IsBoolean()
-  active?: boolean;
 }
 
 export class SearchGeneralPincodeDto {

@@ -18,6 +18,12 @@ import { InsurerDistrictController } from './insurer-district/insurer-district.c
 import { InsurerDistrictService } from './insurer-district/insurer-district.service';
 import { InsurerBankService } from './InsurerBank/insurer-bank.service';
 import { InsurerBankController } from './InsurerBank/insurer-bank.controller';
+import { InsurerPincodeController } from './insurer-pincode/insurer-pincode.controller';
+import { InsurerPincodeService } from './insurer-pincode/insurer-pincode.service';
+import { InsurerCityController } from './insurer-city/insurer-city.controller';
+import { InsurerCityService } from './insurer-city/insurer-city.service';
+import { InsurerRtoMasterController } from './insurer-rto-master/insurer-rto-master.controller';
+import { InsurerRtoMasterService } from './insurer-rto-master/insurer-rto-master.service';
 
 @Module({
   imports: [
@@ -51,6 +57,9 @@ import { InsurerBankController } from './InsurerBank/insurer-bank.controller';
     InsurerCountryController,
     InsurerStateController,
     InsurerDistrictController,
+    InsurerPincodeController,
+    InsurerCityController,
+    InsurerRtoMasterController,
   ],
   providers: [
     InsurerBankService,
@@ -61,6 +70,9 @@ import { InsurerBankController } from './InsurerBank/insurer-bank.controller';
     InsurerCountryService,
     InsurerStateService,
     InsurerDistrictService,
+    InsurerPincodeService,
+    InsurerCityService,
+    InsurerRtoMasterService,
   ]
 })
 export class MotorInsuranceModule {}
