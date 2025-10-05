@@ -68,21 +68,5 @@ export class PaginationDto {
   @IsOptional()
   limit?: number = 10;
 
-  @ApiProperty({
-    example: 'uuid-here',
-    description: 'Filter by state ID',
-    required: false,
-  })
-  @IsOptional()
-  @IsString()
-  stateId?: string;
 
-  @ApiProperty({
-    example: 'INS_ST_001',
-    description: 'Filter by insurer state ID',
-    required: false,
-  })
-  @IsOptional()
-  @IsString()
-  insurerStateId?: string;
 }

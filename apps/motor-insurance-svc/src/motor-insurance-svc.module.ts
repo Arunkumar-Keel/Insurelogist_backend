@@ -8,9 +8,12 @@ import { PreviousInsurerModule } from './master-management/prevInsurerMaster/pre
 import { InsurerCountryModule } from './master-management/insurer-country/insurer-country.module';
 import { InsurerStateModule } from './master-management/insurer-state/insurer-state.module';
 import { InsurerDistrictModule } from './master-management/insurer-district/insurer-district.module';
+import { InsurerCityModule } from './master-management/insurer-city/insurer-city.module';
+import { InsurerPincodeModule } from './master-management/insurer-pincode/insurer-pincode.module';
+import { InsurerRtoMasterModule } from './master-management/insurer-rto-master/insurer-rto-master.module';
 
 @Module({
-  imports: [AppConfigModule, InsurerFinancerModule, MotorInsurerKeyValueCatModule, InsuranceKeyValueStoreModule, PreviousInsurerModule, InsurerCountryModule,InsurerStateModule,InsurerDistrictModule],
+  imports: [AppConfigModule, InsurerFinancerModule, MotorInsurerKeyValueCatModule, InsuranceKeyValueStoreModule, PreviousInsurerModule, InsurerCountryModule,InsurerStateModule,InsurerDistrictModule,InsurerCityModule,InsurerPincodeModule,InsurerRtoMasterModule],
   providers: [PrismaService],  
 })
 export class MotorInsuranceSvcModule {}
