@@ -479,3 +479,333 @@ message DeleteInsurerDistrictResponse {
 }
   
 
+message CreateInsurerCountryRequest {
+  string iplInsurerId = 1;
+  string insurerCountryId = 2; 
+  string iplCountryId=3;
+  string name = 4;
+  string code = 5;
+  bool active = 6;
+}
+message InsurerCountry {
+  string id = 1;
+  string iplInsurerId = 2;
+  string insurerCountryId = 3;
+  string name = 4;
+  string code = 5;
+  bool active = 6;
+  string createdAt = 7;
+  string updatedAt = 8;
+  string iplCountryId=9;
+}
+
+message UpdateInsurerCountryRequest {
+  string id = 1;
+  string name = 2;
+  string code = 3;
+  bool active = 4;
+}
+
+message DeleteInsurerCountryRequest {
+  string id = 1;
+}
+
+message GetInsurerCountryRequest {
+  string id = 1;
+}
+
+message ListInsurerCountryRequest {
+  int32 page = 1;
+  int32 limit = 2;
+}
+
+// =====================
+// RESPONSES
+// =====================
+message InsurerCountryResponse {
+  InsurerCountry country = 1;
+}
+
+message ListInsurerCountryResponse {
+  repeated InsurerCountry items = 1;
+  int32 totalItems = 2;
+  int32 currentPage = 3;
+  int32 totalPages = 4;
+}
+
+// =====================
+// INSURER STATE MESSAGES
+// =====================
+
+// REQUESTS
+message CreateInsurerStateRequest {
+  string countryId = 1;
+  string iplStateId = 2;
+  string insurerStateId = 3;
+  string insurerCountryId = 4;
+  string name = 5;
+  string code = 6;
+  bool active = 7;
+  string createdBy = 8;
+}
+
+message GetInsurerStateRequest {
+  string id = 1;
+}
+
+message ListInsurerStateRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  string insurerCountryId = 3; // Optional filter by country
+}
+message UpdateInsurerStateRequest {
+  string id = 1;
+  string countryId = 2;
+  string iplStateId = 3;
+  string insurerStateId = 4;
+  string insurerCountryId = 5;
+  string name = 6;
+  string code = 7;
+  bool active = 8;
+  string updatedBy = 9;
+}
+
+message DeleteInsurerStateRequest {
+  string id = 1;
+}
+  // RESPONSES
+message InsurerState {
+  string id = 1;
+  string iplInsurerId = 2;
+  string iplStateId = 3;
+  string insurerCountryId = 4;
+  string countryId = 5;
+  string insurerStateId = 6;
+  string name = 7;
+  string code = 8;
+  bool active = 9;
+  bool deleted = 10;
+  string createdBy = 11;
+  string updatedBy = 12;
+  string createdAt = 13;
+  string updatedAt = 14;
+  InsurerCountry country = 15; // Related country
+}
+
+message CreateInsurerPinCodeRequest {
+  string insurerCityId = 1;
+  string cityId = 2;
+  string insurerDistrictId = 3;
+  string districtId = 4;
+  string insurerStateId = 5;
+  string stateId = 6;
+  string insurerCountryId = 7;
+  string countryId = 8;
+  string pinCode = 9;
+  bool active = 10;
+  string iplInsurerId=11;
+  string iplPincodeId=12;
+}
+message UpdateInsurerPinCodeRequest {
+  string id = 1;
+  string cityId = 2;
+  string insurerCityId = 3;
+  string districtId = 4;
+  string insurerDistrictId = 5;
+  string stateId = 6;
+  string insurerStateId = 7;
+  string countryId = 8;
+  string insurerCountryId = 9;
+  string pinCode = 10;
+  bool active = 11;
+  string iplInsurerId=12;
+  string iplPincodeId=13;
+}
+
+message DeleteInsurerPinCodeRequest {
+  string id = 1;
+}
+
+
+message GetInsurerPinCodeRequest {
+  string id = 1;
+}
+
+message ListInsurerPinCodeRequest {
+  int32 page = 1;
+  int32 limit = 2;
+}
+message InsurerPinCodeResponse {
+  string id = 1;
+  string iplPincodeId = 2;
+  string iplInsurerId = 3;
+  string cityId = 4;
+  string insurerCityId = 5;
+  string districtId = 6;
+  string insurerDistrictId = 7;
+  string stateId = 8;
+  string insurerStateId = 9;
+  string countryId = 10;
+  string insurerCountryId = 11;
+  string pinCode = 12;
+  bool active = 13;
+  InsurerCity city = 14;
+  InsurerCountry country=15;
+  InsurerDistrict district=16;
+  InsurerState state=17;
+
+}
+
+message ListInsurerPinCodeResponse {
+  repeated InsurerPinCodeResponse items = 1;
+  int32 totalItems = 2;
+}
+message InsurerCity {
+  string id = 1;
+  string iplInsurerId = 2;
+  string iplCityId = 3;
+  string insurerDistrictId = 4;
+  string districtId = 5;
+  string insurerCityId = 6;
+  string name = 7;
+  string displayName = 8;
+  bool active = 9;
+  bool deleted = 10;
+  string createdBy = 11;
+  string updatedBy = 12;
+  string createdAt = 13;
+  string updatedAt = 14;
+  InsurerDistrict district = 15;
+}
+
+
+message CreateInsurerCityRequest {
+  string iplInsurerId = 1;
+  string iplCityId = 2;
+  string insurerDistrictId = 3;
+  string districtId = 4;
+  string insurerCityId = 5;
+  string name = 6;
+  string displayName = 7;
+  bool active = 8;
+}
+message UpdateInsurerCityRequest {
+  string id = 1;
+  string iplInsurerId = 2;
+  string iplCityId = 3;
+  string insurerDistrictId = 4;
+  string districtId = 5;
+  string insurerCityId = 6;
+  string name = 7;
+  string displayName = 8;
+  bool active = 9;
+}
+
+message DeleteInsurerCityRequest {
+  string id = 1;
+}
+message GetInsurerCityRequest {
+  string id = 1;
+}
+
+message ListInsurerCityRequest {
+  int32 page = 1;
+  int32 limit = 2;
+}
+
+message ListInsurerCityResponse {
+  repeated InsurerCity items = 1;
+  int32 totalItems = 2;
+  int32 currentPage = 3;
+  int32 totalPages = 4;
+}
+
+message InsurerCityResponse {
+  InsurerCity city = 1;
+  string message = 2;
+}
+
+message CreateInsurerRtoRequest {
+  string iplInsurerId = 1;
+  string iplRtoId = 2;
+  string insurerRtoId = 3;
+  string rtoCode = 4;
+  string rtoName = 5;
+  string rtoRegionId = 6;
+  string rtoZoneId = 7;
+  string insurerZoneId = 8;
+  string cityId = 9;
+  string insurerCityId = 10;
+  string districtId = 11;
+  string insurerDistrictId = 12;
+  string stateId = 13;
+  string insurerStateId = 14;
+  bool active = 15;
+  string insurerRtoRegionId = 16;
+}
+
+message UpdateInsurerRtoRequest {
+  string id = 1;
+  string iplRtoId = 2;
+  string insurerRtoId = 3;
+  string rtoCode = 4;
+  string rtoName = 5;
+  string rtoRegionId = 6;
+  string rtoZoneId = 7;
+  string insurerZoneId = 8;
+  string cityId = 9;
+  string insurerCityId = 10;
+  string districtId = 11;
+  string insurerDistrictId = 12;
+  string stateId = 13;
+  string insurerStateId = 14;
+  bool active = 15;
+}
+
+message DeleteInsurerRtoRequest {
+  string id = 1;
+}message GetInsurerRtoRequest {
+  string id = 1;
+}
+
+message ListInsurerRtoRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  string cityId = 3;      // optional filter
+  string districtId = 4;  // optional filter
+}
+
+// ----------------- Responses -------------------
+message InsurerRto {
+  string id = 1;
+  string iplInsurerId = 2;
+  string iplRtoId = 3;
+  string insurerRtoId = 4;
+  string rtoCode = 5;
+  string rtoName = 6;
+  string rtoRegionId = 7;
+  string rtoZoneId = 8;
+  string insurerZoneId = 9;
+  string cityId = 10;
+  string insurerCityId = 11;
+  string districtId = 12;
+  string insurerDistrictId = 13;
+  string stateId = 14;
+  string insurerStateId = 15;
+  bool active = 16;
+
+  InsurerCity city = 17;
+  InsurerDistrict district = 18;
+  InsurerState state = 19;
+  string insurerRtoRegionId = 20;
+}
+message InsurerRtoResponse {
+  InsurerRto rto = 1;
+}
+
+message ListInsurerRtoResponse {
+  repeated InsurerRto items = 1;
+  int32 totalItems = 2;
+  int32 currentPage = 3;
+  int32 totalPages = 4;
+}
