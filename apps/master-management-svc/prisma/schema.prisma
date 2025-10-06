@@ -259,9 +259,27 @@ model GeneralKeyValueCategory {
 
   keyValues GeneralKeyValueStore[] @relation("GeneralCategoryKeyValues")
 
+  parentRelations GeneralCategoryRelation[] @relation("GeneralParentCategory")
+  childRelations  GeneralCategoryRelation[] @relation("GeneralChildCategory")
+
   @@index([active, deleted], name: "idx_gkvc_is_active_deleted")
   @@map("general_key_value_category")
 }
+
+model GeneralCategoryRelation {
+  id               String   @id @default(uuid())
+  childCategoryId  String   @map("child_category_id")
+  parentCategoryId String   @map("parent_category_id")
+  active           Boolean  @default(true)
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  childCategory  GeneralKeyValueCategory @relation("GeneralChildCategory", fields: [childCategoryId], references: [id])
+  parentCategory GeneralKeyValueCategory @relation("GeneralParentCategory", fields: [parentCategoryId], references: [id])
+
+  @@unique([childCategoryId, parentCategoryId])
+  @@map("general_category_relation")
+}
+
 
 model GeneralKeyValueStore {
   id          String   @id @default(uuid())
@@ -629,9 +647,24 @@ model MotorKeyValueCategory {
   updatedAt    DateTime @updatedAt @map("updated_at")
 
   keyValues MotorKeyValueStore[] @relation("MotorCategoryKeyValues")
+  parentRelations MotorCategoryRelation[] @relation("MotorParentCategory")
+  childRelations  MotorCategoryRelation[] @relation("MotorChildCategory")
 
   @@index([active, deleted], name: "idx_kvc_is_active_deleted")
   @@map("motor_key_value_category")
+}
+model MotorCategoryRelation {
+  id               String   @id @default(uuid())
+  childCategoryId  String   @map("child_category_id")
+  parentCategoryId String   @map("parent_category_id")
+  active           Boolean  @default(true)
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  childCategory  MotorKeyValueCategory @relation("MotorChildCategory", fields: [childCategoryId], references: [id])
+  parentCategory MotorKeyValueCategory @relation("MotorParentCategory", fields: [parentCategoryId], references: [id])
+
+  @@unique([childCategoryId, parentCategoryId])
+  @@map("motor_category_relation")
 }
 
 model MotorKeyValueStore {

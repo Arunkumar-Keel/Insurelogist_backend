@@ -370,9 +370,25 @@ model InsurerKeyValueCategory {
   updatedAt    DateTime @updatedAt @map("updated_at")
 
   keyValues InsurerKeyValueStore[] @relation("InsurerCategoryKeyValues")
+  parentRelations InsurerCategoryRelation[] @relation("InsurerParentCategory")
+  childRelations  InsurerCategoryRelation[] @relation("InsurerChildCategory")
+
 
   @@index([active, deleted], name: "idx_ikvc_is_active_deleted")
   @@map("insurer_key_value_category")
+}
+model InsurerCategoryRelation {
+  id               String   @id @default(uuid())
+  childCategoryId  String   @map("child_category_id")
+  parentCategoryId String   @map("parent_category_id")
+  active           Boolean  @default(true)
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  childCategory  InsurerKeyValueCategory @relation("InsurerParentCategory", fields: [childCategoryId], references: [id])
+  parentCategory InsurerKeyValueCategory @relation("InsurerChildCategory", fields: [parentCategoryId], references: [id])
+
+  @@unique([childCategoryId, parentCategoryId])
+  @@map("motor_category_relation")
 }
 
 model InsurerKeyValueStore {
