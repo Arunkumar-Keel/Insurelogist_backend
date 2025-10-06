@@ -51,11 +51,11 @@ service MotorInsuranceService {
   rpc UpdateInsVehBodyStyle(UpdateInsvechBodyStyleRequest) returns (InsVehBodyStyleResponse);
   rpc DeleteInsVehBodyStyle(DeleteInsvehBodyStyleRequest) returns (Empty);
 
-  rpc CreateInsBankBranch(CreateInsBankBranchRequest) returns (InsBankBranchResponse);
-  rpc GetInsBankBranch(GetInsVechBodyStyleRequest) returns (InsBankBranchResponse);
+  rpc CreateInsBankBranch(CreateBankBranchRequest) returns (InsBankBranchResponse);
+  rpc GetInsBankBranch(GetInsBankBranchRequest) returns (InsBankBranchResponse);
   rpc ListInsBankBranch(ListPaginationRequest) returns (InsBankBranchListResponse);
-  rpc UpdateInsBankBranch(UpdateInsvechBodyStyleRequest) returns (InsBankBranchResponse);
-  rpc DeleteInsBankBranch(DeleteInsBankBranchRequest) returns (Empty);
+  rpc UpdateInsBankBranch(UpdateInsBankBranchRequest) returns (InsBankBranchResponse);
+  rpc DeleteInsBankBranch(DeleteBankBranchRequest) returns (Empty);
 
  rpc CreateInsurerPincode (CreateInsurerPinCodeRequest) returns (InsurerPinCodeResponse);
   rpc UpdateInsurerPincode (UpdateInsurerPinCodeRequest) returns (InsurerPinCodeResponse);
