@@ -22,14 +22,6 @@ export class CreateGeneralDistrictDto {
   @IsNotEmpty()
   name: string;
 
-  
-  @ApiProperty({
-    example: 'Chennai',
-    description: 'Display name of the District',
-  })
-  @IsString()
-  @IsNotEmpty()
-  displayName: string;
 
   @ApiProperty({
     example: true,

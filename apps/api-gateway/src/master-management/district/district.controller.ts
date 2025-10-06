@@ -26,18 +26,7 @@ export class DistrictController {
     }
   
   
-    // List all District (without pagination)
-    @Get("general/district")
-    @ApiOperation({ summary: "List all  District" })
-    @ApiResponse({
-      status: 200,
-      description: "District List Retrieved Successfully",
-      type: BaseResponse<GeneralDistrict[]>,
-    })
-    async listDistrictAll(): Promise<BaseResponse<GeneralDistrict[]>> {
-      const list = await this.districtService.listDistrictAll();
-      return ResponseFactory.success(list, "District list retrieved successfully");
-    }
+   
   
     // Get DistrictList by ID
     @Get("general/district/:id")

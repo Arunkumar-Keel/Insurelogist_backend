@@ -56,7 +56,7 @@ export class RtoController {
   }
 
   // List RTO with pagination
-  @Post("general/rto")
+  @Get("general/rto")
   @ApiOperation({ summary: "RTO List with pagination" })
   @ApiResponse({
     status: 200,

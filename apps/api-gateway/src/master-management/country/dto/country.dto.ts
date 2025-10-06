@@ -3,11 +3,7 @@ import { Type } from "class-transformer";
 import { IsBoolean, IsInt, IsNumber, IsOptional, IsString, Min } from "class-validator";
 
 export class CreateGeneralCountryDto {
-  @ApiProperty({
-    example: 'IN0001',
-    description: 'Unique ID of the country',
-  })
-  
+ 
   @ApiProperty({
     example: 'India',
     description: 'Name of the country',
@@ -23,17 +19,7 @@ export class CreateGeneralCountryDto {
   @IsOptional()
   @IsString()
   code?: string;
-
-  @ApiProperty({
-    example: 'India',
-    description: 'Display name of the country',
-    required: false,
-    nullable: true,
-  })
-  @IsOptional()
-  @IsString()
-  displayName?: string;
-
+ 
   @ApiProperty({
     example: true,
     description: 'Whether the country is active',
@@ -42,6 +28,7 @@ export class CreateGeneralCountryDto {
   @IsOptional()
   @IsBoolean()
   active?: boolean;
+
 }
 
 export class UpdateGeneralCountryDto {
@@ -69,15 +56,8 @@ export class UpdateGeneralCountryDto {
   @IsString()
   code?: string;
 
-  @ApiProperty({
-    example: 'India',
-    description: 'Updated display name',
-    required: false,
-  })
-  @IsOptional()
-  @IsString()
-  displayName?: string;
-
+  
+  
   @ApiProperty({
     example: true,
     description: 'Whether the country is active',

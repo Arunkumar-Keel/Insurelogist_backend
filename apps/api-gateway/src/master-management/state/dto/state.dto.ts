@@ -5,20 +5,12 @@ import { IsBoolean, IsInt, IsOptional, IsString, Min } from "class-validator";
 // Create DTO
 export class CreateGeneralStateDto {
   @ApiProperty({
-    example: 'IN0001',
+    example: 'country-uuid',
     description: 'Country UUID this state belongs to',
   })
   @IsString()
   countryId: string;
 
-  @ApiProperty({
-    example: 'IPLST0001',
-    description: 'IPL Country ID',
-  })
-  @IsString()
-  iplCountryId: string;
-
-  
 
   @ApiProperty({
     example: 'Maharashtra',
@@ -36,15 +28,7 @@ export class CreateGeneralStateDto {
   @IsString()
   code?: string;
 
-  @ApiProperty({
-    example: 'Maharashtra',
-    description: 'Display name (optional)',
-    required: false,
-  })
-  @IsOptional()
-  @IsString()
-  displayName?: string;
-
+ 
   @ApiProperty({
     example: true,
     description: 'Whether the state is active',

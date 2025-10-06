@@ -30,9 +30,7 @@ export class CreateGeneralCountryDto {
     required: false,
     nullable: true,
   })
-  @IsOptional()
-  @IsString()
-  displayName?: string;
+  
 
   @ApiProperty({
     example: true,
@@ -74,9 +72,7 @@ export class UpdateGeneralCountryDto {
     description: 'Updated display name',
     required: false,
   })
-  @IsOptional()
-  @IsString()
-  displayName?: string;
+ 
 
   @ApiProperty({
     example: true,

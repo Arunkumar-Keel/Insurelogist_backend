@@ -1,15 +1,9 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { IsBoolean, IsInt, IsNumber, IsOptional, IsString, Min } from "class-validator";
+import { IsBoolean, IsInt, IsOptional, IsString, Min } from "class-validator";
 
 export class CreateGeneralDistrictDto {
-  @ApiProperty({
-    example: 'STATE001',
-    description: 'IPL State ID',
-  })
-  @IsString()
-  iplStateId: string;
-
+  
   @ApiProperty({
     example: 'uuid-state-id',
     description: 'State ID (UUID)',
@@ -29,9 +23,7 @@ export class CreateGeneralDistrictDto {
     description: 'Display name of the District',
     required: false,
   })
-  @IsOptional()
-  @IsString()
-  displayName?: string;
+  
 
   @ApiProperty({
     example: true,
@@ -52,9 +44,7 @@ export class UpdateGeneralDistrictDto {
     description: 'Updated IPL State ID',
     required: false,
   })
-  @IsOptional()
-  @IsString()
-  iplStateId?: string;
+ 
 
   @ApiProperty({
     example: 'uuid-state-id',
@@ -79,9 +69,7 @@ export class UpdateGeneralDistrictDto {
     description: 'Updated display name',
     required: false,
   })
-  @IsOptional()
-  @IsString()
-  displayName?: string;
+ 
 
   @ApiProperty({
     example: true,

@@ -4,9 +4,7 @@ import { IsBoolean, IsInt, IsOptional, IsString, Min } from "class-validator";
 
 export class CreateRTODto {
  
-  @ApiProperty({ example: "RTO Chennai", description: "Display name of the RTO" })
-  @IsString()
-  displayName: string;
+ 
    @ApiProperty({ example: "RTO Chennai", description: "Display name of the RTO" })
   @IsString()
   name: string;
@@ -60,11 +58,7 @@ export class CreateRTODto {
 }
 
 export class UpdateRTODto {
-  @ApiProperty({ example: "RTO Chennai Updated", description: "Updated display name", required: false })
-  @IsOptional()
-  @IsString()
-  displayName?: string;
-
+  
   @ApiProperty({ example: "city-uuid", description: "Updated city ID", required: false })
   @IsOptional()
   @IsString()

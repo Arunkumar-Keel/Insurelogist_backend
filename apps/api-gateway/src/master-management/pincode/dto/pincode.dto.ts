@@ -7,42 +7,31 @@ export class CreateGeneralPincodeDto {
   @IsString()
   cityId: string;
 
-  @ApiProperty({ example: "IPLCT0001", description: "IPL City ID" })
-  @IsString()
-  iplCityId: string;
+ 
 
   @ApiProperty({ example: "D0001", description: "Unique ID of the District this Pincode belongs to" })
   @IsString()
   districtId: string;
 
-  @ApiProperty({ example: "IPLD0001", description: "IPL District ID" })
-  @IsString()
-  iplDistrictId: string;
+  
 
   @ApiProperty({ example: "S0001", description: "Unique ID of the State this Pincode belongs to" })
   @IsString()
   stateId: string;
 
-  @ApiProperty({ example: "IPLS0001", description: "IPL State ID" })
-  @IsString()
-  iplStateId: string;
+  
 
   @ApiProperty({ example: "C0001", description: "Unique ID of the Country this Pincode belongs to" })
   @IsString()
   countryId: string;
 
-  @ApiProperty({ example: "IPLC0001", description: "IPL Country ID" })
-  @IsString()
-  iplCountryId: string;
+  
 
   @ApiProperty({ example: "600001", description: "The Pincode value" })
   @IsString()
   code: string;
 
-  @ApiProperty({ example: true, description: "Whether the Pincode is active", required: false })
-  @IsOptional()
-  @IsBoolean()
-  active?: boolean;
+  
 }
 
 export class UpdateGeneralPincodeDto {
@@ -51,40 +40,28 @@ export class UpdateGeneralPincodeDto {
   @IsString()
   cityId?: string;
 
-  @ApiProperty({ example: "IPLCT0001", description: "Updated IPL City ID", required: false })
-  @IsOptional()
-  @IsString()
-  iplCityId?: string;
+  
 
   @ApiProperty({ example: "D0001", description: "Updated District ID", required: false })
   @IsOptional()
   @IsString()
   districtId?: string;
 
-  @ApiProperty({ example: "IPLD0001", description: "Updated IPL District ID", required: false })
-  @IsOptional()
-  @IsString()
-  iplDistrictId?: string;
+ 
 
   @ApiProperty({ example: "S0001", description: "Updated State ID", required: false })
   @IsOptional()
   @IsString()
   stateId?: string;
 
-  @ApiProperty({ example: "IPLS0001", description: "Updated IPL State ID", required: false })
-  @IsOptional()
-  @IsString()
-  iplStateId?: string;
+  
 
   @ApiProperty({ example: "C0001", description: "Updated Country ID", required: false })
   @IsOptional()
   @IsString()
   countryId?: string;
 
-  @ApiProperty({ example: "IPLC0001", description: "Updated IPL Country ID", required: false })
-  @IsOptional()
-  @IsString()
-  iplCountryId?: string;
+  
 
   @ApiProperty({ example: "600002", description: "Updated Pincode value", required: false })
   @IsOptional()
