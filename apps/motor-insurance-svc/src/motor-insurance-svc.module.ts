@@ -12,11 +12,11 @@ import { InsurerBankBranchModule } from './master-management/InsurerBankBranch/i
 import { BulkUploadInsurerModule } from './bulk-upload-ins-svc/bulk-upload.module';
 
 @Module({
-  imports: [AppConfigModule,InsurerBankBranchModule, InsVehBodyTypeModule, InsVehBodyStyleModule,  InsurerFinancerModule, InsurerBankModule, MotorInsurerKeyValueCatModule, 
+  imports: [AppConfigModule, InsurerBankBranchModule, InsVehBodyTypeModule, InsVehBodyStyleModule, InsurerFinancerModule, InsurerBankModule, MotorInsurerKeyValueCatModule,
     InsuranceKeyValueStoreModule,
-     PreviousInsurerModule,
+    PreviousInsurerModule,
     BulkUploadInsurerModule
   ],
-  providers: [PrismaService],  
+  providers: [PrismaService],
 })
-export class MotorInsuranceSvcModule {}
+export class MotorInsuranceSvcModule { }

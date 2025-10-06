@@ -24,6 +24,8 @@ import { InsurerCityController } from './insurer-city/insurer-city.controller';
 import { InsurerCityService } from './insurer-city/insurer-city.service';
 import { InsurerRtoMasterController } from './insurer-rto-master/insurer-rto-master.controller';
 import { InsurerRtoMasterService } from './insurer-rto-master/insurer-rto-master.service';
+import { InsurerBulkUploadController } from './bulk-upload/bulk-upload.controller';
+import { InsurerBulkUploadService } from './bulk-upload/bulk-upload.service';
 
 @Module({
   imports: [
@@ -60,6 +62,7 @@ import { InsurerRtoMasterService } from './insurer-rto-master/insurer-rto-master
     InsurerPincodeController,
     InsurerCityController,
     InsurerRtoMasterController,
+    InsurerBulkUploadController,
   ],
   providers: [
     InsurerBankService,
@@ -73,6 +76,7 @@ import { InsurerRtoMasterService } from './insurer-rto-master/insurer-rto-master
     InsurerPincodeService,
     InsurerCityService,
     InsurerRtoMasterService,
+    InsurerBulkUploadService
   ]
 })
 export class MotorInsuranceModule {}

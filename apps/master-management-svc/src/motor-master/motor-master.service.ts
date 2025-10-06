@@ -1,4 +1,4 @@
-import {  Injectable, NotFoundException } from '@nestjs/common';
+import {  BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { CreateMakeDto, UpdateMakeDto } from './dtos/motor-make.dto';
 import { CreateModelDto, UpdateModelDto } from './dtos/motor-model.dto';
 import { CreateVariantDto, UpdateVariantDto } from './dtos/motor-variant.dto';
@@ -184,19 +184,20 @@ export class MotorMasterService {
 
 
   // ---------------- BODY STYLE ----------------
-  async createBodyStyle(dto: CreateBodyStyleDto) {
-    console.log('datadatadata', dto);
 
+
+
+  async createBodyStyle(dto: CreateBodyStyleDto) {
+  try {
     const bodyType = await this.prisma.motorBodyType.findUnique({
       where: { iplBodyTypeId: dto.iplBodyTypeId },
     });
 
-    if (!bodyType) {
-      throw new Error(`MotorBodyType not found for iplBodyTypeId=${dto.iplBodyTypeId}`);
-    }
+   if (!bodyType) {
+        throw new BadRequestException(`Invalid 'iplBodyTypeId': ${dto.iplBodyTypeId}. Related MotorBodyType not found.`);
+      }
 
-    // Create the body style using resolved motorBodyTypeId
-    return this.prisma.motorBodyStyle.create({
+    return await this.prisma.motorBodyStyle.create({
       data: {
         iplBodyStyleId: dto.iplBodyStyleId,
         name: dto.name,
@@ -207,7 +208,10 @@ export class MotorMasterService {
         createdBy: dto.createdBy,
       },
     });
+  } catch (error) {
+    handlePrismaError(error, 'BodyStyle');
   }
+}
 
   async getBodyStyle(iplBodyStyleId: string) {
     const bodyStyle = await this.prisma.motorBodyStyle.findUnique({
