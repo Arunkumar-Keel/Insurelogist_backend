@@ -17,10 +17,8 @@ export class DistrictController {
       const state = await this.districtService.getDistrict(id);
       return state;
     }
-    @GrpcMethod('MasterManagementService', 'ListDistrictAll')
-    async listDistrictAll(_: {}) {
-      return this.districtService.listDistrictAll();
-    }
+    
+    
     @GrpcMethod('MasterManagementService', 'ListGeneralDistrict')
     async listDistrict(data: { page: number; limit: number }) {
     const page = data.page || 1;

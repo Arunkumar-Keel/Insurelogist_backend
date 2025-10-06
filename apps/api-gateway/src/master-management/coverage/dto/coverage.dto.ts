@@ -16,10 +16,7 @@ export class CreateGeneralCoveragesDto {
   @IsUUID()
   coverageTypeId: string;
 
-  @ApiProperty({ example: 'ipl-coverage-type-id', description: 'External IPL coverage type ID' })
-  @IsString()
-  iplCoverageTypeId: string;
-
+ 
   @ApiProperty({ example: true, description: 'Whether this coverage is auto applied' })
   @IsBoolean()
   autoApply: boolean;
@@ -41,10 +38,7 @@ export class CreateGeneralCoveragesDto {
   @IsUUID()
   policyTypeId: string;
 
-  @ApiProperty({ example: 'ipl-policy-type-id', description: 'External IPL policy type ID', required: false })
-  @IsOptional()
-  @IsString()
-  iplPolicyTypeId?: string;
+ 
 
 }
 

@@ -36,9 +36,7 @@ export class CreateAddonsDto {
   @IsUUID()
   policyTypeId: string;
 
-  @ApiProperty({ example: 'ipl-policy-type-id', description: 'External policy type ID (IPL)' })
-  @IsString()
-  iplPolicyTypeId: string;
+ 
 }
 
 export class UpdateAddonsDto extends PartialType(CreateAddonsDto) { }
@@ -84,10 +82,7 @@ export class ListAddonsDto {
   @IsUUID()
   policyTypeId?: string;
 
-  @ApiProperty({ example: 'ipl-policy-type-id', required: false, description: 'Filter by external policy type ID (IPL)' })
-  @IsOptional()
-  @IsString()
-  iplPolicyTypeId?: string;
+  
 
   @ApiProperty({ example: 'asc', required: false, enum: ['asc', 'desc'], description: 'Sort by created date' })
   @IsOptional()

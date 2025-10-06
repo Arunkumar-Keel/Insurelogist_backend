@@ -11,12 +11,7 @@ export class CreateGeneralStateDto {
   @IsString()
   countryId: string;
 
-  @ApiProperty({
-    example: 'IPLST0001',
-    description: 'IPL Country ID',
-  })
-  @IsString()
-  iplCountryId: string;
+ 
 
   
 
@@ -41,10 +36,7 @@ export class CreateGeneralStateDto {
     description: 'Display name (optional)',
     required: false,
   })
-  @IsOptional()
-  @IsString()
-  displayName?: string;
-
+  
   @ApiProperty({
     example: true,
     description: 'Whether the state is active',

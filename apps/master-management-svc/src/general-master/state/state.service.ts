@@ -19,16 +19,18 @@ export class StateService {
         model: this.prisma.generalState,
         fieldName: 'iplStateId',
       });
-
+      const displayName = dto.code
+        ? `${dto.name}-${dto.code}`
+        : dto.name;
       return await this.prisma.generalState.create({
         data: {
           countryId: dto.countryId,
           name: dto.name,
           code: dto.code,
-          displayName: dto.displayName,
+          displayName,
           active: dto.active ?? true,
           createdBy: dto.createdBy,
-          iplStateId,             
+          iplStateId,
           iplCountryId: dto.countryId,
         },
       });
@@ -57,7 +59,7 @@ export class StateService {
   async listStateAll() {
     const states = await this.prisma.generalState.findMany({
       where: { deleted: false },
-      include: { country: true }, 
+      include: { country: true },
     });
 
     // Don't throw error if no states found - return empty array
@@ -67,14 +69,16 @@ export class StateService {
       code: state.code,
       displayName: state.displayName,
       active: state.active,
+      createdAt: state.createdAt,
+      updatedAt: state.updatedAt,
       country: state.country
         ? {
-            id: state.country.id,
-            name: state.country.name,
-            code: state.country.code,
-            displayName: state.country.displayName,
-            active: state.country.active,
-          }
+          id: state.country.id,
+          name: state.country.name,
+          code: state.country.code,
+          displayName: state.country.displayName,
+          active: state.country.active,
+        }
         : null,
     }));
 
@@ -84,9 +88,8 @@ export class StateService {
   async getState(id: string) {
     const state = await this.prisma.generalState.findUnique({
       where: { id, deleted: false },
-      include: { country: true }, 
+      include: { country: true },
     });
-
     if (!state) {
       throw new RpcException({
         code: status.NOT_FOUND,
@@ -100,32 +103,57 @@ export class StateService {
       code: state.code,
       displayName: state.displayName,
       active: state.active,
+      createdAt: state.createdAt,
+      updatedAt: state.updatedAt,
       country: state.country
         ? {
-            id: state.country.id,
-            name: state.country.name,
-            code: state.country.code,
-            displayName: state.country.displayName,
-            active: state.country.active,
-          }
+          id: state.country.id,
+          name: state.country.name,
+          code: state.country.code,
+          displayName: state.country.displayName,
+          active: state.country.active,
+        }
         : null,
     };
   }
 
- async listState(
- page = 1, limit = 10) {
+  async listState(page = 1, limit = 10) {
     const skip = (page - 1) * limit;
     const [items, totalItems] = await Promise.all([
       this.prisma.generalState.findMany({
         skip,
         take: limit,
         where: { deleted: false },
+        include: { country: true },
       }),
       this.prisma.generalState.count({ where: { deleted: false } }),
     ]);
 
-    return { items, totalItems };
+    const mappedItems = items.map(state => ({
+      id: state.id,
+      iplStateId: state.iplStateId,
+      iplCountryId: state.iplCountryId,
+      countryId: state.countryId,
+      name: state.name,
+      code: state.code,
+      displayName: state.displayName,
+      active: state.active,
+      createdBy: state.createdBy,
+      updatedBy: state.updatedBy,
+      createdAt: state.createdAt?.toISOString() ?? null,
+      updatedAt: state.updatedAt?.toISOString() ?? null,
+      country: state.country ? {
+        id: state.country.id,
+        name: state.country.name,
+        code: state.country.code,
+        displayName: state.country.displayName,
+        active: state.country.active,
+      } : null,
+    }));
+
+    return { items: mappedItems, totalItems };
   }
+
 
 
   async updateState(id: string, dto: UpdateGeneralStateDto) {
@@ -215,8 +243,8 @@ export class StateService {
       const term = search.trim();
       where.OR = [
         { name: { contains: term, mode: 'insensitive' } },
-        { code: { contains: term, mode: 'insensitive' } }, 
-        { displayName: { contains: term, mode: 'insensitive' } }, 
+        { code: { contains: term, mode: 'insensitive' } },
+        { displayName: { contains: term, mode: 'insensitive' } },
       ];
     }
 
@@ -226,7 +254,7 @@ export class StateService {
         take: limit,
         where,
         orderBy: { createdAt: 'desc' },
-        include: { country: true }, 
+        include: { country: true },
       }),
       this.prisma.generalState.count({ where }),
     ]);
@@ -243,21 +271,23 @@ export class StateService {
       createdBy: state.createdBy,
       updatedBy: state.updatedBy,
       deleted: state.deleted,
+      createdAt: state.createdAt,
+      updatedAt: state.updatedAt,
       country: state.country
         ? {
-            id: state.country.id,
-            name: state.country.name,
-            code: state.country.code,
-            displayName: state.country.displayName,
-            active: state.country.active,
-          }
+          id: state.country.id,
+          name: state.country.name,
+          code: state.country.code,
+          displayName: state.country.displayName,
+          active: state.country.active,
+        }
         : null,
     }));
 
-    return { 
-      items, 
-      total, 
-      page, 
+    return {
+      items,
+      total,
+      page,
       limit,
       totalPages: Math.ceil(total / limit)
     };

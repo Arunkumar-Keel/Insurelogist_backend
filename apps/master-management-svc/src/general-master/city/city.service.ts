@@ -12,53 +12,64 @@ export class CityService {
   ) { }
 
   async createGeneralCity(dto: CreateGeneralCityDto) {
-    try {
-      const iplCityId = await generateIplId({
-        prefixSource: dto.name,
-        model: this.prisma.generalCity,
-        fieldName: 'iplCityId',
-      });
+  try {
+    const iplCityId = await generateIplId({
+      prefixSource: dto.name,
+      model: this.prisma.generalCity,
+      fieldName: 'iplCityId',
+    });
 
-      // Build data object
-      const data: any = {
-        iplCityId,
-        districtId: dto.districtId,
-        name: dto.name,
-        iplDistrictId: dto.iplDistrictId,
-        active: dto.active ?? true,
-      };
+    // fetch district (to build displayName automatically)
+    const district = await this.prisma.generalDistrict.findUnique({
+      where: { id: dto.districtId },
+      select: { name: true },
+    });
 
-      // Include displayName only if defined
-      if (dto.displayName !== undefined) {
-        data.displayName = dto.displayName;
-      }
-
-      return await this.prisma.generalCity.create({ data });
-    } catch (error: any) {
-      if (error.code === "P2002") {
-        const target = Array.isArray(error.meta?.target)
-          ? (error.meta?.target as string[]).join(", ")
-          : "field";
-
-        throw new RpcException({
-          code: status.ALREADY_EXISTS,
-          message: `GeneralCity with this ${target} already exists`,
-        });
-      }
-
-      if (error.code === "P2003") {
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `Referenced district with ID ${dto.districtId} does not exist`,
-        });
-      }
-
+    if (!district) {
       throw new RpcException({
-        code: status.INTERNAL,
-        message: error.message || "Internal server error",
+        code: status.NOT_FOUND,
+        message: `Referenced district with ID ${dto.districtId} does not exist`,
       });
     }
+
+    // Build data object
+    const data: any = {
+      iplCityId,
+      districtId: dto.districtId,
+      name: dto.name,
+      iplDistrictId: dto.iplDistrictId,
+      active: dto.active ?? true,
+      // auto-generate displayName = City + District
+      displayName: `${dto.name} - ${district.name}`,
+    };
+
+    return await this.prisma.generalCity.create({ data });
+  } catch (error: any) {
+    if (error.code === "P2002") {
+      const target = Array.isArray(error.meta?.target)
+        ? (error.meta?.target as string[]).join(", ")
+        : "field";
+
+      throw new RpcException({
+        code: status.ALREADY_EXISTS,
+        message: `GeneralCity with this ${target} already exists`,
+      });
+    }
+
+    if (error.code === "P2003") {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `Referenced district with ID ${dto.districtId} does not exist`,
+      });
+    }
+
+    throw new RpcException({
+      code: status.INTERNAL,
+      message: error.message || "Internal server error",
+    });
   }
+}
+
 
   async listCityAll() {
     const cities = await this.prisma.generalCity.findMany({

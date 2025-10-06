@@ -66,14 +66,7 @@ export class StateController {
       "State retrieved successfully"
     );  }
 
-  // Update State
-  @Put("general/state/:id")
-  @ApiOperation({ summary: "Update a State by ID" })
-  @ApiResponse({
-    status: 200,
-    description: "State updated successfully",
-    type: BaseResponse<StateValue>,
-  })
+ 
   // Update State
 @Put("general/state/:id")
 @ApiOperation({ summary: "Update a State by ID" })

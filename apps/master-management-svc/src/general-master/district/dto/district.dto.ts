@@ -4,7 +4,6 @@ export class CreateGeneralDistrictDto {
   stateId: string;
   iplStateId: string;
   name: string;
-  displayName: string;
   active?: boolean;
   createdBy?: string;
 }

@@ -42,9 +42,6 @@ export class CreateGeneralDiscountDto {
   @IsUUID()
   policyTypeId: string;
 
-  @ApiProperty({ example: "IPL-PT-10002" })
-  @IsString()
-  iplPolicyTypeId: string;
 
  
 }

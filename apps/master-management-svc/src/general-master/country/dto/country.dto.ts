@@ -4,8 +4,7 @@ export class CreateGeneralCountryDto {
  
   name: string;           
   code?: string;         
-  displayName: string;
-  active?: boolean = true;
+  active?: boolean;
 }
 
 export class UpdateGeneralCountryDto extends PartialType(CreateGeneralCountryDto) {}

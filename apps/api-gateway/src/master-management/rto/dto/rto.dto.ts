@@ -4,9 +4,7 @@ import { IsBoolean, IsInt, IsOptional, IsString, Min } from "class-validator";
 
 export class CreateRTODto {
  
-  @ApiProperty({ example: "RTO Chennai", description: "Display name of the RTO" })
-  @IsString()
-  displayName: string;
+  
    @ApiProperty({ example: "RTO Chennai", description: "Display name of the RTO" })
   @IsString()
   name: string;
@@ -25,33 +23,22 @@ export class CreateRTODto {
   @IsString()
   stateId: string;
 
-  @ApiProperty({ example: "IPLCI0001", description: "IPL City ID" })
-  @IsString()
-  iplCityId: string;
+  
 
-  @ApiProperty({ example: "IPLDI0001", description: "IPL District ID" })
-  @IsString()
-  iplDistrictId: string;
+  
 
-  @ApiProperty({ example: "IPLST0001", description: "IPL State ID" })
-  @IsString()
-  iplStateId: string;
-
+  
   @ApiProperty({ example: "region-uuid", description: "Region ID" })
   @IsString()
   rtoRegionId: string;
 
-  @ApiProperty({ example: "IPLREG001", description: "IPL RTO Region ID" })
-  @IsString()
-  iplRtoRegionId: string;
+  
 
   @ApiProperty({ example: "zone-uuid", description: "Zone ID" })
   @IsString()
   rtoZoneId: string;
 
-  @ApiProperty({ example: "IPLZON001", description: "IPL RTO Zone ID" })
-  @IsString()
-  iplRtoZoneId: string;
+ 
 
   @ApiProperty({ example: true, description: "Whether the RTO is active", required: false })
   @IsOptional()
@@ -80,45 +67,27 @@ export class UpdateRTODto {
   @IsString()
   stateId?: string;
 
-  @ApiProperty({ example: "IPLRTO002", description: "Updated IPL RTO ID", required: false })
-  @IsOptional()
-  @IsString()
-  iplRtoId?: string;
+  
 
-  @ApiProperty({ example: "IPLCI0002", description: "Updated IPL City ID", required: false })
-  @IsOptional()
-  @IsString()
-  iplCityId?: string;
+  
 
-  @ApiProperty({ example: "IPLDI0002", description: "Updated IPL District ID", required: false })
-  @IsOptional()
-  @IsString()
-  iplDistrictId?: string;
+  
 
-  @ApiProperty({ example: "IPLST0002", description: "Updated IPL State ID", required: false })
-  @IsOptional()
-  @IsString()
-  iplStateId?: string;
+ 
 
   @ApiProperty({ example: "region-uuid", description: "Updated Region ID", required: false })
   @IsOptional()
   @IsString()
   rtoRegionId?: string;
 
-  @ApiProperty({ example: "IPLREG002", description: "Updated IPL RTO Region ID", required: false })
-  @IsOptional()
-  @IsString()
-  iplRtoRegionId?: string;
+  
 
   @ApiProperty({ example: "zone-uuid", description: "Updated Zone ID", required: false })
   @IsOptional()
   @IsString()
   rtoZoneId?: string;
 
-  @ApiProperty({ example: "IPLZON002", description: "Updated IPL RTO Zone ID", required: false })
-  @IsOptional()
-  @IsString()
-  iplRtoZoneId?: string;
+ 
 
   @ApiProperty({ example: false, description: "Update active status", required: false })
   @IsOptional()

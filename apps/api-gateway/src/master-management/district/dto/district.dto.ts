@@ -3,12 +3,7 @@ import { Type } from "class-transformer";
 import { IsBoolean, IsInt, IsOptional, IsString, Min } from "class-validator";
 
 export class CreateGeneralDistrictDto {
-  @ApiProperty({
-    example: 'STATE001',
-    description: 'IPL State ID',
-  })
-  @IsString()
-  iplStateId: string;
+ 
 
   @ApiProperty({
     example: 'uuid-state-id',
@@ -29,10 +24,7 @@ export class CreateGeneralDistrictDto {
     description: 'Display name of the District',
     required: false,
   })
-  @IsOptional()
-  @IsString()
-  displayName?: string;
-
+  
   @ApiProperty({
     example: true,
     description: 'Whether the district is active',
@@ -47,14 +39,7 @@ export class CreateGeneralDistrictDto {
 export class UpdateGeneralDistrictDto {
  
 
-  @ApiProperty({
-    example: 'STATE001',
-    description: 'Updated IPL State ID',
-    required: false,
-  })
-  @IsOptional()
-  @IsString()
-  iplStateId?: string;
+ 
 
   @ApiProperty({
     example: 'uuid-state-id',
@@ -79,10 +64,7 @@ export class UpdateGeneralDistrictDto {
     description: 'Updated display name',
     required: false,
   })
-  @IsOptional()
-  @IsString()
-  displayName?: string;
-
+ 
   @ApiProperty({
     example: true,
     description: 'Whether the District is active',

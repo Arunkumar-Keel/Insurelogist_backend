@@ -10,25 +10,11 @@ import { IsBoolean, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Min } fro
   @IsNotEmpty()
   districtId: string;
 
-  @ApiProperty({ example: "D0001", description: "IPL District ID this city belongs to" })
-  @IsString()
-  @IsNotEmpty()
-  iplDistrictId: string;
-
   @ApiProperty({ example: "Chennai", description: "Name of the city" })
   @IsString()
   @IsNotEmpty()
   name: string;
 
-  @ApiProperty({ example: "Chennai Metropolitan", description: "Display name of the city", required: false })
-  @IsOptional()
-  @IsString()
-  displayName?: string;
-
-  @ApiProperty({ example: true, description: "Whether the city is active", required: false })
-  @IsOptional()
-  @IsBoolean()
-  active?: boolean;
 }
 
 export class UpdateGeneralCityDto {
@@ -43,11 +29,7 @@ export class UpdateGeneralCityDto {
   @IsString()
   name?: string;
 
-  @ApiProperty({ example: "Chennai Metropolitan", description: "Updated display name", required: false })
-  @IsOptional()
-  @IsString()
-  displayName?: string;
-
+  
   @ApiProperty({ example: true, description: "Whether the city is active", required: false })
   @IsOptional()
   @IsBoolean()

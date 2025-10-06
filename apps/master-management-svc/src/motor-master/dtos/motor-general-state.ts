@@ -1,6 +1,6 @@
 import { ApiProperty, PartialType } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { IsBoolean, IsOptional, IsString, IsNotEmpty, IsInt, Min } from "class-validator";
+import { IsOptional, IsString, IsNotEmpty, IsInt, Min } from "class-validator";
 
 export class CreateGeneralStateDto {
   @ApiProperty({
@@ -11,14 +11,7 @@ export class CreateGeneralStateDto {
   @IsNotEmpty()
   countryId: string;
 
-  @ApiProperty({
-    example: 'IPLST0001',
-    description: 'IPL Country ID',
-  })
-  @IsString()
-  @IsNotEmpty()
-  iplCountryId: string;
-
+  
 
   @ApiProperty({ example: 'Tamil Nadu', description: 'State name' })
   @IsString()
@@ -30,32 +23,6 @@ export class CreateGeneralStateDto {
   @IsNotEmpty()
   code: string;
 
-  @ApiProperty({
-    example: 'Tamil Nadu',
-    description: 'Display name of the state',
-  })
-  @IsString()
-  @IsNotEmpty()
-  displayName: string;
-
-  @ApiProperty({
-    example: true,
-    description: 'Is state active?',
-    required: false,
-    default: true,
-  })
-  @IsOptional()
-  @IsBoolean()
-  active?: boolean;
-
-  @ApiProperty({
-    example: 'system-admin',
-    description: 'User who created this record',
-    required: false,
-  })
-  @IsOptional()
-  @IsString()
-  createdBy?: string;
 }
 
 export class UpdateGeneralStateDto extends PartialType(CreateGeneralStateDto) {}
