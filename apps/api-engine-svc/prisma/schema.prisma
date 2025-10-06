@@ -1,0 +1,10 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+  output        = "../../../node_modules/@prisma/client-api-engine"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("API_ENGINE_DATABASE_URL")
+}
