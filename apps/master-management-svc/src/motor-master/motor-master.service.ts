@@ -472,7 +472,7 @@ async listGeneralBank(page: number, limit: number) {
 
   async createBranchWithAddress(dto: CreateBranchWithAddressDto) {
   try {
-      return await this.prisma.$transaction(async (tx) => {
+      return this.prisma.$transaction(async (tx) => {
       const branch = await tx.generalBankBranch.create({
         data: {
           iplBankBranchId: dto.branch.iplBankBranchId,
@@ -516,7 +516,10 @@ async listGeneralBank(page: number, limit: number) {
   } catch (error) {
     handlePrismaError(error, 'Branch creation');
     throw error;
-  }
+  }finally {
+  await this.prisma.$disconnect();
+}
+
   }
 
   async getBranch(iplBankBranchId: string) {
