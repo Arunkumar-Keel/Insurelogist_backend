@@ -6,7 +6,7 @@ import { BulkUploadInsurerService } from './bulk-upload.service';
 export class BulkUploadInsurerControllerGrpc {
   constructor(private readonly bulkUploadService: BulkUploadInsurerService) {}
 
-  @GrpcMethod('MasterManagementService', 'BulkUpload')
+  @GrpcMethod('MotorInsuranceService', 'BulkUploadInsurer')
   async bulkUpload(data: { entity: string; filename: string; file: Buffer }) {
     try {
       const { entity, filename, file } = data;

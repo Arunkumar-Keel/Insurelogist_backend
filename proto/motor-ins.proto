@@ -74,6 +74,9 @@ service MotorInsuranceService {
   rpc ListInsurerRto(ListInsurerRtoRequest) returns (ListInsurerRtoResponse);
   rpc UpdateInsurerRto(UpdateInsurerRtoRequest) returns (InsurerRtoResponse);
   rpc DeleteInsurerRto(DeleteInsurerRtoRequest) returns (Empty);
+
+    rpc BulkUploadInsurer(BulkUploadRequest) returns (BulkUploadResponse);
+
 }
 message Empty {}
 
@@ -809,3 +812,15 @@ message ListInsurerRtoResponse {
   int32 currentPage = 3;
   int32 totalPages = 4;
 }
+
+
+// Bulk Upload Insurer Master
+message BulkUploadRequest {
+  string entity = 1;
+  bytes file = 2;   // file as raw bytes
+  string filename = 3; // original filename (to detect CSV vs XLSX)
+}
+message BulkUploadResponse {
+  int32 insertedCount = 1;
+}
+
