@@ -117,42 +117,59 @@ export class StateService {
     };
   }
 
-  async listState(page = 1, limit = 10) {
-    const skip = (page - 1) * limit;
-    const [items, totalItems] = await Promise.all([
-      this.prisma.generalState.findMany({
-        skip,
-        take: limit,
-        where: { deleted: false },
-        include: { country: true },
-      }),
-      this.prisma.generalState.count({ where: { deleted: false } }),
-    ]);
+ async listState(page = 1, limit = 10) {
+  const skip = (page - 1) * limit;
 
-    const mappedItems = items.map(state => ({
-      id: state.id,
-      iplStateId: state.iplStateId,
-      iplCountryId: state.iplCountryId,
-      countryId: state.countryId,
-      name: state.name,
-      code: state.code,
-      displayName: state.displayName,
-      active: state.active,
-      createdBy: state.createdBy,
-      updatedBy: state.updatedBy,
-      createdAt: state.createdAt?.toISOString() ?? null,
-      updatedAt: state.updatedAt?.toISOString() ?? null,
-      country: state.country ? {
-        id: state.country.id,
-        name: state.country.name,
-        code: state.country.code,
-        displayName: state.country.displayName,
-        active: state.country.active,
-      } : null,
-    }));
+  const [items, totalItems] = await Promise.all([
+    this.prisma.generalState.findMany({
+      skip,
+      take: limit,
+      where: { deleted: false },
+      include: {
+        country: {
+          select: {
+            id: true,
+            iplCountryId: true,
+            name: true,
+            code: true,
+            displayName: true,
+            active: true,
+          },
+        },
+      },
+    }),
+    this.prisma.generalState.count({ where: { deleted: false } }),
+  ]);
 
-    return { items: mappedItems, totalItems };
-  }
+  const mappedItems = items.map(state => ({
+    id: state.id,
+    iplStateId: state.iplStateId ?? null,      // ✅ ensure included
+    iplCountryId: state.iplCountryId ?? null,  // ✅ ensure included
+    countryId: state.countryId,
+    name: state.name,
+    code: state.code,
+    displayName: state.displayName,
+    active: state.active,
+    deleted: state.deleted,
+    createdBy: state.createdBy,
+    updatedBy: state.updatedBy,
+    createdAt: state.createdAt?.toISOString() ?? null,
+    updatedAt: state.updatedAt?.toISOString() ?? null,
+    country: state.country
+      ? {
+          id: state.country.id,
+          iplCountryId: state.country.iplCountryId,
+          name: state.country.name,
+          code: state.country.code,
+          displayName: state.country.displayName,
+          active: state.country.active,
+        }
+      : null,
+  }));
+
+  return { items: mappedItems, totalItems };
+}
+
 
 
 

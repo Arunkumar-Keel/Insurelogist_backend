@@ -22,37 +22,24 @@ export class MotorKeyValueStoreController {
      const category = await this.motorKeyValueStoreService.getKeyValueStore(id);
      return category;
    }
-   @GrpcMethod('MasterManagementService', 'ListKeyValueStorePaginated')
-   async listKeyValueStoreAll({
-     page,
-     limit,
-     categoryId,
-     keyName,
-     active,
-     createdBy,
-     updatedBy,
-     deleted,
-   }: {
-     page: number;
-     limit: number;
-     categoryId?: string;
-     keyName?: string;
-     active?: boolean;
-     createdBy?: string;
-     updatedBy?: string;
-     deleted?: boolean;
-   }) {
-     return this.motorKeyValueStoreService.listKeyValueStoreAll(page || 1, limit || 10, {
-       categoryId,
-       keyName,
-       active,
-       createdBy,
-       updatedBy,
-       deleted,
-     });
-   }
- 
- 
+ @GrpcMethod('MasterManagementService', 'ListKeyValueStorePaginated')
+async listKeyValueStorePaginated(data: { page: number; limit: number }) {
+  const page = data.page || 1;
+  const limit = data.limit || 10;
+
+  const { items, totalItems } =
+    await this.motorKeyValueStoreService.listKeyValueStorePaginated(page, limit);
+
+  const totalPages = Math.ceil(totalItems / limit);
+
+  return {
+    items,
+    totalItems,
+    totalPages,
+    currentPage: page,
+  };
+}
+
    @GrpcMethod('MasterManagementService', 'UpdateKeyValueStore')
    async updateKeyValueStore(data: { id: string } & UpdateKeyValueStoreDto) {
      const { id, ...dto } = data;

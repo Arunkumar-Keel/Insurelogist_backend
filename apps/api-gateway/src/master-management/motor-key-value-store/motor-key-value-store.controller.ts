@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Delete, Put } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/common';
 import { MotorKeyValueStoreService } from './motor-key-value-store.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
@@ -24,18 +24,7 @@ export class MotorKeyValueStoreController {
      return ResponseFactory.created(keyValue, "KeyValueStore created successfully");
    }
  
-   // List all KeyValueStore (without pagination)
-   @Get("motor/key-value-store")
-   @ApiOperation({ summary: "List all key Value Store" })
-   @ApiResponse({
-     status: 200,
-     description: "Key Value Store retrieved successfully",
-     type: BaseResponse<KeyValueStore[]>,
-   })
-   async listKeyValueStore(): Promise<BaseResponse<KeyValueStore[]>> {
-     const list = await this.motorKeyValueStoreService.listKeyValueStore();
-     return ResponseFactory.success(list, "Key Value Store retrieved successfully");
-   }
+   
  
    // Get KeyValueStore by ID
    @Get("motor/key-value-store/:id")
@@ -53,22 +42,26 @@ export class MotorKeyValueStoreController {
    }
  
    // List KeyValueStore with pagination
-   @Post("motor/key-value-store")
-   @ApiOperation({ summary: "List Key Values Store with pagination" })
-   @ApiResponse({
-     status: 200,
-     description: "Key Values Store retrieved successfully",
-     type: BaseResponse<{ items: KeyValueStore[]; total: number }>,
-   })
- 
-   async listKeyValueStoreAll(
-     @Body() dto: ListKeyValueStoreDto
-   ): Promise<BaseResponse<{ items: KeyValueStore[]; total: number }>> {
-     const { page, limit, categoryId, keyName } = dto;
-     const result = await this.motorKeyValueStoreService.listKeyValueStoreAll(page, limit, categoryId, keyName);
-     return ResponseFactory.success(result, "Key Values Store retrieved successfully");
-   }
- 
+  @Get("motor/key-value-store")
+@ApiOperation({ summary: "List Key Values Store with pagination" })
+@ApiResponse({
+  status: 200,
+  description: "Key Values Store retrieved successfully",
+  type: BaseResponse<{ items: KeyValueStore[]; total: number }>,
+})
+async listKeyValueStorePaginated(
+  @Query() query: ListKeyValueStoreDto,
+): Promise<BaseResponse<any>> {
+  const { page = 1, limit = 10 } = query;
+
+  const list = await this.motorKeyValueStoreService.listKeyValueStorePaginated({
+    page,
+    limit,
+  });
+
+  return ResponseFactory.success(list, "Motor Key Value Store retrieved successfully");
+}
+
    // Update KeyValueStore
    @Put("motor/key-value-store/:id")
    @ApiOperation({ summary: "Update a Key Value Store by ID" })
