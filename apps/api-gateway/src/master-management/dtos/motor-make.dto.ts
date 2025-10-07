@@ -7,11 +7,18 @@ export class CreateMakeDto {
   @ApiProperty({ example: 'TATA', description: 'Name of the vehicle make' })
   name: string;
 
-  @ApiProperty({ example: 'toyota.png', description: 'Logo file name of the make', required: false, })
-  logo?: string;
+     @ApiProperty({
+    type: 'string',
+    format: 'binary', 
+    description: 'Logo file',
+    required: false,
+  })
+  logo?: any; 
 
   @ApiProperty({ example: true, description: 'Whether the make is active', required: false })
   active?: boolean;
+
+
 }
 
 export class UpdateMakeDto {

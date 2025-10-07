@@ -3,14 +3,16 @@ import { MotorMasterModule } from './motor-master/motor-master.module';
 import { PrismaService } from './prisma/prisma.service';
 import { GeneralMasterModule } from './general-master/general-master.module';
 import { AppConfigModule } from '@app/config';
-// import { BulkUploadModule } from '@app/shared/uploads/bulk-upload/bulk-upload.module';
+import { BulkUploadModule } from '../bulk-upload/bulk-upload.module';
 
 @Module({
   imports: [
     AppConfigModule, 
     MotorMasterModule, 
     GeneralMasterModule, 
+    BulkUploadModule,
   ],
   providers: [PrismaService],  
+  
 })
 export class MasterManagementModule {}

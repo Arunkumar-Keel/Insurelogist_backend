@@ -30,9 +30,7 @@ export class CreateGeneralCountryDto {
     required: false,
     nullable: true,
   })
-  @IsOptional()
-  @IsString()
-  displayName?: string;
+  
 
   @ApiProperty({
     example: true,
@@ -49,8 +47,7 @@ export class UpdateGeneralCountryDto {
     example: 'IN0001',
     description: 'Unique ID of the country to update',
   })
-  @IsString()
-  iplCountryId: string;
+
 
   @ApiProperty({
     example: 'India',
@@ -75,9 +72,7 @@ export class UpdateGeneralCountryDto {
     description: 'Updated display name',
     required: false,
   })
-  @IsOptional()
-  @IsString()
-  displayName?: string;
+ 
 
   @ApiProperty({
     example: true,

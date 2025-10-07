@@ -1,6 +1,6 @@
 import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsString, IsOptional, IsBoolean, IsInt, MaxLength, Min } from 'class-validator';
+import { IsString, IsOptional, IsBoolean, IsInt, MaxLength, Min, IsUUID } from 'class-validator';
 
 export class CreateAddonsDto {
   @ApiProperty({ example: 'HDFC Bank Finance', description: 'Name of the addon' })
@@ -24,6 +24,18 @@ export class CreateAddonsDto {
   @IsOptional()
   @IsBoolean()
   active?: boolean;
+  @ApiProperty({ example: 'uuid-of-product', description: 'ID of the product' })
+    @IsUUID()
+    productId: string;
+  
+  
+    @ApiProperty({ example: 'uuid-of-policy-type', description: 'ID of the policy type' })
+    @IsUUID()
+    policyTypeId: string;
+  
+    @ApiProperty({ example: 'ipl-policy-type-id', description: 'External policy type ID (IPL)' })
+    @IsString()
+    iplPolicyTypeId: string;
 }
 
 export class UpdateAddonsDto extends PartialType(CreateAddonsDto) {}

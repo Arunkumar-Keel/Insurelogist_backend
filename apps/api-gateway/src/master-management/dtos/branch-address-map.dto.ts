@@ -1,5 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import { IsBoolean, IsOptional, IsString, IsUUID, IsNumber } from 'class-validator';
+import { ValidateNested } from 'class-validator';
+
 
 export class CreateBranchDto {
   @ApiProperty({ example: 'ipl-branch-123', description: 'Unique IPL branch ID' })
@@ -10,7 +13,7 @@ export class CreateBranchDto {
   @IsString()
   iplBankId: string;
 
-  @ApiProperty({ example: 'uuid-of-bank', description: 'Bank UUID' })
+  @ApiProperty({ example: 'cecaf432-0845-4fee-a9d9-c6137faf6a61', description: 'Bank UUID' })
   @IsUUID()
   bankId: string;
 
@@ -53,7 +56,7 @@ export class CreateAddressDto {
   @IsString()
   landmark?: string;
 
-  @ApiProperty({ example: 'pincode-uuid', description: 'Pin code ID' })
+  @ApiProperty({ example: 'd290f1ee-6c54-4b01-90e6-d701748f0851', description: 'Pin code ID' })
   @IsUUID()
   pinCodeId: string;
 
@@ -90,9 +93,13 @@ export class CreateAddressDto {
 
 export class CreateBranchWithAddressDto {
   @ApiProperty({ type: () => CreateBranchDto })
+  @ValidateNested()
+    @Type(() => CreateBranchDto)
   branch: CreateBranchDto;
 
   @ApiProperty({ type: () => CreateAddressDto })
+    @ValidateNested()
+    @Type(() => CreateAddressDto)
   address: CreateAddressDto;
 }
 
@@ -145,7 +152,7 @@ export class UpdateAddressDto {
   landmark?: string;
 
 
-  @ApiProperty({ example: 'pincode-uuid', description: 'Pin code ID' })
+  @ApiProperty({ example: 'pincode-uuidd290f1ee-6c54-4b01-90e6-d701748f0851', description: 'Pin code ID' })
   @IsUUID()
   pinCodeId: string;
 
@@ -184,8 +191,12 @@ export class UpdateAddressDto {
 
 export class UpdateBranchWithAddressDto {
   @ApiProperty({ type: () => UpdateBranchDto })
+      @ValidateNested()
+    @Type(() => UpdateBranchDto)
   branch: UpdateBranchDto;
 
   @ApiProperty({ type: () => UpdateAddressDto })
+   @ValidateNested()
+    @Type(() => UpdateAddressDto)
   address: UpdateAddressDto;
 }

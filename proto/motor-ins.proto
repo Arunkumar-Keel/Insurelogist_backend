@@ -4,10 +4,86 @@ package motor_ins;
 
 service MotorInsuranceService {
   rpc CreateInsurerKeyValueCategory(CreateInsKeyValCatRequest) returns (InsKeyValCatResponse);
-  rpc GetInsurerKeyValueCategory(GetInsurerKeyValueCategoryRequest) returns (InsKeyValCatResponse);
+  rpc GetInsurerKeyValueCategory(GetInsKeyValCatRequest) returns (InsKeyValCatResponse);
   rpc ListInsurerKeyValueCategorys(ListPaginationRequest) returns (InsKeyValCatListResponse);
-  rpc UpdateInsurerKeyValueCategory(UpdateInsurerKeyValueCategoryRequest) returns (InsKeyValCatResponse);
-  rpc DeleteInsurerKeyValueCategory(DeleteInsurerKeyValueCategoryRequest) returns (Empty);
+  rpc UpdateInsurerKeyValueCategory(UpdateInsKeyValCatRequest) returns (InsKeyValCatResponse);
+  rpc DeleteInsurerKeyValueCategory(DeleteInsKeyValCatRequest) returns (Empty);
+
+
+  rpc CreateInsurerKeyValueStore(CreateInsKeyValStoreRequest) returns (InsKeyValStoreResponse);
+  rpc GetInsurerKeyValueStore(GetInsKeyValStoreRequest) returns (InsKeyValStoreResponse);
+  rpc ListInsurerKeyValueStores(ListPaginationRequest) returns (InsKeyValCatListResponse);
+  rpc UpdateInsurerKeyValueStore(UpdateInsKeyValSoreRequest) returns (InsKeyValStoreResponse);
+  rpc DeleteInsurerKeyValueStore(DeleteInsKeyValStoreRequest) returns (Empty);
+
+   rpc CreateInsurerCountry (CreateInsurerCountryRequest) returns (InsurerCountryResponse);
+  rpc UpdateInsurerCountry (UpdateInsurerCountryRequest) returns (InsurerCountryResponse);
+  rpc DeleteInsurerCountry (DeleteInsurerCountryRequest) returns (InsurerCountryResponse);
+  rpc GetInsurerCountry (GetInsurerCountryRequest) returns (InsurerCountryResponse);
+  rpc ListInsurerCountries (ListInsurerCountryRequest) returns (ListInsurerCountryResponse);
+
+   rpc CreateInsurerState (CreateInsurerStateRequest) returns (InsurerStateResponse);
+  rpc GetInsurerState (GetInsurerStateRequest) returns (InsurerStateResponse);
+  rpc ListInsurerState (ListInsurerStateRequest) returns (ListInsurerStateResponse);
+  rpc UpdateInsurerState (UpdateInsurerStateRequest) returns (InsurerStateResponse);
+  rpc DeleteInsurerState (DeleteInsurerStateRequest) returns (DeleteInsurerStateResponse);
+
+   rpc CreateInsurerDistrict (CreateInsurerDistrictRequest) returns (InsurerDistrictResponse);
+  rpc GetInsurerDistrict (GetInsurerDistrictRequest) returns (InsurerDistrictResponse);
+  rpc ListInsurerDistrict (ListInsurerDistrictRequest) returns (ListInsurerDistrictResponse);
+  rpc UpdateInsurerDistrict (UpdateInsurerDistrictRequest) returns (InsurerDistrictResponse);
+  rpc DeleteInsurerDistrict (DeleteInsurerDistrictRequest) returns (DeleteInsurerDistrictResponse);
+  rpc CreateInsurerBank(CreateInsBankRequest) returns (InsBankResponse);
+  rpc GetInsurerBank(GetInsBankRequest) returns (InsBankResponse);
+  rpc ListInsurerBank(ListPaginationRequest) returns (InsBankListResponse);
+  rpc UpdateInsurerBank(UpdateInsBankRequest) returns (InsBankResponse);
+  rpc DeleteInsurerBank(DeleteInsBankRequest) returns (Empty);
+
+  rpc CreateInsVehBodyType(CreateInsVehBodyTypeRequest) returns (InsVehBodyTypeResponse);
+  rpc GetInsVehBodyType(GetInsVechBodyTypeRequest) returns (InsVehBodyTypeResponse);
+  rpc ListInsVehBodyType(ListPaginationRequest) returns (InsVehBodyTypeListResponse);
+  rpc UpdateInsVehBodyType(UpdateInsvechBodyTypeRequest) returns (InsVehBodyTypeResponse);
+  rpc DeleteInsVehBodyType(DeleteInsvehBodyTypeRequest) returns (Empty);
+
+  rpc CreateInsVehBodyStyle(CreateInsVehBodyStyleRequest) returns (InsVehBodyStyleResponse);
+  rpc GetInsVehBodyStyle(GetInsVechBodyStyleRequest) returns (InsVehBodyStyleResponse);
+  rpc ListInsVehBodyStyle(ListPaginationRequest) returns (InsVehBodyStyleListResponse);
+  rpc UpdateInsVehBodyStyle(UpdateInsvechBodyStyleRequest) returns (InsVehBodyStyleResponse);
+  rpc DeleteInsVehBodyStyle(DeleteInsvehBodyStyleRequest) returns (Empty);
+
+  rpc CreateInsBankBranch(CreateBankBranchRequest) returns (InsBankBranchResponse);
+  rpc GetInsBankBranch(GetInsBankBranchRequest) returns (InsBankBranchResponse);
+  rpc ListInsBankBranch(ListPaginationRequest) returns (InsBankBranchListResponse);
+  rpc UpdateInsBankBranch(UpdateInsBankBranchRequest) returns (InsBankBranchResponse);
+  rpc DeleteInsBankBranch(DeleteBankBranchRequest) returns (Empty);
+
+ rpc CreateInsurerPincode (CreateInsurerPinCodeRequest) returns (InsurerPinCodeResponse);
+  rpc UpdateInsurerPincode (UpdateInsurerPinCodeRequest) returns (InsurerPinCodeResponse);
+  rpc DeleteInsurerPincode (DeleteInsurerPinCodeRequest) returns (InsurerPinCodeResponse);
+  rpc GetInsurerPincode    (GetInsurerPinCodeRequest)    returns (InsurerPinCodeResponse);
+  rpc ListInsurerPincode   (ListInsurerPinCodeRequest)   returns (ListInsurerPinCodeResponse);
+
+   rpc CreateInsurerCity(CreateInsurerCityRequest) returns (InsurerCityResponse);
+  rpc UpdateInsurerCity(UpdateInsurerCityRequest) returns (InsurerCityResponse);
+  rpc DeleteInsurerCity(DeleteInsurerCityRequest) returns (InsurerCityResponse);
+  rpc GetInsurerCity(GetInsurerCityRequest) returns (InsurerCityResponse);
+  rpc ListInsurerCity(ListInsurerCityRequest) returns (ListInsurerCityResponse);
+
+   rpc CreateInsurerRto(CreateInsurerRtoRequest) returns (InsurerRtoResponse);
+  rpc GetInsurerRto(GetInsurerRtoRequest) returns (InsurerRtoResponse);
+  rpc ListInsurerRto(ListInsurerRtoRequest) returns (ListInsurerRtoResponse);
+  rpc UpdateInsurerRto(UpdateInsurerRtoRequest) returns (InsurerRtoResponse);
+  rpc DeleteInsurerRto(DeleteInsurerRtoRequest) returns (Empty);
+
+
+     rpc CreateInsFinancer(CreateInsFinancerRequest) returns (InsFinancerResponse);
+  rpc GetInsFinancer(GetInsFinancerRequest) returns (InsFinancerResponse);
+  rpc ListInsFinancer(ListPaginationRequest) returns (InsFinancerListResponse);
+  rpc UpdateInsFinancer(UpdateInsFinancerRequest) returns (InsFinancerResponse);
+  rpc DeleteInsFinancer(DeleteInsFinancerRequest) returns (Empty);
+
+    rpc BulkUploadInsurer(BulkUploadRequest) returns (BulkUploadResponse);
+
 }
 message Empty {}
 
@@ -23,9 +99,9 @@ message CreateInsKeyValCatRequest {
   string iplInsurerId = 2;
   string categoryName = 3; 
   string description = 4; 
-  bool active = 4; 
-  bool deleted = 5;
-  string createdBy = 6;
+  bool active = 5; 
+  bool deleted = 6;
+  string createdBy = 7;
 }
 message GetInsKeyValCatRequest { string iplIdFormat = 1; }
 message UpdateInsKeyValCatRequest { 
@@ -56,6 +132,748 @@ message InsKeyValCatResponse {
 
   message InsKeyValCatListResponse {  
   repeated InsKeyValCatResponse items = 1;
+  int32 totalItems = 2;  
+  int32 totalPages = 3;  
+  int32 currentPage = 4;
+  }
+
+  //----------------- Insurer key value store -------------------------------------
+
+//----------------- request ------------------
+message CreateInsKeyValStoreRequest { 
+  string iplInsurerId = 1; 
+  string iplId = 2;
+  string keyName = 3; 
+  string insurerValueId = 4; 
+  bool parentKeyId = 5; 
+  bool sortOrder = 6;
+  string active = 7;
+  bool deleted = 8;
+  string createdBy = 9;
+  string categoryId = 10;
+
+}
+message GetInsKeyValStoreRequest { string id = 1; }
+message UpdateInsKeyValSoreRequest { 
+  string  id = 1;
+string iplInsurerId = 2; 
+  string iplId = 3;
+  string keyName = 4; 
+  string insurerValueId = 5; 
+  bool parentKeyId = 6; 
+  bool sortOrder = 7;
+  string active = 8;
+  bool deleted = 9;
+  string updatedBy = 10;
+}
+message DeleteInsKeyValStoreRequest { string id = 1; }
+
+//------------------- response ---------------------------
+
+message InsKeyValStoreResponse { 
+   string iplInsurerId = 1; 
+  string iplId = 2;
+  string keyName = 3; 
+  string insurerValueId = 4; 
+  bool parentKeyId = 5; 
+  bool sortOrder = 6;
+  string active = 7;
+  bool deleted = 8;
+  string createdBy = 9;
+  string updatedBy = 10;
+  string createdAt = 11;
+  string updatedAt = 12;
+  }
+
+  message InsKeyValStoreListResponse {  
+  repeated InsKeyValStoreResponse items = 1;
+  int32 totalItems = 2;  
+  int32 totalPages = 3;  
+  int32 currentPage = 4;
+  }
+
+
+   //----------------- Insurer Bank -------------------------------------
+
+//----------------- request ------------------
+message CreateInsBankRequest { 
+  string iplInsurerId = 1; 
+  string iplBankId = 2;
+  string insurerBankId = 3; 
+  string name = 4; 
+  string active = 5;
+  bool deleted = 6;
+  string createdBy = 7;
+}
+message GetInsBankRequest { string id = 1; }
+message UpdateInsBankRequest { 
+  string  id = 1;
+string iplInsurerId = 2; 
+  string iplBankId = 3;
+  string insurerBankId = 4; 
+  string name = 5; 
+  string active = 6;
+  bool deleted = 7;
+  string updatedBy = 8;
+}
+message DeleteInsBankRequest { string id = 1; }
+
+//------------------- response ---------------------------
+
+message InsBankResponse { 
+string iplInsurerId = 1; 
+  string iplBankId = 2;
+  string insurerBankId = 3; 
+  string active = 4;
+  bool deleted = 5;
+  string createdBy = 6;
+  string updatedBy = 7;
+  string createdAt = 8;
+  string updatedAt = 9;
+  }
+
+  message InsBankListResponse {  
+  repeated InsBankResponse items = 1;
+  int32 totalItems = 2;  
+  int32 totalPages = 3;  
+  int32 currentPage = 4;
+  }
+
+
+  //---------------------------- Insurer Vehicle Body Type -----------------------------
+
+
+  message CreateInsVehBodyTypeRequest {
+  string iplInsurerId = 1;
+  string iplBodyTypeId = 2;
+  string insurerBodyTypeId = 3;
+  string name = 4;
+  bool active = 5;
+  bool deleted = 6;
+  string createdBy = 7;
+}
+message GetInsVechBodyTypeRequest { string id = 1; }
+message UpdateInsvechBodyTypeRequest {
+  string id = 1;
+  string iplInsurerId = 2;
+  string iplBodyTypeId = 3;
+  string insurerBodyTypeId = 4;
+  string name = 5;
+  bool active = 6;
+  bool deleted = 7;
+  string updatedBy = 8;
+}
+message DeleteInsvehBodyTypeRequest { string id = 1; }
+
+//-------------------- response ----------------------------
+
+message InsVehBodyTypeResponse {
+  string id = 1;                // internal UUID (DB primary key)
+  string iplInsurerId = 2;     // unique external ID
+  string iplBodyTypeId = 3;
+  string insurerBodyTypeId = 4;
+  string name = 5;
+  bool active = 6;
+  bool deleted = 7;
+  string createdBy = 8;
+  string updatedBy = 9;
+  string createdAt = 10;         
+  string updatedAt = 11;         
+}
+
+  message InsVehBodyTypeListResponse {  
+  repeated InsVehBodyTypeResponse items = 1;
+  int32 totalItems = 2;  
+  int32 totalPages = 3;  
+  int32 currentPage = 4;
+  }
+
+
+  //---------------------------- Insurer Vehicle Body style -----------------------------
+
+
+  message CreateInsVehBodyStyleRequest {
+   string iplInsurerId = 1;
+  string iplBodyStyleId = 2;
+  string insurerBodyStyleId = 3;
+  string name = 4;
+  string insurerBodyTypeId = 5;
+  string bodyTypeId = 6;
+  bool active = 7;
+  bool deleted = 8;
+  string createdBy = 9;
+}
+message GetInsVechBodyStyleRequest { string id = 1; }
+message UpdateInsvechBodyStyleRequest {
+  string id = 1;
+   string iplInsurerId = 2;
+  string iplBodyStyleId = 3;
+  string insurerBodyStyleId = 4;
+  string name = 5;
+  string insurerBodyTypeId = 6;
+  string bodyTypeId = 7;
+  bool active = 8;
+  bool deleted = 9;
+  string updatedBy = 10;
+}
+message DeleteInsvehBodyStyleRequest { string id = 1; }
+
+//-------------------- response ----------------------------
+
+message InsVehBodyStyleResponse {
+ string id = 1;
+   string iplInsurerId = 2;
+  string iplBodyStyleId = 3;
+  string insurerBodyStyleId = 4;
+  string name = 5;
+  string insurerBodyTypeId = 6;
+  string bodyTypeId = 7;
+  bool active = 8;
+  bool deleted = 9;
+  string createdBy = 10;
+  string updatedBy = 11;
+  string createdAt = 12;         
+  string updatedAt = 13;         
+}
+
+  message InsVehBodyStyleListResponse {  
+  repeated InsVehBodyStyleResponse items = 1;
+  int32 totalItems = 2;  
+  int32 totalPages = 3;  
+  int32 currentPage = 4;
+  }
+
+
+  //---------------------------- Insurer Bank Branch -----------------------------
+
+
+  message CreateBankBranchRequest {
+  string iplInsurerId = 1;
+  string iplBankBranchId = 2;
+  string insurerBranchId = 3;
+  string insurerBankId = 4;
+  string name = 5;
+  string insurerBodyTypeId = 6;
+  string bodyTypeId = 7;
+  bool active = 8;
+  bool deleted = 9;
+  string createdBy = 10;
+}
+message GetInsBankBranchRequest { string id = 1; }
+message UpdateInsBankBranchRequest {
+  string id = 1;
+   string iplInsurerId = 2;
+  string iplBankBranchId = 3;
+  string insurerBranchId = 4;
+  string insurerBankId = 5;
+  string name = 6;
+  string insurerBodyTypeId = 7;
+  string bodyTypeId = 8;
+  bool active = 9;
+  bool deleted = 10;
+  string updatedBy = 11;
+}
+message DeleteBankBranchRequest { string id = 1; }
+
+//-------------------- response ----------------------------
+
+message InsBankBranchResponse {
+ string id = 1;
+   string iplInsurerId = 2;
+  string iplBankBranchId = 3;
+  string insurerBranchId = 4;
+  string insurerBankId = 5;
+  string name = 6;
+  string insurerBodyTypeId = 7;
+  string bodyTypeId = 8;
+  bool active = 9;
+  bool deleted = 10;
+  string createdBy = 11;
+  string updatedBy = 12;
+  string createdAt = 13;
+  string updatedAt = 14;
+  InsurerCountry country = 15; // Related country
+}
+
+  message InsBankBranchListResponse {  
+  repeated InsBankBranchResponse items = 1;
+  int32 totalItems = 2;  
+  int32 totalPages = 3;  
+  int32 currentPage = 4;
+  }
+
+message InsurerStateResponse {
+  InsurerState state = 1;
+}
+
+message ListInsurerStateResponse {
+  repeated InsurerState items = 1;
+  int32 totalItems = 2;
+  int32 currentPage = 3;
+  int32 totalPages = 4;
+}
+
+message DeleteInsurerStateResponse {
+  string message = 1;
+}
+
+
+// =====================
+// INSURER DISTRICT MESSAGES
+// =====================
+
+// REQUESTS
+message CreateInsurerDistrictRequest {
+  string iplDistrictId = 1;
+  string stateId = 2;
+  string insurerStateId = 3;
+  string insurerDistrictId = 4;
+  string name = 5;
+  bool active = 6;
+}
+
+message GetInsurerDistrictRequest {
+  string id = 1;
+}
+
+message ListInsurerDistrictRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  string stateId = 3;        // Optional filter by state UUID
+  string insurerStateId = 4; // Optional filter by insurer state ID
+}
+
+message UpdateInsurerDistrictRequest {
+  string id = 1;
+  string iplDistrictId = 2;
+  string stateId = 3;
+  string insurerStateId = 4;
+  string insurerDistrictId = 5;
+  string name = 6;
+  bool active = 7;
+}
+
+message DeleteInsurerDistrictRequest {
+  string id = 1;
+}
+
+// RESPONSES
+message InsurerDistrict {
+  string id = 1;
+  string iplInsurerId = 2;
+  string iplDistrictId = 3;
+  string insurerStateId = 4;
+  string stateId = 5;
+  string insurerDistrictId = 6;
+  string name = 7;
+  bool active = 8;
+  bool deleted = 9;
+  string createdAt = 10;
+  string updatedAt = 11;
+  InsurerState state = 12; // Related state
+}
+
+message InsurerDistrictResponse {
+  InsurerDistrict district = 1;
+}
+
+message ListInsurerDistrictResponse {
+  repeated InsurerDistrict items = 1;
+  int32 totalItems = 2;
+  int32 currentPage = 3;
+  int32 totalPages = 4;
+}
+
+message DeleteInsurerDistrictResponse {
+  string message = 1;
+}
+  
+
+message CreateInsurerCountryRequest {
+  string iplInsurerId = 1;
+  string insurerCountryId = 2; 
+  string iplCountryId=3;
+  string name = 4;
+  string code = 5;
+  bool active = 6;
+}
+message InsurerCountry {
+  string id = 1;
+  string iplInsurerId = 2;
+  string insurerCountryId = 3;
+  string name = 4;
+  string code = 5;
+  bool active = 6;
+  string createdAt = 7;
+  string updatedAt = 8;
+  string iplCountryId=9;
+}
+
+message UpdateInsurerCountryRequest {
+  string id = 1;
+  string name = 2;
+  string code = 3;
+  bool active = 4;
+}
+
+message DeleteInsurerCountryRequest {
+  string id = 1;
+}
+
+message GetInsurerCountryRequest {
+  string id = 1;
+}
+
+message ListInsurerCountryRequest {
+  int32 page = 1;
+  int32 limit = 2;
+}
+
+// =====================
+// RESPONSES
+// =====================
+message InsurerCountryResponse {
+  InsurerCountry country = 1;
+}
+
+message ListInsurerCountryResponse {
+  repeated InsurerCountry items = 1;
+  int32 totalItems = 2;
+  int32 currentPage = 3;
+  int32 totalPages = 4;
+}
+
+// =====================
+// INSURER STATE MESSAGES
+// =====================
+
+// REQUESTS
+message CreateInsurerStateRequest {
+  string countryId = 1;
+  string iplStateId = 2;
+  string insurerStateId = 3;
+  string insurerCountryId = 4;
+  string name = 5;
+  string code = 6;
+  bool active = 7;
+  string createdBy = 8;
+}
+
+message GetInsurerStateRequest {
+  string id = 1;
+}
+
+message ListInsurerStateRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  string insurerCountryId = 3; // Optional filter by country
+}
+message UpdateInsurerStateRequest {
+  string id = 1;
+  string countryId = 2;
+  string iplStateId = 3;
+  string insurerStateId = 4;
+  string insurerCountryId = 5;
+  string name = 6;
+  string code = 7;
+  bool active = 8;
+  string updatedBy = 9;
+}
+
+message DeleteInsurerStateRequest {
+  string id = 1;
+}
+  // RESPONSES
+message InsurerState {
+  string id = 1;
+  string iplInsurerId = 2;
+  string iplStateId = 3;
+  string insurerCountryId = 4;
+  string countryId = 5;
+  string insurerStateId = 6;
+  string name = 7;
+  string code = 8;
+  bool active = 9;
+  bool deleted = 10;
+  string createdBy = 11;
+  string updatedBy = 12;
+  string createdAt = 13;
+  string updatedAt = 14;
+  InsurerCountry country = 15; // Related country
+}
+
+message CreateInsurerPinCodeRequest {
+  string insurerCityId = 1;
+  string cityId = 2;
+  string insurerDistrictId = 3;
+  string districtId = 4;
+  string insurerStateId = 5;
+  string stateId = 6;
+  string insurerCountryId = 7;
+  string countryId = 8;
+  string pinCode = 9;
+  bool active = 10;
+  string iplInsurerId=11;
+  string iplPincodeId=12;
+}
+message UpdateInsurerPinCodeRequest {
+  string id = 1;
+  string cityId = 2;
+  string insurerCityId = 3;
+  string districtId = 4;
+  string insurerDistrictId = 5;
+  string stateId = 6;
+  string insurerStateId = 7;
+  string countryId = 8;
+  string insurerCountryId = 9;
+  string pinCode = 10;
+  bool active = 11;
+  string iplInsurerId=12;
+  string iplPincodeId=13;
+}
+
+message DeleteInsurerPinCodeRequest {
+  string id = 1;
+}
+
+
+message GetInsurerPinCodeRequest {
+  string id = 1;
+}
+
+message ListInsurerPinCodeRequest {
+  int32 page = 1;
+  int32 limit = 2;
+}
+message InsurerPinCodeResponse {
+  string id = 1;
+  string iplPincodeId = 2;
+  string iplInsurerId = 3;
+  string cityId = 4;
+  string insurerCityId = 5;
+  string districtId = 6;
+  string insurerDistrictId = 7;
+  string stateId = 8;
+  string insurerStateId = 9;
+  string countryId = 10;
+  string insurerCountryId = 11;
+  string pinCode = 12;
+  bool active = 13;
+  InsurerCity city = 14;
+  InsurerCountry country=15;
+  InsurerDistrict district=16;
+  InsurerState state=17;
+
+}
+
+message ListInsurerPinCodeResponse {
+  repeated InsurerPinCodeResponse items = 1;
+  int32 totalItems = 2;
+}
+message InsurerCity {
+  string id = 1;
+  string iplInsurerId = 2;
+  string iplCityId = 3;
+  string insurerDistrictId = 4;
+  string districtId = 5;
+  string insurerCityId = 6;
+  string name = 7;
+  string displayName = 8;
+  bool active = 9;
+  bool deleted = 10;
+  string createdBy = 11;
+  string updatedBy = 12;
+  string createdAt = 13;
+  string updatedAt = 14;
+  InsurerDistrict district = 15;
+}
+
+
+message CreateInsurerCityRequest {
+  string iplInsurerId = 1;
+  string iplCityId = 2;
+  string insurerDistrictId = 3;
+  string districtId = 4;
+  string insurerCityId = 5;
+  string name = 6;
+  string displayName = 7;
+  bool active = 8;
+}
+message UpdateInsurerCityRequest {
+  string id = 1;
+  string iplInsurerId = 2;
+  string iplCityId = 3;
+  string insurerDistrictId = 4;
+  string districtId = 5;
+  string insurerCityId = 6;
+  string name = 7;
+  string displayName = 8;
+  bool active = 9;
+}
+
+message DeleteInsurerCityRequest {
+  string id = 1;
+}
+message GetInsurerCityRequest {
+  string id = 1;
+}
+
+message ListInsurerCityRequest {
+  int32 page = 1;
+  int32 limit = 2;
+}
+
+message ListInsurerCityResponse {
+  repeated InsurerCity items = 1;
+  int32 totalItems = 2;
+  int32 currentPage = 3;
+  int32 totalPages = 4;
+}
+
+message InsurerCityResponse {
+  InsurerCity city = 1;
+  string message = 2;
+}
+
+message CreateInsurerRtoRequest {
+  string iplInsurerId = 1;
+  string iplRtoId = 2;
+  string insurerRtoId = 3;
+  string rtoCode = 4;
+  string rtoName = 5;
+  string rtoRegionId = 6;
+  string rtoZoneId = 7;
+  string insurerZoneId = 8;
+  string cityId = 9;
+  string insurerCityId = 10;
+  string districtId = 11;
+  string insurerDistrictId = 12;
+  string stateId = 13;
+  string insurerStateId = 14;
+  bool active = 15;
+  string insurerRtoRegionId = 16;
+}
+
+message UpdateInsurerRtoRequest {
+  string id = 1;
+  string iplRtoId = 2;
+  string insurerRtoId = 3;
+  string rtoCode = 4;
+  string rtoName = 5;
+  string rtoRegionId = 6;
+  string rtoZoneId = 7;
+  string insurerZoneId = 8;
+  string cityId = 9;
+  string insurerCityId = 10;
+  string districtId = 11;
+  string insurerDistrictId = 12;
+  string stateId = 13;
+  string insurerStateId = 14;
+  bool active = 15;
+}
+
+message DeleteInsurerRtoRequest {
+  string id = 1;
+}message GetInsurerRtoRequest {
+  string id = 1;
+}
+
+message ListInsurerRtoRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  string cityId = 3;      // optional filter
+  string districtId = 4;  // optional filter
+}
+
+// ----------------- Responses -------------------
+message InsurerRto {
+  string id = 1;
+  string iplInsurerId = 2;
+  string iplRtoId = 3;
+  string insurerRtoId = 4;
+  string rtoCode = 5;
+  string rtoName = 6;
+  string rtoRegionId = 7;
+  string rtoZoneId = 8;
+  string insurerZoneId = 9;
+  string cityId = 10;
+  string insurerCityId = 11;
+  string districtId = 12;
+  string insurerDistrictId = 13;
+  string stateId = 14;
+  string insurerStateId = 15;
+  bool active = 16;
+
+  InsurerCity city = 17;
+  InsurerDistrict district = 18;
+  InsurerState state = 19;
+  string insurerRtoRegionId = 20;
+}
+message InsurerRtoResponse {
+  InsurerRto rto = 1;
+}
+
+message ListInsurerRtoResponse {
+  repeated InsurerRto items = 1;
+  int32 totalItems = 2;
+  int32 currentPage = 3;
+  int32 totalPages = 4;
+}
+
+
+// Bulk Upload Insurer Master
+message BulkUploadRequest {
+  string entity = 1;
+  bytes file = 2;   // file as raw bytes
+  string filename = 3; // original filename (to detect CSV vs XLSX)
+}
+message BulkUploadResponse {
+  int32 insertedCount = 1;
+}
+
+//----------------------------Insurance financer -----------------------------
+
+
+  message CreateInsFinancerRequest {
+   string iplInsurerId = 1;
+  string iplFinancerId = 2;
+  string insurerFinancerId = 3;
+  string name = 4;
+  bool active = 5;
+  bool deleted = 6;
+  string createdBy = 7;
+}
+message GetInsFinancerRequest { string id = 1; }
+message UpdateInsFinancerRequest {
+  string id = 1;
+   string iplInsurerId = 2;
+  string iplFinancerId =3;
+  string insurerFinancerId = 4;
+  string name = 5;
+  bool active = 6;
+  bool deleted = 7;
+  string updatedBy = 8;
+}
+message DeleteInsFinancerRequest { string id = 1; }
+
+//-------------------- response ----------------------------
+
+message InsFinancerResponse {
+ string id = 1;
+   string iplInsurerId = 2;
+  string iplFinancerId = 3;
+  string insurerFinancerId = 4;
+  string name = 5;
+  bool active = 6;
+  bool deleted = 7;
+  string createdBy = 8;
+  string updatedBy = 9;
+  string createdAt = 10;         
+  string updatedAt = 11;         
+}
+
+  message InsFinancerListResponse {  
+  repeated InsFinancerResponse items = 1;
   int32 totalItems = 2;  
   int32 totalPages = 3;  
   int32 currentPage = 4;

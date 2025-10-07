@@ -19,11 +19,6 @@ export class CreateGeneralCityDto {
   @IsNotEmpty()
   name: string;
 
-  @ApiProperty({ example: "Chennai Metropolitan", description: "Display name of the city", required: false })
-  @IsOptional()
-  @IsString()
-  displayName?: string;
-
   @ApiProperty({ example: true, description: "Whether the city is active", required: false })
   @IsOptional()
   @IsBoolean()

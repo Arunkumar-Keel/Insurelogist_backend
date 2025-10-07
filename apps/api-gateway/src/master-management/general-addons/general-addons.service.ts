@@ -1,0 +1,78 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { CreateAddonsDto, SearchAddonsDto, UpdateAddonsDto } from '../dtos/addons.dto';
+import { firstValueFrom, Observable } from 'rxjs';
+import { GeneralAddonsValue } from './interface/general-addons.interface';
+import type { ClientGrpc } from '@nestjs/microservices';
+
+interface IMasterManagementServiceGrpc {
+
+ CreateGeneralAddons(data: CreateAddonsDto): Observable<GeneralAddonsValue>;
+  ListGeneralAddonsAll(data: {}): Observable<{ items: GeneralAddonsValue[] }>;
+  GetGeneralAddons(data: { id: string }): Observable<GeneralAddonsValue>;
+  listGeneralAddons(data: { page: number; limit: number }): Observable<{
+      items: GeneralAddonsValue[];
+      totalItems: number;
+      currentPage: number;
+      totalPages: number;
+    }>;
+  updateGeneralAddons(data: { id: string } & UpdateAddonsDto): Observable<GeneralAddonsValue>;
+  deleteGeneralAddons(data: { id: string }): Observable<{}>;
+  SearchGeneralAddons(data: SearchAddonsDto): Observable<{ items: SearchAddonsDto[]; total: number }>;
+}
+@Injectable()
+export class GeneralAddonsService {
+   private grpcService: IMasterManagementServiceGrpc;
+  
+    constructor(@Inject('MASTER_MANAGEMENT') private readonly client: ClientGrpc) { }
+  
+    onModuleInit() {
+      this.grpcService = this.client.getService<IMasterManagementServiceGrpc>('MasterManagementService');
+    }
+  async CreateGeneralAddons(dto: CreateAddonsDto) {
+    return await firstValueFrom(this.grpcService.CreateGeneralAddons(dto));
+
+  }
+  
+  async ListGeneralAddonsAll() {
+    const res = await firstValueFrom(this.grpcService.ListGeneralAddonsAll({}));
+    return res.items;
+  }
+
+  async GetGeneralAddons(id: string) {
+    return await firstValueFrom(this.grpcService.GetGeneralAddons({ id }));
+  }
+
+  async listGeneralAddons(pagination: { page: number; limit: number }) {
+    const res = await firstValueFrom(
+      this.grpcService.listGeneralAddons({
+        page: pagination.page,
+        limit: pagination.limit,
+      })
+    );
+  
+    return {
+      items: res.items || [],
+      total: res.totalItems || 0,   // proto fields
+      currentPage: pagination.page, // derive locally
+      totalPages: Math.ceil((res.totalItems || 0) / pagination.limit), // calculate manually
+    };
+  }
+
+    
+  async updateGeneralAddons(dto: UpdateAddonsDto & { id: string }) {
+    return await firstValueFrom(this.grpcService.updateGeneralAddons(dto));
+  }
+
+  async deleteGeneralAddons(id: string) {
+    return await firstValueFrom(
+      this.grpcService.deleteGeneralAddons({ id })
+    );
+  }
+  
+ async GeneralAddonsSearch(searchDto: SearchAddonsDto) {
+    return await firstValueFrom(
+      this.grpcService.SearchGeneralAddons(searchDto)
+    );
+
+  }
+}

@@ -1,0 +1,120 @@
+import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/common';
+import { MotorKeyValueStoreService } from './motor-key-value-store.service';
+import { ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { BaseResponse, ResponseFactory } from '@app/shared';
+import { CreateKeyValueStoreDto ,UpdateKeyValueStoreDto,SearchCategoryDto,ListKeyValueStoreDto} from './dto/motor-key-value-store.dto';
+import { KeyValueStore } from './interface/key-value-store.interface';
+
+@Controller("reference")
+export class MotorKeyValueStoreController {
+  constructor(private readonly motorKeyValueStoreService: MotorKeyValueStoreService) {}
+
+  // Create KeyValueStore
+   @Post("motor/key-value-store")
+   @ApiOperation({ summary: "Create a new keyValue Store" })
+   @ApiResponse({
+     status: 201,
+     description: "Key Value Store created successfully",
+     type: BaseResponse<KeyValueStore>,
+   })
+   async createKeyValueStore(
+     @Body() dto: CreateKeyValueStoreDto
+   ): Promise<BaseResponse<KeyValueStore>> {
+     const keyValue = await this.motorKeyValueStoreService.createKeyValueStore(dto);
+     return ResponseFactory.created(keyValue, "KeyValueStore created successfully");
+   }
+ 
+   
+ 
+   // Get KeyValueStore by ID
+   @Get("motor/key-value-store/:id")
+   @ApiOperation({ summary: "Get a Key Value Store by ID" })
+   @ApiResponse({
+     status: 200,
+     description: "Key Value Store retrieved successfully",
+     type: BaseResponse<KeyValueStore>,
+   })
+   async getKeyValueStore(
+     @Param("id") id: string
+   ): Promise<BaseResponse<KeyValueStore>> {
+     const keyValue = await this.motorKeyValueStoreService.getKeyValueStore(id);
+     return ResponseFactory.success(keyValue, "Key Value Store retrieved successfully");
+   }
+ 
+   // List KeyValueStore with pagination
+  @Get("motor/key-value-store")
+@ApiOperation({ summary: "List Key Values Store with pagination" })
+@ApiResponse({
+  status: 200,
+  description: "Key Values Store retrieved successfully",
+  type: BaseResponse<{ items: KeyValueStore[]; total: number }>,
+})
+async listKeyValueStorePaginated(
+  @Query() query: ListKeyValueStoreDto,
+): Promise<BaseResponse<any>> {
+  const { page = 1, limit = 10 } = query;
+
+  const list = await this.motorKeyValueStoreService.listKeyValueStorePaginated({
+    page,
+    limit,
+  });
+
+  return ResponseFactory.success(list, "Motor Key Value Store retrieved successfully");
+}
+
+   // Update KeyValueStore
+   @Put("motor/key-value-store/:id")
+   @ApiOperation({ summary: "Update a Key Value Store by ID" })
+   @ApiResponse({
+     status: 200,
+     description: "Key Value Store updated successfully",
+     type: BaseResponse<KeyValueStore>,
+   })
+   async updateKeyValueStore(
+     @Param("id") id: string,
+     @Body() dto: UpdateKeyValueStoreDto
+   ): Promise<BaseResponse<KeyValueStore>> {
+     const updated = await this.motorKeyValueStoreService.updateKeyValueStore({ ...dto, id });
+     return ResponseFactory.success(updated, "Key Value Store updated successfully");
+   }
+ 
+   // Delete KeyValueStore
+   @Delete("motor/key-value-store/:id")
+   @ApiOperation({ summary: "Delete a Key Value Store by ID" })
+   @ApiResponse({
+     status: 200,
+     description: "Key Value Store deleted successfully",
+     type: BaseResponse<null>,
+   })
+   async deleteKeyValueStore(
+     @Param("id") id: string
+   ): Promise<BaseResponse<null>> {
+     await this.motorKeyValueStoreService.deleteKeyValueStore(id);
+     return ResponseFactory.success(null, "Key Value Store deleted successfully");
+   }
+   // KeyValueStore Search
+   @Post("motor/key-value-store-search")
+   @ApiOperation({ summary: "Create a keyValue Search" })
+   @ApiResponse({
+     status: 201,
+     description: "Key Value Search retrieved successfully",
+     type: BaseResponse<KeyValueStore>,
+   })
+   async keyValueStoreSearch(
+     @Body() searchDto: SearchCategoryDto,
+   ): Promise<BaseResponse<{ items: SearchCategoryDto[]; total: number }>> {
+ 
+     const result = await this.motorKeyValueStoreService.keyValueStoreSearch(searchDto);
+     return ResponseFactory.success(result, 'Search results retrieved successfully');
+   }
+ 
+ 
+ 
+  
+ 
+ 
+  
+   
+  
+  
+}

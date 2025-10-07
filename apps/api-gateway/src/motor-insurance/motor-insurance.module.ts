@@ -1,0 +1,82 @@
+import { Module } from '@nestjs/common';
+import { ClientsModule, Transport } from '@nestjs/microservices';
+import { join } from 'path';
+import { InsurerFinancerController } from '../motor-insurance/insurerFinancer/insurer-financer.controller';
+import { InsurerFinancerService } from '../motor-insurance/insurerFinancer/insurer-financer.service';
+import { InsuranceKeyValueCatController } from '../motor-insurance/insurerKeyValueCategory/insur-key-value-cat.controller';
+import { InsuranceKeyValueCatService } from '../motor-insurance/insurerKeyValueCategory/insur-key-value-cat.service';
+import { InsuranceKeyValueStoreController } from '../motor-insurance/insurerkeyValueStore/insur-key-value-store.controller';
+import { InsuranceKeyValueStoreService } from '../motor-insurance/insurerkeyValueStore/insur-key-value-store.service';
+import { InsurerPreviousInsurerController } from '../motor-insurance/prevInsurerMaster/prev-insurer-master.controller';
+import { InsurerPreviousInsurerService } from '../motor-insurance/prevInsurerMaster/prev-insurer-master.service';
+import { ConfigService } from '@nestjs/config';
+import { InsurerCountryController } from './insurer-country/insurer-country.controller';
+import { InsurerCountryService } from './insurer-country/insurer-country.service';
+import { InsurerStateController } from './insurer-state/insurer-state.controller';
+import { InsurerStateService } from './insurer-state/insurer-state.service';
+import { InsurerDistrictController } from './insurer-district/insurer-district.controller';
+import { InsurerDistrictService } from './insurer-district/insurer-district.service';
+import { InsurerBankService } from './InsurerBank/insurer-bank.service';
+import { InsurerBankController } from './InsurerBank/insurer-bank.controller';
+import { InsurerPincodeController } from './insurer-pincode/insurer-pincode.controller';
+import { InsurerPincodeService } from './insurer-pincode/insurer-pincode.service';
+import { InsurerCityController } from './insurer-city/insurer-city.controller';
+import { InsurerCityService } from './insurer-city/insurer-city.service';
+import { InsurerRtoMasterController } from './insurer-rto-master/insurer-rto-master.controller';
+import { InsurerRtoMasterService } from './insurer-rto-master/insurer-rto-master.service';
+import { InsurerBulkUploadController } from './bulk-upload/bulk-upload.controller';
+import { InsurerBulkUploadService } from './bulk-upload/bulk-upload.service';
+
+@Module({
+  imports: [
+    ClientsModule.registerAsync([
+      {
+        name: 'MOTOR_INSURANCE',        
+        inject: [ConfigService],
+        useFactory: (configService: ConfigService) => {
+          const host = configService.get<string>('GRPC_MOTOR_INSURANCE_HOST');
+          const port = configService.get<number>('GRPC_MOTOR_INSURANCE_PORT');
+          const url = `${host}:${port}`;                            
+
+          return {
+            transport: Transport.GRPC,
+            options: {
+              package: 'motor_ins',
+              protoPath: join(process.cwd(), 'proto/motor-ins.proto'),
+              url,
+            },
+          };
+        },
+      },   
+    ]),
+  ],
+  controllers: [
+    InsurerBankController,
+     InsurerFinancerController,
+     InsuranceKeyValueCatController,
+    InsuranceKeyValueStoreController,
+    InsurerPreviousInsurerController,
+    InsurerCountryController,
+    InsurerStateController,
+    InsurerDistrictController,
+    InsurerPincodeController,
+    InsurerCityController,
+    InsurerRtoMasterController,
+    InsurerBulkUploadController,
+  ],
+  providers: [
+    InsurerBankService,
+    InsurerFinancerService, 
+    InsuranceKeyValueCatService,
+    InsuranceKeyValueStoreService,
+    InsurerPreviousInsurerService,
+    InsurerCountryService,
+    InsurerStateService,
+    InsurerDistrictService,
+    InsurerPincodeService,
+    InsurerCityService,
+    InsurerRtoMasterService,
+    InsurerBulkUploadService
+  ]
+})
+export class MotorInsuranceModule {}

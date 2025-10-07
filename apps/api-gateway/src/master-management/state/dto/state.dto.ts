@@ -1,0 +1,84 @@
+import { ApiProperty, ApiPropertyOptional, PartialType } from "@nestjs/swagger";
+import { Type } from "class-transformer";
+import { IsBoolean, IsInt, IsOptional, IsString, Min } from "class-validator";
+
+// Create DTO
+export class CreateGeneralStateDto {
+  @ApiProperty({
+    example: 'country-uuid',
+    description: 'Country UUID this state belongs to',
+  })
+  @IsString()
+  countryId: string;
+
+
+  @ApiProperty({
+    example: 'Maharashtra',
+    description: 'Name of the state',
+  })
+  @IsString()
+  name: string;
+
+  @ApiProperty({
+    example: 'MH',
+    description: 'State code (optional)',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  code?: string;
+
+ 
+  @ApiProperty({
+    example: true,
+    description: 'Whether the state is active',
+    required: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  active?: boolean;
+}
+
+// Update DTO extends Create DTO with PartialType
+export class UpdateGeneralStateDto extends PartialType(CreateGeneralStateDto) {}
+
+// List DTO for filtering/pagination
+export class ListGeneralStateDto {
+  @ApiPropertyOptional({ example: 1, description: 'Page number for pagination' })
+   @IsOptional()
+   @Type(() => Number)  
+   @IsInt({ message: 'page must be an integer number' })
+   @Min(1, { message: 'page must not be less than 1' })
+   page?: number;
+ 
+   @ApiPropertyOptional({ example: 10, description: 'Number of items per page' })
+   @IsOptional()
+   @Type(() => Number) 
+   @IsInt({ message: 'limit must be an integer number' })
+   @Min(1, { message: 'limit must not be less than 1' })
+   limit?: number;
+}
+
+// Search DTOs
+export class SearchGeneralStateDto {
+  @ApiProperty({ example: 'Mah', description: 'Search term for state name' })
+  @IsOptional()
+  @IsString()
+  search?: string;
+
+  @ApiProperty({ example: 1, description: 'Page number' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number = 1;
+
+  @ApiProperty({ example: 10, description: 'Items per page' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  limit?: number = 10;
+}
+
+export class SearchStateDto extends SearchGeneralStateDto {}

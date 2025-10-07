@@ -9,6 +9,7 @@
     "prisma:generate": "prisma generate",
     "prisma:reset": "prisma migrate reset"
   },
+
   "dependencies": {    
     "@grpc/grpc-js": "^1.13.4",
     "@grpc/proto-loader": "^0.8.0",
@@ -33,6 +34,7 @@
     "@nestjs/cli": "^11.0.0",
     "@nestjs/schematics": "^11.0.0",
     "@nestjs/testing": "^11.0.1",
+    "@prisma/client": "^6.16.1",
     "@types/express": "^5.0.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^22.10.7",
