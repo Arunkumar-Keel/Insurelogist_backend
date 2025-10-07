@@ -140,7 +140,7 @@ export class CountryService {
     const finalCode = dto.code ?? existing.code;
 
     // always regenerate displayName
-    const displayName = finalCode ? `${finalName} (${finalCode})` : finalName;
+    const displayName = finalCode ? `${finalName} - ${finalCode}` : finalName;
 
     return await this.prisma.generalCountry.update({
       where: { id },

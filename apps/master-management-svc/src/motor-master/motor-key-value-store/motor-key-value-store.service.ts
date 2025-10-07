@@ -117,55 +117,21 @@ export class MotorKeyValueStoreService {
  }
  
  
-   async listKeyValueStoreAll(
-   page: number,
-   limit: number,
-   filters: Record<string, any>
- ) {
-   const skip = (page - 1) * limit;
- 
-   const where: any = { deleted: false, ...filters };
- 
-   if (filters.keyName) {
-     where.keyName = { contains: filters.keyName, mode: 'insensitive' };
-   }
-   if (filters.categoryId) {
-     where.categoryId = filters.categoryId.trim();
-   }
- 
-   const [items, total] = await this.prisma.$transaction([
-     this.prisma.motorKeyValueStore.findMany({
-       skip,
-       take: limit,
-       where,
-       orderBy: { createdAt: 'desc' },
-       include: { category: true }, // Include category details
-     }),
-     this.prisma.motorKeyValueStore.count({ where }),
-   ]);
- 
-   // Format items to include category info neatly
-   const formattedItems = items.map(item => ({
-     id: item.id,
-     keyName: item.keyName,
-     iplId: item.iplId,
-     sortOrder: item.sortOrder,
-     active: item.active,
-     parentKeyId: item.parentKeyId ?? null,
-     category: item.category
-       ? {
-           id: item.category.id,
-           name: item.category.categoryName,
-           iplIdFormat: item.category.iplIdFormat,
-           description: item.category.description,
-         }
-       : null,
-   }));
- 
-   return { items: formattedItems, total, page, limit };
- }
- 
- 
+   async listKeyValueStorePaginated(page = 1, limit = 10) {
+  const skip = (page - 1) * limit;
+
+  const [items, totalItems] = await Promise.all([
+    this.prisma.motorKeyValueStore.findMany({
+      skip,
+      take: limit,
+      where: { deleted: false },
+    }),
+    this.prisma.motorKeyValueStore.count({ where: { deleted: false } }),
+  ]);
+
+  return { items, totalItems };
+}
+
  
    async updateKeyValueStore(id: string, dto: UpdateKeyValueStoreDto) {
      try {

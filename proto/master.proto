@@ -167,6 +167,14 @@ service MasterManagementService  {
   rpc ListGeneralDiscountAll(Empty) returns (ListGeneralDiscountResponse);
   rpc DeleteGeneralDiscount(DeleteGeneralDiscountRequest) returns (Empty);
 
+  rpc CreateGeneralFinancerListMaster (CreateGeneralFinancerListMasterRequest) returns (GeneralFinancerListMasterResponse);
+  rpc UpdateGeneralFinancerListMaster(UpdateGeneralFinancerListMasterRequest) returns (GeneralFinancerListMasterResponse);
+  rpc GetGeneralFinancerListMaster(GetGeneralFinancerListMasterRequest) returns (GeneralFinancerListMasterResponse);
+  rpc ListGeneralFinancerListMaster(ListGeneralFinancerListMasterRequest) returns (ListGeneralFinancerListMasterResponse);
+  rpc ListGeneralFinancerListMasterAll(Empty) returns (ListGeneralFinancerListMasterResponse);
+  rpc DeleteGeneralFinancerListMaster(DeleteGeneralFinancerListMasterRequest) returns (Empty);
+  rpc SearchGeneralFinancerListMaster(SearchGeneralFinancerListMasterRequest) returns (ListGeneralFinancerListMasterResponse);
+
 }
 
   
@@ -315,8 +323,24 @@ message KeyValueCategory {string id = 1;string name = 2;string iplIdFormat = 3;s
 message CreateKeyValueStoreResponse {string id = 1; string categoryId = 2; string keyName = 3; string iplId = 4; string parentKeyId = 5; int32 sortOrder = 6; bool active = 7;KeyValueCategory category = 8;}
 message UpdateKeyValueStoreRequest {string id = 1;string categoryId = 2;string keyName = 3;string iplId = 4;string parentKeyId = 5;int32 sortOrder = 6;bool active = 7;}
 message GetKeyValueStoreRequest {string id = 1;}
-message ListKeyValueStoreRequest {int32 page = 1;int32 limit = 2; string categoryId = 3;string keyName = 4;bool active = 5;string createdBy = 6;string updatedBy = 7;bool deleted = 8;}
-message KeyValueStoreList {repeated CreateKeyValueStoreResponse items = 1;int32 total = 2;int32 page = 3;int32 limit = 4;}
+message ListKeyValueStoreRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  string categoryId = 3;
+  string keyName = 4;
+  bool active = 5;
+  string createdBy = 6;
+  string updatedBy = 7;
+  bool deleted = 8;
+}
+
+message KeyValueStoreList {
+  repeated CreateKeyValueStoreResponse items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+  int32 totalPages = 5;
+}
 message DeleteKeyValueStoreRequest {string id = 1;}
 message KeyValueStoreSearchRequest {int32 page = 1;int32 limit = 2;string search = 3;}
 

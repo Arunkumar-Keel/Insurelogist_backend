@@ -39,7 +39,6 @@ export class CityService {
       name: dto.name,
       iplDistrictId: dto.iplDistrictId,
       active: dto.active ?? true,
-      // auto-generate displayName = City + District
       displayName: `${dto.name} - ${district.name}`,
     };
 
@@ -110,104 +109,189 @@ export class CityService {
   }
 
   async getCity(id: string) {
-    const city = await this.prisma.generalCity.findUnique({
-      where: { id, deleted: false },
-      include: { district: { include: { state: true } } },
-    });
-
-    if (!city) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `City with ID ${id} not found`,
-      });
-    }
-
-    return {
-      id: city.id,
-      iplCityId: city.iplCityId,
-      districtId: city.districtId,
-      name: city.name,
-      displayName: city.displayName,
-      active: city.active,
-      createdBy: city.createdBy,
-      updatedBy: city.updatedBy,
-      deleted: city.deleted,
-      district: city.district
-        ? {
-            id: city.district.id,
-            iplDistrictId: city.district.iplDistrictId,
-            name: city.district.name,
-            displayName: city.district.displayName,
-            state: city.district.state
-              ? {
-                  id: city.district.state.id,
-                  iplStateId: city.district.state.iplStateId,
-                  name: city.district.state.name,
-                  displayName: city.district.state.displayName,
-                }
-              : null,
-          }
-        : null,
-    };
-  }
-
-  async listCity(
-  page = 1, limit = 10) {
-    const skip = (page - 1) * limit;
-    const [items, totalItems] = await Promise.all([
-      this.prisma.generalCity.findMany({
-        skip,
-        take: limit,
-        where: { deleted: false },
-      }),
-      this.prisma.generalCity.count({ where: { deleted: false } }),
-    ]);
-
-    return { items, totalItems };
-  }
-  async updateCity(id: string, dto: UpdateGeneralCityDto) {
-    // Find existing city
-    const existing = await this.prisma.generalCity.findUnique({ 
-      where: { id, deleted: false } 
-    });
-
-    if (!existing) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `City with ID ${id} not found`,
-      });
-    }
-
-    // Check for duplicate name in the same district
-    if (dto.name && dto.name !== existing.name) {
-      const duplicate = await this.prisma.generalCity.findFirst({
-        where: {
-          districtId: dto.districtId ?? existing.districtId,
-          name: dto.name,
-          deleted: false,
-          NOT: { id },
+  const city = await this.prisma.generalCity.findUnique({
+    where: { id, deleted: false },
+    include: {
+      district: {
+        include: {
+          state: {
+            include: {
+              country: true, // 👈 Include country
+            },
+          },
         },
-      });
+      },
+    },
+  });
 
-      if (duplicate) {
-        throw new RpcException({
-          code: status.ALREADY_EXISTS,
-          message: `City with name "${dto.name}" already exists in this district`,
-        });
-      }
-    }
+  if (!city) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `City with ID ${id} not found`,
+    });
+  }
 
-    // Update city
-    return this.prisma.generalCity.update({
-      where: { id },
-      data: {
+  return {
+    id: city.id,
+    iplCityId: city.iplCityId,
+    districtId: city.districtId,
+    name: city.name,
+    displayName: city.displayName,
+    active: city.active,
+    createdBy: city.createdBy,
+    updatedBy: city.updatedBy,
+    deleted: city.deleted,
+    district: city.district
+      ? {
+          id: city.district.id,
+          iplDistrictId: city.district.iplDistrictId,
+          name: city.district.name,
+          displayName: city.district.displayName,
+          state: city.district.state
+            ? {
+                id: city.district.state.id,
+                iplStateId: city.district.state.iplStateId,
+                name: city.district.state.name,
+                displayName: city.district.state.displayName,
+                country: city.district.state.country
+                  ? {
+                      id: city.district.state.country.id,
+                      iplCountryId: city.district.state.country.iplCountryId,
+                      name: city.district.state.country.name,
+                      displayName:
+                        city.district.state.country.displayName,
+                    }
+                  : null,
+              }
+            : null,
+        }
+      : null,
+  };
+}
+
+
+ async listCity(page = 1, limit = 10) {
+  const skip = (page - 1) * limit;
+
+  const [items, totalItems] = await Promise.all([
+    this.prisma.generalCity.findMany({
+      skip,
+      take: limit,
+      where: { deleted: false },
+      include: {
+        district: {
+          include: {
+            state: {
+              include: {
+                country: true, 
+              },
+            },
+          },
+        },
+      },
+    }),
+    this.prisma.generalCity.count({ where: { deleted: false } }),
+  ]);
+
+  const mappedItems = items.map((city) => ({
+    id: city.id,
+    iplCityId: city.iplCityId,
+    districtId: city.districtId,
+    name: city.name,
+    displayName: city.displayName,
+    active: city.active,
+    deleted: city.deleted,
+    createdBy: city.createdBy,
+    updatedBy: city.updatedBy,
+    district: city.district
+      ? {
+          id: city.district.id,
+          iplDistrictId: city.district.iplDistrictId,
+          name: city.district.name,
+          displayName: city.district.displayName,
+          state: city.district.state
+            ? {
+                id: city.district.state.id,
+                iplStateId: city.district.state.iplStateId,
+                name: city.district.state.name,
+                displayName: city.district.state.displayName,
+                country: city.district.state.country
+                  ? {
+                      id: city.district.state.country.id,
+                      iplCountryId: city.district.state.country.iplCountryId,
+                      name: city.district.state.country.name,
+                      displayName: city.district.state.country.displayName,
+                    }
+                  : null,
+              }
+            : null,
+        }
+      : null,
+  }));
+
+  return { items: mappedItems, totalItems };
+}
+
+  async updateCity(id: string, dto: UpdateGeneralCityDto) {
+  const existing = await this.prisma.generalCity.findUnique({
+    where: { id },
+  });
+
+  if (!existing || existing.deleted) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `City with ID ${id} not found`,
+    });
+  }
+
+  if (dto.name && dto.name !== existing.name) {
+    const duplicate = await this.prisma.generalCity.findFirst({
+      where: {
         districtId: dto.districtId ?? existing.districtId,
-        name: dto.name ?? existing.name,
-        displayName: dto.displayName ?? existing.displayName,
-        active: dto.active ?? existing.active,
+        name: dto.name,
+        deleted: false,
+        NOT: { id },
       },
     });
+
+    if (duplicate) {
+      throw new RpcException({
+        code: status.ALREADY_EXISTS,
+        message: `City with name "${dto.name}" already exists in this district`,
+      });
+    }
   }
+
+  const districtId = dto.districtId ?? existing.districtId;
+  const district = await this.prisma.generalDistrict.findUnique({
+    where: { id: districtId },
+    select: { name: true },
+  });
+
+  if (!district) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `District with ID ${districtId} not found`,
+    });
+  }
+
+  const name = dto.name ?? existing.name;
+  const displayName = `${name} - ${district.name}`;
+
+  return this.prisma.generalCity.update({
+    where: { id },
+    data: {
+      districtId,
+      name,
+      displayName,
+      active: dto.active ?? existing.active,
+    },
+    include: {
+      district: true,
+    },
+  });
+}
+
 
   async deleteCity(id: string) {
     const existing = await this.prisma.generalCity.findUnique({

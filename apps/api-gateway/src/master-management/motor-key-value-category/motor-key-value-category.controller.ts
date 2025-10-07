@@ -24,21 +24,7 @@ export class MotorKeyValueCategoryController {
      return ResponseFactory.created(category, "category created successfully");
    }
  
-   // KeyValueCategory ListAll
- 
-   @Get("motor/key-value-category")
-   @ApiOperation({ summary: "List all Category key Value" })
- 
-   @ApiResponse({
-     status: 200,
-     description: "Category key Value retrieved successfully",
-     type: BaseResponse<CreateKeyValueCategoryDto[]>,
-   })
-   async listCategoryKeyValue(): Promise<BaseResponse<CreateKeyValueCategoryDto[]>> {
-     const categoryvalue = await this.motorKeyValueCategoryService.listCategorykeyValue();
- 
-     return ResponseFactory.success(categoryvalue, "Category key Value  retrieved successfully");
-   }
+  
  
    @Get("motor/key-value-category/:id")
    @ApiOperation({ summary: "Get a Category Key Value  by ID" })
@@ -54,7 +40,7 @@ export class MotorKeyValueCategoryController {
      return ResponseFactory.success(category, "Category Key Value retrieved successfully");
    }
  
-   @Post("motor/key-value-category")
+   @Get("motor/key-value-category")
    @ApiOperation({ summary: "List Category key Values with filters, pagination and sort" })
    @ApiResponse({
      status: 200,
