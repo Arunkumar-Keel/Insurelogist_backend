@@ -2,6 +2,10 @@ import { ApiProperty, ApiPropertyOptional, PartialType } from "@nestjs/swagger";
 import { IsBoolean, IsInt, IsOptional, IsString, MaxLength, Min } from "class-validator";
 
 export class CreateInsurerCountryDto {
+  
+  @ApiProperty({ example: "IPLCTR001" })
+  @IsString()
+  iplInsurerId:string;
   @ApiProperty({ example: "India" })
   @IsString()
   @MaxLength(100)

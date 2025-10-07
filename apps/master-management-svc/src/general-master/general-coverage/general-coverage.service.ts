@@ -14,113 +14,99 @@ export class GeneralCoverageService {
   ) { }
 
   async createGeneralCoverage(dto: CreateGeneralCoveragesDto) {
-    try {
-      const iplCoverageId = await generateIplId({
-        prefixSource: dto.name,
-        model: this.prisma.generalCoverage,
-        fieldName: 'iplCoverageId',
+  try {
+    const iplCoverageId = await generateIplId({
+      prefixSource: dto.name,
+      model: this.prisma.generalCoverage,
+      fieldName: 'iplCoverageId',
+    });
+
+    const [coverageType, product, policyType] = await Promise.all([
+      this.prisma.generalKeyValueStore.findFirst({
+        where: { keyName: dto.coverageTypeKey, deleted: false },
+      }),
+      this.prisma.generalKeyValueStore.findFirst({
+        where: { keyName: dto.productKey, deleted: false },
+      }),
+      this.prisma.generalKeyValueStore.findFirst({
+        where: { keyName: dto.policyTypeKey, deleted: false },
+      }),
+    ]);
+
+    if (!coverageType) throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `CoverageType not found for key "${dto.coverageTypeKey}"`,
+    });
+
+    if (!product) throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `Product not found for key "${dto.productKey}"`,
+    });
+
+    if (!policyType) throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `PolicyType not found for key "${dto.policyTypeKey}"`,
+    });
+
+    // Generate IPL Product ID
+    const iplProductId = await generateIplId({
+      prefixSource: 'CP',
+      model: this.prisma.generalProductCoverageMap,
+      fieldName: 'iplProductId',
+    });
+
+    // Transaction for atomic operations
+    const coverage = await this.prisma.$transaction(async (tx) => {
+      const coverage = await tx.generalCoverage.create({
+        data: {
+          iplCoverageId,
+          name: dto.name,
+          description: dto.description,
+          autoApply: dto.autoApply ?? false,
+          mandatory: dto.mandatory ?? false,
+          iplCoverageTypeId: coverageType.iplId ?? '',
+          coverageTypeId: coverageType.id,
+          active: dto.active ?? true,
+        },
       });
 
-      // Validate referenced entities exist
-      const coverageType = await this.prisma.generalKeyValueStore.findUnique({
-        where: { id: dto.coverageTypeId, deleted: false },
-      });
-      if (!coverageType) {
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `Referenced coverageTypeId ${dto.coverageTypeId} does not exist`,
-        });
-      }
-
-      const product = await this.prisma.generalKeyValueStore.findUnique({
-        where: { id: dto.productId, deleted: false },
-      });
-      if (!product) {
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `Referenced productId ${dto.productId} does not exist`,
-        });
-      }
-
-      const policyType = await this.prisma.generalKeyValueStore.findUnique({
-        where: { id: dto.policyTypeId, deleted: false },
-      });
-      if (!policyType) {
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `Referenced policyTypeId ${dto.policyTypeId} does not exist`,
-        });
-      }
-
-      // Generate IPL Product ID
-      const iplProductId = await generateIplId({
-        prefixSource: 'CP',
-        model: this.prisma.generalProductCoverageMap,
-        fieldName: 'iplProductId',
-      });
-
-      // Use transaction for atomic operations
-      const coverage = await this.prisma.$transaction(async (tx) => {
-        // Create coverage
-        const coverage = await tx.generalCoverage.create({
-          data: {
-            iplCoverageId,
-            name: dto.name,
-            description: dto.description,
-            autoApply: dto.autoApply,
-            mandatory: dto.mandatory,
-            iplCoverageTypeId: dto.iplCoverageTypeId,
-            coverageTypeId: dto.coverageTypeId,
-            active: dto.active ?? true,
-          },
-        });
-
-        // Create product coverage mapping
-        await tx.generalProductCoverageMap.create({
-          data: {
-            productId: dto.productId,
-            coverageId: coverage.id,
-            policyTypeId: dto.policyTypeId,
-            iplProductId,
-            iplPolicyTypeId: dto.iplPolicyTypeId ?? '',
-          },
-        });
-
-        return coverage;
-      });
-
-      // Safe audit logging
-      await this.auditLogUtil.log({
-        userId:'system',
-        action: 'CREATE',
-        entity: 'GeneralCoverage',
-        ip:  'unknown',
+      await tx.generalProductCoverageMap.create({
+        data: {
+          iplProductId,
+          productId: product.id,
+          coverageId: coverage.id,
+          policyTypeId: policyType.id,
+          iplPolicyTypeId: policyType.iplId ?? '',
+        },
       });
 
       return coverage;
-    } catch (error: any) {
-      // Handle unique constraint violations
-      if (error.code === 'P2002') {
-        throw new RpcException({
-          code: status.ALREADY_EXISTS,
-          message: `Coverage with name "${dto.name}" already exists`,
-        });
-      }
+    });
 
-      // Handle foreign key constraint violations
-      if (error.code === 'P2003') {
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: 'Referenced foreign key does not exist (invalid productId, policyTypeId, or coverageTypeId).',
-        });
-      }
+    // Audit log (optional)
+    await this.auditLogUtil.log({
+      userId: 'system',
+      action: 'CREATE',
+      entity: 'GeneralCoverage',
+      ip: 'unknown',
+    });
 
+    return coverage;
+  } catch (error: any) {
+    if (error.code === 'P2002') {
       throw new RpcException({
-        code: status.INTERNAL,
-        message: error.message || 'Internal server error',
+        code: status.ALREADY_EXISTS,
+        message: `Coverage with name "${dto.name}" already exists`,
       });
     }
+
+    throw new RpcException({
+      code: status.INTERNAL,
+      message: error.message || 'Internal server error',
+    });
   }
+}
+
 
   async listGeneralCoverageAll() {
     const coverages = await this.prisma.generalCoverage.findMany({

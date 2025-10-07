@@ -1,12 +1,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateInsurerStateDto, UpdateInsurerStateDto } from './dto/insurer-state.dto';
-import { generateIplId } from '@app/shared/utils/iplIdGenerator';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js/build/src';
 import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
 export class InsurerStateService {
+
     constructor(private readonly prisma: PrismaService) {}
   
   // Create new state
@@ -15,7 +15,6 @@ export class InsurerStateService {
      // Check for duplicates within the same insurer country
      const existingState = await this.prisma.insurerState.findFirst({
        where: {
-         insurerCountryId: dto.insurerCountryId,
          deleted: false,
          OR: [
            { name: dto.name },
@@ -32,16 +31,11 @@ export class InsurerStateService {
        });
      }
 
-     // Generate new iplInsurerId
-     const iplInsurerId = await generateIplId({
-       prefixSource: dto.name,
-       model: this.prisma.insurerState,
-       fieldName: 'iplInsurerId',
-     });
+   
  
      return await this.prisma.insurerState.create({
        data: {
-         iplInsurerId,
+         iplInsurerId:dto.iplInsurerId,
          iplStateId: dto.iplStateId,
          insurerCountryId: dto.insurerCountryId,
          countryId: dto.countryId,
@@ -51,7 +45,7 @@ export class InsurerStateService {
          active: dto.active ?? true,
        },
        include: {
-         country: true, // Include relation if needed
+         country: true, 
        },
      });
    } catch (err: any) {

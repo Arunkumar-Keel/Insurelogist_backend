@@ -4,7 +4,7 @@ import { IsInt, IsOptional, IsString, Min } from "class-validator";
 
 // Create DTO
 export class CreateInsurerStateDto {
- 
+  iplInsurerId:string;
   countryId: string;
   iplStateId: string;
   insurerStateId: string;
