@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { firstValueFrom, Observable } from 'rxjs';
 import { CreateGeneralFinancerListDto,SearchGeneralFinancerListDto, UpdateGeneralFinancerListDto } from './dto/general-financer-list-master.dto';
-import { GeneralFinancerList } from '@prisma/client';
+import { GeneralFinancerList } from './interface/general-financer-list-master.interface';
 import type { ClientGrpc } from '@nestjs/microservices';
 
 interface IMasterManagementServiceGrpc {
