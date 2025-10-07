@@ -75,6 +75,13 @@ service MotorInsuranceService {
   rpc UpdateInsurerRto(UpdateInsurerRtoRequest) returns (InsurerRtoResponse);
   rpc DeleteInsurerRto(DeleteInsurerRtoRequest) returns (Empty);
 
+
+     rpc CreateInsFinancer(CreateInsFinancerRequest) returns (InsFinancerResponse);
+  rpc GetInsFinancer(GetInsFinancerRequest) returns (InsFinancerResponse);
+  rpc ListInsFinancer(ListPaginationRequest) returns (InsFinancerListResponse);
+  rpc UpdateInsFinancer(UpdateInsFinancerRequest) returns (InsFinancerResponse);
+  rpc DeleteInsFinancer(DeleteInsFinancerRequest) returns (Empty);
+
     rpc BulkUploadInsurer(BulkUploadRequest) returns (BulkUploadResponse);
 
 }
@@ -824,3 +831,50 @@ message BulkUploadResponse {
   int32 insertedCount = 1;
 }
 
+//----------------------------Insurance financer -----------------------------
+
+
+  message CreateInsFinancerRequest {
+   string iplInsurerId = 1;
+  string iplFinancerId = 2;
+  string insurerFinancerId = 3;
+  string name = 4;
+  bool active = 5;
+  bool deleted = 6;
+  string createdBy = 7;
+}
+message GetInsFinancerRequest { string id = 1; }
+message UpdateInsFinancerRequest {
+  string id = 1;
+   string iplInsurerId = 2;
+  string iplFinancerId =3;
+  string insurerFinancerId = 4;
+  string name = 5;
+  bool active = 6;
+  bool deleted = 7;
+  string updatedBy = 8;
+}
+message DeleteInsFinancerRequest { string id = 1; }
+
+//-------------------- response ----------------------------
+
+message InsFinancerResponse {
+ string id = 1;
+   string iplInsurerId = 2;
+  string iplFinancerId = 3;
+  string insurerFinancerId = 4;
+  string name = 5;
+  bool active = 6;
+  bool deleted = 7;
+  string createdBy = 8;
+  string updatedBy = 9;
+  string createdAt = 10;         
+  string updatedAt = 11;         
+}
+
+  message InsFinancerListResponse {  
+  repeated InsFinancerResponse items = 1;
+  int32 totalItems = 2;  
+  int32 totalPages = 3;  
+  int32 currentPage = 4;
+  }

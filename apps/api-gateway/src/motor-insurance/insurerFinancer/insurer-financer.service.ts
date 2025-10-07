@@ -5,16 +5,16 @@ import { InsurerFinancer } from '../interfaces/insurer-financer.interface';
 import { CreateInsurerFinancerDto, UpdateInsurerFinancerDto } from '../dtos/insurer-financer.dto';
 
 interface MotorInsFinancerGrpc {
-  createInsurerFinancer(data: CreateInsurerFinancerDto): Observable<InsurerFinancer>;
-  getInsurerFinancer(data: { id: string }): Observable<InsurerFinancer>;
-  listInsurerFinancer(data: { page: number; limit: number }): Observable<{
+  CreateInsFinancer(data: CreateInsurerFinancerDto): Observable<InsurerFinancer>;
+  GetInsFinancer(data: { id: string }): Observable<InsurerFinancer>;
+  ListInsFinancer(data: { page: number; limit: number }): Observable<{
     items: InsurerFinancer[];
     totalItems: number;
     currentPage: number;
     totalPages: number;
   }>;
-  updateInsurerFinancer(data: { id: string } & UpdateInsurerFinancerDto): Observable<InsurerFinancer>;
-  deleteInsurerFinancer(data: { id: string }): Observable<{}>;
+  UpdateInsFinancer(data: { id: string } & UpdateInsurerFinancerDto): Observable<InsurerFinancer>;
+  DeleteInsFinancer(data: { id: string }): Observable<{}>;
 }
 
 @Injectable()
@@ -28,19 +28,19 @@ export class InsurerFinancerService implements OnModuleInit {
   }
 
   async createFinancer(dto: CreateInsurerFinancerDto) {
-    return await firstValueFrom(this.grpcService.createInsurerFinancer(dto));
+    return await firstValueFrom(this.grpcService.CreateInsFinancer(dto));
   }
 
   async findById(id: string) {
-    return await firstValueFrom(this.grpcService.getInsurerFinancer({ id }));
+    return await firstValueFrom(this.grpcService.GetInsFinancer({ id }));
   }
 
   async update(dto: UpdateInsurerFinancerDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.updateInsurerFinancer(dto));
+    return await firstValueFrom(this.grpcService.UpdateInsFinancer(dto));
   }
 
   async list(pagination: { page: number; limit: number }) {
-    const res = await firstValueFrom(this.grpcService.listInsurerFinancer(pagination));
+    const res = await firstValueFrom(this.grpcService.ListInsFinancer(pagination));
     return {
       items: res.items || [],
       total: res.totalItems || 0,
@@ -50,6 +50,6 @@ export class InsurerFinancerService implements OnModuleInit {
   }
 
   async delete(id: string) {
-    return await firstValueFrom(this.grpcService.deleteInsurerFinancer({ id }));
+    return await firstValueFrom(this.grpcService.DeleteInsFinancer({ id }));
   }
 }
