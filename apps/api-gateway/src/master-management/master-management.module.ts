@@ -18,6 +18,7 @@ import { MotorKeyValueStoreModule } from './motor-key-value-store/motor-key-valu
 import { CoverageModule } from './coverage/coverage.module';
 import { ConfigService } from '@nestjs/config';
 import { GeneralDiscountModule } from './general-discount/general-discount.module';
+import { GeneralBankBranchModule } from './generalBankBranch/general-bank-branch.module';
 
 @Module({
   imports: [
@@ -55,6 +56,7 @@ import { GeneralDiscountModule } from './general-discount/general-discount.modul
     MotorKeyValueStoreModule,
     CoverageModule,
     GeneralDiscountModule,
+    GeneralBankBranchModule
   ],
   controllers: [MasterManagementController],
   providers: [MasterManagementService],

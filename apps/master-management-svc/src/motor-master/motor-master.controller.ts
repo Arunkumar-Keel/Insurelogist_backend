@@ -262,19 +262,12 @@ async listGeneralBank(data: { page: number; limit: number }) {
   //------------------ Branch + Address ----------------------------------------
 
 @GrpcMethod('MasterManagementService', 'CreateBranch')
-  async createBranch(dto: { branchWithAddress: CreateBranchWithAddressDto }) {
-    console.log('gRPC payload:', JSON.stringify(dto));
-    const { branch, address } = dto.branchWithAddress;
+async createBranch(dto: { branchWithAddress: CreateBranchWithAddressDto }) {
+  const { branch, address } = dto.branchWithAddress;
+  console.log('branch : ', branch, 'address:', address);
 
-     const result = await this.vehicleService.createBranchWithAddress({ branch, address });
-
-
-  return {
-    branch: {
-      branch: result.branch,
-        address: result.address,
-    },
-  };
+  const result = await this.vehicleService.createBranchWithAddress({ branch, address });
+  return { branch: { branch: result.branch, address: result.address } };
 }
 
   @GrpcMethod('MasterManagementService', 'GetBranch')

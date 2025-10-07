@@ -170,7 +170,7 @@ model GeneralAddress {
 }
 
 model GeneralEntityType {
-  id          String   @id @default(uuid())
+  id          String   @id @unique
   name        String   @unique
   description String?
   active      Boolean  @default(true)

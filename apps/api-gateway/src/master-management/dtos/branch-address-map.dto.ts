@@ -60,19 +60,19 @@ export class CreateAddressDto {
   @IsUUID()
   pinCodeId: string;
 
-  @ApiProperty({ example: 'city-uuid', description: 'City ID' })
+  @ApiProperty({ example: 'f5f7f4af-f83e-47bb-8c56-e328337514c1', description: 'City ID' })
   @IsUUID()
   cityId: string;
 
-  @ApiProperty({ example: 'district-uuid', description: 'District ID' })
+  @ApiProperty({ example: '17ea67e8-67f4-4e2a-838e-a4dfa2fee351', description: 'District ID' })
   @IsUUID()
   districtId: string;
 
-  @ApiProperty({ example: 'state-uuid', description: 'State ID' })
+  @ApiProperty({ example: '74a8aa49-bc5f-41f9-ba0c-2544637b06bf', description: 'State ID' })
   @IsUUID()
   stateId: string;
 
-  @ApiProperty({ example: 'country-uuid', description: 'Country ID' })
+  @ApiProperty({ example: '1ff4b8f3-075b-43d4-b24b-b7faf757e3fd', description: 'Country ID' })
   @IsUUID()
   countryId: string;
 
@@ -102,6 +102,13 @@ export class CreateBranchWithAddressDto {
     @Type(() => CreateAddressDto)
   address: CreateAddressDto;
 }
+export class CreateBranchRequestDto {
+  @ValidateNested()
+  @Type(() => CreateBranchWithAddressDto)
+  branchWithAddress: CreateBranchWithAddressDto;
+}
+
+
 
 
 
