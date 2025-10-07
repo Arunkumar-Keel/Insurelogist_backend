@@ -46,9 +46,9 @@ export class InsurerStateService {
   
     return {
       items: res.items || [],
-      total: res.totalItems || 0,   // proto fields
-      currentPage: pagination.page, // derive locally
-      totalPages: Math.ceil((res.totalItems || 0) / pagination.limit), // calculate manually
+      total: res.totalItems || 0,   
+      currentPage: pagination.page, 
+      totalPages: Math.ceil((res.totalItems || 0) / pagination.limit), 
     };
   }
   

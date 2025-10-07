@@ -122,10 +122,7 @@ export const MASTER_BULK_UPLOAD_CONFIG: BulkUploadConfig = {
  'general-coverage': {
     table: 'generalCoverage',
     requiredFields: ['name', 'iplCoverageTypeId', 'iplPolicyTypeId'],
-    foreignKeys: {
-      iplCoverageTypeId: { table: 'generalKeyValueStore', field: 'iplCoverageTypeId' },
-      iplPolicyTypeId: { table: 'generalKeyValueStore', field: 'iplPolicyTypeId' },
-    },
+   
     handler: 'createGeneralCoverageWithMapping',
   },
 

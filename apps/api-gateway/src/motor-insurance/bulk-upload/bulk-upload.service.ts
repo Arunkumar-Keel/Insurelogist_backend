@@ -5,7 +5,7 @@ import { CreateInsurerKeyValueCategoryDto, UpdateInsurerKeyValueCategoryDto } fr
 
 
 interface bulkUploadInsurerMaster {
-    BulkUploadInsurerMaster(data: { entity: string; filename: string; file: Buffer }): Observable<{
+    bulkUploadInsurer(data: { entity: string; filename: string; file: Buffer }): Observable<{
         success: boolean;
         message: string;
         insertedCount: number;
@@ -28,6 +28,6 @@ export class InsurerBulkUploadService implements OnModuleInit {
             file: Buffer.from(file.buffer)
         };
 
-        return await firstValueFrom(this.grpcService.BulkUploadInsurerMaster(request));
+        return await firstValueFrom(this.grpcService.bulkUploadInsurer(request));
     }
 }

@@ -10,7 +10,7 @@ export class GeneralAddonsController {
   constructor(private readonly generalAddonsService: GeneralAddonsService) {}
 
    // Create General Addons
-  @Post("general/ddons")
+  @Post("general/addons")
   @ApiOperation({ summary: "Create a  Addons" })
   @ApiResponse({
     status: 201,
