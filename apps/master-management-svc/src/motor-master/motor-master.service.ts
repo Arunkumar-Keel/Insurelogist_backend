@@ -1,4 +1,4 @@
-import {  BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { CreateMakeDto, UpdateMakeDto } from './dtos/motor-make.dto';
 import { CreateModelDto, UpdateModelDto } from './dtos/motor-model.dto';
 import { CreateVariantDto, UpdateVariantDto } from './dtos/motor-variant.dto';
@@ -9,13 +9,14 @@ import { CreateInsurerDto, UpdateInsurerDto } from './dtos/insurer-master.dto';
 import { CreateGeneralBankDto, UpdateGeneralBankDto } from './dtos/general-bank.dto';
 import { CreateBranchWithAddressDto, UpdateBranchWithAddressDto } from './dtos/branch-address-map.dto';
 import { handlePrismaError } from '@app/shared/helpers/prisma-error.helper';
+import { RpcException } from '@nestjs/microservices';
 
 @Injectable()
 export class MotorMasterService {
   constructor(
     private readonly prisma: PrismaService
   ) { }
- 
+
   async createMake(dto: CreateMakeDto) {
     return this.prisma.motorMake.create({
       data: {
@@ -122,37 +123,37 @@ export class MotorMasterService {
     return {};
   }
 
- async createVariant(dto: CreateVariantDto) {
-  const motorModel = await this.prisma.motorModel.findUnique({
-    where: { iplModelId: dto.iplModelId },
-    select: { id: true, iplMakeId: true },
-  });
+  async createVariant(dto: CreateVariantDto) {
+    const motorModel = await this.prisma.motorModel.findUnique({
+      where: { iplModelId: dto.iplModelId },
+      select: { id: true, iplMakeId: true },
+    });
 
-  if (!motorModel) throw new Error('Model not found');
+    if (!motorModel) throw new Error('Model not found');
 
-  return this.prisma.motorVariant.create({
-    data: {
-      iplVariantId: dto.iplVariantId,
-      name: dto.name,
-      launchYear: dto.launchYear,
-      iplVehicleCategoryId: dto.iplVehicleCategoryId,
-      iplModelId: dto.iplModelId,
-      motorModelId: motorModel.id, 
-      normalizedMmv: dto.normalizedMmv ?? '',
-      fuelTypeId: dto.fuelTypeId,
-      bodyTypeId: dto.bodyTypeId, 
-      bodyStyleId: dto.bodyStyleId, 
-      engineCapacity: dto.engineCapacity,
-      seatCapacity: dto.seatCapacity, 
-      carryingCapacity: dto.carryingCapacity, 
-      iibCode: dto.iibCode,
-      wheels: dto.wheels, 
-      active: dto.active ?? true, 
-     
-    
-    },
-  });
-}
+    return this.prisma.motorVariant.create({
+      data: {
+        iplVariantId: dto.iplVariantId,
+        name: dto.name,
+        launchYear: dto.launchYear,
+        iplVehicleCategoryId: dto.iplVehicleCategoryId,
+        iplModelId: dto.iplModelId,
+        motorModelId: motorModel.id,
+        normalizedMmv: dto.normalizedMmv ?? '',
+        fuelTypeId: dto.fuelTypeId,
+        bodyTypeId: dto.bodyTypeId,
+        bodyStyleId: dto.bodyStyleId,
+        engineCapacity: dto.engineCapacity,
+        seatCapacity: dto.seatCapacity,
+        carryingCapacity: dto.carryingCapacity,
+        iibCode: dto.iibCode,
+        wheels: dto.wheels,
+        active: dto.active ?? true,
+
+
+      },
+    });
+  }
 
   async getVariant(iplVariantId: string) {
     const variant = await this.prisma.motorVariant.findUnique({ where: { iplVariantId } });
@@ -185,56 +186,61 @@ export class MotorMasterService {
 
   // ---------------- BODY STYLE ----------------
 
-
-
   async createBodyStyle(dto: CreateBodyStyleDto) {
-  try {
-    const bodyType = await this.prisma.motorBodyType.findUnique({
-      where: { iplBodyTypeId: dto.iplBodyTypeId },
-    });
+    try {
+      const bodyType = await this.prisma.motorBodyType.findUnique({
+        where: { iplBodyTypeId: dto.iplBodyTypeId },
+      });
 
-   if (!bodyType) {
+      if (!bodyType) {
         throw new BadRequestException(`Invalid 'iplBodyTypeId': ${dto.iplBodyTypeId}. Related MotorBodyType not found.`);
       }
 
-    return await this.prisma.motorBodyStyle.create({
-      data: {
-        iplBodyStyleId: dto.iplBodyStyleId,
-        name: dto.name,
-        iplBodyTypeId: dto.iplBodyTypeId,
-        motorBodyTypeId: bodyType.id,
-        active: dto.active ?? true,
-        deleted: dto.deleted ?? false,
-        createdBy: dto.createdBy,
-      },
-    });
-  } catch (error) {
-    handlePrismaError(error, 'BodyStyle');
+      return await this.prisma.motorBodyStyle.create({
+        data: {
+          iplBodyStyleId: dto.iplBodyStyleId,
+          name: dto.name,
+          iplBodyTypeId: dto.iplBodyTypeId,
+          motorBodyTypeId: bodyType.id,
+          active: dto.active ?? true,
+          deleted: dto.deleted ?? false,
+          createdBy: dto.createdBy,
+        },
+      });
+    } catch (error) {
+      handlePrismaError(error, 'BodyStyle');
+    }
   }
-}
 
   async getBodyStyle(iplBodyStyleId: string) {
-    const bodyStyle = await this.prisma.motorBodyStyle.findUnique({
-      where: { iplBodyStyleId },
-      include: {
-        bodyType: {
-          select: { id: true, name: true },
-        },
-      }
-    });
-    if (!bodyStyle) throw new NotFoundException(`BodyStyle with ID ${iplBodyStyleId} not found`);
-    return bodyStyle;
+    try {
+      const bodyStyle = await this.prisma.motorBodyStyle.findUnique({
+        where: { iplBodyStyleId },
+        include: {
+          bodyType: {
+            select: { id: true, name: true },
+          },
+        }
+      });
+      if (!bodyStyle) throw new NotFoundException(`BodyStyle with ID ${iplBodyStyleId} not found`);
+      return bodyStyle;
+    } catch (error) {
+      handlePrismaError(error, 'BodyStyle');
+    }
   }
 
   async updateBodyStyle(dto: { iplBodyStyleId: string } & UpdateBodyStyleDto) {
-    console.log('dtoooo', dto)
-    const existing = await this.prisma.motorBodyStyle.findUnique({ where: { iplBodyStyleId: dto.iplBodyStyleId } });
-    if (!existing) throw new NotFoundException(`BodyStyle with ID ${dto.iplBodyStyleId} not found`);
-    return this.prisma.motorBodyStyle.update({
-      where: { iplBodyStyleId: dto.iplBodyStyleId },
-      data: { ...dto },
+    try {
+      const existing = await this.prisma.motorBodyStyle.findUnique({ where: { iplBodyStyleId: dto.iplBodyStyleId } });
+      if (!existing) throw new NotFoundException(`BodyStyle with ID ${dto.iplBodyStyleId} not found`);
+      return this.prisma.motorBodyStyle.update({
+        where: { iplBodyStyleId: dto.iplBodyStyleId },
+        data: { ...dto },
 
-    });
+      });
+    } catch (error) {
+      handlePrismaError(error, 'BodyStyle');
+    }
   }
 
   async listBodyStyle(page: number, limit: number) {
@@ -264,6 +270,8 @@ export class MotorMasterService {
     await this.prisma.motorBodyStyle.delete({ where: { iplBodyStyleId } });
     return {};
   }
+
+
 
   // ---------------- BODY TYPE ----------------
   async createBodyType(dto: CreateBodyTypeDto) {
@@ -415,18 +423,18 @@ export class MotorMasterService {
     return {};
   }
 
-      // ---------------- General Bank ----------------
+  // ---------------- General Bank ----------------
   async createGeneralBank(dto: CreateGeneralBankDto) {
-      return this.prisma.generalBank.create({
-    data: {
-      iplBankId: dto.iplBankId,
-      name: dto.name,
-      active: dto.active ?? true,
-      deleted: dto.deleted ?? false,
-      createdBy: dto.createdBy,
-    },
-  }); 
- }
+    return this.prisma.generalBank.create({
+      data: {
+        iplBankId: dto.iplBankId,
+        name: dto.name,
+        active: dto.active ?? true,
+        deleted: dto.deleted ?? false,
+        createdBy: dto.createdBy,
+      },
+    });
+  }
 
   async getGeneralBank(iplBankId: string) {
     const generalBank = await this.prisma.generalBank.findFirst({ where: { iplBankId } });
@@ -435,95 +443,129 @@ export class MotorMasterService {
   }
 
   async updateBank(dto: { iplBankId: string } & UpdateGeneralBankDto) {
-   const existing = await this.prisma.generalBank.findFirst({
-      where: { iplBankId: dto.iplBankId }, 
+    const existing = await this.prisma.generalBank.findFirst({
+      where: { iplBankId: dto.iplBankId },
     })
-        if (!existing) throw new NotFoundException(`bank with ID ${dto.iplBankId} not found`);
+    if (!existing) throw new NotFoundException(`bank with ID ${dto.iplBankId} not found`);
     return this.prisma.generalBank.update({
       where: { id: existing.id },
-      data: { ...dto , iplBankId: undefined },
+      data: { ...dto, iplBankId: undefined },
     });
   }
 
-async listGeneralBank(page: number, limit: number) {
-  const skip = (page - 1) * limit;
+  async listGeneralBank(page: number, limit: number) {
+    const skip = (page - 1) * limit;
 
-  const [items, totalItems] = await Promise.all([
-    this.prisma.generalBank.findMany({
-      skip,
-      take: limit,
-      where: { deleted: false },
-    }),
-    this.prisma.generalBank.count({ where: { deleted: false } }),
-  ]);
+    const [items, totalItems] = await Promise.all([
+      this.prisma.generalBank.findMany({
+        skip,
+        take: limit,
+        where: { deleted: false },
+      }),
+      this.prisma.generalBank.count({ where: { deleted: false } }),
+    ]);
 
-  return { items, totalItems };
-}
+    return { items, totalItems };
+  }
 
 
   async deleteGeneralBank(iplBankId: string) {
     const existing = await this.prisma.generalBank.findFirst({ where: { iplBankId } });
     if (!existing) throw new NotFoundException(`Bank with ID ${iplBankId} not found`);
-    await this.prisma.generalBank.delete({ where: {id: existing.id  } });
+    await this.prisma.generalBank.delete({ where: { id: existing.id } });
     return {};
   }
 
 
-
- 
-
-
-
   async createBranchWithAddress(dto: CreateBranchWithAddressDto) {
-  try {
+    console.log('dtoooooooooooooo', dto)
+    try {
       return this.prisma.$transaction(async (tx) => {
-      const branch = await tx.generalBankBranch.create({
-        data: {
-          iplBankBranchId: dto.branch.iplBankBranchId,
-          iplBankId: dto.branch.iplBankId,
-          bankId: dto.branch.bankId,
-          name: dto.branch.name,
-          code: dto.branch.code,
-          active: dto.branch.active ?? true,
-          deleted: dto.branch.deleted ?? false,
-          createdBy: dto.branch.createdBy,
-        },
+
+        const bankExists = await tx.generalBank.findUnique({
+          where: { id: dto.branch.bankId },
+        });
+        if (!bankExists) {
+          throw new RpcException({
+            code: 3,
+            message: `Bank with id ${dto.branch.bankId} does not exist`,
+          });
+        }
+
+        const pinCodeExists = await tx.generalPinCode.findUnique({ where: { id: dto.address.pinCodeId } });
+        if (!pinCodeExists) {
+          throw new RpcException({ code: 3, message: `PinCode with id ${dto.address.pinCodeId} does not exist` });
+        }
+        const isCityExists = await tx.generalCity.findUnique({ where: { id: dto.address.cityId } });
+        if (!isCityExists) {
+          throw new RpcException({ code: 3, message: `city with id ${dto.address.cityId} does not exist` });
+        }
+        const isDistrictExists = await tx.generalDistrict.findUnique({ where: { id: dto.address.districtId } });
+        if (!isDistrictExists) {
+          throw new RpcException({ code: 3, message: `district with id ${dto.address.districtId} does not exist` });
+        }
+
+        const isStateExists = await tx.generalState.findUnique({ where: { id: dto.address.stateId } });
+        if (!isStateExists) {
+          throw new RpcException({ code: 3, message: `state with id ${dto.address.stateId} does not exist` });
+        }
+        const isCountryExists = await tx.generalCountry.findUnique({ where: { id: dto.address.countryId } });
+        if (!isCountryExists) {
+          throw new RpcException({ code: 3, message: `country with id ${dto.address.countryId} does not exist` });
+        }
+
+        const branch = await tx.generalBankBranch.create({
+          data: {
+            iplBankBranchId: dto.branch.iplBankBranchId,
+            iplBankId: dto.branch.iplBankId,
+            bankId: dto.branch.bankId,
+            name: dto.branch.name,
+            code: dto.branch.code,
+            active: dto.branch.active ?? true,
+            deleted: dto.branch.deleted ?? false,
+            createdBy: dto.branch.createdBy,
+          },
+        });
+
+        const address = await tx.generalAddress.create({
+          data: {
+            addressLine1: dto.address.addressLine1,
+            addressLine2: dto.address.addressLine2,
+            landmark: dto.address.landmark,
+            pinCodeId: dto.address.pinCodeId,
+            cityId: dto.address.cityId,
+            districtId: dto.address.districtId,
+            stateId: dto.address.stateId,
+            countryId: dto.address.countryId,
+            latitude: dto.address.latitude,
+            longitude: dto.address.longitude,
+            createdBy: dto.address.createdBy,
+          },
+        });
+        let entityTypeId = "1"
+        const entityTypeExists = await tx.generalEntityType.findUnique({
+          where: { id: entityTypeId },
+        });
+        if (!entityTypeExists) {
+          throw new RpcException({
+            code: 3, message: `EntityType with id ${entityTypeId} does not exist`,
+          });
+        }
+        await tx.generalAddressMapping.create({
+          data: {
+            addressId: address.id,
+            entityId: branch.id,
+            entityTypeId: "1",
+            createdBy: dto.branch.createdBy,
+          },
+        });
+
+        return { branch, address };
       });
-
-      const address = await tx.generalAddress.create({
-        data: {
-          addressLine1: dto.address.addressLine1,
-          addressLine2: dto.address.addressLine2,
-          landmark: dto.address.landmark,
-          pinCodeId: dto.address.pinCodeId,
-          cityId: dto.address.cityId,
-          districtId: dto.address.districtId,
-          stateId: dto.address.stateId,
-          countryId: dto.address.countryId,
-          latitude: dto.address.latitude,
-          longitude: dto.address.longitude,
-          createdBy: dto.address.createdBy,
-        },
-      });
-
-      await tx.generalAddressMapping.create({
-        data: {
-          addressId: address.id,
-          entityId: branch.id,
-          entityTypeId :"1", 
-          createdBy: dto.branch.createdBy,
-        },
-      });
-
-      return { branch, address };
-    });
-  } catch (error) {
-    handlePrismaError(error, 'Branch creation');
-    throw error;
-  }finally {
-  await this.prisma.$disconnect();
-}
-
+    } catch (error) {
+      console.log('Prisma error:', error);
+      throw handlePrismaError(error, 'Branch creation');
+    }
   }
 
   async getBranch(iplBankBranchId: string) {
@@ -535,41 +577,45 @@ async listGeneralBank(page: number, limit: number) {
     return branch;
   }
 
-async updateBranch(dto: { iplBankBranchId: string } & UpdateBranchWithAddressDto) {
-  const existing = await this.prisma.generalBankBranch.findFirst({
-    where: { iplBankBranchId: dto.iplBankBranchId },
-    include: { addresses: { include: { address: true } } },
-  });
-  if (!existing) throw new NotFoundException(`Branch with ID ${dto.iplBankBranchId} not found`);
+  async updateBranch(dto: { iplBankBranchId: string } & UpdateBranchWithAddressDto) {
+    try {
+      const existing = await this.prisma.generalBankBranch.findFirst({
+        where: { iplBankBranchId: dto.iplBankBranchId },
+        include: { addresses: { include: { address: true } } },
+      });
+      if (!existing) throw new NotFoundException(`Branch with ID ${dto.iplBankBranchId} not found`);
 
-  const existingMapping = existing.addresses[0]; // assume only one address
+      const existingMapping = existing.addresses[0]; // assume only one address
 
-  return this.prisma.generalBankBranch.update({
-    where: { id: existing.id },
-    data: {
-      ...dto.branch,
-      iplBankBranchId: undefined,
-      addresses: {
-        update: {
-          where: { id: existingMapping.id }, // mapping id
-          data: {
-            address: {
-              update: { 
-                ...dto.address,
-                pinCodeId: dto.address.pinCodeId,
-                cityId: dto.address.cityId,
-                districtId: dto.address.districtId,
-                stateId: dto.address.stateId,
-                countryId: dto.address.countryId,
+      return this.prisma.generalBankBranch.update({
+        where: { id: existing.id },
+        data: {
+          ...dto.branch,
+          iplBankBranchId: undefined,
+          addresses: {
+            update: {
+              where: { id: existingMapping.id }, // mapping id
+              data: {
+                address: {
+                  update: {
+                    ...dto.address,
+                    pinCodeId: dto.address.pinCodeId,
+                    cityId: dto.address.cityId,
+                    districtId: dto.address.districtId,
+                    stateId: dto.address.stateId,
+                    countryId: dto.address.countryId,
+                  },
+                },
               },
             },
           },
         },
-      },
-    },
-    include: { addresses: { include: { address: true } } },
-  });
-}
+        include: { addresses: { include: { address: true } } },
+      });
+    } catch (error) {
+      handlePrismaError(error, 'Branch');
+    }
+  }
 
 
   async listBranch(page: number, limit: number) {

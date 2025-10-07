@@ -1,5 +1,5 @@
 import { generateIplId } from "@app/shared/utils/iplIdGenerator";
-import { PrismaService } from "../src/prisma/prisma.service";
+import { PrismaService } from "../prisma/prisma.service";
 
 export async function createBodyStyle(prisma: PrismaService, row: any) {
   // Check if the body type exists

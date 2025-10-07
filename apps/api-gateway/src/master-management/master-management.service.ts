@@ -16,7 +16,7 @@ import { CreateInsurerDto, UpdateInsurerDto } from './dtos/insurer-master.dto';
 import {  insurerMaster } from './interfaces/insurer-master.interface';
 import { CreateGeneralBankDto, UpdateGeneralBankDto } from './dtos/general-bank.dto';
 import { GeneralBankInterface } from './interfaces/general-bank.interface';
-import { CreateBranchWithAddressDto, UpdateBranchWithAddressDto } from './dtos/branch-address-map.dto';
+import { CreateBranchRequestDto, CreateBranchWithAddressDto, UpdateBranchWithAddressDto } from './dtos/branch-address-map.dto';
 import { BranchWithAddress } from './interfaces/branch-address-map.interface';
 
 interface IMasterManagementServiceGrpc {
@@ -113,7 +113,7 @@ deleteInsurer(data: { iplInsurerId: string }): Observable<{}>;
   deleteGeneralBank(data: { iplBankId: string }): Observable<{}>;
 
 
-    createBranch(data: CreateBranchWithAddressDto): Observable<BranchWithAddress>;
+    createBranch(data: CreateBranchRequestDto): Observable<BranchWithAddress>;
 getBranch(data: { iplBankBranchId: string }): Observable<BranchWithAddress>;
 listBranches(data: { page: number; limit: number }): Observable<{
   items: BranchWithAddress[];
@@ -343,9 +343,11 @@ async createGeneralBank(dto: CreateGeneralBankDto) {
 
   //------------------------ Branch + Address ------------------------------------------------
 
-  async createBranch(dto: CreateBranchWithAddressDto) {
-    return await firstValueFrom(this.grpcService.createBranch(dto));
-  }
+async createBranch(dto: CreateBranchWithAddressDto) {
+  const grpcRequest: CreateBranchRequestDto = { branchWithAddress: dto };
+  return await firstValueFrom(this.grpcService.createBranch(grpcRequest));
+}
+
 
   async getBranch(iplBankBranchId: string) {
     return await firstValueFrom(this.grpcService.getBranch({ iplBankBranchId }));
