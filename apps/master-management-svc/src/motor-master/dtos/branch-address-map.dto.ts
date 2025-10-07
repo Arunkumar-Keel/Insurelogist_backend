@@ -158,6 +158,12 @@ export class CreateBranchWithAddressDto {
   @Type(() => CreateAddressDto)
   address: CreateAddressDto;
 }
+export class CreateBranchRequestDto {
+  @ValidateNested()
+  @Type(() => CreateBranchWithAddressDto)
+  branchWithAddress: CreateBranchWithAddressDto;
+}
+
 
 export class UpdateBranchWithAddressDto {
   @ValidateNested()

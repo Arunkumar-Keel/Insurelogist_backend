@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { MASTER_BULK_UPLOAD_CONFIG as BulkUploadConfig } from './bulk-upload.config';
 import * as Handlers from './bulk-upload.handlers';
-import { PrismaService } from '../src/prisma/prisma.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { BulkUploadEngine } from '@app/shared/uploads/bulk-upload/bulk-upload.engine';
 
 @Injectable()
