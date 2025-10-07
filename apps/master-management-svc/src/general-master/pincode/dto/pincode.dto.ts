@@ -5,10 +5,6 @@ export class CreateGeneralPincodeDto {
   districtId: string;
   stateId: string;
   countryId: string;
-  iplCityId: string;
-  iplDistrictId: string;
-  iplStateId: string;
-  iplCountryId: string;
   code: string;
   active?: boolean;
 }

@@ -19,11 +19,7 @@ export class CreateGeneralDistrictDto {
   @IsString()
   name: string;
 
-  @ApiProperty({
-    example: 'Chennai District',
-    description: 'Display name of the District',
-    required: false,
-  })
+  
   
   @ApiProperty({
     example: true,
@@ -59,11 +55,7 @@ export class UpdateGeneralDistrictDto {
   @IsString()
   name?: string;
 
-  @ApiProperty({
-    example: 'Chennai District Updated',
-    description: 'Updated display name',
-    required: false,
-  })
+ 
  
   @ApiProperty({
     example: true,

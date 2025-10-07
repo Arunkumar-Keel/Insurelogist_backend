@@ -11,49 +11,62 @@ export class PincodeService {
   ) { }
 
   async createGeneralPincode(dto: CreateGeneralPincodeDto) {
-    try {
-      return await this.prisma.generalPinCode.create({
-        data: {
-          cityId: dto.cityId,
-          iplCityId: dto.iplCityId,
-          districtId: dto.districtId,
-          iplDistrictId: dto.iplDistrictId,
-          stateId: dto.stateId,
-          iplStateId: dto.iplStateId,
-          countryId: dto.countryId,
-          iplCountryId: dto.iplCountryId,
-          code: dto.code,
-          active: dto.active ?? true,
-        },
-      });
-    } catch (error: any) {
-      if (error.code === "P2002") {
-        // Unique constraint violation
-        const target = Array.isArray(error.meta?.target)
-          ? (error.meta?.target as string[]).join(", ")
-          : "field";
+  try {
+    // Fetch IPL IDs from related entities
+    const [city, district, state, country] = await Promise.all([
+      this.prisma.generalCity.findUnique({ where: { id: dto.cityId } }),
+      this.prisma.generalDistrict.findUnique({ where: { id: dto.districtId } }),
+      this.prisma.generalState.findUnique({ where: { id: dto.stateId } }),
+      this.prisma.generalCountry.findUnique({ where: { id: dto.countryId } }),
+    ]);
 
-        throw new RpcException({
-          code: status.ALREADY_EXISTS,
-          message: `GeneralPincode with this ${target} already exists`,
-        });
-      }
-
-      if (error.code === "P2003") {
-        // Foreign key violation
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `Referenced entity does not exist. Please check cityId, districtId, stateId, and countryId.`,
-        });
-      }
-
-      // Fallback for other errors
+    if (!city || !district || !state || !country) {
       throw new RpcException({
-        code: status.INTERNAL,
-        message: error.message || "Internal server error",
+        code: status.NOT_FOUND,
+        message: `One of the referenced entities (city, district, state, country) does not exist.`,
       });
     }
+
+    return await this.prisma.generalPinCode.create({
+      data: {
+        cityId: dto.cityId,
+        iplCityId: city.iplCityId,
+        districtId: dto.districtId,
+        iplDistrictId: district.iplDistrictId,
+        stateId: dto.stateId,
+        iplStateId: state.iplStateId,
+        countryId: dto.countryId,
+        iplCountryId: country.iplCountryId,
+        code: dto.code,
+        active: dto.active ?? true,
+      },
+    });
+  } catch (error: any) {
+    if (error.code === "P2002") {
+      const target = Array.isArray(error.meta?.target)
+        ? (error.meta?.target as string[]).join(", ")
+        : "field";
+
+      throw new RpcException({
+        code: status.ALREADY_EXISTS,
+        message: `GeneralPincode with this ${target} already exists`,
+      });
+    }
+
+    if (error.code === "P2003") {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `Referenced entity does not exist. Please check cityId, districtId, stateId, and countryId.`,
+      });
+    }
+
+    throw new RpcException({
+      code: status.INTERNAL,
+      message: error.message || "Internal server error",
+    });
   }
+}
+
 
   async listPincodeAll() {
     const pincodes = await this.prisma.generalPinCode.findMany({
@@ -66,7 +79,6 @@ export class PincodeService {
       },
     });
 
-    // Don't throw error if no pincodes found - return empty array
     return {
       items: pincodes.map(p => ({
         id: p.id,
