@@ -11,18 +11,11 @@ export class DistrictService {
     private readonly prisma: PrismaService
   ) { }
 
-  async createGeneralDistrict(dto: CreateGeneralDistrictDto) {
+ async createGeneralDistrict(dto: CreateGeneralDistrictDto) {
   try {
-    const iplDistrictId = await generateIplId({
-      prefixSource: dto.name,
-      model: this.prisma.generalDistrict,
-      fieldName: 'iplDistrictId',
-    });
-
-    // Fetch state for displayName
     const state = await this.prisma.generalState.findUnique({
       where: { id: dto.stateId },
-      select: { name: true },
+      select: { name: true, iplStateId: true },
     });
 
     if (!state) {
@@ -32,24 +25,27 @@ export class DistrictService {
       });
     }
 
-    // Auto-generate displayName = District + State
+    const iplDistrictId = await generateIplId({
+      prefixSource: dto.name,
+      model: this.prisma.generalDistrict,
+      fieldName: 'iplDistrictId',
+    });
+
     const displayName = `${dto.name} - ${state.name}`;
 
-    // Create the record
     return await this.prisma.generalDistrict.create({
       data: {
         stateId: dto.stateId,
+        iplStateId: state.iplStateId, 
         name: dto.name,
-        iplStateId: dto.iplStateId,
-        displayName,          
+        displayName,
+        iplDistrictId,
         active: dto.active ?? true,
         createdBy: dto.createdBy,
-        iplDistrictId,
       },
     });
   } catch (error: any) {
     if (error.code === 'P2002') {
-      // Unique constraint violation
       const target = Array.isArray(error.meta?.target)
         ? (error.meta?.target as string[]).join(', ')
         : 'field';
@@ -61,14 +57,12 @@ export class DistrictService {
     }
 
     if (error.code === 'P2003') {
-      // Foreign key violation
       throw new RpcException({
         code: status.NOT_FOUND,
         message: `Referenced state with ID ${dto.stateId} does not exist`,
       });
     }
 
-    // Fallback for other errors
     throw new RpcException({
       code: status.INTERNAL,
       message: error.message || 'Internal server error',

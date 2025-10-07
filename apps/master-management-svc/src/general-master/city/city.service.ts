@@ -11,18 +11,11 @@ export class CityService {
     private readonly prisma: PrismaService
   ) { }
 
-  async createGeneralCity(dto: CreateGeneralCityDto) {
+ async createGeneralCity(dto: CreateGeneralCityDto) {
   try {
-    const iplCityId = await generateIplId({
-      prefixSource: dto.name,
-      model: this.prisma.generalCity,
-      fieldName: 'iplCityId',
-    });
-
-    // fetch district (to build displayName automatically)
     const district = await this.prisma.generalDistrict.findUnique({
       where: { id: dto.districtId },
-      select: { name: true },
+      select: { name: true, iplDistrictId: true },
     });
 
     if (!district) {
@@ -32,14 +25,19 @@ export class CityService {
       });
     }
 
-    // Build data object
-    const data: any = {
+    const iplCityId = await generateIplId({
+      prefixSource: dto.name,
+      model: this.prisma.generalCity,
+      fieldName: 'iplCityId',
+    });
+
+    const data = {
       iplCityId,
       districtId: dto.districtId,
+      iplDistrictId: district.iplDistrictId, 
       name: dto.name,
-      iplDistrictId: dto.iplDistrictId,
-      active: dto.active ?? true,
       displayName: `${dto.name} - ${district.name}`,
+      active: dto.active ?? true,
     };
 
     return await this.prisma.generalCity.create({ data });
@@ -68,7 +66,6 @@ export class CityService {
     });
   }
 }
-
 
   async listCityAll() {
     const cities = await this.prisma.generalCity.findMany({

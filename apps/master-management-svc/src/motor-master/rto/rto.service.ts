@@ -11,44 +11,68 @@ export class RtoService {
         private readonly prisma: PrismaService
       ) { }
      
-  async createRTO(dto: CreateRTODto) {
-     try {
-       // Generate IPL RTO ID
-       const iplRtoId = await generateIplId({
-         prefixSource: dto.displayName,
-         model: this.prisma.motorRto,
-         fieldName: 'iplRtoId',
-       });
- 
-       // Create RTO
-       const rto = await this.prisma.motorRto.create({
-         data: {
-           iplRtoId,
-            name: dto.name,          
-         rtoCode: dto.rtoCode,
-           iplCityId: dto.iplCityId,
-           iplDistrictId: dto.iplDistrictId,
-           iplStateId: dto.iplStateId,
-           cityId: dto.cityId,
-           districtId: dto.districtId,
-           stateId: dto.stateId,
-           displayName: dto.displayName,
-           active: dto.active ?? true,
-           rtoRegionId: dto.rtoRegionId,
-           iplRtoRegionId: dto.iplRtoRegionId,
-           rtoZoneId: dto.rtoZoneId,
-           iplRtoZoneId: dto.iplRtoZoneId,
-         },
-       });
- 
-       return rto;
-     } catch (error: any) {
-       throw new RpcException({
-         code: status.INTERNAL,
-         message: error.message || "Internal server error",
-       });
-     }
-   }
+ async createRTO(dto: CreateRTODto) {
+  try {
+    const [city, district, state] = await Promise.all([
+      this.prisma.generalCity.findUnique({ where: { id: dto.cityId }, select: { iplCityId: true, name: true } }),
+      this.prisma.generalDistrict.findUnique({ where: { id: dto.districtId }, select: { iplDistrictId: true, name: true } }),
+      this.prisma.generalState.findUnique({ where: { id: dto.stateId }, select: { iplStateId: true, name: true } }),
+    ]);
+
+    if (!city || !district || !state) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `Referenced City, District, or State not found`,
+      });
+    }
+
+    const [rtoRegion, rtoZone] = await Promise.all([
+      this.prisma.motorKeyValueStore.findUnique({ where: { id: dto.rtoRegionId }, select: { iplId: true } }),
+      this.prisma.motorKeyValueStore.findUnique({ where: { id: dto.rtoZoneId }, select: { iplId: true } }),
+    ]);
+
+    if (!rtoRegion || !rtoZone) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `Referenced RTO Region or Zone not found`,
+      });
+    }
+
+    const iplRtoId = await generateIplId({
+      prefixSource: dto.displayName,
+      model: this.prisma.motorRto,
+      fieldName: 'iplRtoId',
+    });
+
+    const rto = await this.prisma.motorRto.create({
+      data: {
+        iplRtoId,
+        name: dto.name,
+        rtoCode: dto.rtoCode,
+        cityId: dto.cityId,
+        districtId: dto.districtId,
+        stateId: dto.stateId,
+        iplCityId: city.iplCityId,
+        iplDistrictId: district.iplDistrictId,
+        iplStateId: state.iplStateId,
+        displayName: dto.displayName ?? `${dto.name} - ${city.name}`,
+        rtoRegionId: dto.rtoRegionId,
+        iplRtoRegionId: rtoRegion.iplId,
+        rtoZoneId: dto.rtoZoneId,
+        iplRtoZoneId: rtoZone.iplId,
+        active: dto.active ?? true,
+      },
+    });
+
+    return rto;
+  } catch (error: any) {
+    throw new RpcException({
+      code: status.INTERNAL,
+      message: error.message || "Internal server error",
+    });
+  }
+}
+
  
   async listRTOAll() {
    const rtos = await this.prisma.motorRto.findMany({

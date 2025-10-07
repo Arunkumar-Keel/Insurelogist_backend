@@ -462,3 +462,64 @@ export async function createGeneralKeyValue(prisma: PrismaService, row: any) {
   });
 }
 
+
+export async function createGeneralCoverageWithMapping(
+  prisma: PrismaService,
+  row: any
+) {
+  const iplCoverageId = await generateIplId({
+    prefixSource: row.name,
+    model: prisma.generalCoverage,
+    fieldName: 'iplCoverageId',
+  });
+
+  const coverageType = await prisma.generalKeyValueStore.findFirst({
+    where: { keyName: row.coverageTypeKey }, 
+  });
+  if (!coverageType)
+    throw new Error(`CoverageType not found for keyName=${row.coverageTypeKey}`);
+
+  const coverage = await prisma.generalCoverage.create({
+    data: {
+      iplCoverageId,
+      name: row.name,
+      description: row.description,
+      coverageTypeId: coverageType.id,
+      iplCoverageTypeId: coverageType.iplId ?? '',
+      autoApply: row.autoApply ?? false,
+      mandatory: row.mandatory ?? false,
+      active: row.active ?? true,
+    },
+  });
+
+  const product = await prisma.generalKeyValueStore.findFirst({
+    where: { keyName: row.productKey },
+  });
+  if (!product) throw new Error(`Product not found for keyName=${row.productKey}`);
+
+  const policy = await prisma.generalKeyValueStore.findFirst({
+    where: { keyName: row.policyTypeKey },
+  });
+  if (!policy) throw new Error(`PolicyType not found for keyName=${row.policyTypeKey}`);
+
+  const iplProductId = await generateIplId({
+    prefixSource: 'CP',
+    model: prisma.generalProductCoverageMap,
+    fieldName: 'iplProductId',
+  });
+
+  await prisma.generalProductCoverageMap.create({
+    data: {
+      iplProductId,
+      productId: product.id,
+      coverageId: coverage.id,
+      policyTypeId: policy.id,
+      iplPolicyTypeId: policy.iplId ?? '',
+    },
+  });
+
+  return coverage;
+}
+
+
+
