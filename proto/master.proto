@@ -139,7 +139,7 @@ service MasterManagementService  {
   rpc GetBranch(GetBranchRequest) returns (BranchResponse);
   rpc UpdateBranch(UpdateBranchRequest) returns (BranchResponse);
   rpc DeleteBranch(DeleteBranchRequest) returns (Empty);
-  rpc ListBranches(ListPaginationRequest) returns (BranchListResponse);
+    rpc ListBranches(ListPaginationRequest) returns (BranchListResponse);
 
   rpc CreateGeneralAddons (CreateGeneralAddonsRequest) returns (GeneralAddonsResponse);
   rpc UpdateGeneralAddons(UpdateGeneralAddonsRequest) returns (GeneralAddonsResponse);
@@ -248,12 +248,7 @@ message VehicleBodyType {
   int32 currentPage = 4;
   }
 
-    message BranchListResponse {  
-  repeated GeneralBank items = 1;
-  int32 totalItems = 2;  
-  int32 totalPages = 3;  
-  int32 currentPage = 4;
-  }
+
 message CreateMakeRequest { string iplMakeId = 1; string name = 2; string logo = 3; }
 message GetMakeRequest { string iplMakeId = 1; }
 message UpdateMakeRequest { string iplMakeId = 1; string name = 2; string logo = 3; bool active = 4; }
@@ -497,36 +492,36 @@ message ListInsurersResponse {
 // ---------------- General Bank ---------------------------------------
 
 message CreatGeneralBankRequest {
-  string iplBankId = 1;
   string name = 2;
   bool active = 3;
   bool deleted = 4;
   string createdBy = 5;
 }
-message GetGeneralBankRequest { string iplBankId = 1; }
+message GetGeneralBankRequest { string id = 1; }
 message UpdateGeneralBankRequest {
-  string iplBankId = 1;
+  string id = 1;
   string name = 2;
   bool active = 3;
   bool deleted = 4;
   string updatedBy = 5;
 }
-message DeleteGeneralBankRequest { string iplBankId = 1; }
+message DeleteGeneralBankRequest { string id = 1; }
 
 
 //-------------------------------- branch + address ------------------------------
 
 // ---------------- Branch & Address Messages ----------------
 message Branch {
-  string iplBankBranchId = 1;
-  string iplBankId = 2;
-  string bankId = 3;
-  string name = 4;
-  string code = 5;
-  bool active = 6;
-  bool deleted = 7;
-  string createdBy = 8;
-  string updatedBy = 9;
+  string id = 1;
+  string iplBankBranchId = 2;
+  string iplBankId = 3;
+  string bankId = 4;
+  string name = 5;
+  string code = 6;
+  bool active = 7;
+  bool deleted = 8;
+  string createdBy = 9;
+  string updatedBy = 10;
 }
 
 message Address {
@@ -555,22 +550,28 @@ message CreateBranchRequest {
 }
 
 message UpdateBranchRequest {
-  string iplBankBranchId = 1;
+  string id = 1;
   BranchWithAddress branchWithAddress = 2;
 }
 
 message GetBranchRequest {
-  string iplBankBranchId = 1;
+  string id = 1;
 }
 
 message DeleteBranchRequest {
-  string iplBankBranchId = 1;
+  string id = 1;
 }
 
 // ---------------- Responses ----------------
 message BranchResponse {
   BranchWithAddress branch = 1;
 }
+    message BranchListResponse {  
+  repeated BranchWithAddress items = 1;
+  int32 totalItems = 2;  
+  int32 totalPages = 3;  
+  int32 currentPage = 4;
+  }
 
 
 message GeneralFinancerListMaster {

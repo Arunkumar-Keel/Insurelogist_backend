@@ -267,8 +267,8 @@ async listGeneralBank(data: { page: number; limit: number }) {
   };
 }
   @GrpcMethod('MasterManagementService', 'DeleteGeneralBank')
-  async deleteGeneralBank(data: { iplBankId: string }) {
-    await this.vehicleService.deleteGeneralBank(data.iplBankId);
+  async deleteGeneralBank(data: { id: string }) {
+    await this.vehicleService.deleteGeneralBank(data.id);
     return {};
   }
  
@@ -285,12 +285,12 @@ async createBranch(dto: { branchWithAddress: CreateBranchWithAddressDto }) {
 }
 
   @GrpcMethod('MasterManagementService', 'GetBranch')
-  async getBranch(data: { iplBankBranchId: string }) {
-    return this.vehicleService.getBranch(data.iplBankBranchId);
+  async getBranch(data: { id: string }) {
+    return this.vehicleService.getBranchWithAddress(data.id);
   }
 
   @GrpcMethod('MasterManagementService', 'UpdateBranch')
-  async updateBranch(data: { iplBankBranchId: string } & UpdateBranchWithAddressDto) {
+  async updateBranch(data: { id: string } & UpdateBranchWithAddressDto) {
     return this.vehicleService.updateBranch(data);
   }
 
@@ -305,17 +305,11 @@ async createBranch(dto: { branchWithAddress: CreateBranchWithAddressDto }) {
   }
 
   @GrpcMethod('MasterManagementService', 'DeleteBranch')
-  async deleteBranch(data: { iplBankBranchId: string }) {
-    await this.vehicleService.deleteBranch(data.iplBankBranchId);
+  async deleteBranch(data: { id: string }) {
+    await this.vehicleService.deleteBranch(data.id);
     return {};
   }
-  
 
-
-  
-
-  
-  
 }
 
 

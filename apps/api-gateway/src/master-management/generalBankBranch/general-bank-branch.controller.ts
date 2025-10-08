@@ -20,22 +20,23 @@ export class GeneralBankBranchController {
         return ResponseFactory.created(branch, 'Branch created successfully');
       }
     
-      @Get('branch/:iplBankBranchId')
+      @Get('branch/:id')
       @ApiOperation({ summary: 'Get branch by ID' })
       @ApiResponse({ status: 200, description: 'Branch retrieved successfully', type: BaseResponse })
-      async getBranch(@Param('iplBankBranchId') iplBankBranchId: string): Promise<BaseResponse<any>> {
-        const branch = await this.generalBankBranchService.getBranch(iplBankBranchId);
+      async getBranch(@Param('id') id: string): Promise<BaseResponse<any>> {
+        const branch = await this.generalBankBranchService.getBranch(id);
         return ResponseFactory.success(branch, 'Branch retrieved successfully');
       }
     
-      @Put('branch/:iplBankBranchId')
+      @Put('branch/:id')
       @ApiOperation({ summary: 'Update branch with address by ID' })
       @ApiResponse({ status: 200, description: 'Branch updated successfully', type: BaseResponse })
       async updateBranch(
-        @Param('iplBankBranchId') iplBankBranchId: string,
+        @Param('id') id: string,
         @Body() dto: UpdateBranchWithAddressDto
       ): Promise<BaseResponse<any>> {
-        const updatedBranch = await this.generalBankBranchService.updateBranch({ ...dto, iplBankBranchId });
+        
+        const updatedBranch = await this.generalBankBranchService.updateBranch({ ...dto, id});
         return ResponseFactory.success(updatedBranch, 'Branch updated successfully');
       }
     
@@ -48,11 +49,11 @@ export class GeneralBankBranchController {
         return ResponseFactory.success({ items, total, page: currentPage, limit, totalPages }, 'Branches retrieved successfully');
       }
     
-      @Delete('branch/:iplBankBranchId')
+      @Post('branch/:id')
       @ApiOperation({ summary: 'Delete branch by ID' })
       @ApiResponse({ status: 200, description: 'Branch deleted successfully', type: BaseResponse })
-      async deleteBranch(@Param('iplBankBranchId') iplBankBranchId: string): Promise<BaseResponse<null>> {
-        await this.generalBankBranchService.deleteBranch(iplBankBranchId);
+      async deleteBranch(@Param('id') id: string): Promise<BaseResponse<null>> {
+        await this.generalBankBranchService.deleteBranch(id);
         return ResponseFactory.success(null, 'Branch deleted successfully');
       }
     

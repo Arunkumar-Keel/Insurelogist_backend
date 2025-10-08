@@ -197,11 +197,11 @@ export class MotorMasterService {
       if (!bodyType) {
         throw new RpcException(`Invalid 'iplBodyTypeId': ${dto.iplBodyTypeId}. Related MotorBodyType not found.`);
       }
-    const iplIdFormat = await generateIplId({
-      prefixSource: dto.name,
-      model: this.prisma.motorBodyStyle,
-      fieldName: 'iplIdFormat',
-    });
+      const iplIdFormat = await generateIplId({
+        prefixSource: dto.name,
+        model: this.prisma.motorBodyStyle,
+        fieldName: 'iplIdFormat',
+      });
 
       return await this.prisma.motorBodyStyle.create({
         data: {
@@ -220,26 +220,28 @@ export class MotorMasterService {
   async getBodyStyle(id: string) {
     try {
       if (!id) {
-      throw new RpcException({
-        code: grpc.status.INVALID_ARGUMENT,
-        message: 'BodyStyle ID is required.',
-      });
-    }
+        throw new RpcException({
+          code: grpc.status.INVALID_ARGUMENT,
+          message: 'BodyStyle ID is required.',
+        });
+      }
       const bodyStyle = await this.prisma.motorBodyStyle.findFirst({
-        where: { id ,  active: true,
-        deleted: false },
+        where: {
+          id, active: true,
+          deleted: false
+        },
         include: {
           bodyType: {
             select: { id: true, name: true },
           },
         }
       });
-if (!bodyStyle) {
-      throw new RpcException(
-        `Active BodyStyle with ID ${id} not found or has been deleted.`,
-      );
-    }
-          return bodyStyle;
+      if (!bodyStyle) {
+        throw new RpcException(
+          `Active BodyStyle with ID ${id} not found or has been deleted.`,
+        );
+      }
+      return bodyStyle;
     } catch (error) {
       console.log('error', error)
       handlePrismaError(error, 'BodyStyle');
@@ -249,10 +251,10 @@ if (!bodyStyle) {
   async updateBodyStyle(dto: { id: string } & UpdateBodyStyleDto) {
     try {
       console.log('dtoooooo.id', dto.id);
-      
-          if (!dto.id) {
-      throw new BadRequestException("BodyStyle ID is required");
-    }
+
+      if (!dto.id) {
+        throw new BadRequestException("BodyStyle ID is required");
+      }
       const existing = await this.prisma.motorBodyStyle.findUnique({ where: { id: dto.id } });
       if (!existing) throw new NotFoundException(`BodyStyle with ID ${dto.id} not found`);
       return this.prisma.motorBodyStyle.update({
@@ -288,17 +290,17 @@ if (!bodyStyle) {
 
   async deleteBodyStyle(id: string) {
     const existing = await this.prisma.motorBodyStyle.findUnique({ where: { id } });
-if (!existing) {
+    if (!existing) {
       throw new RpcException(`Body Style with ID ${id} not found`);
     }
     if (existing.deleted) {
       throw new RpcException(`Body Style with ID ${id} is already deleted`);
-    }    
+    }
     await this.prisma.motorBodyStyle.update({
       where: { id },
       data: { deleted: true },
     });
-        return {};
+    return {};
   }
 
 
@@ -469,13 +471,25 @@ if (!existing) {
 
   // ---------------- General Bank ----------------
   async createGeneralBank(dto: CreateGeneralBankDto) {
+
+    const existingBank = await this.prisma.generalBank.findUnique({
+      where: { name: dto.name },
+    });
+
+    if (existingBank) {
+      throw new RpcException(`Bank with name "${dto.name}" already exists`);
+    }
+    const iplIdFormat = await generateIplId({
+      prefixSource: dto.name,
+      model: this.prisma.generalBank,
+      fieldName: 'iplIdFormat',
+    });
     return this.prisma.generalBank.create({
       data: {
-        iplBankId: dto.iplBankId,
+        iplBankId: iplIdFormat,
         name: dto.name,
         active: dto.active ?? true,
-        deleted: dto.deleted ?? false,
-        createdBy: dto.createdBy,
+        createdBy: 'user001',
       },
     });
   }
@@ -486,14 +500,14 @@ if (!existing) {
     return generalBank;
   }
 
-  async updateBank(dto: { iplBankId: string } & UpdateGeneralBankDto) {
+  async updateBank(dto: { id: string } & UpdateGeneralBankDto) {
     const existing = await this.prisma.generalBank.findFirst({
-      where: { iplBankId: dto.iplBankId },
+      where: { id: dto.id },
     })
-    if (!existing) throw new NotFoundException(`bank with ID ${dto.iplBankId} not found`);
+    if (!existing) throw new NotFoundException(`bank with ID ${dto.id} not found`);
     return this.prisma.generalBank.update({
       where: { id: existing.id },
-      data: { ...dto, iplBankId: undefined },
+      data: { ...dto, id: undefined },
     });
   }
 
@@ -513,61 +527,60 @@ if (!existing) {
   }
 
 
-  async deleteGeneralBank(iplBankId: string) {
-    const existing = await this.prisma.generalBank.findFirst({ where: { iplBankId } });
-    if (!existing) throw new NotFoundException(`Bank with ID ${iplBankId} not found`);
-    await this.prisma.generalBank.delete({ where: { id: existing.id } });
+  async deleteGeneralBank(id: string) {
+    const existing = await this.prisma.generalBank.findUnique({ where: { id } });
+    if (!existing) {
+      throw new RpcException(`Bank with ID ${id} not found`);
+    }
+    if (existing.deleted) {
+      throw new RpcException(`Bank with ID ${id} is already deleted`);
+    }
+    await this.prisma.generalBank.update({
+      where: { id },
+      data: { deleted: true },
+    });
     return {};
   }
 
 
   async createBranchWithAddress(dto: CreateBranchWithAddressDto) {
-    console.log('dtoooooooooooooo', dto)
+    console.log('Received DTO:', dto);
+
     try {
-      return this.prisma.$transaction(async (tx) => {
+      return await this.prisma.$transaction(async (tx) => {
 
-        const bankExists = await tx.generalBank.findUnique({
-          where: { id: dto.branch.bankId },
+        const checkExistence = async (model: any, id: string, entityName: string) => {
+          const exists = await model.findUnique({ where: { id } });
+          if (!exists) {
+            throw new RpcException({ code: 3, message: `${entityName} with id ${id} does not exist` });
+          }
+          return exists;
+        };
+
+        const bank = await checkExistence(tx.generalBank, dto.branch.bankId, 'Bank');
+        const iplBankId = bank.iplBankId;
+
+        await checkExistence(tx.generalPinCode, dto.address.pinCodeId, 'PinCode');
+        await checkExistence(tx.generalCity, dto.address.cityId, 'City');
+        await checkExistence(tx.generalDistrict, dto.address.districtId, 'District');
+        await checkExistence(tx.generalState, dto.address.stateId, 'State');
+        await checkExistence(tx.generalCountry, dto.address.countryId, 'Country');
+
+        const iplIdFormat = await generateIplId({
+          prefixSource: dto.branch.name,
+          model: tx.generalBankBranch,
+          fieldName: 'iplBankBranchId',
         });
-        if (!bankExists) {
-          throw new RpcException({
-            code: 3,
-            message: `Bank with id ${dto.branch.bankId} does not exist`,
-          });
-        }
-
-        const pinCodeExists = await tx.generalPinCode.findUnique({ where: { id: dto.address.pinCodeId } });
-        if (!pinCodeExists) {
-          throw new RpcException({ code: 3, message: `PinCode with id ${dto.address.pinCodeId} does not exist` });
-        }
-        const isCityExists = await tx.generalCity.findUnique({ where: { id: dto.address.cityId } });
-        if (!isCityExists) {
-          throw new RpcException({ code: 3, message: `city with id ${dto.address.cityId} does not exist` });
-        }
-        const isDistrictExists = await tx.generalDistrict.findUnique({ where: { id: dto.address.districtId } });
-        if (!isDistrictExists) {
-          throw new RpcException({ code: 3, message: `district with id ${dto.address.districtId} does not exist` });
-        }
-
-        const isStateExists = await tx.generalState.findUnique({ where: { id: dto.address.stateId } });
-        if (!isStateExists) {
-          throw new RpcException({ code: 3, message: `state with id ${dto.address.stateId} does not exist` });
-        }
-        const isCountryExists = await tx.generalCountry.findUnique({ where: { id: dto.address.countryId } });
-        if (!isCountryExists) {
-          throw new RpcException({ code: 3, message: `country with id ${dto.address.countryId} does not exist` });
-        }
 
         const branch = await tx.generalBankBranch.create({
           data: {
-            iplBankBranchId: dto.branch.iplBankBranchId,
-            iplBankId: dto.branch.iplBankId,
+            iplBankBranchId: iplIdFormat,
+            iplBankId,
             bankId: dto.branch.bankId,
             name: dto.branch.name,
             code: dto.branch.code,
             active: dto.branch.active ?? true,
-            deleted: dto.branch.deleted ?? false,
-            createdBy: dto.branch.createdBy,
+            createdBy: 'user001',
           },
         });
 
@@ -583,24 +596,19 @@ if (!existing) {
             countryId: dto.address.countryId,
             latitude: dto.address.latitude,
             longitude: dto.address.longitude,
-            createdBy: dto.address.createdBy,
+            createdBy: 'user001',
           },
         });
-        let entityTypeId = "1"
-        const entityTypeExists = await tx.generalEntityType.findUnique({
-          where: { id: entityTypeId },
-        });
-        if (!entityTypeExists) {
-          throw new RpcException({
-            code: 3, message: `EntityType with id ${entityTypeId} does not exist`,
-          });
-        }
+
+        const entityTypeId = '1';
+        await checkExistence(tx.generalEntityType, entityTypeId, 'EntityType');
+
         await tx.generalAddressMapping.create({
           data: {
             addressId: address.id,
             entityId: branch.id,
-            entityTypeId: "1",
-            createdBy: dto.branch.createdBy,
+            entityTypeId,
+            createdBy: 'user001',
           },
         });
 
@@ -612,22 +620,90 @@ if (!existing) {
     }
   }
 
-  async getBranch(iplBankBranchId: string) {
-    const branch = await this.prisma.generalBankBranch.findFirst({
-      where: { iplBankBranchId },
-      include: { addresses: true },
+
+  async getBranchWithAddress(id: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const branch = await tx.generalBankBranch.findUnique({
+        where: { id },
+        include: {
+          addresses: {
+            where: { entityId: '1' },
+            take: 1,
+          },
+        },
+      });
+
+      if (!branch) {
+        throw new RpcException({
+          code: 3,
+          message: `Branch with id ${id} not found`,
+        });
+      }
+
+      const findAdressByBranchId = await tx.generalAddressMapping.findFirst({
+        where: { entityId: branch.id, deleted: false }
+      });
+
+      const mapping = findAdressByBranchId?.addressId;
+      if (!mapping) {
+        throw new RpcException({
+          code: 3,
+          message: `Address mapping for branch id ${mapping} not found`,
+        });
+      }
+
+      const address = await tx.generalAddress.findUnique({
+        where: { id: mapping },
+      });
+
+      if (!address) {
+        throw new RpcException({
+          code: 3,
+          message: `Address with id ${mapping} not found`,
+        });
+      }
+      return {
+        branch: {
+          branch: {
+            id: branch.id,
+            iplBankBranchId: branch.iplBankBranchId,
+            iplBankId: branch.iplBankId,
+            bankId: branch.bankId,
+            name: branch.name,
+            code: branch.code,
+            active: branch.active,
+            deleted: branch.deleted,
+            createdBy: branch.createdBy,
+            updatedBy: branch.updatedBy,
+          },
+          address: {
+            addressLine1: address.addressLine1,
+            addressLine2: address.addressLine2,
+            landmark: address.landmark,
+            pinCodeId: address.pinCodeId,
+            cityId: address.cityId,
+            districtId: address.districtId,
+            stateId: address.stateId,
+            countryId: address.countryId,
+            latitude: address.latitude,
+            longitude: address.longitude,
+            createdBy: address.createdBy,
+            updatedBy: address.updatedBy,
+          },
+        },
+      };
     });
-    if (!branch) throw new NotFoundException(`Branch with ID ${iplBankBranchId} not found`);
-    return branch;
   }
 
-  async updateBranch(dto: { iplBankBranchId: string } & UpdateBranchWithAddressDto) {
+  async updateBranch(dto: { id: string } & UpdateBranchWithAddressDto) {
     try {
       const existing = await this.prisma.generalBankBranch.findFirst({
-        where: { iplBankBranchId: dto.iplBankBranchId },
+        where: { id: dto.id },
         include: { addresses: { include: { address: true } } },
       });
-      if (!existing) throw new NotFoundException(`Branch with ID ${dto.iplBankBranchId} not found`);
+      console.log('ididididididid', existing);
+
+      if (!existing) throw new NotFoundException(`Branch with ID ${dto.id} not found`);
 
       const existingMapping = existing.addresses[0]; // assume only one address
 
@@ -635,10 +711,10 @@ if (!existing) {
         where: { id: existing.id },
         data: {
           ...dto.branch,
-          iplBankBranchId: undefined,
+          id: undefined,
           addresses: {
             update: {
-              where: { id: existingMapping.id }, // mapping id
+              where: { id: existingMapping.id },
               data: {
                 address: {
                   update: {
@@ -665,23 +741,114 @@ if (!existing) {
   async listBranch(page: number, limit: number) {
     const skip = (page - 1) * limit;
 
-    const [items, totalItems] = await Promise.all([
-      this.prisma.generalBankBranch.findMany({
-        skip,
-        take: limit,
-        where: { deleted: false },
-        include: { addresses: true },
-      }),
-      this.prisma.generalBankBranch.count({ where: { deleted: false } }),
-    ]);
+    const branches = await this.prisma.generalBankBranch.findMany({
+      skip,
+      take: limit,
+      where: { deleted: false },
+      include: {
+        addresses: {
+          where: { deleted: false },
+          take: 1,
+          include: {
+            address: true,
+          },
+        },
+      },
+    });
 
-    return { items, totalItems };
+    const totalItems = await this.prisma.generalBankBranch.count({
+      where: { deleted: false },
+    });
+
+    const items = branches.map(branch => ({
+      branch: {
+        id: branch.id,
+        iplBankBranchId: branch.iplBankBranchId,
+        iplBankId: branch.iplBankId,
+        bankId: branch.bankId,
+        name: branch.name,
+        code: branch.code,
+        active: branch.active,
+        deleted: branch.deleted,
+        createdBy: branch.createdBy || '',
+        updatedBy: branch.updatedBy || '',
+      },
+      address: branch.addresses[0]?.address
+        ? {
+          addressLine1: branch.addresses[0].address.addressLine1,
+          addressLine2: branch.addresses[0].address.addressLine2 || '',
+          landmark: branch.addresses[0].address.landmark || '',
+          pinCodeId: branch.addresses[0].address.pinCodeId,
+          cityId: branch.addresses[0].address.cityId,
+          districtId: branch.addresses[0].address.districtId,
+          stateId: branch.addresses[0].address.stateId,
+          countryId: branch.addresses[0].address.countryId,
+          latitude: branch.addresses[0].address.latitude || 0,
+          longitude: branch.addresses[0].address.longitude || 0,
+          createdBy: branch.addresses[0].address.createdBy || '',
+          updatedBy: branch.addresses[0].address.updatedBy || '',
+        }
+        : null,
+    }));
+
+
+    return {
+      items,
+      totalItems,
+      currentPage: page,
+      totalPages: Math.ceil(totalItems / limit),
+    };
   }
 
-  async deleteBranch(iplBankBranchId: string) {
-    const existing = await this.prisma.generalBankBranch.findFirst({ where: { iplBankBranchId } });
-    if (!existing) throw new NotFoundException(`Branch with ID ${iplBankBranchId} not found`);
-    await this.prisma.generalBankBranch.delete({ where: { id: existing.id } });
-    return {};
+
+async deleteBranch(id: string) {
+  // 1️⃣ Check if the branch exists
+  const existingBranch = await this.prisma.generalBankBranch.findUnique({
+    where: { id },
+  });
+  if (!existingBranch) {
+    throw new RpcException(`Branch with ID ${id} not found`);
   }
+  if (existingBranch.deleted) {
+    throw new RpcException(`Branch with ID ${id} is already deleted`);
+  }
+
+  // 2️⃣ Find the mapped address and include the actual address
+  const mapping = await this.prisma.generalAddressMapping.findFirst({
+    where: { entityId: id, deleted: false },
+    include: { address: true },
+  });
+
+  // 3️⃣ Build transaction array
+  const tx: any[] = [
+    this.prisma.generalBankBranch.update({
+      where: { id },
+      data: { deleted: true },
+    }),
+  ];
+
+  if (mapping) {
+    tx.push(
+      this.prisma.generalAddressMapping.update({
+        where: { id: mapping.id },
+        data: { deleted: true },
+      })
+    );
+
+    if (mapping.address) {
+      tx.push(
+        this.prisma.generalAddress.update({
+          where: { id: mapping.address.id },
+          data: { deleted: true },
+        })
+      );
+    }
+  }
+
+  // 4️⃣ Run transaction
+  await this.prisma.$transaction(tx);
+
+  return { message: `Branch, its mapping, and the address have been deleted.` };
+}
+
 }

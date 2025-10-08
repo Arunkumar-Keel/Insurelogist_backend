@@ -8,15 +8,15 @@ import type { ClientGrpc } from '@nestjs/microservices';
 
 interface generalBankBranchGrpc {
         createBranch(data: CreateBranchRequestDto): Observable<BranchWithAddress>;
-    getBranch(data: { iplBankBranchId: string }): Observable<BranchWithAddress>;
+    getBranch(data: { id: string }): Observable<BranchWithAddress>;
     listBranches(data: { page: number; limit: number }): Observable<{
       items: BranchWithAddress[];
       totalItems: number;
       currentPage: number;
       totalPages: number;
     }>;
-    updateBankBranch(data: { iplBankBranchId: string } & UpdateBranchWithAddressDto): Observable<BranchWithAddress>;
-    deleteBankBranch(data: { iplBankBranchId: string }): Observable<{}>;
+    updateBankBranch(data: { id: string } & UpdateBranchWithAddressDto): Observable<BranchWithAddress>;
+    DeleteBranch(data: { id: string }): Observable<{}>;
 }
 
 export class GeneralBankBranchService {
@@ -35,11 +35,11 @@ async createBranch(dto: CreateBranchWithAddressDto) {
 }
 
 
-  async getBranch(iplBankBranchId: string) {
-    return await firstValueFrom(this.grpcService.getBranch({ iplBankBranchId }));
+  async getBranch(id: string) {
+    return await firstValueFrom(this.grpcService.getBranch({ id }));
   }
 
-  async updateBranch(dto: UpdateBranchWithAddressDto & { iplBankBranchId: string }) {
+  async updateBranch(dto: UpdateBranchWithAddressDto & { id: string }) {
     return await firstValueFrom(this.grpcService.updateBankBranch(dto));
   }
 
@@ -53,8 +53,8 @@ async createBranch(dto: CreateBranchWithAddressDto) {
     };
   }
 
-  async deleteBranch(iplBankBranchId: string) {
-    return await firstValueFrom(this.grpcService.deleteBankBranch({ iplBankBranchId }));
+  async deleteBranch(id: string) {
+    return await firstValueFrom(this.grpcService.DeleteBranch({ id }));
   }
   
 
