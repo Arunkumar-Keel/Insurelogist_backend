@@ -119,45 +119,29 @@ export class GeneralAddonsService {
 async listGeneralAddons(
   page: number,
   limit: number,
-  filters: {
-    active?: boolean;
-    deleted?: boolean;
-    createdBy?: string;
-    updatedBy?: string;
-    name?: string;
-    description?: string;
-    autoApply?: boolean;
-    mandatory?: boolean;
-  },
-  sort?: number
-): Promise<{ items: any[]; total: number }> {
+  filters: Record<string, any> = {},
+  sort: 1 | -1 = 1
+): Promise<{
+  items: any[];
+  total: number;
+  currentPage: number;
+  totalPages: number;
+  limit: number;
+}> {
   const where: any = {};
 
   // Apply filters
   if (filters.active !== undefined) where.active = filters.active;
   if (filters.deleted !== undefined) where.deleted = filters.deleted;
+  else where.deleted = false;
   if (filters.createdBy) where.createdBy = filters.createdBy;
   if (filters.updatedBy) where.updatedBy = filters.updatedBy;
   if (filters.autoApply !== undefined) where.autoApply = filters.autoApply;
   if (filters.mandatory !== undefined) where.mandatory = filters.mandatory;
-
-  if (filters.name) {
-    where.name = {
-      contains: filters.name,
-      mode: "insensitive",
-    };
-  }
-
-  if (filters.description) {
-    where.description = {
-      contains: filters.description,
-      mode: "insensitive",
-    };
-  }
+  if (filters.name) where.name = { contains: filters.name, mode: "insensitive" };
+  if (filters.description) where.description = { contains: filters.description, mode: "insensitive" };
 
   const skip = (page - 1) * limit;
-
-  // Sorting by name
   const sortDirection = sort === 1 ? "desc" : "asc";
 
   const [items, total] = await this.prisma.$transaction([
@@ -170,8 +154,15 @@ async listGeneralAddons(
     this.prisma.generalAddon.count({ where }),
   ]);
 
-  return { items, total };
+  return {
+    items,
+    total,
+    currentPage: page,
+    totalPages: Math.ceil(total / limit),
+    limit,
+  };
 }
+
 
 
   async updateGeneralAddons(id: string, dto: UpdateAddonsDto) {

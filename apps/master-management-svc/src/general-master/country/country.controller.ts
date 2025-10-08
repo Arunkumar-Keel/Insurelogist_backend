@@ -13,10 +13,7 @@ export class CountryController {
         return this.countryService.createGeneralCountry(data);
       }
     
-      @GrpcMethod('MasterManagementService', 'ListCountryAll')
-      async listCountryAll(_: {}) {
-        return this.countryService.listCountryAll();
-      }
+   
     
       @GrpcMethod('MasterManagementService', 'GetGeneralCountry')
       async getCountry({ id }: { id: string }) {
@@ -24,22 +21,34 @@ export class CountryController {
         return country;
       }
     
-      @GrpcMethod('MasterManagementService', 'ListGeneralCountries')
-      async listCountry(data: { page: number; limit: number }) {
-    const page = data.page || 1;
-    const limit = data.limit || 10;
+    @GrpcMethod('MasterManagementService', 'ListGeneralCountries')
+async listCountry(
+  data: { page?: number; limit?: number }
+): Promise<{
+  items: any[];
+  total: number;
+  currentPage: number;
+  totalPages: number;
+}> {
+  const { page = 1, limit = 10 } = data; 
 
-    const { items, totalItems } = await this.countryService.listCountry(page, limit);
-
-    const totalPages = Math.ceil(totalItems / limit);
+  try {
+    const result = await this.countryService.listCountry(page, limit);
 
     return {
-      items,
-      totalItems,
-      totalPages,
-      currentPage: page,
+      items: result.items || [],
+      total: result.total || 0,
+      currentPage: result.currentPage || page,
+      totalPages:
+        result.totalPages ||
+        Math.ceil((result.total || 0) / (limit || 1)),
     };
+  } catch (error) {
+    console.error('Error listing countries:', error);
+    throw new Error('Failed to fetch countries list');
   }
+}
+
     
       @GrpcMethod('MasterManagementService', 'UpdateGeneralCountry')
       async updateCountry(data: { id: string } & UpdateGeneralCountryDto) {

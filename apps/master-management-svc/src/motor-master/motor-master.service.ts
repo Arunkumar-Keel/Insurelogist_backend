@@ -433,6 +433,7 @@ export class MotorMasterService {
 
   async getInsurerMaster(iplInsurerId: string) {
     const bodyStyle = await this.prisma.generalInsurer.findUnique({ where: { iplInsurerId } });
+    console.log(bodyStyle,"bodyStyle")
     if (!bodyStyle) throw new NotFoundException(`BodyStyle with ID ${iplInsurerId} not found`);
     return bodyStyle;
   }

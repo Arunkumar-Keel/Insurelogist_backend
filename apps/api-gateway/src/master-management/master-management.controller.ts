@@ -258,6 +258,7 @@ export class MasterManagementController {
     @Param("iplInsurerId") iplInsurerId: string
   ): Promise<BaseResponse<insurerMaster>> {
     const insurerMaster = await this.vehicleService.getInsurerMaster(iplInsurerId);
+    console.log(insurerMaster,"insurerMaster")
     return ResponseFactory.success(
       insurerMaster,
       "insurer master retrieved successfully"

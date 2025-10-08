@@ -99,6 +99,24 @@ export class ListGeneralDistrictDto {
   @IsInt()
   @Min(1)
   limit?: number = 10
+  @ApiProperty({
+    example: 'uuid-or-id-of-country',
+    description: 'Filter by Country ID',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  countryId?: string;
+
+  @ApiProperty({
+    example: 'uuid-or-id-of-state',
+    description: 'Filter by State ID',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  stateId?: string;
+
 }
 
 export class SearchGeneralDistrictDto {

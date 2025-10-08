@@ -39,13 +39,20 @@ async getGeneralAddons({ id }: { id: string }) {
     updatedBy?: string;
     deleted?: boolean;
   }) {
-    return this.generalAddonsService.listGeneralAddons(page || 1, limit || 10, {
+      const result = await this.generalAddonsService.listGeneralAddons(page, limit, {
+
     
       active,
       createdBy,
       updatedBy,
       deleted,
     });
+     return {
+    items: result.items || [],
+    total: result.total || 0,
+    currentPage: result.currentPage || page,
+    totalPages: result.totalPages || Math.ceil((result.total || 0) / limit),
+  };
   }
 
 

@@ -48,7 +48,7 @@ import { InsurerBulkUploadService } from './bulk-upload/bulk-upload.service';
           };
         },
       },   
-    ]),
+  ]),
   ],
   controllers: [
     InsurerBankController,

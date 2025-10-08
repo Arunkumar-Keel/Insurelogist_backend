@@ -34,30 +34,32 @@ export class GeneralKeyValueStoreService {
  
    }
    
-   async listGeneralKeyValueStore() {
-     const res = await firstValueFrom(this.grpcService.listGeneralKeyValueStore({}));
-     return res.items;
-   }
+  
  
    async getGeneralKeyValueStore(id: string) {
      return await firstValueFrom(this.grpcService.getGeneralKeyValueStore({ id }));
    }
  
-   async listGeneralKeyValueStoreAll(pagination: { page: number; limit: number }) {
+  async listGeneralKeyValueStoreAll(pagination: { page: number; limit: number; filters?: Record<string, any> }) {
+  const { page, limit, filters = {} } = pagination;
   const res = await firstValueFrom(
     this.grpcService.listGeneralKeyValueStoreAll({
-      page: pagination.page,
-      limit: pagination.limit,
+      page,
+      limit,
+      ...filters, 
     })
   );
-
+    
+  const total = (res as any).total !== undefined ? (res as any).total : res.totalItems || 0;
   return {
     items: res.items || [],
-    total: res.totalItems || 0,   
-    currentPage: pagination.page,
-    totalPages: Math.ceil((res.totalItems || 0) / pagination.limit), // calculate manually
+    total: total,
+    currentPage: res.currentPage || page,
+    totalPages: res.totalPages || Math.ceil(total / limit),
+    limit,
   };
 }
+
    async updateGeneralKeyValueStore(dto: UpdateGeneralKeyValueStoreDto & { id: string }) {
      return await firstValueFrom(this.grpcService.updateGeneralKeyValueStore(dto));
    }
