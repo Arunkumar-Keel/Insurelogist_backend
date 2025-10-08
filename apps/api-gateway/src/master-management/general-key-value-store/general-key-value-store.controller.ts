@@ -2,9 +2,8 @@ import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/
 import { GeneralKeyValueStoreService } from './general-key-value-store.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import {CreateGeneralKeyValueStoreDto, SearchGeneralKeyValueStoreDto, UpdateGeneralKeyValueStoreDto } from './dto/general-key-value-store.dto';
+import {CreateGeneralKeyValueStoreDto, ListGeneralKeyValueStoreDto, SearchGeneralKeyValueStoreDto, UpdateGeneralKeyValueStoreDto } from './dto/general-key-value-store.dto';
 import { GeneralKeyValueStore } from './interface/general-key-value-store';
-import { ListGeneralDistrictDto } from '../dtos/motor-general-district.dto';
 
 @Controller("reference")
 export class GeneralKeyValueStoreController {
@@ -26,19 +25,7 @@ export class GeneralKeyValueStoreController {
      return ResponseFactory.created(keyValue, "KeyValueStore created successfully");
    }
  
-   // List all General KeyValueStore (without pagination)
-   @Get("general/key-value-store")
-   @ApiOperation({ summary: "List all General key Value Store" })
-   @ApiResponse({
-     status: 200,
-     description: "General Key Value Store retrieved successfully",
-     type: BaseResponse<GeneralKeyValueStore[]>,
-   })
-   async listGeneralKeyValueStore(): Promise<BaseResponse<GeneralKeyValueStore[]>> {
-     const list = await this.generalKeyValueStoreService.listGeneralKeyValueStore();
-     return ResponseFactory.success(list, "General Key Value Store retrieved successfully");
-   }
- 
+   
    // Get KeyValueStore by ID
    @Get("general/key-value-store/:id")
    @ApiOperation({ summary: "Get a General Key Value Store by ID" })
@@ -63,16 +50,28 @@ export class GeneralKeyValueStoreController {
      type: BaseResponse<{ items: GeneralKeyValueStore[]; total: number }>,
    })
  
-   async listGeneralKeyValueStoreAll(
-@Query() query: ListGeneralDistrictDto): Promise<BaseResponse<any>> {
-const { page = 1, limit = 10 } = query;
-    const { items, total, currentPage, totalPages } = await this.generalKeyValueStoreService.listGeneralKeyValueStoreAll({ page, limit });
+ 
+async listGeneralKeyValueStoreAll(@Query() query: ListGeneralKeyValueStoreDto) {
+  const { page, limit, ...filters } = query;
 
-    return ResponseFactory.success(
-      { items, total, page: currentPage, limit, totalPages },
-      "General Key Values Store retrieved successfully"
-    );
+  if (page === undefined || limit === undefined) {
+    return ResponseFactory.error('Page and limit are required');
   }
+
+  const { items, total, currentPage, totalPages, limit: usedLimit } =
+    await this.generalKeyValueStoreService.listGeneralKeyValueStoreAll({
+      page: Number(page),
+      limit: Number(limit),
+      filters, 
+    });
+
+  return ResponseFactory.success(
+    { items, total, page: currentPage, limit: usedLimit, totalPages },
+    'General Key Values Store retrieved successfully'
+  );
+}
+
+
     
  
    // Update General KeyValueStore

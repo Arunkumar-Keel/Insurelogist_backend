@@ -41,18 +41,22 @@ export class CoverageService {
        return await firstValueFrom(this.grpcService.GetGeneralCoverage({ id }));
      }
      async listGeneralCoverage(pagination: { page: number; limit: number }) {
-  const res = await firstValueFrom(
+       const { page, limit } = pagination;
+
+      const res = await firstValueFrom(
     this.grpcService.ListGeneralCoverage({
       page: pagination.page,
       limit: pagination.limit,
     })
   );
+     const total = (res as any).total !== undefined ? (res as any).total : res.totalItems || 0;
 
   return {
-    items: res.items || [],
-    total: res.totalItems || 0,   // proto fields
-    currentPage: pagination.page, // derive locally
-    totalPages: Math.ceil((res.totalItems || 0) / pagination.limit), // calculate manually
+     items: res.items || [],
+      total: total,
+      currentPage:res.currentPage || page,
+      totalPages: res.totalPages || Math.ceil(total / limit),
+       limit,
   };
 }
    

@@ -19,28 +19,46 @@ export class StateController {
     return  state ; 
   }
 
-  @GrpcMethod('MasterManagementService', 'ListStateAll')
-  async listStateAll(_: {}) {
-    const result = await this.stateService.listStateAll();
-    return result; 
-  }
+  
 
   @GrpcMethod('MasterManagementService', 'ListGeneralState')
-  async listState(data: { page: number; limit: number }) {
-    const page = data.page || 1;
-    const limit = data.limit || 10;
+async listState({
+  page,
+  limit,
+  countryId,
+  active,
+  createdBy,
+  updatedBy,
+  deleted,
+}: {
+  page: number;
+  limit: number;
+  countryId?: string;
+  active?: boolean;
+  createdBy?: string;
+  updatedBy?: string;
+  deleted?: boolean;
+}) {
+  const result = await this.stateService.listState(page, limit, {
+    countryId,
+    active,
+    createdBy,
+    updatedBy,
+    deleted,
+  });
 
-    const { items, totalItems } = await this.stateService.listState(page, limit);
+  const { items = [], total = 0, currentPage = page } = result;
+  const totalPages = Math.ceil(total / limit);
 
-    const totalPages = Math.ceil(totalItems / limit);
+  return {
+    items,
+    total,
+    currentPage,
+    totalPages,
+  };
+}
 
-    return {
-      items,
-      totalItems,
-      totalPages,
-      currentPage: page,
-    };
-  }
+
 
   @GrpcMethod('MasterManagementService', 'UpdateGeneralState')
   async updateState(data: { id: string } & UpdateGeneralStateDto) {

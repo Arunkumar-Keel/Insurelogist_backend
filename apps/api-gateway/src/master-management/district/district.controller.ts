@@ -51,16 +51,24 @@ export class DistrictController {
       description: "District List retrieved successfully",
       type: BaseResponse<{ items: GeneralDistrict[]; total: number }>,
     })
-  
-    async listDistrict(
-    @Query() query: ListGeneralDistrictDto): Promise<BaseResponse<any>> {
-    const { page = 1, limit = 10 } = query;
-        const { items, total, currentPage, totalPages } = await this.districtService.listDistrict({ page, limit });
-    
-        return ResponseFactory.success(
-          { items, total, page: currentPage, limit, totalPages },
-          "District list retrieved successfully");
-    }
+  async listDistrict(
+  @Query() query: ListGeneralDistrictDto
+): Promise<BaseResponse<any>> {
+  const { page, limit, ...filters } = query;
+
+  const { items, total, currentPage, totalPages } =
+    await this.districtService.listDistrict({
+      page: Number(page),
+      limit: Number(limit),
+      filters,
+    });
+
+  return ResponseFactory.success(
+    { items, total, page: currentPage, limit, totalPages },
+    'District list retrieved successfully'
+  );
+}
+
        
       
     // Update District
