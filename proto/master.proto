@@ -33,7 +33,7 @@ service MasterManagementService  {
   
   rpc CreateBodyType(CreateBodyTypeRequest) returns (VehicleBodyType);
   rpc GetBodyType(GetBodyTypeRequest) returns (VehicleBodyType);
-  rpc ListBodyType(ListPaginationRequest) returns (VehicleBodyTypeListResponse);
+  rpc ListBodyTypes(ListPaginationRequest) returns (VehicleBodyTypeListResponse);
   rpc UpdateBodyType(UpdateBodyTypeRequest) returns (VehicleBodyType);
   rpc DeleteBodyType(DeleteBodyTypeRequest) returns (Empty);
 
@@ -70,7 +70,6 @@ service MasterManagementService  {
   rpc DeleteGeneralCountry(DeleteGeneralCountryRequest) returns (Empty);
   rpc CountrySearch(GeneralCountryRequest) returns (ListGeneralCountryResponse);
 
-
   rpc CreateGeneralState (CreateGeneralStateRequest) returns (GeneralStateResponse);
   rpc UpdateGeneralState(UpdateGeneralStateRequest) returns (GeneralStateResponse);
   rpc GetGeneralState(GetGeneralStateRequest) returns (GeneralStateResponse);
@@ -79,7 +78,6 @@ service MasterManagementService  {
   rpc DeleteGeneralState(DeleteGeneralStateRequest) returns (Empty);
   rpc StateSearch(GeneralStateRequest) returns (ListGeneralStateResponse);
 
-
   rpc CreateGeneralDistrict (CreateGeneralDistrictRequest) returns (GeneralDistrictResponse);
   rpc UpdateGeneralDistrict(UpdateGeneralDistrictRequest) returns (GeneralDistrictResponse);
   rpc GetGeneralDistrict(GetGeneralDistrictRequest) returns (GeneralDistrictResponse);
@@ -87,7 +85,6 @@ service MasterManagementService  {
   rpc ListDistrictAll(Empty) returns (ListGeneralDistrictResponse);
   rpc DeleteGeneralDistrict(DeleteGeneralDistrictRequest) returns (Empty);
   rpc DistrictSearch(GeneralDistrictRequest) returns (ListGeneralDistrictResponse);
-
 
   rpc CreateGeneralBank(CreatGeneralBankRequest) returns (GeneralBank);
   rpc GetGeneralBank(GetGeneralBankRequest) returns (GeneralBank);
@@ -177,7 +174,6 @@ service MasterManagementService  {
 
 }
 
-  
 message Empty {}
 
 message ListPaginationRequest {
@@ -189,29 +185,20 @@ message VehicleMake { string iplMakeId = 1; string name = 2; string logo = 3; bo
 message VehicleModel { string iplModelId = 1; string name = 2; string iplVehicleCategoryId = 3; string iplMakeId = 4; bool active = 5; }
 message VehicleVariant { string iplVariantId = 1; string name = 2; string iplVehicleCategoryId = 3; string iplModelId = 4; int32 launchYear = 5; bool active = 6; }
 message VehicleBodyStyle { 
-  string iplBodyStyleId = 1; 
-  string name = 2; 
-  string iplBodyTypeId = 3; 
-  bool active = 4;
-  bool deleted = 5;
-  string createdBy = 6;
-  string updatedBy = 7;
-  string createdAt = 8;
-  string updatedAt = 9;
+  string id = 1;
+  string iplBodyStyleId = 2; 
+  string name = 3; 
+  string iplBodyTypeId = 4; 
+  bool active = 5;
+  bool deleted = 6;
+  string createdBy = 7;
+  string updatedBy = 8;
+  string createdAt = 9;
+  string updatedAt = 10;
   
-  VehicleBodyType bodyType = 10;
+  VehicleBodyType bodyType = 11;
 }
-message VehicleBodyType {
-  string id = 1;                // internal UUID (DB primary key)
-  string iplBodyTypeId = 2;     // unique external ID
-  string name = 3;
-  bool active = 4;
-  bool deleted = 5;
-  string createdBy = 6;
-  string updatedBy = 7;
-  string createdAt = 8;         
-  string updatedAt = 9;         
-}
+
 
 
 message GeneralBank {
@@ -241,6 +228,19 @@ message VehicleBodyStyleListResponse {
   int32 totalPages = 3;  
   int32 currentPage = 4;
   }
+message VehicleBodyType {
+  string id = 1;                // internal UUID (DB primary key)
+  string iplBodyTypeId = 2;     // unique external ID
+  string name = 3;
+  bool active = 4;
+  bool deleted = 5;
+  string createdBy = 6;
+  string updatedBy = 7;
+  string createdAt = 8;         
+  string updatedAt = 9;         
+}
+
+
     message GeneralBankListResponse {  
   repeated GeneralBank items = 1;
   int32 totalItems = 2;  
@@ -277,16 +277,17 @@ message CreateBodyStyleRequest {
   bool deleted = 5;
   string createdBy = 6;
 }
-message GetBodyStyleRequest { string iplBodyStyleId = 1; }
+message GetBodyStyleRequest { string id = 1; }
 message UpdateBodyStyleRequest { 
-  string iplBodyStyleId = 1; 
-  string name = 2; 
-  string iplBodyTypeId = 3; 
-  bool active = 4; 
-  bool deleted = 5;
-  string updatedBy = 6;
+  string id = 1;
+  string iplBodyStyleId = 2; 
+  string name = 3; 
+  string iplBodyTypeId = 4; 
+  bool active = 5; 
+  bool deleted = 6;
+  string updatedBy = 7;
 }
-message DeleteBodyStyleRequest { string iplBodyStyleId = 1; }
+message DeleteBodyStyleRequest { string id = 1; }
 
 message CreateBodyTypeRequest {
   string iplBodyTypeId = 1;
@@ -295,15 +296,15 @@ message CreateBodyTypeRequest {
   bool deleted = 4;
   string createdBy = 5;
 }
-message GetBodyTypeRequest { string iplBodyTypeId = 1; }
+message GetBodyTypeRequest { string id = 1; }
 message UpdateBodyTypeRequest {
-  string iplBodyTypeId = 1;
+  string id = 1;
   string name = 2;
   bool active = 3;
   bool deleted = 4;
   string updatedBy = 5;
 }
-message DeleteBodyTypeRequest { string iplBodyTypeId = 1; }
+message DeleteBodyTypeRequest { string id = 1; }
 
 
 message ParseVehicleRequest { string query = 1; int32 top_k = 2; }

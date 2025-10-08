@@ -4,12 +4,14 @@ import { CreateModelDto, UpdateModelDto } from './dtos/motor-model.dto';
 import { CreateVariantDto, UpdateVariantDto } from './dtos/motor-variant.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBodyStyleDto, UpdateBodyStyleDto } from './dtos/motor-body-style.dto';
-import { CreateBodyTypeDto } from './dtos/motor-body-type.dto';
+import { CreateBodyTypeDto, UpdateBodyTypeDto } from './dtos/motor-body-type.dto';
 import { CreateInsurerDto, UpdateInsurerDto } from './dtos/insurer-master.dto';
 import { CreateGeneralBankDto, UpdateGeneralBankDto } from './dtos/general-bank.dto';
 import { CreateBranchWithAddressDto, UpdateBranchWithAddressDto } from './dtos/branch-address-map.dto';
 import { handlePrismaError } from '@app/shared/helpers/prisma-error.helper';
 import { RpcException } from '@nestjs/microservices';
+import { generateIplId } from '@app/shared/utils/iplIdGenerator';
+import * as grpc from '@grpc/grpc-js';
 
 @Injectable()
 export class MotorMasterService {
@@ -193,18 +195,21 @@ export class MotorMasterService {
       });
 
       if (!bodyType) {
-        throw new BadRequestException(`Invalid 'iplBodyTypeId': ${dto.iplBodyTypeId}. Related MotorBodyType not found.`);
+        throw new RpcException(`Invalid 'iplBodyTypeId': ${dto.iplBodyTypeId}. Related MotorBodyType not found.`);
       }
+    const iplIdFormat = await generateIplId({
+      prefixSource: dto.name,
+      model: this.prisma.motorBodyStyle,
+      fieldName: 'iplIdFormat',
+    });
 
       return await this.prisma.motorBodyStyle.create({
         data: {
-          iplBodyStyleId: dto.iplBodyStyleId,
+          iplBodyStyleId: iplIdFormat,
           name: dto.name,
           iplBodyTypeId: dto.iplBodyTypeId,
           motorBodyTypeId: bodyType.id,
           active: dto.active ?? true,
-          deleted: dto.deleted ?? false,
-          createdBy: dto.createdBy,
         },
       });
     } catch (error) {
@@ -212,29 +217,46 @@ export class MotorMasterService {
     }
   }
 
-  async getBodyStyle(iplBodyStyleId: string) {
+  async getBodyStyle(id: string) {
     try {
-      const bodyStyle = await this.prisma.motorBodyStyle.findUnique({
-        where: { iplBodyStyleId },
+      if (!id) {
+      throw new RpcException({
+        code: grpc.status.INVALID_ARGUMENT,
+        message: 'BodyStyle ID is required.',
+      });
+    }
+      const bodyStyle = await this.prisma.motorBodyStyle.findFirst({
+        where: { id ,  active: true,
+        deleted: false },
         include: {
           bodyType: {
             select: { id: true, name: true },
           },
         }
       });
-      if (!bodyStyle) throw new NotFoundException(`BodyStyle with ID ${iplBodyStyleId} not found`);
-      return bodyStyle;
+if (!bodyStyle) {
+      throw new RpcException(
+        `Active BodyStyle with ID ${id} not found or has been deleted.`,
+      );
+    }
+          return bodyStyle;
     } catch (error) {
+      console.log('error', error)
       handlePrismaError(error, 'BodyStyle');
     }
   }
 
-  async updateBodyStyle(dto: { iplBodyStyleId: string } & UpdateBodyStyleDto) {
+  async updateBodyStyle(dto: { id: string } & UpdateBodyStyleDto) {
     try {
-      const existing = await this.prisma.motorBodyStyle.findUnique({ where: { iplBodyStyleId: dto.iplBodyStyleId } });
-      if (!existing) throw new NotFoundException(`BodyStyle with ID ${dto.iplBodyStyleId} not found`);
+      console.log('dtoooooo.id', dto.id);
+      
+          if (!dto.id) {
+      throw new BadRequestException("BodyStyle ID is required");
+    }
+      const existing = await this.prisma.motorBodyStyle.findUnique({ where: { id: dto.id } });
+      if (!existing) throw new NotFoundException(`BodyStyle with ID ${dto.id} not found`);
       return this.prisma.motorBodyStyle.update({
-        where: { iplBodyStyleId: dto.iplBodyStyleId },
+        where: { id: dto.id },
         data: { ...dto },
 
       });
@@ -264,11 +286,19 @@ export class MotorMasterService {
   }
 
 
-  async deleteBodyStyle(iplBodyStyleId: string) {
-    const existing = await this.prisma.motorBodyStyle.findUnique({ where: { iplBodyStyleId } });
-    if (!existing) throw new NotFoundException(`BodyStyle with ID ${iplBodyStyleId} not found`);
-    await this.prisma.motorBodyStyle.delete({ where: { iplBodyStyleId } });
-    return {};
+  async deleteBodyStyle(id: string) {
+    const existing = await this.prisma.motorBodyStyle.findUnique({ where: { id } });
+if (!existing) {
+      throw new RpcException(`Body Style with ID ${id} not found`);
+    }
+    if (existing.deleted) {
+      throw new RpcException(`Body Style with ID ${id} is already deleted`);
+    }    
+    await this.prisma.motorBodyStyle.update({
+      where: { id },
+      data: { deleted: true },
+    });
+        return {};
   }
 
 
@@ -276,29 +306,35 @@ export class MotorMasterService {
   // ---------------- BODY TYPE ----------------
   async createBodyType(dto: CreateBodyTypeDto) {
 
+    const iplIdFormat = await generateIplId({
+      prefixSource: dto.name,
+      model: this.prisma.motorBodyType,
+      fieldName: 'iplIdFormat',
+    });
+
     // Create the body style using resolved motorBodyTypeId
     return this.prisma.motorBodyType.create({
       data: {
-        iplBodyTypeId: dto.iplBodyTypeId,
+        iplBodyTypeId: iplIdFormat,
         name: dto.name,
         active: dto.active ?? true,
-        deleted: dto.deleted ?? false,
-        createdBy: dto.createdBy,
       },
     });
   }
 
-  async getBodyType(iplBodyTypeId: string) {
-    const bodyStyle = await this.prisma.motorBodyType.findUnique({ where: { iplBodyTypeId } });
-    if (!bodyStyle) throw new NotFoundException(`BodyStyle with ID ${iplBodyTypeId} not found`);
-    return bodyStyle;
+  async getBodyType(id: string) {
+    if (!id) throw new BadRequestException("ID is required");
+
+    const bodyType = await this.prisma.motorBodyType.findUnique({ where: { id } });
+    if (!bodyType) throw new NotFoundException(`bodyType with ID ${id} not found`);
+    return bodyType;
   }
 
-  async updateBodyType(dto: { iplBodyTypeId: string } & UpdateBodyStyleDto) {
-    const existing = await this.prisma.motorBodyType.findUnique({ where: { iplBodyTypeId: dto.iplBodyTypeId } });
-    if (!existing) throw new NotFoundException(`BodyStyle with ID ${dto.iplBodyTypeId} not found`);
+  async updateBodyType(dto: { id: string } & UpdateBodyTypeDto) {
+    const existing = await this.prisma.motorBodyType.findUnique({ where: { id: dto.id } });
+    if (!existing) throw new NotFoundException(`BodyStyle with ID ${dto.id} not found`);
     return this.prisma.motorBodyType.update({
-      where: { iplBodyTypeId: dto.iplBodyTypeId },
+      where: { id: dto.id },
       data: { ...dto },
     });
   }
@@ -319,10 +355,18 @@ export class MotorMasterService {
   }
 
 
-  async deleteBodyType(iplBodyTypeId: string) {
-    const existing = await this.prisma.motorBodyType.findUnique({ where: { iplBodyTypeId } });
-    if (!existing) throw new NotFoundException(`BodyType with ID ${iplBodyTypeId} not found`);
-    await this.prisma.motorBodyType.delete({ where: { iplBodyTypeId } });
+  async deleteBodyType(id: string) {
+    const existing = await this.prisma.motorBodyType.findUnique({ where: { id } });
+    if (!existing) {
+      throw new RpcException(`BodyType with ID ${id} not found`);
+    }
+    if (existing.deleted) {
+      throw new RpcException(`BodyType with ID ${id} is already deleted`);
+    }
+    await this.prisma.motorBodyType.update({
+      where: { id },
+      data: { deleted: true },
+    });
     return {};
   }
 
