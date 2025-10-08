@@ -154,21 +154,93 @@ export class PincodeService {
     };
   }
 
-  async listPincode(
-     page = 1, limit = 10) {
-    const skip = (page - 1) * limit;
+ async listPincode(
+  page = 1, 
+  limit = 10, 
+  filters: { cityId?: string; countryId?: string; stateId?: string; districtId?: string } = {}
+) {
+  const skip = (page - 1) * limit;
 
-    const [items, totalItems] = await Promise.all([
-      this.prisma.generalPinCode.findMany({
-        skip,
-        take: limit,
-        where: { deleted: false },
-      }),
-      this.prisma.generalPinCode.count({ where: { deleted: false } }),
-    ]);
-
-    return { items, totalItems };
+  const where: any = { deleted: false };
+  
+  if (filters.districtId) where.districtId = filters.districtId;
+  
+  if (filters.cityId || filters.stateId || filters.countryId) {
+    where.district = {};
+    
+    if (filters.stateId || filters.countryId) {
+      where.district.state = {};
+      
+      if (filters.stateId) where.district.state.id = filters.stateId;
+      if (filters.countryId) where.district.state.countryId = filters.countryId;
+    }
   }
+
+  const [items, total] = await Promise.all([
+    this.prisma.generalPinCode.findMany({
+      skip,
+      take: limit,
+      where,
+      include: {
+        district: {
+          include: {
+            state: {
+              include: {
+                country: true, 
+              },
+            },
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    }),
+    this.prisma.generalPinCode.count({ where }),
+  ]);
+
+  const mappedItems = items.map((pincode) => ({
+    id: pincode.id,
+    code: pincode.code,
+    districtId: pincode.districtId,
+    active: pincode.active,
+    deleted: pincode.deleted,
+    createdBy: pincode.createdBy,
+    updatedBy: pincode.updatedBy,
+    district: pincode.district
+      ? {
+          id: pincode.district.id,
+          name: pincode.district.name,
+          displayName: pincode.district.displayName,
+          iplDistrictId: pincode.district.iplDistrictId,
+          state: pincode.district.state
+            ? {
+                id: pincode.district.state.id,
+                name: pincode.district.state.name,
+                displayName: pincode.district.state.displayName,
+                iplStateId: pincode.district.state.iplStateId,
+                country: pincode.district.state.country
+                  ? {
+                      id: pincode.district.state.country.id,
+                      name: pincode.district.state.country.name,
+                      displayName: pincode.district.state.country.displayName,
+                      iplCountryId: pincode.district.state.country.iplCountryId,
+                    }
+                  : null,
+              }
+            : null,
+        }
+      : null,
+  }));
+
+  const totalPages = Math.ceil(total / limit);
+
+  return { 
+    items: mappedItems, 
+    total,
+    currentPage: page,
+    totalPages: totalPages,
+    limit 
+  };
+}
   async updatePincode(id: string, dto: UpdateGeneralPincodeDto) {
     const existing = await this.prisma.generalPinCode.findUnique({
       where: { id, deleted: false },

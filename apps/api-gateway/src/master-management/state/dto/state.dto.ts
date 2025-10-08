@@ -57,6 +57,11 @@ export class ListGeneralStateDto {
    @IsInt({ message: 'limit must be an integer number' })
    @Min(1, { message: 'limit must not be less than 1' })
    limit?: number;
+
+  @ApiPropertyOptional({ example: 'country-id', description: 'Filter states by Country ID' })
+  @IsOptional()
+  @IsString()
+  countryId?: string;
 }
 
 // Search DTOs

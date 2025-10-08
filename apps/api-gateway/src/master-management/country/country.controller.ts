@@ -24,18 +24,7 @@ export class CountryController {
    }
  
  
-   // List all Country (without pagination)
-   @Get("general/country")
-   @ApiOperation({ summary: "List all  Countries" })
-   @ApiResponse({
-     status: 200,
-     description: "Country List Retrieved Successfully",
-     type: BaseResponse<CountryValue[]>,
-   })
-   async listCountryAll(): Promise<BaseResponse<CountryValue[]>> {
-     const list = await this.countryService.listCountryAll();
-     return ResponseFactory.success(list, "country list retrieved successfully");
-   }
+   
  
    // Get CountryList by ID
    @Get("general/country/:id")
@@ -61,15 +50,20 @@ export class CountryController {
      type: BaseResponse<{ items: CountryValue[]; total: number }>,
    })
  
-   async listCountry(@Query() query: ListGeneralCountryDto): Promise<BaseResponse<any>> {
-   const { page = 1, limit = 10 } = query;
-       const { items, total, currentPage, totalPages } = await this.countryService.listCountry({ page, limit });
-   
-       return ResponseFactory.success(
-         { items, total, page: currentPage, limit, totalPages },
-         "Country list retrieved successfully"
-       );
-   }
+  async listCountry(@Query() query: ListGeneralCountryDto): Promise<BaseResponse<any>> {
+    const { page, limit } = query;
+ if (page === undefined || limit === undefined) {
+    return ResponseFactory.error('Page and limit are required');
+  }
+  const { items, total, currentPage, totalPages, limit: usedLimit } =
+    await this.countryService.listCountry({  page: Number(page),
+      limit: Number(limit),});
+
+  return ResponseFactory.success(
+    { items, total, page: currentPage, limit: usedLimit, totalPages },
+    "Country list retrieved successfully"
+  );
+}
  
    // Update Country
    @Put("general/country/:id")

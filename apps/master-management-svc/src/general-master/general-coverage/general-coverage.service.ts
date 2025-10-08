@@ -132,67 +132,58 @@ export class GeneralCoverageService {
     return coverage;
   }
 
-  async listGeneralCoverage(
-    page: number = 1,
-    limit: number = 10,
-    filters: {
-      active?: boolean;
-      deleted?: boolean;
-      createdBy?: string;
-      updatedBy?: string;
-      name?: string;
-      description?: string;
-      autoApply?: boolean;
-      mandatory?: boolean;
-    } = {},
-    sort: number = 1 // Default to descending
-  ) {
-    const where: any = { deleted: false };
+ async listGeneralCoverage(
+  page: number,
+  limit: number,
+  filters: Record<string, any> = {},
+  sort: 1 | -1 = 1
+): Promise<{
+  items: any[];
+  total: number;
+  currentPage: number;
+  totalPages: number;
+  limit: number;
+}> {
+  const skip = (page - 1) * limit;
 
-    // Apply filters
-    if (filters.active !== undefined) where.active = filters.active;
-    if (filters.deleted !== undefined) where.deleted = filters.deleted;
-    if (filters.createdBy) where.createdBy = filters.createdBy;
-    if (filters.updatedBy) where.updatedBy = filters.updatedBy;
-    if (filters.autoApply !== undefined) where.autoApply = filters.autoApply;
-    if (filters.mandatory !== undefined) where.mandatory = filters.mandatory;
+  const where: any = {};
+  if (filters.active !== undefined) where.active = filters.active;
+  if (filters.deleted !== undefined) where.deleted = filters.deleted;
+  else where.deleted = false; 
+  if (filters.createdBy) where.createdBy = filters.createdBy;
+  if (filters.updatedBy) where.updatedBy = filters.updatedBy;
+  if (filters.autoApply !== undefined) where.autoApply = filters.autoApply;
+  if (filters.mandatory !== undefined) where.mandatory = filters.mandatory;
 
-    if (filters.name) {
-      where.name = {
-        contains: filters.name,
-        mode: "insensitive",
-      };
-    }
-
-    if (filters.description) {
-      where.description = {
-        contains: filters.description,
-        mode: "insensitive",
-      };
-    }
-
-    const skip = (page - 1) * limit;
-
-    // Sorting by name (1 = desc, -1 = asc)
-    const sortDirection = sort === 1 ? "desc" : "asc";
-
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.generalCoverage.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { name: sortDirection },
-      }),
-      this.prisma.generalCoverage.count({ where }),
-    ]);
-
-    return {
-      items,
-      totalItems: total,
-      currentPage: page,
-      totalPages: Math.ceil(total / limit)
-    };
+  if (filters.name) {
+    where.name = { contains: filters.name, mode: "insensitive" };
   }
+
+  if (filters.description) {
+    where.description = { contains: filters.description, mode: "insensitive" };
+  }
+
+  const sortDirection = sort === 1 ? "desc" : "asc";
+
+  const [items, total] = await this.prisma.$transaction([
+    this.prisma.generalCoverage.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: { name: sortDirection },
+    }),
+    this.prisma.generalCoverage.count({ where }),
+  ]);
+
+  return {
+    items,
+    total,
+    currentPage: page,
+    totalPages: Math.ceil(total / limit),
+    limit,
+  };
+}
+
 
   async updateGeneralCoverage(id: string, dto: UpdateCoveragedto) {
     const existing = await this.prisma.generalCoverage.findUnique({

@@ -12,45 +12,50 @@ export class GeneralKeyValueStoreController {
      return this.generalKeyValueStoreService.createGeneralKeyValueStore(data);
    }
  
-   @GrpcMethod('MasterManagementService', 'ListGeneralKeyValueStore')
-   async listGeneralKeyValueStore(_: {}) {
-     return this.generalKeyValueStoreService.listGeneralKeyValueStore();
-   }
- 
+  
    @GrpcMethod('MasterManagementService', 'GetGeneralKeyValueStore')
    async getGeneralKeyValueStore({ id }: { id: string }) {
      const category = await this.generalKeyValueStoreService.getGeneralKeyValueStore(id);
      return category;
    }
-   @GrpcMethod('MasterManagementService', 'ListGeneralKeyValueStoreAll')
-   async listGeneralKeyValueStoreAll({
-     page,
-     limit,
-     categoryId,
-     keyName,
-     active,
-     createdBy,
-     updatedBy,
-     deleted,
-   }: {
-     page: number;
-     limit: number;
-     categoryId?: string;
-     keyName?: string;
-     active?: boolean;
-     createdBy?: string;
-     updatedBy?: string;
-     deleted?: boolean;
-   }) {
-     return this.generalKeyValueStoreService.listGeneralKeyValueStoreAll(page || 1, limit || 10, {
-       categoryId,
-       keyName,
-       active,
-       createdBy,
-       updatedBy,
-       deleted,
-     });
-   }
+ @GrpcMethod('MasterManagementService', 'ListGeneralKeyValueStoreAll')
+async listGeneralKeyValueStoreAll({
+  page,
+  limit,
+  categoryId,
+  keyName,
+  active,
+  createdBy,
+  updatedBy,
+  deleted,
+}: {
+  page: number;
+  limit: number;
+  categoryId?: string;
+  keyName?: string;
+  active?: boolean;
+  createdBy?: string;
+  updatedBy?: string;
+  deleted?: boolean;
+}) {
+  const result = await this.generalKeyValueStoreService.listGeneralKeyValueStoreAll(page, limit, {
+    categoryId,
+    keyName,
+    active,
+    createdBy,
+    updatedBy,
+    deleted,
+  });
+  
+  // Return ALL required fields
+  return {
+    items: result.items || [],
+    total: result.total || 0,
+    currentPage: result.currentPage || page,
+    totalPages: result.totalPages || Math.ceil((result.total || 0) / limit),
+  };
+}
+
  
  
    @GrpcMethod('MasterManagementService', 'UpdateGeneralKeyValueStore')

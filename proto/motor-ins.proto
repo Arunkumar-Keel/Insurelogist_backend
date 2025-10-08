@@ -564,6 +564,7 @@ message CreateInsurerStateRequest {
   string code = 6;
   bool active = 7;
   string createdBy = 8;
+  string iplInsurerId=9;
 }
 
 message GetInsurerStateRequest {

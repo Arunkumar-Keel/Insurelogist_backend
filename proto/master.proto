@@ -345,7 +345,7 @@ message CreateGeneralCountryRequest {string name = 2;string code = 3;string disp
 message ListGeneralCountryRequest{int32 page = 1;int32 limit = 2;  string name = 3;string code = 4;string displayName = 5;bool active = 6;string createdBy = 7;string updatedBy = 8;bool deleted = 9;}
 message GetGeneralCountryRequest {string id = 1;}
 message GeneralCountryResponse { string id = 1; string iplCountryId = 2; string name = 3; string code = 4; string displayName = 5;bool active = 6;string createdAt=7;string updatedAt=8;}
-message ListGeneralCountryResponse { repeated CountryValue items = 1; int32 total = 2;}
+message ListGeneralCountryResponse { repeated CountryValue items = 1; int32 total = 2;int32 page = 3;int32 limit = 4;}
 message UpdateGeneralCountryRequest {string id = 1;string name = 2;string code = 3;string displayName = 4;bool active = 5;}
 message DeleteGeneralCountryRequest {string id = 1;}
 message GeneralCountryRequest { int32 page = 1;int32 limit = 2;string search = 3;}
@@ -368,7 +368,8 @@ message UpdateGeneralDistrictRequest {string id = 1;string name = 2;string code 
 message GetGeneralDistrictRequest {string id = 1;}
 message ListGeneralDistrictRequest{int32 page = 1;int32 limit = 2;  string name = 3;string displayName = 4;bool active = 5;string createdBy = 6;string updatedBy = 7;bool deleted = 8;}
 message DistrictValue {string id = 1;string iplDistrictId = 2;string name = 3;string displayName = 4;bool active = 5;string iplStateId=6;string stateId = 7;StateValue state = 8;string createdAt = 9;string updatedAt = 10;}
-message ListGeneralDistrictResponse {repeated DistrictValue items = 1;int32 total = 2;}
+message ListGeneralDistrictResponse {repeated DistrictValue items = 1;int32 total = 2;int32 totalPages = 3;
+  int32 currentPage = 4;}
 message DeleteGeneralDistrictRequest {string id = 1;}
 message GeneralDistrictRequest {int32 page = 1;int32 limit = 2;string search = 3;}
 
@@ -479,7 +480,7 @@ message UpdateInsurerRequest {
 }
 
 message DeleteInsurerRequest { string id = 1; }
-message GetInsurerRequest { string id = 1; }
+message GetInsurerRequest { string iplInsurerId = 1; }
 
 message InsurerResponse { GeneralInsurer insurer = 1; }
 message ListInsurersResponse {

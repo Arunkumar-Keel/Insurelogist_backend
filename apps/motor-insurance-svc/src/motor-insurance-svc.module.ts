@@ -10,10 +10,16 @@ import { InsVehBodyTypeModule } from './master-management/InsurerBodyType/Ins-ve
 import { InsVehBodyStyleModule } from './master-management/InsurerBodyStyle/ins-veh-body-style.module';
 import { InsurerBankBranchModule } from './master-management/InsurerBankBranch/insurer-bank-branch.module';
 import { BulkUploadInsurerModule } from './bulk-upload-ins-svc/bulk-upload.module';
+import { InsurerCityModule } from './master-management/insurer-city/insurer-city.module';
+import { InsurerCountryModule } from './master-management/insurer-country/insurer-country.module';
+import { InsurerDistrictModule } from './master-management/insurer-district/insurer-district.module';
+import { InsurerPincodeModule } from './master-management/insurer-pincode/insurer-pincode.module';
+import { InsurerRtoMasterModule } from './master-management/insurer-rto-master/insurer-rto-master.module';
+import { InsurerStateModule } from './master-management/insurer-state/insurer-state.module';
 
 @Module({
   imports: [AppConfigModule, InsurerBankBranchModule, InsVehBodyTypeModule, InsVehBodyStyleModule, InsurerFinancerModule, InsurerBankModule, MotorInsurerKeyValueCatModule,
-    InsuranceKeyValueStoreModule,
+    InsuranceKeyValueStoreModule,InsurerCityModule,InsurerCountryModule,InsurerDistrictModule,InsurerPincodeModule,InsurerRtoMasterModule,InsurerStateModule,
     PreviousInsurerModule,
     BulkUploadInsurerModule
   ],
