@@ -1,4 +1,4 @@
-import { Controller } from '@nestjs/common';
+import { Controller, NotFoundException } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
 import { MotorMasterService } from './motor-master.service';
 import { CreateMakeDto, UpdateMakeDto } from './dtos/motor-make.dto';
@@ -9,10 +9,12 @@ import { CreateBodyTypeDto, UpdateBodyTypeDto } from './dtos/motor-body-type.dto
 import { CreateInsurerDto, UpdateInsurerDto } from './dtos/insurer-master.dto';
 import { CreateGeneralBankDto } from './dtos/general-bank.dto';
 import { CreateBranchWithAddressDto, UpdateBranchWithAddressDto } from './dtos/branch-address-map.dto';
+import { PrismaService } from '../prisma/prisma.service';
 @Controller()
 export class MotorMasterController {
   constructor(private readonly vehicleService: MotorMasterService,
     // private readonly bulkUploadService: BulkUploadService,
+         private readonly prisma: PrismaService
 
   ) { }
 
@@ -110,12 +112,16 @@ export class MotorMasterController {
   }
 
   @GrpcMethod('MasterManagementService', 'GetBodyStyle')
-  async getBodyStyle(data: { iplBodyStyleId: string }) {
-    return this.vehicleService.getBodyStyle(data.iplBodyStyleId);
+  async getBodyStyle(data: { id: string }) {
+    console.log('dataaaa', data);
+    
+    return this.vehicleService.getBodyStyle(data.id);
   }
 
   @GrpcMethod('MasterManagementService', 'UpdateBodyStyle')
-  async updateBodyStyle(data: { iplBodyStyleId: string } & UpdateBodyStyleDto) {
+  async updateBodyStyle(data: { id: string } & UpdateBodyStyleDto) {
+    console.log('id id did :', data.id);
+    
     return this.vehicleService.updateBodyStyle(data);
   }
 
@@ -136,8 +142,8 @@ export class MotorMasterController {
     };
   }
   @GrpcMethod('MasterManagementService', 'DeleteBodyStyle')
-  async deleteBodyStyle(data: { iplBodyStyleId: string }) {
-    await this.vehicleService.deleteBodyStyle(data.iplBodyStyleId);
+  async deleteBodyStyle(data: { id: string }) {
+    await this.vehicleService.deleteBodyStyle(data.id);
     return {};
   }
 
@@ -148,21 +154,27 @@ export class MotorMasterController {
   }
 
   @GrpcMethod('MasterManagementService', 'GetBodyType')
-  async getBodyType(data: { iplBodyTypeId: string }) {
-    return this.vehicleService.getBodyType(data.iplBodyTypeId);
-  }
+async getBodyType(data: { id: string }) {
+  const { id } = data;   
+  if (!id) throw new NotFoundException("ID is required");
+
+  const bodyType = await this.prisma.motorBodyType.findUnique({ where: { id } });  
+  if (!bodyType) throw new NotFoundException(`BodyType with ID ${id} not found`);
+  return bodyType;
+}
+
 
   @GrpcMethod('MasterManagementService', 'UpdateBodyType')
-  async updateBodyType(data: { iplBodyTypeId: string } & UpdateBodyTypeDto) {
+  async updateBodyType(data: { id: string } & UpdateBodyTypeDto) {
     return this.vehicleService.updateBodyType(data);
   }
 
-  @GrpcMethod('MasterManagementService', 'ListBodyType')
+  @GrpcMethod('MasterManagementService', 'ListBodyTypes')
   async listBodyType(data: { page: number; limit: number }) {
     const page = data.page || 1;
     const limit = data.limit || 10;
 
-    const { items, totalItems } = await this.vehicleService.listBodyStyle(page, limit);
+    const { items, totalItems } = await this.vehicleService.listBodyType(page, limit);
 
     const totalPages = Math.ceil(totalItems / limit);
 
@@ -174,8 +186,10 @@ export class MotorMasterController {
     };
   }
   @GrpcMethod('MasterManagementService', 'DeleteBodyType')
-  async deleteBodyType(data: { iplBodyTypeId: string }) {
-    await this.vehicleService.deleteBodyType(data.iplBodyTypeId);
+  async deleteBodyType(data: { id: string }) {
+    console.log('datwaaaaaaaaaaaaaaaaaaaaaa', data);
+    
+    await this.vehicleService.deleteBodyType(data.id);
     return {};
   }
 
@@ -189,8 +203,8 @@ export class MotorMasterController {
   }
 
   @GrpcMethod('MasterManagementService', 'GetInsurer')
-  async getInsurerMaster(data: { iplInsurerId: string }) {
-    return this.vehicleService.getBodyType(data.iplInsurerId);
+  async getInsurerMaster(data: { id: string }) {
+    return this.vehicleService.getBodyType(data.id);
   }
 
   @GrpcMethod('MasterManagementService', 'UpdateInsurer')

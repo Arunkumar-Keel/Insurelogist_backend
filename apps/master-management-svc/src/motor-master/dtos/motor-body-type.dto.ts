@@ -1,13 +1,10 @@
 export class CreateBodyTypeDto {
-  iplBodyTypeId: string;
   name: string;
   active?: boolean;
-  deleted?: boolean;
-  createdBy?: string;
-  updatedBy?: string;
 }
 
 export class UpdateBodyTypeDto {
+  id: string;
   name: string;
   active?: boolean;
   deleted?: boolean;
