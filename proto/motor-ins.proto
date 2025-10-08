@@ -892,8 +892,6 @@ message InsFinancerResponse {
   string insurerMakeId = 3;
   string name = 4;
   bool active = 5;
-  bool deleted = 6;
-  string createdBy = 7;
 }
 message GetInsMakeRequest { string id = 1; }
 message UpdateInsMakeRequest {

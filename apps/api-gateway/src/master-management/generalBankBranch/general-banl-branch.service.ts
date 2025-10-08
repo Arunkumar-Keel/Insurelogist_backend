@@ -4,35 +4,33 @@ import { BranchWithAddress } from "../interfaces/branch-address-map.interface";
 import { Inject } from "@nestjs/common";
 import type { ClientGrpc } from '@nestjs/microservices';
 
-
-
 interface generalBankBranchGrpc {
-        createBranch(data: CreateBranchRequestDto): Observable<BranchWithAddress>;
-    getBranch(data: { id: string }): Observable<BranchWithAddress>;
-    listBranches(data: { page: number; limit: number }): Observable<{
-      items: BranchWithAddress[];
-      totalItems: number;
-      currentPage: number;
-      totalPages: number;
-    }>;
-    updateBankBranch(data: { id: string } & UpdateBranchWithAddressDto): Observable<BranchWithAddress>;
-    DeleteBranch(data: { id: string }): Observable<{}>;
+  createBranch(data: CreateBranchRequestDto): Observable<BranchWithAddress>;
+  getBranch(data: { id: string }): Observable<BranchWithAddress>;
+  listBranches(data: { page: number; limit: number }): Observable<{
+    items: BranchWithAddress[];
+    totalItems: number;
+    currentPage: number;
+    totalPages: number;
+  }>;
+  updateBankBranch(data: { id: string } & UpdateBranchWithAddressDto): Observable<BranchWithAddress>;
+  DeleteBranch(data: { id: string }): Observable<{}>;
 }
 
 export class GeneralBankBranchService {
 
- private grpcService: generalBankBranchGrpc;
-    
-      constructor(@Inject('MASTER_MANAGEMENT') private readonly client: ClientGrpc) { }
-    
-      onModuleInit() {
-        this.grpcService = this.client.getService<generalBankBranchGrpc>('MasterManagementService');
-      }
+  private grpcService: generalBankBranchGrpc;
 
-async createBranch(dto: CreateBranchWithAddressDto) {
-  const grpcRequest: CreateBranchRequestDto = { branchWithAddress: dto };
-  return await firstValueFrom(this.grpcService.createBranch(grpcRequest));
-}
+  constructor(@Inject('MASTER_MANAGEMENT') private readonly client: ClientGrpc) { }
+
+  onModuleInit() {
+    this.grpcService = this.client.getService<generalBankBranchGrpc>('MasterManagementService');
+  }
+
+  async createBranch(dto: CreateBranchWithAddressDto) {
+    const grpcRequest: CreateBranchRequestDto = { branchWithAddress: dto };
+    return await firstValueFrom(this.grpcService.createBranch(grpcRequest));
+  }
 
 
   async getBranch(id: string) {
@@ -56,6 +54,4 @@ async createBranch(dto: CreateBranchWithAddressDto) {
   async deleteBranch(id: string) {
     return await firstValueFrom(this.grpcService.DeleteBranch({ id }));
   }
-  
-
 }
