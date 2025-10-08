@@ -12,7 +12,7 @@ import { GeneralBankInterface } from '../interfaces/general-bank.interface';
 
 interface GeneralBankGrpc {
  createGeneralBank(data: CreateGeneralBankDto): Observable<GeneralBankInterface>;
-  getGeneralBank(data: { iplBankId: string }): Observable<GeneralBankInterface>;
+  getGeneralBank(data: { id: string }): Observable<GeneralBankInterface>;
   listGeneralBank(data: { page: number; limit: number }): Observable<{
     items: GeneralBankInterface[];
     totalItems: number;
@@ -20,8 +20,8 @@ interface GeneralBankGrpc {
     totalPages: number;
   }>;
 
-  updateGeneralBank(data: { iplBankId: string } & UpdateGeneralBankDto): Observable<GeneralBankInterface>;
-  deleteGeneralBank(data: { iplBankId: string }): Observable<{}>;
+  updateGeneralBank(data: { id: string } & UpdateGeneralBankDto): Observable<GeneralBankInterface>;
+  deleteGeneralBank(data: { id: string }): Observable<{}>;
 
 }
 
@@ -39,10 +39,10 @@ export class GeneralBankService {
     return await firstValueFrom(this.grpcService.createGeneralBank(dto));
   }
 
-  async getGeneralBank(iplBankId: string) {
-    return await firstValueFrom(this.grpcService.getGeneralBank({ iplBankId }));
+  async getGeneralBank(id: string) {
+    return await firstValueFrom(this.grpcService.getGeneralBank({ id }));
   }
-  async updateGeneralBank(dto: UpdateGeneralBankDto & { iplBankId: string }) {
+  async updateGeneralBank(dto: UpdateGeneralBankDto & { id: string }) {
     return await firstValueFrom(this.grpcService.updateGeneralBank(dto));
   }
   async listGeneralBank(pagination: { page: number; limit: number }) {
@@ -57,8 +57,8 @@ export class GeneralBankService {
       totalPages: res.totalPages || 1,
     };
   }
-  async deleteGeneralBank(iplBankId: string) {
-    return await firstValueFrom(this.grpcService.deleteGeneralBank({ iplBankId }));
+  async deleteGeneralBank(id: string) {
+    return await firstValueFrom(this.grpcService.deleteGeneralBank({id }));
   }
 
   

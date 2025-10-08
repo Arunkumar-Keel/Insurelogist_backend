@@ -22,21 +22,21 @@ async createBank(@Body() dto: CreateGeneralBankDto): Promise<BaseResponse<Create
   return ResponseFactory.created(bodyType, "Bank created successfully");
 }
 
-@Get("motor/general_bank/:iplBankId")
+@Get("motor/general_bank/:id")
 @ApiOperation({ summary: "Get a bank by ID" })
 @ApiTags('General Bank')
 @ApiResponse({ status: 200, description: "Body type retrieved successfully", type: BaseResponse<CreateGeneralBankDto> })
-async getGeneralBank(@Param("iplBankId") iplBankId: string): Promise<BaseResponse<CreateGeneralBankDto>> {
-  const generalbank = await this.vehicleService.getGeneralBank(iplBankId);
+async getGeneralBank(@Param("id") id: string): Promise<BaseResponse<CreateGeneralBankDto>> {
+  const generalbank = await this.vehicleService.getGeneralBank(id);
   return ResponseFactory.success(generalbank, "Body type retrieved successfully");
 }
 
-@Put("motor/general_bank/:iplBankId")
+@Put("motor/general_bank/:id")
 @ApiOperation({ summary: "Update a bank by ID" })
 @ApiTags('General Bank')
 @ApiResponse({ status: 200, description: "bank updated successfully", type: BaseResponse<UpdateGeneralBankDto> })
-async updateGeneralBank(@Param("iplBankId") iplBankId: string, @Body() dto: UpdateGeneralBankDto): Promise<BaseResponse<UpdateGeneralBankDto>> {
-  const updatedBodyType = await this.vehicleService.updateGeneralBank({ ...dto, iplBankId });
+async updateGeneralBank(@Param("id") id: string, @Body() dto: UpdateGeneralBankDto): Promise<BaseResponse<UpdateGeneralBankDto>> {
+  const updatedBodyType = await this.vehicleService.updateGeneralBank({ ...dto, id });
   return ResponseFactory.success(updatedBodyType, "Bank updated successfully");
 }
 
@@ -58,13 +58,12 @@ async listGeneralBank(@Query() query: PaginationDto): Promise<BaseResponse<any>>
   );
 }
 
-@Delete("motor/general_bank/:iplBankId")
+@Post("motor/general_bank/:id")
 @ApiOperation({ summary: "Delete a bank by ID" })
 @ApiTags('General Bank')
 @ApiResponse({ status: 200, description: "bank deleted successfully", type: BaseResponse<null> })
-async deleteBank(@Param("iplBankId") iplBankId: string): Promise<BaseResponse<null>> {
-  await this.vehicleService.deleteGeneralBank(iplBankId);
+async deleteBank(@Param("id") id: string): Promise<BaseResponse<null>> {
+  await this.vehicleService.deleteGeneralBank(id);
   return ResponseFactory.success(null, "bank deleted successfully");
 }
-    
 }
