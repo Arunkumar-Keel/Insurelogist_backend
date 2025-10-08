@@ -79,7 +79,7 @@ export async function createGeneralCountry(prisma: PrismaService, row: any) {
     : row.name;
 
   const iplCountryId = await generateIplId({
-    prefixSource: row.code || row.name,
+    prefixSource:row.name,
     model: prisma.generalCountry, 
     fieldName: 'iplCountryId',
   });
@@ -485,7 +485,7 @@ export async function createGeneralCoverageWithMapping(
       name: row.name,
       description: row.description,
       coverageTypeId: coverageType.id,
-      iplCoverageTypeId: coverageType.iplId ?? '',
+      iplCoverageTypeId:row.iplCoverageTypeId,
       autoApply: row.autoApply ?? false,
       mandatory: row.mandatory ?? false,
       active: row.active ?? true,

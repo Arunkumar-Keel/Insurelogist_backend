@@ -4,6 +4,9 @@ import { IsBoolean, IsInt, IsOptional, IsString, Min } from "class-validator";
 
 // Create DTO
 export class CreateInsurerStateDto {
+  @ApiProperty({ example: "IPLCTR001" })
+  @IsString()
+  iplInsurerId: string;
   @ApiProperty({
     example: 'uuid-here',
     description: 'Country UUID this state belongs to',
@@ -55,8 +58,8 @@ export class CreateInsurerStateDto {
   @IsBoolean()
   active?: boolean;
 
-  
- 
+
+
 }
 
 // Update DTO

@@ -3,7 +3,6 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js/build/src';
 import { CreateInsurerCountryDto, UpdateInsurerCountryDto } from './dto/insurer-country.dto';
-import { generateIplId } from '@app/shared/utils/iplIdGenerator';
 
 @Injectable()
 export class InsurerCountryService {
@@ -12,16 +11,9 @@ export class InsurerCountryService {
   // Create new country
  async createCountry(dto: CreateInsurerCountryDto) {
   try {
-    // Generate new iplInsurerId
-    const iplInsurerId = await generateIplId({
-      prefixSource: dto.name,
-      model: this.prisma.insurerCountry,
-      fieldName: 'iplInsurerId',
-    });
-
     return await this.prisma.insurerCountry.create({
       data: {
-        iplInsurerId,
+        iplInsurerId:dto.iplInsurerId,
         iplCountryId: dto.iplCountryId,
         insurerCountryId: dto.insurerCountryId,
         name: dto.name,
@@ -31,7 +23,6 @@ export class InsurerCountryService {
     });
   } catch (err: any) {
     if (err.code === 'P2002') {
-      // Unique constraint violation
       throw new RpcException({
         code: status.ALREADY_EXISTS,
         message: `Country with this ${err.meta?.target?.join(', ')} already exists`,

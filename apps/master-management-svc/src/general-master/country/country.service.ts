@@ -13,14 +13,12 @@ export class CountryService {
 
  async createGeneralCountry(dto: CreateGeneralCountryDto) {
   try {
-    // Use the shared IPL ID generator instead of manual ID generation
     const iplCountryId = await generateIplId({
-      prefixSource: dto.code || dto.name,
+      prefixSource: dto.name,
       model: this.prisma.generalCountry,
       fieldName: 'iplCountryId',
     });
 
-    // Auto-generate displayName = "Name (Code)" if code exists, else just Name
     const displayName = dto.code 
       ? `${dto.name}- ${dto.code}`
       : dto.name;
@@ -35,7 +33,6 @@ export class CountryService {
     });
   } catch (err: any) {
     if (err.code === 'P2002') {
-      // Unique constraint error
       throw new RpcException({
         code: status.ALREADY_EXISTS,
         message: `Country with this ${err.meta?.target?.join(', ')} already exists`,
