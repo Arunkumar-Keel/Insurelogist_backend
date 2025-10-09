@@ -72,4 +72,15 @@ export const BULK_UPLOAD_CONFIG: BulkUploadConfig = {
     
     handler: 'createInsurerPinCode',
   },
+  'insurer-make': {
+    table: 'insurerPinCode',
+    requiredFields: [
+      'iplInsurerId',
+      'iplMakeId',
+      'insurerMakeId',
+      'name',
+    ],
+    
+    handler: 'createInsurerPinCode',
+  },
 };

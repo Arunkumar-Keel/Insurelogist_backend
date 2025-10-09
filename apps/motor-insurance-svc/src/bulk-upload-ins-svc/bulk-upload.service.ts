@@ -12,7 +12,7 @@ export class BulkUploadInsurerService {
 
   async handleUpload(entity: string, fileBuffer: Buffer, filename: string) {
     return this.engine.process(entity, fileBuffer, filename, BulkUploadConfig, {
-      // 🔹 FK validation using Prisma
+      // FK validation using Prisma
       checkForeignKey: async (fkConfig, values) => {
         const found = await this.prisma[fkConfig.table].findMany({
           where: { [fkConfig.field]: { in: values } },
@@ -21,7 +21,7 @@ export class BulkUploadInsurerService {
         return new Set(found.map(x => x[fkConfig.field]));
       },
 
-      // 🔹 Run custom handler
+      // Run custom handler
       runHandler: async (handlerName, row) => {
         if (typeof Handlers[handlerName] === 'function') {
           return Handlers[handlerName](this.prisma, row);
@@ -29,7 +29,7 @@ export class BulkUploadInsurerService {
         throw new Error(`Handler not implemented: ${handlerName}`);
       },
 
-      // 🔹 Default Prisma insert
+      //  Default Prisma insert
       defaultInsert: (table, rows) =>
         this.prisma[table].createMany({ data: rows, skipDuplicates: true }),
     });

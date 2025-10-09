@@ -40,10 +40,10 @@ service MasterManagementService  {
     rpc ParseVehicle (ParseVehicleRequest) returns (ParseVehicleResposnse);
 
    // ---------------- Insurer Endpoints ----------------
-  rpc CreateInsurer(CreateInsurerRequest) returns (InsurerResponse);
-  rpc GetInsurer(GetInsurerRequest) returns (InsurerResponse);
+  rpc CreateInsurer(CreateInsurerRequest) returns (GeneralInsurer);
+  rpc GetInsurer(GetInsurerRequest) returns (GeneralInsurer);
   rpc ListInsurers(ListPaginationRequest) returns (ListInsurersResponse);
-  rpc UpdateInsurer(UpdateInsurerRequest) returns (InsurerResponse);
+  rpc UpdateInsurer(UpdateInsurerRequest) returns (GeneralInsurer);
   rpc DeleteInsurer(DeleteInsurerRequest) returns (Empty);
 
   rpc CreateKeyValueCategory (CreateKeyValueCategoryRequest) returns (CreateKeyValueCategoryResponse);
@@ -454,15 +454,13 @@ message GeneralInsurer {
 
 // ---------------- Insurer Requests ----------------
 message CreateInsurerRequest {
-  string iplInsurerId = 1;
-  string companyName = 2;
-  string companyCode = 3;
-  string companyType = 4;
-  bool iplIntegrated = 5;
-  string websiteUrl = 6;
-  int32 sortOrder = 7;
-  bool active = 8;
-  // createdBy derived from token
+  string companyName = 1;
+  string companyCode = 2;
+  string companyType = 3;
+  bool iplIntegrated = 4;
+  string websiteUrl = 5;
+  int32 sortOrder = 6;
+  bool active = 7;
 }
 
 message UpdateInsurerRequest {
@@ -475,8 +473,6 @@ message UpdateInsurerRequest {
   string websiteUrl = 7;
   int32 sortOrder = 8;
   bool active = 9;
-  bool deleted = 10;
-  // updatedBy derived from token
 }
 
 message DeleteInsurerRequest { string id = 1; }
@@ -551,7 +547,6 @@ message CreateBranchRequest {
 }
 
 message UpdateBranchRequest {
-  string id = 1;
   BranchWithAddress branchWithAddress = 2;
 }
 

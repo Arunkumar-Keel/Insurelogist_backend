@@ -27,6 +27,10 @@ export class CreateBranchDto {
 }
 
 export class UpdateBranchDto {
+ 
+  @IsString()
+  id: string;
+
   @IsOptional()
   @IsString()
   name?: string;
