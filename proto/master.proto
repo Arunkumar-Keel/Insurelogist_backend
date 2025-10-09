@@ -53,7 +53,6 @@ service MasterManagementService  {
   rpc UpdateCategoryKeyValue(UpdateCategoryKeyValueRequest) returns (CreateKeyValueCategoryResponse);
   rpc DeleteCategoryKeyValue(DeleteCategoryKeyValueRequest) returns (Empty);
 
-
   rpc CreateKeyValueStore(CreateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
   rpc UpdateKeyValueStore(UpdateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
   rpc GetKeyValueStore(GetKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
@@ -489,10 +488,10 @@ message ListInsurersResponse {
 // ---------------- General Bank ---------------------------------------
 
 message CreatGeneralBankRequest {
-  string name = 2;
-  bool active = 3;
-  bool deleted = 4;
-  string createdBy = 5;
+  string name = 1;
+  bool active = 2;
+  bool deleted = 3;
+  string createdBy = 4;
 }
 message GetGeneralBankRequest { string id = 1; }
 message UpdateGeneralBankRequest {

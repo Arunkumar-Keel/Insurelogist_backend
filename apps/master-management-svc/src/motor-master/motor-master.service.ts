@@ -516,9 +516,9 @@ export class MotorMasterService {
     });
   }
 
-  async getGeneralBank(iplBankId: string) {
-    const generalBank = await this.prisma.generalBank.findFirst({ where: { iplBankId } });
-    if (!generalBank) throw new NotFoundException(`generalBank with ID ${iplBankId} not found`);
+  async getGeneralBank(id: string) {
+    const generalBank = await this.prisma.generalBank.findFirst({ where: { id } });
+    if (!generalBank) throw new NotFoundException(`generalBank with ID ${id} not found`);
     return generalBank;
   }
 
@@ -566,8 +566,6 @@ export class MotorMasterService {
 
 
   async createBranchWithAddress(dto: CreateBranchWithAddressDto) {
-    console.log('Received DTO:', dto);
-
     try {
       return await this.prisma.$transaction(async (tx) => {
 
@@ -592,7 +590,7 @@ export class MotorMasterService {
           prefixSource: dto.branch.name,
           model: tx.generalBankBranch,
           fieldName: 'iplBankBranchId',
-        });
+        });   
 
         const branch = await tx.generalBankBranch.create({
           data: {
