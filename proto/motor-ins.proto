@@ -89,6 +89,12 @@ service MotorInsuranceService {
   rpc UpdateInsMake(UpdateInsMakeRequest) returns (InsMakeResponse);
   rpc DeleteInsMake(DeleteInsMakeRequest) returns (Empty);
 
+    rpc CreateInsModel(CreateInsModelRequest) returns (InsModelResponse);
+  rpc GetInsModel(GetInsModelRequest) returns (InsModelResponse);
+  rpc ListInsModel(ListPaginationRequest) returns (InsMakeListResponse);
+  rpc UpdateInsModel(UpdateInsModelRequest) returns (InsModelResponse);
+  rpc DeleteInsModel(DeleteInsModelRequest) returns (Empty);
+
     rpc BulkUploadInsurer(BulkUploadRequest) returns (BulkUploadResponse);
 
 }
@@ -494,8 +500,6 @@ message ListInsurerDistrictResponse {
 message DeleteInsurerDistrictResponse {
   string message = 1;
 }
-  
-
 message CreateInsurerCountryRequest {
   string iplInsurerId = 1;
   string insurerCountryId = 2; 
@@ -929,3 +933,44 @@ message InsMakeResponse {
   int32 totalPages = 3;  
   int32 currentPage = 4;
   }
+
+
+//----------------------------Insurance vehicle Model -----------------------------
+  message CreateInsModelRequest {
+   string iplInsurerId = 1;
+  string iplModelId = 2;
+  string insurerModelId = 3;
+  string name = 4;
+  string insurerMakeId = 5;
+  bool active = 6;
+}
+message GetInsModelRequest { string id = 1; }
+message UpdateInsModelRequest {
+  string id = 1;
+  string iplInsurerId = 2;
+  string iplModelId = 3;
+  string insurerModelId = 4;
+  string name = 5;
+  string insurerMakeId = 6;
+  bool active = 7;
+  bool deleted = 8;
+  string updatedBy = 9;
+}
+message DeleteInsModelRequest { string id = 1; }
+
+//-------------------- response ----------------------------
+
+message InsModelResponse {
+ string id = 1;
+  string iplInsurerId = 2;
+  string iplMakeId = 3;
+  string insurerModelId = 4;
+  string name = 5;
+  string insurerMakeId = 6;
+  bool active = 7;
+  bool deleted = 8;
+  string createdBy = 9;
+  string updatedBy = 10;
+  string createdAt = 11;         
+  string updatedAt = 12;         
+}

@@ -260,22 +260,21 @@ async getBodyType(data: { id: string }) {
   }
 
   @GrpcMethod('MasterManagementService', 'GetGeneralBank')
-  async getGeneralBank(data: { iplBankId: string }) {
-    return this.vehicleService.getGeneralBank(data.iplBankId);
+  async getGeneralBank(data: { id: string }) {
+    return this.vehicleService.getGeneralBank(data.id);
   }
 
   @GrpcMethod('MasterManagementService', 'UpdateGeneralBank')
-  async updateGeneralBank(data: { iplBankId: string } & UpdateBodyTypeDto) {
+  async updateGeneralBank(data: { id: string } & UpdateBodyTypeDto) {
     return this.vehicleService.updateBank(data);
   }
 
-@GrpcMethod('MasterManagementService', 'ListGeneralBank')
-async listGeneralBank(data: { page: number; limit: number }) {
+ @GrpcMethod('MasterManagementService', 'ListGeneralBank')
+  async listGeneralBank(data: { page: number; limit: number }) {
   const page = data.page || 1;
   const limit = data.limit || 10;
 
   const { items, totalItems } = await this.vehicleService.listGeneralBank(page, limit);
-
   const totalPages = Math.ceil(totalItems / limit);
 
   return {
@@ -284,21 +283,17 @@ async listGeneralBank(data: { page: number; limit: number }) {
     totalPages,
     currentPage: page,
   };
-}
+ }
   @GrpcMethod('MasterManagementService', 'DeleteGeneralBank')
   async deleteGeneralBank(data: { id: string }) {
     await this.vehicleService.deleteGeneralBank(data.id);
     return {};
   }
- 
-
   //------------------ Branch + Address ----------------------------------------
 
 @GrpcMethod('MasterManagementService', 'CreateBranch')
 async createBranch(dto: { branchWithAddress: CreateBranchWithAddressDto }) {
   const { branch, address } = dto.branchWithAddress;
-  console.log('branch : ', branch, 'address:', address);
-
   const result = await this.vehicleService.createBranchWithAddress({ branch, address });
   return { branch: { branch: result.branch, address: result.address } };
 }
@@ -309,9 +304,7 @@ async createBranch(dto: { branchWithAddress: CreateBranchWithAddressDto }) {
   }
 
   @GrpcMethod('MasterManagementService', 'UpdateBranch')
-  async updateBranch(data: UpdateBranchWithAddressDto) {
-    console.log('dattaaaaaaaa', data);
-    
+  async updateBranch(data: UpdateBranchWithAddressDto) {    
     const result = await  this.vehicleService.updateBranch(data);
     console.log('result', result)
     return result
@@ -332,7 +325,6 @@ async createBranch(dto: { branchWithAddress: CreateBranchWithAddressDto }) {
     await this.vehicleService.deleteBranch(data.id);
     return {};
   }
-
 }
 
 

@@ -12,8 +12,7 @@ import { GeneralBankService } from './general-bank.service';
 export class GeneralBankController {
   constructor(private readonly vehicleService : GeneralBankService) {}
 
-     
-    @Post("motor/general_bank")
+@Post("motor/general_bank")
 @ApiOperation({ summary: "Create a new bank" })
 @ApiTags('General Bank')
 @ApiResponse({ status: 201, description: "Bank created successfully", type: BaseResponse<CreateGeneralBankDto> })
