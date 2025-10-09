@@ -896,6 +896,12 @@ message ListGeneralDiscountRequest {
   bool active = 5;
   bool mandatory = 6;
   bool autoApply = 7;
+  int32 sort = 8;
+  string productId = 9;
+  string policyTypeId = 10;
+  string createdBy = 11;
+  string updatedBy = 12;
+  bool deleted = 13;
 }
 
 message SearchGeneralDiscountRequest {

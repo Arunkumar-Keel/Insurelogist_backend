@@ -33,18 +33,6 @@ export class ListGeneralKeyValueCategoryFilterDto {
   @Min(1)
   limit: number = 10;
 
-  
-
-  @ApiProperty({ example: 'desc', description: 'Sort direction', required: false })
-  @IsOptional()
-  @IsString()
-  sortOrder?: 'asc' | 'desc' = 'desc';
-
- 
-  @ApiProperty({ example: 'Insurance', description: 'Filter by categoryName', required: false })
-  @IsOptional()
-  @IsString()
-  categoryName?: string;
 }
 export class UpdateGeneralKeyValueCategoryDto {
   @ApiProperty({ example: 'InsuranceType', description: 'Updated category name', required: false })
