@@ -28,18 +28,12 @@ export class GeneralBankBranchController {
         return ResponseFactory.success(branch, 'Branch retrieved successfully');
       }
     
-      @Put('branch/:id')
-      @ApiOperation({ summary: 'Update branch with address by ID' })
-      @ApiResponse({ status: 200, description: 'Branch updated successfully', type: BaseResponse })
-      async updateBranch(
-        @Param('id') id: string,
-        @Body() dto: UpdateBranchWithAddressDto
-      ): Promise<BaseResponse<any>> {
-        
-        const updatedBranch = await this.generalBankBranchService.updateBranch({ ...dto, id});
-        return ResponseFactory.success(updatedBranch, 'Branch updated successfully');
-      }
-    
+      @Put('branch')
+@ApiOperation({ summary: 'Update branch with address' })
+async updateBranch(@Body() dto: UpdateBranchWithAddressDto) {
+  const updatedBranch = await this.generalBankBranchService.updateBranch(dto);
+  return ResponseFactory.success(updatedBranch, 'Branch updated successfully');
+}
       @Get('branches')
       @ApiOperation({ summary: 'List all branches with pagination' })
       @ApiResponse({ status: 200, description: 'Branches retrieved successfully', type: BaseResponse })

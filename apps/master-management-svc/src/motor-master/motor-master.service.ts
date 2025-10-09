@@ -695,47 +695,66 @@ export class MotorMasterService {
     });
   }
 
-  async updateBranch(dto: { id: string } & UpdateBranchWithAddressDto) {
-    try {
-      const existing = await this.prisma.generalBankBranch.findFirst({
-        where: { id: dto.id },
-        include: { addresses: { include: { address: true } } },
-      });
-      console.log('ididididididid', existing);
+async updateBranch(dto: any) {
+  try {
+    console.log('dto received', dto);
 
-      if (!existing) throw new NotFoundException(`Branch with ID ${dto.id} not found`);
+    // Extract branch and address from branchWithAddress
+    const { branch, address } = dto.branchWithAddress;
 
-      const existingMapping = existing.addresses[0]; // assume only one address
-
-      return this.prisma.generalBankBranch.update({
-        where: { id: existing.id },
-        data: {
-          ...dto.branch,
-          id: undefined,
-          addresses: {
-            update: {
-              where: { id: existingMapping.id },
-              data: {
-                address: {
-                  update: {
-                    ...dto.address,
-                    pinCodeId: dto.address.pinCodeId,
-                    cityId: dto.address.cityId,
-                    districtId: dto.address.districtId,
-                    stateId: dto.address.stateId,
-                    countryId: dto.address.countryId,
-                  },
-                },
-              },
-            },
-          },
-        },
-        include: { addresses: { include: { address: true } } },
-      });
-    } catch (error) {
-      handlePrismaError(error, 'Branch');
+    if (!branch || !address) {
+      throw new RpcException('branch or address is missing');
     }
+
+    const branchId = branch.id;
+
+    const existingBranch = await this.prisma.generalBankBranch.findFirst({
+      where: { id: branchId, deleted: false },
+    });
+
+    if (!existingBranch) {
+      throw new RpcException(`Branch with ID ${branchId} not found`);
+    }
+
+    const mapping = await this.prisma.generalAddressMapping.findFirst({
+      where: {
+        entityId: branchId,
+        entityTypeId: '1',
+        deleted: false,
+      },
+    });
+
+    if (!mapping) {
+      throw new RpcException(`No address mapping found for branch ID ${branchId}`);
+    }
+
+    await this.prisma.generalAddress.update({
+      where: { id: mapping.addressId },
+      data: {
+        ...address,
+      },
+    });
+
+    const updatedBranch = await this.prisma.generalBankBranch.update({
+      where: { id: branchId },
+      data: {
+        ...branch,
+        id: undefined, // prevent updating the PK
+      },
+      include: {
+        addresses: {
+          include: { address: true },
+        },
+      },
+    });
+
+    return updatedBranch;
+  } catch (error) {
+    handlePrismaError(error, 'Branch');
   }
+}
+
+
 
 
   async listBranch(page: number, limit: number) {

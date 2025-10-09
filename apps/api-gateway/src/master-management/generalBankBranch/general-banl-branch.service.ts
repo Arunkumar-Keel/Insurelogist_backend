@@ -13,7 +13,7 @@ interface generalBankBranchGrpc {
     currentPage: number;
     totalPages: number;
   }>;
-  updateBankBranch(data: { id: string } & UpdateBranchWithAddressDto): Observable<BranchWithAddress>;
+  UpdateBranch(data: UpdateBranchWithAddressDto): Observable<BranchWithAddress>;
   DeleteBranch(data: { id: string }): Observable<{}>;
 }
 
@@ -37,9 +37,19 @@ export class GeneralBankBranchService {
     return await firstValueFrom(this.grpcService.getBranch({ id }));
   }
 
-  async updateBranch(dto: UpdateBranchWithAddressDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.updateBankBranch(dto));
-  }
+async updateBranch(dto: UpdateBranchWithAddressDto) {
+  console.log('dto in gateway', dto);
+
+  const grpcPayload = {
+    branchWithAddress: {
+      branch: dto.branch,
+      address: dto.address,
+    },
+  };
+
+  return await firstValueFrom(this.grpcService.UpdateBranch(grpcPayload as any));
+}
+
 
   async listBranches(pagination: { page: number; limit: number }) {
     const res = await firstValueFrom(this.grpcService.listBranches({ page: pagination.page, limit: pagination.limit }));

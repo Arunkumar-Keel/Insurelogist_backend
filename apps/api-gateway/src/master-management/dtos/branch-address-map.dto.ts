@@ -101,6 +101,10 @@ export class CreateBranchRequestDto {
 
 
 export class UpdateBranchDto {
+  @ApiProperty({ example: 'uuid-1234', description: 'Branch ID', required: true })
+  @IsUUID()
+  id: string;
+
   @ApiProperty({ example: 'Updated Branch Name', description: 'Updated name', required: false })
   @IsOptional()
   @IsString()

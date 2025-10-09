@@ -25,6 +25,7 @@ export interface BranchWithAddress {
 }
 
 export interface UpdateBranch {
+  id : string;
   name?: string;
   code?: string;
   active?: boolean;

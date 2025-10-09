@@ -290,8 +290,12 @@ async createBranch(dto: { branchWithAddress: CreateBranchWithAddressDto }) {
   }
 
   @GrpcMethod('MasterManagementService', 'UpdateBranch')
-  async updateBranch(data: { id: string } & UpdateBranchWithAddressDto) {
-    return this.vehicleService.updateBranch(data);
+  async updateBranch(data: UpdateBranchWithAddressDto) {
+    console.log('dattaaaaaaaa', data);
+    
+    const result = await  this.vehicleService.updateBranch(data);
+    console.log('result', result)
+    return result
   }
 
   @GrpcMethod('MasterManagementService', 'ListBranches')
