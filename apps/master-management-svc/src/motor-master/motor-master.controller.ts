@@ -251,7 +251,7 @@ async getBodyType(data: { id: string }) {
     await this.vehicleService.deleteInsurerMaster(data.id);
     return {};
   }
-  y
+  
    // ---------------- General Bank ----------------
   @GrpcMethod('MasterManagementService', 'CreateGeneralBank')
   async CreateGeneralBank(data: CreateGeneralBankDto) {
