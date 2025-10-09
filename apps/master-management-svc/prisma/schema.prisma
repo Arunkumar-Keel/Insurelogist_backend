@@ -175,10 +175,10 @@ model GeneralEntityType {
   description String?
   active      Boolean  @default(true)
   deleted     Boolean  @default(false)
-  createdBy   String?
-  updatedBy   String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdBy   String?  @map("created_by")
+  updatedBy   String?  @map("updated_by")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
 
   addressMappings GeneralAddressMapping[]
   contacts        GeneralContact[]
@@ -193,10 +193,10 @@ model GeneralAddressMapping {
   entityTypeId String   @map("entity_type_id")
   active       Boolean  @default(true)
   deleted      Boolean  @default(false)
-  createdBy    String?
-  updatedBy    String?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdBy    String?  @map("created_by")
+  updatedBy    String?  @map("updated_by")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
   address    GeneralAddress     @relation(fields: [addressId], references: [id])
   entityType GeneralEntityType  @relation(fields: [entityTypeId], references: [id])
@@ -213,10 +213,10 @@ model GeneralBank {
   name      String   @unique
   active    Boolean  @default(true)
   deleted   Boolean  @default(false)
-  createdBy String?
-  updatedBy String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdBy String?  @map("created_by")
+  updatedBy String?  @map("updated_by")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   branches GeneralBankBranch[]
 
@@ -232,10 +232,10 @@ model GeneralBankBranch {
   code            String?  @unique
   active          Boolean  @default(true)
   deleted         Boolean  @default(false)
-  createdBy       String?
-  updatedBy       String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdBy       String?  @map("created_by")
+  updatedBy       String?  @map("updated_by")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
 
   bank      GeneralBank             @relation(fields: [bankId], references: [id])
   addresses GeneralAddressMapping[] @relation("BankBranchAddresses")
@@ -280,7 +280,6 @@ model GeneralCategoryRelation {
   @@map("general_category_relation")
 }
 
-
 model GeneralKeyValueStore {
   id          String   @id @default(uuid())
   categoryId  String   @map("category_id")
@@ -307,7 +306,7 @@ model GeneralKeyValueStore {
   discountPolicyTypes GeneralProductDiscountMap[] @relation("DiscountPolicyType")
   CoveragePolicyTypes GeneralCoverage[]           @relation("CoveragePolicyType")
   motorModels         MotorModel[]                @relation("MotorCategoryModels")
-  motorVariants         MotorVariant[]                @relation("MotorCategoryVariants")
+  motorVariants       MotorVariant[]              @relation("MotorCategoryVariants")
 
   @@unique([categoryId, keyName], name: "uq_general_kvs_category_key")
   @@index([categoryId, parentKeyId, sortOrder], name: "idx_general_kvs_hierarchy")
@@ -511,8 +510,8 @@ model MotorModel {
   iplModelId         String   @unique @map("ipl_model_id")
   name               String
   motorCategoryId    String   @map("motor_category_id")
-  iplMotorCategoryId String?   @map("ipl_motor_category_id")
-  iplMakeId          String?   @map("ipl_make_id")
+  iplMotorCategoryId String?  @map("ipl_motor_category_id")
+  iplMakeId          String?  @map("ipl_make_id")
   motorMakeId        String   @map("motor_make_id")
   active             Boolean  @default(true)
   deleted            Boolean  @default(false)
@@ -531,32 +530,32 @@ model MotorModel {
 }
 
 model MotorVariant {
-  id                   String   @id @default(uuid())
-  iplVariantId         String   @unique @map("ipl_variant_id")
-  name                 String
+  id                 String   @id @default(uuid())
+  iplVariantId       String   @unique @map("ipl_variant_id")
+  name               String
   motorCategoryId    String   @map("motor_category_id")
-  iplMotorCategoryId String?   @map("ipl_motor_category_id")
-  iplModelId           String?   @map("ipl_model_id")
-  motorModelId         String   @map("motor_model_id")
-  normalizedMmv        String   @default("") @map("normalized_mmv")
-  iplFuelTypeId        String?  @map("ipl_fuel_type_id")
-  fuelTypeId           String   @map("fuel_type_id")
-  iplBodyTypeId       String?  @map("ipl_body_type_id")
-  bodyTypeId           String   @map("body_type_id")
-  engineCapacity       Int      @map("engine_capacity")
-  seatCapacity         Int      @map("seat_capacity")
-  carryingCapacity     Int      @map("carrying_capacity")
-  iibCode              Int?      @map("iib_code")
-  wheels               Int?
-  launchYear           Int?     @map("launch_year")
-  active               Boolean  @default(true)
-  deleted              Boolean  @default(false)
-  createdBy            String?  @map("created_by")
-  updatedBy            String?  @map("updated_by")
-  createdAt            DateTime @default(now()) @map("created_at")
-  updatedAt            DateTime @updatedAt @map("updated_at")
+  iplMotorCategoryId String?  @map("ipl_motor_category_id")
+  iplModelId         String?  @map("ipl_model_id")
+  motorModelId       String   @map("motor_model_id")
+  normalizedMmv      String   @default("") @map("normalized_mmv")
+  iplFuelTypeId      String?  @map("ipl_fuel_type_id")
+  fuelTypeId         String   @map("fuel_type_id")
+  iplBodyTypeId      String?  @map("ipl_body_type_id")
+  bodyTypeId         String   @map("body_type_id")
+  engineCapacity     Int      @map("engine_capacity")
+  seatCapacity       Int      @map("seat_capacity")
+  carryingCapacity   Int      @map("carrying_capacity")
+  iibCode            Int?     @map("iib_code")
+  wheels             Int?
+  launchYear         Int?     @map("launch_year")
+  active             Boolean  @default(true)
+  deleted            Boolean  @default(false)
+  createdBy          String?  @map("created_by")
+  updatedBy          String?  @map("updated_by")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
 
-  model           MotorModel            @relation(fields: [motorModelId], references: [id])
+  model         MotorModel            @relation(fields: [motorModelId], references: [id])
   motorCategory GeneralKeyValueStore? @relation("MotorCategoryVariants", fields: [motorCategoryId], references: [id])
 
   @@unique([name, motorModelId])
@@ -646,13 +645,14 @@ model MotorKeyValueCategory {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
-  keyValues MotorKeyValueStore[] @relation("MotorCategoryKeyValues")
+  keyValues       MotorKeyValueStore[]    @relation("MotorCategoryKeyValues")
   parentRelations MotorCategoryRelation[] @relation("MotorParentCategory")
   childRelations  MotorCategoryRelation[] @relation("MotorChildCategory")
 
   @@index([active, deleted], name: "idx_kvc_is_active_deleted")
   @@map("motor_key_value_category")
 }
+
 model MotorCategoryRelation {
   id               String   @id @default(uuid())
   childCategoryId  String   @map("child_category_id")

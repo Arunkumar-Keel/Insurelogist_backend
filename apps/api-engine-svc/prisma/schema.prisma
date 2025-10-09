@@ -9,3 +9,370 @@ datasource db {
   url      = env("API_ENGINE_DATABASE_URL")
 }
 
+model ApiEngineKeyValueCategory {
+  id           String    @id @default(cuid())
+  categoryName String    @unique @map("category_name")
+  description  String?   @map("description")
+  active       Boolean   @default(true)
+  deleted      Boolean   @default(false)
+  createdBy    String?   @map("created_by")
+  updatedBy    String?   @map("updated_by")
+  deletedBy    String?   @map("deleted_by")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
+
+  keyValues ApiEngineKeyValueStore[] @relation("ApiEngineCategoryKeyValues")
+
+  parentRelations ApiEngineCategoryRelation[] @relation("ApiEngineParentCategory")
+  childRelations  ApiEngineCategoryRelation[] @relation("ApiEngineChildCategory")
+
+  @@index([active, deleted], name: "idx_akvc_is_active_deleted")
+  @@map("api_engine_key_value_category")
+}
+
+model ApiEngineCategoryRelation {
+  id               String    @id @default(cuid())
+  childCategoryId  String    @map("child_category_id")
+  parentCategoryId String    @map("parent_category_id")
+  active           Boolean   @default(true)
+  deleted          Boolean   @default(false)
+  createdBy        String?   @map("created_by")
+  updatedBy        String?   @map("updated_by")
+  deletedBy        String?   @map("deleted_by")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  deletedAt        DateTime? @map("deleted_at")
+
+  childCategory  ApiEngineKeyValueCategory @relation("ApiEngineChildCategory", fields: [childCategoryId], references: [id])
+  parentCategory ApiEngineKeyValueCategory @relation("ApiEngineParentCategory", fields: [parentCategoryId], references: [id])
+
+  @@unique([childCategoryId, parentCategoryId])
+  @@index([childCategoryId], name: "idx_api_cat_relation_child")
+  @@index([parentCategoryId], name: "idx_api_cat_relation_parent")
+  @@index([active, deleted], name: "idx_akvcrel_is_active_deleted")
+  @@map("api_engine_category_relation")
+}
+
+model ApiEngineKeyValueStore {
+  id          String    @id @default(cuid())
+  categoryId  String    @map("category_id")
+  keyName     String    @map("key_name")
+  parentKeyId String?   @map("parent_key_id")
+  metadata    Json?
+  sortOrder   Int       @default(0) @map("sort_order")
+  active      Boolean   @default(true)
+  deleted     Boolean   @default(false)
+  createdBy   String?   @map("created_by")
+  updatedBy   String?   @map("updated_by")
+  deletedBy   String?   @map("deleted_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  category        ApiEngineKeyValueCategory @relation(fields: [categoryId], references: [id], name: "ApiEngineCategoryKeyValues")
+  parent          ApiEngineKeyValueStore?   @relation("ParentChild", fields: [parentKeyId], references: [id])
+  children        ApiEngineKeyValueStore[]  @relation("ParentChild")
+  environments    InsurerRegistry[]         @relation("EnvironmentRegistries")
+  dataTypes       FieldDictionary[]         @relation("DataTypeRef")
+  widgetTypes     FieldDictionary[]         @relation("WidgetTypeRef")
+  fieldCategories FieldDictionary[]         @relation("FieldCategoryRef")
+  fieldApiOperationTypes   FieldMapping[]            @relation("FieldApiOperationRef")
+  formBluePrintApiOperationTypes   FormBlueprint[]            @relation("FormBluePrintApiOperationsRef")
+
+
+  @@unique([categoryId, keyName], name: "uq_api_kvs_category_key")
+  @@index([categoryId, parentKeyId, sortOrder], name: "idx_api_kvs_hierarchy")
+  @@index([categoryId, sortOrder], name: "idx_kvs_api_category_order")
+  @@index([active, deleted], name: "idx_api_kvs_is_active_deleted")
+  @@map("api_engine_key_value_store")
+}
+
+enum IntegrationStatus {
+  IN_PROGRESS
+  PENDING
+  CONFIGURED
+  FAILED
+  ERROR
+}
+
+model InsurerRegistry {
+  id                String            @id @default(cuid())
+  insurerId         String            @map("insurer_id") //from master data
+  environmentId     String            @map("environment_id")
+  integrationStatus IntegrationStatus @default(PENDING) @map("integration_status")
+  lastCheckedAt     DateTime?         @map("last_checked_at")
+  notes             String?           @map("notes")
+  onboardedAt       DateTime?         @map("onboarded_at")
+  active            Boolean           @default(true)
+  deleted           Boolean           @default(false)
+  createdBy         String?           @map("created_by")
+  updatedBy         String?           @map("updated_by")
+  deletedBy         String?           @map("deleted_by")
+  createdAt         DateTime          @default(now()) @map("created_at")
+  updatedAt         DateTime          @updatedAt @map("updated_at")
+  deletedAt         DateTime?         @map("deleted_at")
+
+  environment   ApiEngineKeyValueStore @relation("EnvironmentRegistries", fields: [environmentId], references: [id])
+  fieldMappings FieldMapping[]         @relation("InsurerRegistryFieldMappings")
+  formOverlays FormOverlay[]         @relation("InsurerRegistryFormOverlay")
+
+  @@unique([insurerId, environmentId])
+  @@index([insurerId], name: "idx_insurer_registry_insurer")
+  @@index([environmentId], name: "idx_insurer_registry_environment")
+  @@index([active, deleted], name: "idx_ins_reg_is_active_deleted")
+  @@map("insurer_registry")
+}
+
+enum TransformCategory {
+  STRING
+  DATE
+  NUMERIC
+  BOOLEAN
+  JSON
+}
+
+model transformFnDictionary {
+  id           String             @id @default(cuid())
+  code         String             @unique //"to_upper", "date_fmt"
+  name         String
+  description  String?
+  categoryId   TransformCategory? @map("category_id")
+  sampleInput  Json? // for documentation
+  sampleOutput Json?
+  configSchema Json? // keys are expected in mapping_config
+  active       Boolean            @default(true)
+  deleted      Boolean            @default(false)
+  createdBy    String?            @map("created_by")
+  updatedBy    String?            @map("updated_by")
+  deletedBy    String?            @map("deleted_by")
+  createdAt    DateTime           @default(now()) @map("created_at")
+  updatedAt    DateTime           @updatedAt @map("updated_at")
+  deletedAt    DateTime?          @map("deleted_at")
+
+  fieldMappings FieldMapping[]
+
+  @@index([categoryId], name: "idx_transform_fn_category")
+  @@index([active, deleted], name: "idx_trnsfn_dict_is_active_deleted")
+  @@map("transform_fn_dictionary")
+}
+
+model FieldDictionary {
+  id              String    @id @default(cuid())
+  name            String // canonical key (customer.first_name)
+  label           String // UI label
+  dataTypeId      String    @map("data_type_id") // string, number, boolean, date, object, array, enum
+  constraints     Json? // validation rules: pattern, min/max, enum values
+  widgetTypeId    String?   @map("widget_type_id") // text, select, date, checkbox
+  widgetOptions   Json?     @map("widget_options") // dropdown options, placeholders
+  fieldCategoryId String?   @map("field_category_id") // personal, vehicle, policy
+  isRequired      Boolean   @default(false) @map("is_required")
+  lobId           String?   @map("lob_id") // motor, health, life, global
+  description     String?
+  active          Boolean   @default(true)
+  deleted         Boolean   @default(false)
+  createdBy       String?   @map("created_by")
+  updatedBy       String?   @map("updated_by")
+  deletedBy       String?   @map("deleted_by")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  deletedAt       DateTime? @map("deleted_at")
+
+  fieldMappings FieldMapping[]          @relation("FieldMappingsRef")
+  dataType      ApiEngineKeyValueStore? @relation("DataTypeRef", fields: [dataTypeId], references: [id])
+  widgetType    ApiEngineKeyValueStore? @relation("WidgetTypeRef", fields: [widgetTypeId], references: [id])
+  fieldCategory ApiEngineKeyValueStore? @relation("FieldCategoryRef", fields: [fieldCategoryId], references: [id])
+
+  @@unique([name, lobId, fieldCategoryId], name: "uq_field_name_lob_category")
+  @@index([lobId], name: "idx_field_lob")
+  @@index([fieldCategoryId], name: "idx_field_category")
+  @@index([dataTypeId], name: "idx_field_data_type")
+  @@index([widgetTypeId], name: "idx_field_widget_type")
+  @@index([active, deleted], name: "idx_field_dict_is_active_deleted")
+  @@map("field_dictionary")
+}
+
+enum DataDirection {
+  REQUEST
+  RESPONSE
+  BOTH
+}
+
+model FieldMapping {
+  id                String        @id @default(cuid())
+  fieldId           String        @map("field_id")
+  insurerRegId      String        @map("insurer_reg_id")
+  apiOperationTypeId    String?       @map("api_operation_type_id") //e.g. quote, proposal, payment (optional, NULL means all)
+  externalFieldPath String        @map("external_field_path") // dot notation path
+  dataDirection     DataDirection @map("data_direction")
+  transformFnId     String?       @map("transform_fn") // date_fmt, to_upper, custom
+  mappingConfig     Json?         @map("mapping_config") // enum maps, transforms
+  version           String        @default("0.1")
+  active            Boolean       @default(true)
+  deleted           Boolean       @default(false)
+  createdBy         String?       @map("created_by")
+  updatedBy         String?       @map("updated_by")
+  deletedBy         String?       @map("deleted_by")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+  deletedAt         DateTime?     @map("deleted_at")
+
+  fieldDictionary FieldDictionary         @relation("FieldMappingsRef", fields: [fieldId], references: [id])
+  insurerRegistry InsurerRegistry         @relation("InsurerRegistryFieldMappings", fields: [insurerRegId], references: [id])
+  apiOperationType    ApiEngineKeyValueStore? @relation("FieldApiOperationRef", fields: [apiOperationTypeId], references: [id])
+  transformFns    transformFnDictionary?  @relation(fields: [transformFnId], references: [id])
+
+  @@unique([fieldId, insurerRegId, apiOperationTypeId, version, dataDirection])
+  @@index([fieldId], name: "idx_field_mapping_field")
+  @@index([insurerRegId], name: "idx_field_mapping_insurer")
+  @@index([apiOperationTypeId], name: "idx_field_mapping_api_operation")
+  @@index([transformFnId], name: "idx_field_mapping_transform_fn")
+  @@index([dataDirection], name: "idx_field_mapping_direction")
+  @@index([fieldId, active, deleted], name: "idx_field_map_field_active_deleted")
+  @@map("field_mappings")
+}
+
+model FormBlueprint {
+  id            String    @id @default(cuid())
+  lobId           String?   @map("lob_id") // motor, health, life, global
+  apiOperationTypeId    String?       @map("api_operation_type_id") //e.g. quote, proposal, payment (optional, NULL means all)
+  version       String
+  jsonSchema    Json      @map("json_schema") // canonical JSON Schema
+  effectiveFrom DateTime  @map("effective_from")
+  effectiveTo   DateTime? @map("effective_to")
+  active            Boolean       @default(true)
+  deleted           Boolean       @default(false)
+  createdBy         String?       @map("created_by")
+  updatedBy         String?       @map("updated_by")
+  deletedBy         String?       @map("deleted_by")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+  deletedAt         DateTime?     @map("deleted_at")
+
+  apiOperationType    ApiEngineKeyValueStore? @relation("FormBluePrintApiOperationsRef", fields: [apiOperationTypeId], references: [id])
+  formUiSchemas FormUiSchema[]
+  formOverlays  FormOverlay[]
+  formTemplates FormTemplate[]
+
+  @@unique([lobId, apiOperationTypeId, version])
+  @@index([active, deleted], name: "idx_form_blueprint_active_deleted")
+  @@map("form_blueprints")
+}
+model FormUiSchema {
+  id          String   @id @default(cuid())
+  blueprintId String   @map("blueprint_id")
+  version     String
+  uiSchema    Json     @map("ui_schema") // Formly/JSONForms layout config
+  active            Boolean       @default(true)
+  deleted           Boolean       @default(false)
+  createdBy         String?       @map("created_by")
+  updatedBy         String?       @map("updated_by")
+  deletedBy         String?       @map("deleted_by")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+  deletedAt         DateTime?     @map("deleted_at")
+
+  formBlueprint FormBlueprint  @relation(fields: [blueprintId], references: [id])
+  formTemplates FormTemplate[]
+
+  @@unique([blueprintId, version])
+  @@map("form_ui_schemas")
+}
+
+enum OverlayType {
+  ADD
+  OVERRIDE
+  REMOVE
+}
+model FormOverlay {
+  id              String    @id @default(cuid())
+  blueprintId     String    @map("blueprint_id")
+  insurerRegId      String        @map("insurer_reg_id")
+  overlaySchema   Json      @map("overlay_schema") // JSON Schema delta/patch
+  overlayUiSchema Json?     @map("overlay_ui_schema") // UI schema delta
+  apiVersion      String    @map("api_version")
+  overlayType     OverlayType    @map("overlay_type")
+  active            Boolean       @default(true)
+  deleted           Boolean       @default(false)
+  createdBy         String?       @map("created_by")
+  updatedBy         String?       @map("updated_by")
+  deletedBy         String?       @map("deleted_by")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+  deletedAt         DateTime?     @map("deleted_at")
+
+  formBlueprint FormBlueprint @relation(fields: [blueprintId], references: [id])
+  insurerRegistry InsurerRegistry         @relation("InsurerRegistryFormOverlay", fields: [insurerRegId], references: [id])
+
+
+  @@unique([blueprintId, insurerRegId, apiVersion])
+  @@map("form_overlays")
+}
+
+// Form Sections - Reusable field groups
+model FormSection {
+  id           String   @id @default(cuid())
+  name         String // vehicle_details, customer_info
+  displayLabel String?  @map("display_label")
+  description  String?
+  fieldKeys    String[] @map("field_keys") // ordered field names
+  lobId           String?   @map("lob_id") // motor, health, life, global
+  active            Boolean       @default(true)
+  deleted           Boolean       @default(false)
+  createdBy         String?       @map("created_by")
+  updatedBy         String?       @map("updated_by")
+  deletedBy         String?       @map("deleted_by")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+  deletedAt         DateTime?     @map("deleted_at")
+
+  @@unique([name, lobId])
+  @@map("form_sections")
+}
+
+// Form Template - Complete form definition
+model FormTemplate {
+  id               String   @id @default(cuid())
+  blueprintId      String   @map("blueprint_id")
+  uiSchemaId       String   @map("ui_schema_id")
+  name             String // motorQuoteFormV2
+  displayLabel     String   @map("display_label")
+  sectionIds       String[] @map("section_ids") // ordered section UUIDs
+  validationRules  Json?    @map("validation_rules") // cross-field validations
+  conditionalLogic Json?    @map("conditional_logic") // show/hide/branch logic
+  version          String
+  active            Boolean       @default(true)
+  deleted           Boolean       @default(false)
+  createdBy         String?       @map("created_by")
+  updatedBy         String?       @map("updated_by")
+  deletedBy         String?       @map("deleted_by")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+  deletedAt         DateTime?     @map("deleted_at")
+
+  formBlueprint FormBlueprint @relation(fields: [blueprintId], references: [id], onDelete: Cascade)
+  formUiSchema  FormUiSchema  @relation(fields: [uiSchemaId], references: [id], onDelete: Cascade)
+  formBindings  FormBinding[]
+
+  @@unique([blueprintId, name, version])
+  @@map("form_templates")
+}
+
+// Form Bindings - Runtime associations
+model FormBinding {
+  id             String   @id @default(cuid())
+  templateId     String   @map("template_id")
+  workflowStepId String?  @map("workflow_step_id")
+  insurerId      String?  @map("insurer_id")
+  environmentId  String?  @map("environment_id")
+  bindingKey     String   @map("binding_key")
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  formTemplate FormTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@unique([templateId, bindingKey, insurerId, environmentId])
+  @@map("form_bindings")
+}
