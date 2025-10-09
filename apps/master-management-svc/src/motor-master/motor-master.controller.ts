@@ -219,6 +219,7 @@ async getBodyType(data: { id: string }) {
   }
 
   @GrpcMethod('MasterManagementService', 'GetInsurer')
+
   async getInsurerMaster(data: { id: string }) {
     console.log('datgaaaaaaaa',data);
     

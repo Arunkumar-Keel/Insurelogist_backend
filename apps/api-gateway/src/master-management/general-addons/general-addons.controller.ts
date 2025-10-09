@@ -24,18 +24,7 @@ export class GeneralAddonsController {
     return ResponseFactory.created(addons, "General Addons created successfully");
   }
 
-  // List all General Addons (without pagination)
-  @Get("general/addons")
-  @ApiOperation({ summary: "List all General Addons" })
-  @ApiResponse({
-    status: 200,
-    description: "General Addons retrieved successfully",
-    type: BaseResponse<GeneralAddonsValue[]>,
-  })
-  async ListGeneralAddonsAll(): Promise<BaseResponse<GeneralAddonsValue[]>> {
-    const list = await this.generalAddonsService.ListGeneralAddonsAll();
-    return ResponseFactory.success(list, "General Addons retrieved successfully");
-  }
+ 
 
   // Get Addons by ID
   @Get("general/addons/:id")
@@ -63,12 +52,15 @@ export class GeneralAddonsController {
 
   async listGeneralAddons(
    @Query() query: ListAddonsDto): Promise<BaseResponse<any>> {
-   const { page = 1, limit = 10 } = query;
-       const { items, total, currentPage, totalPages } = await this.generalAddonsService.listGeneralAddons({ page, limit });
+  const { page, limit, ...filters } = query;
+  const { items, total, currentPage, totalPages, limit: usedLimit } =
+       await this.generalAddonsService.listGeneralAddons({  page: Number(page),
+      limit: Number(limit),
+      filters, });
    
        return ResponseFactory.success(
          { items, total, page: currentPage, limit, totalPages },
-         "Insurer District retrieved successfully"
+         "Insurer Addons retrieved successfully"
        );
      }
 

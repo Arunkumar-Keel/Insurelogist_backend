@@ -118,81 +118,228 @@ export class GeneralCoverageService {
   }
 
   async getGeneralCoverage(id: string) {
-    const coverage = await this.prisma.generalCoverage.findUnique({
-      where: { id, deleted: false },
+  const coverage = await this.prisma.generalCoverage.findUnique({
+    where: { id, deleted: false },
+    include: {
+      productMappings: {
+        include: {
+          product: { 
+            select: { 
+              id: true, 
+              keyName: true,
+              categoryId: true,
+              category: {
+                select: {
+                  id: true,
+                  categoryName: true,
+                  description: true,
+                  iplIdFormat: true,
+                  active: true,
+                  keyValues: true,
+                }
+              }
+            } 
+          },
+          policyType: { 
+            select: { 
+              id: true, 
+              keyName: true 
+            } 
+          },
+        },
+      },
+    },
+  });
+
+  if (!coverage) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `Coverage with ID ${id} not found`,
     });
-
-    if (!coverage) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Coverage with ID ${id} not found`,
-      });
-    }
-
-    return coverage;
   }
 
-  async listGeneralCoverage(
-    page: number = 1,
-    limit: number = 10,
-    filters: {
-      active?: boolean;
-      deleted?: boolean;
-      createdBy?: string;
-      updatedBy?: string;
-      name?: string;
-      description?: string;
-      autoApply?: boolean;
-      mandatory?: boolean;
-    } = {},
-    sort: number = 1 // Default to descending
-  ) {
-    const where: any = { deleted: false };
+  const mapping = coverage.productMappings?.[0];
+  
+  const response = {
+    id: coverage.id,
+    iplCoverageId: coverage.iplCoverageId,
+    name: coverage.name,
+    description: coverage.description,
+    autoApply: coverage.autoApply,
+    mandatory: coverage.mandatory,
+    active: coverage.active,
+    createdBy: coverage.createdBy,
+    updatedBy: coverage.updatedBy,
+    createdAt: coverage.createdAt,
+    updatedAt: coverage.updatedAt,
+    coverageTypeId: coverage.coverageTypeId,
+    iplCoverageTypeId: coverage.iplCoverageTypeId,
+    productId: mapping?.productId || null,
+    policyTypeId: mapping?.policyTypeId || null,
+    iplPolicyTypeId: mapping?.iplPolicyTypeId || null,
+    product: mapping?.product
+      ? {
+          id: mapping.product.id,
+          keyName: mapping.product.keyName,
+          categoryId: mapping.product.categoryId,
+          category: mapping.product.category 
+            ? {
+                id: mapping.product.category.id,
+                categoryName: mapping.product.category.categoryName,
+                description: mapping.product.category.description,
+                iplIdFormat: mapping.product.category.iplIdFormat,
+                active: mapping.product.category.active,
+                keyValues: mapping.product.category.keyValues,
+              }
+            : null
+        }
+      : null,
+    policyType: mapping?.policyType
+      ? {
+          id: mapping.policyType.id,
+          keyName: mapping.policyType.keyName,
+        }
+      : null,
+  };
 
-    // Apply filters
-    if (filters.active !== undefined) where.active = filters.active;
-    if (filters.deleted !== undefined) where.deleted = filters.deleted;
-    if (filters.createdBy) where.createdBy = filters.createdBy;
-    if (filters.updatedBy) where.updatedBy = filters.updatedBy;
-    if (filters.autoApply !== undefined) where.autoApply = filters.autoApply;
-    if (filters.mandatory !== undefined) where.mandatory = filters.mandatory;
+  return response;
+}
 
-    if (filters.name) {
-      where.name = {
-        contains: filters.name,
-        mode: "insensitive",
-      };
-    }
+ async listGeneralCoverage(
+  page: number,
+  limit: number,
+  filters: Record<string, any> = {},
+  sort: 1 | -1 = 1
+): Promise<{
+  items: any[];
+  total: number;
+  currentPage: number;
+  totalPages: number;
+  limit: number;
+}> {
+  const skip = (page - 1) * limit;
 
-    if (filters.description) {
-      where.description = {
-        contains: filters.description,
-        mode: "insensitive",
-      };
-    }
+  const where: any = {};
+  if (filters.active !== undefined) where.active = filters.active;
+  if (filters.deleted !== undefined) where.deleted = filters.deleted;
+  else where.deleted = false; 
+  if (filters.createdBy) where.createdBy = filters.createdBy;
+  if (filters.updatedBy) where.updatedBy = filters.updatedBy;
+  if (filters.autoApply !== undefined) where.autoApply = filters.autoApply;
+  if (filters.mandatory !== undefined) where.mandatory = filters.mandatory;
 
-    const skip = (page - 1) * limit;
+  if (filters.name) {
+    where.name = { contains: filters.name, mode: "insensitive" };
+  }
 
-    // Sorting by name (1 = desc, -1 = asc)
-    const sortDirection = sort === 1 ? "desc" : "asc";
+  if (filters.description) {
+    where.description = { contains: filters.description, mode: "insensitive" };
+  }
 
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.generalCoverage.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { name: sortDirection },
-      }),
-      this.prisma.generalCoverage.count({ where }),
-    ]);
-
-    return {
-      items,
-      totalItems: total,
-      currentPage: page,
-      totalPages: Math.ceil(total / limit)
+  if (filters.productId || filters.policyTypeId) {
+    where.productMappings = {
+      some: {
+        ...(filters.productId && { productId: filters.productId }),
+        ...(filters.policyTypeId && { policyTypeId: filters.policyTypeId }),
+      }
     };
   }
+
+  const sortDirection = sort === 1 ? "desc" : "asc";
+
+  const [coverages, total] = await this.prisma.$transaction([
+    this.prisma.generalCoverage.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: { name: sortDirection },
+      include: {
+        productMappings: {
+          include: {
+            product: { 
+              select: { 
+                id: true, 
+                keyName: true,
+                categoryId: true,
+                category: {
+                  select: {
+                    id: true,
+                    categoryName: true,
+                    description: true,
+                    iplIdFormat: true,
+                    active: true,
+                    keyValues: true,
+                  }
+                }
+              } 
+            },
+            policyType: { 
+              select: { 
+                id: true, 
+                keyName: true 
+              } 
+            },
+          },
+        },
+      },
+    }),
+    this.prisma.generalCoverage.count({ where }),
+  ]);
+
+  const items = coverages.map((coverage) => {
+    const mapping = coverage.productMappings?.[0]; 
+    
+    return {
+      id: coverage.id,
+      iplCoverageId: coverage.iplCoverageId,
+      name: coverage.name,
+      description: coverage.description,
+      autoApply: coverage.autoApply,
+      mandatory: coverage.mandatory,
+      active: coverage.active,
+      createdBy: coverage.createdBy,
+      updatedBy: coverage.updatedBy,
+      createdAt: coverage.createdAt,
+      updatedAt: coverage.updatedAt,
+      coverageTypeId: coverage.coverageTypeId,
+      iplCoverageTypeId: coverage.iplCoverageTypeId,
+      productId: mapping?.productId || null,
+      policyTypeId: mapping?.policyTypeId || null,
+      iplPolicyTypeId: mapping?.iplPolicyTypeId || null,
+      product: mapping?.product
+        ? {
+            id: mapping.product.id,
+            keyName: mapping.product.keyName,
+            categoryId: mapping.product.categoryId,
+            category: mapping.product.category 
+              ? {
+                  id: mapping.product.category.id,
+                  categoryName: mapping.product.category.categoryName,
+                  description: mapping.product.category.description,
+                  iplIdFormat: mapping.product.category.iplIdFormat,
+                  active: mapping.product.category.active,
+                  keyValues: mapping.product.category.keyValues,
+                }
+              : null
+          }
+        : null,
+      policyType: mapping?.policyType
+        ? {
+            id: mapping.policyType.id,
+            keyName: mapping.policyType.keyName,
+          }
+        : null,
+    };
+  });
+  return {
+    items,
+    total,
+    currentPage: page,
+    totalPages: Math.ceil(total / limit),
+    limit,
+  };
+}
+
 
   async updateGeneralCoverage(id: string, dto: UpdateCoveragedto) {
     const existing = await this.prisma.generalCoverage.findUnique({

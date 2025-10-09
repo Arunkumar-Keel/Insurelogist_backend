@@ -71,17 +71,16 @@ export class ListGeneralKeyValueStoreDto {
   @Min(1)
   limit: number = 10;
 
-  @ApiProperty({ example: 'InsuranceTypes', required: false })
-  @IsOptional()
-  @IsString()
-  keyName?: string;
-
+ 
   @ApiProperty({ example: 'uuid-category-id', required: false })
   @IsOptional()
   @IsString()
   categoryId?: string;
 
-  
+   @ApiProperty({ example: true, required: false })
+  @IsOptional()
+  @IsString()
+  active?: string;
 }
 
 export class SearchGeneralKeyValueStoreDto {

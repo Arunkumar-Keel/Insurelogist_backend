@@ -23,17 +23,7 @@ export class StateController {
     const country = await this.stateService.createGeneralState(dto);
     return ResponseFactory.created(country, "State created successfully");
   }
-  @Get("general/state")
-  @ApiOperation({ summary: "List all state" })
-  @ApiResponse({
-    status: 200,
-    description: "state List Retrieved Successfully",
-    type: BaseResponse<StateValue[]>,
-  })
-  async listStateAll(): Promise<BaseResponse<StateValue[]>> {
-    const list = await this.stateService.listStateAll();
-    return ResponseFactory.success(list, "State list retrieved successfully");
-  }
+ 
 
   @Get("general/state/:id")
   @ApiOperation({ summary: "Get a  State by ID" })
@@ -59,8 +49,12 @@ export class StateController {
   })
 
   async listState(@Query() query: ListGeneralStateDto): Promise<BaseResponse<any>> {
-  const { page = 1, limit = 10 } = query;
-      const { items, total, currentPage, totalPages } = await this.stateService.listState({ page, limit });
+  const { page, limit, ...filters } = query;
+  const { items, total, currentPage, totalPages, limit: usedLimit } =
+      await this.stateService.listState({ 
+        page: Number(page),
+      limit: Number(limit),
+      filters, });
  return ResponseFactory.success(
       { items, total, page: currentPage, limit, totalPages },
       "State retrieved successfully"

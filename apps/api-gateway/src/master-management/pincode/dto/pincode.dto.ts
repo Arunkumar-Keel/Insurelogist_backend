@@ -7,31 +7,31 @@ export class CreateGeneralPincodeDto {
   @IsString()
   cityId: string;
 
- 
+
 
   @ApiProperty({ example: "D0001", description: "Unique ID of the District this Pincode belongs to" })
   @IsString()
   districtId: string;
 
-  
+
 
   @ApiProperty({ example: "S0001", description: "Unique ID of the State this Pincode belongs to" })
   @IsString()
   stateId: string;
 
-  
+
 
   @ApiProperty({ example: "C0001", description: "Unique ID of the Country this Pincode belongs to" })
   @IsString()
   countryId: string;
 
-  
+
 
   @ApiProperty({ example: "600001", description: "The Pincode value" })
   @IsString()
   code: string;
 
-  
+
 }
 
 export class UpdateGeneralPincodeDto {
@@ -40,28 +40,28 @@ export class UpdateGeneralPincodeDto {
   @IsString()
   cityId?: string;
 
-  
+
 
   @ApiProperty({ example: "D0001", description: "Updated District ID", required: false })
   @IsOptional()
   @IsString()
   districtId?: string;
 
- 
+
 
   @ApiProperty({ example: "S0001", description: "Updated State ID", required: false })
   @IsOptional()
   @IsString()
   stateId?: string;
 
-  
+
 
   @ApiProperty({ example: "C0001", description: "Updated Country ID", required: false })
   @IsOptional()
   @IsString()
   countryId?: string;
 
-  
+
 
   @ApiProperty({ example: "600002", description: "Updated Pincode value", required: false })
   @IsOptional()
@@ -84,6 +84,24 @@ export class ListGeneralPincodeDto {
   @IsOptional()
   @IsNumber()
   limit?: number = 10;
+  @ApiProperty({
+    example: 'uuid-or-id-of-country',
+    description: 'Filter by Country ID',
+    required: false,
+  })
+
+  @IsOptional()
+  @IsString()
+  countryId?: string;
+
+  @ApiProperty({
+    example: 'uuid-or-id-of-state',
+    description: 'Filter by State ID',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  stateId?: string;
 
 }
 

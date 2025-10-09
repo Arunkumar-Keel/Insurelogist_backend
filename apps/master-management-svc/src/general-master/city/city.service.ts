@@ -167,27 +167,65 @@ export class CityService {
 }
 
 
- async listCity(page = 1, limit = 10) {
+ async listCity(
+  page: number,
+  limit: number,
+  filters: Record<string, any> = {}
+): Promise<{
+  items: any[];
+  total: number;
+  currentPage: number;
+  totalPages: number;
+  limit: number;
+}> {
   const skip = (page - 1) * limit;
 
-  const [items, totalItems] = await Promise.all([
+  const { countryId, stateId, districtId } = filters;
+
+  const where: any = {
+    deleted: false,
+  };
+
+  if (districtId) {
+    where.districtId = districtId;
+  }
+
+  if (stateId) {
+    where.district = {
+      ...where.district,
+      stateId,
+    };
+  }
+
+  if (countryId) {
+    where.district = {
+      ...where.district,
+      state: {
+        ...where.district?.state,
+        countryId,
+      },
+    };
+  }
+
+  const [items, total] = await Promise.all([
     this.prisma.generalCity.findMany({
       skip,
       take: limit,
-      where: { deleted: false },
+      where,
       include: {
         district: {
           include: {
             state: {
               include: {
-                country: true, 
+                country: true,
               },
             },
           },
         },
       },
+      orderBy: { name: 'asc' }, 
     }),
-    this.prisma.generalCity.count({ where: { deleted: false } }),
+    this.prisma.generalCity.count({ where }),
   ]);
 
   const mappedItems = items.map((city) => ({
@@ -226,8 +264,17 @@ export class CityService {
       : null,
   }));
 
-  return { items: mappedItems, totalItems };
+  const totalPages = Math.ceil(total / limit);
+
+  return {
+    items: mappedItems,
+    total,
+    currentPage: page,
+    totalPages,
+    limit,
+  };
 }
+
 
   async updateCity(id: string, dto: UpdateGeneralCityDto) {
   const existing = await this.prisma.generalCity.findUnique({
