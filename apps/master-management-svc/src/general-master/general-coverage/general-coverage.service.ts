@@ -118,19 +118,92 @@ export class GeneralCoverageService {
   }
 
   async getGeneralCoverage(id: string) {
-    const coverage = await this.prisma.generalCoverage.findUnique({
-      where: { id, deleted: false },
+  const coverage = await this.prisma.generalCoverage.findUnique({
+    where: { id, deleted: false },
+    include: {
+      productMappings: {
+        include: {
+          product: { 
+            select: { 
+              id: true, 
+              keyName: true,
+              categoryId: true,
+              category: {
+                select: {
+                  id: true,
+                  categoryName: true,
+                  description: true,
+                  iplIdFormat: true,
+                  active: true,
+                  keyValues: true,
+                }
+              }
+            } 
+          },
+          policyType: { 
+            select: { 
+              id: true, 
+              keyName: true 
+            } 
+          },
+        },
+      },
+    },
+  });
+
+  if (!coverage) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `Coverage with ID ${id} not found`,
     });
-
-    if (!coverage) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Coverage with ID ${id} not found`,
-      });
-    }
-
-    return coverage;
   }
+
+  const mapping = coverage.productMappings?.[0];
+  
+  const response = {
+    id: coverage.id,
+    iplCoverageId: coverage.iplCoverageId,
+    name: coverage.name,
+    description: coverage.description,
+    autoApply: coverage.autoApply,
+    mandatory: coverage.mandatory,
+    active: coverage.active,
+    createdBy: coverage.createdBy,
+    updatedBy: coverage.updatedBy,
+    createdAt: coverage.createdAt,
+    updatedAt: coverage.updatedAt,
+    coverageTypeId: coverage.coverageTypeId,
+    iplCoverageTypeId: coverage.iplCoverageTypeId,
+    productId: mapping?.productId || null,
+    policyTypeId: mapping?.policyTypeId || null,
+    iplPolicyTypeId: mapping?.iplPolicyTypeId || null,
+    product: mapping?.product
+      ? {
+          id: mapping.product.id,
+          keyName: mapping.product.keyName,
+          categoryId: mapping.product.categoryId,
+          category: mapping.product.category 
+            ? {
+                id: mapping.product.category.id,
+                categoryName: mapping.product.category.categoryName,
+                description: mapping.product.category.description,
+                iplIdFormat: mapping.product.category.iplIdFormat,
+                active: mapping.product.category.active,
+                keyValues: mapping.product.category.keyValues,
+              }
+            : null
+        }
+      : null,
+    policyType: mapping?.policyType
+      ? {
+          id: mapping.policyType.id,
+          keyName: mapping.policyType.keyName,
+        }
+      : null,
+  };
+
+  return response;
+}
 
  async listGeneralCoverage(
   page: number,
@@ -163,18 +236,101 @@ export class GeneralCoverageService {
     where.description = { contains: filters.description, mode: "insensitive" };
   }
 
+  if (filters.productId || filters.policyTypeId) {
+    where.productMappings = {
+      some: {
+        ...(filters.productId && { productId: filters.productId }),
+        ...(filters.policyTypeId && { policyTypeId: filters.policyTypeId }),
+      }
+    };
+  }
+
   const sortDirection = sort === 1 ? "desc" : "asc";
 
-  const [items, total] = await this.prisma.$transaction([
+  const [coverages, total] = await this.prisma.$transaction([
     this.prisma.generalCoverage.findMany({
       where,
       skip,
       take: limit,
       orderBy: { name: sortDirection },
+      include: {
+        productMappings: {
+          include: {
+            product: { 
+              select: { 
+                id: true, 
+                keyName: true,
+                categoryId: true,
+                category: {
+                  select: {
+                    id: true,
+                    categoryName: true,
+                    description: true,
+                    iplIdFormat: true,
+                    active: true,
+                    keyValues: true,
+                  }
+                }
+              } 
+            },
+            policyType: { 
+              select: { 
+                id: true, 
+                keyName: true 
+              } 
+            },
+          },
+        },
+      },
     }),
     this.prisma.generalCoverage.count({ where }),
   ]);
 
+  const items = coverages.map((coverage) => {
+    const mapping = coverage.productMappings?.[0]; 
+    
+    return {
+      id: coverage.id,
+      iplCoverageId: coverage.iplCoverageId,
+      name: coverage.name,
+      description: coverage.description,
+      autoApply: coverage.autoApply,
+      mandatory: coverage.mandatory,
+      active: coverage.active,
+      createdBy: coverage.createdBy,
+      updatedBy: coverage.updatedBy,
+      createdAt: coverage.createdAt,
+      updatedAt: coverage.updatedAt,
+      coverageTypeId: coverage.coverageTypeId,
+      iplCoverageTypeId: coverage.iplCoverageTypeId,
+      productId: mapping?.productId || null,
+      policyTypeId: mapping?.policyTypeId || null,
+      iplPolicyTypeId: mapping?.iplPolicyTypeId || null,
+      product: mapping?.product
+        ? {
+            id: mapping.product.id,
+            keyName: mapping.product.keyName,
+            categoryId: mapping.product.categoryId,
+            category: mapping.product.category 
+              ? {
+                  id: mapping.product.category.id,
+                  categoryName: mapping.product.category.categoryName,
+                  description: mapping.product.category.description,
+                  iplIdFormat: mapping.product.category.iplIdFormat,
+                  active: mapping.product.category.active,
+                  keyValues: mapping.product.category.keyValues,
+                }
+              : null
+          }
+        : null,
+      policyType: mapping?.policyType
+        ? {
+            id: mapping.policyType.id,
+            keyName: mapping.policyType.keyName,
+          }
+        : null,
+    };
+  });
   return {
     items,
     total,

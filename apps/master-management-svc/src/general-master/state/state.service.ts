@@ -122,7 +122,6 @@ export class StateService {
 }> {
   const skip = (page - 1) * limit;
   const { countryId, active, createdBy, updatedBy, deleted } = filters;
-
   // Build dynamic WHERE clause
   const whereCondition: any = {};
   
