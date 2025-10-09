@@ -228,8 +228,8 @@ message VehicleBodyStyleListResponse {
   int32 currentPage = 4;
   }
 message VehicleBodyType {
-  string id = 1;                // internal UUID (DB primary key)
-  string iplBodyTypeId = 2;     // unique external ID
+  string id = 1;               
+  string iplBodyTypeId = 2;    
   string name = 3;
   bool active = 4;
   bool deleted = 5;
