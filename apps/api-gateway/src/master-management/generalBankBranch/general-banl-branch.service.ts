@@ -4,44 +4,52 @@ import { BranchWithAddress } from "../interfaces/branch-address-map.interface";
 import { Inject } from "@nestjs/common";
 import type { ClientGrpc } from '@nestjs/microservices';
 
-
-
 interface generalBankBranchGrpc {
-        createBranch(data: CreateBranchRequestDto): Observable<BranchWithAddress>;
-    getBranch(data: { iplBankBranchId: string }): Observable<BranchWithAddress>;
-    listBranches(data: { page: number; limit: number }): Observable<{
-      items: BranchWithAddress[];
-      totalItems: number;
-      currentPage: number;
-      totalPages: number;
-    }>;
-    updateBankBranch(data: { iplBankBranchId: string } & UpdateBranchWithAddressDto): Observable<BranchWithAddress>;
-    deleteBankBranch(data: { iplBankBranchId: string }): Observable<{}>;
+  createBranch(data: CreateBranchRequestDto): Observable<BranchWithAddress>;
+  getBranch(data: { id: string }): Observable<BranchWithAddress>;
+  listBranches(data: { page: number; limit: number }): Observable<{
+    items: BranchWithAddress[];
+    totalItems: number;
+    currentPage: number;
+    totalPages: number;
+  }>;
+  UpdateBranch(data: UpdateBranchWithAddressDto): Observable<BranchWithAddress>;
+  DeleteBranch(data: { id: string }): Observable<{}>;
 }
 
 export class GeneralBankBranchService {
 
- private grpcService: generalBankBranchGrpc;
-    
-      constructor(@Inject('MASTER_MANAGEMENT') private readonly client: ClientGrpc) { }
-    
-      onModuleInit() {
-        this.grpcService = this.client.getService<generalBankBranchGrpc>('MasterManagementService');
-      }
+  private grpcService: generalBankBranchGrpc;
 
-async createBranch(dto: CreateBranchWithAddressDto) {
-  const grpcRequest: CreateBranchRequestDto = { branchWithAddress: dto };
-  return await firstValueFrom(this.grpcService.createBranch(grpcRequest));
+  constructor(@Inject('MASTER_MANAGEMENT') private readonly client: ClientGrpc) { }
+
+  onModuleInit() {
+    this.grpcService = this.client.getService<generalBankBranchGrpc>('MasterManagementService');
+  }
+
+  async createBranch(dto: CreateBranchWithAddressDto) {
+    const grpcRequest: CreateBranchRequestDto = { branchWithAddress: dto };
+    return await firstValueFrom(this.grpcService.createBranch(grpcRequest));
+  }
+
+
+  async getBranch(id: string) {
+    return await firstValueFrom(this.grpcService.getBranch({ id }));
+  }
+
+async updateBranch(dto: UpdateBranchWithAddressDto) {
+  console.log('dto in gateway', dto);
+
+  const grpcPayload = {
+    branchWithAddress: {
+      branch: dto.branch,
+      address: dto.address,
+    },
+  };
+
+  return await firstValueFrom(this.grpcService.UpdateBranch(grpcPayload as any));
 }
 
-
-  async getBranch(iplBankBranchId: string) {
-    return await firstValueFrom(this.grpcService.getBranch({ iplBankBranchId }));
-  }
-
-  async updateBranch(dto: UpdateBranchWithAddressDto & { iplBankBranchId: string }) {
-    return await firstValueFrom(this.grpcService.updateBankBranch(dto));
-  }
 
   async listBranches(pagination: { page: number; limit: number }) {
     const res = await firstValueFrom(this.grpcService.listBranches({ page: pagination.page, limit: pagination.limit }));
@@ -53,9 +61,7 @@ async createBranch(dto: CreateBranchWithAddressDto) {
     };
   }
 
-  async deleteBranch(iplBankBranchId: string) {
-    return await firstValueFrom(this.grpcService.deleteBankBranch({ iplBankBranchId }));
+  async deleteBranch(id: string) {
+    return await firstValueFrom(this.grpcService.DeleteBranch({ id }));
   }
-  
-
 }

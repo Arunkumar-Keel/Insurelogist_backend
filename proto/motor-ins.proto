@@ -82,6 +82,13 @@ service MotorInsuranceService {
   rpc UpdateInsFinancer(UpdateInsFinancerRequest) returns (InsFinancerResponse);
   rpc DeleteInsFinancer(DeleteInsFinancerRequest) returns (Empty);
 
+
+  rpc CreateInsMake(CreateInsMakeRequest) returns (InsMakeResponse);
+  rpc GetInsMake(GetInsMakeRequest) returns (InsMakeResponse);
+  rpc ListInsMake(ListPaginationRequest) returns (InsMakeListResponse);
+  rpc UpdateInsMake(UpdateInsMakeRequest) returns (InsMakeResponse);
+  rpc DeleteInsMake(DeleteInsMakeRequest) returns (Empty);
+
     rpc BulkUploadInsurer(BulkUploadRequest) returns (BulkUploadResponse);
 
 }
@@ -557,6 +564,7 @@ message CreateInsurerStateRequest {
   string code = 6;
   bool active = 7;
   string createdBy = 8;
+  string iplInsurerId=9;
 }
 
 message GetInsurerStateRequest {
@@ -832,8 +840,6 @@ message BulkUploadResponse {
 }
 
 //----------------------------Insurance financer -----------------------------
-
-
   message CreateInsFinancerRequest {
    string iplInsurerId = 1;
   string iplFinancerId = 2;
@@ -874,6 +880,51 @@ message InsFinancerResponse {
 
   message InsFinancerListResponse {  
   repeated InsFinancerResponse items = 1;
+  int32 totalItems = 2;  
+  int32 totalPages = 3;  
+  int32 currentPage = 4;
+  }
+
+
+//----------------------------Insurance Make -----------------------------
+  message CreateInsMakeRequest {
+   string iplInsurerId = 1;
+  string iplMakeId = 2;
+  string insurerMakeId = 3;
+  string name = 4;
+  bool active = 5;
+}
+message GetInsMakeRequest { string id = 1; }
+message UpdateInsMakeRequest {
+  string id = 1;
+  string iplInsurerId = 2;
+  string iplMakeId = 3;
+  string insurerMakeId = 4;
+  string name = 5;
+  bool active = 6;
+  bool deleted = 7;
+  string updatedBy = 8;
+}
+message DeleteInsMakeRequest { string id = 1; }
+
+//-------------------- response ----------------------------
+
+message InsMakeResponse {
+ string id = 1;
+  string iplInsurerId = 2;
+  string iplMakeId = 3;
+  string insurerMakeId = 4;
+  string name = 5;
+  bool active = 6;
+  bool deleted = 7;
+  string createdBy = 8;
+  string updatedBy = 9;
+  string createdAt = 10;         
+  string updatedAt = 11;         
+}
+
+  message InsMakeListResponse {  
+  repeated InsMakeResponse items = 1;
   int32 totalItems = 2;  
   int32 totalPages = 3;  
   int32 currentPage = 4;

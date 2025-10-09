@@ -65,10 +65,19 @@ export class ListGeneralCoveragesDto {
   @IsString()
   name?: string;
 
-  @ApiProperty({ example: "Finance", description: "Filter by coverage type", required: false })
+  @ApiProperty({ example: 'uuid-of-product', description: 'Product ID to map this coverage',required: false  })
+   @IsOptional()
+  @IsUUID()
+  productId: string;
+
+  @ApiProperty({ example: 'uuid-of-policy-type', description: 'Policy type ID for mapping',required: false  })
   @IsOptional()
-  @IsString()
-  coverageType?: string;
+  @IsUUID()
+  policyTypeId: string;
+   @ApiProperty({ example: 'uuid-of-category', description: 'category ID for mapping',required: false  })
+  @IsOptional()
+  @IsUUID()
+  CategoryId: string;
 }
 
 

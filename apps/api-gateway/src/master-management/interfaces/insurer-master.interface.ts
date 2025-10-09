@@ -1,6 +1,5 @@
 export interface insurerMaster {
   id?: string;
-  iplInsurerId?: string;
   companyName?: string;
   companyCode?: string;
   companyType?: string;
@@ -8,5 +7,4 @@ export interface insurerMaster {
   websiteUrl?: string;
   sortOrder?: number;
   active?: boolean;
-  deleted?: boolean;
 }

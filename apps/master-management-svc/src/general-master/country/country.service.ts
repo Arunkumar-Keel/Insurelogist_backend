@@ -13,14 +13,12 @@ export class CountryService {
 
  async createGeneralCountry(dto: CreateGeneralCountryDto) {
   try {
-    // Use the shared IPL ID generator instead of manual ID generation
     const iplCountryId = await generateIplId({
-      prefixSource: dto.code || dto.name,
+      prefixSource: dto.name,
       model: this.prisma.generalCountry,
       fieldName: 'iplCountryId',
     });
 
-    // Auto-generate displayName = "Name (Code)" if code exists, else just Name
     const displayName = dto.code 
       ? `${dto.name}- ${dto.code}`
       : dto.name;
@@ -35,7 +33,6 @@ export class CountryService {
     });
   } catch (err: any) {
     if (err.code === 'P2002') {
-      // Unique constraint error
       throw new RpcException({
         code: status.ALREADY_EXISTS,
         message: `Country with this ${err.meta?.target?.join(', ')} already exists`,
@@ -49,14 +46,7 @@ export class CountryService {
   }
 }
 
-  async listCountryAll() {
-    const countries = await this.prisma.generalCountry.findMany({
-      where: { deleted: false },
-    });
-
-    // Don't throw error if no countries found - return empty array
-    return { items: countries };
-  }
+ 
 
   async getCountry(id: string) {
     const country = await this.prisma.generalCountry.findUnique({
@@ -74,10 +64,17 @@ export class CountryService {
   }
 
   async listCountry(
-   page = 1, limit = 10) {
+   page: number,
+  limit: number) : Promise<{
+  items: any[];
+  total: number;
+  currentPage: number;
+  totalPages: number;
+  limit: number;
+}> {
     const skip = (page - 1) * limit;
 
-    const [items, totalItems] = await Promise.all([
+    const [items, total] = await Promise.all([
       this.prisma.generalCountry.findMany({
         skip,
         take: limit,
@@ -85,8 +82,12 @@ export class CountryService {
       }),
       this.prisma.generalCountry.count({ where: { deleted: false } }),
     ]);
+    const totalPages = Math.ceil(total / limit);
 
-    return { items, totalItems };
+    return { items,  total,
+    currentPage: page,
+     totalPages: totalPages,
+    limit, };
   }
   async updateCountry(id: string, dto: UpdateGeneralCountryDto) {
   try {

@@ -1,79 +1,75 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { CreateInsurerStateDto, UpdateInsurerStateDto } from './dto/insurer-state.dto';
-import { generateIplId } from '@app/shared/utils/iplIdGenerator';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js/build/src';
 import { PrismaService } from '../../prisma/prisma.service';
+import type { ClientGrpc } from '@nestjs/microservices';
+interface MasterService {
+  GetInsurer(data: { iplInsurerId: string }): any; // or Observable<any>
+}
 
 @Injectable()
-export class InsurerStateService {
-    constructor(private readonly prisma: PrismaService) {}
-  
+@Injectable()
+export class InsurerStateService implements OnModuleInit {
+  private masterService: MasterService;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject('MASTER_MANAGEMENT_PACKAGE') private readonly client: ClientGrpc,
+  ) {}
+
+  onModuleInit() {
+    this.masterService = this.client.getService<MasterService>('MasterManagementService');
+  }
+   
   // Create new state
   async createState(dto: CreateInsurerStateDto) {
-   try {
-     // Check for duplicates within the same insurer country
-     const existingState = await this.prisma.insurerState.findFirst({
-       where: {
-         insurerCountryId: dto.insurerCountryId,
-         deleted: false,
-         OR: [
-           { name: dto.name },
-           { code: dto.code },
-         ],
-       },
-     });
+  // Validate insurer exists
+  await this.verifyInsurer(dto.iplInsurerId);
+  const existingState = await this.prisma.insurerState.findFirst({
+    where: {
+      deleted: false,
+      OR: [{ name: dto.name }, { code: dto.code }],
+    },
+  });
 
-     if (existingState) {
-       const field = existingState.name === dto.name ? 'name' : 'code';
-       throw new RpcException({
-         code: status.ALREADY_EXISTS,
-         message: `State with ${field} "${dto[field]}" already exists in this country`,
-       });
-     }
+  if (existingState) {
+    const field = existingState.name === dto.name ? 'name' : 'code';
+    throw new RpcException({
+      code: status.ALREADY_EXISTS,
+      message: `State with ${field} "${dto[field]}" already exists`,
+    });
+  }
 
-     // Generate new iplInsurerId
-     const iplInsurerId = await generateIplId({
-       prefixSource: dto.name,
-       model: this.prisma.insurerState,
-       fieldName: 'iplInsurerId',
-     });
- 
-     return await this.prisma.insurerState.create({
-       data: {
-         iplInsurerId,
-         iplStateId: dto.iplStateId,
-         insurerCountryId: dto.insurerCountryId,
-         countryId: dto.countryId,
-         insurerStateId: dto.insurerStateId,
-         name: dto.name,
-         code: dto.code,
-         active: dto.active ?? true,
-       },
-       include: {
-         country: true, // Include relation if needed
-       },
-     });
-   } catch (err: any) {
-     if (err instanceof RpcException) {
-       throw err;
-     }
-     
-     if (err.code === 'P2002') {
-       // Unique constraint violation
-       throw new RpcException({
-         code: status.ALREADY_EXISTS,
-         message: `State with this ${err.meta?.target?.join(', ')} already exists`,
-       });
-     }
- 
-     throw new RpcException({
-       code: status.INTERNAL,
-       message: err.message || 'Internal server error',
-     });
-   }
- }
- 
+  return await this.prisma.insurerState.create({
+    data: {
+      iplInsurerId: dto.iplInsurerId,
+      iplStateId: dto.iplStateId,
+      insurerCountryId: dto.insurerCountryId,
+      countryId: dto.countryId,
+      insurerStateId: dto.insurerStateId,
+      name: dto.name,
+      code: dto.code,
+      active: dto.active ?? true,
+    },
+    include: { country: true },
+  });
+}
+
+ private async verifyInsurer(iplInsurerId: string) {
+  try {
+    const insurer = await this.masterService.GetInsurer({ iplInsurerId }).toPromise();
+    if (!insurer) throw new Error('Insurer not found');
+    return insurer;
+  } catch (err) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `Insurer with ID ${iplInsurerId} does not exist in Master`,
+    });
+  }
+}
+
+
  async getState(id: string) {
    const state = await this.prisma.insurerState.findUnique({
      where: { id },

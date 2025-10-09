@@ -27,18 +27,7 @@ export class PincodeController {
    }
  
  
-   // List all Pincode (without pagination)
-   @Get("general/pincode")
-   @ApiOperation({ summary: "List all  Pincode" })
-   @ApiResponse({
-     status: 200,
-     description: "Pincode List Retrieved Successfully",
-     type: BaseResponse<GeneralPincodeValue[]>,
-   })
-   async listPincodeAll(): Promise<BaseResponse<GeneralPincodeValue[]>> {
-     const list = await this.pincodeService.listPincodeAll();
-     return ResponseFactory.success(list, "Pincode list retrieved successfully");
-   }
+   
  
    // Get PincodeList by ID
    @Get("general/pincode/:id")
@@ -64,15 +53,35 @@ export class PincodeController {
      type: BaseResponse<{ items: GeneralPincodeValue[]; total: number }>,
    })
  
-   async listPincode(@Query() query: ListGeneralPincodeDto): Promise<BaseResponse<any>> {
-   const { page = 1, limit = 10 } = query;
-       const { items, total, currentPage, totalPages } = await this.pincodeService.listPincode({ page, limit });
-   
-       return ResponseFactory.success(
-         { items, total, page: currentPage, limit, totalPages },
-         "Pincode list retrieved successfully"
-       );
-   }
+  async listPincode(
+  @Query() query: ListGeneralPincodeDto
+): Promise<BaseResponse<any>> {
+  const { page = 1, limit = 10, ...filters } = query;
+
+  const pagination = {
+    page: Number(page),
+    limit: Number(limit),
+  };
+
+  const result = await this.pincodeService.listPincode({
+    ...pagination,
+    filters,
+  });
+
+  const { items, total, currentPage, totalPages } = result;
+
+  return ResponseFactory.success(
+    {
+      items,
+      total,
+      page: currentPage,
+      limit: pagination.limit,
+      totalPages,
+    },
+    "Pincode list retrieved successfully"
+  );
+}
+
  
    // Update Pincode
    @Put("general/pincode/:id")

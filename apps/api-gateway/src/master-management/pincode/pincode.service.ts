@@ -30,30 +30,31 @@ export class PincodeService {
      return await firstValueFrom(this.grpcService.createGeneralPincode(dto));
    }
  
-   async listPincodeAll() {
-     const res = await firstValueFrom(this.grpcService.listPincodeAll({}));
-     return res.items;
-   }
+  
  
    async getPincode(id: string) {
      return await firstValueFrom(this.grpcService.getGeneralPincode({ id }));
    }
-   async listPincode(pagination: { page: number; limit: number }) {
-  const res = await firstValueFrom(
+   async listPincode(pagination: { page: number; limit: number;filters?: Record<string, any> }) {
+    const { page, limit, filters = {} } = pagination;
+
+    const res = await firstValueFrom(
     this.grpcService.listGeneralPincode({
-      page: pagination.page,
-      limit: pagination.limit,
+      page,
+      limit,
+      ...filters,
     })
   );
 
+   const total = (res as any).total !== undefined ? (res as any).total : res.totalItems || 0;
   return {
     items: res.items || [],
-    total: res.totalItems || 0,   // proto fields
-    currentPage: pagination.page, // derive locally
-    totalPages: Math.ceil((res.totalItems || 0) / pagination.limit), // calculate manually
+    total: total,
+    currentPage: res.currentPage || page,
+    totalPages: res.totalPages || Math.ceil(total / limit),
+    limit,
   };
 }
- 
    async updatePincode(dto: UpdateGeneralPincodeDto & { id: string }) {
      return await firstValueFrom(this.grpcService.updateGeneralPincode(dto));
    }

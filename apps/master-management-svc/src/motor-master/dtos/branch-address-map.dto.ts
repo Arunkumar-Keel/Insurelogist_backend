@@ -24,21 +24,13 @@ export class CreateBranchDto {
   @IsOptional()
   @IsBoolean()
   active?: boolean;
-
-  @IsOptional()
-  @IsBoolean()
-  deleted?: boolean;
-
-  @IsOptional()
-  @IsString()
-  createdBy?: string;
-
-  @IsOptional()
-  @IsString()
-  updatedBy?: string;
 }
 
 export class UpdateBranchDto {
+ 
+  @IsString()
+  id: string;
+
   @IsOptional()
   @IsString()
   name?: string;
@@ -50,14 +42,6 @@ export class UpdateBranchDto {
   @IsOptional()
   @IsBoolean()
   active?: boolean;
-
-  @IsOptional()
-  @IsBoolean()
-  deleted?: boolean;
-
-  @IsOptional()
-  @IsString()
-  updatedBy?: string;
 }
 
 // ---------------- Address DTOs ----------------
@@ -96,14 +80,6 @@ export class CreateAddressDto {
   @IsOptional()
   @IsNumber()
   longitude?: number;
-
-  @IsOptional()
-  @IsString()
-  createdBy?: string;
-
-  @IsOptional()
-  @IsString()
-  updatedBy?: string;
 }
 
 export class UpdateAddressDto {
@@ -141,10 +117,6 @@ export class UpdateAddressDto {
   @IsOptional()
   @IsNumber()
   longitude?: number;
-
-  @IsOptional()
-  @IsString()
-  updatedBy?: string;
 }
 
 // ---------------- Wrapper DTOs ----------------

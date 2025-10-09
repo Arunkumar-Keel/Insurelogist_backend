@@ -20,33 +20,69 @@ export class GeneralAddonsController {
 @GrpcMethod('MasterManagementService', 'GetGeneralAddons')
 async getGeneralAddons({ id }: { id: string }) {
   const addon = await this.generalAddonsService.getGeneralAddons(id);
+    console.log('GRPC - Raw addon data:', JSON.stringify(addon, null, 2)); 
+
   return { addon }; 
 }
 
-  @GrpcMethod('MasterManagementService', 'ListGeneralAddons')
-  async listGeneralAddons({
-    page,
-    limit,
-    active,
-    createdBy,
-    updatedBy,
-    deleted,
-  }: {
-    page: number;
-    limit: number;
-    active?: boolean;
-    createdBy?: string;
-    updatedBy?: string;
-    deleted?: boolean;
-  }) {
-    return this.generalAddonsService.listGeneralAddons(page || 1, limit || 10, {
-    
+ @GrpcMethod('MasterManagementService', 'ListGeneralAddons')
+async listGeneralAddons({
+  page,
+  limit,
+  active,
+  productId,
+  policyTypeId,
+  categoryId,
+  createdBy,
+  updatedBy,
+  deleted,
+  name,
+  description,
+  autoApply,
+  mandatory,
+  sort
+}: {
+  page: number;
+  limit: number;
+  productId?: string;
+  policyTypeId?: string;
+  categoryId?: string;
+  active?: boolean;
+  createdBy?: string;
+  updatedBy?: string;
+  deleted?: boolean;
+  name?: string;
+  description?: string;
+  autoApply?: boolean;
+  mandatory?: boolean;
+  sort?: number;
+}) {
+  
+  const result = await this.generalAddonsService.listGeneralAddons(
+    page, 
+    limit, 
+    {
+      productId,
+      policyTypeId,
+      categoryId,
       active,
       createdBy,
       updatedBy,
       deleted,
-    });
-  }
+      name,
+      description,
+      autoApply,
+      mandatory
+    },
+  );
+  
+  return {
+    items: result.items || [],
+    total: result.total || 0,
+    currentPage: result.currentPage || page,
+    totalPages: result.totalPages || Math.ceil((result.total || 0) / limit),
+  };
+}
 
 
   @GrpcMethod('MasterManagementService', 'UpdateGeneralAddons')

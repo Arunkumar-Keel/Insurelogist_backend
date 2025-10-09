@@ -2,10 +2,6 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsBoolean, IsOptional, IsString } from 'class-validator';
 
 export class CreateBodyStyleDto {
-  @ApiProperty({ example: 'uuid-1234', description: 'Unique ID of the body style' })
-  @IsString()
-  iplBodyStyleId: string;
-
   @ApiProperty({ example: 'SUV', description: 'Name of the body style' })
   @IsString()
   name: string;
@@ -18,15 +14,6 @@ export class CreateBodyStyleDto {
   @IsOptional()
   @IsBoolean()
   active?: boolean;
-
-  @ApiProperty({ example: false, description: 'Whether the body style is deleted', default: false })
-  @IsOptional()
-  @IsBoolean()
-  deleted?: boolean;
-
-  @ApiProperty({ example: 'user001', description: 'Created by user', required: false })
-  @IsString()
-  createdBy: string;
 }
 
 export class UpdateBodyStyleDto {
@@ -48,9 +35,4 @@ export class UpdateBodyStyleDto {
   @IsOptional()
   @IsBoolean()
   active?: boolean;
-
-  @ApiProperty({ example: false, description: 'Mark as deleted', required: false })
-  @IsOptional()
-  @IsBoolean()
-  deleted?: boolean;
 }

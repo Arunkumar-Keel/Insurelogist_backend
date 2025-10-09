@@ -19,6 +19,9 @@ import { CoverageModule } from './coverage/coverage.module';
 import { ConfigService } from '@nestjs/config';
 import { GeneralDiscountModule } from './general-discount/general-discount.module';
 import { GeneralBankBranchModule } from './generalBankBranch/general-bank-branch.module';
+import { MotorBodyStyleModule } from './motor-body-style/motor-body-style.module';
+import { GeneralBankModule } from './general-bank/general-bank.module';
+import { MotorBodyTypeModule } from './motor-body-type/motor-body-type.module';
 
 @Module({
   imports: [
@@ -56,7 +59,10 @@ import { GeneralBankBranchModule } from './generalBankBranch/general-bank-branch
     MotorKeyValueStoreModule,
     CoverageModule,
     GeneralDiscountModule,
-    GeneralBankBranchModule
+    GeneralBankBranchModule,
+    MotorBodyStyleModule,
+    GeneralBankModule,
+    MotorBodyTypeModule
   ],
   controllers: [MasterManagementController],
   providers: [MasterManagementService],

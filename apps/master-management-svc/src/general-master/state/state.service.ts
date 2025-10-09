@@ -56,75 +56,88 @@ export class StateService {
     }
   }
 
-  async listStateAll() {
-    const states = await this.prisma.generalState.findMany({
-      where: { deleted: false },
-      include: { country: true },
-    });
+ 
 
-    // Don't throw error if no states found - return empty array
-    const formatted = states.map(state => ({
-      id: state.id,
-      name: state.name,
-      code: state.code,
-      displayName: state.displayName,
-      active: state.active,
-      createdAt: state.createdAt,
-      updatedAt: state.updatedAt,
-      country: state.country
-        ? {
+ async getState(id: string) {
+  const state = await this.prisma.generalState.findUnique({
+    where: { id, deleted: false },
+    include: {
+      country: {
+        select: {
+          id: true,
+          iplCountryId: true,
+          name: true,
+          code: true,
+          displayName: true,
+          active: true,
+        },
+      },
+    },
+  });
+  
+  if (!state) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `State with ID ${id} not found`,
+    });
+  }
+
+  return {
+    id: state.id,
+    iplStateId: state.iplStateId ?? null,      
+    iplCountryId: state.iplCountryId ?? null,  
+    countryId: state.countryId,               
+    name: state.name,
+    code: state.code,
+    displayName: state.displayName,
+    active: state.active,
+    createdAt: state.createdAt,
+    updatedAt: state.updatedAt,
+    deleted: state.deleted,                   
+    createdBy: state.createdBy,                
+    updatedBy: state.updatedBy,                
+    country: state.country
+      ? {
           id: state.country.id,
+          iplCountryId: state.country.iplCountryId, 
           name: state.country.name,
           code: state.country.code,
           displayName: state.country.displayName,
           active: state.country.active,
         }
-        : null,
-    }));
+      : null,
+  };
+}
 
-    return { items: formatted }; // Return object with items array
-  }
-
-  async getState(id: string) {
-    const state = await this.prisma.generalState.findUnique({
-      where: { id, deleted: false },
-      include: { country: true },
-    });
-    if (!state) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `State with ID ${id} not found`,
-      });
-    }
-
-    return {
-      id: state.id,
-      name: state.name,
-      code: state.code,
-      displayName: state.displayName,
-      active: state.active,
-      createdAt: state.createdAt,
-      updatedAt: state.updatedAt,
-      country: state.country
-        ? {
-          id: state.country.id,
-          name: state.country.name,
-          code: state.country.code,
-          displayName: state.country.displayName,
-          active: state.country.active,
-        }
-        : null,
-    };
-  }
-
- async listState(page = 1, limit = 10) {
+ async listState(
+  page: number,
+  limit: number,
+  filters: Record<string, any> = {}
+): Promise<{
+  items: any[];
+  total: number;
+  currentPage: number;
+  totalPages: number;
+  limit: number;
+}> {
   const skip = (page - 1) * limit;
+  const { countryId, active, createdBy, updatedBy, deleted } = filters;
+  // Build dynamic WHERE clause
+  const whereCondition: any = {};
+  
+  if (deleted !== undefined) whereCondition.deleted = deleted;
+  else whereCondition.deleted = false; // default
 
-  const [items, totalItems] = await Promise.all([
+  if (countryId) whereCondition.countryId = countryId;
+  if (active !== undefined) whereCondition.active = active;
+  if (createdBy) whereCondition.createdBy = createdBy;
+  if (updatedBy) whereCondition.updatedBy = updatedBy;
+
+  const [items, total] = await Promise.all([
     this.prisma.generalState.findMany({
       skip,
       take: limit,
-      where: { deleted: false },
+      where: whereCondition,
       include: {
         country: {
           select: {
@@ -137,14 +150,15 @@ export class StateService {
           },
         },
       },
+      orderBy: { createdAt: 'desc' },
     }),
-    this.prisma.generalState.count({ where: { deleted: false } }),
+    this.prisma.generalState.count({ where: whereCondition }),
   ]);
 
-  const mappedItems = items.map(state => ({
+  const mappedItems = items.map((state) => ({
     id: state.id,
-    iplStateId: state.iplStateId ?? null,      // ✅ ensure included
-    iplCountryId: state.iplCountryId ?? null,  // ✅ ensure included
+    iplStateId: state.iplStateId ?? null,
+    iplCountryId: state.iplCountryId ?? null,
     countryId: state.countryId,
     name: state.name,
     code: state.code,
@@ -167,11 +181,16 @@ export class StateService {
       : null,
   }));
 
-  return { items: mappedItems, totalItems };
+  const totalPages = Math.ceil(total / limit);
+
+  return {
+    items: mappedItems,
+    total,
+    currentPage: page,
+    totalPages,
+    limit,
+  };
 }
-
-
-
 
   async updateState(id: string, dto: UpdateGeneralStateDto) {
     const existing = await this.prisma.generalState.findUnique({

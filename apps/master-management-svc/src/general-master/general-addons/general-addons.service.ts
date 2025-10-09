@@ -108,70 +108,224 @@ export class GeneralAddonsService {
 
   return { items: financer };
 }
-  async getGeneralAddons(id: string) {
-    const financer = await this.prisma.generalAddon.findUnique({
-      where: { id },
-    });
-    if (!financer) throw new NotFoundException(`Addons  with ID ${id} not found`);
-    return financer;
-  }
+async getGeneralAddons(id: string) {
+  const addon = await this.prisma.generalAddon.findUnique({
+    where: { id },
+    include: {
+      productMappings: {
+        include: {
+          product: {
+            select: {
+              id: true,
+              keyName: true,   
+              categoryId: true,
+              category: {  
+                select: {
+                  id: true,
+                  categoryName: true,
+                  description: true,
+                  iplIdFormat: true,
+                  active: true,
+                  keyValues: true,
+                }
+              }
+            },
+          },
+          policyType: {
+            select: {
+              id: true,
+              keyName: true,   
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!addon) throw new NotFoundException(`Addon with ID ${id} not found`);
+
+  const mapping = addon.productMappings?.[0]; 
+
+  const response = {
+    id: addon.id,
+    iplAddonId: addon.iplAddonId,
+    name: addon.name,
+    description: addon.description,
+    autoApply: addon.autoApply,
+    mandatory: addon.mandatory,
+    active: addon.active,
+    createdBy: addon.createdBy,
+    updatedBy: addon.updatedBy,
+    createdAt: addon.createdAt,
+    updatedAt: addon.updatedAt,
+    productId: mapping?.productId || null,
+    policyTypeId: mapping?.policyTypeId || null,
+    iplPolicyTypeId: mapping?.iplPolicyTypeId || null,
+    product: mapping?.product
+      ? {
+          id: mapping.product.id,
+          keyName: mapping.product.keyName,
+          categoryId: mapping.product.categoryId,
+          category: mapping.product.category ? {
+            id: mapping.product.category.id,
+            categoryName: mapping.product.category.categoryName,
+            description: mapping.product.category.description,
+            iplIdFormat: mapping.product.category.iplIdFormat,
+            active: mapping.product.category.active,
+            keyValues: mapping.product.category.keyValues,
+          } : null
+        }
+      : null,
+    policyType: mapping?.policyType
+      ? {
+          id: mapping.policyType.id,
+          keyName: mapping.policyType.keyName,
+        }
+      : null,
+  };
+
+  return response;
+}
+
+
+
+
 
 async listGeneralAddons(
   page: number,
   limit: number,
-  filters: {
-    active?: boolean;
-    deleted?: boolean;
-    createdBy?: string;
-    updatedBy?: string;
-    name?: string;
-    description?: string;
-    autoApply?: boolean;
-    mandatory?: boolean;
-  },
-  sort?: number
-): Promise<{ items: any[]; total: number }> {
+  filters: Record<string, any> = {},
+  sort: 1 | -1 = 1
+): Promise<{
+  items: any[];
+  total: number;
+  currentPage: number;
+  totalPages: number;
+  limit: number;
+}> {
   const where: any = {};
 
-  // Apply filters
+  // Basic addon filters
   if (filters.active !== undefined) where.active = filters.active;
   if (filters.deleted !== undefined) where.deleted = filters.deleted;
+  else where.deleted = false;
   if (filters.createdBy) where.createdBy = filters.createdBy;
   if (filters.updatedBy) where.updatedBy = filters.updatedBy;
   if (filters.autoApply !== undefined) where.autoApply = filters.autoApply;
   if (filters.mandatory !== undefined) where.mandatory = filters.mandatory;
+  if (filters.name) where.name = { contains: filters.name, mode: 'insensitive' };
+  if (filters.description) where.description = { contains: filters.description, mode: 'insensitive' };
 
-  if (filters.name) {
-    where.name = {
-      contains: filters.name,
-      mode: "insensitive",
+  // Filter by productId, policyTypeId, and categoryId through productMappings
+  if (filters.productId || filters.policyTypeId || filters.categoryId) {
+    where.productMappings = {
+      some: {
+        ...(filters.productId && { productId: filters.productId }),
+        ...(filters.policyTypeId && { policyTypeId: filters.policyTypeId }),
+        ...(filters.categoryId && {
+          product: {
+            categoryId: filters.categoryId
+          }
+        })
+      }
     };
   }
-
-  if (filters.description) {
-    where.description = {
-      contains: filters.description,
-      mode: "insensitive",
-    };
-  }
-
   const skip = (page - 1) * limit;
+  const sortDirection = sort === 1 ? 'desc' : 'asc';
 
-  // Sorting by name
-  const sortDirection = sort === 1 ? "desc" : "asc";
-
-  const [items, total] = await this.prisma.$transaction([
+  const [addons, total] = await this.prisma.$transaction([
     this.prisma.generalAddon.findMany({
       where,
       skip,
       take: limit,
       orderBy: { name: sortDirection },
+      include: {
+        productMappings: {
+          include: {
+            product: { 
+              select: { 
+                id: true, 
+                keyName: true,
+                categoryId: true,
+                category: {
+                  select: {
+                    id: true,
+                    categoryName: true,
+                    description: true,
+                    iplIdFormat: true,
+                    active: true,
+                    keyValues: true,
+                  }
+                }
+              } 
+            },
+            policyType: { 
+              select: { 
+                id: true, 
+                keyName: true 
+              } 
+            },
+          },
+        },
+      },
     }),
     this.prisma.generalAddon.count({ where }),
   ]);
 
-  return { items, total };
+  const items = addons.map((addon) => {
+    const mapping = addon.productMappings[0]; 
+    return {
+      id: addon.id,
+      iplAddonId: addon.iplAddonId,
+      name: addon.name,
+      description: addon.description,
+      autoApply: addon.autoApply,
+      mandatory: addon.mandatory,
+      active: addon.active,
+      createdBy: addon.createdBy,
+      updatedBy: addon.updatedBy,
+      createdAt: addon.createdAt,
+      updatedAt: addon.updatedAt,
+      productId: mapping?.productId || null,
+      policyTypeId: mapping?.policyTypeId || null,
+      iplPolicyTypeId: mapping?.iplPolicyTypeId || null,
+      product: mapping?.product
+        ? {
+            id: mapping.product.id,
+            keyName: mapping.product.keyName,
+            categoryId: mapping.product.categoryId,
+            category: mapping.product.category 
+              ? {
+                  id: mapping.product.category.id,
+                  categoryName: mapping.product.category.categoryName,
+                  description: mapping.product.category.description,
+                  iplIdFormat: mapping.product.category.iplIdFormat,
+                  active: mapping.product.category.active,
+                  keyValues: mapping.product.category.keyValues,
+                }
+              : null
+          }
+        : null,
+      policyType: mapping?.policyType
+        ? {
+            id: mapping.policyType.id,
+            keyName: mapping.policyType.keyName,
+          }
+        : null,
+    };
+  });
+
+  return {
+    items,
+    total,
+    currentPage: page,
+    totalPages: Math.ceil(total / limit),
+    limit,
+  };
 }
+
+
+
 
 
   async updateGeneralAddons(id: string, dto: UpdateAddonsDto) {

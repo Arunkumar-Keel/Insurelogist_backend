@@ -2,9 +2,6 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsBoolean, IsInt, IsOptional, IsString, IsUrl } from 'class-validator';
 
 export class CreateInsurerDto {
-  @ApiProperty({ example: 'uuid-insurer-1234', description: 'Unique ID of the insurer' })
-  @IsString()
-  iplInsurerId: string;
 
   @ApiProperty({ example: 'ABC Insurance Ltd.', description: 'Name of the insurer company' })
   @IsString()
@@ -40,14 +37,6 @@ export class CreateInsurerDto {
 }
 
 export class UpdateInsurerDto {
-  @ApiProperty({ example: 'uuid-db-5678', description: 'Database primary ID of the insurer' })
-  @IsString()
-  id: string;
-
-  @ApiProperty({ example: 'uuid-insurer-1234', description: 'Unique ID of the insurer', required: false })
-  @IsOptional()
-  @IsString()
-  iplInsurerId?: string;
 
   @ApiProperty({ example: 'XYZ Insurance Ltd.', description: 'Updated name of the insurer', required: false })
   @IsOptional()
@@ -83,9 +72,4 @@ export class UpdateInsurerDto {
   @IsOptional()
   @IsBoolean()
   active?: boolean;
-
-  @ApiProperty({ example: false, description: 'Mark as deleted', required: false })
-  @IsOptional()
-  @IsBoolean()
-  deleted?: boolean;
 }

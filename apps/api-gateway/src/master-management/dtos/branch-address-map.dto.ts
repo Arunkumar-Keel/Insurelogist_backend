@@ -5,13 +5,6 @@ import { ValidateNested } from 'class-validator';
 
 
 export class CreateBranchDto {
-  @ApiProperty({ example: 'ipl-branch-123', description: 'Unique IPL branch ID' })
-  @IsString()
-  iplBankBranchId: string;
-
-  @ApiProperty({ example: 'ipl-bank-001', description: 'IPL Bank ID' })
-  @IsString()
-  iplBankId: string;
 
   @ApiProperty({ example: 'cecaf432-0845-4fee-a9d9-c6137faf6a61', description: 'Bank UUID' })
   @IsUUID()
@@ -31,14 +24,6 @@ export class CreateBranchDto {
   @IsBoolean()
   active?: boolean;
 
-  @ApiProperty({ example: false, description: 'Whether deleted', default: false })
-  @IsOptional()
-  @IsBoolean()
-  deleted?: boolean;
-
-  @ApiProperty({ example: 'USER001', description: 'Created by user' })
-  @IsString()
-  createdBy: string;
 }
 
 export class CreateAddressDto {
@@ -56,11 +41,11 @@ export class CreateAddressDto {
   @IsString()
   landmark?: string;
 
-  @ApiProperty({ example: 'd290f1ee-6c54-4b01-90e6-d701748f0851', description: 'Pin code ID' })
+  @ApiProperty({ example: '6119fd83-fef3-4ad7-ba35-1714c8f5e69b', description: 'Pin code ID' })
   @IsUUID()
   pinCodeId: string;
 
-  @ApiProperty({ example: 'f5f7f4af-f83e-47bb-8c56-e328337514c1', description: 'City ID' })
+  @ApiProperty({ example: 'addc5711-8c63-48a6-9362-13022bcf2be4', description: 'City ID' })
   @IsUUID()
   cityId: string;
 
@@ -116,6 +101,10 @@ export class CreateBranchRequestDto {
 
 
 export class UpdateBranchDto {
+  @ApiProperty({ example: 'uuid-1234', description: 'Branch ID', required: true })
+  @IsUUID()
+  id: string;
+
   @ApiProperty({ example: 'Updated Branch Name', description: 'Updated name', required: false })
   @IsOptional()
   @IsString()
@@ -130,16 +119,6 @@ export class UpdateBranchDto {
   @IsOptional()
   @IsBoolean()
   active?: boolean;
-
-  @ApiProperty({ example: false, description: 'Whether deleted', required: false })
-  @IsOptional()
-  @IsBoolean()
-  deleted?: boolean;
-
-  @ApiProperty({ example: 'USER002', description: 'Updated by user', required: false })
-  @IsOptional()
-  @IsString()
-  updatedBy?: string;
 }
 
 export class UpdateAddressDto {
@@ -188,12 +167,6 @@ export class UpdateAddressDto {
   @IsOptional()
   @IsNumber()
   longitude?: number;
-
-
-  @ApiProperty({ example: 'USER002', description: 'Updated by user', required: false })
-  @IsOptional()
-  @IsString()
-  updatedBy?: string;
 }
 
 export class UpdateBranchWithAddressDto {
