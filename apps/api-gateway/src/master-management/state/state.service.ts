@@ -15,7 +15,6 @@ interface IMasterManagementServiceGrpc {
   }>;
   updateGeneralState(data: { id: string } & UpdateGeneralStateDto): Observable<StateValue>;
   deleteGeneralState(data: { id: string }): Observable<{}>;
-  listStateAll(data: {}): Observable<{ items: StateValue[] }>;
   stateSearch(data: SearchGeneralStateDto): Observable<{ items: SearchGeneralStateDto[]; total: number }>;
 }
 
@@ -33,28 +32,29 @@ export class StateService {
     return await firstValueFrom(this.grpcService.createGeneralState(dto));
   }
 
-  async listStateAll(): Promise<StateValue[]> {
-    const res = await firstValueFrom(this.grpcService.listStateAll({}));
-    return res.items;
-  }
+ 
 
   async getState(id: string): Promise<StateValue> {
     return await firstValueFrom(this.grpcService.getGeneralState({ id }));
   }
 
-  async listState(pagination: { page: number; limit: number }) {
+  async listState(pagination: { page: number; limit: number;filters?: Record<string, any> }) {
+     const { page, limit, filters = {} } = pagination;
     const res = await firstValueFrom(
       this.grpcService.listGeneralState({
-        page: pagination.page,
-        limit: pagination.limit,
+        page,
+      limit,
+      ...filters, 
       })
     );
+  const total = (res as any).total !== undefined ? (res as any).total : res.totalItems || 0;
 
     return {
       items: res.items || [],
-      total: res.totalItems || 0,
-      currentPage: res.currentPage || pagination.page,
-      totalPages: res.totalPages || Math.ceil((res.totalItems || 0) / pagination.limit),
+    total: total,
+    currentPage: res.currentPage || page,
+    totalPages: res.totalPages || Math.ceil(total / limit),
+    limit,
     };
   }
 

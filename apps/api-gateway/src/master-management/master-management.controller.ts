@@ -257,6 +257,7 @@ export class MasterManagementController {
   async getInsurerMaster(
     @Param("id") id: string
   ): Promise<BaseResponse<insurerMaster>> {
+
     const insurerMaster = await this.vehicleService.getInsurerMaster(id);
     return ResponseFactory.success(
       insurerMaster,

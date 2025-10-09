@@ -132,28 +132,55 @@ export class DistrictService {
   };
 }
 
- async listDistrict(page = 1, limit = 10) {
+ async listDistrict(
+  page: number,
+  limit: number,
+  filters: Record<string, any> = {}
+): Promise<{
+  items: any[];
+  total: number;
+  currentPage: number;
+  totalPages: number;
+  limit: number;
+}> {
   const skip = (page - 1) * limit;
+  const { countryId, stateId } = filters;
 
-  const [items, totalItems] = await Promise.all([
+  const where: any = {
+    deleted: false,
+  };
+
+  if (stateId) {
+    where.stateId = stateId;
+  }
+
+  if (countryId) {
+    where.state = {
+      ...where.state,
+      countryId,
+    };
+  }
+
+  const [items, total] = await Promise.all([
     this.prisma.generalDistrict.findMany({
       skip,
       take: limit,
-      where: { deleted: false },
+      where,
       include: {
         state: {
           include: {
-            country: true, 
+            country: true,
           },
         },
       },
       orderBy: { createdAt: 'desc' },
     }),
-    this.prisma.generalDistrict.count({ where: { deleted: false } }),
+    this.prisma.generalDistrict.count({ where }),
   ]);
 
-  const mappedItems = items.map((district) => ({
+  const totalPages = Math.ceil(total / limit);
 
+  const mappedItems = items.map((district) => ({
     id: district.id,
     iplDistrictId: district.iplDistrictId,
     iplStateId: district.iplStateId,
@@ -182,7 +209,13 @@ export class DistrictService {
       : null,
   }));
 
-  return { items: mappedItems, totalItems };
+  return {
+    items: mappedItems,
+    total,
+    currentPage: page,
+    totalPages,
+    limit,
+  };
 }
 
 
