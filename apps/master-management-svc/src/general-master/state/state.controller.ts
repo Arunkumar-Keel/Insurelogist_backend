@@ -22,33 +22,59 @@ export class StateController {
   
 
   @GrpcMethod('MasterManagementService', 'ListGeneralState')
-async listState({
-  page,
-  limit,
-  countryId,
-  active,
-  createdBy,
-  updatedBy,
-  deleted,
-}: {
+async listState(payload: {
   page: number;
   limit: number;
   countryId?: string;
+  name?: string;
+  code?: string;
+  displayName?: string;
   active?: boolean;
   createdBy?: string;
   updatedBy?: string;
   deleted?: boolean;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  searchTerm?: string;
+  dropdown?: boolean;
 }) {
-  const result = await this.stateService.listState(page, limit, {
+  const {
+    page,
+    limit,
     countryId,
+    name,
+    code,
+    displayName,
     active,
     createdBy,
     updatedBy,
     deleted,
-  });
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+  } = payload;
 
-  const { items = [], total = 0, currentPage = page } = result;
-  const totalPages = Math.ceil(total / limit);
+  const result = await this.stateService.listState(
+    page,
+    limit,
+    {
+      countryId,
+      name,
+      code,
+      displayName,
+      active,
+      createdBy,
+      updatedBy,
+      deleted,
+    },
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown
+  );
+
+  const { items = [], total = 0, currentPage = page, totalPages = Math.ceil(total / limit) } = result;
 
   return {
     items,
@@ -57,6 +83,7 @@ async listState({
     totalPages,
   };
 }
+
 
 
 

@@ -64,35 +64,9 @@ export class ListDiscountDto {
   @Min(1)
   limit: number = 10;
 
-  @ApiProperty({ example: 'Festive Offer', required: false, description: 'Filter by discount name' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(255)
-  name?: string;
+  
 
-  @ApiProperty({ example: 'Discount during festivals', required: false, description: 'Filter by description keyword' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(255)
-  description?: string;
-
-  @ApiProperty({ example: true, required: false, description: 'Filter by active status' })
-  @IsOptional()
-  @Type(() => Boolean)
-  @IsBoolean()
-  active?: boolean;
-
-  @ApiProperty({ example: false, required: false, description: 'Filter by mandatory flag' })
-  @IsOptional()
-  @Type(() => Boolean)
-  @IsBoolean()
-  mandatory?: boolean;
-
-  @ApiProperty({ example: true, required: false, description: 'Filter by auto apply flag' })
-  @IsOptional()
-  @Type(() => Boolean)
-  @IsBoolean()
-  autoApply?: boolean;
+  
  
 }
 

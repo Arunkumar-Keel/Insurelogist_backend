@@ -122,7 +122,6 @@ export class GeneralDiscountService {
   if (filters.name) {
     where.name = { contains: filters.name, mode: "insensitive" };
   }
-
   if (filters.description) {
     where.description = { contains: filters.description, mode: "insensitive" };
   }

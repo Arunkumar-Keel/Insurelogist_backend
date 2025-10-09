@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsInt, Min, IsString, IsIn, IsBoolean } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 
 export class PaginationDto {
   @ApiPropertyOptional({ example: 1, description: 'Page number for pagination' })
@@ -54,13 +54,33 @@ limit?: number;
   @IsString({ message: 'filter must be a stringified JSON object' })
   filter?: string;
 
+  @ApiPropertyOptional({ example: true, description: 'Whether active', default: true })
+@IsOptional()
+@IsBoolean()
+@Transform(({ value }) => {
+  if (typeof value === 'boolean') return value;
+  if (value === 'true' || value === '1') return true;
+  if (value === 'false' || value === '0') return false;
+  return undefined;
+})
+
+  active?: boolean;
   // Dropdown flag for special business logic
-  @ApiPropertyOptional({
-    example: false,
-    description: 'If true, will fetch dropdown-compatible minimal data',
-  })
-  @IsOptional()
-  @Type(() => Boolean)
-  @IsBoolean({ message: 'dropdown must be a boolean value' })
-  dropdown?: boolean;
+@ApiPropertyOptional({ 
+  example: false, 
+  description: 'If true, will fetch dropdown-compatible minimal data',
+  default: false
+})
+@IsOptional()
+@Transform(({ value }) => {
+  if (value === undefined || value === null) return false; // default to false
+  if (typeof value === 'boolean') return value;
+  if (value === 'true' || value === '1' || value === 1) return true;
+  if (value === 'false' || value === '0' || value === 0) return false;
+  return false; // fallback default
+})
+@IsBoolean({ message: 'dropdown must be a boolean value' })
+dropdown?: boolean;
+
+
 }
