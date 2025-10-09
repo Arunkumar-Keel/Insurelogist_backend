@@ -246,7 +246,7 @@ export class MasterManagementController {
     );
   }
 
-  @Get("motor/insurer_master/:iplInsurerId")
+  @Get("motor/insurer_master/:id")
   @ApiOperation({ summary: "Get a insurer master by ID" })
   @ApiTags('General Insurer')
   @ApiResponse({
@@ -255,16 +255,16 @@ export class MasterManagementController {
     type: BaseResponse<insurerMaster>,
   })
   async getInsurerMaster(
-    @Param("iplInsurerId") iplInsurerId: string
+    @Param("id") id: string
   ): Promise<BaseResponse<insurerMaster>> {
-    const insurerMaster = await this.vehicleService.getInsurerMaster(iplInsurerId);
+    const insurerMaster = await this.vehicleService.getInsurerMaster(id);
     return ResponseFactory.success(
       insurerMaster,
       "insurer master retrieved successfully"
     );
   }
 
-  @Put("motor/insurer_master/:iplInsurerId")
+  @Put("motor/insurer_master/:id")
   @ApiOperation({ summary: "Update a insurer master by ID" })
   @ApiTags('General Insurer')
   @ApiResponse({
@@ -273,12 +273,12 @@ export class MasterManagementController {
     type: BaseResponse<insurerMaster>,
   })
   async updateInsurerMaster(
-    @Param("iplInsurerId") iplInsurerId: string,
+    @Param("id") id: string,
     @Body() dto: UpdateInsurerDto
   ): Promise<BaseResponse<insurerMaster>> {
     const updatedInsurerMaster = await this.vehicleService.updateInsurerMaster({
       ...dto,
-      iplInsurerId,
+      id,
     });
     return ResponseFactory.success(
       updatedInsurerMaster,
@@ -307,7 +307,7 @@ export class MasterManagementController {
     );
   }
 
-  @Delete("motor/insurer_master/:iplInsurerId")
+  @Delete("motor/insurer_master/:id")
   @ApiOperation({ summary: "Delete a insurer master by ID" })
   @ApiTags('General Insurer')
   @ApiResponse({
@@ -316,9 +316,9 @@ export class MasterManagementController {
     type: BaseResponse<null>,
   })
   async deleteInsurerMaster(
-    @Param("iplInsurerId") iplInsurerId: string
+    @Param("id") id: string
   ): Promise<BaseResponse<null>> {
-    await this.vehicleService.deleteInsurerMaster(iplInsurerId);
+    await this.vehicleService.deleteInsurerMaster(id);
     return ResponseFactory.success(null, "insurer master deleted successfully");
   }
 

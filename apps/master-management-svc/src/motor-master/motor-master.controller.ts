@@ -198,17 +198,35 @@ async getBodyType(data: { id: string }) {
   // ---------------- Insurer Master ----------------
   @GrpcMethod('MasterManagementService', 'CreateInsurer')
   async createInsurerMaster(data: CreateInsurerDto) {
-    return this.vehicleService.createInsurerMaster
+ const result  = await    this.vehicleService.createInsurerMaster
       (data);
+       return {
+    id: result.id,
+    iplInsurerId: result.iplInsurerId,
+    companyName: result.companyName,
+    companyCode: result.companyCode,
+    companyType: result.companyType,
+    iplIntegrated: result.iplIntegrated,
+    websiteUrl: result.websiteUrl,
+    sortOrder: result.sortOrder,
+    active: result.active,
+    deleted: result.deleted,
+    createdBy: result.createdBy || '',
+    updatedBy: result.updatedBy || '',
+    createdAt: result.createdAt.toISOString(),
+    updatedAt: result.updatedAt.toISOString(),
+  };
   }
 
   @GrpcMethod('MasterManagementService', 'GetInsurer')
   async getInsurerMaster(data: { id: string }) {
-    return this.vehicleService.getBodyType(data.id);
+    console.log('datgaaaaaaaa',data);
+    
+    return this.vehicleService.getInsurerMaster(data.id);
   }
 
   @GrpcMethod('MasterManagementService', 'UpdateInsurer')
-  async updateInsurerMaster(data: { iplInsurerId: string } & UpdateInsurerDto) {
+  async updateInsurerMaster(data: { id: string } & UpdateInsurerDto) {
     return this.vehicleService.updateInsurerMaster(data);
   }
 
@@ -229,8 +247,8 @@ async getBodyType(data: { id: string }) {
     };
   }
   @GrpcMethod('MasterManagementService', 'DeleteInsurer')
-  async deleteInsurerMaster(data: { iplInsurerId: string }) {
-    await this.vehicleService.deleteInsurerMaster(data.iplInsurerId);
+  async deleteInsurerMaster(data: { id: string }) {
+    await this.vehicleService.deleteInsurerMaster(data.id);
     return {};
   }
   y

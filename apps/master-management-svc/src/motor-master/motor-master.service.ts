@@ -415,9 +415,24 @@ export class MotorMasterService {
   // ---------------- insurer master ----------------
   async createInsurerMaster(dto: CreateInsurerDto) {
 
+    const iplIdFormat = await generateIplId({
+      prefixSource: dto.companyName,
+      model: this.prisma.generalInsurer,
+      fieldName: 'iplInsurerId',
+    });
+    const existingInsurer = await this.prisma.generalInsurer.findUnique({
+      where: { iplInsurerId: iplIdFormat },
+    });
+
+    if (existingInsurer) {
+      throw new RpcException(`Insurer with IPL ID ${iplIdFormat} already exists`);
+    }
+
+    console.log('iplIdFormat', iplIdFormat);
+
     return this.prisma.generalInsurer.create({
       data: {
-        iplInsurerId: dto.iplInsurerId,
+        iplInsurerId: iplIdFormat,
         companyName: dto.companyName,
         companyCode: dto.companyCode,
         companyType: dto.companyType,
@@ -431,17 +446,17 @@ export class MotorMasterService {
     });
   }
 
-  async getInsurerMaster(iplInsurerId: string) {
-    const bodyStyle = await this.prisma.generalInsurer.findUnique({ where: { iplInsurerId } });
-    if (!bodyStyle) throw new NotFoundException(`BodyStyle with ID ${iplInsurerId} not found`);
-    return bodyStyle;
+  async getInsurerMaster(id: string) {
+    const insurer = await this.prisma.generalInsurer.findUnique({ where: { id } });
+    if (!insurer) throw new RpcException(`insurer master with ID ${id} not found`);
+    return insurer;
   }
 
-  async updateInsurerMaster(dto: { iplInsurerId: string } & UpdateInsurerDto) {
-    const existing = await this.prisma.generalInsurer.findUnique({ where: { iplInsurerId: dto.iplInsurerId } });
-    if (!existing) throw new NotFoundException(`insurer master with ID ${dto.iplInsurerId} not found`);
+  async updateInsurerMaster(dto: { id: string } & UpdateInsurerDto) {
+    const existing = await this.prisma.generalInsurer.findUnique({ where: { id: dto.id } });
+    if (!existing) throw new NotFoundException(`insurer master with ID ${dto.id} not found`);
     return this.prisma.generalInsurer.update({
-      where: { iplInsurerId: dto.iplInsurerId },
+      where: { id: dto.id },
       data: { ...dto },
     });
   }
@@ -461,11 +476,18 @@ export class MotorMasterService {
     return { items, totalItems };
   }
 
-
-  async deleteInsurerMaster(iplInsurerId: string) {
-    const existing = await this.prisma.generalInsurer.findUnique({ where: { iplInsurerId } });
-    if (!existing) throw new NotFoundException(`insurer master with ID ${iplInsurerId} not found`);
-    await this.prisma.generalInsurer.delete({ where: { iplInsurerId } });
+  async deleteInsurerMaster(id: string) {
+    const existing = await this.prisma.generalInsurer.findUnique({ where: { id } });
+    if (!existing) {
+      throw new RpcException(`insurer master ID ${id} not found`);
+    }
+    if (existing.deleted) {
+      throw new RpcException(`insurer master with ID ${id} is already deleted`);
+    }
+    await this.prisma.generalInsurer.update({
+      where: { id },
+      data: { deleted: true },
+    });
     return {};
   }
 
@@ -695,64 +717,64 @@ export class MotorMasterService {
     });
   }
 
-async updateBranch(dto: any) {
-  try {
-    console.log('dto received', dto);
+  async updateBranch(dto: any) {
+    try {
+      console.log('dto received', dto);
 
-    // Extract branch and address from branchWithAddress
-    const { branch, address } = dto.branchWithAddress;
+      // Extract branch and address from branchWithAddress
+      const { branch, address } = dto.branchWithAddress;
 
-    if (!branch || !address) {
-      throw new RpcException('branch or address is missing');
-    }
+      if (!branch || !address) {
+        throw new RpcException('branch or address is missing');
+      }
 
-    const branchId = branch.id;
+      const branchId = branch.id;
 
-    const existingBranch = await this.prisma.generalBankBranch.findFirst({
-      where: { id: branchId, deleted: false },
-    });
+      const existingBranch = await this.prisma.generalBankBranch.findFirst({
+        where: { id: branchId, deleted: false },
+      });
 
-    if (!existingBranch) {
-      throw new RpcException(`Branch with ID ${branchId} not found`);
-    }
+      if (!existingBranch) {
+        throw new RpcException(`Branch with ID ${branchId} not found`);
+      }
 
-    const mapping = await this.prisma.generalAddressMapping.findFirst({
-      where: {
-        entityId: branchId,
-        entityTypeId: '1',
-        deleted: false,
-      },
-    });
-
-    if (!mapping) {
-      throw new RpcException(`No address mapping found for branch ID ${branchId}`);
-    }
-
-    await this.prisma.generalAddress.update({
-      where: { id: mapping.addressId },
-      data: {
-        ...address,
-      },
-    });
-
-    const updatedBranch = await this.prisma.generalBankBranch.update({
-      where: { id: branchId },
-      data: {
-        ...branch,
-        id: undefined, // prevent updating the PK
-      },
-      include: {
-        addresses: {
-          include: { address: true },
+      const mapping = await this.prisma.generalAddressMapping.findFirst({
+        where: {
+          entityId: branchId,
+          entityTypeId: '1',
+          deleted: false,
         },
-      },
-    });
+      });
 
-    return updatedBranch;
-  } catch (error) {
-    handlePrismaError(error, 'Branch');
+      if (!mapping) {
+        throw new RpcException(`No address mapping found for branch ID ${branchId}`);
+      }
+
+      await this.prisma.generalAddress.update({
+        where: { id: mapping.addressId },
+        data: {
+          ...address,
+        },
+      });
+
+      const updatedBranch = await this.prisma.generalBankBranch.update({
+        where: { id: branchId },
+        data: {
+          ...branch,
+          id: undefined, // prevent updating the PK
+        },
+        include: {
+          addresses: {
+            include: { address: true },
+          },
+        },
+      });
+
+      return updatedBranch;
+    } catch (error) {
+      handlePrismaError(error, 'Branch');
+    }
   }
-}
 
 
 
@@ -820,54 +842,54 @@ async updateBranch(dto: any) {
   }
 
 
-async deleteBranch(id: string) {
-  // 1️⃣ Check if the branch exists
-  const existingBranch = await this.prisma.generalBankBranch.findUnique({
-    where: { id },
-  });
-  if (!existingBranch) {
-    throw new RpcException(`Branch with ID ${id} not found`);
-  }
-  if (existingBranch.deleted) {
-    throw new RpcException(`Branch with ID ${id} is already deleted`);
-  }
-
-  // 2️⃣ Find the mapped address and include the actual address
-  const mapping = await this.prisma.generalAddressMapping.findFirst({
-    where: { entityId: id, deleted: false },
-    include: { address: true },
-  });
-
-  // 3️⃣ Build transaction array
-  const tx: any[] = [
-    this.prisma.generalBankBranch.update({
+  async deleteBranch(id: string) {
+    // 1️⃣ Check if the branch exists
+    const existingBranch = await this.prisma.generalBankBranch.findUnique({
       where: { id },
-      data: { deleted: true },
-    }),
-  ];
+    });
+    if (!existingBranch) {
+      throw new RpcException(`Branch with ID ${id} not found`);
+    }
+    if (existingBranch.deleted) {
+      throw new RpcException(`Branch with ID ${id} is already deleted`);
+    }
 
-  if (mapping) {
-    tx.push(
-      this.prisma.generalAddressMapping.update({
-        where: { id: mapping.id },
+    // 2️⃣ Find the mapped address and include the actual address
+    const mapping = await this.prisma.generalAddressMapping.findFirst({
+      where: { entityId: id, deleted: false },
+      include: { address: true },
+    });
+
+    // 3️⃣ Build transaction array
+    const tx: any[] = [
+      this.prisma.generalBankBranch.update({
+        where: { id },
         data: { deleted: true },
-      })
-    );
+      }),
+    ];
 
-    if (mapping.address) {
+    if (mapping) {
       tx.push(
-        this.prisma.generalAddress.update({
-          where: { id: mapping.address.id },
+        this.prisma.generalAddressMapping.update({
+          where: { id: mapping.id },
           data: { deleted: true },
         })
       );
+
+      if (mapping.address) {
+        tx.push(
+          this.prisma.generalAddress.update({
+            where: { id: mapping.address.id },
+            data: { deleted: true },
+          })
+        );
+      }
     }
+
+    // 4️⃣ Run transaction
+    await this.prisma.$transaction(tx);
+
+    return { message: `Branch, its mapping, and the address have been deleted.` };
   }
-
-  // 4️⃣ Run transaction
-  await this.prisma.$transaction(tx);
-
-  return { message: `Branch, its mapping, and the address have been deleted.` };
-}
 
 }

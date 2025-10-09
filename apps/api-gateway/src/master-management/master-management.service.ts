@@ -39,15 +39,15 @@ interface IMasterManagementServiceGrpc {
   parseVehicle(data: { query: string; top_k?: number }): Observable<ParseVehicleResponseDto>;
   
   createInsurer(data: CreateInsurerDto): Observable<insurerMaster>;
-  getInsurer(data: { iplInsurerId: string }): Observable<insurerMaster>;
+  GetInsurer(data: { id: string }): Observable<insurerMaster>;
   listInsurers(data: { page: number; limit: number }): Observable<{
     items: insurerMaster[];
     totalItems: number;
     currentPage: number;
     totalPages: number;
   }>;
-  updateInsurer(data: { iplInsurerId: string } & UpdateInsurerDto): Observable<insurerMaster>;
-  deleteInsurer(data: { iplInsurerId: string }): Observable<{}>;
+  updateInsurer(data: { id: string } & UpdateInsurerDto): Observable<insurerMaster>;
+  deleteInsurer(data: { id: string }): Observable<{}>;
 
   BulkUpload(data: { entity: string; filename: string; file: Buffer }): Observable<{
     success: boolean;
@@ -157,11 +157,11 @@ export class MasterManagementService implements OnModuleInit {
     return await firstValueFrom(this.grpcService.createInsurer(dto));
   }
 
-  async getInsurerMaster(iplInsurerId: string) {
-    return await firstValueFrom(this.grpcService.getInsurer({ iplInsurerId }));
+  async getInsurerMaster(id: string) {    
+    return await firstValueFrom(this.grpcService.GetInsurer({ id }));
   }
 
-  async updateInsurerMaster(dto: UpdateInsurerDto & { iplInsurerId: string }) {
+  async updateInsurerMaster(dto: UpdateInsurerDto & { id: string }) {
     return await firstValueFrom(this.grpcService.updateInsurer(dto));
   }
 
@@ -177,10 +177,9 @@ export class MasterManagementService implements OnModuleInit {
       totalPages: res.totalPages || 1,
     };
   }
-  async deleteInsurerMaster(iplInsurerId: string) {
-    return await firstValueFrom(this.grpcService.deleteInsurer({ iplInsurerId }));
+  async deleteInsurerMaster(id: string) {
+    return await firstValueFrom(this.grpcService.deleteInsurer({ id }));
   }
-
 
   async bulkUpload(entity: string, file: Express.Multer.File) {
     const request = {
