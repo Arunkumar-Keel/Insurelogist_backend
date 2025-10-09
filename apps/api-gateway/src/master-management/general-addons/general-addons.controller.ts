@@ -60,7 +60,7 @@ export class GeneralAddonsController {
    
        return ResponseFactory.success(
          { items, total, page: currentPage, limit, totalPages },
-         "Insurer District retrieved successfully"
+         "Insurer Addons retrieved successfully"
        );
      }
 

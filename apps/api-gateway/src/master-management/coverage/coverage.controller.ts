@@ -55,11 +55,12 @@ export class CoverageController {
   async listGeneralCoverage(
     @Query() query: ListGeneralCoveragesDto
   ): Promise<BaseResponse<any>> {
-    const { page = 1, limit = 10 } = query;
+  const { page, limit, ...filters } = query;
 
     const result = await this.coverageService.listGeneralCoverage({
       page: Number(page),
       limit: Number(limit),
+       filters,
     });
 
     const { items = [], total = 0, currentPage = page, totalPages = Math.ceil(total / limit) } = result;
