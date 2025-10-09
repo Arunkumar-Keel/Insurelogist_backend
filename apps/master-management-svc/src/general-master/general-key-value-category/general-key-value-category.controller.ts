@@ -22,31 +22,39 @@ export class GeneralKeyValueCategoryController {
      const category = await this.generalKeyValueCategoryService.getGeneralKeyValueCategory(id);
      return category;
    }
-   @GrpcMethod('MasterManagementService', 'ListGeneralKeyValueCategory')
-   async listGeneralKeyValueCategory({
-     page,
-     limit,
-     categoryName,
-     active,
-     createdBy,
-     updatedBy,
-     deleted,
-   }: {
-     page: number;
-     limit: number;
-     categoryName?: string;
-     active?: boolean;
-     createdBy?: string;
-     updatedBy?: string;
-     deleted?: boolean;
-   }) {
-     return this.generalKeyValueCategoryService.listGeneralKeyValueCategory(
-       page || 1,
-       limit || 10,
-       { categoryName, active, createdBy, updatedBy, deleted }
-     );
-   }
- 
+  @GrpcMethod('MasterManagementService', 'ListGeneralKeyValueCategory')
+async listGeneralKeyValueCategory({
+  page,
+  limit,
+  active,
+  createdBy,
+  updatedBy,
+  deleted,
+}: {
+  page: number;
+  limit: number;
+  active?: boolean;
+  createdBy?: string;
+  updatedBy?: string;
+  deleted?: boolean;
+}) {
+  const result = await this.generalKeyValueCategoryService.listGeneralKeyValueCategory(
+    page, 
+    limit, 
+    {
+      active,
+      createdBy,
+      updatedBy,
+      deleted,
+    }
+  );
+
+  return {
+    items: result.items || [],
+total: result.totalItems || 0,     currentPage: result.currentPage || page,
+    totalPages: result.totalPages || Math.ceil((result.totalItems || 0) / limit),
+  };
+}
    @GrpcMethod('MasterManagementService', 'UpdateGeneralKeyValueCategory')
    async updateGeneralKeyValueCategory(data: { id: string } & UpdateGeneralKeyValueCategoryDto) {
      const { id, ...dto } = data;

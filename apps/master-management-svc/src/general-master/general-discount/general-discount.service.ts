@@ -102,62 +102,135 @@ export class GeneralDiscountService {
     return discount;
   }
 
-  async listGeneralDiscount(
-    page: number = 1,
-    limit: number = 10,
-    filters: {
-      active?: boolean;
-      mandatory?: boolean;
-      autoApply?: boolean;
-      name?: string;
-      description?: string;
-    } = {}
-  ) {
-    try {
-      const skip = (page - 1) * limit;
+ async listGeneralDiscounts(
+  page: number,
+  limit: number,
+  filters: Record<string, any> = {},
+  sort: 1 | -1 = 1
+) {
+  const skip = (page - 1) * limit;
 
-      const where: any = { deleted: false };
+  const where: any = { deleted: false };
 
-      if (filters.active !== undefined) {
-        where.active = filters.active;
-      }
-      if (filters.mandatory !== undefined) {
-        where.mandatory = filters.mandatory;
-      }
-      if (filters.autoApply !== undefined) {
-        where.autoApply = filters.autoApply;
-      }
-      if (filters.name) {
-        where.name = { contains: filters.name, mode: 'insensitive' };
-      }
-      if (filters.description) {
-        where.description = { contains: filters.description, mode: 'insensitive' };
-      }
+  // Basic discount filters
+  if (filters.active !== undefined) where.active = filters.active;
+  if (filters.createdBy) where.createdBy = filters.createdBy;
+  if (filters.updatedBy) where.updatedBy = filters.updatedBy;
+  if (filters.autoApply !== undefined) where.autoApply = filters.autoApply;
+  if (filters.mandatory !== undefined) where.mandatory = filters.mandatory;
 
-      // Fetch total count and paginated results in transaction
-      const [items, total] = await this.prisma.$transaction([
-        this.prisma.generalDiscount.findMany({
-          where,
-          skip,
-          take: limit,
-          orderBy: { createdAt: 'desc' },
-        }),
-        this.prisma.generalDiscount.count({ where }),
-      ]);
-
-      return {
-        items,  
-        totalItems: total,
-        currentPage: page,
-        totalPages: Math.ceil(total / limit)
-      };
-    } catch (error: any) {
-      throw new RpcException({
-        code: status.INTERNAL,
-        message: error.message || "Internal server error",
-      });
-    }
+  if (filters.name) {
+    where.name = { contains: filters.name, mode: "insensitive" };
   }
+
+  if (filters.description) {
+    where.description = { contains: filters.description, mode: "insensitive" };
+  }
+
+  // Filter by productId, policyTypeId through productMappings
+  if (filters.productId || filters.policyTypeId) {
+    where.productMappings = {
+      some: {
+        ...(filters.productId && { productId: filters.productId }),
+        ...(filters.policyTypeId && { policyTypeId: filters.policyTypeId }),
+      }
+    };
+  }
+
+  const sortDirection = sort === 1 ? "desc" : "asc";
+
+  const [discounts, total] = await this.prisma.$transaction([
+    this.prisma.generalDiscount.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: { name: sortDirection },
+      include: {
+        productMappings: {
+          include: {
+            product: { 
+              select: { 
+                id: true, 
+                keyName: true,
+                categoryId: true,
+                category: {
+                  select: {
+                    id: true,
+                    categoryName: true,
+                    description: true,
+                    iplIdFormat: true,
+                    active: true,
+                    keyValues: true,
+                  }
+                }
+              } 
+            },
+            policyType: { 
+              select: { 
+                id: true, 
+                keyName: true 
+              } 
+            },
+          },
+        },
+      },
+    }),
+    this.prisma.generalDiscount.count({ where }),
+  ]);
+
+  const items = discounts.map((discount) => {
+    const mapping = discount.productMappings?.[0];
+    
+    return {
+      id: discount.id,
+      iplDiscountId: discount.iplDiscountId,
+      name: discount.name,
+      description: discount.description,
+      maxLimit: discount.maxLimit,
+      autoApply: discount.autoApply,
+      mandatory: discount.mandatory,
+      active: discount.active,
+      createdBy: discount.createdBy,
+      updatedBy: discount.updatedBy,
+      createdAt: discount.createdAt,
+      updatedAt: discount.updatedAt,
+      productId: mapping?.productId || null,
+      policyTypeId: mapping?.policyTypeId || null,
+      iplPolicyTypeId: mapping?.iplPolicyTypeId || null,
+      product: mapping?.product
+        ? {
+            id: mapping.product.id,
+            keyName: mapping.product.keyName,
+            categoryId: mapping.product.categoryId,
+            category: mapping.product.category 
+              ? {
+                  id: mapping.product.category.id,
+                  categoryName: mapping.product.category.categoryName,
+                  description: mapping.product.category.description,
+                  iplIdFormat: mapping.product.category.iplIdFormat,
+                  active: mapping.product.category.active,
+                  keyValues: mapping.product.category.keyValues,
+                }
+              : null
+          }
+        : null,
+      policyType: mapping?.policyType
+        ? {
+            id: mapping.policyType.id,
+            keyName: mapping.policyType.keyName,
+          }
+        : null,
+    };
+  });
+
+  return {
+    items,
+    total,
+    currentPage: page,
+    totalPages: Math.ceil(total / limit),
+    limit,
+  };
+}
 
   async updateGeneralDiscount(id: string, dto: UpdateGeneralDiscountDto) {
     const existing = await this.prisma.generalDiscount.findUnique({ 

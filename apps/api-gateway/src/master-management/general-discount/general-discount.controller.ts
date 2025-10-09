@@ -24,18 +24,7 @@ export class GeneralDiscountController {
       return ResponseFactory.created(discount, "General Discount created successfully");
     }
   
-    // List all General Discount (without pagination)
-    @Get("general/discount")
-    @ApiOperation({ summary: "List all General Discount" })
-    @ApiResponse({
-      status: 200,
-      description: "General Discount retrieved successfully",
-      type: BaseResponse<DiscountValue[]>,
-    })
-    async ListGeneralDiscountAll(): Promise<BaseResponse<DiscountValue[]>> {
-      const list = await this.generalDiscountService.ListGeneralDiscountAll();
-      return ResponseFactory.success(list, "General Discount retrieved successfully");
-    }
+    
   
     // Get Discount by ID
     @Get("general/discount/:id")
