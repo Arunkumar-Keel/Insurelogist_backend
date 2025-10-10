@@ -73,12 +73,14 @@ model ApiEngineKeyValueStore {
   category        ApiEngineKeyValueCategory @relation(fields: [categoryId], references: [id], name: "ApiEngineCategoryKeyValues")
   parent          ApiEngineKeyValueStore?   @relation("ParentChild", fields: [parentKeyId], references: [id])
   children        ApiEngineKeyValueStore[]  @relation("ParentChild")
-  environments    InsurerRegistry[]         @relation("EnvironmentRegistries")
+  insurerRegistriesEnv    InsurerRegistry[]         @relation("EnvironmentRegistries")
   dataTypes       FieldDictionary[]         @relation("DataTypeRef")
   widgetTypes     FieldDictionary[]         @relation("WidgetTypeRef")
   fieldCategories FieldDictionary[]         @relation("FieldCategoryRef")
   fieldApiOperationTypes   FieldMapping[]            @relation("FieldApiOperationRef")
   formBluePrintApiOperationTypes   FormBlueprint[]            @relation("FormBluePrintApiOperationsRef")
+  formBindingsEnv    FormBinding[]         @relation("FormBindingEnvironment")
+
 
 
   @@unique([categoryId, keyName], name: "uq_api_kvs_category_key")
@@ -258,6 +260,7 @@ model FormBlueprint {
   @@index([active, deleted], name: "idx_form_blueprint_active_deleted")
   @@map("form_blueprints")
 }
+
 model FormUiSchema {
   id          String   @id @default(cuid())
   blueprintId String   @map("blueprint_id")
@@ -276,6 +279,8 @@ model FormUiSchema {
   formTemplates FormTemplate[]
 
   @@unique([blueprintId, version])
+  @@index([blueprintId, active, deleted], name: "idx_form_ui_schema_blueprint_active_deleted")
+  @@index([active, deleted], name: "idx_form_ui_schema_status")
   @@map("form_ui_schemas")
 }
 
@@ -284,6 +289,7 @@ enum OverlayType {
   OVERRIDE
   REMOVE
 }
+
 model FormOverlay {
   id              String    @id @default(cuid())
   blueprintId     String    @map("blueprint_id")
@@ -306,6 +312,9 @@ model FormOverlay {
 
 
   @@unique([blueprintId, insurerRegId, apiVersion])
+  @@index([blueprintId, insurerRegId, active, deleted], name: "idx_form_overlay_blueprint_insurer_active")
+  @@index([active, deleted], name: "idx_form_overlay_active_deleted")
+
   @@map("form_overlays")
 }
 
@@ -327,6 +336,9 @@ model FormSection {
   deletedAt         DateTime?     @map("deleted_at")
 
   @@unique([name, lobId])
+  @@index([lobId, active, deleted], name: "idx_form_sections_lob_status")
+  @@index([active, deleted], name: "idx_form_sections_status")
+
   @@map("form_sections")
 }
 
@@ -350,11 +362,13 @@ model FormTemplate {
   updatedAt         DateTime      @updatedAt @map("updated_at")
   deletedAt         DateTime?     @map("deleted_at")
 
-  formBlueprint FormBlueprint @relation(fields: [blueprintId], references: [id], onDelete: Cascade)
-  formUiSchema  FormUiSchema  @relation(fields: [uiSchemaId], references: [id], onDelete: Cascade)
+  formBlueprint FormBlueprint @relation(fields: [blueprintId], references: [id])
+  formUiSchema  FormUiSchema  @relation(fields: [uiSchemaId], references: [id])
   formBindings  FormBinding[]
 
   @@unique([blueprintId, name, version])
+  @@index([blueprintId, active, deleted], name: "idx_form_template_blueprint_status")
+  @@index([active, deleted], name: "idx_form_template_status")
   @@map("form_templates")
 }
 
@@ -363,16 +377,25 @@ model FormBinding {
   id             String   @id @default(cuid())
   templateId     String   @map("template_id")
   workflowStepId String?  @map("workflow_step_id")
-  insurerId      String?  @map("insurer_id")
+  insurerRegId      String        @map("insurer_reg_id")
   environmentId  String?  @map("environment_id")
   bindingKey     String   @map("binding_key")
-  isActive       Boolean  @default(true) @map("is_active")
-  createdAt      DateTime @default(now()) @map("created_at")
-  updatedAt      DateTime @updatedAt @map("updated_at")
+  active            Boolean       @default(true)
+  deleted           Boolean       @default(false)
+  createdBy         String?       @map("created_by")
+  updatedBy         String?       @map("updated_by")
+  deletedBy         String?       @map("deleted_by")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+  deletedAt         DateTime?     @map("deleted_at")
+  
+  formTemplate FormTemplate @relation(fields: [templateId], references: [id])
+  insurerRegistry InsurerRegistry         @relation("InsurerRegistryFormBinding", fields: [insurerRegId], references: [id])
+  environment   ApiEngineKeyValueStore @relation("FormBindingEnvironment", fields: [environmentId], references: [id])
 
-  // Relations
-  formTemplate FormTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
 
-  @@unique([templateId, bindingKey, insurerId, environmentId])
+  @@unique([templateId, bindingKey, insurerRegId, environmentId])
+  @@index([templateId, insurerRegId, environmentId, active, deleted], name: "idx_form_binding_template_insurer_env_status")
+  @@index([active, deleted], name: "idx_form_binding_status")
   @@map("form_bindings")
 }
