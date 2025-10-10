@@ -21,33 +21,59 @@ export class CountryController {
         return country;
       }
     
-    @GrpcMethod('MasterManagementService', 'ListGeneralCountries')
-async listCountry(
-  data: { page?: number; limit?: number }
-): Promise<{
-  items: any[];
-  total: number;
-  currentPage: number;
-  totalPages: number;
-}> {
-  const { page = 1, limit = 10 } = data; 
+@GrpcMethod('MasterManagementService', 'ListGeneralCountries')
+async listCountry({
+  page,
+  limit,
+  name,
+  code,
+  displayName,
+  active,
+  createdBy,
+  updatedBy,
+  deleted,
+  sortBy,
+  sortOrder,
+  searchTerm,
+  dropdown,
+}: {
+  page: number;
+  limit: number;
+  name?: string;
+  code?: string;
+  displayName?: string;
+  active?: boolean;
+  createdBy?: string;
+  updatedBy?: string;
+  deleted?: boolean;
+  sortBy?: string;                
+  sortOrder?: 'asc' | 'desc';     
+  searchTerm?: string;             
+  dropdown?: boolean;              
+}) {
 
-  try {
-    const result = await this.countryService.listCountry(page, limit);
+  const result = await this.countryService.listCountry(
+    page,
+    limit,
+    { name, code, displayName, active, createdBy, updatedBy, deleted },
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+  );
 
-    return {
-      items: result.items || [],
-      total: result.total || 0,
-      currentPage: result.currentPage || page,
-      totalPages:
-        result.totalPages ||
-        Math.ceil((result.total || 0) / (limit || 1)),
-    };
-  } catch (error) {
-    console.error('Error listing countries:', error);
-    throw new Error('Failed to fetch countries list');
-  }
+  const { items = [], total = 0, currentPage = page } = result;
+  const totalPages = Math.ceil(total / limit);
+
+  return {
+    items,
+    total,
+    currentPage,
+    totalPages,
+    dropdown, 
+  };
 }
+
 
     
       @GrpcMethod('MasterManagementService', 'UpdateGeneralCountry')
@@ -56,11 +82,11 @@ async listCountry(
         return this.countryService.updateCountry(id, dto);
       }
     
-      @GrpcMethod('MasterManagementService', 'DeleteGeneralCountry')
-      deleteCountry(data: { id: string }) {
-        this.countryService.deleteCountry(data.id); return {};
-      }
-    
+   @GrpcMethod('MasterManagementService', 'DeleteGeneralCountry')
+async deleteCountry(data: { ids: string[] }) {
+  return this.countryService.deleteCountry(data.ids);
+}
+
       @GrpcMethod('MasterManagementService', 'CountrySearch')
       async countrySearch({
         page,

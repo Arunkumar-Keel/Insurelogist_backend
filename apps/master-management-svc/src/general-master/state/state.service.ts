@@ -109,10 +109,14 @@ export class StateService {
   };
 }
 
- async listState(
+async listState(
   page: number,
   limit: number,
-  filters: Record<string, any> = {}
+  filters: Record<string, any> = {},
+  sortBy: string = "createdAt",
+  sortOrder: "asc" | "desc" = "desc",
+  searchTerm?: string,
+  dropdown: boolean = false
 ): Promise<{
   items: any[];
   total: number;
@@ -121,18 +125,78 @@ export class StateService {
   limit: number;
 }> {
   const skip = (page - 1) * limit;
-  const { countryId, active, createdBy, updatedBy, deleted } = filters;
-  // Build dynamic WHERE clause
-  const whereCondition: any = {};
-  
-  if (deleted !== undefined) whereCondition.deleted = deleted;
-  else whereCondition.deleted = false; // default
+  const { countryId, active, createdBy, updatedBy, deleted, name, code, displayName } = filters;
+
+  const whereCondition: any = {
+    deleted: deleted ?? false,
+  };
 
   if (countryId) whereCondition.countryId = countryId;
   if (active !== undefined) whereCondition.active = active;
   if (createdBy) whereCondition.createdBy = createdBy;
   if (updatedBy) whereCondition.updatedBy = updatedBy;
+  if (name) whereCondition.name = { contains: name, mode: 'insensitive' };
+  if (code) whereCondition.code = { contains: code, mode: 'insensitive' };
+  if (displayName) whereCondition.displayName = { contains: displayName, mode: 'insensitive' };
 
+  // Add searchTerm support
+  if (searchTerm) {
+    whereCondition.OR = [
+      { name: { contains: searchTerm, mode: 'insensitive' } },
+      { code: { contains: searchTerm, mode: 'insensitive' } },
+      { displayName: { contains: searchTerm, mode: 'insensitive' } },
+    ];
+  }
+
+  // 🟢 If dropdown = true, return minimal fields only (optimized query)
+  if (dropdown) {
+    const items = await this.prisma.generalState.findMany({
+      where: whereCondition,
+      include: {
+        country: {
+          select: {
+            id: true,
+            iplCountryId: true,
+            name: true,
+            code: true,
+            displayName: true,
+            active: true,
+          },
+        },
+      },
+      orderBy: { [sortBy]: sortOrder },
+    });
+
+    const mappedItems = items.map((state) => ({
+      id: state.id,
+      iplStateId: state.iplStateId ?? null,
+      iplCountryId: state.iplCountryId ?? null,
+      countryId: state.countryId,
+      name: state.name,
+      code: state.code,
+      displayName: state.displayName,
+      country: state.country
+        ? {
+            id: state.country.id,
+            iplCountryId: state.country.iplCountryId,
+            name: state.country.name,
+            code: state.country.code,
+            displayName: state.country.displayName,
+            active: state.country.active,
+          }
+        : null,
+    }));
+
+    return {
+      items: mappedItems,
+      total: mappedItems.length,
+      currentPage: 1,
+      totalPages: 1,
+      limit: mappedItems.length,
+    };
+  }
+
+  // 🟡 Otherwise, return paginated + full details
   const [items, total] = await Promise.all([
     this.prisma.generalState.findMany({
       skip,
@@ -150,7 +214,7 @@ export class StateService {
           },
         },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { [sortBy]: sortOrder },
     }),
     this.prisma.generalState.count({ where: whereCondition }),
   ]);
@@ -191,6 +255,7 @@ export class StateService {
     limit,
   };
 }
+
 
   async updateState(id: string, dto: UpdateGeneralStateDto) {
     const existing = await this.prisma.generalState.findUnique({

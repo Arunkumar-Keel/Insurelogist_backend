@@ -76,7 +76,6 @@ async listGeneralDiscount(data: {
       policyTypeId
     },
   );
-
   return {
     items: result.items || [],
     total: result.total || 0,
