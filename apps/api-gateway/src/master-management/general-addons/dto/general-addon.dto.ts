@@ -1,5 +1,5 @@
 import { ApiProperty, PartialType } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { IsString, IsOptional, IsBoolean, IsInt, MaxLength, Min, IsUUID } from 'class-validator';
 
 export class CreateAddonsDto {
@@ -61,10 +61,7 @@ export class ListAddonsDto {
   @IsString()
   name?: string;
 
-  @ApiProperty({ example: true, required: false, description: 'Filter by active status' })
-  @IsOptional()
-  @IsBoolean()
-  active?: boolean;
+ 
   @ApiProperty({ example: false, required: false, description: 'Filter by mandatory status' })
   @IsOptional()
   @IsBoolean()
@@ -84,10 +81,26 @@ export class ListAddonsDto {
 
   
 
-  @ApiProperty({ example: 'asc', required: false, enum: ['asc', 'desc'], description: 'Sort by created date' })
+  @ApiProperty({ example: 'createdAt', description: 'Sort by field', required: false })
   @IsOptional()
   @IsString()
-  sortOrder?: 'asc' | 'desc';
+  sortBy?: string = "createdAt";
+
+  @ApiProperty({ example: 'desc', description: 'Sort order', required: false })
+  @IsOptional()
+  @IsString()
+  sortOrder?: 'asc' | 'desc' = 'desc';
+
+  @ApiProperty({ example: 'search text', description: 'Search term', required: false })
+  @IsOptional()
+  @IsString()
+  searchTerm?: string;
+
+   @ApiProperty({ example: true, description: 'Filter by active status', required: false })
+    @IsOptional()
+    @Transform(({ value }) => value === 'true' || value === true)
+    active?: boolean;
+  
 }
 
 export class SearchAddonsDto {

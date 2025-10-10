@@ -16,7 +16,6 @@ interface IMasterManagementServiceGrpc {
   getGeneralDistrict(data: { id: string }): Observable<GeneralDistrict>;
   updateGeneralDistrict(data: { id: string } & UpdateGeneralDistrictDto): Observable<GeneralDistrict>;
   deleteGeneralDistrict(data: { id: string }): Observable<{}>;
-  listDistrictAll(data: {}): Observable<{ items: GeneralDistrict[] }>;
   districtSearch(data: SearchGeneralDistrictDto): Observable<{ items: SearchGeneralDistrictDto[]; total: number }>;
 }
 @Injectable()
@@ -32,34 +31,72 @@ export class DistrictService {
     return await firstValueFrom(this.grpcService.createGeneralDistrict(dto));
   }
 
-  async listDistrictAll() {
-    const res = await firstValueFrom(this.grpcService.listDistrictAll({}));
-    return res.items;
-  }
+  
 
   async getDistrict(id: string) {
     return await firstValueFrom(this.grpcService.getGeneralDistrict({ id }));
   }
-  async listDistrict(pagination: { page: number; limit: number ; filters?: Record<string, any>}) {
-      const { page, limit, filters = {} } = pagination;
+ async listDistrict(
+  pagination: {
+    page: number;
+    limit: number;
+    name?: string;
+    active?: boolean;
+    stateId?: string;
+    countryId?: string;
+    createdBy?: string;
+    updatedBy?: string;
+    deleted?: boolean;
+    sortBy?: string;
+    searchTerm?: string;
+    filter?: Record<string, any>;
+  },
+  sortBy: string = "createdAt",
+  sortOrder: "asc" | "desc" = "desc",
+  searchTerm?: string,
+  dropdown: boolean = false
+): Promise<{
+  items: any[];
+  total: number;
+  currentPage: number;
+  totalPages: number;
+  limit: number;
+}> {
+  const { page, limit, ...filters } = pagination;
 
-    const res = await firstValueFrom(
-      this.grpcService.listGeneralDistrict({
-         page,
-      limit,
-      ...filters, 
-      })
-    );
-     const total = (res as any).total !== undefined ? (res as any).total : res.totalItems || 0;
+  // Ensure page and limit are numbers
+  const parsedPage = Number(page) ;
+  const parsedLimit = Number(limit) ;
+  // Prepare payload for gRPC
+  const payload = {
+    page: parsedPage,
+    limit: parsedLimit,
+    ...filters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+  };
+  // Call gRPC service
+  const res = await firstValueFrom(this.grpcService.listGeneralDistrict(payload));
 
-    return {
-      items: res.items || [],
-    total: total,
-    currentPage: res.currentPage || page,
-    totalPages: res.totalPages || Math.ceil(total / limit),
-    limit,
-    };
-  }
+  const total =
+    (res as any).total ?? (res as any).totalItems ?? res?.items?.length ?? 0;
+
+  // If limit is 0 or page is 0, return all records
+  const effectiveLimit = parsedLimit === 0 ? total : parsedLimit;
+  const effectivePage = parsedPage === 0 ? 1 : parsedPage;
+  const totalPages = effectiveLimit > 0 ? Math.ceil(total / effectiveLimit) : 1;
+
+  return {
+    items: res.items || [],
+    total,
+    currentPage: effectivePage,
+    totalPages,
+    limit: effectiveLimit,
+  };
+}
+
 
 
   async updateDistrict(dto: UpdateGeneralDistrictDto & { id: string }) {

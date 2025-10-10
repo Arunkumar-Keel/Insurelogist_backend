@@ -1,4 +1,4 @@
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
 import { ArrayNotEmpty, IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from "class-validator";
 
@@ -69,74 +69,49 @@ export class UpdateGeneralCountryDto {
 }
 
 export class ListGeneralCountryDto {
-  @ApiProperty({ example: 1, description: "Page number", required: false })
+  @ApiPropertyOptional({ example: 1, description: "Page number" })
   @IsOptional()
+  @Transform(({ value }) => Number(value))
   @IsNumber()
-  @Transform(({ value }) => parseInt(value))
-  page?: number = 1;
+  page?: number ;
 
-  @ApiProperty({ example: 10, description: "Items per page", required: false })
+  @ApiPropertyOptional({ example: 10, description: "Items per page" })
   @IsOptional()
+  @Transform(({ value }) => Number(value))
   @IsNumber()
-  @Transform(({ value }) => parseInt(value))
-  limit?: number = 10;
+  limit?: number ;
 
-  @ApiProperty({ example: "USA", description: "Country name", required: false })
-  @IsOptional()
-  @IsString()
-  name?: string;
+  
 
-  @ApiProperty({ example: "US", description: "Country code", required: false })
+   @ApiPropertyOptional({ example: true, description: 'Filter by active status' })
   @IsOptional()
-  @IsString()
-  code?: string;
-
-  @ApiProperty({ example: "United States", description: "Display name", required: false })
-  @IsOptional()
-  @IsString()
-  displayName?: string;
-
-  @ApiProperty({ example: true, description: "Active status", required: false })
-  @IsOptional()
-  @IsBoolean()
   @Transform(({ value }) => {
-    if (value === 'true' || value === true || value === 1 || value === '1') return true;
-    if (value === 'false' || value === false || value === 0 || value === '0') return false;
+    if (value === 'true' || value === true) return true;
+    if (value === 'false' || value === false) return false;
     return undefined;
   })
+  @IsBoolean()
   active?: boolean;
-
-  @ApiProperty({ 
-    example: "createdAt", 
-    description: "Field to sort by (e.g., createdAt, name, code)", 
-    required: false 
-  })
+  @ApiPropertyOptional({ example: "asc", description: "Sort order" })
   @IsOptional()
-  @IsString()
-  @IsIn(["createdAt", "updatedAt", "name", "code", "displayName"])
-  sortBy?: string = "createdAt";
-
-  @ApiProperty({ 
-    example: "desc", 
-    description: "Sort order: asc for ascending, desc for descending", 
-    required: false 
-  })
-  @IsOptional()
-  @IsString()
   @IsIn(["asc", "desc"])
-  sortOrder?: string = "desc";
+  sortOrder?: "asc" | "desc";
 
-  @ApiProperty({ example: "user123", description: "Created by user", required: false })
+  @ApiPropertyOptional({ example: "search text", description: "Search term" })
   @IsOptional()
   @IsString()
-  createdBy?: string;
+  searchTerm?: string;
 
-  @ApiProperty({ example: "user456", description: "Updated by user", required: false })
+  @ApiPropertyOptional({ example: "createdAt", description: "Sort by" })
   @IsOptional()
   @IsString()
-  updatedBy?: string;
+  sortBy?: string;
 
- 
+  @ApiPropertyOptional({ example: false, description: "Dropdown flag" })
+  @IsOptional()
+  @Transform(({ value }) => value === "true" || value === true)
+  @IsBoolean()
+  dropdown?: boolean;
 }
 export class DeleteCountriesDto {
   @ApiProperty({

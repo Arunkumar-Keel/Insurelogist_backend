@@ -1,9 +1,9 @@
 import { ApiProperty, PartialType } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { IsString, IsOptional, IsBoolean, IsInt, MaxLength, Min, IsNumber, IsUUID } from 'class-validator';
 
 export class CreateGeneralDiscountDto {
-  
+
 
   @ApiProperty({ example: 'Festive Offer', description: 'Name of the discount' })
   @IsString()
@@ -34,7 +34,7 @@ export class CreateGeneralDiscountDto {
   @IsBoolean()
   active: boolean;
 
-   @ApiProperty({ example: "f3e1c8b9-7d33-48c3-902c-7d79f9c8eabc" })
+  @ApiProperty({ example: "f3e1c8b9-7d33-48c3-902c-7d79f9c8eabc" })
   @IsUUID()
   productId: string;
 
@@ -43,11 +43,11 @@ export class CreateGeneralDiscountDto {
   policyTypeId: string;
 
 
- 
+
 }
 
 
-export class UpdateGeneralDiscountDto extends PartialType(CreateGeneralDiscountDto) {}
+export class UpdateGeneralDiscountDto extends PartialType(CreateGeneralDiscountDto) { }
 
 export class ListDiscountDto {
   @ApiProperty({ example: 1, required: false, description: 'Page number for pagination' })
@@ -64,9 +64,26 @@ export class ListDiscountDto {
   @Min(1)
   limit: number = 10;
 
-  
+  @ApiProperty({ example: 'createdAt', description: 'Sort by field', required: false })
+  @IsOptional()
+  @IsString()
+  sortBy?: string = "createdAt";
 
-  
- 
+  @ApiProperty({ example: 'desc', description: 'Sort order', required: false })
+  @IsOptional()
+  @IsString()
+  sortOrder?: 'asc' | 'desc' = 'desc';
+
+  @ApiProperty({ example: 'search text', description: 'Search term', required: false })
+  @IsOptional()
+  @IsString()
+  searchTerm?: string;
+  @ApiProperty({ example: true, description: 'Filter by active status', required: false })
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  active?: boolean;
+
+
+
 }
 

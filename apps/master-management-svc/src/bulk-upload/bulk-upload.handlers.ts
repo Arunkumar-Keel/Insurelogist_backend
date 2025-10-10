@@ -91,7 +91,7 @@ export async function createMotorKeyValue(prisma: PrismaService, row: any) {
 
 export async function createGeneralCountry(prisma: PrismaService, row: any) {
   const displayName = row.code
-    ? `${row.name}- ${row.code}`
+    ? `${row.name} - ${row.code}`
     : row.name;
 
   const iplCountryId = await generateIplId({

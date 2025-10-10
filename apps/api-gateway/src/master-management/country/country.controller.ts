@@ -4,7 +4,7 @@ import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { CreateGeneralCountryDto, UpdateGeneralCountryDto ,SearchGeneralCountryDto, DeleteCountriesDto} from '../../master-management/country/dto/country.dto';
 import { CountryValue } from '../../master-management/country/interfaces/general-country.interface';
-import { PaginationDto } from '../dtos/pagination.dto';
+import { ListGeneralCountryDto } from './dto/country.dto';
 @Controller("reference")
 export class CountryController {
   constructor(private readonly countryService: CountryService) {}
@@ -43,14 +43,8 @@ export class CountryController {
  
   
  
- // List Country with pagination
-@Get("general/country")
-@ApiOperation({ summary: "Country List with pagination" })
-@ApiResponse({
-  status: 200,
-  description: "Country List retrieved successfully",
-  type: BaseResponse<{ items: CountryValue[]; total: number }>,
-})
+ 
+
 @Get("general/country")
 @ApiOperation({ summary: "Country List with pagination" })
 @ApiResponse({
@@ -58,33 +52,29 @@ export class CountryController {
   description: "Country List retrieved successfully",
   type: BaseResponse,
 })
-async listCountry(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
+async listCountry(@Query() query: ListGeneralCountryDto): Promise<BaseResponse<any>> {
   const {
     page,
     limit,
-    sortBy,
-    sortOrder,
+    sortBy = "createdAt",
+    sortOrder = "desc",
     searchTerm,
-    filter,
     dropdown = false,
+    active,          
   } = query;
 
-  const parsedFilter: Record<string, any> | undefined = filter ? JSON.parse(filter) : undefined;
+
+  const filters: Record<string, any> = {
+    active,
+  };
 
   const { items, total, currentPage, totalPages, limit: usedLimit } =
     await this.countryService.listCountry(
       {
         page: Number(page),
         limit: Number(limit),
+        ...filters,
         searchTerm,
-        filter: parsedFilter,
-        active: parsedFilter?.active,
-        code: parsedFilter?.code,
-        name: parsedFilter?.name,
-        displayName: parsedFilter?.displayName,
-        createdBy: parsedFilter?.createdBy,
-        updatedBy: parsedFilter?.updatedBy,
-        deleted: parsedFilter?.deleted,
       },
       sortBy,
       sortOrder,
@@ -103,6 +93,7 @@ async listCountry(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
     "Country list retrieved successfully"
   );
 }
+
 
 
 
@@ -128,7 +119,7 @@ async listCountry(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
 @ApiOperation({ summary: "Delete multiple Countries by IDs" })
 @ApiResponse({
   status: 200,
-  description: "Countries deleted successfully",
+  description: "Deleted successfully",
   type: BaseResponse<null>,
 })
 async deleteCountry(

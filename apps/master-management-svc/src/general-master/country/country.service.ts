@@ -21,7 +21,7 @@ export class CountryService {
     });
 
     const displayName = dto.code 
-      ? `${dto.name}- ${dto.code}`
+      ? `${dto.name} - ${dto.code}`
       : dto.name;
 
     return await this.prisma.generalCountry.create({

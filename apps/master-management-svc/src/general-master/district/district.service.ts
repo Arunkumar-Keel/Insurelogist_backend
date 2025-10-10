@@ -4,6 +4,7 @@ import { generateIplId } from '@app/shared/utils/iplIdGenerator';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js';
 import { PrismaService } from '../../prisma/prisma.service';
+import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
 export class DistrictService {
@@ -131,11 +132,14 @@ export class DistrictService {
       : null,
   };
 }
-
- async listDistrict(
-  page: number,
-  limit: number,
-  filters: Record<string, any> = {}
+async listDistrict(
+  page?: number,
+  limit?: number,
+  filters: Record<string, any> = {},
+  sortBy: string = "createdAt",
+  sortOrder: "asc" | "desc" = "desc",
+  searchTerm?: string,
+  dropdown: boolean = false
 ): Promise<{
   items: any[];
   total: number;
@@ -143,80 +147,113 @@ export class DistrictService {
   totalPages: number;
   limit: number;
 }> {
-  const skip = (page - 1) * limit;
-  const { countryId, stateId } = filters;
+  // Determine if we need pagination
+  const isPaginated = !!page && !!limit;
+  const currentPage = isPaginated ? page! : 1;
+  const pageSize = isPaginated ? limit! : undefined; // undefined = no limit
+  const skip = isPaginated ? (currentPage - 1) * pageSize! : undefined;
 
-  const where: any = {
-    deleted: false,
-  };
+  // Build query options
+  const { where, orderBy, select } = buildQueryOptions({
+    entityName: "district",
+    filters,
+    searchTerm,
+    sortBy,
+    sortOrder,
+    dropdown,
+  });
 
-  if (stateId) {
-    where.stateId = stateId;
-  }
-
-  if (countryId) {
-    where.state = {
-      ...where.state,
-      countryId,
-    };
-  }
-
-  const [items, total] = await Promise.all([
-    this.prisma.generalDistrict.findMany({
-      skip,
-      take: limit,
+  let items: any[] = [];
+  let total = 0;
+console.log(limit,page,"knnjbj")
+  if (dropdown) {
+    // Dropdown: only selected fields
+    items = await this.prisma.generalDistrict.findMany({
       where,
-      include: {
-        state: {
-          include: {
-            country: true,
+      orderBy,
+      select,
+    });
+    total = items.length;
+  } else {
+    // Full data
+    [items, total] = await Promise.all([
+      this.prisma.generalDistrict.findMany({
+        where,
+        skip,
+        take: pageSize, // if undefined, Prisma returns all
+        orderBy,
+        include: {
+          state: {
+            include: { country: true },
           },
         },
-      },
-      orderBy: { createdAt: 'desc' },
-    }),
-    this.prisma.generalDistrict.count({ where }),
-  ]);
+      }),
+      this.prisma.generalDistrict.count({ where }),
+    ]);
+  }
 
-  const totalPages = Math.ceil(total / limit);
+  // Map items
+  const mappedItems = items.map((district) => {
+    if (dropdown) {
+      return {
+        id: district.id,
+        iplDistrictId: district.iplDistrictId ?? null,
+        stateId: district.stateId,
+        name: district.name,
+        displayName: district.displayName,
+      };
+    }
 
-  const mappedItems = items.map((district) => ({
-    id: district.id,
-    iplDistrictId: district.iplDistrictId,
-    iplStateId: district.iplStateId,
-    stateId: district.stateId,
-    name: district.name,
-    displayName: district.displayName,
-    active: district.active,
-    createdAt: district.createdAt,
-    updatedAt: district.updatedAt,
-    state: district.state
-      ? {
-          id: district.state.id,
-          name: district.state.name,
-          code: district.state.code,
-          displayName: district.state.displayName,
-          country: district.state.country
-            ? {
-                id: district.state.country.id,
-                name: district.state.country.name,
-                code: district.state.country.code,
-                displayName: district.state.country.displayName,
-                active: district.state.country.active,
-              }
-            : null,
-        }
-      : null,
-  }));
+    return {
+      id: district.id,
+      iplDistrictId: district.iplDistrictId ?? null,
+      iplStateId: district.iplStateId ?? null,
+      stateId: district.stateId,
+      name: district.name,
+      displayName: district.displayName,
+      active: district.active,
+      deleted: district.deleted,
+      createdBy: district.createdBy,
+      updatedBy: district.updatedBy,
+      createdAt: district.createdAt?.toISOString() ?? null,
+      updatedAt: district.updatedAt?.toISOString() ?? null,
+      state: district.state
+        ? {
+            id: district.state.id,
+            iplStateId: district.state.iplStateId ?? null,
+            name: district.state.name,
+            code: district.state.code,
+            displayName: district.state.displayName,
+            country: district.state.country
+              ? {
+                  id: district.state.country.id,
+                  iplCountryId: district.state.country.iplCountryId ?? null,
+                  name: district.state.country.name,
+                  code: district.state.country.code,
+                  displayName: district.state.country.displayName,
+                  active: district.state.country.active,
+                }
+              : null,
+          }
+        : null,
+    };
+  });
+
+  const effectiveLimit = dropdown ? mappedItems.length : pageSize ?? mappedItems.length;
+  const totalPages = effectiveLimit > 0 ? Math.ceil(total / effectiveLimit) : 1;
 
   return {
     items: mappedItems,
     total,
-    currentPage: page,
+    currentPage,
     totalPages,
-    limit,
+    limit: effectiveLimit,
   };
 }
+
+
+
+
 
 
 

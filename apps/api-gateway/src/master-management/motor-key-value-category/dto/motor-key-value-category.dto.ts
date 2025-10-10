@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { IsString, IsBoolean, IsNotEmpty, IsOptional, IsInt, Min } from 'class-validator';
 
 export class CreateKeyValueCategoryDto {
@@ -35,15 +35,7 @@ export class ListCategoryFilterDto {
   @Min(1)
   limit: number = 10;
 
-  @ApiProperty({ example: 'createdAt', description: 'Field to sort by', required: false })
-  @IsOptional()
-  @IsString()
-  sortBy?: string = 'createdAt';
-
-  @ApiProperty({ example: 'desc', description: 'Sort direction', required: false })
-  @IsOptional()
-  @IsString()
-  sortOrder?: 'asc' | 'desc' = 'desc';
+  
 
   // Filters
   @ApiProperty({ example: '123', description: 'Filter by ID', required: false })
@@ -62,10 +54,23 @@ export class ListCategoryFilterDto {
   description?: string;
 
 
+@ApiProperty({ example: 'createdAt', description: 'Sort by field', required: false })
+  @IsOptional()
+  @IsString()
+  sortBy?: string = "createdAt";
 
+  @ApiProperty({ example: 'desc', description: 'Sort order', required: false })
+  @IsOptional()
+  @IsString()
+  sortOrder?: 'asc' | 'desc' = 'desc';
+
+  @ApiProperty({ example: 'search text', description: 'Search term', required: false })
+  @IsOptional()
+  @IsString()
+  searchTerm?: string;
   @ApiProperty({ example: true, description: 'Filter by active status', required: false })
   @IsOptional()
-  @IsBoolean()
+  @Transform(({ value }) => value === 'true' || value === true)
   active?: boolean;
 
   @ApiProperty({ example: 'user1', description: 'Filter by createdBy', required: false })
