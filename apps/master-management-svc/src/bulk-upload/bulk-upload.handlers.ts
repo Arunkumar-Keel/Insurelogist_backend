@@ -24,6 +24,22 @@ export async function createBodyStyle(prisma: PrismaService, row: any) {
   });
 }
 
+export async function createBodyType(prisma: PrismaService, row: any) {
+  const iplBodyTypeId = await generateIplId({
+    prefixSource:row.name,
+    model: prisma.generalCountry, 
+    fieldName: 'iplBodyTypeId',
+  });
+  return prisma.motorBodyType.create({
+    data: {
+      iplBodyTypeId: iplBodyTypeId,
+      name: row.name,
+      active: row.active ?? true,
+      createdBy: 'user001',
+    },
+  });
+}
+
 /**
  *  Motor Key Value Store
  */

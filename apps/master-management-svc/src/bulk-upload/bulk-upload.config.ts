@@ -3,7 +3,7 @@ import { BulkUploadConfig } from '@app/shared/interfaces/configs-handler.interfa
 export const MASTER_BULK_UPLOAD_CONFIG: BulkUploadConfig = {
   'body-styles': {
     table: 'motorBodyStyle',
-    requiredFields: ['iplBodyStyleId', 'name', 'iplBodyTypeId'],
+    requiredFields: [ 'name', 'iplBodyTypeId'],
     foreignKeys: {
       iplBodyTypeId: { table: 'motorBodyType', field: 'iplBodyTypeId' },
     },
@@ -11,7 +11,8 @@ export const MASTER_BULK_UPLOAD_CONFIG: BulkUploadConfig = {
   },
   'body-types': {
     table: 'motorBodyType',
-    requiredFields: ['iplBodyTypeId', 'name'],
+    requiredFields: ['name'],
+    handler : 'createBodyType'
   },
   'motor-key-value-store': {
     table: 'motorKeyValueStore',
