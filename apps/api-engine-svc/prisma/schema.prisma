@@ -83,6 +83,7 @@ model ApiEngineKeyValueStore {
 
 
 
+
   @@unique([categoryId, keyName], name: "uq_api_kvs_category_key")
   @@index([categoryId, parentKeyId, sortOrder], name: "idx_api_kvs_hierarchy")
   @@index([categoryId, sortOrder], name: "idx_kvs_api_category_order")
@@ -118,6 +119,7 @@ model InsurerRegistry {
   environment   ApiEngineKeyValueStore @relation("EnvironmentRegistries", fields: [environmentId], references: [id])
   fieldMappings FieldMapping[]         @relation("InsurerRegistryFieldMappings")
   formOverlays FormOverlay[]         @relation("InsurerRegistryFormOverlay")
+  formBindings  FormBinding[]         @relation("InsurerRegistryFormBinding")
 
   @@unique([insurerId, environmentId])
   @@index([insurerId], name: "idx_insurer_registry_insurer")
@@ -391,7 +393,7 @@ model FormBinding {
   
   formTemplate FormTemplate @relation(fields: [templateId], references: [id])
   insurerRegistry InsurerRegistry         @relation("InsurerRegistryFormBinding", fields: [insurerRegId], references: [id])
-  environment   ApiEngineKeyValueStore @relation("FormBindingEnvironment", fields: [environmentId], references: [id])
+  environment   ApiEngineKeyValueStore? @relation("FormBindingEnvironment", fields: [environmentId], references: [id])
 
 
   @@unique([templateId, bindingKey, insurerRegId, environmentId])
