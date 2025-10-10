@@ -1,5 +1,5 @@
 import { ApiProperty, PartialType } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { IsString, IsOptional, IsBoolean, IsInt, MaxLength, Min } from 'class-validator';
 
 export class CreateGeneralFinancerListDto {
@@ -22,6 +22,7 @@ export class CreateGeneralFinancerListDto {
   @IsOptional()
   @IsString()
   createdBy?: string;
+
 }
 export class UpdateGeneralFinancerListDto extends PartialType(CreateGeneralFinancerListDto) {}
 
@@ -45,15 +46,24 @@ export class ListGeneralFinancerListDto {
   @IsString()
   name?: string;
 
-  @ApiProperty({ example: true, required: false, description: 'Filter by active status' })
-  @IsOptional()
-  @IsBoolean()
-  active?: boolean;
-
-  @ApiProperty({ example: 'asc', required: false, enum: ['asc', 'desc'], description: 'Sort by created date' })
-  @IsOptional()
-  @IsString()
-  sortOrder?: 'asc' | 'desc';
+ @ApiProperty({ example: 'createdAt', description: 'Sort by field', required: false })
+   @IsOptional()
+   @IsString()
+   sortBy?: string = "createdAt";
+ 
+   @ApiProperty({ example: 'desc', description: 'Sort order', required: false })
+   @IsOptional()
+   @IsString()
+   sortOrder?: 'asc' | 'desc' = 'desc';
+ 
+   @ApiProperty({ example: 'search text', description: 'Search term', required: false })
+   @IsOptional()
+   @IsString()
+   searchTerm?: string;
+   @ApiProperty({ example: true, description: 'Filter by active status', required: false })
+   @IsOptional()
+   @Transform(({ value }) => value === 'true' || value === true)
+   active?: boolean;
 }
 
 export class SearchGeneralFinancerListDto {

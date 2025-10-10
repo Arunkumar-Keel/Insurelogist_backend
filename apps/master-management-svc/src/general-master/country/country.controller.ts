@@ -10,7 +10,9 @@ export class CountryController {
          ) { }
      @GrpcMethod('MasterManagementService', 'CreateGeneralCountry')
       async createGeneralCountry(data: CreateGeneralCountryDto) {
-        return this.countryService.createGeneralCountry(data);
+       const country= await this.countryService.createGeneralCountry(data);
+           return { country }; 
+
       }
     
    
@@ -51,7 +53,7 @@ async listCountry({
   searchTerm?: string;             
   dropdown?: boolean;              
 }) {
-
+console.log(active,"active")
   const result = await this.countryService.listCountry(
     page,
     limit,

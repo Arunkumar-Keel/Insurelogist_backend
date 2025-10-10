@@ -1,5 +1,5 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { Type } from "class-transformer";
+import { Transform, Type } from "class-transformer";
 import { IsBoolean, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from "class-validator";
 
 export class CreateGeneralCityDto {
@@ -46,12 +46,12 @@ export class ListGeneralCityDto {
   @ApiProperty({ example: 1, description: "Page number", required: false })
   @IsOptional()
   @IsNumber()
-  page?: number = 1;
+  page?: number = 0;
 
   @ApiProperty({ example: 10, description: "Items per page", required: false })
   @IsOptional()
   @IsNumber()
-  limit?: number = 10;
+  limit?: number = 0;
   @ApiProperty({
     example: 'uuid-or-id-of-country',
     description: 'Filter by Country ID',
@@ -78,6 +78,25 @@ export class ListGeneralCityDto {
   @IsOptional()
   @IsString()
   districtId?: string;
+  @ApiProperty({ example: 'createdAt', description: 'Sort by field', required: false })
+  @IsOptional()
+  @IsString()
+  sortBy?: string = "createdAt";
+
+  @ApiProperty({ example: 'desc', description: 'Sort order', required: false })
+  @IsOptional()
+  @IsString()
+  sortOrder?: 'asc' | 'desc' = 'desc';
+
+  @ApiProperty({ example: 'search text', description: 'Search term', required: false })
+  @IsOptional()
+  @IsString()
+  searchTerm?: string;
+  @ApiProperty({ example: true, description: 'Filter by active status', required: false })
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  active?: boolean;
+
 }
 
 export class SearchGeneralCityDto {

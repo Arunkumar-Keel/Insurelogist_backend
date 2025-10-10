@@ -1,10 +1,9 @@
-import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
 import { StateService } from './state.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateGeneralStateDto, SearchGeneralStateDto, UpdateGeneralStateDto } from './dto/state.dto';
+import { CreateGeneralStateDto, DeleteStateDto, ListGeneralStateDto, SearchGeneralStateDto, UpdateGeneralStateDto } from './dto/state.dto';
 import { StateValue } from './interface/general-state.interface';
-import { PaginationDto } from '../dtos/pagination.dto';
 
 @Controller("reference")
 export class StateController {
@@ -41,13 +40,7 @@ export class StateController {
   }
 
   // List State with pagination
-  @Get("general/state")
-  @ApiOperation({ summary: "State List  with filters, pagination and sort" })
-  @ApiResponse({
-    status: 200,
-    description: "State List retrieved successfully",
-    type: BaseResponse<{ items: StateValue[]; total: number }>,
-  })
+ 
 
   @Get("general/state")
 @ApiOperation({ summary: "List States with filters, pagination, and sorting" })
@@ -56,50 +49,37 @@ export class StateController {
   description: "State list retrieved successfully",
   type: BaseResponse<{ items: any[]; total: number; page: number; limit: number; totalPages: number }>,
 })
-async listState(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
-  const {
-    page = 1,
-    limit = 10,
-    sortBy = "createdAt",
-    sortOrder = "desc",
-    searchTerm,
-    filter,
-    dropdown = false,
-  } = query;
+async listState(@Query() query: ListGeneralStateDto): Promise<BaseResponse<any>> {
+  const { page , limit , searchTerm, sortBy = "createdAt", sortOrder = "desc", dropdown = false, active, countryId } = query;
 
-  const parsedFilter: Record<string, any> | undefined = filter ? JSON.parse(filter) : undefined;
+  // Build filters object
+  const filters: Record<string, any> = {};
+  if (active !== undefined) filters.active = active;
+  if (countryId) filters.countryId = countryId;
 
-  const { items, total, currentPage, totalPages, limit: usedLimit } =
-    await this.stateService.listState(
-      {
-        page: Number(page),
-        limit: Number(limit),
-        searchTerm,
-        filter: parsedFilter,
-        active:parsedFilter?.active,
-        countryId: parsedFilter?.countryId,
-        code: parsedFilter?.code,
-        name: parsedFilter?.name,
-        displayName: parsedFilter?.displayName,
-        createdBy: parsedFilter?.createdBy,
-        updatedBy: parsedFilter?.updatedBy,
-        deleted: parsedFilter?.deleted,
-      },
-      sortBy,
-      sortOrder,
+  // Call the service
+  const { items, total, currentPage, totalPages, limit: usedLimit } = await this.stateService.listState(
+    {
+      page: Number(page),
+      limit: Number(limit),
       searchTerm,
-      dropdown
-    );
+      ...filters,
+    },
+    sortBy,
+    sortOrder,
+    dropdown
+  );
 
+  // Return response
   return ResponseFactory.success(
     {
       items,
       total,
       page: currentPage,
-      limit: usedLimit ?? limit,
+      limit: usedLimit ?? Number(limit),
       totalPages,
     },
-    "State retrieved successfully"
+    "State list retrieved successfully"
   );
 }
 
@@ -123,7 +103,7 @@ async listState(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
   }
 
   // Delete State
-  @Delete("general/state/:id")
+  @Post("general/state-delete")
   @ApiOperation({ summary: "Delete a State by ID" })
   @ApiResponse({
     status: 200,
@@ -131,9 +111,9 @@ async listState(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
     type: BaseResponse<null>,
   })
   async deleteState(
-    @Param("id") id: string
+     @Body() dto: DeleteStateDto
   ): Promise<BaseResponse<null>> {
-    await this.stateService.deleteState(id);
+    await this.stateService.deleteState(dto);
     return ResponseFactory.success(null, "State deleted successfully");
   }
 

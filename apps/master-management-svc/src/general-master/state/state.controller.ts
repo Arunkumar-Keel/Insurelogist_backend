@@ -73,7 +73,6 @@ async listState(payload: {
     searchTerm,
     dropdown
   );
-
   const { items = [], total = 0, currentPage = page, totalPages = Math.ceil(total / limit) } = result;
 
   return {
@@ -94,11 +93,12 @@ async listState(payload: {
     return { state }; 
   }
 
-  @GrpcMethod('MasterManagementService', 'DeleteGeneralState')
-  async deleteState(data: { id: string }) {
-    const result = await this.stateService.deleteState(data.id);
-    return result; 
-  }
+ @GrpcMethod('MasterManagementService', 'DeleteGeneralState')
+async deleteState(data: { ids: string[] }) {
+  return this.stateService.deleteState(data.ids);
+}
+
+
 
   @GrpcMethod('MasterManagementService', 'StateSearch')
   async StateSearch({

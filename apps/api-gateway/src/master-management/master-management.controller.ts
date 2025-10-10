@@ -12,6 +12,7 @@ import { CreateInsurerDto, UpdateInsurerDto } from './dtos/insurer-master.dto';
 import { insurerMaster } from './interfaces/insurer-master.interface';
 import { LocalProvider } from '@app/shared/uploads/file-upload/providers/local.provider';
 import { FileUploadEngine } from '@app/shared/uploads/file-upload/file-upload.engine';
+import { BulkUploadDto } from './dtos/bulk-upload.dto';
 
 @ApiTags("Master Management")
 @Controller("reference")
@@ -323,29 +324,20 @@ export class MasterManagementController {
     return ResponseFactory.success(null, "insurer master deleted successfully");
   }
 
-  @Post('/motor/master/bulkUpload/:entity')
-  @ApiOperation({ summary: "bulk data upload" })
-  @ApiTags('Bulk Upload Master Management')
-  @ApiConsumes('multipart/form-data')
-  @ApiBody({
-    schema: {
-      type: 'object',
-      properties: {
-        file: {
-          type: 'string',
-          format: 'binary',
-        },
-      },
-      required: ['file'],
-    },
-  })
-  @UseInterceptors(FileInterceptor('file'))
-  async uploadFile(
-    @Param('entity') entity: string,
-    @UploadedFile() file: Express.Multer.File,
-  ) {
-    return this.vehicleService.bulkUpload(entity, file);
-  }
-
+ @Post('/motor/master/bulkUpload/:entity')
+@ApiOperation({ 
+  summary: "Bulk data upload for motor master entities",
+  description: "Upload a CSV or Excel file containing bulk data for the specified master entity (make, model, variant, etc.). The entity type is passed as a path parameter. The file should follow the required template."
+})
+@ApiTags('Bulk Upload Master Management')
+@ApiConsumes('multipart/form-data')
+@ApiBody({ type: BulkUploadDto })
+@UseInterceptors(FileInterceptor('file'))
+async uploadFile(
+  @Param('entity') entity: string,
+  @UploadedFile() file: Express.Multer.File,
+) {
+  return this.vehicleService.bulkUpload(entity, file);
+}
 
 }

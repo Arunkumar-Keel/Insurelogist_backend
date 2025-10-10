@@ -44,7 +44,7 @@ export class CountryService {
   }
 
 
-  async createGeneralCountry(dto: CreateGeneralCountryDto) {
+  async createGeneralCountry(dto: CreateGeneralCountryDto): Promise<CountryValue> {
     return await firstValueFrom(this.grpcService.createGeneralCountry(dto));
   }
 
@@ -56,18 +56,18 @@ export class CountryService {
   
  async listCountry(
   pagination: {
-    page: number;
-    limit: number;
+    page?: number;
+    limit?: number;
     name?: string;
     code?: string;
-    active?:boolean;
+    active?: boolean;
     displayName?: string;
     createdBy?: string;
     updatedBy?: string;
     deleted?: boolean;
     sortBy?: string;
     searchTerm?: string;
-    filter?: Record<string, any>;
+    dropdown?: boolean;
   },
   sortBy: string = "createdAt",
   sortOrder: "asc" | "desc" = "desc",
@@ -80,31 +80,49 @@ export class CountryService {
   totalPages: number;
   limit: number;
 }> {
-  const { page, limit, ...filters } = pagination;
+  // Default values if not provided
+  const {
+    page = 1,
+    limit = 10,
+    name,
+    code,
+    active,
+    displayName,
+    createdBy,
+    updatedBy,
+    deleted,
+  } = pagination;
+  // Prepare payload
+  const payload = {
+    page,
+    limit,
+    name,
+    code,
+    active,
+    displayName,
+    createdBy,
+    updatedBy,
+    deleted,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+  };
 
-  // Call gRPC method
-  const res = await firstValueFrom(
-    this.grpcService.listGeneralCountries({
-      page,
-      limit,
-      ...filters,
-      sortBy,
-      sortOrder,
-      searchTerm,
-      dropdown
-    })
-  );
+  // Call gRPC service
+  const res: any = await firstValueFrom(this.grpcService.listGeneralCountries(payload));
 
-  const total = (res as any).total ?? res.totalItems ?? 0;
+  const total = res.total ?? res.totalItems ?? res.items?.length ?? 0;
 
   return {
     items: res.items || [],
     total,
-    currentPage: res.currentPage || page,
-    totalPages: res.totalPages || Math.ceil(total / limit),
-    limit,
+    currentPage: res.currentPage ?? page,
+    limit: limit || 10,
+    totalPages: res.totalPages ?? (limit ? Math.ceil(total / limit) : 1),
   };
 }
+
 
 
 

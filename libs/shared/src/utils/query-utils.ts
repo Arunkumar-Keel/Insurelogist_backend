@@ -9,7 +9,13 @@ interface QueryOptions {
   dropdown?: boolean;
   deletedField?: string;
 }
-
+export function normalizeText(text: string): string {
+  return text
+    .normalize("NFD")                     
+    .replace(/[\u0300-\u036f]/g, "")      
+    .replace(/\s+/g, "")                  
+    .toLowerCase();                      
+}
 export function buildQueryOptions(options: QueryOptions) {
   const {
     entityName,
@@ -36,8 +42,10 @@ export function buildQueryOptions(options: QueryOptions) {
   // Apply search term using configured searchable fields
   const searchableFields = SEARCHABLE_FIELDS[entityName] || [];
   if (searchTerm && searchableFields.length > 0) {
+    const normalizedTerm = normalizeText(searchTerm);
+
     where.OR = searchableFields.map((field) => ({
-      [field]: { contains: searchTerm, mode: "insensitive" },
+      [field]: { contains: normalizedTerm, mode: "insensitive" },
     }));
   }
 
@@ -59,10 +67,10 @@ export function buildQueryOptions(options: QueryOptions) {
 }
 
 export const DROPDOWN_FIELDS: Record<string, string[]> = {
-  country: ["id", "name", "code", "displayName", "iplCountryId"],
-  state: ["id", "name", "code", "displayName", "iplStateId", "countryId", "iplCountryId"],
+  country: ["id", "displayName", "iplCountryId"],
+  state: ["id", "name",  "iplStateId"],
   city: ["id", "name", "code", "stateId", "countryId"],
-  district: ["id", "name", "code", "stateId", "countryId"],
+ district: ["id", "name", "iplDistrictId"],
   pincode: ["id", "code", "cityId", "stateId", "countryId"],
 };
 
@@ -70,7 +78,7 @@ export const SORTABLE_FIELDS: Record<string, string[]> = {
   country: ["createdAt", "updatedAt", "name", "code", "displayName"],
   state: ["createdAt", "updatedAt", "name", "code", "displayName"],
   city: ["createdAt", "updatedAt", "name", "code"],
-  district: ["createdAt", "updatedAt", "name", "code"],
+  district: ["createdAt", "updatedAt", "name"],
   pincode: ["createdAt", "updatedAt", "code"],
 };
 
@@ -78,6 +86,6 @@ export const SEARCHABLE_FIELDS: Record<string, string[]> = {
   country: ["name", "code", "displayName"],
   state: ["name", "code", "displayName"],
   city: ["name", "code"],
-  district: ["name", "code"],
+  district: ["name", ],
   pincode: ["code"],
 };

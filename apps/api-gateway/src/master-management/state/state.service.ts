@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CreateGeneralStateDto, UpdateGeneralStateDto, SearchGeneralStateDto } from './dto/state.dto';
+import { CreateGeneralStateDto, UpdateGeneralStateDto, SearchGeneralStateDto, DeleteStateDto } from './dto/state.dto';
 import { StateValue } from '../interfaces/motor-general-state.interface';
 import { firstValueFrom, Observable } from 'rxjs';
 import type { ClientGrpc } from '@nestjs/microservices';
@@ -14,7 +14,7 @@ interface IMasterManagementServiceGrpc {
     totalPages: number;
   }>;
   updateGeneralState(data: { id: string } & UpdateGeneralStateDto): Observable<StateValue>;
-  deleteGeneralState(data: { id: string }): Observable<{}>;
+  deleteGeneralState(data: { ids: string[]}): Observable<{}>;
   stateSearch(data: SearchGeneralStateDto): Observable<{ items: SearchGeneralStateDto[]; total: number }>;
 }
 
@@ -38,25 +38,16 @@ export class StateService {
     return await firstValueFrom(this.grpcService.getGeneralState({ id }));
   }
 
-  async listState(
+ async listState(
   pagination: {
     page: number;
     limit: number;
-    name?: string;
-    code?: string;
-    displayName?: string;
+    searchTerm?: string;
     active?: boolean;
     countryId?: string;
-    createdBy?: string;
-    updatedBy?: string;
-    deleted?: boolean;
-    sortBy?: string;
-    searchTerm?: string;
-    filter?: Record<string, any>;
   },
   sortBy: string = "createdAt",
   sortOrder: "asc" | "desc" = "desc",
-  searchTerm?: string,
   dropdown: boolean = false
 ): Promise<{
   items: any[];
@@ -66,48 +57,35 @@ export class StateService {
   limit: number;
 }> {
   const { page, limit, ...filters } = pagination;
-
-  // Ensure default values and type safety
-  const parsedPage = Number(page) || 1;
-  const parsedLimit = Number(limit) || 10;
-
-  // Prepare request payload for gRPC
   const payload = {
-    page: parsedPage,
-    limit: parsedLimit,
+    page,
+    limit,
     ...filters,
     sortBy,
     sortOrder,
-    searchTerm,
     dropdown,
   };
 
-  // Call gRPC service safely
-  const res = await firstValueFrom(this.grpcService.listGeneralState(payload));
+  const res: any = await firstValueFrom(this.grpcService.listGeneralState(payload));
 
-  // Normalize total count (to handle different response field names)
-  const total =
-    (res as any).total ??
-    (res as any).totalItems ??
-    res?.items?.length ??
-    0;
+  const total = res.total ?? res.totalItems ?? res.items?.length ?? 0;
 
-  // Return normalized response
   return {
     items: res.items || [],
     total,
-    currentPage: res.currentPage || parsedPage,
-    totalPages: res.totalPages || Math.ceil(total / parsedLimit),
-    limit: parsedLimit,
+    currentPage: res.currentPage || page,
+    totalPages: res.totalPages || Math.ceil(total / limit),
+    limit,
   };
 }
+
 
   async updateState(id: string, dto: UpdateGeneralStateDto): Promise<StateValue> {
     return await firstValueFrom(this.grpcService.updateGeneralState({ ...dto, id }));
   }
 
-  async deleteState(id: string): Promise<void> {
-    await firstValueFrom(this.grpcService.deleteGeneralState({ id }));
+  async deleteState(dto: DeleteStateDto) {
+    await firstValueFrom(this.grpcService.deleteGeneralState({ ids: dto.ids}));
   }
 
   async stateSearch(searchDto: SearchGeneralStateDto) {
