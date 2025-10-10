@@ -4,6 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js';
 import { generateIplId } from '@app/shared/utils/iplIdGenerator';
+import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
 export class CountryService {
@@ -63,32 +64,47 @@ export class CountryService {
     return country;
   }
 
-  async listCountry(
-   page: number,
-  limit: number) : Promise<{
-  items: any[];
-  total: number;
-  currentPage: number;
-  totalPages: number;
-  limit: number;
-}> {
-    const skip = (page - 1) * limit;
+async listCountry(
+  page: number = 1,
+  limit: number = 10,
+  filters: Record<string, any> = {},
+  sortBy: string = "createdAt",
+  sortOrder: "asc" | "desc" = "desc",
+  searchTerm?: string,
+  dropdown: boolean = false
+) {
+  const { where, orderBy, take, skip, select } = buildQueryOptions({
+    entityName: "country",
+    filters,
+    searchTerm,
+    sortBy,
+    sortOrder,
+    page,
+    limit,
+    dropdown,
+  });
 
-    const [items, total] = await Promise.all([
-      this.prisma.generalCountry.findMany({
-        skip,
-        take: limit,
-        where: { deleted: false },
-      }),
-      this.prisma.generalCountry.count({ where: { deleted: false } }),
-    ]);
-    const totalPages = Math.ceil(total / limit);
+  const [items, total] = await Promise.all([
+    this.prisma.generalCountry.findMany({ where, orderBy, skip, take, select }),
+    this.prisma.generalCountry.count({ where }),
+  ]);
 
-    return { items,  total,
+  const totalPages = take ? Math.ceil(total / take) : 1;
+
+  return {
+    items,
+    total,
     currentPage: page,
-     totalPages: totalPages,
-    limit, };
-  }
+    totalPages,
+    limit: take,
+    dropdown,
+  };
+}
+
+
+
+
+
   async updateCountry(id: string, dto: UpdateGeneralCountryDto) {
   try {
     const existing = await this.prisma.generalCountry.findUnique({
@@ -163,26 +179,41 @@ export class CountryService {
 }
 
 
-  async deleteCountry(id: string) {
-    const existing = await this.prisma.generalCountry.findUnique({
-      where: { id, deleted: false },
+ async deleteCountry(ids: string[]) {
+  // Check if all countries exist and are not already deleted
+  const existingCountries = await this.prisma.generalCountry.findMany({
+    where: { 
+      id: { in: ids },
+      deleted: false 
+    },
+  });
+
+  const foundIds = existingCountries.map(country => country.id);
+  const notFoundIds = ids.filter(id => !foundIds.includes(id));
+
+  if (notFoundIds.length > 0) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `Countries with IDs ${notFoundIds.join(', ')} not found or already deleted`,
     });
-
-    if (!existing) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Country with ID ${id} not found`,
-      });
-    }
-
-    // Soft delete instead of hard delete
-    await this.prisma.generalCountry.update({
-      where: { id },
-      data: { deleted: true },
-    });
-
-    return { message: `Country with ID ${id} deleted successfully` };
   }
+
+  // Soft delete all countries
+  await this.prisma.generalCountry.updateMany({
+    where: { 
+      id: { in: ids } 
+    },
+    data: { 
+      deleted: true,
+      updatedAt: new Date() 
+    },
+  });
+
+  return { 
+    message: `${ids.length} countries deleted successfully`,
+    deletedCount: ids.length 
+  };
+}
 
   async countrySearch(dto: SearchGeneralCountryDto) {
     const { page = 1, limit = 10, search } = dto;
