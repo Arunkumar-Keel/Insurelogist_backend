@@ -1,14 +1,14 @@
-import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
 import { GeneralKeyValueCategoryService } from './general-key-value-category.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { ListGeneralKeyValueCategoryFilterDto ,CreateGeneralKeyValueCategoryDto,UpdateGeneralKeyValueCategoryDto} from './dto/general-key-value-category.dto';
+import { ListGeneralKeyValueCategoryFilterDto, CreateGeneralKeyValueCategoryDto, UpdateGeneralKeyValueCategoryDto, DeleteGeneralKeyValueCategoryDto } from './dto/general-key-value-category.dto';
 
 @Controller("reference")
 export class GeneralKeyValueCategoryController {
-  constructor(private readonly generalKeyValueCategoryService: GeneralKeyValueCategoryService) {}
+  constructor(private readonly generalKeyValueCategoryService: GeneralKeyValueCategoryService) { }
 
- // Create General Key Value Category
+  // Create General Key Value Category
 
   @Post("general/key-value-category")
   @ApiOperation({ summary: "Create a new General Key Value Category" })
@@ -24,20 +24,6 @@ export class GeneralKeyValueCategoryController {
     return ResponseFactory.created(category, "General Key Value Category Created Successfully");
   }
 
-  // General Key Value Category ListAll
-
-  @Get("general/key-value-category")
-  @ApiOperation({ summary: "List all General key Value Category" })
-  @ApiResponse({
-    status: 200,
-    description: "General key Value Category retrieved successfully",
-    type: BaseResponse<CreateGeneralKeyValueCategoryDto[]>,
-  })
-  async listGeneralKeyValueCategoryAll(): Promise<BaseResponse<CreateGeneralKeyValueCategoryDto[]>> {
-    const categoryvalue = await this.generalKeyValueCategoryService.listGeneralKeyValueCategoryAll();
-
-    return ResponseFactory.success(categoryvalue, "General key Value Category retrieved successfully");
-  }
 
   @Get("general/key-value-category/:id")
   @ApiOperation({ summary: "Get a  Key Value Category by ID" })
@@ -54,25 +40,45 @@ export class GeneralKeyValueCategoryController {
   }
 
   @Get("general/general-key-value-category")
-  @ApiOperation({ summary: "List General  key Values Category with filters, pagination and sort" })
+  @ApiOperation({ summary: "List General key Values Category with filters, pagination and sort" })
   @ApiResponse({
     status: 200,
-    description: "General  key Values Category retrieved successfully",
+    description: "General key Values Category retrieved successfully",
     type: BaseResponse<{ items: CreateGeneralKeyValueCategoryDto[]; total: number }>,
   })
   async listGeneralKeyValueCategory(
-    @Query() query: ListGeneralKeyValueCategoryFilterDto): Promise<BaseResponse<any>> {
-    const { page = 1, limit = 10 } = query;
-        const { items, total, currentPage, totalPages } = await this.generalKeyValueCategoryService.listGeneralKeyValueCategory({ page, limit });
-    
-        return ResponseFactory.success(
-          { items, total, page: currentPage, limit, totalPages },
-          "General key Values Category retrieved successfully"
-        );
-   
+    @Query() query: ListGeneralKeyValueCategoryFilterDto
+  ): Promise<BaseResponse<any>> {
+    const {
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+      dropdown = false,
+      ...filters
+    } = query;
+
+    const result = await this.generalKeyValueCategoryService.listGeneralKeyValueCategory({
+      page: Number(page),
+      limit: Number(limit),
+      filters,
+      sortBy,
+      sortOrder,
+      dropdown,
+    });
+
+    const { items = [], total = 0, currentPage = page, limit: responseLimit = limit, totalPages = 0 } = result;
+    return ResponseFactory.success(
+      { items, total, page: currentPage, limit: responseLimit, totalPages },
+
+      "General key Values Category retrieved successfully"
+    );
   }
 
-  @Put("general/general-key-value-category/:id")
+
+
+
+  @Put("general/key-value-category/:id")
   @ApiOperation({ summary: "Update a General  Key Value Category  by ID" })
   @ApiResponse({
     status: 200,
@@ -94,15 +100,16 @@ export class GeneralKeyValueCategoryController {
     );
   }
 
-  @Delete("general/key-value-category/:id")
+  @Post("general/key-value-category-delete")
   @ApiOperation({ summary: "Delete a General Key Value Category by ID" })
   @ApiResponse({
     status: 200,
     description: "General  Key Value Category deleted successfully",
     type: BaseResponse<null>,
   })
-  async deleteGeneralKeyValueCategory(@Param("id") id: string): Promise<BaseResponse<null>> {
-    await this.generalKeyValueCategoryService.deleteGeneralKeyValueCategory(id);
+  async deleteGeneralKeyValueCategory(@Body() dto: DeleteGeneralKeyValueCategoryDto
+  ): Promise<BaseResponse<null>> {
+    await this.generalKeyValueCategoryService.deleteGeneralKeyValueCategory(dto);
 
     return ResponseFactory.success(null, "General Key Value deleted successfully");
   }

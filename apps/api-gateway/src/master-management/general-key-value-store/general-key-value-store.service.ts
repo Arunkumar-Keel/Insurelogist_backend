@@ -3,6 +3,7 @@ import { CreateGeneralKeyValueStoreDto, ListGeneralKeyValueStoreDto, SearchGener
 import { GeneralKeyValueStore } from './interface/general-key-value-store';
 import { firstValueFrom, Observable } from 'rxjs';
 import type { ClientGrpc } from '@nestjs/microservices';
+import { DeleteGeneralKeyValueCategoryDto } from '../general-key-value-category/dto/general-key-value-category.dto';
 
 interface IMasterManagementServiceGrpc {
 
@@ -16,7 +17,7 @@ createGeneralKeyValueStore(data: CreateGeneralKeyValueStoreDto): Observable<Gene
       totalPages: number;
     }>;
   updateGeneralKeyValueStore(data: { id: string } & UpdateGeneralKeyValueStoreDto): Observable<GeneralKeyValueStore>;
-  deleteGeneralKeyValueStore(data: { id: string }): Observable<{}>;
+  deleteGeneralKeyValueStore(data: { ids: string[] }): Observable<{}>;
   GeneralKeyValueStoreSearch(data: SearchGeneralKeyValueStoreDto): Observable<{ items: SearchGeneralKeyValueStoreDto[]; total: number }>;
 }
 @Injectable()
@@ -40,33 +41,45 @@ export class GeneralKeyValueStoreService {
      return await firstValueFrom(this.grpcService.getGeneralKeyValueStore({ id }));
    }
  
-  async listGeneralKeyValueStoreAll(pagination: { page: number; limit: number; filters?: Record<string, any> }) {
-  const { page, limit, filters = {} } = pagination;
-  const res = await firstValueFrom(
-    this.grpcService.listGeneralKeyValueStoreAll({
-      page,
-      limit,
-      ...filters, 
-    })
+ async listGeneralKeyValueStoreAll(pagination: {
+  page: number;
+  limit: number;
+  filters?: Record<string, any>;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  searchTerm?: string;
+  dropdown?: boolean;
+}) {
+  const { page, limit, filters = {}, sortBy, sortOrder, searchTerm, dropdown } = pagination;
+  const grpcPayload: any = { page, limit, ...filters };
+
+  if (sortBy) grpcPayload.sortBy = sortBy;
+  if (sortOrder) grpcPayload.sortOrder = sortOrder;
+  if (searchTerm) grpcPayload.searchTerm = searchTerm;
+  if (dropdown !== undefined) grpcPayload.dropdown = dropdown;
+
+  const res: any = await firstValueFrom(
+    this.grpcService.listGeneralKeyValueStoreAll(grpcPayload)
   );
-    
-  const total = (res as any).total !== undefined ? (res as any).total : res.totalItems || 0;
+
+  const total = res.total ?? res.totalItems ?? 0;
   return {
-    items: res.items || [],
-    total: total,
-    currentPage: res.currentPage || page,
-    totalPages: res.totalPages || Math.ceil(total / limit),
+    items: res.items ?? [],
+    total,
+    currentPage: res.currentPage ?? page,
+    totalPages: res.totalPages ?? Math.ceil(total / limit),
     limit,
   };
 }
+
 
    async updateGeneralKeyValueStore(dto: UpdateGeneralKeyValueStoreDto & { id: string }) {
      return await firstValueFrom(this.grpcService.updateGeneralKeyValueStore(dto));
    }
  
-   async deleteGeneralKeyStoreCategory(id: string) {
+   async deleteGeneralKeyStoreCategory(dto: DeleteGeneralKeyValueCategoryDto) {
      return await firstValueFrom(
-       this.grpcService.deleteGeneralKeyValueStore({ id })
+       this.grpcService.deleteGeneralKeyValueStore({  ids: dto.ids })
      );
    }
    

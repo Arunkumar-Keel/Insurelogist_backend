@@ -165,7 +165,6 @@ async listDistrict(
 
   let items: any[] = [];
   let total = 0;
-console.log(limit,page,"knnjbj")
   if (dropdown) {
     // Dropdown: only selected fields
     items = await this.prisma.generalDistrict.findMany({
@@ -241,7 +240,6 @@ console.log(limit,page,"knnjbj")
 
   const effectiveLimit = dropdown ? mappedItems.length : pageSize ?? mappedItems.length;
   const totalPages = effectiveLimit > 0 ? Math.ceil(total / effectiveLimit) : 1;
-
   return {
     items: mappedItems,
     total,

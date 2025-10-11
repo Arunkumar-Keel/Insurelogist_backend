@@ -1,6 +1,6 @@
 import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsString, IsOptional, IsBoolean, IsInt, MaxLength, Min, IsNumber, IsUUID } from 'class-validator';
+import { IsString, IsOptional, IsBoolean, IsInt, MaxLength, IsNumber, IsUUID, IsArray, ArrayNotEmpty, IsNotEmpty } from 'class-validator';
 
 export class CreateGeneralDiscountDto {
 
@@ -54,16 +54,22 @@ export class ListDiscountDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(1)
-  page: number = 1;
+  page: number =0;
 
   @ApiProperty({ example: 10, required: false, description: 'Number of items per page' })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(1)
-  limit: number = 10;
+  limit: number = 0;
+ @ApiProperty({ example: 'uuid-of-product', description: 'Product ID to map this coverage', required: false })
+  @IsOptional()
+  @IsUUID()
+  productId: string;
 
+  @ApiProperty({ example: 'uuid-of-policy-type', description: 'Policy type ID for mapping', required: false })
+  @IsOptional()
+  @IsUUID()
+  policyTypeId: string;
   @ApiProperty({ example: 'createdAt', description: 'Sort by field', required: false })
   @IsOptional()
   @IsString()
@@ -82,8 +88,24 @@ export class ListDiscountDto {
   @IsOptional()
   @Transform(({ value }) => value === 'true' || value === true)
   active?: boolean;
-
+ @ApiProperty({ example: false, description: 'Dropdown flag', required: false })
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  @IsBoolean()
+  dropdown?: boolean;
 
 
 }
 
+export class DeleteDiscountDto {
+  @ApiProperty({
+    description: 'Array of discount IDs to delete',
+    example: ['uuid-1', 'uuid-2', 'uuid-3'],
+    type: [String],
+  })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  ids: string[];
+}

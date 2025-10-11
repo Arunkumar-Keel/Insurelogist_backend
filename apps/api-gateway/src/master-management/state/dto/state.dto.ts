@@ -114,7 +114,7 @@ export class SearchGeneralStateDto {
 export class SearchStateDto extends SearchGeneralStateDto {}
 export class DeleteStateDto {
   @ApiProperty({
-    description: 'Array of country IDs to delete',
+    description: 'Array of state IDs to delete',
     example: ['uuid-1', 'uuid-2', 'uuid-3'],
     type: [String],
   })

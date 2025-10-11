@@ -4,6 +4,7 @@ import { CreateKeyValueStoreDto, SearchKeyValueStoreDto, UpdateKeyValueStoreDto 
 import { status } from '@grpc/grpc-js';
 import { RpcException } from '@nestjs/microservices';
 import { generateIplId } from '@app/shared/utils/iplIdGenerator';
+import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
 export class MotorKeyValueStoreService {
@@ -117,21 +118,101 @@ export class MotorKeyValueStoreService {
  }
  
  
-   async listKeyValueStorePaginated(page = 1, limit = 10) {
-  const skip = (page - 1) * limit;
-
-  const [items, totalItems] = await Promise.all([
-    this.prisma.motorKeyValueStore.findMany({
-      skip,
-      take: limit,
-      where: { deleted: false },
-    }),
-    this.prisma.motorKeyValueStore.count({ where: { deleted: false } }),
-  ]);
-
-  return { items, totalItems };
-}
-
+   async listKeyValueStorePaginated( page: number,
+     limit: number,
+     filters: Record<string, any> = {},
+     sortBy: string = "createdAt",
+     sortOrder: "asc" | "desc" = "desc",
+     searchTerm?: string,
+     dropdown: boolean = false
+   ): Promise<{
+     items: any[];
+     total: number;
+     currentPage: number;
+     totalPages: number;
+     limit: number;
+   }> {
+     const parsedPage = page && page > 0 ? Number(page) : 1;
+     const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
+   
+     // Use your existing buildQueryOptions function
+     const { where, orderBy, take, skip, select } = buildQueryOptions({
+       entityName: 'MotorkeyValueStore',
+       filters,
+       sortBy,
+       sortOrder,
+       searchTerm,
+       page: parsedPage,
+       limit: parsedLimit,
+       dropdown,
+     });
+   
+     let items: any[];
+     let total: number;
+   
+     if (dropdown) {
+       // For dropdown mode - use select from buildQueryOptions
+       items = await this.prisma.motorKeyValueStore.findMany({
+         where,
+         orderBy,
+         take,
+         skip,
+         select, // This only includes id, keyName, iplId (limited fields)
+       });
+       total = items.length;
+     } else {
+       // For paginated mode - use include to get all fields + relationships
+       [items, total] = await this.prisma.$transaction([
+         this.prisma.motorKeyValueStore.findMany({
+           where,
+           orderBy,
+           take,
+           skip,
+           include: { 
+             category: true 
+           },
+           // Don't use select here - we want all fields
+         }),
+         this.prisma.motorKeyValueStore.count({ where }),
+       ]);
+     }
+   
+     // Transform the response for non-dropdown mode
+     const responseItems = items.map((store) => {
+       if (dropdown) return store; // Return as-is for dropdown (limited fields)
+   
+       // For non-dropdown, return all fields including createdAt, updatedAt, etc.
+       return {
+         id: store.id,
+         categoryId: store.categoryId,
+         keyName: store.keyName,
+         iplId: store.iplId,
+         parentKeyId: store.parentKeyId,
+         sortOrder: store.sortOrder,
+         active: store.active,
+         createdBy: store.createdBy,
+         updatedBy: store.updatedBy,
+         createdAt: store.createdAt,
+         updatedAt: store.updatedAt,
+         // Add any other fields you need
+         category: store.category
+           ? { id: store.category.id, categoryName: store.category.categoryName }
+           : null,
+       };
+     });
+   
+     const totalPages = Math.ceil(total / parsedLimit);
+   
+     return {
+       items: responseItems,
+       total,
+       currentPage: parsedPage,
+       totalPages: totalPages,
+       limit: parsedLimit,
+     };
+   }
+   
+   
  
    async updateKeyValueStore(id: string, dto: UpdateKeyValueStoreDto) {
      try {
@@ -184,20 +265,43 @@ export class MotorKeyValueStoreService {
    }
  
  
-   async deletekeyValueStore(id: string) {
+   async deletekeyValueStore(ids: string[] | string) {
  
-     const existingCategoryKeyValue = await this.prisma.motorKeyValueStore.findUnique({
-       where: { id },
-     });
- 
-     if (!existingCategoryKeyValue) throw new NotFoundException(`Category Key Value with ID ${id} not found`);
- 
-     await this.prisma.motorKeyValueStore.delete({
-       where: { id },
-     });
- 
-     return { message: `Category Key Value with ID ${id} deleted successfully` };
-   }
+    const idArray = Array.isArray(ids) ? ids : [ids];
+
+  const existing = await this.prisma.motorKeyValueStore.findMany({
+    where: { 
+      id: { in: idArray },
+      deleted: false 
+    },
+  });
+
+  const foundIds = existing.map(keystore => keystore.id);
+  const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+
+  if (notFoundIds.length > 0) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `Motor Key Value Store with IDs ${notFoundIds.join(', ')} not found or already deleted`,
+    });
+  }
+
+  // Soft delete instead of hard delete
+  await this.prisma.motorKeyValueStore.updateMany({
+    where: { 
+      id: { in: foundIds } 
+    },
+    data: { 
+      deleted: true,
+      updatedAt: new Date() 
+    },
+  });
+
+  return { 
+    message: `Deleted successfully`,
+    deletedCount: foundIds.length 
+  };
+}
  
    async keyValueStoreSearch(dto: SearchKeyValueStoreDto) {
      const { page = 1, limit = 10, search } = dto;

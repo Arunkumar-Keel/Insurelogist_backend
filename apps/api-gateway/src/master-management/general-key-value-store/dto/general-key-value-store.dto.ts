@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsString, IsOptional, IsInt, IsBoolean, Min } from 'class-validator';
+import { IsString, IsOptional, IsInt, IsBoolean, IsArray, ArrayNotEmpty, IsNotEmpty } from 'class-validator';
 
 export class CreateGeneralKeyValueStoreDto {
   @ApiProperty({ example: 'a468d401-3796-4805-8be6-f00920a41905-cat-001', description: 'ID of the category this key belongs to' })
@@ -61,15 +61,13 @@ export class ListGeneralKeyValueStoreDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(1)
-  page: number = 1;
+  page: number = 0;
 
   @ApiProperty({ example: 10, required: false })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(1)
-  limit: number = 10;
+  limit: number = 0;
 
  
   @ApiProperty({ example: 'uuid-category-id', required: false })
@@ -95,6 +93,11 @@ export class ListGeneralKeyValueStoreDto {
     @IsOptional()
     @Transform(({ value }) => value === 'true' || value === true)
     active?: boolean;
+     @ApiProperty({ example: false, description: "Dropdown flag",required: false })
+     @IsOptional()
+     @Transform(({ value }) => value === "true" || value === true)
+     @IsBoolean()
+     dropdown?: boolean;
 }
 
 export class SearchGeneralKeyValueStoreDto {
@@ -107,13 +110,23 @@ export class SearchGeneralKeyValueStoreDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(1)
-  page?: number = 1;
+  page?: number = 0;
 
   @ApiProperty({ example: 10, description: 'Items per page' })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(1)
-  limit?: number = 10;
+  limit?: number = 0;
+}
+export class DeleteGeneralKeyValueStoreDto {
+  @ApiProperty({
+    description: 'Array of General Key Value Store IDs to delete',
+    example: ['uuid-1', 'uuid-2', 'uuid-3'],
+    type: [String],
+  })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  ids: string[];
 }

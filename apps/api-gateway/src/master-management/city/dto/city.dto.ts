@@ -1,6 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
-import { IsBoolean, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from "class-validator";
+import { ArrayNotEmpty, IsArray, IsBoolean, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from "class-validator";
 
 export class CreateGeneralCityDto {
 
@@ -40,16 +40,19 @@ export class UpdateGeneralCityDto {
   @IsOptional()
   @IsBoolean()
   active?: boolean;
+ 
 }
 
 export class ListGeneralCityDto {
   @ApiProperty({ example: 1, description: "Page number", required: false })
   @IsOptional()
+  @Type(() => Number)
   @IsNumber()
   page?: number = 0;
 
   @ApiProperty({ example: 10, description: "Items per page", required: false })
   @IsOptional()
+  @Type(() => Number)
   @IsNumber()
   limit?: number = 0;
   @ApiProperty({
@@ -96,7 +99,11 @@ export class ListGeneralCityDto {
   @IsOptional()
   @Transform(({ value }) => value === 'true' || value === true)
   active?: boolean;
-
+ @ApiProperty({ example: false, description: "Dropdown flag",required: false})
+    @IsOptional()
+    @Transform(({ value }) => value === "true" || value === true)
+    @IsBoolean()
+    dropdown?: boolean;
 }
 
 export class SearchGeneralCityDto {
@@ -118,4 +125,17 @@ export class SearchGeneralCityDto {
   @IsInt()
   @Min(1)
   limit?: number = 10;
+}
+
+export class DeleteCityDto {
+  @ApiProperty({
+    description: 'Array of country IDs to delete',
+    example: ['uuid-1', 'uuid-2', 'uuid-3'],
+    type: [String],
+  })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  ids: string[];
 }

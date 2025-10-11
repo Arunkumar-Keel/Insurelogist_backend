@@ -324,7 +324,7 @@ async listState(
   });
 
   return {
-    message: `State(s) deleted successfully`,
+    message: `Deleted successfully`,
     deletedCount: result.count,
   };
 }

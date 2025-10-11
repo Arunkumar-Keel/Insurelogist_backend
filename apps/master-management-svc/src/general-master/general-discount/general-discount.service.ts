@@ -4,6 +4,7 @@ import { CreateGeneralDiscountDto, UpdateGeneralDiscountDto } from './dto/genera
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js';
 import { PrismaService } from '../../prisma/prisma.service';
+import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
 export class GeneralDiscountService {
@@ -78,14 +79,7 @@ export class GeneralDiscountService {
     }
   }
 
-  async listGeneralDiscountAll() {
-    const discounts = await this.prisma.generalDiscount.findMany({
-      where: { deleted: false },
-    });
-
-    // Don't throw error if no discounts found - return empty array
-    return { items: discounts };
-  }
+ 
 
   async getGeneralDiscount(id: string) {
     const discount = await this.prisma.generalDiscount.findUnique({
@@ -102,84 +96,100 @@ export class GeneralDiscountService {
     return discount;
   }
 
- async listGeneralDiscounts(
+async listGeneralDiscounts(
   page: number,
   limit: number,
   filters: Record<string, any> = {},
-  sort: 1 | -1 = 1
+  sortBy: string = "name",
+  sortOrder: "asc" | "desc" = "asc",
+  searchTerm?: string,
+  dropdown: boolean = false
 ) {
-  const skip = (page - 1) * limit;
+  const parsedPage = page && page > 0 ? Number(page) : 1;
+  const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
 
-  const where: any = { deleted: false };
+  // Build base query options without productId and policyTypeId
+  const { where: baseWhere, orderBy, take, skip, select } = buildQueryOptions({
+    entityName: "discount",
+    filters: { ...filters }, // Create a copy to avoid mutating original
+    sortBy,
+    sortOrder,
+    searchTerm,
+    page: parsedPage,
+    limit: dropdown ? 50 : parsedLimit,
+    dropdown,
+  });
 
-  // Basic discount filters
-  if (filters.active !== undefined) where.active = filters.active;
-  if (filters.createdBy) where.createdBy = filters.createdBy;
-  if (filters.updatedBy) where.updatedBy = filters.updatedBy;
-  if (filters.autoApply !== undefined) where.autoApply = filters.autoApply;
-  if (filters.mandatory !== undefined) where.mandatory = filters.mandatory;
+  // Remove productId and policyTypeId from baseWhere as they don't exist on GeneralDiscount
+  const { productId, policyTypeId, ...cleanBaseWhere } = baseWhere as any;
 
-  if (filters.name) {
-    where.name = { contains: filters.name, mode: "insensitive" };
-  }
-  if (filters.description) {
-    where.description = { contains: filters.description, mode: "insensitive" };
-  }
+  // Create the final where condition with relationship filtering
+  const where: any = {
+    ...cleanBaseWhere,
+  };
 
-  // Filter by productId, policyTypeId through productMappings
+  // Handle relationship filtering through productMappings
   if (filters.productId || filters.policyTypeId) {
     where.productMappings = {
       some: {
         ...(filters.productId && { productId: filters.productId }),
         ...(filters.policyTypeId && { policyTypeId: filters.policyTypeId }),
-      }
+      },
     };
   }
 
-  const sortDirection = sort === 1 ? "desc" : "asc";
+  let discounts: any[];
+  let total: number;
 
-  const [discounts, total] = await this.prisma.$transaction([
-    this.prisma.generalDiscount.findMany({
+  if (dropdown) {
+    discounts = await this.prisma.generalDiscount.findMany({
       where,
+      orderBy,
+      take,
       skip,
-      take: limit,
-      orderBy: { name: sortDirection },
-      include: {
-        productMappings: {
-          include: {
-            product: { 
-              select: { 
-                id: true, 
-                keyName: true,
-                categoryId: true,
-                category: {
-                  select: {
-                    id: true,
-                    categoryName: true,
-                    description: true,
-                    iplIdFormat: true,
-                    active: true,
-                    keyValues: true,
-                  }
-                }
-              } 
-            },
-            policyType: { 
-              select: { 
-                id: true, 
-                keyName: true 
-              } 
+      select, 
+    });
+    total = discounts.length;
+  } else {
+    [discounts, total] = await this.prisma.$transaction([
+      this.prisma.generalDiscount.findMany({
+        where,
+        orderBy,
+        take,
+        skip,
+        include: {
+          productMappings: {
+            include: {
+              product: {
+                select: {
+                  id: true,
+                  keyName: true,
+                  categoryId: true,
+                  category: {
+                    select: {
+                      id: true,
+                      categoryName: true,
+                      description: true,
+                      iplIdFormat: true,
+                      active: true,
+                      keyValues: true,
+                    },
+                  },
+                },
+              },
+              policyType: { select: { id: true, keyName: true } },
             },
           },
         },
-      },
-    }),
-    this.prisma.generalDiscount.count({ where }),
-  ]);
+      }),
+      this.prisma.generalDiscount.count({ where }),
+    ]);
+  }
 
   const items = discounts.map((discount) => {
+    if (dropdown) return discount;
+
     const mapping = discount.productMappings?.[0];
-    
     return {
       id: discount.id,
       iplDiscountId: discount.iplDiscountId,
@@ -193,15 +203,15 @@ export class GeneralDiscountService {
       updatedBy: discount.updatedBy,
       createdAt: discount.createdAt,
       updatedAt: discount.updatedAt,
-      productId: mapping?.productId || null,
-      policyTypeId: mapping?.policyTypeId || null,
-      iplPolicyTypeId: mapping?.iplPolicyTypeId || null,
+      productId: mapping?.productId ?? null,
+      policyTypeId: mapping?.policyTypeId ?? null,
+      iplPolicyTypeId: mapping?.iplPolicyTypeId ?? null,
       product: mapping?.product
         ? {
             id: mapping.product.id,
             keyName: mapping.product.keyName,
             categoryId: mapping.product.categoryId,
-            category: mapping.product.category 
+            category: mapping.product.category
               ? {
                   id: mapping.product.category.id,
                   categoryName: mapping.product.category.categoryName,
@@ -210,7 +220,7 @@ export class GeneralDiscountService {
                   active: mapping.product.category.active,
                   keyValues: mapping.product.category.keyValues,
                 }
-              : null
+              : null,
           }
         : null,
       policyType: mapping?.policyType
@@ -225,11 +235,12 @@ export class GeneralDiscountService {
   return {
     items,
     total,
-    currentPage: page,
-    totalPages: Math.ceil(total / limit),
-    limit,
+    currentPage: dropdown ? 0 : parsedPage,
+    totalPages: dropdown ? 0 : Math.ceil(total / parsedLimit),
+    limit: dropdown ? items.length : parsedLimit,
   };
 }
+
 
   async updateGeneralDiscount(id: string, dto: UpdateGeneralDiscountDto) {
     const existing = await this.prisma.generalDiscount.findUnique({ 
@@ -275,24 +286,50 @@ export class GeneralDiscountService {
     });
   }
 
-  async deleteGeneralDiscount(id: string) {
-    const existing = await this.prisma.generalDiscount.findUnique({
-      where: { id, deleted: false },
+ async deleteGeneralDiscount(ids: string[] | string) {
+  const idArray = Array.isArray(ids) ? ids : [ids];
+
+  const existing = await this.prisma.generalDiscount.findMany({
+    where: {
+      id: { in: idArray },
+      deleted: false,
+    },
+  });
+
+  const foundIds = existing.map(discount => discount.id);
+  const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+
+  if (notFoundIds.length > 0) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `Discount with IDs ${notFoundIds.join(', ')} not found or already deleted`,
     });
+  }
 
-    if (!existing) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Discount with ID ${id} not found`,
-      });
-    }
-
-    // Soft delete instead of hard delete
-    await this.prisma.generalDiscount.update({
-      where: { id },
+  // Transaction: mark discounts as deleted & remove mappings
+  const result = await this.prisma.$transaction(async (tx) => {
+    // Soft delete discounts
+    const discountUpdate = await tx.generalDiscount.updateMany({
+      where: { id: { in: foundIds } },
       data: { deleted: true },
     });
 
-    return { message: `Discount with ID ${id} deleted successfully` };
-  }
+    // Remove associated product mappings
+    const mappingDelete = await tx.generalProductDiscountMap.deleteMany({
+      where: { discountId: { in: foundIds } },
+    });
+
+    return {
+      discountsDeleted: discountUpdate.count,
+      mappingsDeleted: mappingDelete.count,
+    };
+  });
+
+  return {
+    message: `Deleted successfully`,
+    deletedDiscounts: result.discountsDeleted,
+    deletedMappings: result.mappingsDeleted,
+  };
+}
+
 }
