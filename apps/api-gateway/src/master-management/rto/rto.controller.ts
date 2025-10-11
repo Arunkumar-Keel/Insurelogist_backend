@@ -1,15 +1,15 @@
-import { Controller, Get, Post, Body, Param, Delete, Put } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
 import { RtoService } from './rto.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { RTOValue } from './interface/general-rto.interface';
-import { CreateRTODto, ListRTODto, SearchGeneralRTODto, UpdateRTODto } from './dto/rto.dto';
+import { CreateRTODto, DeleteRTODto, ListRTODto, SearchGeneralRTODto, UpdateRTODto } from './dto/rto.dto';
 
 @Controller("reference")
 export class RtoController {
-  constructor(private readonly rtoService: RtoService) {}
+  constructor(private readonly rtoService: RtoService) { }
 
- @Post("general/rto")
+  @Post("general/rto")
   @ApiOperation({ summary: "Create a new RTO" })
 
   @ApiResponse({
@@ -26,19 +26,6 @@ export class RtoController {
     return ResponseFactory.created(rto, "RTO created successfully");
   }
 
-
-  // List all RTO (without pagination)
-  @Get("general/rto")
-  @ApiOperation({ summary: "List all  rto" })
-  @ApiResponse({
-    status: 200,
-    description: "Rto List Retrieved Successfully",
-    type: BaseResponse<RTOValue[]>,
-  })
-  async listRTOAll(): Promise<BaseResponse<RTOValue[]>> {
-    const list = await this.rtoService.listRTOAll();
-    return ResponseFactory.success(list, "RTO list retrieved successfully");
-  }
 
   // Get RTO by ID
   @Get("general/rto/:id")
@@ -65,17 +52,39 @@ export class RtoController {
   })
 
   async listRTO(
-    @Body() dto: ListRTODto
-  ): Promise<BaseResponse<{ items: RTOValue[]; total: number }>> {
-    const RTOList = await this.rtoService.listRTO(dto);
+    @Query() query: ListRTODto
+  ): Promise<BaseResponse<any>> {
+    const {
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+      dropdown = false,
+      ...filters
+    } = query;
 
-    const result = {
-      items: RTOList,
-      total: RTOList.length,
-    };
+    const result = await this.rtoService.listRTO({
+      page: Number(page),
+      limit: Number(limit),
+      filters,
+      sortBy,
+      sortOrder,
+      dropdown,
+    });
 
-    return ResponseFactory.success(result, "RTO list retrieved successfully");
+    const {
+      items = [],
+      total = 0,
+      currentPage = page,
+      totalPages = Math.ceil(total / (Number(limit))),
+    } = result;
+
+    return ResponseFactory.success(
+      { items, total, page: currentPage, limit, totalPages },
+      "Motor RTO retrieved successfully"
+    );
   }
+
 
   // Update RTO
   @Put("general/rto/:id")
@@ -94,7 +103,7 @@ export class RtoController {
   }
 
   // Delete RTO
-  @Delete("general/rto/:id")
+  @Post("general/rto-delete")
   @ApiOperation({ summary: "Delete a RTO by ID" })
   @ApiResponse({
     status: 200,
@@ -102,9 +111,8 @@ export class RtoController {
     type: BaseResponse<null>,
   })
   async deleteRTO(
-    @Param("id") id: string
-  ): Promise<BaseResponse<null>> {
-    await this.rtoService.deleteRTO(id);
+    @Body() dto: DeleteRTODto): Promise<BaseResponse<null>> {
+    await this.rtoService.deleteRTO(dto);
     return ResponseFactory.success(null, "RTO deleted successfully");
   }
 

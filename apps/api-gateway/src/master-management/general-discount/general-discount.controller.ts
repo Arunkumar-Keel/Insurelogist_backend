@@ -2,7 +2,7 @@ import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/
 import { GeneralDiscountService } from './general-discount.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateGeneralDiscountDto, ListDiscountDto, UpdateGeneralDiscountDto } from './dto/general-discount.dto';
+import { CreateGeneralDiscountDto, DeleteDiscountDto, ListDiscountDto, UpdateGeneralDiscountDto } from './dto/general-discount.dto';
 import { DiscountValue } from './interface/general-discount.interface';
 
 @Controller("reference")
@@ -52,13 +52,24 @@ export class GeneralDiscountController {
 
   async listGeneralDiscount(
     @Query() query: ListDiscountDto): Promise<BaseResponse<any>> {
-    const { page, limit, ...filters } = query;
-    const { items, total, currentPage, totalPages } =
-      await this.generalDiscountService.listGeneralDiscount({
-        page: Number(page),
-        limit: Number(limit),
-        filters,
-      });
+const {
+    page,
+    limit,
+    sortBy ,
+    sortOrder ,
+    dropdown = false,
+    ...filters
+  } = query;    
+    const result = await this.generalDiscountService.listGeneralDiscount({
+    page: Number(page),
+    limit: Number(limit),
+    filters,
+    sortBy,
+    sortOrder,
+    dropdown,
+  });
+    const { items = [], total = 0, currentPage = page, totalPages = Math.ceil(total / limit) } = result;
+
     return ResponseFactory.success(
       { items, total, page: currentPage, limit, totalPages },
       "General Discount retrieved successfully"
@@ -82,7 +93,7 @@ export class GeneralDiscountController {
   }
 
   // Delete General  Discount
-  @Delete("general/discount/:id")
+  @Post("general/discount-delete")
   @ApiOperation({ summary: "Delete a Discount  by ID" })
   @ApiResponse({
     status: 200,
@@ -90,10 +101,10 @@ export class GeneralDiscountController {
     type: BaseResponse<null>,
   })
   async deleteGeneralDiscount(
-    @Param("id") id: string
+     @Body() dto: DeleteDiscountDto
   ): Promise<BaseResponse<null>> {
-    await this.generalDiscountService.deleteGeneralDiscount(id);
-    return ResponseFactory.success(null, "General Discount deleted successfully");
+    await this.generalDiscountService.deleteGeneralDiscount(dto);
+    return ResponseFactory.success(null, "Deleted successfully");
   }
 
 

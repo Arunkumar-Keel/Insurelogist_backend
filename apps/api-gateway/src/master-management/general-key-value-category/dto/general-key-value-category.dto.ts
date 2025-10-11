@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsString, IsBoolean, IsNotEmpty, IsOptional, IsInt, Min } from 'class-validator';
+import { IsString, IsBoolean, IsNotEmpty, IsOptional, IsInt, IsArray, ArrayNotEmpty } from 'class-validator';
 
 export class CreateGeneralKeyValueCategoryDto {
   @ApiProperty({ example: 'InsuranceType', description: 'Name of the category' })
@@ -23,15 +23,13 @@ export class ListGeneralKeyValueCategoryFilterDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(1)
-  page: number = 1;
+  page: number = 0;
 
   @ApiProperty({ example: 10, description: 'Items per page', required: false })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(1)
-  limit: number = 10;
+  limit: number = 0;
   @ApiProperty({ example: 'createdAt', description: 'Sort by field', required: false })
     @IsOptional()
     @IsString()
@@ -51,6 +49,12 @@ export class ListGeneralKeyValueCategoryFilterDto {
     @Transform(({ value }) => value === 'true' || value === true)
     active?: boolean;
 
+     @ApiProperty({ example: false, description: "Dropdown flag" ,required: false})
+     @IsOptional()
+     @Transform(({ value }) => value === "true" || value === true)
+     @IsBoolean()
+     dropdown?: boolean;
+
 }
 export class UpdateGeneralKeyValueCategoryDto {
   @ApiProperty({ example: 'InsuranceType', description: 'Updated category name', required: false })
@@ -68,4 +72,17 @@ export class UpdateGeneralKeyValueCategoryDto {
   @IsBoolean()
   @IsOptional()
   active?: boolean;
+}
+
+export class DeleteGeneralKeyValueCategoryDto {
+  @ApiProperty({
+    description: 'Array of General Key Value Category  IDs to delete',
+    example: ['uuid-1', 'uuid-2', 'uuid-3'],
+    type: [String],
+  })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  ids: string[];
 }

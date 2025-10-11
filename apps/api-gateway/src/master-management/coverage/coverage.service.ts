@@ -1,8 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CreateGeneralCoveragesDto, SearchGeneralCoverageDto, UpdateCoveragedto } from './dto/coverage.dto';
+import { CreateGeneralCoveragesDto, DeleteCoverageDto, SearchGeneralCoverageDto, UpdateCoveragedto } from './dto/coverage.dto';
 import { firstValueFrom, Observable } from 'rxjs';
 import { CoverageValue } from '../interfaces/coverage.interface';
 import type { ClientGrpc } from '@nestjs/microservices';
+import { ListGeneralCoverageParams } from './interface/general-coverage.interface';
 
 interface IMasterManagementServiceGrpc {
 
@@ -15,7 +16,7 @@ interface IMasterManagementServiceGrpc {
       }>;
     GetGeneralCoverage(data: { id: string }): Observable<CoverageValue>;
     UpdateGeneralCoverage(data: { id: string } & UpdateCoveragedto): Observable<CoverageValue>;
-    DeleteGeneralCoverage(data: { id: string }): Observable<{}>;
+    DeleteGeneralCoverage(data: { ids: string[] }): Observable<{}>;
     GeneralCoverageSearch(data: SearchGeneralCoverageDto): Observable<{ items: SearchGeneralCoverageDto[]; total: number }>;
     ListGeneralCoverageAll(data: {}): Observable<{ items: CoverageValue[] }>;
 }
@@ -40,24 +41,39 @@ export class CoverageService {
      async getGeneralCoverage(id: string) {
        return await firstValueFrom(this.grpcService.GetGeneralCoverage({ id }));
      }
-   async listGeneralCoverage(pagination: { page: number; limit: number; filters?: Record<string, any> }) {
-  const { page, limit, filters = {} } = pagination;
-console.log(filters,"filters")
-  const res = await firstValueFrom(
-    this.grpcService.ListGeneralCoverage({
-      page: pagination.page,
-      limit: pagination.limit,
-      ...filters, 
-    })
+  async listGeneralCoverage(pagination: ListGeneralCoverageParams) {
+  const {
+    page,
+    limit,
+    filters = {},
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+  } = pagination;
+
+  const grpcPayload: any = {
+    page,
+    limit,
+    ...filters,
+  };
+
+  if (sortBy) grpcPayload.sortBy = sortBy;
+  if (sortOrder) grpcPayload.sortOrder = sortOrder;
+  if (searchTerm) grpcPayload.searchTerm = searchTerm;
+  if (dropdown !== undefined) grpcPayload.dropdown = dropdown;
+
+  const res: any = await firstValueFrom(
+    this.grpcService.ListGeneralCoverage(grpcPayload)
   );
-  
-  const total = (res as any).total !== undefined ? (res as any).total : res.totalItems || 0;
+
+  const total = res.total ?? res.totalItems ?? 0;
 
   return {
-    items: res.items || [],
-    total: total,
-    currentPage: res.currentPage || page,
-    totalPages: res.totalPages || Math.ceil(total / limit),
+    items: res.items ?? [],
+    total,
+    currentPage: res.currentPage ?? page,
+    totalPages: res.totalPages ?? Math.ceil(total / limit),
     limit,
   };
 }
@@ -66,12 +82,14 @@ console.log(filters,"filters")
        return await firstValueFrom(this.grpcService.UpdateGeneralCoverage(dto));
      }
    
-     async deleteGeneralCoverage(id: string) {
-       return await firstValueFrom(
-         this.grpcService.DeleteGeneralCoverage({ id })
-       );
-     }
-   
+    async deleteGeneralCoverage(dto: DeleteCoverageDto) {
+  await firstValueFrom(
+    this.grpcService.DeleteGeneralCoverage({ ids: dto.ids })
+  );
+
+  return {};
+}
+
      async coverageSearch(searchDto: SearchGeneralCoverageDto) {
        return await firstValueFrom(
          this.grpcService.GeneralCoverageSearch(searchDto)

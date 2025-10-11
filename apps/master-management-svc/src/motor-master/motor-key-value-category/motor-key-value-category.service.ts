@@ -4,6 +4,7 @@ import { CreateKeyValueCategoryDto, UpdateKeyValueCategoryDto } from './dto/moto
 import { generateIplId } from '@app/shared/utils/iplIdGenerator';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js';
+import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
 export class MotorKeyValueCategoryService {
@@ -61,30 +62,58 @@ export class MotorKeyValueCategoryService {
      if (!category) throw new NotFoundException(`Category Key Value with ID ${id} not found`);
      return category;
    }
-   async listCategoryValue(
-     page: number,
-     limit: number,
-     filters: Record<string, any>
-   ) {
-     const skip = (page - 1) * limit;
- 
-     const where: any = { deleted: false, ...filters };
- 
-     if (filters.categoryName) {
-       where.categoryName = { contains: filters.categoryName, mode: 'insensitive' };
+   async listCategoryValue(pagination: {
+     page?: number;
+     limit?: number;
+     filters?: Record<string, any>;
+     sortBy?: string;
+     sortOrder?: 'asc' | 'desc';
+     searchTerm?: string;
+     dropdown?: boolean;
+   }) {
+     const {
+       page = 1,
+       limit = 10,
+       filters = {},
+       sortBy = 'createdAt',
+       sortOrder = 'desc',
+       searchTerm,
+       dropdown = false,
+     } = pagination;
+     
+     const { where, orderBy, take, skip, select } = buildQueryOptions({
+       entityName: 'MotorkeyValueCategory', 
+       filters,
+       sortBy,
+       sortOrder,
+       searchTerm,
+       page,
+       limit,
+       dropdown,
+     });
+   
+     const query: any = { where, orderBy };
+   
+     if (dropdown && select) {
+       query.select = select;
      }
- 
+   
+     if (!dropdown) {
+       if (take) query.take = take;
+       if (skip) query.skip = skip;
+     }
+   
      const [items, total] = await this.prisma.$transaction([
-       this.prisma.motorKeyValueCategory.findMany({
-         skip,
-         take: limit,
-         where,
-         orderBy: { createdAt: 'desc' },
-       }),
+       this.prisma.motorKeyValueCategory.findMany(query),
        this.prisma.motorKeyValueCategory.count({ where }),
      ]);
- 
-     return { items, total, page, limit };
+   
+     return {
+       items,
+       total,
+       page: dropdown ? 0 : page, 
+       limit: dropdown ? items.length : limit,
+     };
    }
    async updateCategoryKeyValue(id: string, dto: UpdateKeyValueCategoryDto) {
      const existing = await this.prisma.motorKeyValueCategory.findUnique({
@@ -132,19 +161,35 @@ export class MotorKeyValueCategoryService {
  
  
  
-   async deleteCategorykeyValue(id: string) {
+   async deleteCategorykeyValue(ids: string[] | string) {
+     const idArray = Array.isArray(ids) ? ids : [ids];
+    const existingCategory = await this.prisma.motorKeyValueCategory.findMany({
+      where: { 
+      id: { in: idArray },
+      deleted: false 
+    },
+    });
+const foundIds = existingCategory.map(keyvalue => keyvalue.id);
+  const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+
+    if (notFoundIds.length > 0) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `Key Value Category with IDs ${notFoundIds.join(', ')} not found or already deleted`,
+    });
+  }
+
+    // Soft delete instead of hard delete
+    await this.prisma.motorKeyValueCategory.updateMany({
+      where: { 
+      id: { in: foundIds } 
+    },     data: { 
+      deleted: true,
+      updatedAt: new Date() 
+    },
+    });
  
-     const existingCategoryKeyValue = await this.prisma.motorKeyValueCategory.findUnique({
-       where: { id },
-     });
- 
-     if (!existingCategoryKeyValue) throw new NotFoundException(`Category Key Value with ID ${id} not found`);
- 
-     await this.prisma.motorKeyValueCategory.delete({
-       where: { id },
-     });
- 
-     return { message: `Category Key Value with ID ${id} deleted successfully` };
+     return { message: `Deleted successfully` };
    }
  
  

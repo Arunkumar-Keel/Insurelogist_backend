@@ -19,40 +19,65 @@ export class GeneralKeyValueStoreController {
      return category;
    }
  @GrpcMethod('MasterManagementService', 'ListGeneralKeyValueStoreAll')
-async listGeneralKeyValueStoreAll({
-  page,
-  limit,
-  categoryId,
-  keyName,
-  active,
-  createdBy,
-  updatedBy,
-  deleted,
-}: {
-  page: number;
-  limit: number;
+async listGeneralKeyValueStoreAll(payload: {
+  page?: number;
+  limit?: number;
   categoryId?: string;
-  keyName?: string;
+  keyName?:string;
   active?: boolean;
+  deleted?: boolean;
   createdBy?: string;
   updatedBy?: string;
-  deleted?: boolean;
-}) {
-  const result = await this.generalKeyValueStoreService.listGeneralKeyValueStoreAll(page, limit, {
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  searchTerm?: string;
+  dropdown?: boolean;
+}): Promise<{
+  items: any[];
+  total: number;
+  currentPage: number;
+  totalPages: number;
+}> {
+  const { 
+    page = 1, 
+    limit = 10, 
+    active, 
+    deleted,
     categoryId,
     keyName,
-    active,
     createdBy,
     updatedBy,
+    sortBy = 'createdAt',
+    sortOrder = 'desc',
+    searchTerm,
+    dropdown = false
+  } = payload; 
+
+  const filters = {
+    active,
     deleted,
-  });
+    categoryId,
+    keyName,
+    createdBy,
+    updatedBy,
+  };
+
+  const result = await this.generalKeyValueStoreService.listGeneralKeyValueStoreAll(
+    page,
+    limit,
+    filters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown
+  );
   
   // Return ALL required fields
   return {
-    items: result.items || [],
-    total: result.total || 0,
-    currentPage: result.currentPage || page,
-    totalPages: result.totalPages || Math.ceil((result.total || 0) / limit),
+     items: result.items,
+    total: result.total, 
+    currentPage: result.currentPage,
+    totalPages: result.totalPages,
   };
 }
 
@@ -64,8 +89,8 @@ async listGeneralKeyValueStoreAll({
      return this.generalKeyValueStoreService.updateGeneralKeyValueStore(id, dto);
    }
    @GrpcMethod('MasterManagementService', 'DeleteGeneralKeyValueStore')
-   deleteGeneralKeyValueStore(data: { id: string }) {
-     this.generalKeyValueStoreService.deleteGeneralKeyValueStore(data.id); return {};
+   deleteGeneralKeyValueStore(data: {  ids: string[] }) {
+     this.generalKeyValueStoreService.deleteGeneralKeyValueStore(data.ids); return {};
    }
  
    @GrpcMethod('MasterManagementService', 'GeneralKeyValueStoreSearch')

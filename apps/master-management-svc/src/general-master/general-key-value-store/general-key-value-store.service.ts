@@ -5,6 +5,7 @@ import { Status } from '@grpc/grpc-js/build/src/constants';
 import { generateIplId } from '@app/shared/utils/iplIdGenerator';
 import { status } from '@grpc/grpc-js';
 import { PrismaService } from '../../prisma/prisma.service';
+import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
 export class GeneralKeyValueStoreService {
@@ -93,10 +94,14 @@ export class GeneralKeyValueStoreService {
     };
   }
 
- async listGeneralKeyValueStoreAll(
+async listGeneralKeyValueStoreAll(
   page: number,
   limit: number,
-  filters: Record<string, any> = {}
+  filters: Record<string, any> = {},
+  sortBy: string = "createdAt",
+  sortOrder: "asc" | "desc" = "desc",
+  searchTerm?: string,
+  dropdown: boolean = false
 ): Promise<{
   items: any[];
   total: number;
@@ -104,46 +109,83 @@ export class GeneralKeyValueStoreService {
   totalPages: number;
   limit: number;
 }> {
-  const skip = (page - 1) * limit;
+  const parsedPage = page && page > 0 ? Number(page) : 1;
+  const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
 
-  const where: any = { deleted: false };
-  if (filters.keyName) where.keyName = { contains: filters.keyName, mode: 'insensitive' };
-  if (filters.categoryId) where.categoryId = filters.categoryId.trim();
-  if (filters.active !== undefined) where.active = filters.active;
-  if (filters.deleted !== undefined) where.deleted = filters.deleted;
+  // Use your existing buildQueryOptions function
+  const { where, orderBy, take, skip, select } = buildQueryOptions({
+    entityName: 'keyValueStore',
+    filters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    page: parsedPage,
+    limit: parsedLimit,
+    dropdown,
+  });
 
-  const [items, total] = await this.prisma.$transaction([
-    this.prisma.generalKeyValueStore.findMany({
-      skip,
-      take: limit,
+  let items: any[];
+  let total: number;
+
+  if (dropdown) {
+    // For dropdown mode - use select from buildQueryOptions
+    items = await this.prisma.generalKeyValueStore.findMany({
       where,
-      orderBy: { createdAt: 'desc' },
-      include: { category: true },
-    }),
-    this.prisma.generalKeyValueStore.count({ where }),
-  ]);
+      orderBy,
+      take,
+      skip,
+      select, // This only includes id, keyName, iplId (limited fields)
+    });
+    total = items.length;
+  } else {
+    // For paginated mode - use include to get all fields + relationships
+    [items, total] = await this.prisma.$transaction([
+      this.prisma.generalKeyValueStore.findMany({
+        where,
+        orderBy,
+        take,
+        skip,
+        include: { 
+          category: true 
+        },
+        // Don't use select here - we want all fields
+      }),
+      this.prisma.generalKeyValueStore.count({ where }),
+    ]);
+  }
 
-  const responseItems = items.map((store) => ({
-    id: store.id,
-    categoryId: store.categoryId,
-    keyName: store.keyName,
-    iplId: store.iplId,
-    parentKeyId: store.parentKeyId,
-    sortOrder: store.sortOrder,
-    active: store.active,
-    category: store.category
-      ? { id: store.category.id, categoryName: store.category.categoryName }
-      : null,
-  }));
+  // Transform the response for non-dropdown mode
+  const responseItems = items.map((store) => {
+    if (dropdown) return store; // Return as-is for dropdown (limited fields)
 
-  const totalPages = Math.ceil(total / limit);
+    // For non-dropdown, return all fields including createdAt, updatedAt, etc.
+    return {
+      id: store.id,
+      categoryId: store.categoryId,
+      keyName: store.keyName,
+      iplId: store.iplId,
+      parentKeyId: store.parentKeyId,
+      sortOrder: store.sortOrder,
+      active: store.active,
+      createdBy: store.createdBy,
+      updatedBy: store.updatedBy,
+      createdAt: store.createdAt,
+      updatedAt: store.updatedAt,
+      // Add any other fields you need
+      category: store.category
+        ? { id: store.category.id, categoryName: store.category.categoryName }
+        : null,
+    };
+  });
+
+  const totalPages = Math.ceil(total / parsedLimit);
 
   return {
     items: responseItems,
     total,
-    currentPage: page,
+    currentPage: parsedPage,
     totalPages: totalPages,
-    limit,
+    limit: parsedLimit,
   };
 }
 
@@ -209,26 +251,43 @@ export class GeneralKeyValueStoreService {
     }
   }
 
-  async deleteGeneralKeyValueStore(id: string) {
-    const existing = await this.prisma.generalKeyValueStore.findUnique({
-      where: { id, deleted: false },
+  async deleteGeneralKeyValueStore(ids: string[] | string) {
+    // Convert single string to array
+  const idArray = Array.isArray(ids) ? ids : [ids];
+
+  const existing = await this.prisma.generalKeyValueStore.findMany({
+    where: { 
+      id: { in: idArray },
+      deleted: false 
+    },
+  });
+
+  const foundIds = existing.map(keystore => keystore.id);
+  const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+
+  if (notFoundIds.length > 0) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `General Key Value Store with IDs ${notFoundIds.join(', ')} not found or already deleted`,
     });
-
-    if (!existing) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `KeyValue Store with ID ${id} not found`,
-      });
-    }
-
-    // Soft delete instead of hard delete
-    await this.prisma.generalKeyValueStore.update({
-      where: { id },
-      data: { deleted: true },
-    });
-
-    return { message: `KeyValue Store with ID ${id} deleted successfully` };
   }
+
+  // Soft delete instead of hard delete
+  await this.prisma.generalKeyValueStore.updateMany({
+    where: { 
+      id: { in: foundIds } 
+    },
+    data: { 
+      deleted: true,
+      updatedAt: new Date() 
+    },
+  });
+
+  return { 
+    message: `Deleted successfully`,
+    deletedCount: foundIds.length 
+  };
+}
 
   async GeneralkeyValueStoreSearch(dto: SearchGeneralKeyValueStoreDto) {
     const { page = 1, limit = 10, search } = dto;

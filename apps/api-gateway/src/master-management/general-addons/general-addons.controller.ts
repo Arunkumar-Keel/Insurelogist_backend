@@ -1,8 +1,8 @@
-import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
 import { GeneralAddonsService } from './general-addons.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateAddonsDto, ListAddonsDto, SearchAddonsDto, UpdateAddonsDto } from './dto/general-addon.dto';
+import { CreateAddonsDto, DeleteAddonDto, ListAddonsDto, SearchAddonsDto, UpdateAddonsDto } from './dto/general-addon.dto';
 import { GeneralAddonsValue } from './interface/general-addons.interface';
 
 @Controller("reference")
@@ -52,15 +52,26 @@ export class GeneralAddonsController {
 
   async listGeneralAddons(
    @Query() query: ListAddonsDto): Promise<BaseResponse<any>> {
-  const { page, limit, ...filters } = query;
-  const { items, total, currentPage, totalPages, limit: usedLimit } =
-       await this.generalAddonsService.listGeneralAddons({  page: Number(page),
-      limit: Number(limit),
-      filters, });
-   
+  const { page,
+    limit,
+    sortBy ,
+    sortOrder ,
+    dropdown = false,
+    ...filters } = query;
+     const result = await this.generalAddonsService.listGeneralAddons({
+    page: Number(page),
+    limit: Number(limit),
+    filters,
+    sortBy,
+    sortOrder,
+    dropdown,
+  });
+
+    const { items = [], total = 0, currentPage = page, totalPages = Math.ceil(total / limit) } = result;
+
        return ResponseFactory.success(
          { items, total, page: currentPage, limit, totalPages },
-         "Insurer Addons retrieved successfully"
+         "General Addons retrieved successfully"
        );
      }
 
@@ -81,18 +92,18 @@ export class GeneralAddonsController {
   }
 
   // Delete General  Addons
-  @Delete("general/addons/:id")
+  @Post("general/addons-delete")
   @ApiOperation({ summary: "Delete a Addons  by ID" })
   @ApiResponse({
     status: 200,
-    description: "General Addons  deleted successfully",
+    description: "Deleted successfully",
     type: BaseResponse<null>,
   })
   async deleteGeneralAddons(
-    @Param("id") id: string
+     @Body() dto: DeleteAddonDto
   ): Promise<BaseResponse<null>> {
-    await this.generalAddonsService.deleteGeneralAddons(id);
-    return ResponseFactory.success(null, "General Addons deleted successfully");
+    await this.generalAddonsService.deleteGeneralAddons(dto);
+    return ResponseFactory.success(null, "Deleted successfully");
   }
   // Addons Search
   @Post("general/addons-search")

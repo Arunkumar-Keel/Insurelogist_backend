@@ -136,9 +136,7 @@ export class ListGeneralDistrictDto {
   @Transform(({ value }) => value === 'true' || value === true)
   active?: boolean;
 
-  @ApiProperty({ example: true, description: 'Filter by deleted status', required: false })
-  @IsOptional()
-  deleted?: boolean;
+ 
 
   @ApiProperty({ example: false, description: 'Dropdown mode', required: false })
   @IsOptional()

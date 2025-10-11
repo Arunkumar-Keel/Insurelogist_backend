@@ -2,7 +2,7 @@ import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/
 import { MotorKeyValueStoreService } from './motor-key-value-store.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateKeyValueStoreDto ,UpdateKeyValueStoreDto,SearchCategoryDto,ListKeyValueStoreDto} from './dto/motor-key-value-store.dto';
+import { CreateKeyValueStoreDto ,UpdateKeyValueStoreDto,SearchCategoryDto,ListKeyValueStoreDto, DeleteMotorKeyValueStoreDto} from './dto/motor-key-value-store.dto';
 import { KeyValueStore } from './interface/key-value-store.interface';
 
 @Controller("reference")
@@ -51,15 +51,34 @@ export class MotorKeyValueStoreController {
 })
 async listKeyValueStorePaginated(
   @Query() query: ListKeyValueStoreDto,
-): Promise<BaseResponse<any>> {
-  const { page = 1, limit = 10 } = query;
+){
+  const {
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+      dropdown = false,
+      ...filters
+    } = query;
+  if (page === undefined || limit === undefined) {
+    return ResponseFactory.error('Page and limit are required');
+  }
 
-  const list = await this.motorKeyValueStoreService.listKeyValueStorePaginated({
-    page,
-    limit,
-  });
+    const result = await this.motorKeyValueStoreService.listKeyValueStorePaginated({
+   
+  page: Number(page),
+      limit: Number(limit),
+      filters,
+      sortBy,
+      sortOrder,
+      dropdown,
+    });
+    const { items = [], total = 0, currentPage = page, totalPages = Math.ceil(total / limit) } = result;
 
-  return ResponseFactory.success(list, "Motor Key Value Store retrieved successfully");
+
+  return ResponseFactory.success({ items, total, page: currentPage, limit, totalPages },
+
+     "Motor Key Value Store retrieved successfully");
 }
 
    // Update KeyValueStore
@@ -79,7 +98,7 @@ async listKeyValueStorePaginated(
    }
  
    // Delete KeyValueStore
-   @Delete("motor/key-value-store/:id")
+   @Post("motor/key-value-store-delete")
    @ApiOperation({ summary: "Delete a Key Value Store by ID" })
    @ApiResponse({
      status: 200,
@@ -87,10 +106,10 @@ async listKeyValueStorePaginated(
      type: BaseResponse<null>,
    })
    async deleteKeyValueStore(
-     @Param("id") id: string
+    @Body() dto: DeleteMotorKeyValueStoreDto
    ): Promise<BaseResponse<null>> {
-     await this.motorKeyValueStoreService.deleteKeyValueStore(id);
-     return ResponseFactory.success(null, "Key Value Store deleted successfully");
+     await this.motorKeyValueStoreService.deleteKeyValueStore(dto);
+     return ResponseFactory.success(null, "Deleted successfully");
    }
    // KeyValueStore Search
    @Post("motor/key-value-store-search")

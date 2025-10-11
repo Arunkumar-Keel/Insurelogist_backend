@@ -12,57 +12,81 @@ export class GeneralKeyValueCategoryController {
      return this.generalKeyValueCategoryService.createGeneralKeyValueCategory(data);
    }
  
-   @GrpcMethod('MasterManagementService', 'ListGeneralKeyValueCategoryAll')
-   async listGeneralKeyValueCategoryAll(_: {}) {
-     return this.generalKeyValueCategoryService.listGeneralKeyValueCategoryAll();
-   }
+   
  
    @GrpcMethod('MasterManagementService', 'GetGeneralKeyValueCategory')
    async getGeneralKeyValueCategory({ id }: { id: string }) {
      const category = await this.generalKeyValueCategoryService.getGeneralKeyValueCategory(id);
      return category;
    }
-  @GrpcMethod('MasterManagementService', 'ListGeneralKeyValueCategory')
-async listGeneralKeyValueCategory({
-  page,
-  limit,
-  active,
-  createdBy,
-  updatedBy,
-  deleted,
-}: {
-  page: number;
-  limit: number;
+@GrpcMethod('MasterManagementService', 'ListGeneralKeyValueCategory')
+async listGeneralKeyValueCategory(payload: {
+  page?: number;
+  limit?: number;
+  name?: string;
   active?: boolean;
+  deleted?: boolean;
   createdBy?: string;
   updatedBy?: string;
-  deleted?: boolean;
-}) {
-  const result = await this.generalKeyValueCategoryService.listGeneralKeyValueCategory(
-    page, 
-    limit, 
-    {
-      active,
-      createdBy,
-      updatedBy,
-      deleted,
-    }
-  );
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  searchTerm?: string;
+  dropdown?: boolean;
+}): Promise<{
+  items: any[];
+  total: number;
+  page: number;
+  limit: number;
+}> {
+  const { 
+    page = 1, 
+    limit = 10, 
+    active, 
+    deleted,
+    name,
+    createdBy,
+    updatedBy,
+    sortBy = 'createdAt',
+    sortOrder = 'desc',
+    searchTerm,
+    dropdown = false
+  } = payload; 
+
+  const filters = {
+    active,
+    deleted,
+    name,
+    createdBy,
+    updatedBy,
+  };
+
+  const result = await this.generalKeyValueCategoryService.listGeneralKeyValueCategory({
+    page,
+    limit,
+    filters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+  });
+
 
   return {
-    items: result.items || [],
-total: result.totalItems || 0,     currentPage: result.currentPage || page,
-    totalPages: result.totalPages || Math.ceil((result.totalItems || 0) / limit),
+    items: result.items,
+    total: result.total, 
+    page: result.page, 
+    limit: result.limit,
   };
 }
+
    @GrpcMethod('MasterManagementService', 'UpdateGeneralKeyValueCategory')
    async updateGeneralKeyValueCategory(data: { id: string } & UpdateGeneralKeyValueCategoryDto) {
      const { id, ...dto } = data;
      return this.generalKeyValueCategoryService.updateGeneralKeyValueCategory(id, dto);
    }
    @GrpcMethod('MasterManagementService', 'DeleteGeneralKeyValueCategory')
-   deleteGeneralkeyValueCategory(data: { id: string }) {
-     this.generalKeyValueCategoryService.deleteGeneralkeyValueCategory(data.id); return {};
+   deleteGeneralkeyValueCategory(data: { ids: string[] }) {
+     this.generalKeyValueCategoryService.deleteGeneralkeyValueCategory(data.ids); return {};
    }
  
  

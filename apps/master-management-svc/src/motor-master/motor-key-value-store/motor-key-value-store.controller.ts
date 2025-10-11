@@ -23,31 +23,77 @@ export class MotorKeyValueStoreController {
      return category;
    }
  @GrpcMethod('MasterManagementService', 'ListKeyValueStorePaginated')
-async listKeyValueStorePaginated(data: { page: number; limit: number }) {
-  const page = data.page || 1;
-  const limit = data.limit || 10;
+async listKeyValueStorePaginated(payload: {
+  
 
-  const { items, totalItems } =
-    await this.motorKeyValueStoreService.listKeyValueStorePaginated(page, limit);
+  page?: number;
+  limit?: number;
+  categoryId?: string;
+  keyName?:string;
+  active?: boolean;
+  deleted?: boolean;
+  createdBy?: string;
+  updatedBy?: string;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  searchTerm?: string;
+  dropdown?: boolean;
+}): Promise<{
+  items: any[];
+  total: number;
+  currentPage: number;
+  totalPages: number;
+}> {
+  const { 
+    page = 1, 
+    limit = 10, 
+    active, 
+    deleted,
+    categoryId,
+    keyName,
+    createdBy,
+    updatedBy,
+    sortBy = 'createdAt',
+    sortOrder = 'desc',
+    searchTerm,
+    dropdown = false
+  } = payload; 
 
-  const totalPages = Math.ceil(totalItems / limit);
+  const filters = {
+    active,
+    deleted,
+    categoryId,
+    keyName,
+    createdBy,
+    updatedBy,
+  };
 
+  const result = await this.motorKeyValueStoreService.listKeyValueStorePaginated(
+    page,
+    limit,
+    filters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown
+  );
+  
+  // Return ALL required fields
   return {
-    items,
-    totalItems,
-    totalPages,
-    currentPage: page,
+     items: result.items,
+    total: result.total, 
+    currentPage: result.currentPage,
+    totalPages: result.totalPages,
   };
 }
-
    @GrpcMethod('MasterManagementService', 'UpdateKeyValueStore')
    async updateKeyValueStore(data: { id: string } & UpdateKeyValueStoreDto) {
      const { id, ...dto } = data;
      return this.motorKeyValueStoreService.updateKeyValueStore(id, dto);
    }
    @GrpcMethod('MasterManagementService', 'DeleteKeyValueStore')
-   deletekeyValueStore(data: { id: string }) {
-     this.motorKeyValueStoreService.deletekeyValueStore(data.id); return {};
+   deletekeyValueStore(data: {  ids: string[]  }) {
+     this.motorKeyValueStoreService.deletekeyValueStore(data.ids); return {};
    }
  
    @GrpcMethod('MasterManagementService', 'KeyValueStoreSearch')

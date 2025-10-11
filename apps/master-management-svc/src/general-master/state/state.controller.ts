@@ -10,7 +10,7 @@ export class StateController {
   @GrpcMethod('MasterManagementService', 'CreateGeneralState')
   async createGeneralState(data: CreateGeneralStateDto) {
     const state = await this.stateService.createGeneralState(data);
-    return { state }; 
+    return  state ; 
   }
 
   @GrpcMethod('MasterManagementService', 'GetGeneralState')

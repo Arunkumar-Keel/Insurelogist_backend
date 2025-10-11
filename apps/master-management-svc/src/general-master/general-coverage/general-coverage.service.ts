@@ -5,6 +5,7 @@ import { generateIplId } from '@app/shared/utils/iplIdGenerator';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js';
 import { AuditLogUtil } from '../../auditlog/auditlog';
+import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
 export class GeneralCoverageService {
@@ -206,59 +207,71 @@ export class GeneralCoverageService {
 }
 
  async listGeneralCoverage(
-  page: number,
-  limit: number,
+  page?: number,
+  limit?: number,
   filters: Record<string, any> = {},
-  sort: 1 | -1 = 1
+  sortBy: string = "name",
+  sortOrder: "asc" | "desc" = "asc",
+  searchTerm?: string,
+  dropdown: boolean = false
 ): Promise<{
   items: any[];
   total: number;
-  currentPage: number;
-  totalPages: number;
-  limit: number;
+  currentPage?: number;
+  totalPages?: number;
+  limit?: number;
 }> {
-  const skip = (page - 1) * limit;
+  // Dropdown mode: return all matching items without pagination
+  if (dropdown) {
+    const { where, orderBy, select } = buildQueryOptions({
+      entityName: "coverage",
+      filters,
+      sortBy,
+      sortOrder,
+      searchTerm,
+      dropdown,
+    });
 
-  const where: any = {};
-  if (filters.active !== undefined) where.active = filters.active;
-  if (filters.deleted !== undefined) where.deleted = filters.deleted;
-  else where.deleted = false; 
-  if (filters.createdBy) where.createdBy = filters.createdBy;
-  if (filters.updatedBy) where.updatedBy = filters.updatedBy;
-  if (filters.autoApply !== undefined) where.autoApply = filters.autoApply;
-  if (filters.mandatory !== undefined) where.mandatory = filters.mandatory;
+    const items = await this.prisma.generalCoverage.findMany({
+      where,
+      orderBy,
+      select,
+    });
 
-  if (filters.name) {
-    where.name = { contains: filters.name, mode: "insensitive" };
-  }
-
-  if (filters.description) {
-    where.description = { contains: filters.description, mode: "insensitive" };
-  }
-
-  if (filters.productId || filters.policyTypeId) {
-    where.productMappings = {
-      some: {
-        ...(filters.productId && { productId: filters.productId }),
-        ...(filters.policyTypeId && { policyTypeId: filters.policyTypeId }),
-      }
+    return {
+      items,
+      total: items.length,
+      currentPage: 0,
+      totalPages: 0,
+      limit: 0,
     };
   }
 
-  const sortDirection = sort === 1 ? "desc" : "asc";
+  // Normal paginated query
+  const parsedPage = page && page > 0 ? Number(page) : 1;
+  const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
+  const skip = (parsedPage - 1) * parsedLimit;
 
-  const [coverages, total] = await this.prisma.$transaction([
+  const { where } = buildQueryOptions({
+    entityName: "coverage",
+    filters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+  });
+
+  const [coverages, total] = await Promise.all([
     this.prisma.generalCoverage.findMany({
       where,
       skip,
-      take: limit,
-      orderBy: { name: sortDirection },
+      take: parsedLimit,
+      orderBy: { [sortBy]: sortOrder },
       include: {
         productMappings: {
           include: {
-            product: { 
-              select: { 
-                id: true, 
+            product: {
+              select: {
+                id: true,
                 keyName: true,
                 categoryId: true,
                 category: {
@@ -269,16 +282,11 @@ export class GeneralCoverageService {
                     iplIdFormat: true,
                     active: true,
                     keyValues: true,
-                  }
-                }
-              } 
+                  },
+                },
+              },
             },
-            policyType: { 
-              select: { 
-                id: true, 
-                keyName: true 
-              } 
-            },
+            policyType: { select: { id: true, keyName: true } },
           },
         },
       },
@@ -287,8 +295,7 @@ export class GeneralCoverageService {
   ]);
 
   const items = coverages.map((coverage) => {
-    const mapping = coverage.productMappings?.[0]; 
-    
+    const mapping = coverage.productMappings?.[0];
     return {
       id: coverage.id,
       iplCoverageId: coverage.iplCoverageId,
@@ -303,15 +310,15 @@ export class GeneralCoverageService {
       updatedAt: coverage.updatedAt,
       coverageTypeId: coverage.coverageTypeId,
       iplCoverageTypeId: coverage.iplCoverageTypeId,
-      productId: mapping?.productId || null,
-      policyTypeId: mapping?.policyTypeId || null,
-      iplPolicyTypeId: mapping?.iplPolicyTypeId || null,
+      productId: mapping?.productId ?? null,
+      policyTypeId: mapping?.policyTypeId ?? null,
+      iplPolicyTypeId: mapping?.iplPolicyTypeId ?? null,
       product: mapping?.product
         ? {
             id: mapping.product.id,
             keyName: mapping.product.keyName,
             categoryId: mapping.product.categoryId,
-            category: mapping.product.category 
+            category: mapping.product.category
               ? {
                   id: mapping.product.category.id,
                   categoryName: mapping.product.category.categoryName,
@@ -320,7 +327,7 @@ export class GeneralCoverageService {
                   active: mapping.product.category.active,
                   keyValues: mapping.product.category.keyValues,
                 }
-              : null
+              : null,
           }
         : null,
       policyType: mapping?.policyType
@@ -331,14 +338,18 @@ export class GeneralCoverageService {
         : null,
     };
   });
+
+  const totalPages = Math.ceil(total / parsedLimit);
+
   return {
     items,
     total,
-    currentPage: page,
-    totalPages: Math.ceil(total / limit),
-    limit,
+    currentPage: parsedPage,
+    totalPages,
+    limit: parsedLimit,
   };
 }
+
 
 
   async updateGeneralCoverage(id: string, dto: UpdateCoveragedto) {
@@ -394,34 +405,52 @@ export class GeneralCoverageService {
     return updatedCoverage;
   }
 
-  async deleteGeneralCoverage(id: string) {
-    const existing = await this.prisma.generalCoverage.findUnique({
-      where: { id, deleted: false },
+ async deleteGeneralCoverage(ids: string[] | string) {
+  const idArray = Array.isArray(ids) ? ids : [ids];
+
+  const existing = await this.prisma.generalCoverage.findMany({
+    where: { 
+      id: { in: idArray },
+      deleted: false,
+    },
+  });
+
+  const foundIds = existing.map(coverage => coverage.id);
+  const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+
+  if (notFoundIds.length > 0) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `Coverage with IDs ${notFoundIds.join(', ')} not found or already deleted`,
     });
+  }
 
-    if (!existing) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Coverage with ID ${id} not found`,
-      });
-    }
-
-    // Soft delete instead of hard delete
-    await this.prisma.generalCoverage.update({
-      where: { id },
+  const result = await this.prisma.$transaction(async (tx) => {
+    const coverageUpdate = await tx.generalCoverage.updateMany({
+      where: { id: { in: foundIds } },
       data: { deleted: true },
     });
 
-    // Audit log the deletion
-    await this.auditLogUtil.log({
-      userId: 'system',
-      action: 'DELETE',
-      entity: 'GeneralCoverage',
-      ip: 'unknown',
+    const mappingDelete = await tx.generalProductCoverageMap.deleteMany({
+      where: { coverageId: { in: foundIds } },
     });
 
-    return { message: `Coverage with ID ${id} deleted successfully` };
-  }
+    return {
+      coverageDeleted: coverageUpdate.count,
+      mappingDeleted: mappingDelete.count,
+    };
+  });
+
+  
+
+  return {
+    message: `Deleted successfully`,
+    deletedCoverages: result.coverageDeleted,
+    deletedMappings: result.mappingDeleted,
+  };
+}
+
+
 
   async GeneralCoverageSearch(dto: SearchGeneralCoverageDto) {
     const { page = 1, limit = 10, search } = dto;

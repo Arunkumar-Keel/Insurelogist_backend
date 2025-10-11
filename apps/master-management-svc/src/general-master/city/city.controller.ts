@@ -17,50 +17,72 @@ export class CityController {
      const state = await this.cityService.getCity(id);
      return state;
    }
-   @GrpcMethod('MasterManagementService', 'ListCityAll')
-   async listCityAll(_: {}) {
-     return this.cityService.listCityAll();
-   }
-   @GrpcMethod('MasterManagementService', 'ListGeneralCity')
-async listCity(data: {
+  
+@GrpcMethod('MasterManagementService', 'ListGeneralCity')
+async listCity(payload: {
   page?: number;
   limit?: number;
   countryId?: string;
   stateId?: string;
   districtId?: string;
-}): Promise<{
-  items: any[];
-  total: number;
-  currentPage: number;
-  totalPages: number;
-}> {
+  active?: boolean;
+  createdBy?: string;
+  updatedBy?: string;
+  deleted?: boolean;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  searchTerm?: string;
+  dropdown?: boolean;
+}) {
   const {
-    page = 1,
-    limit = 10,
+    page,
+    limit,
     countryId,
     stateId,
     districtId,
-  } = data;
+    active,
+    createdBy,
+    updatedBy,
+    deleted,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+  } = payload;
 
-  try {
-    const result = await this.cityService.listCity(page, limit, {
-      countryId,
-      stateId,
-      districtId,
-    });
+  const filters = {
+    countryId,
+    stateId,
+    districtId,
+    active,
+    createdBy,
+    updatedBy,
+    deleted,
+  };
 
-    return {
-      items: result.items || [],
-      total: result.total || 0,
-      currentPage: result.currentPage || page,
-      totalPages:
-        result.totalPages ||
-        Math.ceil((result.total || 0) / (limit || 1)),
-    };
-  } catch (error) {
-    console.error('Error fetching city list:', error);
-    throw new Error('Failed to fetch city list');
-  }
+  const result = await this.cityService.listCity(
+    page,
+    limit,
+    filters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown
+  );
+
+  const {
+    items = [],
+    total = 0,
+    currentPage = page,
+    totalPages = Math.ceil(total / (limit || 1)),
+  } = result;
+
+  return {
+    items,
+    total,
+    currentPage,
+    totalPages,
+  };
 }
 
  
@@ -71,8 +93,8 @@ async listCity(data: {
    }
  
    @GrpcMethod('MasterManagementService', 'DeleteGeneralCity')
-   deleteCity(data: { id: string }) {
-     this.cityService.deleteCity(data.id); return {};
+   deleteCity(data: { ids: string[] }) {
+     this.cityService.deleteCity(data.ids); 
    }
  
    @GrpcMethod('MasterManagementService', 'CitySearch')
