@@ -19,22 +19,62 @@ export class InsurerCityController {
       return {country};
     }
      
-    @GrpcMethod('MotorInsuranceService', 'ListInsurerCity')
-    async listCity(data: { page: number; limit: number }) {
-      const page = data.page || 1;
-      const limit = data.limit || 10;
-  
-      const { items, totalItems } = await this.insurerCityService.listCity(page, limit);
-  
-      const totalPages = Math.ceil(totalItems / limit);
-  
-      return {
-        items,
-        totalItems,
-        totalPages,
-        currentPage: page,
-      };
-    }
+   @GrpcMethod('MotorInsuranceService', 'ListInsurerCity')
+async listCity(payload: {
+  page?: number;
+  limit?: number;
+  countryId?: string;
+  stateId?: string;
+  districtId?: string;
+  active?: boolean;
+  deleted?: boolean;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  searchTerm?: string;
+  dropdown?: boolean;
+}) {
+  const {
+    page = 1,
+    limit = 10,
+    countryId,
+    stateId,
+    districtId,
+    active,
+    deleted,
+    sortBy = "createdAt",
+    sortOrder = "desc",
+    searchTerm,
+    dropdown = false,
+  } = payload;
+
+  const filters = { countryId, stateId, districtId, active, deleted };
+
+  const result = await this.insurerCityService.listCity(
+    page,
+    limit,
+    filters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown
+  );
+
+  const {
+    items = [],
+    totalItems = 0,
+    currentPage = page,
+    totalPages = Math.ceil(totalItems / limit),
+  } = result;
+
+  return {
+    items,
+    total: totalItems,
+    currentPage,
+    totalPages,
+  };
+}
+
+
       
     @GrpcMethod('MotorInsuranceService', 'UpdateInsurerCity')
     async updateCity(data: { id: string } & UpdateInsurerCityDto) {
@@ -43,8 +83,8 @@ export class InsurerCityController {
     }
       
     @GrpcMethod('MotorInsuranceService', 'DeleteInsurerCity')
-    deleteCity(data: { id: string }) {
-      this.insurerCityService.deleteCity(data.id); 
+   async  deleteCity(data: {ids: string[]  }) {
+     await  this.insurerCityService.deleteCity(data.ids); 
       return {};
     }
 }

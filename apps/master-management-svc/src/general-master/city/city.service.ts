@@ -216,7 +216,13 @@ async listCity(
 }
 
 
-
+async getCityIplId(iplCityId: string) {
+    const city = await this.prisma.generalCity.findFirst({
+      where: { iplCityId }
+    });
+    if (!city) throw new RpcException(`District with IPL ID ${city} not found`);
+    return city;
+  }
   async updateCity(id: string, dto: UpdateGeneralCityDto) {
   const existing = await this.prisma.generalCity.findUnique({
     where: { id },
@@ -268,7 +274,6 @@ async listCity(
     data: {
       districtId,
       name,
-      displayName,
       active: dto.active ?? existing.active,
     },
     include: {
@@ -299,11 +304,6 @@ async listCity(
     data: { deleted: true },
   });
    
-
-    return { message: `Deleted successfully`,
-          deletedCount: result.count,
-
-     };
   }
 
   async citySearch(dto: SearchGeneralCityDto) {

@@ -103,8 +103,8 @@ export class PincodeController {
   }
 
   @GrpcMethod('MasterManagementService', 'DeleteGeneralPincode')
-  deletePincode(data:{ ids: string[] }) {
-    this.pincodeService.deletePincode(data.ids); return {};
+ async  deletePincode(data:{ ids: string[] }) {
+   await this.pincodeService.deletePincode(data.ids); return {};
   }
 
   @GrpcMethod('MasterManagementService', 'PincodeSearch')

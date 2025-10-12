@@ -85,7 +85,10 @@ async listCity(payload: {
   };
 }
 
- 
+  @GrpcMethod('MasterManagementService', 'GetCityIplId')
+  async getCityIplId(data: { iplCityId: string }) {
+    return this.cityService.getCityIplId(data.iplCityId);
+  }
    @GrpcMethod('MasterManagementService', 'UpdateGeneralCity')
    async updateCity(data: { id: string } & UpdateGeneralCityDto) {
      const { id, ...dto } = data;

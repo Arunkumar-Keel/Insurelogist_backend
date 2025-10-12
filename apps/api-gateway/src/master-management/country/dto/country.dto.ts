@@ -73,13 +73,13 @@ export class ListGeneralCountryDto {
   @IsOptional()
   @Transform(({ value }) => Number(value))
   @IsNumber()
-  page?: number ;
+  page?: number=0 ;
 
   @ApiPropertyOptional({ example: 10, description: "Items per page" })
   @IsOptional()
   @Transform(({ value }) => Number(value))
   @IsNumber()
-  limit?: number ;
+  limit?: number=0 ;
 
   
 

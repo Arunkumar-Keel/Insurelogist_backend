@@ -77,7 +77,6 @@ async listCity(@Query() query: ListGeneralCityDto): Promise<BaseResponse<any>> {
         countryId,
         stateId,
         districtId,
-        // Add other filters as needed
       },
       sortBy,
       sortOrder,
@@ -91,7 +90,7 @@ async listCity(@Query() query: ListGeneralCityDto): Promise<BaseResponse<any>> {
       items,
       total,
       page: currentPage,
-      limit: usedLimit, // Use the actual limit used by service
+      limit: usedLimit, 
       totalPages,
     },
     "City list retrieved successfully"

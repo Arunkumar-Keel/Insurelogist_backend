@@ -20,21 +20,52 @@ export class InsurerDistrictController {
     }
      
     @GrpcMethod('MotorInsuranceService', 'ListInsurerDistrict')
-    async listDistrict(data: { page: number; limit: number }) {
-      const page = data.page || 1;
-      const limit = data.limit || 10;
-  
-      const { items, totalItems } = await this.insurerDistrictService.listDistrict(page, limit);
-  
-      const totalPages = Math.ceil(totalItems / limit);
-  
-      return {
-        items,
-        totalItems,
-        totalPages,
-        currentPage: page,
-      };
-    }
+async listDistricts(data: {
+  page?: number;
+  limit?: number;
+  stateId?: string;
+  countryId?: string; 
+  insurerStateId?: string;
+  name?: string;
+  displayName?: string;
+  active?: boolean;
+  deleted?: boolean;
+  sortBy?: string;
+  sortOrder?: string;
+  searchTerm?: string;
+  dropdown?: boolean;
+}) {
+  const page = data.page || 1;
+  const limit = data.limit || 10;
+
+  const filters: Record<string, any> = {
+    name: data.name,
+    displayName: data.displayName,
+    active: data.active,
+    deleted: data.deleted,
+  };
+
+  const result = await this.insurerDistrictService.listDistrict(
+    page,
+    limit,
+    data.stateId,
+    data.countryId, 
+    data.insurerStateId,
+    filters,
+    data.sortBy || 'name',
+    (data.sortOrder as 'asc' | 'desc') || 'asc',
+    data.searchTerm,
+    data.dropdown || false
+  );
+
+  return {
+    items: result.items,
+    totalItems: result.total,
+    totalPages: result.totalPages,
+    currentPage: result.currentPage,
+    limit: result.limit,
+  };
+}
       
     @GrpcMethod('MotorInsuranceService', 'UpdateInsurerDistrict')
     async updateDistrict(data: { id: string } & UpdateInsurerDistrictDto) {
@@ -43,8 +74,8 @@ export class InsurerDistrictController {
     }
       
     @GrpcMethod('MotorInsuranceService', 'DeleteInsurerDistrict')
-    deleteDistrict(data: { id: string }) {
-      this.insurerDistrictService.deleteDistrict(data.id); 
+    async deleteDistrict(data: { ids: string[] } ) {
+     await this.insurerDistrictService.deleteDistrict(data.ids); 
       return {};
     }
   

@@ -129,7 +129,7 @@ export class SearchGeneralCityDto {
 
 export class DeleteCityDto {
   @ApiProperty({
-    description: 'Array of country IDs to delete',
+    description: 'Array of City IDs to delete',
     example: ['uuid-1', 'uuid-2', 'uuid-3'],
     type: [String],
   })

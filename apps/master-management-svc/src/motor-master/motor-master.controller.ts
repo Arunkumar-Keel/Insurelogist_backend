@@ -225,7 +225,10 @@ async getBodyType(data: { id: string }) {
     
     return this.vehicleService.getInsurerMaster(data.id);
   }
-
+@GrpcMethod('MasterManagementService', 'GetInsurerByIplId')
+async getInsurerByIplId(data: { iplInsurerId: string }) {
+  return this.vehicleService.getInsurerByIplId(data.iplInsurerId);
+}
   @GrpcMethod('MasterManagementService', 'UpdateInsurer')
   async updateInsurerMaster(data: { id: string } & UpdateInsurerDto) {
     return this.vehicleService.updateInsurerMaster(data);

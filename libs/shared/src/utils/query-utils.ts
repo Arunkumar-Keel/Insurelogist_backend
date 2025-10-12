@@ -73,7 +73,7 @@ export const DROPDOWN_FIELDS: Record<string, string[]> = {
   state: ["id", "name", "iplStateId"],
   city: ["id", "name", "iplCityId", "displayName"],
   district: ["id", "name", "iplDistrictId", "displayName"],
-  pincode: ["id", "code", "cityId", "stateId", "countryId", "iplPincodeId"],
+  pincode: ["id", "code", "cityId", "stateId", "countryId"],
   coverage: ["id", "name", "iplCoverageId"],
   addon: ["id", "name", "iplAddonId"],
   discount: ["id", "name", "iplDiscountId"],
@@ -83,6 +83,10 @@ export const DROPDOWN_FIELDS: Record<string, string[]> = {
   rto: ["id", "displayName", "rtoCode", "iplRtoId"],
   MotorkeyValueCategory: ["id", "categoryName", "iplIdFormat",],
   MotorkeyValueStore: ["id", "keyName", "iplId"],
+  insurerState: ["id", "name","code","countryId"],
+  insurerCountry: ["id", "name", "iplCountryId"],
+  insurerDistrict: ["id", "name", "iplDistrictId", "stateId"],
+  insurerPincode: ["id", "pinCode", "iplPincodeId"],
 };
 
 export const SORTABLE_FIELDS: Record<string, string[]> = {
@@ -100,6 +104,11 @@ export const SORTABLE_FIELDS: Record<string, string[]> = {
   rto: ["createdAt", "updatedAt", "displayName", "rtoCode", "name"],
   MotorkeyValueCategory: ["createdAt", "updatedAt", "categoryName"],
   MotorkeyValueStore: ["createdAt", "updatedAt", "keyName", "iplId"],
+  insurerState: ["createdAt", "updatedAt", "name",],
+  insurerCountry: ["createdAt", "updatedAt", "name", "code"],
+  insurerDistrict: ["createdAt", "updatedAt", "name"],
+    insurerPincode: ["createdAt", "updatedAt", "pinCode"],
+
 
 };
 
@@ -118,4 +127,10 @@ export const SEARCHABLE_FIELDS: Record<string, string[]> = {
   rto: ["displayName", "name", "rtoCode"],
    MotorkeyValueCategory: ["categoryName", "description", "iplIdFormat"],
   MotorkeyValueStore: ["keyName", "iplId"],
+  insurerState: ["name", "code"],
+  insurerCountry: ["name", "code", "iplCountryId"],
+  insurerDistrict: ["name", "iplDistrictId"],
+    insurerPincode: ["pinCode", "iplPincodeId"],
+
+
 };
