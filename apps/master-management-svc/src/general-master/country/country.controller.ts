@@ -11,7 +11,7 @@ export class CountryController {
   @GrpcMethod('MasterManagementService', 'CreateGeneralCountry')
   async createGeneralCountry(data: CreateGeneralCountryDto) {
     const country = await this.countryService.createGeneralCountry(data);
-    return { country };
+    return country ;
 
   }
 

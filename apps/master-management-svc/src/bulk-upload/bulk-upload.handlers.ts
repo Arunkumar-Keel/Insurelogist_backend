@@ -236,9 +236,14 @@ export async function createGeneralPinCode(prisma: PrismaService, row: any) {
   if (!district) throw new Error(`District not found for iplDistrictId=${row.iplDistrictId}`);
   if (!state) throw new Error(`State not found for iplStateId=${row.iplStateId}`);
   if (!country) throw new Error(`Country not found for iplCountryId=${row.iplCountryId}`);
-
+ const iplPincodeId = await generateIplId({
+    prefixSource: row.name,
+    model: prisma.generalPinCode,
+    fieldName: "iplPincodeId",
+  });
   return prisma.generalPinCode.create({
     data: {
+      iplPincodeId,
       iplCityId: row.iplCityId,
       cityId: city.id,
       iplDistrictId: row.iplDistrictId,
@@ -247,7 +252,7 @@ export async function createGeneralPinCode(prisma: PrismaService, row: any) {
       stateId: state.id,
       iplCountryId: row.iplCountryId,
       countryId: country.id,
-      code: row.code,
+      pincode: row.pincode,
       active: row.active ?? true,
       deleted: row.deleted ?? false,
       createdBy: row.createdBy,

@@ -8,7 +8,7 @@ export interface GeneralPincodeValue {
   stateId: string;
   iplCountryId: string;
   countryId: string;
-  code: string;
+  pincode: string;
   active: boolean;
   deleted: boolean;
   createdBy?: string;

@@ -49,7 +49,6 @@ export class InsurerCountryController {
     searchTerm?: string;
     dropdown?: boolean;
   }) {
-    console.log(active, "active")
     const result = await this.insurerCountryService.listCountries(
       page,
       limit,

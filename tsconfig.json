@@ -21,8 +21,10 @@
     "noImplicitAny": false,
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false,
-    "paths": {      
-      "*": ["node_modules/*"],
+    "paths": {
+      "*": [
+        "node_modules/*"
+      ],
       "@app/config": [
         "libs/config/src"
       ],

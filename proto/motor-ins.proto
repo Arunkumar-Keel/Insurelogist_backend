@@ -97,6 +97,9 @@ service MotorInsuranceService {
 
     rpc BulkUploadInsurer(BulkUploadRequest) returns (BulkUploadResponse);
 
+      rpc CreateInsurerAddon (CreateInsurerAddonRequest) returns (InsurerAddonResponse);
+
+
 }
 message Empty {}
 
@@ -1039,4 +1042,24 @@ message InsModelResponse {
   string updatedBy = 10;
   string createdAt = 11;         
   string updatedAt = 12;         
+}
+
+message CreateInsurerAddonRequest {
+  string iplInsurerId = 1;
+  string iplAddonId = 2;
+  string insAddonId = 3;
+  string name = 4;
+  bool active = 5;
+  string createdBy = 6;
+}
+message InsurerAddonResponse {
+  string id = 1;
+  string iplInsurerId = 2;
+  string iplAddonId = 3;
+  string insAddonId = 4;
+  string name = 5;
+  bool active = 6;
+  bool deleted = 7;
+  string createdBy = 8;
+  string updatedBy = 9;
 }

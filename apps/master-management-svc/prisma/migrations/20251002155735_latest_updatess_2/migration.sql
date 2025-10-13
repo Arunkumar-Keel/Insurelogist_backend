@@ -21,14 +21,12 @@ ADD COLUMN     "coverage_type_id" TEXT NOT NULL,
 ADD COLUMN     "ipl_coverage_type_id" TEXT NOT NULL;
 
 -- AlterTable
-ALTER TABLE "public"."general_product_addon_map" ADD COLUMN     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-ADD COLUMN     "ipl_policy_type_id" TEXT NOT NULL,
+ALTER TABLE "public"."general_product_addon_map" ADD COLUMN     "ipl_policy_type_id" TEXT NOT NULL,
 ADD COLUMN     "ipl_product_id" TEXT NOT NULL,
 ADD COLUMN     "policy_type_id" TEXT NOT NULL;
 
 -- AlterTable
-ALTER TABLE "public"."general_product_coverage_map" ADD COLUMN     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-ADD COLUMN     "ipl_policy_type_id" TEXT NOT NULL,
+ALTER TABLE "public"."general_product_coverage_map" ADD COLUMN     "ipl_policy_type_id" TEXT NOT NULL,
 ADD COLUMN     "ipl_product_id" TEXT NOT NULL,
 ADD COLUMN     "policy_type_id" TEXT NOT NULL;
 
