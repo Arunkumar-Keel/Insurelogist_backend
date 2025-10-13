@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CreateGeneralDiscountDto, UpdateGeneralDiscountDto } from './dto/general-discount.dto';
+import { CreateGeneralDiscountDto, DeleteDiscountDto, UpdateGeneralDiscountDto } from './dto/general-discount.dto';
 import { firstValueFrom, Observable } from 'rxjs';
 import { DiscountValue } from './interface/general-discount.interface';
 import type { ClientGrpc } from '@nestjs/microservices';
@@ -15,7 +15,7 @@ interface IMasterManagementServiceGrpc {
         totalPages: number;
     }>;
     updateGeneralDiscount(data: { id: string } & UpdateGeneralDiscountDto): Observable<DiscountValue>;
-    deleteGeneralDiscount(data: { id: string }): Observable<{}>;
+    deleteGeneralDiscount(data: { ids: string[] }): Observable<{}>;
 }
 @Injectable()
 export class GeneralDiscountService {
@@ -40,32 +40,48 @@ export class GeneralDiscountService {
      return await firstValueFrom(this.grpcService.GetGeneralDiscount({ id }));
    }
  
-   async listGeneralDiscount(pagination: { page: number; limit: number; filters?: Record<string, any>}) {
-      const { page, limit, filters = {} } = pagination;
-  const res = await firstValueFrom(
-    this.grpcService.listGeneralDiscount({
-      page,
-      limit,
-       ...filters, 
-    })
-  );
-     const total = (res as any).total !== undefined ? (res as any).total : res.totalItems || 0;
+  async listGeneralDiscount(pagination: {
+  page: number;
+  limit: number;
+  filters?: Record<string, any>;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  searchTerm?: string;
+  dropdown?: boolean;
+}) {
+  const { page, limit, filters = {}, sortBy, sortOrder, searchTerm, dropdown } = pagination;
 
-   return {
-      items: res.items || [],
-    total: total,
-    currentPage: res.currentPage || page,
-    totalPages: res.totalPages || Math.ceil(total / limit),
+  const grpcPayload: any = {
+    page,
     limit,
-    };
+    ...filters,
+  };
+
+  if (sortBy) grpcPayload.sortBy = sortBy;
+  if (sortOrder) grpcPayload.sortOrder = sortOrder;
+  if (searchTerm) grpcPayload.searchTerm = searchTerm;
+  if (dropdown !== undefined) grpcPayload.dropdown = dropdown;
+
+  const res: any = await firstValueFrom(this.grpcService.listGeneralDiscount(grpcPayload));
+
+  const total = res.total ?? res.totalItems ?? 0;
+
+  return {
+    items: res.items ?? [],
+    total,
+    currentPage: res.currentPage ?? page,
+    totalPages: res.totalPages ?? Math.ceil(total / limit),
+    limit,
+  };
 }
+
    async updateGeneralDiscount(dto: UpdateGeneralDiscountDto & { id: string }) {
      return await firstValueFrom(this.grpcService.updateGeneralDiscount(dto));
    }
  
-   async deleteGeneralDiscount(id: string) {
+   async deleteGeneralDiscount(dto: DeleteDiscountDto) {
      return await firstValueFrom(
-       this.grpcService.deleteGeneralDiscount({ id })
+       this.grpcService.deleteGeneralDiscount({ids: dto.ids })
      );
    }
    

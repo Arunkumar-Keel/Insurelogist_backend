@@ -1,6 +1,6 @@
 import { ApiProperty, PartialType } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
-import { IsBoolean, IsOptional, IsString, MaxLength, IsInt, Min, IsUUID } from "class-validator";
+import { IsBoolean, IsOptional, IsString, MaxLength, IsInt, Min, IsUUID, IsArray, ArrayNotEmpty, IsNotEmpty } from "class-validator";
 
 export class CreateGeneralCoveragesDto {
   @ApiProperty({ example: 'Accidental Damage', description: 'Name of the coverage' })
@@ -50,15 +50,13 @@ export class ListGeneralCoveragesDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(1)
-  page: number = 1;
+  page: number = 0;
 
   @ApiProperty({ example: 10, description: "Items per page", required: false })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(1)
-  limit: number = 10;
+  limit: number = 0;
 
   @ApiProperty({ example: "HDFC Bank Finance", description: "Filter by coverage name", required: false })
   @IsOptional()
@@ -97,7 +95,24 @@ export class ListGeneralCoveragesDto {
   @IsOptional()
   @Transform(({ value }) => value === 'true' || value === true)
   active?: boolean;
+  @ApiProperty({ example: false, description: 'Dropdown flag', required: false })
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  @IsBoolean()
+  dropdown?: boolean;
+}
 
+export class DeleteCoverageDto {
+  @ApiProperty({
+    description: 'Array of coverage IDs to delete',
+    example: ['uuid-1', 'uuid-2', 'uuid-3'],
+    type: [String],
+  })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  ids: string[];
 }
 
 

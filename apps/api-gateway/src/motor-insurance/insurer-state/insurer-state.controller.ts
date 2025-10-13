@@ -3,7 +3,7 @@ import { InsurerStateService } from './insurer-state.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { InsurerStateValue } from './interface/insurer-state.interface';
-import { CreateInsurerStateDto, PaginationDto, UpdateInsurerStateDto } from './dto/insurer-state.dto';
+import { CreateInsurerStateDto, DeleteInsurerStateDto, PaginationDto, UpdateInsurerStateDto } from './dto/insurer-state.dto';
 
 @Controller('reference')
 export class InsurerStateController {
@@ -32,12 +32,32 @@ export class InsurerStateController {
     type: BaseResponse<InsurerStateValue[]>,
   })
   async ListInsurerState(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
-    const { page = 1, limit = 10 } = query;
-    const { items, total, currentPage, totalPages } = await this.insurerStateService.listInsurerState({ page, limit });
+  const { page , limit , searchTerm, sortBy = "createdAt", sortOrder = "desc", dropdown = false, active, countryId } = query;
+const filters: Record<string, any> = {};
+  if (active !== undefined) filters.active = active;
+  if (countryId) filters.countryId = countryId;
+
+  // Call the service
+  const { items, total, currentPage, totalPages, limit: usedLimit } = await this.insurerStateService.listInsurerState(
+    {
+      page: Number(page),
+      limit: Number(limit),
+      searchTerm,
+      ...filters,
+    },
+    sortBy,
+    sortOrder,
+    dropdown
+  );
 
     return ResponseFactory.success(
-      { items, total, page: currentPage, limit, totalPages },
-      "Insurer states retrieved successfully"
+ {
+      items,
+      total,
+      page: currentPage,
+      limit: usedLimit ?? Number(limit),
+      totalPages,
+    },      "Insurer states retrieved successfully"
     );
 
   }
@@ -76,7 +96,7 @@ export class InsurerStateController {
   }
 
   // Delete Insurer state
-  @Delete('insurer/state/:id')
+  @Post('insurer/state-delete')
   @ApiOperation({ summary: 'Delete an insurer state by ID' })
   @ApiResponse({
     status: 200,
@@ -84,9 +104,9 @@ export class InsurerStateController {
     type: BaseResponse<null>,
   })
   async deleteInsurerState(
-    @Param('id') id: string,
+     @Body() dto: DeleteInsurerStateDto
   ): Promise<BaseResponse<null>> {
-    await this.insurerStateService.deleteInsurerState(id);
+    await this.insurerStateService.deleteInsurerState(dto);
     return ResponseFactory.success(null, 'Insurer State deleted successfully');
   }
 

@@ -5,6 +5,7 @@ import { Status } from '@grpc/grpc-js/build/src/constants';
 import { UpdateGeneralKeyValueCategoryDto, CreateGeneralKeyValueCategoryDto } from './dto/general-key-value-category.dto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { status } from '@grpc/grpc-js';
+import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
 export class GeneralKeyValueCategoryService {
@@ -70,42 +71,59 @@ export class GeneralKeyValueCategoryService {
     return category;
   }
 
-  async listGeneralKeyValueCategory(
-    page: number = 1,
-    limit: number = 10,
-    filters: Record<string, any> = {}
-  ) {
-    const skip = (page - 1) * limit;
+ async listGeneralKeyValueCategory(pagination: {
+  page?: number;
+  limit?: number;
+  filters?: Record<string, any>;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  searchTerm?: string;
+  dropdown?: boolean;
+}) {
+  const {
+    page = 1,
+    limit = 10,
+    filters = {},
+    sortBy = 'createdAt',
+    sortOrder = 'desc',
+    searchTerm,
+    dropdown = false,
+  } = pagination;
+  
+  const { where, orderBy, take, skip, select } = buildQueryOptions({
+    entityName: 'keyValueCategory', 
+    filters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    page,
+    limit,
+    dropdown,
+  });
 
-    const where: any = { deleted: false };
+  const query: any = { where, orderBy };
 
-    if (filters.categoryName) {
-      where.categoryName = { contains: filters.categoryName, mode: 'insensitive' };
-    }
-    if (filters.active !== undefined) {
-      where.active = filters.active;
-    }
-    if (filters.description) {
-      where.description = { contains: filters.description, mode: 'insensitive' };
-    }
-
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.generalKeyValueCategory.findMany({
-        skip,
-        take: limit,
-        where,
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.generalKeyValueCategory.count({ where }),
-    ]);
-
-    return { 
-      items, 
-      totalItems: total,
-      currentPage: page,
-      totalPages: Math.ceil(total / limit)
-    };
+  if (dropdown && select) {
+    query.select = select;
   }
+
+  if (!dropdown) {
+    if (take) query.take = take;
+    if (skip) query.skip = skip;
+  }
+
+  const [items, total] = await this.prisma.$transaction([
+    this.prisma.generalKeyValueCategory.findMany(query),
+    this.prisma.generalKeyValueCategory.count({ where }),
+  ]);
+
+  return {
+    items,
+    total,
+    page: dropdown ? 0 : page, 
+    limit: dropdown ? items.length : limit,
+  };
+}
 
   async updateGeneralKeyValueCategory(id: string, dto: UpdateGeneralKeyValueCategoryDto) {
     const existing = await this.prisma.generalKeyValueCategory.findUnique({
@@ -163,24 +181,34 @@ export class GeneralKeyValueCategoryService {
     }
   }
 
-  async deleteGeneralkeyValueCategory(id: string) {
-    const existingCategory = await this.prisma.generalKeyValueCategory.findUnique({
-      where: { id, deleted: false },
+  async deleteGeneralkeyValueCategory(ids: string[] | string) {
+      const idArray = Array.isArray(ids) ? ids : [ids];
+    const existingCategory = await this.prisma.generalKeyValueCategory.findMany({
+      where: { 
+      id: { in: idArray },
+      deleted: false 
+    },
     });
+const foundIds = existingCategory.map(keyvalue => keyvalue.id);
+  const notFoundIds = idArray.filter(id => !foundIds.includes(id));
 
-    if (!existingCategory) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `General Key Value Category with ID ${id} not found`,
-      });
-    }
+    if (notFoundIds.length > 0) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `Key Value Category with IDs ${notFoundIds.join(', ')} not found or already deleted`,
+    });
+  }
 
     // Soft delete instead of hard delete
-    await this.prisma.generalKeyValueCategory.update({
-      where: { id },
-      data: { deleted: true },
+    await this.prisma.generalKeyValueCategory.updateMany({
+      where: { 
+      id: { in: foundIds } 
+    },     data: { 
+      deleted: true,
+      updatedAt: new Date() 
+    },
     });
 
-    return { message: `General Key Value Category with ID ${id} deleted successfully` };
+    return { message: ` Deleted successfully` };
   }
 }

@@ -23,38 +23,72 @@ export class MotorKeyValueCategoryController {
      return category;
    }
    @GrpcMethod('MasterManagementService', 'ListCategoryValue')
-   async listCategoryValue({
-     page,
-     limit,
-     categoryName,
-     active,
-     createdBy,
-     updatedBy,
-     deleted,
-   }: {
-     page: number;
-     limit: number;
-     categoryName?: string;
-     active?: boolean;
-     createdBy?: string;
-     updatedBy?: string;
-     deleted?: boolean;
-   }) {
-     return this.motorKeyValueCategoryService.listCategoryValue(
-       page || 1,
-       limit || 10,
-       { categoryName, active, createdBy, updatedBy, deleted }
-     );
-   }
- 
+   async listCategoryValue(payload: {
+  page?: number;
+  limit?: number;
+  name?: string;
+  active?: boolean;
+  deleted?: boolean;
+  createdBy?: string;
+  updatedBy?: string;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  searchTerm?: string;
+  dropdown?: boolean;
+}): Promise<{
+  items: any[];
+  total: number;
+  page: number;
+  limit: number;
+}> {
+  const { 
+    page = 1, 
+    limit = 10, 
+    active, 
+    deleted,
+    name,
+    createdBy,
+    updatedBy,
+    sortBy = 'createdAt',
+    sortOrder = 'desc',
+    searchTerm,
+    dropdown = false
+  } = payload; 
+
+  const filters = {
+    active,
+    deleted,
+    name,
+    createdBy,
+    updatedBy,
+  };
+
+  const result = await this.motorKeyValueCategoryService.listCategoryValue({
+    page,
+    limit,
+    filters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+  });
+
+
+  return {
+    items: result.items,
+    total: result.total, 
+    page: result.page, 
+    limit: result.limit,
+  };
+}
    @GrpcMethod('MasterManagementService', 'UpdateCategoryKeyValue')
    async updateCategoryKeyValue(data: { id: string } & UpdateKeyValueCategoryDto) {
      const { id, ...dto } = data;
      return this.motorKeyValueCategoryService.updateCategoryKeyValue(id, dto);
    }
    @GrpcMethod('MasterManagementService', 'DeleteCategoryKeyValue')
-   deleteCategorykeyValue(data: { id: string }) {
-     this.motorKeyValueCategoryService.deleteCategorykeyValue(data.id); return {};
+   deleteCategorykeyValue(data: { ids: string[] }) {
+     this.motorKeyValueCategoryService.deleteCategorykeyValue(data.ids); return {};
    }
  
  

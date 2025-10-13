@@ -1,16 +1,20 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { firstValueFrom, Observable } from 'rxjs';
 import { RTOValue } from './interface/general-rto.interface';
-import { CreateRTODto, ListRTODto, SearchGeneralRTODto, UpdateRTODto } from './dto/rto.dto';
+import { CreateRTODto, DeleteRTODto, ListRTODto, SearchGeneralRTODto, UpdateRTODto } from './dto/rto.dto';
 import type { ClientGrpc } from '@nestjs/microservices';
 
 interface IMasterManagementServiceGrpc {
   CreateRTO(data: CreateRTODto): Observable<RTOValue>;
-    ListRTO(filter?: { search?: string; active?: boolean; page?: number; limit?: number }): Observable<RTOValue[]>;
+    ListRTO(data: { page: number; limit: number }): Observable<{
+          items: ListRTODto[];
+          totalItems: number;
+          currentPage: number;
+          totalPages: number;
+        }>;
     GetRTO(data: { id: string }): Observable<RTOValue>;
     UpdateRTO(data: { id: string } & UpdateRTODto): Observable<RTOValue>;
-    DeleteRTO(data: { id: string }): Observable<{}>;
-    ListRTOAll(data: {}): Observable<{ items: RTOValue[] }>;
+    DeleteRTO(data: { ids: string[] }): Observable<{}>;
     RTOSearch(data: SearchGeneralRTODto): Observable<{ items: SearchGeneralRTODto[]; total: number }>;
   
 }
@@ -25,27 +29,49 @@ export class RtoService {
      return await firstValueFrom(this.grpcService.CreateRTO(dto));
    }
  
-   async listRTOAll() {
-     const res = await firstValueFrom(this.grpcService.ListRTOAll({}));
-     return res.items;
-   }
+ 
  
    async getRTO(id: string) {
      return await firstValueFrom(this.grpcService.GetRTO({ id }));
    }
-   async listRTO(filterDto: ListRTODto) {
-     return await firstValueFrom(
-       this.grpcService.ListRTO(filterDto)
-     );
-   }
- 
+ async listRTO(pagination: {
+  page: number;
+  limit: number;
+  filters?: Record<string, any>;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  searchTerm?: string;
+  dropdown?: boolean;
+}) {
+  const { page, limit, filters = {}, sortBy, sortOrder, searchTerm, dropdown } = pagination;
+
+  const grpcPayload: any = { page, limit, ...filters };
+
+  if (sortBy) grpcPayload.sortBy = sortBy;
+  if (sortOrder) grpcPayload.sortOrder = sortOrder;
+  if (searchTerm) grpcPayload.searchTerm = searchTerm;
+  if (dropdown !== undefined) grpcPayload.dropdown = dropdown;
+
+  const res: any = await firstValueFrom(this.grpcService.ListRTO(grpcPayload));
+
+  const total = res.total ?? res.totalItems ?? 0;
+
+  return {
+    items: res.items ?? [],
+    total,
+    currentPage: res.currentPage ?? page,
+    totalPages: res.totalPages ?? Math.ceil(total / limit),
+    limit,
+  };
+}
+
    async updateRTO(dto: UpdateRTODto & { id: string }) {
      return await firstValueFrom(this.grpcService.UpdateRTO(dto));
    }
  
-   async deleteRTO(id: string) {
+   async deleteRTO(dto:DeleteRTODto) {
      return await firstValueFrom(
-       this.grpcService.DeleteRTO({ id })
+       this.grpcService.DeleteRTO({ ids:dto.ids })
      );
    }
    async RTOSearch(searchDto: SearchGeneralRTODto) {

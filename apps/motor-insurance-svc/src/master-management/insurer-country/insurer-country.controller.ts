@@ -5,48 +5,84 @@ import { GrpcMethod } from '@nestjs/microservices';
 
 @Controller('insurer-country')
 export class InsurerCountryController {
-  constructor(private readonly insurerCountryService: InsurerCountryService) {}
- 
+  constructor(private readonly insurerCountryService: InsurerCountryService) { }
+
   @GrpcMethod('MotorInsuranceService', 'CreateInsurerCountry')
   async createInsurerCountry(data: CreateInsurerCountryDto) {
     const created = await this.insurerCountryService.createCountry(data);
     return { country: created };
   }
-    
+
   @GrpcMethod('MotorInsuranceService', 'GetInsurerCountry')
   async getCountry({ id }: { id: string }) {
     const country = await this.insurerCountryService.getCountry(id);
-    return {country};
+    return { country };
   }
-   
+
   @GrpcMethod('MotorInsuranceService', 'ListInsurerCountries')
-  async listCountry(data: { page: number; limit: number }) {
-    const page = data.page || 1;
-    const limit = data.limit || 10;
+  async listCountry({
+    page,
+    limit,
+    name,
+    code,
+    displayName,
+    active,
+    createdBy,
+    updatedBy,
+    deleted,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+  }: {
+    page: number;
+    limit: number;
+    name?: string;
+    code?: string;
+    displayName?: string;
+    active?: boolean;
+    createdBy?: string;
+    updatedBy?: string;
+    deleted?: boolean;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    searchTerm?: string;
+    dropdown?: boolean;
+  }) {
+    console.log(active, "active")
+    const result = await this.insurerCountryService.listCountries(
+      page,
+      limit,
+      { name, code, displayName, active, createdBy, updatedBy, deleted },
+      sortBy,
+      sortOrder,
+      searchTerm,
+      dropdown,
+    );
 
-    const { items, totalItems } = await this.insurerCountryService.listCountries(page, limit);
-
-    const totalPages = Math.ceil(totalItems / limit);
+    const { items = [], total = 0, currentPage = page } = result;
+    const totalPages = Math.ceil(total / limit);
 
     return {
       items,
-      totalItems,
+      total,
+      currentPage,
       totalPages,
-      currentPage: page,
+      dropdown,
     };
   }
-    
+
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerCountry')
   async updateCountry(data: { id: string } & UpdateInsurerCountryDto) {
     const { id, ...dto } = data;
     return this.insurerCountryService.updateCountry(id, dto);
   }
-    
+
   @GrpcMethod('MotorInsuranceService', 'DeleteInsurerCountry')
-  deleteCountry(data: { id: string }) {
-    this.insurerCountryService.deleteCountry(data.id); 
+  async deleteCountry(data: { ids: string[] }) {
+   await  this.insurerCountryService.deleteCountry(data.ids);
     return {};
   }
 
-    
+
 }

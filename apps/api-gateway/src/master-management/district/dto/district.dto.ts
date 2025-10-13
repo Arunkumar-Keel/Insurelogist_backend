@@ -1,6 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
-import { IsBoolean, IsInt, IsOptional, IsString, Min } from "class-validator";
+import { ArrayNotEmpty, IsArray, IsBoolean, IsInt, IsNotEmpty, IsOptional, IsString, Min } from "class-validator";
 
 export class CreateGeneralDistrictDto {
  
@@ -136,9 +136,7 @@ export class ListGeneralDistrictDto {
   @Transform(({ value }) => value === 'true' || value === true)
   active?: boolean;
 
-  @ApiProperty({ example: true, description: 'Filter by deleted status', required: false })
-  @IsOptional()
-  deleted?: boolean;
+ 
 
   @ApiProperty({ example: false, description: 'Dropdown mode', required: false })
   @IsOptional()
@@ -197,4 +195,18 @@ export class SearchDistrictDto {
   @IsOptional()
   @IsString()
   stateId?: string;
+}
+
+
+export class DeleteDistrictDto {
+  @ApiProperty({
+    description: 'Array of District IDs to delete',
+    example: ['uuid-1', 'uuid-2', 'uuid-3'],
+    type: [String],
+  })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  ids: string[];
 }

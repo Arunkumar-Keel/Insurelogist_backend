@@ -10,7 +10,7 @@ export class StateController {
   @GrpcMethod('MasterManagementService', 'CreateGeneralState')
   async createGeneralState(data: CreateGeneralStateDto) {
     const state = await this.stateService.createGeneralState(data);
-    return { state }; 
+    return  state ; 
   }
 
   @GrpcMethod('MasterManagementService', 'GetGeneralState')
@@ -19,7 +19,10 @@ export class StateController {
     return  state ; 
   }
 
-  
+   @GrpcMethod('MasterManagementService', 'GetStateIplId')
+  async getStateIplId(data: { iplStateId: string }) {
+    return this.stateService.getStateIplId(data.iplStateId);
+  }
 
   @GrpcMethod('MasterManagementService', 'ListGeneralState')
 async listState(payload: {
@@ -95,7 +98,8 @@ async listState(payload: {
 
  @GrpcMethod('MasterManagementService', 'DeleteGeneralState')
 async deleteState(data: { ids: string[] }) {
-  return this.stateService.deleteState(data.ids);
+  await this.stateService.deleteState(data.ids);
+   return {};
 }
 
 

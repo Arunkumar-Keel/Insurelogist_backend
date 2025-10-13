@@ -4,6 +4,7 @@ import { generateIplId } from '@app/shared/utils/iplIdGenerator';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js';
 import { PrismaService } from '../../prisma/prisma.service';
+import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
 export class CityService {
@@ -67,43 +68,7 @@ export class CityService {
   }
 }
 
-  async listCityAll() {
-    const cities = await this.prisma.generalCity.findMany({
-      where: { deleted: false },
-      include: { district: { include: { state: true } } }, 
-    });
-
-    // Don't throw error if no cities found - return empty array
-    return {
-      items: cities.map(c => ({
-        id: c.id,
-        iplCityId: c.iplCityId,
-        districtId: c.districtId,
-        name: c.name,
-        displayName: c.displayName,
-        active: c.active,
-        createdBy: c.createdBy,
-        updatedBy: c.updatedBy,
-        deleted: c.deleted,
-        district: c.district
-          ? {
-              id: c.district.id,
-              iplDistrictId: c.district.iplDistrictId,
-              name: c.district.name,
-              displayName: c.district.displayName,
-              state: c.district.state
-                ? {
-                    id: c.district.state.id,
-                    iplStateId: c.district.state.iplStateId,
-                    name: c.district.state.name,
-                    displayName: c.district.state.displayName,
-                  }
-                : null,
-            }
-          : null,
-      })),
-    };
-  }
+ 
 
   async getCity(id: string) {
   const city = await this.prisma.generalCity.findUnique({
@@ -167,115 +132,97 @@ export class CityService {
 }
 
 
- async listCity(
-  page: number,
-  limit: number,
-  filters: Record<string, any> = {}
+
+async listCity(
+  page?: number,
+  limit?: number,
+  filters: Record<string, any> = {},
+  sortBy: string = "createdAt",
+  sortOrder: "asc" | "desc" = "desc",
+  searchTerm?: string,
+  dropdown: boolean = false
 ): Promise<{
   items: any[];
   total: number;
-  currentPage: number;
-  totalPages: number;
-  limit: number;
+  currentPage?: number;
+  totalPages?: number;
+  limit?: number;
 }> {
-  const skip = (page - 1) * limit;
+  // Dropdown: ignore pagination
+  if (dropdown) {
+    const { where, orderBy, select } = buildQueryOptions({
+      entityName: "city",
+      filters,
+      sortBy,
+      sortOrder,
+      searchTerm,
+      dropdown: true,
+    });
 
-  const { countryId, stateId, districtId } = filters;
+    const items = await this.prisma.generalCity.findMany({
+      where,
+      orderBy,
+      select,
+    });
 
-  const where: any = {
-    deleted: false,
-  };
-
-  if (districtId) {
-    where.districtId = districtId;
-  }
-
-  if (stateId) {
-    where.district = {
-      ...where.district,
-      stateId,
+    return {
+      items,
+      total: items.length,
+      currentPage: 0,
+      totalPages: 0,
+      limit: 0,
     };
   }
 
-  if (countryId) {
-    where.district = {
-      ...where.district,
-      state: {
-        ...where.district?.state,
-        countryId,
-      },
-    };
-  }
+  // Normal paginated query
+  const parsedPage = page && page > 0 ? Number(page) : 1;
+  const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
+  const skip = (parsedPage - 1) * parsedLimit;
+
+  const { where } = buildQueryOptions({
+    entityName: "city",
+    filters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+  });
 
   const [items, total] = await Promise.all([
     this.prisma.generalCity.findMany({
-      skip,
-      take: limit,
       where,
+      orderBy: { [sortBy]: sortOrder },
+      skip,
+      take: parsedLimit,
       include: {
         district: {
           include: {
-            state: {
-              include: {
-                country: true,
-              },
-            },
+            state: { include: { country: true } },
           },
         },
       },
-      orderBy: { name: 'asc' }, 
     }),
     this.prisma.generalCity.count({ where }),
   ]);
 
-  const mappedItems = items.map((city) => ({
-    id: city.id,
-    iplCityId: city.iplCityId,
-    districtId: city.districtId,
-    name: city.name,
-    displayName: city.displayName,
-    active: city.active,
-    deleted: city.deleted,
-    createdBy: city.createdBy,
-    updatedBy: city.updatedBy,
-    district: city.district
-      ? {
-          id: city.district.id,
-          iplDistrictId: city.district.iplDistrictId,
-          name: city.district.name,
-          displayName: city.district.displayName,
-          state: city.district.state
-            ? {
-                id: city.district.state.id,
-                iplStateId: city.district.state.iplStateId,
-                name: city.district.state.name,
-                displayName: city.district.state.displayName,
-                country: city.district.state.country
-                  ? {
-                      id: city.district.state.country.id,
-                      iplCountryId: city.district.state.country.iplCountryId,
-                      name: city.district.state.country.name,
-                      displayName: city.district.state.country.displayName,
-                    }
-                  : null,
-              }
-            : null,
-        }
-      : null,
-  }));
-
-  const totalPages = Math.ceil(total / limit);
+  const totalPages = Math.ceil(total / parsedLimit);
 
   return {
-    items: mappedItems,
+    items,
     total,
-    currentPage: page,
+    currentPage: parsedPage,
     totalPages,
-    limit,
+    limit: parsedLimit,
   };
 }
 
 
+async getCityIplId(iplCityId: string) {
+    const city = await this.prisma.generalCity.findFirst({
+      where: { iplCityId }
+    });
+    if (!city) throw new RpcException(`District with IPL ID ${city} not found`);
+    return city;
+  }
   async updateCity(id: string, dto: UpdateGeneralCityDto) {
   const existing = await this.prisma.generalCity.findUnique({
     where: { id },
@@ -327,7 +274,6 @@ export class CityService {
     data: {
       districtId,
       name,
-      displayName,
       active: dto.active ?? existing.active,
     },
     include: {
@@ -337,25 +283,27 @@ export class CityService {
 }
 
 
-  async deleteCity(id: string) {
-    const existing = await this.prisma.generalCity.findUnique({
-      where: { id, deleted: false },
+  async deleteCity(ids: string[] | string) {
+     const idArray = Array.isArray(ids) ? ids : [ids];
+ const existing = await this.prisma.generalCity.findMany({
+    where: { 
+      id: { in: idArray },
+      deleted: false,
+    },
+  });
+ const foundIds = existing.map(state => state.id);
+  const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+ if (notFoundIds.length > 0) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `City with IDs ${notFoundIds.join(', ')} not found or already deleted`,
     });
-
-    if (!existing) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `City with ID ${id} not found`,
-      });
-    }
-
-    // Soft delete instead of hard delete
-    await this.prisma.generalCity.update({
-      where: { id },
-      data: { deleted: true },
-    });
-
-    return { message: `City with ID ${id} deleted successfully` };
+  }
+    const result = await this.prisma.generalCity.updateMany({
+    where: { id: { in: idArray } },
+    data: { deleted: true },
+  });
+   
   }
 
   async citySearch(dto: SearchGeneralCityDto) {

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CreateGeneralDistrictDto, UpdateGeneralDistrictDto, SearchGeneralDistrictDto } from './dto/district.dto';
+import { CreateGeneralDistrictDto, UpdateGeneralDistrictDto, SearchGeneralDistrictDto, DeleteDistrictDto } from './dto/district.dto';
 import { GeneralDistrict } from './interfaces/general-district.interface';
 import { firstValueFrom, Observable } from 'rxjs';
 import type { ClientGrpc } from '@nestjs/microservices';
@@ -15,8 +15,10 @@ interface IMasterManagementServiceGrpc {
   }>;
   getGeneralDistrict(data: { id: string }): Observable<GeneralDistrict>;
   updateGeneralDistrict(data: { id: string } & UpdateGeneralDistrictDto): Observable<GeneralDistrict>;
-  deleteGeneralDistrict(data: { id: string }): Observable<{}>;
+  deleteGeneralDistrict(data: { ids: string[] }): Observable<{}>;
   districtSearch(data: SearchGeneralDistrictDto): Observable<{ items: SearchGeneralDistrictDto[]; total: number }>;
+    GetDistrictIplId(data: { iplDistrictId: string }): Observable<GeneralDistrict>;
+  
 }
 @Injectable()
 export class DistrictService {
@@ -35,6 +37,9 @@ export class DistrictService {
 
   async getDistrict(id: string) {
     return await firstValueFrom(this.grpcService.getGeneralDistrict({ id }));
+  }
+   async getDistrictIplId(iplDistrictId: string) {
+    return await firstValueFrom(this.grpcService.GetDistrictIplId({ iplDistrictId }));
   }
  async listDistrict(
   pagination: {
@@ -103,9 +108,9 @@ export class DistrictService {
     return await firstValueFrom(this.grpcService.updateGeneralDistrict(dto));
   }
 
-  async deleteDistrict(id: string) {
+  async deleteDistrict(dto:DeleteDistrictDto) {
     return await firstValueFrom(
-      this.grpcService.deleteGeneralDistrict({ id })
+      this.grpcService.deleteGeneralDistrict({ ids: dto.ids})
     );
   }
   async districtSearch(searchDto: SearchGeneralDistrictDto) {

@@ -452,7 +452,13 @@ export class MotorMasterService {
     if (!insurer) throw new RpcException(`insurer master with ID ${id} not found`);
     return insurer;
   }
-
+async getInsurerByIplId(iplInsurerId: string) {
+  const insurer = await this.prisma.generalInsurer.findFirst({ 
+    where: { iplInsurerId } 
+  });
+  if (!insurer) throw new RpcException(`Insurer with IPL ID ${iplInsurerId} not found`);
+  return insurer;
+}
   async updateInsurerMaster(dto: { id: string } & UpdateInsurerDto) {
     const existing = await this.prisma.generalInsurer.findUnique({ where: { id: dto.id } });
     if (!existing) throw new NotFoundException(`insurer master with ID ${dto.id} not found`);

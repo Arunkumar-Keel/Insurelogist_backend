@@ -1,7 +1,7 @@
-import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateGeneralDistrictDto, UpdateGeneralDistrictDto,SearchGeneralDistrictDto, ListGeneralDistrictDto } from './dto/district.dto';
+import { CreateGeneralDistrictDto, UpdateGeneralDistrictDto,SearchGeneralDistrictDto, ListGeneralDistrictDto, DeleteDistrictDto } from './dto/district.dto';
 import { GeneralDistrict } from './interfaces/general-district.interface';
 import { DistrictService } from './district.service';
 
@@ -113,7 +113,7 @@ export class DistrictController {
     }
   
     // Delete District
-    @Delete("general/district/:id")
+    @Post("general/district-delete")
     @ApiOperation({ summary: "Delete a District by ID" })
     @ApiResponse({
       status: 200,
@@ -121,10 +121,10 @@ export class DistrictController {
       type: BaseResponse<null>,
     })
     async deleteDistrict(
-      @Param("id") id: string
+     @Body() dto: DeleteDistrictDto
     ): Promise<BaseResponse<null>> {
-      await this.districtService.deleteDistrict(id);
-      return ResponseFactory.success(null, "District deleted successfully");
+      await this.districtService.deleteDistrict(dto);
+      return ResponseFactory.success(null, "Deleted successfully");
     }
   
     @Post("general/district-search")

@@ -23,30 +23,65 @@ export class GeneralFinancerListMasterController {
    return { financer };
  }
  
-   @GrpcMethod('MasterManagementService', 'ListGeneralFinancerListMaster')
-   async listGeneralFinancerListMaster({
-     page,
-     limit,
-     active,
-     createdBy,
-     updatedBy,
-     deleted,
-   }: {
-     page: number;
-     limit: number;
-     active?: boolean;
-     createdBy?: string;
-     updatedBy?: string;
-     deleted?: boolean;
-   }) {
-     return this.generalFinancerListMasterService.listGeneralFinancerListMaster(page || 1, limit || 10, {
-     
-       active,
-       createdBy,
-       updatedBy,
-       deleted,
-     });
-   }
+  @GrpcMethod('MasterManagementService', 'ListGeneralFinancerListMaster')
+async listGeneralFinancerListMaster(payload: {
+  page?: number;
+  limit?: number;
+  name?: string;
+  active?: boolean;
+  deleted?: boolean;
+  createdBy?: string;
+  updatedBy?: string;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  searchTerm?: string;
+  dropdown?: boolean;
+}): Promise<{
+  items: any[];
+  total: number;
+  currentPage: number;
+  totalPages: number;
+}> {
+  const { 
+    page = 1, 
+    limit = 10, 
+    active, 
+    deleted,
+    name,
+    createdBy,
+    updatedBy,
+    sortBy = 'createdAt',
+    sortOrder = 'desc',
+    searchTerm,
+    dropdown = false
+  } = payload; 
+
+  const filters = {
+    active,
+    deleted,
+    name,
+    createdBy,
+    updatedBy,
+  };
+
+  const result = await this.generalFinancerListMasterService.listGeneralFinancerListMaster(
+    page,
+    limit,
+    filters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown
+  );
+
+  return {
+    items: result.items,
+    total: result.totalItems, 
+    currentPage: result.currentPage,
+    totalPages: result.totalPages,
+  };
+}
+
  
  
    @GrpcMethod('MasterManagementService', 'UpdateGeneralFinancerListMaster')
@@ -55,8 +90,8 @@ export class GeneralFinancerListMasterController {
      return this.generalFinancerListMasterService.updateGeneralFinancerListMaster(id, dto);
    }
    @GrpcMethod('MasterManagementService', 'DeleteGeneralFinancerListMaster')
-   deleteGeneralFinancerListMaster(data: { id: string }) {
-     this.generalFinancerListMasterService.deleteGeneralFinancerListMaster(data.id); return {};
+   deleteGeneralFinancerListMaster(data: {  ids: string[] }) {
+     this.generalFinancerListMasterService.deleteGeneralFinancerListMaster(data.ids); return {};
    }
  
    @GrpcMethod('MasterManagementService', 'SearchGeneralFinancerListMaster')

@@ -4,6 +4,7 @@ import { generateIplId } from '@app/shared/utils/iplIdGenerator';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js';
 import { PrismaService } from '../../prisma/prisma.service';
+import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
 export class GeneralAddonsService {
@@ -192,59 +193,88 @@ async getGeneralAddons(id: string) {
 
 
 async listGeneralAddons(
-  page: number,
-  limit: number,
+  page?: number,
+  limit?: number,
   filters: Record<string, any> = {},
-  sort: 1 | -1 = 1
+  sortBy: string = "name",
+  sortOrder: "asc" | "desc" = "asc",
+  searchTerm?: string,
+  dropdown: boolean | string = false
 ): Promise<{
   items: any[];
   total: number;
-  currentPage: number;
-  totalPages: number;
-  limit: number;
+  currentPage?: number;
+  totalPages?: number;
+  limit?: number;
 }> {
-  const where: any = {};
+  dropdown = dropdown === true || dropdown === "true";
 
-  // Basic addon filters
-  if (filters.active !== undefined) where.active = filters.active;
-  if (filters.deleted !== undefined) where.deleted = filters.deleted;
-  else where.deleted = false;
-  if (filters.createdBy) where.createdBy = filters.createdBy;
-  if (filters.updatedBy) where.updatedBy = filters.updatedBy;
-  if (filters.autoApply !== undefined) where.autoApply = filters.autoApply;
-  if (filters.mandatory !== undefined) where.mandatory = filters.mandatory;
-  if (filters.name) where.name = { contains: filters.name, mode: 'insensitive' };
-  if (filters.description) where.description = { contains: filters.description, mode: 'insensitive' };
 
-  // Filter by productId, policyTypeId, and categoryId through productMappings
-  if (filters.productId || filters.policyTypeId || filters.categoryId) {
+  if (dropdown) {
+    const { where, orderBy, select } = buildQueryOptions({
+      entityName: "addon",
+      filters,
+      sortBy,
+      sortOrder,
+      searchTerm,
+      dropdown: true,
+    });
+
+    const items = await this.prisma.generalAddon.findMany({
+      where,
+      orderBy,
+      select,
+    });
+
+    return {
+      items,
+      total: items.length,
+      currentPage: 0,
+      totalPages: 0,
+      limit: 0,
+    };
+  }
+
+  const parsedPage = page && page > 0 ? Number(page) : 1;
+  const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
+  const skip = (parsedPage - 1) * parsedLimit;
+
+  const { where: baseWhere } = buildQueryOptions({
+    entityName: "addon",
+    filters: { ...filters },
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown: false,
+  });
+
+  const { productId, policyTypeId, ...cleanBaseWhere } = baseWhere as any;
+
+  const where: any = {
+    ...cleanBaseWhere,
+  };
+
+  if (filters.productId || filters.policyTypeId) {
     where.productMappings = {
       some: {
         ...(filters.productId && { productId: filters.productId }),
         ...(filters.policyTypeId && { policyTypeId: filters.policyTypeId }),
-        ...(filters.categoryId && {
-          product: {
-            categoryId: filters.categoryId
-          }
-        })
-      }
+      },
     };
   }
-  const skip = (page - 1) * limit;
-  const sortDirection = sort === 1 ? 'desc' : 'asc';
 
-  const [addons, total] = await this.prisma.$transaction([
+  const [addons, total] = await Promise.all([
     this.prisma.generalAddon.findMany({
       where,
       skip,
-      take: limit,
-      orderBy: { name: sortDirection },
+      take: parsedLimit,
+      orderBy: { [sortBy]: sortOrder },
       include: {
         productMappings: {
           include: {
-            product: { 
-              select: { 
-                id: true, 
+            product: {
+              select: {
+                id: true,
                 keyName: true,
                 categoryId: true,
                 category: {
@@ -255,16 +285,11 @@ async listGeneralAddons(
                     iplIdFormat: true,
                     active: true,
                     keyValues: true,
-                  }
-                }
-              } 
+                  },
+                },
+              },
             },
-            policyType: { 
-              select: { 
-                id: true, 
-                keyName: true 
-              } 
-            },
+            policyType: { select: { id: true, keyName: true } },
           },
         },
       },
@@ -273,7 +298,7 @@ async listGeneralAddons(
   ]);
 
   const items = addons.map((addon) => {
-    const mapping = addon.productMappings[0]; 
+    const mapping = addon.productMappings?.[0];
     return {
       id: addon.id,
       iplAddonId: addon.iplAddonId,
@@ -286,15 +311,15 @@ async listGeneralAddons(
       updatedBy: addon.updatedBy,
       createdAt: addon.createdAt,
       updatedAt: addon.updatedAt,
-      productId: mapping?.productId || null,
-      policyTypeId: mapping?.policyTypeId || null,
-      iplPolicyTypeId: mapping?.iplPolicyTypeId || null,
+      productId: mapping?.productId ?? null,
+      policyTypeId: mapping?.policyTypeId ?? null,
+      iplPolicyTypeId: mapping?.iplPolicyTypeId ?? null,
       product: mapping?.product
         ? {
             id: mapping.product.id,
             keyName: mapping.product.keyName,
             categoryId: mapping.product.categoryId,
-            category: mapping.product.category 
+            category: mapping.product.category
               ? {
                   id: mapping.product.category.id,
                   categoryName: mapping.product.category.categoryName,
@@ -303,7 +328,7 @@ async listGeneralAddons(
                   active: mapping.product.category.active,
                   keyValues: mapping.product.category.keyValues,
                 }
-              : null
+              : null,
           }
         : null,
       policyType: mapping?.policyType
@@ -318,11 +343,15 @@ async listGeneralAddons(
   return {
     items,
     total,
-    currentPage: page,
-    totalPages: Math.ceil(total / limit),
-    limit,
+    currentPage: parsedPage,
+    totalPages: Math.ceil(total / parsedLimit),
+    limit: parsedLimit,
   };
 }
+
+
+
+
 
 
 
@@ -354,19 +383,53 @@ async listGeneralAddons(
 
 
 
-  async deleteGeneralAddons(id: string) {
-  const existing = await this.prisma.generalAddon.findUnique({
-    where: { id },
+ async deleteGeneralAddons(ids: string[] | string) {
+  const idArray = Array.isArray(ids) ? ids : [ids];
+
+  // Check existing addons
+  const existing = await this.prisma.generalAddon.findMany({
+    where: { 
+      id: { in: idArray },
+      deleted: false, // if soft delete, otherwise remove
+    },
   });
 
-  if (!existing) throw new NotFoundException(`Addons with ID ${id} not found`);
+  const foundIds = existing.map(addon => addon.id);
+  const notFoundIds = idArray.filter(id => !foundIds.includes(id));
 
-  await this.prisma.generalAddon.delete({
-    where: { id },
+  if (notFoundIds.length > 0) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `Addon with IDs ${notFoundIds.join(', ')} not found or already deleted`,
+    });
+  }
+
+  // Transaction: mark addons as deleted & remove mappings
+  const result = await this.prisma.$transaction(async (tx) => {
+    // If soft delete:
+    const addonUpdate = await tx.generalAddon.updateMany({
+      where: { id: { in: foundIds } },
+      data: { deleted: true },
+    });
+
+    // Remove associated mappings
+    const mappingDelete = await tx.generalProductAddonMap.deleteMany({
+      where: { addonId: { in: foundIds } },
+    });
+
+    return {
+      addonsDeleted: addonUpdate.count,
+      mappingsDeleted: mappingDelete.count,
+    };
   });
 
-  return { message: `Addons with ID ${id} deleted successfully` };
+  return {
+    message: `Deleted successfully`,
+    deletedAddons: result.addonsDeleted,
+    deletedMappings: result.mappingsDeleted,
+  };
 }
+
 
 
   async GeneralAddonsSearch(dto: SearchAddonsDto) {

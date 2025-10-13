@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CreateInsurerDistrictDto, UpdateInsurerDistrictDto } from './dto/insurer-district.dto';
+import { CreateInsurerDistrictDto, DeleteDistrictDto, UpdateInsurerDistrictDto } from './dto/insurer-district.dto';
 import { firstValueFrom, Observable } from 'rxjs';
 import { InsurerDistrictValue } from './interface/insurer-district.interface';
 import type { ClientGrpc } from '@nestjs/microservices';
@@ -15,7 +15,7 @@ interface IMotorInsuranceServiceGrpc {
   }>;
 
   updateInsurerDistrict(data: { id: string } & UpdateInsurerDistrictDto): Observable<InsurerDistrictValue>;
-  deleteInsurerDistrict(data: { id: string }): Observable<{}>;
+  deleteInsurerDistrict(data: { ids: string[] }): Observable<{}>;
 }
 @Injectable()
 export class InsurerDistrictService {
@@ -36,31 +36,74 @@ export class InsurerDistrictService {
       return await firstValueFrom(this.grpcService.GetInsurerDistrict({ id }));
     }
   
-    async listDistrict(pagination: { page: number; limit: number }) {
-  const res = await firstValueFrom(
-    this.grpcService.ListInsurerDistrict({
-      page: pagination.page,
-      limit: pagination.limit,
-    })
-  );
+    async listDistrict(pagination: {
+    page: number;
+    limit: number;
+    name?: string;
+    active?: boolean;
+    stateId?: string;
+    countryId?: string;
+    createdBy?: string;
+    updatedBy?: string;
+    deleted?: boolean;
+    sortBy?: string;
+    searchTerm?: string;
+    filter?: Record<string, any>;
+  },
+  sortBy: string = "createdAt",
+  sortOrder: "asc" | "desc" = "desc",
+  searchTerm?: string,
+  dropdown: boolean = false
+): Promise<{
+  items: any[];
+  total: number;
+  currentPage: number;
+  totalPages: number;
+  limit: number;
+}> {
+  const { page, limit, ...filters } = pagination;
+
+  // Ensure page and limit are numbers
+  const parsedPage = Number(page) ;
+  const parsedLimit = Number(limit) ;
+  // Prepare payload for gRPC
+  const payload = {
+    page: parsedPage,
+    limit: parsedLimit,
+    ...filters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+  };
+  // Call gRPC service
+  const res = await firstValueFrom(this.grpcService.ListInsurerDistrict(payload));
+
+  const total =
+    (res as any).total ?? (res as any).totalItems ?? res?.items?.length ?? 0;
+
+  // If limit is 0 or page is 0, return all records
+  const effectiveLimit = parsedLimit === 0 ? total : parsedLimit;
+  const effectivePage = parsedPage === 0 ? 1 : parsedPage;
+  const totalPages = effectiveLimit > 0 ? Math.ceil(total / effectiveLimit) : 1;
 
   return {
     items: res.items || [],
-    total: res.totalItems || 0,   // proto fields
-    currentPage: pagination.page, // derive locally
-    totalPages: Math.ceil((res.totalItems || 0) / pagination.limit), // calculate manually
+    total,
+    currentPage: effectivePage,
+    totalPages,
+    limit: effectiveLimit,
   };
 }
-
 
    
     async updateDistrict(dto: UpdateInsurerDistrictDto & { id: string }) {
       return await firstValueFrom(this.grpcService.updateInsurerDistrict(dto));
     }
   
-    async deleteDistrict(id: string) {
+    async deleteDistrict(dto:DeleteDistrictDto) {
       return await firstValueFrom(
-        this.grpcService.deleteInsurerDistrict({ id })
+        this.grpcService.deleteInsurerDistrict({ids: dto.ids })
       );
     }
     

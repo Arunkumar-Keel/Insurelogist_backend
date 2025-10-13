@@ -56,7 +56,13 @@ export class StateService {
       });
     }
   }
-
+async getStateIplId(iplStateId: string) {
+  const state = await this.prisma.generalState.findFirst({ 
+    where: { iplStateId } 
+  });
+  if (!state) throw new RpcException(`State with IPL ID ${iplStateId} not found`);
+  return state;
+}
  
 
  async getState(id: string) {
@@ -318,15 +324,12 @@ async listState(
     });
   }
 
-  const result = await this.prisma.generalState.updateMany({
+  await this.prisma.generalState.updateMany({
     where: { id: { in: idArray } },
     data: { deleted: true },
   });
 
-  return {
-    message: `State(s) deleted successfully`,
-    deletedCount: result.count,
-  };
+  
 }
 
 

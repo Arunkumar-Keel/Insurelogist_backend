@@ -19,22 +19,45 @@ export class InsurerStateController {
      return {state};
    }
     
-   @GrpcMethod('MotorInsuranceService', 'ListInsurerState')
-   async listState(data: { page: number; limit: number }) {
-     const page = data.page || 1;
-     const limit = data.limit || 10;
- 
-     const { items, totalItems } = await this.insurerStateService.listStates(page, limit);
- 
-     const totalPages = Math.ceil(totalItems / limit);
- 
-     return {
-       items,
-       totalItems,
-       totalPages,
-       currentPage: page,
-     };
-   }
+  @GrpcMethod('MotorInsuranceService', 'ListInsurerState')
+async listState(data: { 
+  page?: number; 
+  limit?: number; 
+  countryId?: string;
+  filters?: Record<string, any>;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  searchTerm?: string;
+  dropdown?: boolean;
+}) {
+  const page = data.page || 1;
+  const limit = data.limit || 10;
+  const countryId = data.countryId;
+  const filters = data.filters || {};
+  const sortBy = data.sortBy || 'name';
+  const sortOrder = data.sortOrder || 'asc';
+  const searchTerm = data.searchTerm;
+  const dropdown = data.dropdown || false;
+
+  const result = await this.insurerStateService.listStates(
+    page, 
+    limit, 
+    countryId, 
+    filters, 
+    sortBy, 
+    sortOrder, 
+    searchTerm, 
+    dropdown
+  );
+
+  return {
+    items: result.items,
+    totalItems: result.total,
+    totalPages: result.totalPages,
+    currentPage: result.currentPage,
+    limit: result.limit,
+  };
+}
      
    @GrpcMethod('MotorInsuranceService', 'UpdateInsurerState')
    async updateState(data: { id: string } & UpdateInsurerStateDto) {
@@ -43,8 +66,8 @@ export class InsurerStateController {
    }
      
    @GrpcMethod('MotorInsuranceService', 'DeleteInsurerState')
-   deleteState(data: { id: string }) {
-     this.insurerStateService.deleteState(data.id); 
+   async deleteState(data: { ids: string[] }) {
+     await this.insurerStateService.deleteState(data.ids); 
      return {};
    }
 }

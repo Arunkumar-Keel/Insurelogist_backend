@@ -26,41 +26,73 @@ export class PincodeController {
     };
   }
 
-  @GrpcMethod('MasterManagementService', 'ListPincodeAll')
-  async listPincodeAll(_: {}) {
-    return this.pincodeService.listPincodeAll();
-  }
   @GrpcMethod('MasterManagementService', 'ListGeneralPincode')
-  async listPincode({
-    page,
+ async listPincode(payload: {
+  page: number;
+  limit: number;
+  countryId?: string;
+  stateId?: string;
+  districtId?: string;
+  cityId?:string
+  code?: string;
+  active?: boolean;
+  createdBy?: string;
+  updatedBy?: string;
+  deleted?: boolean;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  searchTerm?: string;
+  dropdown?: boolean;
+}) {
+  const {
+    page ,
     limit,
     countryId,
     stateId,
     districtId,
-  }: {
-    page: number;
-    limit: number;
-    countryId?: string;
-    stateId?: string;
-    districtId?: string;
+    cityId,
+    active,
+    createdBy,
+    updatedBy,
+    deleted,
+    sortBy = "createdAt",
+    sortOrder = "desc",
+    searchTerm,
+    dropdown = false,
+  } = payload;
 
-  }) {
-
-
-    const result = await this.pincodeService.listPincode(page, limit, {
+  // Call the service
+  const result = await this.pincodeService.listPincode(
+    page,
+    limit,
+    {
       countryId,
       stateId,
       districtId,
-    });
+      cityId,
+      active,
+      createdBy,
+      updatedBy,
+      deleted,
+    },
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown
+  );
 
-    return {
-      items: result.items || [],
-      total: result.total || 0,
-      currentPage: result.currentPage || page,
-      totalPages: result.totalPages || Math.ceil((result.total || 0) / limit),
+  // Destructure with defaults
+  const { items = [], total = 0, currentPage = page, totalPages = Math.ceil(total / limit) } = result;
 
-    };
-  }
+  return {
+    items,
+    total,
+    currentPage,
+    totalPages,
+    limit,
+  };
+}
+
 
 
 
@@ -71,8 +103,8 @@ export class PincodeController {
   }
 
   @GrpcMethod('MasterManagementService', 'DeleteGeneralPincode')
-  deletePincode(data: { id: string }) {
-    this.pincodeService.deletePincode(data.id); return {};
+ async  deletePincode(data:{ ids: string[] }) {
+   await this.pincodeService.deletePincode(data.ids); return {};
   }
 
   @GrpcMethod('MasterManagementService', 'PincodeSearch')

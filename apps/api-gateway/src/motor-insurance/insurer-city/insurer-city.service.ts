@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ClientGrpc } from '@nestjs/microservices';
-import { CreateInsurerCityDto, UpdateInsurerCityDto } from './dto/insurer-city.dto';
+import { CreateInsurerCityDto, DeleteCityDto, UpdateInsurerCityDto } from './dto/insurer-city.dto';
 import { CityValue } from './interface/insurer-city.interface';
 import { firstValueFrom, Observable } from 'rxjs';
 
@@ -15,7 +15,7 @@ interface IMotorInsuranceServiceGrpc {
   }>;
 
   updateInsurerCity(data: { id: string } & UpdateInsurerCityDto): Observable<CityValue>;
-  deleteInsurerCity(data: { id: string }): Observable<{}>;
+  deleteInsurerCity(data: { ids: string[] }): Observable<{}>;
 }
 @Injectable()
 export class InsurerCityService {
@@ -35,29 +35,58 @@ export class InsurerCityService {
     async getCity(id: string) {
       return await firstValueFrom(this.grpcService.GetInsurerCity({ id }));
     }
-    async listCity(pagination: { page: number; limit: number }) {
-   const res = await firstValueFrom(
-     this.grpcService.ListInsurerCity({
-       page: pagination.page,
-       limit: pagination.limit,
-     })
-   );
- 
-   return {
-     items: res.items || [],
-     total: res.totalItems || 0,   
-     currentPage: pagination.page, 
-     totalPages: Math.ceil((res.totalItems || 0) / pagination.limit), 
-   };
- }
+    async listCity( pagination: {
+    page: number;
+    limit: number;
+    searchTerm?: string;
+    active?: boolean;
+    countryId?: string;
+    stateId?: string;
+    districtId?: string;
+  },
+  sortBy: string = "createdAt",
+  sortOrder: "asc" | "desc" = "desc",
+  searchTerm?: string,
+  dropdown: boolean = false
+): Promise<{
+  items: any[];
+  total: number;
+  currentPage: number;
+  totalPages: number;
+  limit: number;
+}> {
+  const { page, limit, ...filters } = pagination;
+
+ const payload = {
+    page,
+    limit,
+    ...filters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+  };
+
+   const res: any = await firstValueFrom(this.grpcService.ListInsurerCity(payload));
+
+  const total = res.total ?? res.totalItems ?? res.items?.length ?? 0;
+
+    return {
+      items: res.items || [],
+    total,
+    currentPage: res.currentPage || page,
+    totalPages: res.totalPages || Math.ceil(total / limit),
+    limit,
+    };
+}
    
     async updateCity(dto: UpdateInsurerCityDto & { id: string }) {
       return await firstValueFrom(this.grpcService.updateInsurerCity(dto));
     }
   
-    async deleteCity(id: string) {
+    async deleteCity(dto: DeleteCityDto) {
       return await firstValueFrom(
-        this.grpcService.deleteInsurerCity({ id })
+        this.grpcService.deleteInsurerCity({ ids: dto.ids})
       );
     }
  
