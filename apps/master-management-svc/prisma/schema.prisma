@@ -107,6 +107,7 @@ model GeneralCity {
 
 model GeneralPinCode {
   id            String   @id @default(uuid())
+  iplPincodeId  String   @map("ipl_pincode_id")
   iplCityId     String   @map("ipl_city_id")
   cityId        String   @map("city_id")
   iplDistrictId String   @map("ipl_district_id")
@@ -115,7 +116,7 @@ model GeneralPinCode {
   stateId       String   @map("state_id")
   iplCountryId  String   @map("ipl_country_id")
   countryId     String   @map("country_id")
-  code          String   @map("pin_code")
+  pincode       String   @map("pincode")
   active        Boolean  @default(true)
   deleted       Boolean  @default(false)
   createdBy     String?  @map("created_by")
@@ -129,9 +130,9 @@ model GeneralPinCode {
   country   GeneralCountry   @relation(fields: [countryId], references: [id])
   addresses GeneralAddress[]
 
-  @@unique([code, cityId])
-  @@index([districtId, code])
-  @@index([stateId, code])
+  @@unique([pincode, cityId])
+  @@index([districtId, pincode])
+  @@index([stateId, pincode])
   @@map("general_pincode")
 }
 
@@ -456,30 +457,30 @@ model GeneralProductCoverageMap {
 }
 
 model GeneralProductAddonMap {
-  id              String @id @default(uuid())
-  productId       String @map("product_id")
-  iplProductId    String @map("ipl_product_id")
-  addonId         String @map("addon_id")
-  policyTypeId    String @map("policy_type_id")
-  iplPolicyTypeId String @map("ipl_policy_type_id")
-  product    GeneralKeyValueStore @relation("ProductAddon", fields: [productId], references: [id])
-  policyType GeneralKeyValueStore @relation("AddonPolicyType", fields: [policyTypeId], references: [id])
-  addon      GeneralAddon         @relation("AddonProduct", fields: [addonId], references: [id])
+  id              String               @id @default(uuid())
+  productId       String               @map("product_id")
+  iplProductId    String               @map("ipl_product_id")
+  addonId         String               @map("addon_id")
+  policyTypeId    String               @map("policy_type_id")
+  iplPolicyTypeId String               @map("ipl_policy_type_id")
+  product         GeneralKeyValueStore @relation("ProductAddon", fields: [productId], references: [id])
+  policyType      GeneralKeyValueStore @relation("AddonPolicyType", fields: [policyTypeId], references: [id])
+  addon           GeneralAddon         @relation("AddonProduct", fields: [addonId], references: [id])
 
   @@unique([productId, addonId], name: "uq_product_addon")
   @@map("general_product_addon_map")
 }
 
 model GeneralProductDiscountMap {
-  id              String @id @default(uuid())
-  productId       String @map("product_id")
-  iplProductId    String @map("ipl_product_id")
-  discountId      String @map("discount_id")
-  policyTypeId    String @map("policy_type_id")
-  iplPolicyTypeId String @map("ipl_policy_type_id")
-  product    GeneralKeyValueStore @relation("ProductDiscount", fields: [productId], references: [id])
-  policyType GeneralKeyValueStore @relation("DiscountPolicyType", fields: [policyTypeId], references: [id])
-  discount   GeneralDiscount      @relation("DiscountProduct", fields: [discountId], references: [id])
+  id              String               @id @default(uuid())
+  productId       String               @map("product_id")
+  iplProductId    String               @map("ipl_product_id")
+  discountId      String               @map("discount_id")
+  policyTypeId    String               @map("policy_type_id")
+  iplPolicyTypeId String               @map("ipl_policy_type_id")
+  product         GeneralKeyValueStore @relation("ProductDiscount", fields: [productId], references: [id])
+  policyType      GeneralKeyValueStore @relation("DiscountPolicyType", fields: [policyTypeId], references: [id])
+  discount        GeneralDiscount      @relation("DiscountProduct", fields: [discountId], references: [id])
 
   @@unique([productId, discountId], name: "uq_product_discount")
   @@map("general_product_discount_map")
