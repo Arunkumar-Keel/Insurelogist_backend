@@ -1,16 +1,22 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { firstValueFrom, Observable } from 'rxjs';
-import { CreateGeneralFinancerListDto,SearchGeneralFinancerListDto, UpdateGeneralFinancerListDto } from './dto/general-financer-list-master.dto';
-import { GeneralFinancerList } from '@prisma/client';
+import { CreateGeneralFinancerListDto,DeleteFinanacerListMasterDto,SearchGeneralFinancerListDto, UpdateGeneralFinancerListDto } from './dto/general-financer-list-master.dto';
+import { GeneralFinancerList } from './interface/general-financer-list-master.interface';
 import type { ClientGrpc } from '@nestjs/microservices';
+import { ListGeneralCoverageParams } from '../coverage/interface/general-coverage.interface';
 
 interface IMasterManagementServiceGrpc {
  CreateGeneralFinancerListMaster(data: CreateGeneralFinancerListDto): Observable<GeneralFinancerList>;
   ListGeneralFinancerListMasterAll(data: {}): Observable<{ items: GeneralFinancerList[] }>;
   GetGeneralFinancerListMaster(data: { id: string }): Observable<GeneralFinancerList>;
-  ListGeneralFinancerListMaster(data: { page: number; limit: number; categoryId?: string; keyName?: string; }): Observable<{ items: GeneralFinancerList[]; total: number; }>;
+  ListGeneralFinancerListMaster(data: { page: number; limit: number }): Observable<{
+      items: GeneralFinancerList[];
+      totalItems: number;
+      currentPage: number;
+      totalPages: number;
+    }>;
   updateGeneralFinancerListMaster(data: { id: string } & UpdateGeneralFinancerListDto): Observable<GeneralFinancerList>;
-  deleteGeneralFinancerListMaster(data: { id: string }): Observable<{}>;
+  deleteGeneralFinancerListMaster(data: { ids: string[] }): Observable<{}>;
   SearchGeneralFinancerListMaster(data: SearchGeneralFinancerListDto): Observable<{ items: SearchGeneralFinancerListDto[]; total: number }>;
 }
 @Injectable()
@@ -27,27 +33,53 @@ export class GeneralFinancerListMasterService {
  
    }
    
-   async ListGeneralFinancerListMasterAll() {
-     const res = await firstValueFrom(this.grpcService.ListGeneralFinancerListMasterAll({}));
-     return res.items;
-   }
+  
  
    async GetGeneralFinancerListMaster(id: string) {
      return await firstValueFrom(this.grpcService.GetGeneralFinancerListMaster({ id }));
    }
  
-   async listGeneralFinancerListMaster(page = 1, limit = 10) {
-     return await firstValueFrom(
-       this.grpcService.ListGeneralFinancerListMaster({ page, limit })
-     );
-   }
+   async listGeneralFinancerListMaster(pagination: ListGeneralCoverageParams) {
+ const {
+    page,
+    limit,
+    filters = {},
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+  } = pagination;
+   const grpcPayload: any = {
+    page,
+    limit,
+    ...filters,
+  };
+  if (sortBy) grpcPayload.sortBy = sortBy;
+  if (sortOrder) grpcPayload.sortOrder = sortOrder;
+  if (searchTerm) grpcPayload.searchTerm = searchTerm;
+  if (dropdown !== undefined) grpcPayload.dropdown = dropdown;
+
+     const res: any = await firstValueFrom(
+    this.grpcService.ListGeneralFinancerListMaster(grpcPayload)
+  );
+  const total = res.total ?? res.totalItems ?? 0;
+
+  return {
+    items: res.items ?? [],
+    total,
+    currentPage: res.currentPage ?? page,
+    totalPages: res.totalPages ?? Math.ceil(total / limit),
+    limit,
+  };
+}
+
    async updateGeneralFinancerListMaster(dto: UpdateGeneralFinancerListDto & { id: string }) {
      return await firstValueFrom(this.grpcService.updateGeneralFinancerListMaster(dto));
    }
  
-   async deleteGeneralFinancerListMaster(id: string) {
+   async deleteGeneralFinancerListMaster(dto: DeleteFinanacerListMasterDto) {
      return await firstValueFrom(
-       this.grpcService.deleteGeneralFinancerListMaster({ id })
+       this.grpcService.deleteGeneralFinancerListMaster({ ids: dto.ids })
      );
    }
    

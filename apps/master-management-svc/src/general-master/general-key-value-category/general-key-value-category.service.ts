@@ -1,17 +1,19 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { generateIplId } from '@app/shared/utils/iplIdGenerator';
 import { RpcException } from '@nestjs/microservices';
 import { Status } from '@grpc/grpc-js/build/src/constants';
-import { UpdateGeneralKeyValueCategoryDto,CreateGeneralKeyValueCategoryDto } from '../../motor-master/dtos/general-key-value-category';
+import { UpdateGeneralKeyValueCategoryDto, CreateGeneralKeyValueCategoryDto } from './dto/general-key-value-category.dto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { status } from '@grpc/grpc-js';
+import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
 export class GeneralKeyValueCategoryService {
-   constructor(
-            private readonly prisma: PrismaService
-          ) { }
-async createGeneralKeyValueCategory(dto: CreateGeneralKeyValueCategoryDto) {
+  constructor(
+    private readonly prisma: PrismaService
+  ) { }
+
+  async createGeneralKeyValueCategory(dto: CreateGeneralKeyValueCategoryDto) {
     try {
       // Generate the auto-increment ID dynamically
       const iplIdFormat = await generateIplId({
@@ -45,51 +47,87 @@ async createGeneralKeyValueCategory(dto: CreateGeneralKeyValueCategoryDto) {
     }
   }
 
-
-
   async listGeneralKeyValueCategoryAll() {
-    const category = await this.prisma.generalKeyValueCategory.findMany();
+    const categories = await this.prisma.generalKeyValueCategory.findMany({
+      where: { deleted: false },
+    });
 
-    if (category.length === 0) throw new NotFoundException('No category key value found');
-
-    return { items: category };
+    // Don't throw error if no categories found - return empty array
+    return { items: categories };
   }
 
   async getGeneralKeyValueCategory(id: string) {
     const category = await this.prisma.generalKeyValueCategory.findUnique({
-      where: { id },
+      where: { id, deleted: false },
     });
-    if (!category) throw new NotFoundException(`General Key Value Category with ID ${id} not found`);
+    
+    if (!category) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `General Key Value Category with ID ${id} not found`,
+      });
+    }
+    
     return category;
   }
-  async listGeneralKeyValueCategory(
-    page: number,
-    limit: number,
-    filters: Record<string, any>
-  ) {
-    const skip = (page - 1) * limit;
 
-    const where: any = { deleted: false, ...filters };
+ async listGeneralKeyValueCategory(pagination: {
+  page?: number;
+  limit?: number;
+  filters?: Record<string, any>;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  searchTerm?: string;
+  dropdown?: boolean;
+}) {
+  const {
+    page = 1,
+    limit = 10,
+    filters = {},
+    sortBy = 'createdAt',
+    sortOrder = 'desc',
+    searchTerm,
+    dropdown = false,
+  } = pagination;
+  
+  const { where, orderBy, take, skip, select } = buildQueryOptions({
+    entityName: 'keyValueCategory', 
+    filters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    page,
+    limit,
+    dropdown,
+  });
 
-    if (filters.categoryName) {
-      where.categoryName = { contains: filters.categoryName, mode: 'insensitive' };
-    }
+  const query: any = { where, orderBy };
 
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.generalKeyValueCategory.findMany({
-        skip,
-        take: limit,
-        where,
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.generalKeyValueCategory.count({ where }),
-    ]);
-
-    return { items, total, page, limit };
+  if (dropdown && select) {
+    query.select = select;
   }
+
+  if (!dropdown) {
+    if (take) query.take = take;
+    if (skip) query.skip = skip;
+  }
+
+  const [items, total] = await this.prisma.$transaction([
+    this.prisma.generalKeyValueCategory.findMany(query),
+    this.prisma.generalKeyValueCategory.count({ where }),
+  ]);
+
+  return {
+    items,
+    total,
+    page: dropdown ? 0 : page, 
+    limit: dropdown ? items.length : limit,
+  };
+}
+
   async updateGeneralKeyValueCategory(id: string, dto: UpdateGeneralKeyValueCategoryDto) {
     const existing = await this.prisma.generalKeyValueCategory.findUnique({
-      where: { id },
+      where: { id, deleted: false },
     });
 
     if (!existing) {
@@ -102,8 +140,12 @@ async createGeneralKeyValueCategory(dto: CreateGeneralKeyValueCategoryDto) {
     try {
       // Check for duplicate categoryName if it's changing
       if (dto.categoryName && dto.categoryName !== existing.categoryName) {
-        const duplicate = await this.prisma.generalKeyValueCategory.findUnique({
-          where: { categoryName: dto.categoryName },
+        const duplicate = await this.prisma.generalKeyValueCategory.findFirst({
+          where: { 
+            categoryName: dto.categoryName,
+            deleted: false,
+            NOT: { id },
+          },
         });
         if (duplicate) {
           throw new RpcException({
@@ -123,6 +165,14 @@ async createGeneralKeyValueCategory(dto: CreateGeneralKeyValueCategoryDto) {
         },
       });
     } catch (err: any) {
+      // Handle unique constraint violation
+      if (err.code === 'P2002') {
+        throw new RpcException({
+          code: status.ALREADY_EXISTS,
+          message: `Category name "${dto.categoryName}" already exists`,
+        });
+      }
+
       // fallback for unexpected errors
       throw new RpcException({
         code: status.INTERNAL,
@@ -131,19 +181,34 @@ async createGeneralKeyValueCategory(dto: CreateGeneralKeyValueCategoryDto) {
     }
   }
 
-  async deleteGeneralkeyValueCategory(id: string) {
-
-    const existingGeneralKeyValueCategory = await this.prisma.generalKeyValueCategory.findUnique({
-      where: { id },
+  async deleteGeneralkeyValueCategory(ids: string[] | string) {
+      const idArray = Array.isArray(ids) ? ids : [ids];
+    const existingCategory = await this.prisma.generalKeyValueCategory.findMany({
+      where: { 
+      id: { in: idArray },
+      deleted: false 
+    },
     });
+const foundIds = existingCategory.map(keyvalue => keyvalue.id);
+  const notFoundIds = idArray.filter(id => !foundIds.includes(id));
 
-    if (!existingGeneralKeyValueCategory) throw new NotFoundException(`General Key Value Category with ID ${id} not found`);
-
-    await this.prisma.generalKeyValueCategory.delete({
-      where: { id },
+    if (notFoundIds.length > 0) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `Key Value Category with IDs ${notFoundIds.join(', ')} not found or already deleted`,
     });
-
-    return { message: `General Key Value Category with ID ${id} deleted successfully` };
   }
 
+    // Soft delete instead of hard delete
+    await this.prisma.generalKeyValueCategory.updateMany({
+      where: { 
+      id: { in: foundIds } 
+    },     data: { 
+      deleted: true,
+      updatedAt: new Date() 
+    },
+    });
+
+    return { message: ` Deleted successfully` };
+  }
 }

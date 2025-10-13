@@ -1,0 +1,86 @@
+import { BulkUploadConfig } from '@app/shared/interfaces/configs-handler.interface';
+
+export const BULK_UPLOAD_CONFIG: BulkUploadConfig = {
+  'insurer-bank': {
+    table: 'motorBodyStyle',
+    requiredFields: ['iplInsurerId', 'iplBankId', 'insurerBankId', 'name'],
+  },
+  'body-types': {
+    table: 'motorBodyType',
+    requiredFields: ['iplBodyTypeId', 'name'],
+  },
+  'insurer-country': {
+    table: 'insurerCountry',
+    requiredFields: ['iplInsurerId', 'iplCountryId', 'insurerCountryId', 'name', 'code'],
+    handler: 'createInsurerCountry',
+
+  },
+   'insurer-state': {
+    table: 'insurerState',
+    requiredFields: [
+      'iplInsurerId',
+      'iplStateId',
+      'insurerCountryId',
+      'countryId',
+      'insurerStateId',
+      'name',
+      'code',
+    ],
+    handler: 'createInsurerState', 
+  },
+  'insurer-district': {
+    table: 'insurerDistrict',
+    requiredFields: [
+      'iplInsurerId',
+      'iplDistrictId',
+      'insurerStateId',
+      'stateId',
+      'insurerDistrictId',
+      'name'
+    ],
+    
+    handler: 'createInsurerDistrict',
+  },
+  'insurer-city': {
+    table: 'insurerCity',
+    requiredFields: [
+      'iplInsurerId',
+      'iplCityId',
+      'insurerDistrictId',
+      'districtId',
+      'insurerCityId',
+      'name',
+    ],
+    
+    handler: 'createInsurerCity',
+  },
+'insurer-pincode': {
+    table: 'insurerPinCode',
+    requiredFields: [
+      'iplInsurerId',
+      'iplPincodeId',
+      'insurerCityId',
+      'cityId',
+      'insurerDistrictId',
+      'districtId',
+      'insurerStateId',
+      'stateId',
+      'insurerCountryId',
+      'countryId',
+      'pinCode',
+    ],
+    
+    handler: 'createInsurerPinCode',
+  },
+  'insurer-make': {
+    table: 'insurerPinCode',
+    requiredFields: [
+      'iplInsurerId',
+      'iplMakeId',
+      'insurerMakeId',
+      'name',
+    ],
+    
+    handler: 'createInsurerPinCode',
+  },
+};

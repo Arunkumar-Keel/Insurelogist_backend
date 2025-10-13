@@ -1,4 +1,4 @@
-import { Controller } from '@nestjs/common';
+import { Controller, NotFoundException } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
 import { MotorMasterService } from './motor-master.service';
 import { CreateBodyStyleDto, UpdateBodyStyleDto } from './dtos/motor-body-style.dto';
@@ -6,10 +6,12 @@ import { CreateBodyTypeDto, UpdateBodyTypeDto } from './dtos/motor-body-type.dto
 import { CreateInsurerDto, UpdateInsurerDto } from './dtos/insurer-master.dto';
 import { CreateGeneralBankDto } from './dtos/general-bank.dto';
 import { CreateBranchWithAddressDto, UpdateBranchWithAddressDto } from './dtos/branch-address-map.dto';
+import { PrismaService } from '../prisma/prisma.service';
 @Controller()
 export class MotorMasterController {
   constructor(private readonly vehicleService: MotorMasterService,
     // private readonly bulkUploadService: BulkUploadService,
+         private readonly prisma: PrismaService
 
   ) { }
 
@@ -20,12 +22,16 @@ export class MotorMasterController {
   }
 
   @GrpcMethod('MasterManagementService', 'GetBodyStyle')
-  async getBodyStyle(data: { iplBodyStyleId: string }) {
-    return this.vehicleService.getBodyStyle(data.iplBodyStyleId);
+  async getBodyStyle(data: { id: string }) {
+    console.log('dataaaa', data);
+    
+    return this.vehicleService.getBodyStyle(data.id);
   }
 
   @GrpcMethod('MasterManagementService', 'UpdateBodyStyle')
-  async updateBodyStyle(data: { iplBodyStyleId: string } & UpdateBodyStyleDto) {
+  async updateBodyStyle(data: { id: string } & UpdateBodyStyleDto) {
+    console.log('id id did :', data.id);
+    
     return this.vehicleService.updateBodyStyle(data);
   }
 
@@ -46,8 +52,8 @@ export class MotorMasterController {
     };
   }
   @GrpcMethod('MasterManagementService', 'DeleteBodyStyle')
-  async deleteBodyStyle(data: { iplBodyStyleId: string }) {
-    await this.vehicleService.deleteBodyStyle(data.iplBodyStyleId);
+  async deleteBodyStyle(data: { id: string }) {
+    await this.vehicleService.deleteBodyStyle(data.id);
     return {};
   }
 
@@ -58,21 +64,27 @@ export class MotorMasterController {
   }
 
   @GrpcMethod('MasterManagementService', 'GetBodyType')
-  async getBodyType(data: { iplBodyTypeId: string }) {
-    return this.vehicleService.getBodyType(data.iplBodyTypeId);
-  }
+async getBodyType(data: { id: string }) {
+  const { id } = data;   
+  if (!id) throw new NotFoundException("ID is required");
+
+  const bodyType = await this.prisma.motorBodyType.findUnique({ where: { id } });  
+  if (!bodyType) throw new NotFoundException(`BodyType with ID ${id} not found`);
+  return bodyType;
+}
+
 
   @GrpcMethod('MasterManagementService', 'UpdateBodyType')
-  async updateBodyType(data: { iplBodyTypeId: string } & UpdateBodyTypeDto) {
+  async updateBodyType(data: { id: string } & UpdateBodyTypeDto) {
     return this.vehicleService.updateBodyType(data);
   }
 
-  @GrpcMethod('MasterManagementService', 'ListBodyType')
+  @GrpcMethod('MasterManagementService', 'ListBodyTypes')
   async listBodyType(data: { page: number; limit: number }) {
     const page = data.page || 1;
     const limit = data.limit || 10;
 
-    const { items, totalItems } = await this.vehicleService.listBodyStyle(page, limit);
+    const { items, totalItems } = await this.vehicleService.listBodyType(page, limit);
 
     const totalPages = Math.ceil(totalItems / limit);
 
@@ -84,8 +96,10 @@ export class MotorMasterController {
     };
   }
   @GrpcMethod('MasterManagementService', 'DeleteBodyType')
-  async deleteBodyType(data: { iplBodyTypeId: string }) {
-    await this.vehicleService.deleteBodyType(data.iplBodyTypeId);
+  async deleteBodyType(data: { id: string }) {
+    console.log('datwaaaaaaaaaaaaaaaaaaaaaa', data);
+    
+    await this.vehicleService.deleteBodyType(data.id);
     return {};
   }
 
@@ -94,17 +108,39 @@ export class MotorMasterController {
   // ---------------- Insurer Master ----------------
   @GrpcMethod('MasterManagementService', 'CreateInsurer')
   async createInsurerMaster(data: CreateInsurerDto) {
-    return this.vehicleService.createInsurerMaster
+ const result  = await    this.vehicleService.createInsurerMaster
       (data);
+       return {
+    id: result.id,
+    iplInsurerId: result.iplInsurerId,
+    companyName: result.companyName,
+    companyCode: result.companyCode,
+    companyType: result.companyType,
+    iplIntegrated: result.iplIntegrated,
+    websiteUrl: result.websiteUrl,
+    sortOrder: result.sortOrder,
+    active: result.active,
+    deleted: result.deleted,
+    createdBy: result.createdBy || '',
+    updatedBy: result.updatedBy || '',
+    createdAt: result.createdAt.toISOString(),
+    updatedAt: result.updatedAt.toISOString(),
+  };
   }
 
   @GrpcMethod('MasterManagementService', 'GetInsurer')
-  async getInsurerMaster(data: { iplInsurerId: string }) {
-    return this.vehicleService.getBodyType(data.iplInsurerId);
-  }
 
+  async getInsurerMaster(data: { id: string }) {
+    console.log('datgaaaaaaaa',data);
+    
+    return this.vehicleService.getInsurerMaster(data.id);
+  }
+@GrpcMethod('MasterManagementService', 'GetInsurerByIplId')
+async getInsurerByIplId(data: { iplInsurerId: string }) {
+  return this.vehicleService.getInsurerByIplId(data.iplInsurerId);
+}
   @GrpcMethod('MasterManagementService', 'UpdateInsurer')
-  async updateInsurerMaster(data: { iplInsurerId: string } & UpdateInsurerDto) {
+  async updateInsurerMaster(data: { id: string } & UpdateInsurerDto) {
     return this.vehicleService.updateInsurerMaster(data);
   }
 
@@ -125,37 +161,11 @@ export class MotorMasterController {
     };
   }
   @GrpcMethod('MasterManagementService', 'DeleteInsurer')
-  async deleteInsurerMaster(data: { iplInsurerId: string }) {
-    await this.vehicleService.deleteInsurerMaster(data.iplInsurerId);
+  async deleteInsurerMaster(data: { id: string }) {
+    await this.vehicleService.deleteInsurerMaster(data.id);
     return {};
   }
-
-
-//  @GrpcMethod('MasterManagementService', 'BulkUpload')
-// async bulkUpload(data: { entity: string; filename: string; file: Buffer }) {
-//   try {
-//     const { entity, filename, file } = data;
-
-//     console.log(`Uploading ${filename} for entity ${entity}, size: ${file.length} bytes`);
-
-//     const result = await this.bulkUploadService.handleUpload(entity, file, filename);
-
-//     return {
-//       success: true,
-//       message: `${result.count} records inserted for ${entity}`,
-//       insertedCount: result.count,
-//     };
-//   } catch (err) {
-//     console.error('BulkUpload gRPC error:', err);
-//     throw new RpcException({ message: err.message || 'Bulk upload failed' });
-//   }
-// }
-
- 
- 
- 
-
-
+  
    // ---------------- General Bank ----------------
   @GrpcMethod('MasterManagementService', 'CreateGeneralBank')
   async CreateGeneralBank(data: CreateGeneralBankDto) {
@@ -163,22 +173,21 @@ export class MotorMasterController {
   }
 
   @GrpcMethod('MasterManagementService', 'GetGeneralBank')
-  async getGeneralBank(data: { iplBankId: string }) {
-    return this.vehicleService.getGeneralBank(data.iplBankId);
+  async getGeneralBank(data: { id: string }) {
+    return this.vehicleService.getGeneralBank(data.id);
   }
 
   @GrpcMethod('MasterManagementService', 'UpdateGeneralBank')
-  async updateGeneralBank(data: { iplBankId: string } & UpdateBodyTypeDto) {
+  async updateGeneralBank(data: { id: string } & UpdateBodyTypeDto) {
     return this.vehicleService.updateBank(data);
   }
 
-@GrpcMethod('MasterManagementService', 'ListGeneralBank')
-async listGeneralBank(data: { page: number; limit: number }) {
+ @GrpcMethod('MasterManagementService', 'ListGeneralBank')
+  async listGeneralBank(data: { page: number; limit: number }) {
   const page = data.page || 1;
   const limit = data.limit || 10;
 
   const { items, totalItems } = await this.vehicleService.listGeneralBank(page, limit);
-
   const totalPages = Math.ceil(totalItems / limit);
 
   return {
@@ -187,50 +196,31 @@ async listGeneralBank(data: { page: number; limit: number }) {
     totalPages,
     currentPage: page,
   };
-}
+ }
   @GrpcMethod('MasterManagementService', 'DeleteGeneralBank')
-  async deleteGeneralBank(data: { iplBankId: string }) {
-    await this.vehicleService.deleteGeneralBank(data.iplBankId);
+  async deleteGeneralBank(data: { id: string }) {
+    await this.vehicleService.deleteGeneralBank(data.id);
     return {};
   }
- 
- 
-
-
- 
-
-
   //------------------ Branch + Address ----------------------------------------
 
 @GrpcMethod('MasterManagementService', 'CreateBranch')
-async createBranch(dto: any) {
-    console.log('gRPC payload:', JSON.stringify(dto));
-
-  const payload = {
-    branch: { ...dto.branch },
-    address: { ...dto.address },
-  };
-
-  const { branch, address } = await this.vehicleService.createBranchWithAddress(payload);
-
-  return {
-    branch: {
-      branch: { ...branch },
-      address: { ...address },
-    },
-  };
+async createBranch(dto: { branchWithAddress: CreateBranchWithAddressDto }) {
+  const { branch, address } = dto.branchWithAddress;
+  const result = await this.vehicleService.createBranchWithAddress({ branch, address });
+  return { branch: { branch: result.branch, address: result.address } };
 }
 
-
-
   @GrpcMethod('MasterManagementService', 'GetBranch')
-  async getBranch(data: { iplBankBranchId: string }) {
-    return this.vehicleService.getBranch(data.iplBankBranchId);
+  async getBranch(data: { id: string }) {
+    return this.vehicleService.getBranchWithAddress(data.id);
   }
 
   @GrpcMethod('MasterManagementService', 'UpdateBranch')
-  async updateBranch(data: { iplBankBranchId: string } & UpdateBranchWithAddressDto) {
-    return this.vehicleService.updateBranch(data);
+  async updateBranch(data: UpdateBranchWithAddressDto) {    
+    const result = await  this.vehicleService.updateBranch(data);
+    console.log('result', result)
+    return result
   }
 
   @GrpcMethod('MasterManagementService', 'ListBranches')
@@ -244,17 +234,10 @@ async createBranch(dto: any) {
   }
 
   @GrpcMethod('MasterManagementService', 'DeleteBranch')
-  async deleteBranch(data: { iplBankBranchId: string }) {
-    await this.vehicleService.deleteBranch(data.iplBankBranchId);
+  async deleteBranch(data: { id: string }) {
+    await this.vehicleService.deleteBranch(data.id);
     return {};
   }
-  
-
-
-  
-
-  
-  
 }
 
 

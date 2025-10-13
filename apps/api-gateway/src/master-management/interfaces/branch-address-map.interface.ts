@@ -1,12 +1,9 @@
 export interface Branch {
-  iplBankBranchId: string;
   iplBankId: string;
   bankId: string;
   name: string;
   code?: string;
   active?: boolean;
-  deleted?: boolean;
-  createdBy: string;
 }
 
 export interface Address {
@@ -20,7 +17,6 @@ export interface Address {
   countryId: string;
   latitude?: number;
   longitude?: number;
-  createdBy: string;
 }
 
 export interface BranchWithAddress {
@@ -29,11 +25,10 @@ export interface BranchWithAddress {
 }
 
 export interface UpdateBranch {
+  id : string;
   name?: string;
   code?: string;
   active?: boolean;
-  deleted?: boolean;
-  updatedBy?: string;
 }
 
 export interface UpdateAddress {
@@ -47,7 +42,6 @@ export interface UpdateAddress {
   countryId: string;
   latitude?: number;
   longitude?: number;
-  updatedBy?: string;
 }
 
 export interface UpdateBranchWithAddress {

@@ -1,12 +1,10 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { Type } from "class-transformer";
-import { IsBoolean, IsInt, IsOptional, IsString, Min } from "class-validator";
+import { Transform, Type } from "class-transformer";
+import { ArrayNotEmpty, IsArray, IsBoolean, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from "class-validator";
 
 export class CreateRTODto {
  
-  @ApiProperty({ example: "RTO Chennai", description: "Display name of the RTO" })
-  @IsString()
-  displayName: string;
+  
    @ApiProperty({ example: "RTO Chennai", description: "Display name of the RTO" })
   @IsString()
   name: string;
@@ -25,38 +23,28 @@ export class CreateRTODto {
   @IsString()
   stateId: string;
 
-  @ApiProperty({ example: "IPLCI0001", description: "IPL City ID" })
-  @IsString()
-  iplCityId: string;
+  
 
-  @ApiProperty({ example: "IPLDI0001", description: "IPL District ID" })
-  @IsString()
-  iplDistrictId: string;
+  
 
-  @ApiProperty({ example: "IPLST0001", description: "IPL State ID" })
-  @IsString()
-  iplStateId: string;
-
+  
   @ApiProperty({ example: "region-uuid", description: "Region ID" })
   @IsString()
   rtoRegionId: string;
 
-  @ApiProperty({ example: "IPLREG001", description: "IPL RTO Region ID" })
-  @IsString()
-  iplRtoRegionId: string;
+  
 
   @ApiProperty({ example: "zone-uuid", description: "Zone ID" })
   @IsString()
   rtoZoneId: string;
 
-  @ApiProperty({ example: "IPLZON001", description: "IPL RTO Zone ID" })
-  @IsString()
-  iplRtoZoneId: string;
+ 
 
   @ApiProperty({ example: true, description: "Whether the RTO is active", required: false })
   @IsOptional()
   @IsBoolean()
   active?: boolean = true;
+   
 }
 
 export class UpdateRTODto {
@@ -80,45 +68,27 @@ export class UpdateRTODto {
   @IsString()
   stateId?: string;
 
-  @ApiProperty({ example: "IPLRTO002", description: "Updated IPL RTO ID", required: false })
-  @IsOptional()
-  @IsString()
-  iplRtoId?: string;
+  
 
-  @ApiProperty({ example: "IPLCI0002", description: "Updated IPL City ID", required: false })
-  @IsOptional()
-  @IsString()
-  iplCityId?: string;
+  
 
-  @ApiProperty({ example: "IPLDI0002", description: "Updated IPL District ID", required: false })
-  @IsOptional()
-  @IsString()
-  iplDistrictId?: string;
+  
 
-  @ApiProperty({ example: "IPLST0002", description: "Updated IPL State ID", required: false })
-  @IsOptional()
-  @IsString()
-  iplStateId?: string;
+ 
 
   @ApiProperty({ example: "region-uuid", description: "Updated Region ID", required: false })
   @IsOptional()
   @IsString()
   rtoRegionId?: string;
 
-  @ApiProperty({ example: "IPLREG002", description: "Updated IPL RTO Region ID", required: false })
-  @IsOptional()
-  @IsString()
-  iplRtoRegionId?: string;
+  
 
   @ApiProperty({ example: "zone-uuid", description: "Updated Zone ID", required: false })
   @IsOptional()
   @IsString()
   rtoZoneId?: string;
 
-  @ApiProperty({ example: "IPLZON002", description: "Updated IPL RTO Zone ID", required: false })
-  @IsOptional()
-  @IsString()
-  iplRtoZoneId?: string;
+ 
 
   @ApiProperty({ example: false, description: "Update active status", required: false })
   @IsOptional()
@@ -127,50 +97,80 @@ export class UpdateRTODto {
 }
 
 export class ListRTODto {
-  @ApiProperty({ example: 1, description: "Page number", required: false })
+  @ApiProperty({ example: 1, description: "Page number",required: false })
   @IsOptional()
-  @IsInt()
-  page?: number = 1;
+  @Transform(({ value }) => Number(value))
+  @IsNumber()
+  page?: number = 0;
 
-  @ApiProperty({ example: 10, description: "Items per page", required: false })
+  @ApiProperty({ example: 10, description: "Items per page",required: false })
   @IsOptional()
-  @IsInt()
-  limit?: number = 10;
+  @Transform(({ value }) => Number(value))
+  @IsNumber()
+  limit?: number = 0;
 
-  @ApiProperty({ example: "RTO Chennai", description: "Filter by display name", required: false })
+  @ApiProperty({ example: 'createdAt', description: 'Sort by field', required: false })
   @IsOptional()
   @IsString()
-  displayName?: string;
+  sortBy?: string = "createdAt";
 
-  @ApiProperty({ example: "city-uuid", description: "Filter by city ID", required: false })
+  @ApiProperty({ example: 'desc', description: 'Sort order', required: false })
+  @IsOptional()
+  @IsString()
+  sortOrder?: 'asc' | 'desc' = 'desc';
+
+  @ApiProperty({ example: 'search text', description: 'Search term', required: false })
+  @IsOptional()
+  @IsString()
+  searchTerm?: string;
+
+  @ApiProperty({ example: true, description: 'Filter by active status', required: false })
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  active?: boolean;
+
+  @ApiProperty({ example: false, description: "Dropdown flag", required: false })
+  @IsOptional()
+  @Transform(({ value }) => value === "true" || value === true)
+  @IsBoolean()
+  dropdown?: boolean;
+
+  // Location filters
+  @ApiProperty({ example: 'city-uuid', description: 'Filter by city ID', required: false })
   @IsOptional()
   @IsString()
   cityId?: string;
 
-  @ApiProperty({ example: "district-uuid", description: "Filter by district ID", required: false })
+  @ApiProperty({ example: 'district-uuid', description: 'Filter by district ID', required: false })
   @IsOptional()
   @IsString()
   districtId?: string;
 
-  @ApiProperty({ example: "state-uuid", description: "Filter by state ID", required: false })
+  @ApiProperty({ example: 'state-uuid', description: 'Filter by state ID', required: false })
   @IsOptional()
   @IsString()
   stateId?: string;
 
-  @ApiProperty({ example: "region-uuid", description: "Filter by region ID", required: false })
+  // RTO Region filters
+  @ApiProperty({ example: 'rto-region-uuid', description: 'Filter by RTO region ID', required: false })
   @IsOptional()
   @IsString()
   rtoRegionId?: string;
 
-  @ApiProperty({ example: "zone-uuid", description: "Filter by zone ID", required: false })
+
+  // RTO Zone filters
+  @ApiProperty({ example: 'rto-zone-uuid', description: 'Filter by RTO zone ID', required: false })
   @IsOptional()
   @IsString()
   rtoZoneId?: string;
 
-  @ApiProperty({ example: true, description: "Filter by active status", required: false })
-  @IsOptional()
-  @IsBoolean()
-  active?: boolean;
+
+ 
+
+  
+
+ 
+  
 }
 
 export class SearchGeneralRTODto {
@@ -192,4 +192,31 @@ export class SearchGeneralRTODto {
   @IsInt()
   @Min(1)
   limit?: number = 10;
+}
+
+
+export class DeleteFinanacerListMasterDto {
+  @ApiProperty({
+    description: 'Array of Financer List Master  IDs to delete',
+    example: ['uuid-1', 'uuid-2', 'uuid-3'],
+    type: [String],
+  })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  ids: string[];
+}
+
+export class DeleteRTODto {
+  @ApiProperty({
+    description: 'Array RTO IDs to delete',
+    example: ['uuid-1', 'uuid-2', 'uuid-3'],
+    type: [String],
+  })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  ids: string[];
 }

@@ -1,0 +1,49 @@
+import { Controller } from '@nestjs/common';
+import { InsurerMakeService } from './insurer-make.service';
+import { GrpcMethod } from '@nestjs/microservices';
+import { CreateInsurerMakeDto, UpdateInsurerMakeDto } from '../model/dtos/insurer-make.dto';
+
+@Controller('insurer-make')
+export class InsurerMakeController {
+  constructor(private readonly insurerMakeService: InsurerMakeService) {}
+
+  @GrpcMethod('MotorInsuranceService', 'CreateInsMake')
+  async createInsurerMake(data: CreateInsurerMakeDto) {
+    const created = await this.insurerMakeService.createMake(data);
+    return { insurerMake: created };
+  }
+
+  @GrpcMethod('MotorInsuranceService', 'GetInsMake')
+  async getInsurerMake({ id }: { id: string }) {
+    const insurerMake = await this.insurerMakeService.getMake(id);
+    return { insurerMake };
+  }
+
+  @GrpcMethod('MotorInsuranceService', 'ListInsMake')
+  async listInsurerMakes(data: { page: number; limit: number }) {
+    const page = data.page || 1;
+    const limit = data.limit || 10;
+
+    const { items, totalItems } = await this.insurerMakeService.listMakes(page, limit);
+    const totalPages = Math.ceil(totalItems / limit);
+
+    return {
+      items,
+      totalItems,
+      totalPages,
+      currentPage: page,
+    };
+  }
+
+  @GrpcMethod('MotorInsuranceService', 'UpdateInsMake')
+  async updateInsurerMake(data: { id: string } & UpdateInsurerMakeDto) {
+    const { id, ...dto } = data;
+    return this.insurerMakeService.updateMake(id, dto);
+  }
+
+  @GrpcMethod('MotorInsuranceService', 'DeleteInsMake')
+  async deleteInsurerMake(data: { id: string }) {
+    await this.insurerMakeService.deleteMake(data.id);
+    return {};
+  }
+}

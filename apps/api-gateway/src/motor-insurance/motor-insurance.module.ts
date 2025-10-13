@@ -10,6 +10,26 @@ import { InsuranceKeyValueStoreService } from '../motor-insurance/insurerkeyValu
 import { InsurerPreviousInsurerController } from '../motor-insurance/prevInsurerMaster/prev-insurer-master.controller';
 import { InsurerPreviousInsurerService } from '../motor-insurance/prevInsurerMaster/prev-insurer-master.service';
 import { ConfigService } from '@nestjs/config';
+import { InsurerCountryController } from './insurer-country/insurer-country.controller';
+import { InsurerCountryService } from './insurer-country/insurer-country.service';
+import { InsurerStateController } from './insurer-state/insurer-state.controller';
+import { InsurerStateService } from './insurer-state/insurer-state.service';
+import { InsurerDistrictController } from './insurer-district/insurer-district.controller';
+import { InsurerDistrictService } from './insurer-district/insurer-district.service';
+import { InsurerBankService } from './InsurerBank/insurer-bank.service';
+import { InsurerBankController } from './InsurerBank/insurer-bank.controller';
+import { InsurerPincodeController } from './insurer-pincode/insurer-pincode.controller';
+import { InsurerPincodeService } from './insurer-pincode/insurer-pincode.service';
+import { InsurerCityController } from './insurer-city/insurer-city.controller';
+import { InsurerCityService } from './insurer-city/insurer-city.service';
+import { InsurerRtoMasterController } from './insurer-rto-master/insurer-rto-master.controller';
+import { InsurerRtoMasterService } from './insurer-rto-master/insurer-rto-master.service';
+import { InsurerBulkUploadController } from './bulk-upload/bulk-upload.controller';
+import { InsurerBulkUploadService } from './bulk-upload/bulk-upload.service';
+import { InsMakeController } from './insurer-make/insurer-make.controller';
+import { InsMakeService } from './insurer-make/insurer-make.service';
+import {  InsVehModelController } from './vehicle-model/vehicle-model.controller';
+import { InsVehModelService } from './vehicle-model/vehicle-model.service';
 
 @Module({
   imports: [
@@ -32,19 +52,40 @@ import { ConfigService } from '@nestjs/config';
           };
         },
       },   
-    ]),
+  ]),
   ],
   controllers: [
+    InsurerBankController,
      InsurerFinancerController,
      InsuranceKeyValueCatController,
     InsuranceKeyValueStoreController,
-    InsurerPreviousInsurerController
+    InsurerPreviousInsurerController,
+    InsurerCountryController,
+    InsurerStateController,
+    InsurerDistrictController,
+    InsurerPincodeController,
+    InsurerCityController,
+    InsurerRtoMasterController,
+    InsurerBulkUploadController,
+    InsMakeController,
+    InsVehModelController
   ],
   providers: [
+    InsurerBankService,
     InsurerFinancerService, 
     InsuranceKeyValueCatService,
     InsuranceKeyValueStoreService,
-    InsurerPreviousInsurerService
+    InsurerPreviousInsurerService,
+    InsurerCountryService,
+    InsurerStateService,
+    InsurerDistrictService,
+    InsurerPincodeService,
+    InsurerCityService,
+    InsurerRtoMasterService,
+    InsurerBulkUploadService,
+    InsMakeService,
+    InsVehModelService
+    
   ]
 })
 export class MotorInsuranceModule {}

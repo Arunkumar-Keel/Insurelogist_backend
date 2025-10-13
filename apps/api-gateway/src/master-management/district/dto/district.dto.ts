@@ -1,14 +1,9 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { Type } from "class-transformer";
-import { IsBoolean, IsInt, IsOptional, IsString, Min } from "class-validator";
+import { Transform, Type } from "class-transformer";
+import { ArrayNotEmpty, IsArray, IsBoolean, IsInt, IsNotEmpty, IsOptional, IsString, Min } from "class-validator";
 
 export class CreateGeneralDistrictDto {
-  @ApiProperty({
-    example: 'STATE001',
-    description: 'IPL State ID',
-  })
-  @IsString()
-  iplStateId: string;
+ 
 
   @ApiProperty({
     example: 'uuid-state-id',
@@ -24,15 +19,8 @@ export class CreateGeneralDistrictDto {
   @IsString()
   name: string;
 
-  @ApiProperty({
-    example: 'Chennai District',
-    description: 'Display name of the District',
-    required: false,
-  })
-  @IsOptional()
-  @IsString()
-  displayName?: string;
-
+  
+  
   @ApiProperty({
     example: true,
     description: 'Whether the district is active',
@@ -47,14 +35,7 @@ export class CreateGeneralDistrictDto {
 export class UpdateGeneralDistrictDto {
  
 
-  @ApiProperty({
-    example: 'STATE001',
-    description: 'Updated IPL State ID',
-    required: false,
-  })
-  @IsOptional()
-  @IsString()
-  iplStateId?: string;
+ 
 
   @ApiProperty({
     example: 'uuid-state-id',
@@ -74,15 +55,8 @@ export class UpdateGeneralDistrictDto {
   @IsString()
   name?: string;
 
-  @ApiProperty({
-    example: 'Chennai District Updated',
-    description: 'Updated display name',
-    required: false,
-  })
-  @IsOptional()
-  @IsString()
-  displayName?: string;
-
+ 
+ 
   @ApiProperty({
     example: true,
     description: 'Whether the District is active',
@@ -116,35 +90,59 @@ export class ListGeneralDistrictDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(1)
-  page?: number = 1;
+  page?: number = 0;
 
   @ApiProperty({ example: 10, description: "Items per page", required: false })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(1)
-  limit?: number = 10;
+  limit?: number = 0;
 
-  @ApiProperty({ example: "Chennai", description: "Filter by district name", required: false })
+  @ApiProperty({ example: 'createdAt', description: 'Sort by field', required: false })
   @IsOptional()
   @IsString()
-  name?: string;
+  sortBy?: string = "createdAt";
 
-  @ApiProperty({ example: "uuid-state-id", description: "Filter by state ID", required: false })
+  @ApiProperty({ example: 'desc', description: 'Sort order', required: false })
+  @IsOptional()
+  @IsString()
+  sortOrder?: 'asc' | 'desc' = 'desc';
+
+  @ApiProperty({ example: 'search text', description: 'Search term', required: false })
+  @IsOptional()
+  @IsString()
+  searchTerm?: string;
+
+  @ApiProperty({
+    example: 'uuid-of-country',
+    description: 'Filter by Country ID',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  countryId?: string;
+
+  @ApiProperty({
+    example: 'uuid-of-state',
+    description: 'Filter by State ID',
+    required: false,
+  })
   @IsOptional()
   @IsString()
   stateId?: string;
 
-  @ApiProperty({ example: "DIST001", description: "Filter by IPL District ID", required: false })
+  @ApiProperty({ example: true, description: 'Filter by active status', required: false })
   @IsOptional()
-  @IsString()
-  iplDistrictId?: string;
-
-  @ApiProperty({ example: true, description: "Filter by active status", required: false })
-  @IsOptional()
-  @IsBoolean()
+  @Transform(({ value }) => value === 'true' || value === true)
   active?: boolean;
+
+ 
+
+  @ApiProperty({ example: false, description: 'Dropdown mode', required: false })
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  
+  dropdown?: boolean;
 }
 
 export class SearchGeneralDistrictDto {
@@ -197,4 +195,18 @@ export class SearchDistrictDto {
   @IsOptional()
   @IsString()
   stateId?: string;
+}
+
+
+export class DeleteDistrictDto {
+  @ApiProperty({
+    description: 'Array of District IDs to delete',
+    example: ['uuid-1', 'uuid-2', 'uuid-3'],
+    type: [String],
+  })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  ids: string[];
 }

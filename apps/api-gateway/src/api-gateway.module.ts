@@ -8,7 +8,7 @@ import { ApiGatewayController } from './api-gateway.controller';
   imports: [
     AppConfigModule,
     MasterManagementModule,
-    MotorInsuranceModule
+    MotorInsuranceModule,
   ],
   controllers: [ApiGatewayController],  
 })

@@ -1,7 +1,7 @@
 import { Controller} from '@nestjs/common';
 import { GeneralKeyValueCategoryService } from './general-key-value-category.service';
 import { GrpcMethod } from '@nestjs/microservices';
-import { CreateGeneralKeyValueCategoryDto,UpdateGeneralKeyValueCategoryDto } from '../../motor-master/dtos/general-key-value-category';
+import { CreateGeneralKeyValueCategoryDto,UpdateGeneralKeyValueCategoryDto } from './dto/general-key-value-category.dto';
 
 @Controller('general-key-value-category')
 export class GeneralKeyValueCategoryController {
@@ -12,49 +12,81 @@ export class GeneralKeyValueCategoryController {
      return this.generalKeyValueCategoryService.createGeneralKeyValueCategory(data);
    }
  
-   @GrpcMethod('MasterManagementService', 'ListGeneralKeyValueCategoryAll')
-   async listGeneralKeyValueCategoryAll(_: {}) {
-     return this.generalKeyValueCategoryService.listGeneralKeyValueCategoryAll();
-   }
+   
  
    @GrpcMethod('MasterManagementService', 'GetGeneralKeyValueCategory')
    async getGeneralKeyValueCategory({ id }: { id: string }) {
      const category = await this.generalKeyValueCategoryService.getGeneralKeyValueCategory(id);
      return category;
    }
-   @GrpcMethod('MasterManagementService', 'ListGeneralKeyValueCategory')
-   async listGeneralKeyValueCategory({
-     page,
-     limit,
-     categoryName,
-     active,
-     createdBy,
-     updatedBy,
-     deleted,
-   }: {
-     page: number;
-     limit: number;
-     categoryName?: string;
-     active?: boolean;
-     createdBy?: string;
-     updatedBy?: string;
-     deleted?: boolean;
-   }) {
-     return this.generalKeyValueCategoryService.listGeneralKeyValueCategory(
-       page || 1,
-       limit || 10,
-       { categoryName, active, createdBy, updatedBy, deleted }
-     );
-   }
- 
+@GrpcMethod('MasterManagementService', 'ListGeneralKeyValueCategory')
+async listGeneralKeyValueCategory(payload: {
+  page?: number;
+  limit?: number;
+  name?: string;
+  active?: boolean;
+  deleted?: boolean;
+  createdBy?: string;
+  updatedBy?: string;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  searchTerm?: string;
+  dropdown?: boolean;
+}): Promise<{
+  items: any[];
+  total: number;
+  page: number;
+  limit: number;
+}> {
+  const { 
+    page = 1, 
+    limit = 10, 
+    active, 
+    deleted,
+    name,
+    createdBy,
+    updatedBy,
+    sortBy = 'createdAt',
+    sortOrder = 'desc',
+    searchTerm,
+    dropdown = false
+  } = payload; 
+
+  const filters = {
+    active,
+    deleted,
+    name,
+    createdBy,
+    updatedBy,
+  };
+
+  const result = await this.generalKeyValueCategoryService.listGeneralKeyValueCategory({
+    page,
+    limit,
+    filters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+  });
+
+
+  return {
+    items: result.items,
+    total: result.total, 
+    page: result.page, 
+    limit: result.limit,
+  };
+}
+
    @GrpcMethod('MasterManagementService', 'UpdateGeneralKeyValueCategory')
    async updateGeneralKeyValueCategory(data: { id: string } & UpdateGeneralKeyValueCategoryDto) {
      const { id, ...dto } = data;
      return this.generalKeyValueCategoryService.updateGeneralKeyValueCategory(id, dto);
    }
    @GrpcMethod('MasterManagementService', 'DeleteGeneralKeyValueCategory')
-   deleteGeneralkeyValueCategory(data: { id: string }) {
-     this.generalKeyValueCategoryService.deleteGeneralkeyValueCategory(data.id); return {};
+   deleteGeneralkeyValueCategory(data: { ids: string[] }) {
+     this.generalKeyValueCategoryService.deleteGeneralkeyValueCategory(data.ids); return {};
    }
  
  

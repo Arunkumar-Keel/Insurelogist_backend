@@ -4,6 +4,7 @@ import { generateIplId } from '@app/shared/utils/iplIdGenerator';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js';
 import { PrismaService } from '../../prisma/prisma.service';
+import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
 export class GeneralAddonsService {
@@ -12,31 +13,93 @@ export class GeneralAddonsService {
           ) { }
  async createGeneralAddons(dto: CreateAddonsDto) {
   try {
+    // Step 1: Create Addon
     const iplAddonId = await generateIplId({
       prefixSource: dto.name,
       model: this.prisma.generalAddon,
-      fieldName: 'iplAddonId', 
+      fieldName: 'iplAddonId',
     });
 
-    const addons = await this.prisma.generalAddon.create({
+    const addon = await this.prisma.generalAddon.create({
       data: {
         iplAddonId,
         name: dto.name,
         description: dto.description,
-        autoApply: dto.autoApply,
-        mandatory: dto.mandatory,
+        autoApply: dto.autoApply ?? false,
+        mandatory: dto.mandatory ?? false,
         active: dto.active ?? true,
       },
     });
 
-    return addons;
-  } catch (error: any) {
-    throw new RpcException({
-      code: status.INTERNAL,
-      message: error.message || "Internal server error",
+    // Step 2: Validate product & policy references (instead of letting FK error throw)
+    if (!dto.productId) {
+      throw new RpcException({
+        code: status.INVALID_ARGUMENT,
+        message: `Missing required field: productId`,
+      });
+    }
+    const productExists = await this.prisma.generalKeyValueStore.findUnique({
+      where: { id: dto.productId },
     });
+    if (!productExists) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `Referenced productId ${dto.productId} does not exist`,
+      });
+    }
+
+    if (!dto.policyTypeId) {
+      throw new RpcException({
+        code: status.INVALID_ARGUMENT,
+        message: `Missing required field: policyTypeId`,
+      });
+    }
+    const policyExists = await this.prisma.generalKeyValueStore.findUnique({
+      where: { id: dto.policyTypeId },
+    });
+    if (!policyExists) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `Referenced policyTypeId ${dto.policyTypeId} does not exist`,
+      });
+    }
+
+    // Step 3: Create Product-Addon Mapping
+    const iplProductId = await generateIplId({
+      prefixSource: 'AP', // or similar
+      model: this.prisma.generalProductAddonMap,
+      fieldName: 'iplProductId',
+    });
+
+    await this.prisma.generalProductAddonMap.create({
+      data: {
+        iplProductId,
+        productId: dto.productId,
+        addonId: addon.id,
+        policyTypeId: dto.policyTypeId,
+        iplPolicyTypeId: dto.iplPolicyTypeId ?? '', // must be string, not String
+      },
+    });
+
+    return addon;
+  } catch (error: any) {
+    if (error.code === 'P2003') {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `Invalid reference: one of productId, addonId, or policyTypeId does not exist.`,
+      });
+    }
+    if (error.code === 'P2002') {
+      throw new RpcException({
+        code: status.ALREADY_EXISTS,
+        message: `Duplicate value: record with this unique field already exists.`,
+      });
+    }
+    throw new RpcException(error.message || 'Internal server error');
   }
 }
+
+
 
 
   async listGeneralAddonsAll() {
@@ -46,70 +109,252 @@ export class GeneralAddonsService {
 
   return { items: financer };
 }
-  async getGeneralAddons(id: string) {
-    const financer = await this.prisma.generalAddon.findUnique({
-      where: { id },
-    });
-    if (!financer) throw new NotFoundException(`Addons  with ID ${id} not found`);
-    return financer;
-  }
+async getGeneralAddons(id: string) {
+  const addon = await this.prisma.generalAddon.findUnique({
+    where: { id },
+    include: {
+      productMappings: {
+        include: {
+          product: {
+            select: {
+              id: true,
+              keyName: true,   
+              categoryId: true,
+              category: {  
+                select: {
+                  id: true,
+                  categoryName: true,
+                  description: true,
+                  iplIdFormat: true,
+                  active: true,
+                  keyValues: true,
+                }
+              }
+            },
+          },
+          policyType: {
+            select: {
+              id: true,
+              keyName: true,   
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!addon) throw new NotFoundException(`Addon with ID ${id} not found`);
+
+  const mapping = addon.productMappings?.[0]; 
+
+  const response = {
+    id: addon.id,
+    iplAddonId: addon.iplAddonId,
+    name: addon.name,
+    description: addon.description,
+    autoApply: addon.autoApply,
+    mandatory: addon.mandatory,
+    active: addon.active,
+    createdBy: addon.createdBy,
+    updatedBy: addon.updatedBy,
+    createdAt: addon.createdAt,
+    updatedAt: addon.updatedAt,
+    productId: mapping?.productId || null,
+    policyTypeId: mapping?.policyTypeId || null,
+    iplPolicyTypeId: mapping?.iplPolicyTypeId || null,
+    product: mapping?.product
+      ? {
+          id: mapping.product.id,
+          keyName: mapping.product.keyName,
+          categoryId: mapping.product.categoryId,
+          category: mapping.product.category ? {
+            id: mapping.product.category.id,
+            categoryName: mapping.product.category.categoryName,
+            description: mapping.product.category.description,
+            iplIdFormat: mapping.product.category.iplIdFormat,
+            active: mapping.product.category.active,
+            keyValues: mapping.product.category.keyValues,
+          } : null
+        }
+      : null,
+    policyType: mapping?.policyType
+      ? {
+          id: mapping.policyType.id,
+          keyName: mapping.policyType.keyName,
+        }
+      : null,
+  };
+
+  return response;
+}
+
+
+
+
 
 async listGeneralAddons(
-  page: number,
-  limit: number,
-  filters: {
-    active?: boolean;
-    deleted?: boolean;
-    createdBy?: string;
-    updatedBy?: string;
-    name?: string;
-    description?: string;
-    autoApply?: boolean;
-    mandatory?: boolean;
-  },
-  sort?: number
-): Promise<{ items: any[]; total: number }> {
-  const where: any = {};
+  page?: number,
+  limit?: number,
+  filters: Record<string, any> = {},
+  sortBy: string = "name",
+  sortOrder: "asc" | "desc" = "asc",
+  searchTerm?: string,
+  dropdown: boolean | string = false
+): Promise<{
+  items: any[];
+  total: number;
+  currentPage?: number;
+  totalPages?: number;
+  limit?: number;
+}> {
+  dropdown = dropdown === true || dropdown === "true";
 
-  // Apply filters
-  if (filters.active !== undefined) where.active = filters.active;
-  if (filters.deleted !== undefined) where.deleted = filters.deleted;
-  if (filters.createdBy) where.createdBy = filters.createdBy;
-  if (filters.updatedBy) where.updatedBy = filters.updatedBy;
-  if (filters.autoApply !== undefined) where.autoApply = filters.autoApply;
-  if (filters.mandatory !== undefined) where.mandatory = filters.mandatory;
 
-  if (filters.name) {
-    where.name = {
-      contains: filters.name,
-      mode: "insensitive",
+  if (dropdown) {
+    const { where, orderBy, select } = buildQueryOptions({
+      entityName: "addon",
+      filters,
+      sortBy,
+      sortOrder,
+      searchTerm,
+      dropdown: true,
+    });
+
+    const items = await this.prisma.generalAddon.findMany({
+      where,
+      orderBy,
+      select,
+    });
+
+    return {
+      items,
+      total: items.length,
+      currentPage: 0,
+      totalPages: 0,
+      limit: 0,
     };
   }
 
-  if (filters.description) {
-    where.description = {
-      contains: filters.description,
-      mode: "insensitive",
+  const parsedPage = page && page > 0 ? Number(page) : 1;
+  const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
+  const skip = (parsedPage - 1) * parsedLimit;
+
+  const { where: baseWhere } = buildQueryOptions({
+    entityName: "addon",
+    filters: { ...filters },
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown: false,
+  });
+
+  const { productId, policyTypeId, ...cleanBaseWhere } = baseWhere as any;
+
+  const where: any = {
+    ...cleanBaseWhere,
+  };
+
+  if (filters.productId || filters.policyTypeId) {
+    where.productMappings = {
+      some: {
+        ...(filters.productId && { productId: filters.productId }),
+        ...(filters.policyTypeId && { policyTypeId: filters.policyTypeId }),
+      },
     };
   }
 
-  const skip = (page - 1) * limit;
-
-  // Sorting by name
-  const sortDirection = sort === 1 ? "desc" : "asc";
-
-  const [items, total] = await this.prisma.$transaction([
+  const [addons, total] = await Promise.all([
     this.prisma.generalAddon.findMany({
       where,
       skip,
-      take: limit,
-      orderBy: { name: sortDirection },
+      take: parsedLimit,
+      orderBy: { [sortBy]: sortOrder },
+      include: {
+        productMappings: {
+          include: {
+            product: {
+              select: {
+                id: true,
+                keyName: true,
+                categoryId: true,
+                category: {
+                  select: {
+                    id: true,
+                    categoryName: true,
+                    description: true,
+                    iplIdFormat: true,
+                    active: true,
+                    keyValues: true,
+                  },
+                },
+              },
+            },
+            policyType: { select: { id: true, keyName: true } },
+          },
+        },
+      },
     }),
     this.prisma.generalAddon.count({ where }),
   ]);
 
-  return { items, total };
+  const items = addons.map((addon) => {
+    const mapping = addon.productMappings?.[0];
+    return {
+      id: addon.id,
+      iplAddonId: addon.iplAddonId,
+      name: addon.name,
+      description: addon.description,
+      autoApply: addon.autoApply,
+      mandatory: addon.mandatory,
+      active: addon.active,
+      createdBy: addon.createdBy,
+      updatedBy: addon.updatedBy,
+      createdAt: addon.createdAt,
+      updatedAt: addon.updatedAt,
+      productId: mapping?.productId ?? null,
+      policyTypeId: mapping?.policyTypeId ?? null,
+      iplPolicyTypeId: mapping?.iplPolicyTypeId ?? null,
+      product: mapping?.product
+        ? {
+            id: mapping.product.id,
+            keyName: mapping.product.keyName,
+            categoryId: mapping.product.categoryId,
+            category: mapping.product.category
+              ? {
+                  id: mapping.product.category.id,
+                  categoryName: mapping.product.category.categoryName,
+                  description: mapping.product.category.description,
+                  iplIdFormat: mapping.product.category.iplIdFormat,
+                  active: mapping.product.category.active,
+                  keyValues: mapping.product.category.keyValues,
+                }
+              : null,
+          }
+        : null,
+      policyType: mapping?.policyType
+        ? {
+            id: mapping.policyType.id,
+            keyName: mapping.policyType.keyName,
+          }
+        : null,
+    };
+  });
+
+  return {
+    items,
+    total,
+    currentPage: parsedPage,
+    totalPages: Math.ceil(total / parsedLimit),
+    limit: parsedLimit,
+  };
 }
+
+
+
+
+
+
+
 
 
   async updateGeneralAddons(id: string, dto: UpdateAddonsDto) {
@@ -138,19 +383,53 @@ async listGeneralAddons(
 
 
 
-  async deleteGeneralAddons(id: string) {
-  const existing = await this.prisma.generalAddon.findUnique({
-    where: { id },
+ async deleteGeneralAddons(ids: string[] | string) {
+  const idArray = Array.isArray(ids) ? ids : [ids];
+
+  // Check existing addons
+  const existing = await this.prisma.generalAddon.findMany({
+    where: { 
+      id: { in: idArray },
+      deleted: false, // if soft delete, otherwise remove
+    },
   });
 
-  if (!existing) throw new NotFoundException(`Addons with ID ${id} not found`);
+  const foundIds = existing.map(addon => addon.id);
+  const notFoundIds = idArray.filter(id => !foundIds.includes(id));
 
-  await this.prisma.generalAddon.delete({
-    where: { id },
+  if (notFoundIds.length > 0) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `Addon with IDs ${notFoundIds.join(', ')} not found or already deleted`,
+    });
+  }
+
+  // Transaction: mark addons as deleted & remove mappings
+  const result = await this.prisma.$transaction(async (tx) => {
+    // If soft delete:
+    const addonUpdate = await tx.generalAddon.updateMany({
+      where: { id: { in: foundIds } },
+      data: { deleted: true },
+    });
+
+    // Remove associated mappings
+    const mappingDelete = await tx.generalProductAddonMap.deleteMany({
+      where: { addonId: { in: foundIds } },
+    });
+
+    return {
+      addonsDeleted: addonUpdate.count,
+      mappingsDeleted: mappingDelete.count,
+    };
   });
 
-  return { message: `Addons with ID ${id} deleted successfully` };
+  return {
+    message: `Deleted successfully`,
+    deletedAddons: result.addonsDeleted,
+    deletedMappings: result.mappingsDeleted,
+  };
 }
+
 
 
   async GeneralAddonsSearch(dto: SearchAddonsDto) {

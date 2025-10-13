@@ -1,105 +1,112 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js';
-import { CreateGeneralStateDto, UpdateGeneralStateDto,SearchGeneralStateDto } from './dto/state.dto';
+import { CreateGeneralStateDto, UpdateGeneralStateDto, SearchGeneralStateDto } from './dto/state.dto';
 import { generateIplId } from '@app/shared/utils/iplIdGenerator';
+import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
 export class StateService {
- constructor(
-         private readonly prisma: PrismaService
-       ) { }
- async createGeneralState(dto: CreateGeneralStateDto) {
-  try {
-    // Generate IPL State ID, not Country ID
-    const iplStateId = await generateIplId({
-      prefixSource: dto.code || dto.name,
-      model: this.prisma.generalState,
-      fieldName: 'iplStateId',
-    });
+  constructor(
+    private readonly prisma: PrismaService
+  ) { }
 
-    return await this.prisma.generalState.create({
-      data: {
-        countryId: dto.countryId,
-        name: dto.name,
-        code: dto.code,
-        displayName: dto.displayName,
-        active: dto.active ?? true,
-        createdBy: dto.createdBy,
-        iplStateId,             
-        iplCountryId: dto.countryId,
-      },
-    });
-  } catch (err: any) {
-    if (err.code === 'P2002') {
-     
+  async createGeneralState(dto: CreateGeneralStateDto) {
+    try {
+      // Generate IPL State ID, not Country ID
+      const iplStateId = await generateIplId({
+        prefixSource: dto.code || dto.name,
+        model: this.prisma.generalState,
+        fieldName: 'iplStateId',
+      });
+      const displayName = dto.code
+        ? `${dto.name} - ${dto.code}`
+        : dto.name;
+      return await this.prisma.generalState.create({
+        data: {
+          countryId: dto.countryId,
+          name: dto.name,
+          code: dto.code,
+          displayName,
+          active: dto.active ?? true,
+          createdBy: dto.createdBy,
+          iplStateId,
+          iplCountryId: dto.countryId,
+        },
+      });
+    } catch (err: any) {
+      if (err.code === 'P2002') {
+        throw new RpcException({
+          code: status.ALREADY_EXISTS,
+          message: `State with this ${err.meta?.target?.join(', ')} already exists`,
+        });
+      }
+
+      if (err.code === 'P2003') {
+        throw new RpcException({
+          code: status.NOT_FOUND,
+          message: `Referenced country with ID ${dto.countryId} does not exist`,
+        });
+      }
+
       throw new RpcException({
         code: status.INTERNAL,
         message: err.message || 'Internal server error',
       });
     }
-
-    if (err.code === 'P2003') {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Referenced country with ID ${dto.countryId} does not exist`,
-      });
-    }
-
-    throw new RpcException({
-      code: status.INTERNAL,
-      message: err.message || 'Internal server error',
-    });
   }
-
- }
- async listStateAll() {
-  const states = await this.prisma.generalState.findMany({
-    include: { country: true }, 
+async getStateIplId(iplStateId: string) {
+  const state = await this.prisma.generalState.findFirst({ 
+    where: { iplStateId } 
   });
-
-  if (states.length === 0)
-    throw new NotFoundException('No state value found');
-
-  const formatted = states.map(state => ({
-    id: state.id,
-    name: state.name,
-    code: state.code,
-    displayName: state.displayName,
-    active: state.active,
-    country: state.country
-      ? {
-          id: state.country.id,
-          name: state.country.name,
-          code: state.country.code,
-          displayName: state.country.displayName,
-          active: state.country.active,
-        }
-      : null,
-  }));
-
-  return { items: formatted };
+  if (!state) throw new RpcException(`State with IPL ID ${iplStateId} not found`);
+  return state;
 }
+ 
 
  async getState(id: string) {
   const state = await this.prisma.generalState.findUnique({
-    where: { id },
-    include: { country: true }, 
+    where: { id, deleted: false },
+    include: {
+      country: {
+        select: {
+          id: true,
+          iplCountryId: true,
+          name: true,
+          code: true,
+          displayName: true,
+          active: true,
+        },
+      },
+    },
   });
-
-  if (!state)
-    throw new NotFoundException(`State Value with ID ${id} not found`);
+  
+  if (!state) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `State with ID ${id} not found`,
+    });
+  }
 
   return {
     id: state.id,
+    iplStateId: state.iplStateId ?? null,      
+    iplCountryId: state.iplCountryId ?? null,  
+    countryId: state.countryId,               
     name: state.name,
     code: state.code,
     displayName: state.displayName,
     active: state.active,
+    createdAt: state.createdAt,
+    updatedAt: state.updatedAt,
+    deleted: state.deleted,                   
+    createdBy: state.createdBy,                
+    updatedBy: state.updatedBy,                
     country: state.country
       ? {
           id: state.country.id,
+          iplCountryId: state.country.iplCountryId, 
           name: state.country.name,
           code: state.country.code,
           displayName: state.country.displayName,
@@ -109,76 +116,141 @@ export class StateService {
   };
 }
 
-  async listState(
-    page: number,
-    limit: number,
-    filters: {
-      name?: string;
-      code?: string;
-      displayName?: string;
-      active?: boolean;
-      createdBy?: string;
-      updatedBy?: string;
-      deleted?: boolean;
-    }
-  ): Promise<{ items: any[]; total: number }> {
-    const where: any = {};
+async listState(
+  page?: number,
+  limit?: number,
+  filters: Record<string, any> = {},
+  sortBy: string = "createdAt",
+  sortOrder: "asc" | "desc" = "desc",
+  searchTerm?: string,
+  dropdown: boolean = false
+): Promise<{
+  items: any[];
+  total: number;
+  currentPage: number;
+  totalPages: number;
+  limit: number;
+}> {
+  const isPaginated = page && limit && limit > 0;
 
-    if (filters.name) {
-      where.name = { contains: filters.name, mode: 'insensitive' };
-    }
-    if (filters.code) {
-      where.code = { contains: filters.code, mode: 'insensitive' };
-    }
-    if (filters.displayName) {
-      where.displayName = { contains: filters.displayName, mode: 'insensitive' };
-    }
-    if (filters.active !== undefined) {
-      where.active = filters.active;
-    }
-    if (filters.createdBy) {
-      where.createdBy = filters.createdBy;
-    }
-    if (filters.updatedBy) {
-      where.updatedBy = filters.updatedBy;
-    }
-    if (filters.deleted !== undefined) {
-      where.deleted = filters.deleted;
-    }
+  const { where, orderBy, take, skip } = buildQueryOptions({
+    entityName: "state",
+    filters,
+    searchTerm,
+    sortBy,
+    sortOrder,
+    page: page ?? 0,
+    limit: limit ?? 0,
+    dropdown,
+  });
 
-   const [items, total] = await this.prisma.$transaction([
-  this.prisma.generalState.findMany({
-    where,
-    skip: (page - 1) * limit,
-    take: limit,
-    orderBy: { createdAt: 'desc' },
-    include: { country: true }, 
-  }),
-  this.prisma.generalState.count({ where }),
-]);
+  const include = {
+    country: {
+      select: {
+        id: true,
+        iplCountryId: true,
+        name: true,
+        code: true,
+        displayName: true,
+        active: true,
+      },
+    },
+  };
 
-const formattedItems = items.map(state => ({
-  id: state.id,
-  name: state.name,
-  code: state.code,
-  displayName: state.displayName,
-  active: state.active,
-  country: state.country
-    ? {
-        id: state.country.id,
-        name: state.country.name,
-        code: state.country.code,
-        displayName: state.country.displayName,
-        active: state.country.active,
-      }
-    : null,
-}));
+  if (dropdown) {
+    const allItems = await this.prisma.generalState.findMany({
+      where,
+      orderBy,
+      include,
+    });
 
-return { items: formattedItems, total };
+    const uniqueItems = Array.from(
+      new Map(allItems.map((s) => [s.iplStateId ?? s.id, s])).values()
+    );
+
+    const mapped = uniqueItems.map((s) => ({
+      id: s.id,
+      iplStateId: s.iplStateId ?? null,    
+      displayName: s.displayName,
+     
+    }));
+
+    return {
+      items: mapped,
+      total: mapped.length,
+      currentPage: 1,
+      totalPages: 1,
+      limit: mapped.length,
+    };
   }
+
+  let items: any[];
+  let total: number;
+
+  if (!isPaginated) {
+    items = await this.prisma.generalState.findMany({
+      where,
+      orderBy,
+      include,
+    });
+    total = items.length;
+  } else {
+    [items, total] = await Promise.all([
+      this.prisma.generalState.findMany({
+        where,
+        orderBy,
+        skip,
+        take,
+        include,
+      }),
+      this.prisma.generalState.count({ where }),
+    ]);
+  }
+
+  const mappedItems = items.map((s: any) => ({
+    id: s.id,
+    iplStateId: s.iplStateId ?? null,
+    iplCountryId: s.iplCountryId ?? null,
+    countryId: s.countryId,
+    name: s.name,
+    code: s.code,
+    displayName: s.displayName,
+    active: s.active,
+    deleted: s.deleted,
+    createdBy: s.createdBy,
+    updatedBy: s.updatedBy,
+    createdAt: s.createdAt?.toISOString() ?? null,
+    updatedAt: s.updatedAt?.toISOString() ?? null,
+    country: s.country
+      ? {
+          id: s.country.id,
+          iplCountryId: s.country.iplCountryId,
+          name: s.country.name,
+          code: s.country.code,
+          displayName: s.country.displayName,
+          active: s.country.active,
+        }
+      : null,
+  }));
+
+  const totalPages = take ? Math.ceil(total / take) : 1;
+
+  return {
+    items: mappedItems,
+    total,
+    currentPage: page ?? 0,
+    totalPages,
+    limit: isPaginated ? limit! : total,
+  };
+}
+
+
+
+
+
   async updateState(id: string, dto: UpdateGeneralStateDto) {
     const existing = await this.prisma.generalState.findUnique({
-      where: { id },
+      where: { id, deleted: false },
     });
 
     if (!existing) {
@@ -188,7 +260,6 @@ return { items: formattedItems, total };
       });
     }
 
-    // Check for duplicate code
     if (dto.code && dto.code !== existing.code) {
       const duplicate = await this.prisma.generalState.findFirst({
         where: {
@@ -233,71 +304,93 @@ return { items: formattedItems, total };
     });
   }
 
+ async deleteState(ids: string[] | string) {
+  const idArray = Array.isArray(ids) ? ids : [ids];
 
-  async deleteState(id: string) {
+  const existing = await this.prisma.generalState.findMany({
+    where: { 
+      id: { in: idArray },
+      deleted: false,
+    },
+  });
 
-    const existing = await this.prisma.generalState.findUnique({
-      where: { id },
+  const foundIds = existing.map(state => state.id);
+  const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+
+  if (notFoundIds.length > 0) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `States with IDs ${notFoundIds.join(', ')} not found or already deleted`,
     });
-
-    if (!existing) throw new NotFoundException(`State Value with ID ${id} not found`);
-
-    await this.prisma.generalState.delete({
-      where: { id },
-    });
-
-    return { message: `State Key Value with ID ${id} deleted successfully` };
   }
 
- async stateSearch(dto: SearchGeneralStateDto) {
-  const { page = 1, limit = 10, search } = dto;
-  const skip = (page - 1) * limit;
-  const where: any = { deleted: false };
+  await this.prisma.generalState.updateMany({
+    where: { id: { in: idArray } },
+    data: { deleted: true },
+  });
 
-  if (search && search.trim() !== '') {
-    const term = search.trim();
-    where.OR = [
-      { name: { contains: term, mode: 'insensitive' } },
-      { code: { contains: term, mode: 'insensitive' } }, 
-      { displayName: { contains: term, mode: 'insensitive' } }, 
-    ];
-  }
+  
+}
 
-  const [states, total] = await this.prisma.$transaction([
-    this.prisma.generalState.findMany({
-      skip,
-      take: limit,
-      where,
-      orderBy: { createdAt: 'desc' },
-      include: { country: true }, 
-    }),
-    this.prisma.generalState.count({ where }),
-  ]);
 
-  // ✅ format response
-  const items = states.map(state => ({
-    id: state.id,
-    iplStateId: state.iplStateId,
-    iplCountryId: state.iplCountryId,
-    countryId: state.countryId,
-    name: state.name,
-    code: state.code,
-    displayName: state.displayName,
-    active: state.active,
-    createdBy: state.createdBy,
-    updatedBy: state.updatedBy,
-    deleted: state.deleted,
-    country: state.country
-      ? {
+
+
+  async stateSearch(dto: SearchGeneralStateDto) {
+    const { page = 1, limit = 10, search } = dto;
+    const skip = (page - 1) * limit;
+    const where: any = { deleted: false };
+
+    if (search && search.trim() !== '') {
+      const term = search.trim();
+      where.OR = [
+        { name: { contains: term, mode: 'insensitive' } },
+        { code: { contains: term, mode: 'insensitive' } },
+        { displayName: { contains: term, mode: 'insensitive' } },
+      ];
+    }
+
+    const [states, total] = await this.prisma.$transaction([
+      this.prisma.generalState.findMany({
+        skip,
+        take: limit,
+        where,
+        orderBy: { createdAt: 'desc' },
+        include: { country: true },
+      }),
+      this.prisma.generalState.count({ where }),
+    ]);
+
+    const items = states.map(state => ({
+      id: state.id,
+      iplStateId: state.iplStateId,
+      iplCountryId: state.iplCountryId,
+      countryId: state.countryId,
+      name: state.name,
+      code: state.code,
+      displayName: state.displayName,
+      active: state.active,
+      createdBy: state.createdBy,
+      updatedBy: state.updatedBy,
+      deleted: state.deleted,
+      createdAt: state.createdAt,
+      updatedAt: state.updatedAt,
+      country: state.country
+        ? {
           id: state.country.id,
           name: state.country.name,
           code: state.country.code,
           displayName: state.country.displayName,
           active: state.country.active,
         }
-      : null,
-  }));
+        : null,
+    }));
 
-  return { items, total, page, limit };
-}
+    return {
+      items,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit)
+    };
+  }
 }

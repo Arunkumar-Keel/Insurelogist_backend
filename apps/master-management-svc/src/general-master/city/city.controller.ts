@@ -17,31 +17,78 @@ export class CityController {
      const state = await this.cityService.getCity(id);
      return state;
    }
-   @GrpcMethod('MasterManagementService', 'ListCityAll')
-   async listCityAll(_: {}) {
-     return this.cityService.listCityAll();
-   }
-   @GrpcMethod('MasterManagementService', 'ListGeneralCity')
-   async listCity(dto: {
-     page: number;
-     limit: number;
-     name: string;
-     active?: boolean;
-     createdBy?: string;
-     updatedBy?: string;
-     deleted?: boolean;
-   }) {
-     return this.cityService.listCity(dto.page || 1, dto.limit || 10, {
-       name: dto?.name,
-       active: dto.active,
-       createdBy: dto.createdBy,
-       updatedBy: dto.updatedBy,
-       deleted: dto.deleted,
-     });
-   }
- 
- 
- 
+  
+@GrpcMethod('MasterManagementService', 'ListGeneralCity')
+async listCity(payload: {
+  page?: number;
+  limit?: number;
+  countryId?: string;
+  stateId?: string;
+  districtId?: string;
+  active?: boolean;
+  createdBy?: string;
+  updatedBy?: string;
+  deleted?: boolean;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  searchTerm?: string;
+  dropdown?: boolean;
+}) {
+  const {
+    page,
+    limit,
+    countryId,
+    stateId,
+    districtId,
+    active,
+    createdBy,
+    updatedBy,
+    deleted,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+  } = payload;
+
+  const filters = {
+    countryId,
+    stateId,
+    districtId,
+    active,
+    createdBy,
+    updatedBy,
+    deleted,
+  };
+
+  const result = await this.cityService.listCity(
+    page,
+    limit,
+    filters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown
+  );
+
+  const {
+    items = [],
+    total = 0,
+    currentPage = page,
+    totalPages = Math.ceil(total / (limit || 1)),
+  } = result;
+
+  return {
+    items,
+    total,
+    currentPage,
+    totalPages,
+  };
+}
+
+  @GrpcMethod('MasterManagementService', 'GetCityIplId')
+  async getCityIplId(data: { iplCityId: string }) {
+    return this.cityService.getCityIplId(data.iplCityId);
+  }
    @GrpcMethod('MasterManagementService', 'UpdateGeneralCity')
    async updateCity(data: { id: string } & UpdateGeneralCityDto) {
      const { id, ...dto } = data;
@@ -49,8 +96,8 @@ export class CityController {
    }
  
    @GrpcMethod('MasterManagementService', 'DeleteGeneralCity')
-   deleteCity(data: { id: string }) {
-     this.cityService.deleteCity(data.id); return {};
+   deleteCity(data: { ids: string[] }) {
+     this.cityService.deleteCity(data.ids); 
    }
  
    @GrpcMethod('MasterManagementService', 'CitySearch')

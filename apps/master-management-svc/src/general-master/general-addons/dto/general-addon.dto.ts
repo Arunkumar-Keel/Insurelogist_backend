@@ -1,81 +1,32 @@
-import { ApiProperty, PartialType } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { IsString, IsOptional, IsBoolean, IsInt, MaxLength, Min } from 'class-validator';
+import { PartialType } from '@nestjs/mapped-types';
 
 export class CreateAddonsDto {
-  @ApiProperty({ example: 'HDFC Bank Finance', description: 'Name of the addon' })
-  @IsString()
-  @MaxLength(255)
   name: string;
-
-  @ApiProperty({ example: 'Finance description', description: 'Description of the addon' })
-  @IsString()
   description: string;
-
-  @ApiProperty({ example: true, description: 'Whether this addon is auto applied' })
-  @IsBoolean()
   autoApply: boolean;
-
-  @ApiProperty({ example: false, description: 'Whether this addon is mandatory' })
-  @IsBoolean()
   mandatory: boolean;
-
-  @ApiProperty({ example: true, description: 'Whether the addon is active' })
-  @IsOptional()
-  @IsBoolean()
   active?: boolean;
+  productId: string;
+  policyTypeId: string;
+  iplPolicyTypeId: string;
 }
 
-export class UpdateAddonsDto extends PartialType(CreateAddonsDto) {}
+export class UpdateAddonsDto extends PartialType(CreateAddonsDto) { }
 
 export class ListAddonsDto {
-  @ApiProperty({ example: 1, required: false, description: 'Page number for pagination' })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
   page: number = 1;
-
-  @ApiProperty({ example: 10, required: false, description: 'Number of items per page' })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
   limit: number = 10;
-
-  @ApiProperty({ example: 'HDFC', required: false, description: 'Filter by addon name' })
-  @IsOptional()
-  @IsString()
   name?: string;
-
-  @ApiProperty({ example: true, required: false, description: 'Filter by active status' })
-  @IsOptional()
-  @IsBoolean()
   active?: boolean;
-
-  @ApiProperty({ example: 'asc', required: false, enum: ['asc', 'desc'], description: 'Sort by created date' })
-  @IsOptional()
-  @IsString()
+  mandatory?: boolean;
+  productId?: string;
+  policyTypeId?: string;
+  iplPolicyTypeId?: string;
   sortOrder?: 'asc' | 'desc';
 }
 
 export class SearchAddonsDto {
-  @ApiProperty({ example: 'Ins', description: 'Search term for addon' })
-  @IsOptional()
-  @IsString()
   search?: string;
-
-  @ApiProperty({ example: 1, description: 'Page number for pagination' })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
   page?: number = 1;
-
-  @ApiProperty({ example: 10, description: 'Number of items per page' })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
   limit?: number = 10;
 }

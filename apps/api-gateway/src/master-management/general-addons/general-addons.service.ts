@@ -3,15 +3,21 @@ import { CreateAddonsDto, SearchAddonsDto, UpdateAddonsDto } from '../dtos/addon
 import { firstValueFrom, Observable } from 'rxjs';
 import { GeneralAddonsValue } from './interface/general-addons.interface';
 import type { ClientGrpc } from '@nestjs/microservices';
+import { DeleteAddonDto } from './dto/general-addon.dto';
 
 interface IMasterManagementServiceGrpc {
 
  CreateGeneralAddons(data: CreateAddonsDto): Observable<GeneralAddonsValue>;
   ListGeneralAddonsAll(data: {}): Observable<{ items: GeneralAddonsValue[] }>;
   GetGeneralAddons(data: { id: string }): Observable<GeneralAddonsValue>;
-  listGeneralAddons(data: { page: number; limit: number; categoryId?: string; keyName?: string; }): Observable<{ items: GeneralAddonsValue[]; total: number; }>;
+  listGeneralAddons(data: { page: number; limit: number }): Observable<{
+      items: GeneralAddonsValue[];
+      totalItems: number;
+      currentPage: number;
+      totalPages: number;
+    }>;
   updateGeneralAddons(data: { id: string } & UpdateAddonsDto): Observable<GeneralAddonsValue>;
-  deleteGeneralAddons(data: { id: string }): Observable<{}>;
+  deleteGeneralAddons(data: { ids: string[] }): Observable<{}>;
   SearchGeneralAddons(data: SearchAddonsDto): Observable<{ items: SearchAddonsDto[]; total: number }>;
 }
 @Injectable()
@@ -37,18 +43,38 @@ export class GeneralAddonsService {
     return await firstValueFrom(this.grpcService.GetGeneralAddons({ id }));
   }
 
-  async listGeneralAddons(page = 1, limit = 10) {
-    return await firstValueFrom(
-      this.grpcService.listGeneralAddons({ page, limit })
-    );
-  }
+ async listGeneralAddons(pagination: { page: number; limit: number; filters?: Record<string, any>; sortBy?: string; sortOrder?: "asc"|"desc"; searchTerm?: string; dropdown?: boolean }) {
+  const { page, limit, filters = {}, sortBy, sortOrder, searchTerm, dropdown } = pagination;
+
+  const grpcPayload: any = { page, limit, ...filters };
+  if (sortBy) grpcPayload.sortBy = sortBy;
+  if (sortOrder) grpcPayload.sortOrder = sortOrder;
+  if (searchTerm) grpcPayload.searchTerm = searchTerm;
+  if (dropdown !== undefined) grpcPayload.dropdown = dropdown;
+
+  const res: any = await firstValueFrom(this.grpcService.listGeneralAddons(grpcPayload));
+
+  // Safe fallback if gRPC response structure varies
+  const total = res?.total ?? res?.totalItems ?? 0;
+
+  return {
+    items: res?.items ?? [],
+    total,
+    currentPage: res?.currentPage ?? page,
+    totalPages: res?.totalPages ?? Math.ceil(total / limit),
+    limit,
+  };
+}
+
+
+    
   async updateGeneralAddons(dto: UpdateAddonsDto & { id: string }) {
     return await firstValueFrom(this.grpcService.updateGeneralAddons(dto));
   }
 
-  async deleteGeneralAddons(id: string) {
+  async deleteGeneralAddons(dto: DeleteAddonDto) {
     return await firstValueFrom(
-      this.grpcService.deleteGeneralAddons({ id })
+      this.grpcService.deleteGeneralAddons({ ids: dto.ids})
     );
   }
   

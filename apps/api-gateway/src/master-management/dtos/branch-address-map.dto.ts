@@ -5,13 +5,6 @@ import { ValidateNested } from 'class-validator';
 
 
 export class CreateBranchDto {
-  @ApiProperty({ example: 'ipl-branch-123', description: 'Unique IPL branch ID' })
-  @IsString()
-  iplBankBranchId: string;
-
-  @ApiProperty({ example: 'ipl-bank-001', description: 'IPL Bank ID' })
-  @IsString()
-  iplBankId: string;
 
   @ApiProperty({ example: 'cecaf432-0845-4fee-a9d9-c6137faf6a61', description: 'Bank UUID' })
   @IsUUID()
@@ -31,14 +24,6 @@ export class CreateBranchDto {
   @IsBoolean()
   active?: boolean;
 
-  @ApiProperty({ example: false, description: 'Whether deleted', default: false })
-  @IsOptional()
-  @IsBoolean()
-  deleted?: boolean;
-
-  @ApiProperty({ example: 'USER001', description: 'Created by user' })
-  @IsString()
-  createdBy: string;
 }
 
 export class CreateAddressDto {
@@ -56,23 +41,23 @@ export class CreateAddressDto {
   @IsString()
   landmark?: string;
 
-  @ApiProperty({ example: 'd290f1ee-6c54-4b01-90e6-d701748f0851', description: 'Pin code ID' })
+  @ApiProperty({ example: '6119fd83-fef3-4ad7-ba35-1714c8f5e69b', description: 'Pin code ID' })
   @IsUUID()
   pinCodeId: string;
 
-  @ApiProperty({ example: 'city-uuid', description: 'City ID' })
+  @ApiProperty({ example: 'addc5711-8c63-48a6-9362-13022bcf2be4', description: 'City ID' })
   @IsUUID()
   cityId: string;
 
-  @ApiProperty({ example: 'district-uuid', description: 'District ID' })
+  @ApiProperty({ example: '17ea67e8-67f4-4e2a-838e-a4dfa2fee351', description: 'District ID' })
   @IsUUID()
   districtId: string;
 
-  @ApiProperty({ example: 'state-uuid', description: 'State ID' })
+  @ApiProperty({ example: '74a8aa49-bc5f-41f9-ba0c-2544637b06bf', description: 'State ID' })
   @IsUUID()
   stateId: string;
 
-  @ApiProperty({ example: 'country-uuid', description: 'Country ID' })
+  @ApiProperty({ example: '1ff4b8f3-075b-43d4-b24b-b7faf757e3fd', description: 'Country ID' })
   @IsUUID()
   countryId: string;
 
@@ -102,6 +87,13 @@ export class CreateBranchWithAddressDto {
     @Type(() => CreateAddressDto)
   address: CreateAddressDto;
 }
+export class CreateBranchRequestDto {
+  @ValidateNested()
+  @Type(() => CreateBranchWithAddressDto)
+  branchWithAddress: CreateBranchWithAddressDto;
+}
+
+
 
 
 
@@ -109,6 +101,10 @@ export class CreateBranchWithAddressDto {
 
 
 export class UpdateBranchDto {
+  @ApiProperty({ example: 'uuid-1234', description: 'Branch ID', required: true })
+  @IsUUID()
+  id: string;
+
   @ApiProperty({ example: 'Updated Branch Name', description: 'Updated name', required: false })
   @IsOptional()
   @IsString()
@@ -123,16 +119,6 @@ export class UpdateBranchDto {
   @IsOptional()
   @IsBoolean()
   active?: boolean;
-
-  @ApiProperty({ example: false, description: 'Whether deleted', required: false })
-  @IsOptional()
-  @IsBoolean()
-  deleted?: boolean;
-
-  @ApiProperty({ example: 'USER002', description: 'Updated by user', required: false })
-  @IsOptional()
-  @IsString()
-  updatedBy?: string;
 }
 
 export class UpdateAddressDto {
@@ -181,12 +167,6 @@ export class UpdateAddressDto {
   @IsOptional()
   @IsNumber()
   longitude?: number;
-
-
-  @ApiProperty({ example: 'USER002', description: 'Updated by user', required: false })
-  @IsOptional()
-  @IsString()
-  updatedBy?: string;
 }
 
 export class UpdateBranchWithAddressDto {

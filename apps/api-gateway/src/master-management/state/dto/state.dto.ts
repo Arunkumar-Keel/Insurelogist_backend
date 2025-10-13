@@ -1,24 +1,16 @@
-import { ApiProperty, PartialType } from "@nestjs/swagger";
-import { Type } from "class-transformer";
-import { IsBoolean, IsInt, IsOptional, IsString, Min } from "class-validator";
+import { ApiProperty, ApiPropertyOptional, PartialType } from "@nestjs/swagger";
+import { Transform, Type } from "class-transformer";
+import { ArrayNotEmpty, IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Min } from "class-validator";
 
 // Create DTO
 export class CreateGeneralStateDto {
   @ApiProperty({
-    example: 'IN0001',
+    example: 'country-uuid',
     description: 'Country UUID this state belongs to',
   })
   @IsString()
   countryId: string;
 
-  @ApiProperty({
-    example: 'IPLST0001',
-    description: 'IPL Country ID',
-  })
-  @IsString()
-  iplCountryId: string;
-
-  
 
   @ApiProperty({
     example: 'Maharashtra',
@@ -36,15 +28,7 @@ export class CreateGeneralStateDto {
   @IsString()
   code?: string;
 
-  @ApiProperty({
-    example: 'Maharashtra',
-    description: 'Display name (optional)',
-    required: false,
-  })
-  @IsOptional()
-  @IsString()
-  displayName?: string;
-
+ 
   @ApiProperty({
     example: true,
     description: 'Whether the state is active',
@@ -60,34 +44,49 @@ export class UpdateGeneralStateDto extends PartialType(CreateGeneralStateDto) {}
 
 // List DTO for filtering/pagination
 export class ListGeneralStateDto {
-  @ApiProperty({ example: 1, description: 'Page number', required: false })
+  @ApiPropertyOptional({ example: 1, description: 'Page number for pagination' })
   @IsOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  page?: number = 1;
+  @IsInt({ message: 'page must be an integer number' })
+  page?: number=0;
 
-  @ApiProperty({ example: 10, description: 'Items per page', required: false })
+  @ApiPropertyOptional({ example: 10, description: 'Number of items per page' })
   @IsOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  limit?: number = 10;
+  @IsInt({ message: 'limit must be an integer number' })
+  limit?: number=0;
 
-  @ApiProperty({ example: 'Maharashtra', description: 'Filter by state name', required: false })
+  @ApiPropertyOptional({ example: 'country-id', description: 'Filter states by Country ID' })
   @IsOptional()
   @IsString()
-  name?: string;
+  countryId?: string;
 
-  @ApiProperty({ example: 'MH', description: 'Filter by state code', required: false })
+  @ApiPropertyOptional({ example: true, description: 'Filter by active status' })
   @IsOptional()
-  @IsString()
-  code?: string;
-
-  @ApiProperty({ example: true, description: 'Filter by active status', required: false })
-  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
   @IsBoolean()
   active?: boolean;
+
+  @ApiPropertyOptional({ example: 'search text', description: 'Search term' })
+  @IsOptional()
+  @IsString()
+  searchTerm?: string;
+
+  @ApiPropertyOptional({ example: 'createdAt', description: 'Sort by field' })
+  @IsOptional()
+  @IsString()
+  sortBy?: string = 'createdAt';
+
+  @ApiPropertyOptional({ example: 'desc', description: 'Sort order' })
+  @IsOptional()
+  @IsIn(['asc', 'desc'])
+  sortOrder?: 'asc' | 'desc' = 'desc';
+
+  @ApiPropertyOptional({ example: false, description: 'Dropdown flag' })
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  @IsBoolean()
+  dropdown?: boolean;
 }
 
 // Search DTOs
@@ -113,3 +112,15 @@ export class SearchGeneralStateDto {
 }
 
 export class SearchStateDto extends SearchGeneralStateDto {}
+export class DeleteStateDto {
+  @ApiProperty({
+    description: 'Array of state IDs to delete',
+    example: ['uuid-1', 'uuid-2', 'uuid-3'],
+    type: [String],
+  })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  ids: string[];
+}

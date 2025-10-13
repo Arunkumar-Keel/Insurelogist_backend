@@ -462,7 +462,6 @@ model GeneralProductAddonMap {
   addonId         String @map("addon_id")
   policyTypeId    String @map("policy_type_id")
   iplPolicyTypeId String @map("ipl_policy_type_id")
-
   product    GeneralKeyValueStore @relation("ProductAddon", fields: [productId], references: [id])
   policyType GeneralKeyValueStore @relation("AddonPolicyType", fields: [policyTypeId], references: [id])
   addon      GeneralAddon         @relation("AddonProduct", fields: [addonId], references: [id])
@@ -478,7 +477,6 @@ model GeneralProductDiscountMap {
   discountId      String @map("discount_id")
   policyTypeId    String @map("policy_type_id")
   iplPolicyTypeId String @map("ipl_policy_type_id")
-
   product    GeneralKeyValueStore @relation("ProductDiscount", fields: [productId], references: [id])
   policyType GeneralKeyValueStore @relation("DiscountPolicyType", fields: [policyTypeId], references: [id])
   discount   GeneralDiscount      @relation("DiscountProduct", fields: [discountId], references: [id])

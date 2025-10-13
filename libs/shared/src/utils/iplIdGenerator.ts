@@ -22,10 +22,9 @@ export async function generateIplId({
 
   const prefix = `${basePrefix}${initials}`;
 
-  const lastRecord = await model.findFirst({
-    orderBy: { createdAt: 'desc' },
-    select: { [fieldName]: true },
-  });
+ const lastRecord = await model.findFirst({
+  orderBy: { id: "desc" }, 
+});
 
   let nextNumber = 1;
   const lastValue = lastRecord?.[fieldName];

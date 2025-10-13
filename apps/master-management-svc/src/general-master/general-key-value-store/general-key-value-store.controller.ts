@@ -12,45 +12,75 @@ export class GeneralKeyValueStoreController {
      return this.generalKeyValueStoreService.createGeneralKeyValueStore(data);
    }
  
-   @GrpcMethod('MasterManagementService', 'ListGeneralKeyValueStore')
-   async listGeneralKeyValueStore(_: {}) {
-     return this.generalKeyValueStoreService.listGeneralKeyValueStore();
-   }
- 
+  
    @GrpcMethod('MasterManagementService', 'GetGeneralKeyValueStore')
    async getGeneralKeyValueStore({ id }: { id: string }) {
      const category = await this.generalKeyValueStoreService.getGeneralKeyValueStore(id);
      return category;
    }
-   @GrpcMethod('MasterManagementService', 'ListGeneralKeyValueStoreAll')
-   async listGeneralKeyValueStoreAll({
-     page,
-     limit,
-     categoryId,
-     keyName,
-     active,
-     createdBy,
-     updatedBy,
-     deleted,
-   }: {
-     page: number;
-     limit: number;
-     categoryId?: string;
-     keyName?: string;
-     active?: boolean;
-     createdBy?: string;
-     updatedBy?: string;
-     deleted?: boolean;
-   }) {
-     return this.generalKeyValueStoreService.listGeneralKeyValueStoreAll(page || 1, limit || 10, {
-       categoryId,
-       keyName,
-       active,
-       createdBy,
-       updatedBy,
-       deleted,
-     });
-   }
+ @GrpcMethod('MasterManagementService', 'ListGeneralKeyValueStoreAll')
+async listGeneralKeyValueStoreAll(payload: {
+  page?: number;
+  limit?: number;
+  categoryId?: string;
+  keyName?:string;
+  active?: boolean;
+  deleted?: boolean;
+  createdBy?: string;
+  updatedBy?: string;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  searchTerm?: string;
+  dropdown?: boolean;
+}): Promise<{
+  items: any[];
+  total: number;
+  currentPage: number;
+  totalPages: number;
+}> {
+  const { 
+    page = 1, 
+    limit = 10, 
+    active, 
+    deleted,
+    categoryId,
+    keyName,
+    createdBy,
+    updatedBy,
+    sortBy = 'createdAt',
+    sortOrder = 'desc',
+    searchTerm,
+    dropdown = false
+  } = payload; 
+
+  const filters = {
+    active,
+    deleted,
+    categoryId,
+    keyName,
+    createdBy,
+    updatedBy,
+  };
+
+  const result = await this.generalKeyValueStoreService.listGeneralKeyValueStoreAll(
+    page,
+    limit,
+    filters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown
+  );
+  
+  // Return ALL required fields
+  return {
+     items: result.items,
+    total: result.total, 
+    currentPage: result.currentPage,
+    totalPages: result.totalPages,
+  };
+}
+
  
  
    @GrpcMethod('MasterManagementService', 'UpdateGeneralKeyValueStore')
@@ -59,8 +89,8 @@ export class GeneralKeyValueStoreController {
      return this.generalKeyValueStoreService.updateGeneralKeyValueStore(id, dto);
    }
    @GrpcMethod('MasterManagementService', 'DeleteGeneralKeyValueStore')
-   deleteGeneralKeyValueStore(data: { id: string }) {
-     this.generalKeyValueStoreService.deleteGeneralKeyValueStore(data.id); return {};
+   deleteGeneralKeyValueStore(data: {  ids: string[] }) {
+     this.generalKeyValueStoreService.deleteGeneralKeyValueStore(data.ids); return {};
    }
  
    @GrpcMethod('MasterManagementService', 'GeneralKeyValueStoreSearch')

@@ -1,15 +1,15 @@
-import { Controller, Get, Post, Body, Param, Delete, Put } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
 import { CountryService } from './country.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateGeneralCountryDto, ListGeneralCountryDto, UpdateGeneralCountryDto ,SearchGeneralCountryDto} from './dto/country.dto';
-import { CountryValue } from '../interfaces/motor-general-country.interface';
-
+import { CreateGeneralCountryDto, UpdateGeneralCountryDto ,SearchGeneralCountryDto, DeleteCountriesDto} from '../../master-management/country/dto/country.dto';
+import { CountryValue } from '../../master-management/country/interfaces/general-country.interface';
+import { ListGeneralCountryDto } from './dto/country.dto';
 @Controller("reference")
 export class CountryController {
   constructor(private readonly countryService: CountryService) {}
 
-  @Post("motor/general-country-create")
+  @Post("general/country")
    @ApiOperation({ summary: "Create a new Country" })
    @ApiResponse({
      status: 201,
@@ -24,21 +24,10 @@ export class CountryController {
    }
  
  
-   // List all Country (without pagination)
-   @Get("motor/country-list-all")
-   @ApiOperation({ summary: "List all  Countries" })
-   @ApiResponse({
-     status: 200,
-     description: "Country List Retrieved Successfully",
-     type: BaseResponse<CountryValue[]>,
-   })
-   async listCountryAll(): Promise<BaseResponse<CountryValue[]>> {
-     const list = await this.countryService.listCountryAll();
-     return ResponseFactory.success(list, "country list retrieved successfully");
-   }
+   
  
    // Get CountryList by ID
-   @Get("motor/country/:id")
+   @Get("general/country/:id")
    @ApiOperation({ summary: "Get a  Country by ID" })
    @ApiResponse({
      status: 200,
@@ -52,29 +41,65 @@ export class CountryController {
      return ResponseFactory.success(country, "Country retrieved successfully");
    }
  
-   // List Country with pagination
-   @Post("motor/country-list")
-   @ApiOperation({ summary: "Country List with pagination" })
-   @ApiResponse({
-     status: 200,
-     description: "Country List retrieved successfully",
-     type: BaseResponse<{ items: CountryValue[]; total: number }>,
-   })
+  
  
-   async listCountry(
-     @Body() dto: ListGeneralCountryDto
-   ): Promise<BaseResponse<{ items: CountryValue[]; total: number }>> {
-     const countryList = await this.countryService.listCountry(dto);
-     const result = {
-       items: countryList,
-       total: countryList.length,
-     };
  
-     return ResponseFactory.success(result, "Country list retrieved successfully");
-   }
+
+@Get("general/country")
+@ApiOperation({ summary: "Country List with pagination" })
+@ApiResponse({
+  status: 200,
+  description: "Country List retrieved successfully",
+  type: BaseResponse,
+})
+async listCountry(@Query() query: ListGeneralCountryDto): Promise<BaseResponse<any>> {
+  const {
+    page,
+    limit,
+    sortBy = "createdAt",
+    sortOrder = "desc",
+    searchTerm,
+    dropdown = false,
+    active,          
+  } = query;
+
+
+  const filters: Record<string, any> = {
+    active,
+  };
+
+  const { items, total, currentPage, totalPages, limit: usedLimit } =
+    await this.countryService.listCountry(
+      {
+        page: Number(page),
+        limit: Number(limit),
+        ...filters,
+        searchTerm,
+      },
+      sortBy,
+      sortOrder,
+      searchTerm,
+      dropdown
+    );
+
+  return ResponseFactory.success(
+    {
+      items,
+      total,
+      page: currentPage,
+      limit: usedLimit,
+      totalPages,
+    },
+    "Country list retrieved successfully"
+  );
+}
+
+
+
+
  
    // Update Country
-   @Put("motor/country-update/:id")
+   @Put("general/country/:id")
    @ApiOperation({ summary: "Update a Country by ID" })
    @ApiResponse({
      status: 200,
@@ -89,22 +114,22 @@ export class CountryController {
      return ResponseFactory.success(updated, "Country updated successfully");
    }
  
-   // Delete Country
-   @Delete("motor/delete-country/:id")
-   @ApiOperation({ summary: "Delete a Country by ID" })
-   @ApiResponse({
-     status: 200,
-     description: "Country deleted successfully",
-     type: BaseResponse<null>,
-   })
-   async deleteCountry(
-     @Param("id") id: string
-   ): Promise<BaseResponse<null>> {
-     await this.countryService.deleteCountry(id);
-     return ResponseFactory.success(null, "Country deleted successfully");
-   }
+ // Delete Multiple Countries
+@Post("general/country-delete")
+@ApiOperation({ summary: "Delete multiple Countries by IDs" })
+@ApiResponse({
+  status: 200,
+  description: "Deleted successfully",
+  type: BaseResponse<null>,
+})
+async deleteCountry(
+     @Body() dto: DeleteCountriesDto
+): Promise<BaseResponse<null>> {
+  await this.countryService.deleteCountry(dto);
+  return ResponseFactory.success(null, "Countries deleted successfully");
+}
    // Country Search
-   @Post("motor/country-search")
+   @Post("general/country-search")
    @ApiOperation({ summary: "Create a country Search" })
    @ApiResponse({
      status: 201,
