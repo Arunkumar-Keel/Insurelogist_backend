@@ -286,7 +286,6 @@ export class MotorMasterService {
       sortBy = 'createdAt',
       sortOrder = 'desc',
       active,
-      deleted = false,
       bodyTypeId,
       dropdown = false,
     } = filters;
@@ -298,7 +297,7 @@ export class MotorMasterService {
     const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
     const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
 
-    const where: any = { deleted };
+    const where: any = { deleted : false };
 
     if (active !== undefined) where.active = active;
     if (searchTerm) where.name = { contains: searchTerm, mode: 'insensitive' };
@@ -581,6 +580,7 @@ export class MotorMasterService {
     sortOrder?: 'asc' | 'desc';
     active?: boolean;
     deleted?: boolean;
+    iplIntegrated?:boolean;
     dropdown?: boolean;
   }) {
      const {
@@ -590,18 +590,20 @@ export class MotorMasterService {
       sortBy = 'createdAt',
       sortOrder = 'desc',
       active,
+      iplIntegrated,
       dropdown = false,
-    } = filters;
+    } = filters;    
     const skip = (page - 1) * limit;
 
-        const allowedSortFields = ['name', 'createdAt', 'updatedAt'];
+    const allowedSortFields = ['name', 'createdAt', 'updatedAt'];
     const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
     const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
 
    const where: any = { deleted : false };
+
    if (active !== undefined) where.active = active;
     if (searchTerm) where.name = { contains: searchTerm, mode: 'insensitive' };
-
+    if(iplIntegrated !== undefined ) where.iplIntegrated = iplIntegrated
      const selectFields = dropdown
       ? {
         id: true,

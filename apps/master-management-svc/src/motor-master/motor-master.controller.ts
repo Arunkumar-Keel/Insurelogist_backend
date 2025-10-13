@@ -281,7 +281,7 @@ async getInsurerByIplId(data: { iplInsurerId: string }) {
     sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',   
     active: filterMap.active === 'true',
     deleted: filterMap.deleted ? filterMap.deleted === 'true' : false, 
-    iplIntegrated : filterMap.iplIntegrated  ? filterMap.iplIntegrated === 'true' : null,
+    iplIntegrated : filterMap.iplIntegrated  ? filterMap.iplIntegrated === 'true' : undefined,
     dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
     createdBy: filterMap.createdBy,
     updatedBy: filterMap.updatedBy,
