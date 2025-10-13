@@ -17,6 +17,8 @@ createGeneralCity(data: CreateGeneralCityDto): Observable<CityValue>;
   updateGeneralCity(data: { id: string } & UpdateGeneralCityDto): Observable<CityValue>;
   deleteGeneralCity(data: { ids: string[]}): Observable<{}>;
   citySearch(data: SearchGeneralCityDto): Observable<{ items: SearchGeneralCityDto[]; total: number }>;
+   GetCityIplId(data: { iplCityId: string }): Observable<CityValue>;
+  
 }
 @Injectable()
 export class CityService {
@@ -35,6 +37,10 @@ export class CityService {
    async getCity(id: string) {
      return await firstValueFrom(this.grpcService.getGeneralCity({ id }));
    }
+
+    async getCityIplId(iplCityId: string) {
+    return await firstValueFrom(this.grpcService.GetCityIplId({ iplCityId }));
+  }
  async listCity(
   pagination: {
     page: number;
@@ -64,6 +70,7 @@ export class CityService {
     ...filters,
     sortBy,
     sortOrder,
+    searchTerm,
     dropdown,
   };
 

@@ -293,15 +293,12 @@ async listPincode(
       message: `Pincode with IDs ${notFoundIds.join(', ')} not found or already deleted`,
     });
   }
- const result = await this.prisma.generalPinCode.updateMany({
+  await this.prisma.generalPinCode.updateMany({
     where: { id: { in: idArray } },
     data: { deleted: true },
   });
 
- return {
-    message: `Deleted successfully`,
-    deletedCount: result.count,
-  };
+ 
   }
 
   async pincodeSearch(dto: SearchGeneralPincodeDto) {

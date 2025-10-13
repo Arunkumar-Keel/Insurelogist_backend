@@ -18,7 +18,10 @@ export class DistrictController {
       return state;
     }
     
-    
+     @GrpcMethod('MasterManagementService', 'GetDistrictIplId')
+  async getDistrictIplId(data: { iplDistrictId: string }) {
+    return this.districtService.getDistrictIplId(data.iplDistrictId);
+  }
 @GrpcMethod('MasterManagementService', 'ListGeneralDistrict')
 async listDistrict(data: {
   page?: number;
@@ -92,8 +95,8 @@ async listDistrict(data: {
     }
   
     @GrpcMethod('MasterManagementService', 'DeleteGeneralDistrict')
-    deleteDistrict(data: { id: string }) {
-      this.districtService.deleteDistrict(data.id); return {};
+   async  deleteDistrict(data: { ids: string[] }) {
+     await this.districtService.deleteDistrict(data.ids); return {};
     }
   
     @GrpcMethod('MasterManagementService', 'DistrictSearch')

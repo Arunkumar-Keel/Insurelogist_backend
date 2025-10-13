@@ -135,7 +135,7 @@ export class PincodeController {
      @Body() dto: DeletePincodeDto
    ): Promise<BaseResponse<null>> {
      await this.pincodeService.deletePincode(dto);
-     return ResponseFactory.success(null, "Pincode deleted successfully");
+     return ResponseFactory.success(null, "Deleted successfully");
    }
  
    @Post("general/pincode-search")

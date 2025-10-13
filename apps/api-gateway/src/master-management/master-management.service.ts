@@ -40,6 +40,8 @@ interface IMasterManagementServiceGrpc {
   
   createInsurer(data: CreateInsurerDto): Observable<insurerMaster>;
   GetInsurer(data: { id: string }): Observable<insurerMaster>;
+  GetInsurerByIplId(data: { iplInsurerId: string }): Observable<insurerMaster>;
+
   listInsurers(data: { page: number; limit: number }): Observable<{
     items: insurerMaster[];
     totalItems: number;
@@ -160,7 +162,9 @@ export class MasterManagementService implements OnModuleInit {
   async getInsurerMaster(id: string) {    
     return await firstValueFrom(this.grpcService.GetInsurer({ id }));
   }
-
+async getInsurerByIplId(iplInsurerId: string) {
+    return await firstValueFrom(this.grpcService.GetInsurerByIplId({ iplInsurerId }));
+  }
   async updateInsurerMaster(dto: UpdateInsurerDto & { id: string }) {
     return await firstValueFrom(this.grpcService.updateInsurer(dto));
   }

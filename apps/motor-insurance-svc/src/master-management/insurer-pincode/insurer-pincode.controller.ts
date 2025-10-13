@@ -21,22 +21,71 @@ export class InsurerPincodeController {
   
    
     @GrpcMethod('MotorInsuranceService', 'ListInsurerPincode')
-    async listPincode(data: { page: number; limit: number }) {
-     const page = data.page || 1;
-     const limit = data.limit || 10;
- 
-     const { items, totalItems } = await this.insurerPincodeService.listPincode(page, limit);
- 
-     const totalPages = Math.ceil(totalItems / limit);
- 
-     return {
-       items,
-       totalItems,
-       totalPages,
-       currentPage: page,
-     };
-   }
-  
+    async listPincode(payload: { page: number;
+  limit: number;
+  countryId?: string;
+  stateId?: string;
+  districtId?: string;
+  cityId?:string
+  code?: string;
+  active?: boolean;
+  createdBy?: string;
+  updatedBy?: string;
+  deleted?: boolean;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  searchTerm?: string;
+  dropdown?: boolean;
+}) {
+  const {
+    page ,
+    limit,
+    countryId,
+    stateId,
+    districtId,
+    cityId,
+    active,
+    createdBy,
+    updatedBy,
+    deleted,
+    sortBy = "createdAt",
+    sortOrder = "desc",
+    searchTerm,
+    dropdown = false,
+  } = payload;
+
+  // Call the service
+  const result = await this.insurerPincodeService.listPincode(
+    page,
+    limit,
+    {
+      countryId,
+      stateId,
+      districtId,
+      cityId,
+      active,
+      createdBy,
+      updatedBy,
+      deleted,
+    },
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown
+  );
+
+  // Destructure with defaults
+  const { items = [], total = 0, currentPage = page, totalPages = Math.ceil(total / limit) } = result;
+
+  return {
+    items,
+    total,
+    currentPage,
+    totalPages,
+    limit,
+  };
+}
+
   
   
     @GrpcMethod('MotorInsuranceService', 'UpdateInsurerPincode')
@@ -46,8 +95,8 @@ export class InsurerPincodeController {
     }
   
     @GrpcMethod('MotorInsuranceService', 'DeleteInsurerPincode')
-    deletePincode(data: { id: string }) {
-      this.insurerPincodeService.deletePincode(data.id); return {};
+    async deletePincode(data: { ids: string[] }) {
+     await this.insurerPincodeService.deletePincode(data.ids); return {};
     }
   
   }

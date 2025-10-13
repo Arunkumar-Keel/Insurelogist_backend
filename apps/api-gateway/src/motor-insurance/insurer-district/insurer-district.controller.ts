@@ -1,8 +1,8 @@
-import { Controller, Get, Post, Body, Param, Delete, Query, Put } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, Put } from '@nestjs/common';
 import { InsurerDistrictService } from './insurer-district.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateInsurerDistrictDto, PaginationDto, UpdateInsurerDistrictDto } from './dto/insurer-district.dto';
+import { CreateInsurerDistrictDto, DeleteDistrictDto, PaginationDto, UpdateInsurerDistrictDto } from './dto/insurer-district.dto';
 import { InsurerDistrictValue } from './interface/insurer-district.interface';
 
 @Controller('reference')
@@ -33,11 +33,38 @@ export class InsurerDistrictController {
     type: BaseResponse<{ items: InsurerDistrictValue[]; total: number; page: number; limit: number; totalPages: number }>,
   })
   async listInsurerDistrict(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
-    const { page = 1, limit = 10 } = query;
-    const { items, total, currentPage, totalPages } = await this.insurerDistrictService.listDistrict({ page, limit });
-
-    return ResponseFactory.success(
-      { items, total, page: currentPage, limit, totalPages },
+ const {
+    page ,
+    limit ,
+    sortBy = "createdAt",
+    sortOrder = "desc",
+    searchTerm,
+    dropdown = false,
+    countryId,
+    stateId,
+  } = query;     const { items, total, currentPage, totalPages, limit: usedLimit } =
+    await this.insurerDistrictService.listDistrict(
+      {
+        page: Number(page),
+        limit: Number(limit),
+        searchTerm,
+        countryId,
+        stateId,
+      },
+      sortBy,
+      sortOrder,
+      searchTerm,
+      dropdown
+    );
+  // Return standardized response
+  return ResponseFactory.success(
+    {
+      items,
+      total,
+      page: currentPage,
+      limit: usedLimit ?? limit,
+      totalPages,
+    },
       "Insurer District retrieved successfully"
     );
   }
@@ -74,7 +101,7 @@ export class InsurerDistrictController {
   }
 
   // Delete Insurer District
-  @Delete('insurer/district/:id')
+  @Post('insurer/district-delete')
   @ApiOperation({ summary: 'Delete an insurer district by ID' })
   @ApiResponse({
     status: 200,
@@ -82,10 +109,10 @@ export class InsurerDistrictController {
     type: BaseResponse<null>,
   })
   async deleteInsurerDistrict(
-    @Param('id') id: string,
+     @Body() dto: DeleteDistrictDto
   ): Promise<BaseResponse<null>> {
-    await this.insurerDistrictService.deleteDistrict(id);
-    return ResponseFactory.success(null, 'Insurer District deleted successfully');
+    await this.insurerDistrictService.deleteDistrict(dto);
+    return ResponseFactory.success(null, 'Deleted successfully');
   }
 
 }

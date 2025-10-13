@@ -132,6 +132,14 @@ export class DistrictService {
       : null,
   };
 }
+
+ async getDistrictIplId(iplDistrictId: string) {
+    const district = await this.prisma.generalDistrict.findFirst({
+      where: { iplDistrictId }
+    });
+    if (!district) throw new RpcException(`District with IPL ID ${district} not found`);
+    return district;
+  }
 async listDistrict(
   page?: number,
   limit?: number,
@@ -316,26 +324,46 @@ async listDistrict(
 }
 
 
-  async deleteDistrict(id: string) {
-    const existing = await this.prisma.generalDistrict.findUnique({
-      where: { id, deleted: false },
+  async deleteDistrict(ids: string[] | string) {
+    const idArray = Array.isArray(ids) ? ids : [ids];
+    const validIds = idArray.filter(id => id && id.trim() !== '');
+
+  if (validIds.length === 0) {
+    throw new RpcException({
+      code: status.INVALID_ARGUMENT,
+      message: 'No valid IDs provided for deletion',
     });
-
-    if (!existing) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `District with ID ${id} not found`,
-      });
-    }
-
-    // Soft delete instead of hard delete
-    await this.prisma.generalDistrict.update({
-      where: { id },
-      data: { deleted: true },
-    });
-
-    return { message: `District with ID ${id} deleted successfully` };
   }
+
+  const existing = await this.prisma.generalDistrict.findMany({
+    where: {
+      id: { in: validIds }, 
+      deleted: false
+    },
+  });
+
+  const foundIds = existing.map(district => district.id);
+  const notFoundIds = validIds.filter(id => !foundIds.includes(id));
+
+  if (notFoundIds.length > 0) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `District with IDs ${notFoundIds.join(', ')} not found or already deleted`,
+    });
+  }
+
+  // Soft delete all countries
+  await this.prisma.generalDistrict.updateMany({
+    where: {
+      id: { in: foundIds }
+    },
+    data: {
+      deleted: true,
+      updatedAt: new Date()
+    },
+  });
+}
+
 
   async districtSearch(dto: SearchGeneralDistrictDto) {
     const { page = 1, limit = 10, search } = dto;
