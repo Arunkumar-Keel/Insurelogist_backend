@@ -11,7 +11,6 @@ import { MmvModule } from './mmv/mmv.module';
 imports:[MotorKeyValueCategoryModule,MotorKeyValueStoreModule],
   // imports: [BulkUploadModule],
   controllers: [MotorMasterController],
-  providers: [MotorMasterService, PrismaService],
-  imports: [MmvModule]
+  providers: [MotorMasterService, PrismaService],  
 })
 export class MotorMasterModule {}

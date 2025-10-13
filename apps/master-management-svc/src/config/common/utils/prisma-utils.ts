@@ -1,5 +1,4 @@
 import { RpcException } from '@nestjs/microservices';
-import { PrismaClient, Prisma } from '@prisma/client';
 
 export async function checkExistence<T extends { findUnique: Function }>(
   model: T,

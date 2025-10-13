@@ -26,9 +26,9 @@ export class CreateVariantDto {
   @IsString()
   bodyTypeId: string;
 
-  @ApiProperty({ description: 'Body Style ID' })
-  @IsString()
-  bodyStyleId: string;
+  // @ApiProperty({ description: 'Body Style ID' })
+  // @IsString()
+  // bodyStyleId: string;
 
   @ApiProperty({ description: 'Engine capacity in CC' })
   @IsInt()
@@ -101,10 +101,10 @@ export class UpdateVariantDto {
   @IsString()
   bodyTypeId?: string;
 
-  @ApiProperty({ description: 'Body Style ID', required: false })
-  @IsOptional()
-  @IsString()
-  bodyStyleId?: string;
+  // @ApiProperty({ description: 'Body Style ID', required: false })
+  // @IsOptional()
+  // @IsString()
+  // bodyStyleId?: string;
 
   @ApiProperty({ description: 'Engine capacity in CC', required: false })
   @IsOptional()

@@ -6,22 +6,22 @@ service MasterManagementService  {
 
     // ---------------- Vehicle Endpoints ----------------
 
-  rpc CreateMake(CreateMakeRequest) returns (VehicleMake);
-  rpc GetMake(GetMakeRequest) returns (VehicleMake);
-  rpc ListMakes(Empty) returns (VehicleMakeqList);
-  rpc UpdateMake(UpdateMakeRequest) returns (VehicleMake);
+  rpc CreateMake(CreateMakeRequest) returns (MakeResponse);
+  rpc GetMake(GetMakeRequest) returns (MakeResponse);
+  rpc ListMakes(Empty) returns (MakeListResponse);
+  rpc UpdateMake(UpdateMakeRequest) returns (MakeResponse);
   rpc DeleteMake(DeleteMakeRequest) returns (Empty);
   
-  rpc CreateModel(CreateModelRequest) returns (VehicleModel);
-  rpc GetModel(GetModelRequest) returns (VehicleModel);
-  rpc ListModels(Empty) returns (VehicleModelList);
-  rpc UpdateModel(UpdateModelRequest) returns (VehicleModel);
+  rpc CreateModel(CreateModelRequest) returns (ModelResponse);
+  rpc GetModel(GetModelRequest) returns (ModelResponse);
+  rpc ListModels(Empty) returns (ModelListResponse);
+  rpc UpdateModel(UpdateModelRequest) returns (ModelResponse);
   rpc DeleteModel(DeleteModelRequest) returns (Empty);
 
-  rpc CreateVariant(CreateVariantRequest) returns (VehicleVariant);
-  rpc GetVariant(GetVariantRequest) returns (VehicleVariant);
-  rpc ListVariants(Empty) returns (VehicleVariantList);
-  rpc UpdateVariant(UpdateVariantRequest) returns (VehicleVariant);
+  rpc CreateVariant(CreateVariantRequest) returns (VariantResponse);
+  rpc GetVariant(GetVariantRequest) returns (VariantResponse);
+  rpc ListVariants(Empty) returns (VariantListResponse);
+  rpc UpdateVariant(UpdateVariantRequest) returns (VariantResponse);
   rpc DeleteVariant(DeleteVariantRequest) returns (Empty);
 
     rpc CreateBodyStyle(CreateBodyStyleRequest) returns (VehicleBodyStyle);
