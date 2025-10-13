@@ -6,22 +6,22 @@ service MasterManagementService  {
 
     // ---------------- Vehicle Endpoints ----------------
 
-  rpc CreateMake(CreateMakeRequest) returns (VehicleMake);
-  rpc GetMake(GetMakeRequest) returns (VehicleMake);
-  rpc ListMakes(Empty) returns (VehicleMakeList);
-  rpc UpdateMake(UpdateMakeRequest) returns (VehicleMake);
+  rpc CreateMake(CreateMakeRequest) returns (MakeResponse);
+  rpc GetMake(GetMakeRequest) returns (MakeResponse);
+  rpc ListMakes(Empty) returns (MakeListResponse);
+  rpc UpdateMake(UpdateMakeRequest) returns (MakeResponse);
   rpc DeleteMake(DeleteMakeRequest) returns (Empty);
   
-  rpc CreateModel(CreateModelRequest) returns (VehicleModel);
-  rpc GetModel(GetModelRequest) returns (VehicleModel);
-  rpc ListModels(Empty) returns (VehicleModelList);
-  rpc UpdateModel(UpdateModelRequest) returns (VehicleModel);
+  rpc CreateModel(CreateModelRequest) returns (ModelResponse);
+  rpc GetModel(GetModelRequest) returns (ModelResponse);
+  rpc ListModels(Empty) returns (ModelListResponse);
+  rpc UpdateModel(UpdateModelRequest) returns (ModelResponse);
   rpc DeleteModel(DeleteModelRequest) returns (Empty);
 
-  rpc CreateVariant(CreateVariantRequest) returns (VehicleVariant);
-  rpc GetVariant(GetVariantRequest) returns (VehicleVariant);
-  rpc ListVariants(Empty) returns (VehicleVariantList);
-  rpc UpdateVariant(UpdateVariantRequest) returns (VehicleVariant);
+  rpc CreateVariant(CreateVariantRequest) returns (VariantResponse);
+  rpc GetVariant(GetVariantRequest) returns (VariantResponse);
+  rpc ListVariants(Empty) returns (VariantListResponse);
+  rpc UpdateVariant(UpdateVariantRequest) returns (VariantResponse);
   rpc DeleteVariant(DeleteVariantRequest) returns (Empty);
 
     rpc CreateBodyStyle(CreateBodyStyleRequest) returns (VehicleBodyStyle);
@@ -42,6 +42,7 @@ service MasterManagementService  {
    // ---------------- Insurer Endpoints ----------------
   rpc CreateInsurer(CreateInsurerRequest) returns (GeneralInsurer);
   rpc GetInsurer(GetInsurerRequest) returns (GeneralInsurer);
+  rpc GetInsurerByIplId (GetInsurerRequest) returns (GeneralInsurer); 
   rpc ListInsurers(ListPaginationRequest) returns (ListInsurersResponse);
   rpc UpdateInsurer(UpdateInsurerRequest) returns (GeneralInsurer);
   rpc DeleteInsurer(DeleteInsurerRequest) returns (Empty);
@@ -52,7 +53,6 @@ service MasterManagementService  {
   rpc ListCategoryValue(ListCategoryKeyValueRequest) returns (CategoryKeyList);
   rpc UpdateCategoryKeyValue(UpdateCategoryKeyValueRequest) returns (CreateKeyValueCategoryResponse);
   rpc DeleteCategoryKeyValue(DeleteCategoryKeyValueRequest) returns (Empty);
-
 
   rpc CreateKeyValueStore(CreateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
   rpc UpdateKeyValueStore(UpdateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
@@ -69,10 +69,13 @@ service MasterManagementService  {
   rpc ListCountryAll(Empty) returns (ListGeneralCountryResponse);
   rpc DeleteGeneralCountry(DeleteGeneralCountryRequest) returns (Empty);
   rpc CountrySearch(GeneralCountryRequest) returns (ListGeneralCountryResponse);
+    rpc GetCountryIplId (GetCountryRequest) returns (GeneralCountryResponse); 
 
   rpc CreateGeneralState (CreateGeneralStateRequest) returns (GeneralStateResponse);
   rpc UpdateGeneralState(UpdateGeneralStateRequest) returns (GeneralStateResponse);
   rpc GetGeneralState(GetGeneralStateRequest) returns (GeneralStateResponse);
+    rpc GetStateIplId (GetStateRequest) returns (GeneralStateResponse); 
+
   rpc ListGeneralState(ListGeneralStateRequest) returns (ListGeneralStateResponse);
   rpc ListStateAll(Empty) returns (ListGeneralStateResponse);
   rpc DeleteGeneralState(DeleteGeneralStateRequest) returns (Empty);
@@ -85,9 +88,9 @@ service MasterManagementService  {
   rpc ListDistrictAll(Empty) returns (ListGeneralDistrictResponse);
   rpc DeleteGeneralDistrict(DeleteGeneralDistrictRequest) returns (Empty);
   rpc DistrictSearch(GeneralDistrictRequest) returns (ListGeneralDistrictResponse);
+    rpc GetDistrictIplId (GetDistrictRequest) returns (GeneralDistrictResponse); 
 
-  rpc CreateGeneralBank(CreatGeneralBankRequest) returns (GeneralBank);
-  rpc GetGeneralBank(GetGeneralBankRequest) returns (GeneralBank);
+  rpc CreateGeneralBank(CreatGeneralBankRequest) returns (GeneralBank);  rpc GetGeneralBank(GetGeneralBankRequest) returns (GeneralBank);
   rpc ListGeneralBank(ListPaginationRequest) returns (GeneralBankListResponse);
   rpc UpdateGeneralBank(UpdateGeneralBankRequest) returns (GeneralBank);
   rpc DeleteGeneralBank(DeleteGeneralBankRequest) returns (Empty);
@@ -125,6 +128,7 @@ service MasterManagementService  {
   rpc ListCityAll(Empty) returns (ListGeneralCityResponse);
   rpc DeleteGeneralCity(DeleteGeneralCityRequest) returns (Empty);
   rpc CitySearch(GeneralPincodeRequest) returns (ListGeneralCityResponse);
+    rpc GetCityIplId (GetCityRequest) returns (GeneralCityResponse); 
 
    rpc CreateRTO (CreateRTORequest) returns (RTOResponse);
   rpc UpdateRTO(UpdateRTORequest) returns (RTOResponse);
@@ -179,11 +183,9 @@ message Empty {}
 message ListPaginationRequest {
   int32 page = 1;  
   int32 limit = 2; 
+  map<string, string> filters = 3;
 }
 
-message VehicleMake { string iplMakeId = 1; string name = 2; string logo = 3; bool active = 4; }
-message VehicleModel { string iplModelId = 1; string name = 2; string iplVehicleCategoryId = 3; string iplMakeId = 4; bool active = 5; }
-message VehicleVariant { string iplVariantId = 1; string name = 2; string iplVehicleCategoryId = 3; string iplModelId = 4; int32 launchYear = 5; bool active = 6; }
 message VehicleBodyStyle { 
   string id = 1;
   string iplBodyStyleId = 2; 
@@ -213,9 +215,6 @@ message GeneralBank {
   string updatedAt = 9;         
 }
 
-message VehicleMakeList { repeated VehicleMake items = 1; }
-message VehicleModelList { repeated VehicleModel items = 1; }
-message VehicleVariantList { repeated VehicleVariant items = 1; }
 message VehicleBodyStyleListResponse {  
   repeated VehicleBodyStyle items = 1;
   int32 totalItems = 2;  
@@ -229,8 +228,8 @@ message VehicleBodyStyleListResponse {
   int32 currentPage = 4;
   }
 message VehicleBodyType {
-  string id = 1;                // internal UUID (DB primary key)
-  string iplBodyTypeId = 2;     // unique external ID
+  string id = 1;               
+  string iplBodyTypeId = 2;    
   string name = 3;
   bool active = 4;
   bool deleted = 5;
@@ -247,22 +246,27 @@ message VehicleBodyType {
   int32 totalPages = 3;  
   int32 currentPage = 4;
   }
+message CreateMakeRequest { string name = 1; string logo = 2; bool active = 3; }
+message GetMakeRequest { string id = 1; }
+message UpdateMakeRequest { string id = 1; string name = 2; string logo = 3; bool active = 4; bool deleted = 5; }
+message DeleteMakeRequest { string id = 1; }
 
+message CreateModelRequest { string name = 1; string motorCategoryId = 2; string motorMakeId = 3; string active = 4;}
+message GetModelRequest { string id = 1; }
+message UpdateModelRequest { string id = 1; string name = 2; string motorCategoryId = 3; string motorMakeId = 4; string active = 5; bool deleted = 6; }
+message DeleteModelRequest { string id = 1; }
 
-message CreateMakeRequest { string iplMakeId = 1; string name = 2; string logo = 3; }
-message GetMakeRequest { string iplMakeId = 1; }
-message UpdateMakeRequest { string iplMakeId = 1; string name = 2; string logo = 3; bool active = 4; }
-message DeleteMakeRequest { string iplMakeId = 1; }
+message CreateVariantRequest { string name = 1; string motorCategoryId = 2; string motorModelId = 3; string fuelTypeId = 4; string bodyTypeId = 5; int32 engineCapacity = 6; int32 seatCapacity = 7;  int32 carryingCapacity = 8;  int32 iibCode = 9;  int32 wheels = 10; int32 launchYear = 11; bool active = 12; }
+message GetVariantRequest { string id = 1; }
+message UpdateVariantRequest { string id = 1; string name = 2; string motorCategoryId = 3; string motorModelId = 4; string fuelTypeId = 5; string bodyTypeId = 6; int32 engineCapacity = 7; int32 seatCapacity = 8;  int32 carryingCapacity = 9;  int32 iibCode = 10;  int32 wheels = 11; int32 launchYear = 12; bool active = 13; bool deleted = 14; }
+message DeleteVariantRequest { string id = 1; }
 
-message CreateModelRequest { string iplModelId = 1; string name = 2; string iplVehicleCategoryId = 3; string iplMakeId = 4; }
-message GetModelRequest { string iplModelId = 1; }
-message UpdateModelRequest { string iplModelId = 1; string name = 2; string iplVehicleCategoryId = 3; string iplMakeId = 4; bool active = 5; }
-message DeleteModelRequest { string iplModelId = 1; }
-
-message CreateVariantRequest { string iplVariantId = 1; string name = 2; string iplVehicleCategoryId = 3; string iplModelId = 4; int32 launchYear = 5; }
-message GetVariantRequest { string iplVariantId = 1; }
-message UpdateVariantRequest { string iplVariantId = 1; string name = 2; string iplVehicleCategoryId = 3; string iplModelId = 4; int32 launchYear = 5; bool active = 6; }
-message DeleteVariantRequest { string iplVariantId = 1; }
+message MakeResponse { string id = 1; string iplMakeId = 2; string name = 3; string logo = 4; bool active = 5; string createdAt = 6; string updatedAt = 7; }
+message ModelResponse { string id = 1; string iplModelId = 2; string name = 3; string motorCategoryId = 4; string iplMotorCategoryId = 5; string iplMakeId = 6; string motorMakeId = 7; bool active = 8; string createdAt = 9; string updatedAt = 10; }
+message VariantResponse { string id = 1; string iplVariantId = 2; string name = 3; string motorCategoryId = 4; string iplMotorCategoryId = 5; string iplModelId = 6; string motorModelId = 7; string normalizedMmv = 8; string iplFuelTypeId = 9; string fuelTypeId = 10; string iplBodyTypeId = 11; string bodyTypeId = 12; int32 engineCapacity = 13; int32 seatCapacity = 14; int32 carryingCapacity = 15; int32 iibCode = 16; int32 wheels = 17; int32 launchYear = 18; bool active = 19; string createdAt = 20; string updatedAt = 21; }
+message MakeListResponse { repeated MakeResponse items = 1; }
+message ModelListResponse { repeated ModelResponse items = 1; }
+message VariantListResponse { repeated VariantResponse items = 1; }
 
 message CreateBodyStyleRequest { 
   string iplBodyStyleId = 1; 
@@ -306,19 +310,108 @@ message ParseVehicleRequest { string query = 1; int32 top_k = 2; }
 message ParsrdMmv { string make = 1; string model = 2; string variant = 3; double confidence = 4; }
 message ParseVehicleResposnse { repeated ParsrdMmv mmvs = 1; }
 
-message CreateKeyValueCategoryRequest {string categoryName = 1;string description = 2;string iplIdFormat = 3; bool active = 4;}
-message CreateKeyValueCategoryResponse {string id = 1;string categoryName = 2;string description = 3;string iplIdFormat = 4;bool active = 5;}
-message GetCategoryKeyValueRequest {string id = 1;}
-message ListCategoryKeyValueRequest {int32 page = 1; int32 limit = 2; string categoryName = 3; bool active = 4; string createdBy = 5;string updatedBy = 6;bool deleted = 7;}
-message CategoryKeyList { repeated CreateKeyValueCategoryResponse items = 1;int32 total = 2; int32 page = 3;int32 limit = 4;}
-message UpdateCategoryKeyValueRequest {string id = 1;string categoryName = 2;string description = 3;string iplIdFormat = 4;bool active = 5;}
-message DeleteCategoryKeyValueRequest { string id = 1; }
+message CreateKeyValueCategoryRequest {
+  string categoryName = 1;
+  string description = 2;
+  string iplIdFormat = 3; 
+  bool active = 4;
+}
 
-message CreateKeyValueStoreRequest {string categoryId = 1;string keyName = 2;string iplId = 3;string parentKeyId = 4;int32 sortOrder = 5;bool active = 6;}
-message KeyValueCategory {string id = 1;string name = 2;string iplIdFormat = 3;string description = 4;}
-message CreateKeyValueStoreResponse {string id = 1; string categoryId = 2; string keyName = 3; string iplId = 4; string parentKeyId = 5; int32 sortOrder = 6; bool active = 7;KeyValueCategory category = 8;}
-message UpdateKeyValueStoreRequest {string id = 1;string categoryId = 2;string keyName = 3;string iplId = 4;string parentKeyId = 5;int32 sortOrder = 6;bool active = 7;}
-message GetKeyValueStoreRequest {string id = 1;}
+message CreateKeyValueCategoryResponse {
+  string id = 1;
+  string categoryName = 2;
+  string description = 3;
+  string iplIdFormat = 4;
+  bool active = 5;
+  bool deleted = 6;
+  string createdBy = 7;
+  string updatedBy = 8;
+  string createdAt = 9;
+  string updatedAt = 10;
+}
+
+message GetCategoryKeyValueRequest {
+  string id = 1;
+}
+
+message ListCategoryKeyValueRequest {
+  int32 page = 1; 
+  int32 limit = 2; 
+  string categoryName = 3; 
+  bool active = 4; 
+  string createdBy = 5;
+  string updatedBy = 6;
+  bool deleted = 7;
+  bool dropdown = 8;  
+  string sortBy = 9;
+  string sortOrder = 10;
+  string searchTerm = 11;
+}
+
+message CategoryKeyList { 
+  repeated CreateKeyValueCategoryResponse items = 1;
+  int32 total = 2; 
+  int32 page = 3;
+  int32 limit = 4;
+}
+
+message UpdateCategoryKeyValueRequest {
+  string id = 1;
+  string categoryName = 2;
+  string description = 3;
+  string iplIdFormat = 4;
+  bool active = 5;
+}
+
+message DeleteCategoryKeyValueRequest { 
+  string ids = 1; 
+}
+message CreateKeyValueStoreRequest {
+  string categoryId = 1;
+  string keyName = 2;
+  string iplId = 3;
+  string parentKeyId = 4;
+  int32 sortOrder = 5;
+  bool active = 6;
+}
+
+message KeyValueCategory {
+  string id = 1;
+  string name = 2;
+  string iplIdFormat = 3;
+  string description = 4;
+}
+
+message CreateKeyValueStoreResponse {
+  string id = 1;
+  string categoryId = 2;
+  string keyName = 3;
+  string iplId = 4;
+  string parentKeyId = 5;
+  int32 sortOrder = 6;
+  bool active = 7;
+  bool deleted = 8;                    
+  string createdBy = 9;                
+  string updatedBy = 10;               
+  string createdAt = 11;               
+  string updatedAt = 12;               
+  KeyValueCategory category = 13;
+}
+
+message UpdateKeyValueStoreRequest {
+  string id = 1;
+  string categoryId = 2;
+  string keyName = 3;
+  string iplId = 4;
+  string parentKeyId = 5;
+  int32 sortOrder = 6;
+  bool active = 7;
+}
+
+message GetKeyValueStoreRequest {
+  string id = 1;
+}
+
 message ListKeyValueStoreRequest {
   int32 page = 1;
   int32 limit = 2;
@@ -328,6 +421,10 @@ message ListKeyValueStoreRequest {
   string createdBy = 6;
   string updatedBy = 7;
   bool deleted = 8;
+  bool dropdown = 9;                  
+  string sortBy = 10;                  
+  string sortOrder = 11;               
+  string searchTerm = 12;              
 }
 
 message KeyValueStoreList {
@@ -337,28 +434,76 @@ message KeyValueStoreList {
   int32 limit = 4;
   int32 totalPages = 5;
 }
-message DeleteKeyValueStoreRequest {string id = 1;}
-message KeyValueStoreSearchRequest {int32 page = 1;int32 limit = 2;string search = 3;}
 
+message DeleteKeyValueStoreRequest {
+  string ids = 1;
+}
+
+message KeyValueStoreSearchRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  string search = 3;
+}
 
 message CreateGeneralCountryRequest {string name = 2;string code = 3;string displayName = 4;bool active = 5;}
-message ListGeneralCountryRequest{int32 page = 1;int32 limit = 2;  string name = 3;string code = 4;string displayName = 5;bool active = 6;string createdBy = 7;string updatedBy = 8;bool deleted = 9;}
+message ListGeneralCountryRequest{int32 page = 1;int32 limit = 2;  string name = 3;string code = 4;string displayName = 5;bool active = 6;string createdBy = 7;string updatedBy = 8;bool deleted = 9;string sortBy = 10;string sortOrder = 11;
+  string searchTerm = 12;        
+  bool dropdown = 13;  }
 message GetGeneralCountryRequest {string id = 1;}
 message GeneralCountryResponse { string id = 1; string iplCountryId = 2; string name = 3; string code = 4; string displayName = 5;bool active = 6;string createdAt=7;string updatedAt=8;}
 message ListGeneralCountryResponse { repeated CountryValue items = 1; int32 total = 2;int32 page = 3;int32 limit = 4;}
 message UpdateGeneralCountryRequest {string id = 1;string name = 2;string code = 3;string displayName = 4;bool active = 5;}
-message DeleteGeneralCountryRequest {string id = 1;}
+message DeleteGeneralCountryRequest   {repeated string ids = 1;}
+
 message GeneralCountryRequest { int32 page = 1;int32 limit = 2;string search = 3;}
 message CountryValue {string id = 1;string iplCountryId = 2;string name = 3;string code = 4;string displayName = 5;bool active = 6;string createdAt=7;string updatedAt=8;}
+message GetCountryRequest {string iplCountryId = 1;}
 
 message CreateGeneralStateRequest {string countryId = 1; string name = 2;string code = 3;string displayName = 4;bool active = 5;string createdBy = 6;string iplCountryId = 7;}
 message GeneralStateResponse { string id = 1; string iplStateId = 2; string iplCountryId = 3;string countryId = 4;string name = 5;string code = 6;string displayName = 7;bool active = 8;bool deleted = 9;CountryValue country = 10;string createdAt=11;string updatedAt=12;}
 message UpdateGeneralStateRequest {string id = 1;string name = 2;string code = 3;string displayName = 4;bool active = 5;string iplCountryId = 6;string countryId = 7;}
 message GetGeneralStateRequest {string id = 1;}
-message ListGeneralStateRequest{int32 page = 1;int32 limit = 2;  string name = 3;string code = 4;string displayName = 5;bool active = 6;string createdBy = 7;string updatedBy = 8;bool deleted = 9;string countryId=10;}
-message StateValue {string id = 1;string iplStateId = 2;string iplCountryId = 3;string countryId = 4;string name = 5;string code = 6;string displayName = 7;bool active = 8;string createdBy   = 9;string updatedBy   = 10;CountryValue country = 11; string createdAt = 12;string updatedAt = 13;}
-message ListGeneralStateResponse {repeated StateValue items = 1;int32 total = 2;}
-message DeleteGeneralStateRequest {string id = 1;}
+message GetStateRequest {string iplStateId = 1;}
+
+message ListGeneralStateRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  string countryId = 3;
+  string name = 4;
+  string code = 5;
+  string displayName = 6;
+  bool active = 7;
+  string createdBy = 8;
+  string updatedBy = 9;
+  bool deleted = 10;
+  string sortBy = 11;
+  string sortOrder = 12;
+  string searchTerm = 13;
+  bool dropdown = 14;
+}
+
+message ListGeneralStateResponse {
+  repeated StateValue items = 1;
+  int32 total = 2;int32 page = 3;int32 limit = 4;
+}
+
+message StateValue {
+  string id = 1;
+  string iplStateId = 2;
+  string iplCountryId = 3;
+  string countryId = 4;
+  string name = 5;
+  string code = 6;
+  string displayName = 7;
+  bool active = 8;
+  bool deleted = 9;
+  string createdBy = 10;
+  string updatedBy = 11;
+  CountryValue country = 12;
+  string createdAt = 13;
+  string updatedAt = 14;
+}
+message DeleteGeneralStateRequest {string ids = 1;}
 message GeneralStateRequest {int32 page = 1;int32 limit = 2;string search = 3;}
 
 
@@ -366,18 +511,24 @@ message CreateGeneralDistrictRequest {string stateId = 1; string name = 2;string
 message GeneralDistrictResponse { string id = 1; string iplDistrictId = 2; string stateId = 3;string name = 5;string displayName = 6;bool active = 7;bool deleted = 8;StateValue state = 9;string createdAt = 10;string updatedAt = 12;}
 message UpdateGeneralDistrictRequest {string id = 1;string name = 2;string code = 3;string displayName = 4;bool active = 5;string iplStateId=6;string stateId = 7;}
 message GetGeneralDistrictRequest {string id = 1;}
-message ListGeneralDistrictRequest{int32 page = 1;int32 limit = 2;  string name = 3;string displayName = 4;bool active = 5;string createdBy = 6;string updatedBy = 7;bool deleted = 8;string countryId=9;string stateId=10;}
+message ListGeneralDistrictRequest{int32 page = 1;int32 limit = 2;  string name = 3;string displayName = 4;bool active = 5;string createdBy = 6;string updatedBy = 7;bool deleted = 8;string countryId=9;string stateId=10;string sortBy = 11;          
+  string sortOrder = 12; string dropdown=13;}
 message DistrictValue {string id = 1;string iplDistrictId = 2;string name = 3;string displayName = 4;bool active = 5;string iplStateId=6;string stateId = 7;StateValue state = 8;string createdAt = 9;string updatedAt = 10;}
 message ListGeneralDistrictResponse {repeated DistrictValue items = 1;int32 total = 2;int32 totalPages = 3;
   int32 currentPage = 4;}
-message DeleteGeneralDistrictRequest {string id = 1;}
+message DeleteGeneralDistrictRequest {string ids = 1;}
 message GeneralDistrictRequest {int32 page = 1;int32 limit = 2;string search = 3;}
+message GetDistrictRequest {string iplDistrictId = 1;}
 
-message CreateGeneralPincodeRequest {string cityId = 1;string districtId = 2;string stateId = 3;string countryId = 4;string code = 5;bool active = 6; string createdBy = 7;string iplCityId=8;string iplDistrictId=9;string iplStateId=10;string iplCountryId=11;}
-message UpdateGeneralPincodeRequest {string id = 1;string cityId = 2;string districtId = 3;string stateId = 4;string countryId = 5;string code = 6;bool active = 7;string iplCityId=8;string iplDistrictId=9;string iplStateId=10;string iplCountryId=11;}
+message CreateGeneralPincodeRequest {string cityId = 1;string districtId = 2;string stateId = 3;string countryId = 4;string pincode = 5;bool active = 6; string createdBy = 7;string iplCityId=8;string iplDistrictId=9;string iplStateId=10;string iplCountryId=11;string iplPincodeId=12;}
+message UpdateGeneralPincodeRequest {string id = 1;string cityId = 2;string districtId = 3;string stateId = 4;string countryId = 5;string pincode = 6;bool active = 7;string iplCityId=8;string iplDistrictId=9;string iplStateId=10;string iplCountryId=11;}
 message GetGeneralPincodeRequest {string id = 1;}
-message DeleteGeneralPincodeRequest {string id = 1;}
-message ListGeneralPincodeRequest {int32 page = 1;int32 limit = 2;string cityId = 3;string districtId = 4;string stateId = 5;string countryId = 6;string code = 7;bool active = 8;string createdBy = 9;string updatedBy = 10;bool deleted = 11;}
+message DeleteGeneralPincodeRequest {string ids = 1;}
+message ListGeneralPincodeRequest {int32 page = 1;int32 limit = 2;string cityId = 3;string districtId = 4;string stateId = 5;string countryId = 6;string code = 7;bool active = 8;string createdBy = 9;string updatedBy = 10;bool deleted = 11;
+  string sortBy = 12;
+  string sortOrder = 13;
+  string searchTerm = 14;
+  bool dropdown = 15;}
 message PincodeValue {string id = 1;string cityId = 2;string districtId = 3;string stateId = 4;string countryId = 5;string code = 6;bool active = 7;CityValue city = 8;DistrictValue district = 9;StateValue state = 10;CountryValue country = 11;string createdAt = 12;string updatedAt = 13;}
 message ListGeneralPincodeResponse {repeated PincodeValue items = 1;int32 total = 2;}
 message GeneralPincodeResponse {string id = 1;string cityId = 2;string districtId = 3;string stateId = 4;string countryId = 5;string code = 6;bool active = 7;}
@@ -386,42 +537,139 @@ message GeneralPincodeRequest {int32 page = 1;int32 limit = 2;string search = 3;
 message CreateGeneralCityRequest {string districtId = 1;string name = 2;string displayName = 3;bool active = 4;string createdBy = 5;string iplCityId=6;string iplDistrictId=7;}
 message UpdateGeneralCityRequest {string id = 1;string districtId = 2;string name = 3;string displayName = 4;bool active = 5;string updatedBy = 6;string iplCityId=7;string iplDistrictId=8;}
 message GetGeneralCityRequest {string id = 1;}
-message DeleteGeneralCityRequest {string id = 1;}
-message ListGeneralCityRequest {int32 page = 1;int32 limit = 2;string name = 3;bool active = 4;string countryId=5;string stateId=6;string districtId=7;}
+message DeleteGeneralCityRequest {string ids = 1;}
+message ListGeneralCityRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  string countryId = 3;
+  string stateId = 4;
+  string districtId = 5;
+  string name = 6;
+  bool active = 7;
+  string sortBy = 8;
+  string sortOrder = 9;
+  string searchTerm = 10;
+  bool dropdown = 11;
+}
 message SearchGeneralCityRequest {int32 page = 1;int32 limit = 2;string search = 3;}
 message CityValue {string id = 1;string districtId = 2;string name = 3;string displayName = 4;bool active = 5;bool deleted = 6;string iplCityId=7;string iplDistrictId=8;DistrictValue district = 9;string createdAt = 10;string updatedAt = 11;}
 message ListGeneralCityResponse {repeated CityValue items = 1;int32 total = 2;}
 message GeneralCityResponse {string id = 1;string districtId = 2;string name = 3;string displayName = 4;bool active = 5; bool deleted = 6;string iplCityId=7;string iplDistrictId=8;DistrictValue district = 9;string createdAt = 10;string updatedAt = 11;}
+message GetCityRequest {string iplCityId = 1;}
 
   
 
 message CreateRTORequest {string cityId = 1;string districtId = 2;string stateId = 3;string displayName = 4;bool active = 5;string createdBy = 6;string iplCityId = 7;string iplDistrictId = 8;string iplStateId = 9;string rtoRegionId=10;string iplRtoRegionId=11;string rtoZoneId=12;string iplRtoZoneId=13;string name=14;string rtoCode=15;}
 message UpdateRTORequest {string id = 1;string cityId = 2;string districtId = 3;string stateId = 4;string displayName = 5;bool active = 6;string updatedBy = 7;string iplCityId = 8;string iplDistrictId = 9;string iplStateId = 10;string rtoRegionId=11;string iplRtoRegionId=12;string rtoZoneId=13;string iplRtoZoneId=14;}
 message GetRTORequest {string id = 1;}
-message DeleteRTORequest {string id = 1;}
-message ListRTORequest {int32 page = 1;int32 limit = 2;string displayName = 3;string cityId = 4;string districtId = 5;string stateId = 6;bool active = 7;}
-message SearchRTORequest {int32 page = 1;int32 limit = 2;string search = 3; }
-message RTOValue {string id = 1;string cityId = 2;string districtId = 3;string stateId = 4;string displayName = 5;bool active = 6;bool deleted = 7;string iplRtoId = 8;string iplCityId = 9;string iplDistrictId = 10;string iplStateId = 11;string rtoRegionId=12;string iplRtoRegionId=13;string rtoZoneId=14;string iplRtoZoneId=15; CityValue city = 16;DistrictValue district = 17; StateValue state = 18; KeyValueStoreValue rtoRegion = 19;KeyValueStoreValue rtoZone = 20;}
-message ListRTOResponse {repeated RTOValue items = 1;int32 total = 2;}
-message RTOResponse {string id = 1;string cityId = 2;string districtId = 3;string stateId = 4;string displayName = 5;bool active = 6;bool deleted = 7;string iplRtoId = 8;string iplCityId = 9;string iplDistrictId = 10;string iplStateId = 11;CityValue city = 12;DistrictValue district = 13;StateValue state = 14;KeyValueStoreValue rtoRegion = 15;KeyValueStoreValue rtoZone = 16;}
+message DeleteRTORequest {string ids = 1;}
+message ListRTORequest {
+  int32 page = 1;
+  int32 limit = 2;
+  string displayName = 3;
+  string cityId = 4;
+  string districtId = 5;
+  string stateId = 6;
+  string rtoRegionId = 7;
+  string iplRtoRegionId = 8;
+  string rtoZoneId = 9;
+  string iplRtoZoneId = 10;
+  bool active = 11;
+  bool deleted = 12;
+  string createdBy = 13;
+  string updatedBy = 14;
+  string sortBy = 15;
+  string sortOrder = 16;
+  string searchTerm = 17;
+  bool dropdown = 18;
+  string name =19;
+}message SearchRTORequest {int32 page = 1;int32 limit = 2;string search = 3; }
+message RTOValue {
+  string id = 1;
+  string cityId = 2;
+  string districtId = 3;
+  string stateId = 4;
+  string displayName = 5;
+  string name = 6; // Added missing field
+  string rtoCode = 7; // Added missing field
+  bool active = 8;
+  bool deleted = 9;
+  string iplRtoId = 10;
+  string iplCityId = 11;
+  string iplDistrictId = 12;
+  string iplStateId = 13;
+  string rtoRegionId = 14;
+  string iplRtoRegionId = 15;
+  string rtoZoneId = 16;
+  string iplRtoZoneId = 17;
+  string createdBy = 18; 
+  string updatedBy = 19; 
+  string createdAt = 20; 
+  string updatedAt = 21; 
+  CityValue city = 22;
+  DistrictValue district = 23;
+  StateValue state = 24;
+  KeyValueStoreValue rtoRegion = 25;
+  KeyValueStoreValue rtoZone = 26;
+}
+
+message ListRTOResponse {
+  repeated RTOValue items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+message RTOResponse {string id = 1;string cityId = 2;string districtId = 3;string stateId = 4;string displayName = 5;bool active = 6;bool deleted = 7;string iplRtoId = 8;string iplCityId = 9;string iplDistrictId = 10;string iplStateId = 11;CityValue city = 12;DistrictValue district = 13;StateValue state = 14;KeyValueStoreValue rtoRegion = 15;KeyValueStoreValue rtoZone = 16;string name=17;string createAt=18;string updatedAt=19;}
 message KeyValueStoreValue {string id = 1;string keyName = 2;string displayName = 3;}
 
 message CreateGeneralKeyValueCategoryRequest {string categoryName = 1;string description = 2;string iplIdFormat = 3;bool active = 4;string keyValues = 5;}
 message CreateGeneralKeyValueCategoryResponse {string id = 1;string categoryName = 2;string description = 3;string iplIdFormat = 4;bool active = 5;string keyValues = 6;}
 message GetGeneralKeyValueCategoryRequest {string id = 1;}
-message ListGeneralKeyValueCategoryRequest {int32 page = 1;int32 limit = 2;string categoryName = 3;bool active = 4;string keyValues = 5;string createdBy = 6;string updatedBy = 7;bool deleted = 8;}
+message ListGeneralKeyValueCategoryRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  string categoryName = 3;
+  bool active = 4;
+  string keyValues = 5;
+  string createdBy = 6;
+  string updatedBy = 7;
+  bool deleted = 8;
+  bool dropdown = 9;
+  string searchTerm = 10;
+  string sortBy = 11;
+  string sortOrder = 12;
+}
 message GeneralKeyValueCategoryList {repeated CreateGeneralKeyValueCategoryResponse items = 1;int32 total = 2;int32 page = 3;int32 limit = 4;}
 message UpdateGeneralKeyValueCategoryRequest {string id = 1;string categoryName = 2;string description = 3;string keyValues = 4;string iplIdFormat = 5;bool active = 6;}
-message DeleteGeneralKeyValueCategoryRequest {string id = 1;}
+message DeleteGeneralKeyValueCategoryRequest {string ids = 1;}
 
 message CreateGeneralKeyValueStoreRequest {string categoryId = 1;string keyName = 2;string iplId = 3;string parentKeyId = 4;int32 sortOrder = 5;bool active = 6;}
-message CreateGeneralKeyValueStoreResponse {string id = 1; string categoryId = 2; string keyName = 3; string iplId = 4; string parentKeyId = 5; int32 sortOrder = 6; bool active = 7; GeneralKeyValueCategoryValue category = 8;}
 message UpdateGeneralKeyValueStoreRequest {string id = 1;string categoryId = 2;string keyName = 3;string iplId = 4;string parentKeyId = 5;int32 sortOrder = 6;bool active = 7;}
 message GetGeneralKeyValueStoreRequest {string id = 1;}
 message GeneralKeyValueCategoryValue {string id = 1;string categoryName = 2;}
-message ListGeneralKeyValueStoreRequest {int32 page = 1;int32 limit = 2; string categoryId = 3;string keyName = 4;bool active = 5;string createdBy = 6;string updatedBy = 7;bool deleted = 8;}
-message GeneralKeyValueStoreList {repeated CreateGeneralKeyValueStoreResponse items = 1;int32 total = 2;int32 page = 3;int32 limit = 4;}
-message DeleteGeneralKeyValueStoreRequest {string id = 1;}
+message ListGeneralKeyValueStoreRequest {int32 page = 1;int32 limit = 2; string categoryId = 3;string keyName = 4;bool active = 5;string createdBy = 6;string updatedBy = 7;bool deleted = 8;string sortBy=9;string sortOrder=10;bool dropdown=11;}
+message GeneralKeyValueStoreList {
+  repeated CreateGeneralKeyValueStoreResponse items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+
+message CreateGeneralKeyValueStoreResponse {
+  string id = 1;
+  string categoryId = 2;
+  string keyName = 3;
+  string iplId = 4;
+  string parentKeyId = 5;
+  int32 sortOrder = 6;
+  bool active = 7;
+  string createdBy = 8;
+  string updatedBy = 9;
+  string createdAt = 10;
+  string updatedAt = 11;
+  GeneralKeyValueCategoryValue category = 12;
+}
+message DeleteGeneralKeyValueStoreRequest {string ids = 1;}
 message GeneralKeyValueStoreSearchRequest {int32 page = 1;int32 limit = 2;string search = 3;}
 message BulkUploadRequest {
   string entity = 1;
@@ -489,10 +737,10 @@ message ListInsurersResponse {
 // ---------------- General Bank ---------------------------------------
 
 message CreatGeneralBankRequest {
-  string name = 2;
-  bool active = 3;
-  bool deleted = 4;
-  string createdBy = 5;
+  string name = 1;
+  bool active = 2;
+  bool deleted = 3;
+  string createdBy = 4;
 }
 message GetGeneralBankRequest { string id = 1; }
 message UpdateGeneralBankRequest {
@@ -611,11 +859,14 @@ message ListGeneralFinancerListMasterRequest {
   string createdBy = 5;
   string updatedBy = 6;
   string name = 7;
-  int32 sort = 8; 
+  string sortBy = 8;
+  string sortOrder = 9; 
+  string searchTerm = 10;
+  bool dropdown = 11;
 }
 
 message DeleteGeneralFinancerListMasterRequest {
-  string id = 1;
+  string ids = 1;
 }
 
 message SearchGeneralFinancerListMasterRequest {
@@ -673,14 +924,21 @@ message ListGeneralAddonsRequest {
   string createdBy = 5;
   string updatedBy = 6;
   string name = 7;
-  int32 sort = 8; // 1 = desc, 0 = asc
-   string productId = 9;
+  string description = 8;       
+  string productId = 9;
   string policyTypeId = 10;
   string categoryId = 11;
+  bool autoApply = 12;         
+  bool mandatory = 13;          
+  string sortBy = 14;           
+  string sortOrder = 15;        
+  string searchTerm = 16;   
+  string dropdown=17;    
 }
 
+
 message DeleteGeneralAddonsRequest {
-  string id = 1;
+  string ids = 1;
 }
 
 message SearchGeneralAddonsRequest {
@@ -772,7 +1030,7 @@ message GetGeneralCoverageRequest {
 }
 
 message DeleteGeneralCoverageRequest {
-  string id = 1;
+  string ids = 1;
 }
 
 message ListGeneralCoverageRequest {
@@ -783,12 +1041,16 @@ message ListGeneralCoverageRequest {
   bool active = 5;
   bool autoApply = 6;
   bool mandatory = 7;
-  int32 sort = 8;
-  string productId = 9;
-  string policyTypeId = 10;
-  string createdBy = 11;
-  string updatedBy = 12;
-  bool deleted = 13;
+  string productId = 8;
+  string policyTypeId = 9;
+  string createdBy = 10;
+  string updatedBy = 11;
+  bool deleted = 12;
+  string sortBy = 13;       
+  string sortOrder = 14;    
+  bool dropdown = 15;       
+  string searchTerm = 16;   
+  string categoryId = 17;  
 }
 
 message SearchGeneralCoverageRequest {
@@ -844,10 +1106,15 @@ message GeneralDiscount {
   bool autoApply = 6;
   bool mandatory = 7;
   bool active = 8;
-  bool deleted = 9;
-  string productId = 10;
-  string policyTypeId = 11;
-  string iplPolicyTypeId = 12;
+  string createdBy = 9;
+  string updatedBy = 10;
+  string createdAt = 11;
+  string updatedAt = 12;
+  string productId = 13;
+  string policyTypeId = 14;
+  string iplPolicyTypeId = 15;
+  Product product = 16;
+  PolicyType policyType = 17;
 }
 
 // Request messages
@@ -880,7 +1147,7 @@ message GetGeneralDiscountRequest {
 }
 
 message DeleteGeneralDiscountRequest {
-  string id = 1;
+  string ids = 1;
 }
 
 message ListGeneralDiscountRequest {
@@ -891,12 +1158,14 @@ message ListGeneralDiscountRequest {
   bool active = 5;
   bool mandatory = 6;
   bool autoApply = 7;
-  int32 sort = 8;
+  string sortBy = 8;
   string productId = 9;
   string policyTypeId = 10;
   string createdBy = 11;
   string updatedBy = 12;
   bool deleted = 13;
+  bool dropdown = 14;       
+  string sortOrder =15;
 }
 
 message SearchGeneralDiscountRequest {

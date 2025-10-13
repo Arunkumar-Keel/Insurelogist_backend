@@ -1,9 +1,9 @@
-import { Controller, Get, Post, Put, Body, Param, Delete, Query } from '@nestjs/common';
+import { Controller, Get, Post, Put, Body, Param, Query } from '@nestjs/common';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { InsurerCountryService } from './insurer-country.service';
 import { InsurerCountryValue } from './interface/insurer-country.interface';
-import { CreateInsurerCountryDto, PaginationDto, UpdateInsurerCountryDto } from './dto/insurer-country.dto';
+import { CreateInsurerCountryDto, DeleteCountriesDto, PaginationDto, UpdateInsurerCountryDto } from './dto/insurer-country.dto';
 
 @Controller('reference')
 export class InsurerCountryController {
@@ -33,11 +33,43 @@ export class InsurerCountryController {
     type: BaseResponse<InsurerCountryValue[]>,
   })
   async ListInsurerCountryAll(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
-    const { page = 1, limit = 10 } = query;
-    const { items, total, currentPage, totalPages } = await this.insurerCountryService.listInsurerCountry({ page, limit });
+    const {
+    page,
+    limit,
+    sortBy = "createdAt",
+    sortOrder = "desc",
+    searchTerm,
+    dropdown = false,
+    active,          
+  } = query;
 
-    return ResponseFactory.success(
-      { items, total, page: currentPage, limit, totalPages },
+
+  const filters: Record<string, any> = {
+    active,
+  };
+
+  const { items, total, currentPage, totalPages, limit: usedLimit } =
+    await this.insurerCountryService.listInsurerCountry(
+      {
+        page: Number(page),
+        limit: Number(limit),
+        ...filters,
+        searchTerm,
+      },
+      sortBy,
+      sortOrder,
+      searchTerm,
+      dropdown
+    );
+
+  return ResponseFactory.success(
+    {
+      items,
+      total,
+      page: currentPage,
+      limit: usedLimit,
+      totalPages,
+    },
       "Insurer Countries retrieved successfully"
     );
 
@@ -77,7 +109,7 @@ export class InsurerCountryController {
   }
 
   // Delete Insurer Country
-  @Delete('insurer/country/:id')
+  @Post('insurer/country-delete')
   @ApiOperation({ summary: 'Delete an insurer country by ID' })
   @ApiResponse({
     status: 200,
@@ -85,9 +117,9 @@ export class InsurerCountryController {
     type: BaseResponse<null>,
   })
   async deleteInsurerCountry(
-    @Param('id') id: string,
+     @Body() dto: DeleteCountriesDto
   ): Promise<BaseResponse<null>> {
-    await this.insurerCountryService.deleteInsurerCountry(id);
-    return ResponseFactory.success(null, 'Insurer Country deleted successfully');
+    await this.insurerCountryService.deleteInsurerCountry(dto);
+    return ResponseFactory.success(null, 'Deleted successfully');
   }
 }

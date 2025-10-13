@@ -18,40 +18,74 @@ export class DistrictController {
       return state;
     }
     
-    
-   @GrpcMethod('MasterManagementService', 'ListGeneralDistrict')
+     @GrpcMethod('MasterManagementService', 'GetDistrictIplId')
+  async getDistrictIplId(data: { iplDistrictId: string }) {
+    return this.districtService.getDistrictIplId(data.iplDistrictId);
+  }
+@GrpcMethod('MasterManagementService', 'ListGeneralDistrict')
 async listDistrict(data: {
   page?: number;
   limit?: number;
   countryId?: string;
   stateId?: string;
-}): Promise<{
-  items: any[];
-  total: number;
-  currentPage: number;
-  totalPages: number;
-}> {
-  const { page = 1, limit = 10, countryId, stateId } = data;
+  active?: boolean;
+  createdBy?: string;
+  updatedBy?: string;
+  deleted?: boolean;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  searchTerm?: string;
+  dropdown?: boolean | string; // string possible from gRPC
+}) {
+  const {
+    page = 1,
+    limit = 10,
+    countryId,
+    stateId,
+    active,
+    createdBy,
+    updatedBy,
+    deleted,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+  } = data;
+
+  const dropdownFlag = dropdown === true || dropdown === 'true';
 
   try {
-    const result = await this.districtService.listDistrict(page, limit, {
-      countryId,
-      stateId,
-    });
+    const result = await this.districtService.listDistrict(
+      page,
+      limit,
+      {
+        countryId,
+        stateId,
+        active,
+        createdBy,
+        updatedBy,
+        deleted,
+      },
+      sortBy,
+      sortOrder,
+      searchTerm,
+      dropdownFlag
+    );
 
     return {
       items: result.items || [],
       total: result.total || 0,
       currentPage: result.currentPage || page,
       totalPages:
-        result.totalPages ||
-        Math.ceil((result.total || 0) / (limit || 1)),
+        result.totalPages || Math.ceil((result.total || 0) / (limit || 1)),
     };
   } catch (error) {
     console.error('Error fetching district list:', error);
     throw new Error('Failed to fetch district list');
   }
 }
+
+
 
   
     @GrpcMethod('MasterManagementService', 'UpdateGeneralDistrict')
@@ -61,8 +95,8 @@ async listDistrict(data: {
     }
   
     @GrpcMethod('MasterManagementService', 'DeleteGeneralDistrict')
-    deleteDistrict(data: { id: string }) {
-      this.districtService.deleteDistrict(data.id); return {};
+   async  deleteDistrict(data: { ids: string[] }) {
+     await this.districtService.deleteDistrict(data.ids); return {};
     }
   
     @GrpcMethod('MasterManagementService', 'DistrictSearch')

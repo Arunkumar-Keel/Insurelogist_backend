@@ -3,7 +3,7 @@ import { BulkUploadConfig } from '@app/shared/interfaces/configs-handler.interfa
 export const MASTER_BULK_UPLOAD_CONFIG: BulkUploadConfig = {
   'body-styles': {
     table: 'motorBodyStyle',
-    requiredFields: ['iplBodyStyleId', 'name', 'iplBodyTypeId'],
+    requiredFields: [ 'name', 'iplBodyTypeId'],
     foreignKeys: {
       iplBodyTypeId: { table: 'motorBodyType', field: 'iplBodyTypeId' },
     },
@@ -11,7 +11,8 @@ export const MASTER_BULK_UPLOAD_CONFIG: BulkUploadConfig = {
   },
   'body-types': {
     table: 'motorBodyType',
-    requiredFields: ['iplBodyTypeId', 'name'],
+    requiredFields: ['name'],
+    handler : 'createBodyType'
   },
   'motor-key-value-store': {
     table: 'motorKeyValueStore',
@@ -21,13 +22,13 @@ export const MASTER_BULK_UPLOAD_CONFIG: BulkUploadConfig = {
     },
     handler: 'createMotorKeyValue', 
   },
-   'general_country': {
+   'general-country': {
     table: 'generalCountry',
     requiredFields: [ 'name','code'],
     uniqueFields: ['name', 'code'],
     handler: 'createGeneralCountry',
    },
-    'general_state': {
+    'general-state': {
     table: 'generalState',
     requiredFields: ['name', 'code'],
     foreignKeys: {
@@ -36,7 +37,7 @@ export const MASTER_BULK_UPLOAD_CONFIG: BulkUploadConfig = {
     handler: 'createGeneralState',
   },
 
-  'general_district': {
+  'general-district': {
     table: 'generalDistrict',
     requiredFields: ['name', 'iplStateId'],
     uniqueFields: ['stateId', 'name'],
@@ -46,7 +47,7 @@ export const MASTER_BULK_UPLOAD_CONFIG: BulkUploadConfig = {
     handler: 'createGeneralDistrict',
   },
 
-  'general_city': {
+  'general-city': {
     table: 'generalCity',
     requiredFields: ['name', 'iplDistrictId'],
     uniqueFields: ['name'],
@@ -56,7 +57,7 @@ export const MASTER_BULK_UPLOAD_CONFIG: BulkUploadConfig = {
     handler: 'createGeneralCity',
   },
 
-  'general_pincode': {
+  'general-pincode': {
     table: 'generalPinCode',
     requiredFields: [
       'code',
@@ -75,13 +76,13 @@ export const MASTER_BULK_UPLOAD_CONFIG: BulkUploadConfig = {
     handler: 'createGeneralPinCode',
   },
 
-  'general_financer_list': {
+  'general-financer-list': {
   table: 'generalFinancerList',
   requiredFields: ['name'],
   handler:'createGeneralfinancerList'
   },
 
-  'general_addon': {
+  'general-addon': {
   table: 'generalAddon',
   requiredFields: ['name', 'productId', 'policyTypeId'],
   foreignKeys: {
@@ -90,7 +91,7 @@ export const MASTER_BULK_UPLOAD_CONFIG: BulkUploadConfig = {
   },
   handler: 'createGeneralAddonWithMapping',
 },
-'general_discount': {
+'general-discount': {
   table: 'generalDiscount',
   requiredFields: ['name', 'productId', 'policyTypeId'],
   foreignKeys: {
@@ -100,7 +101,7 @@ export const MASTER_BULK_UPLOAD_CONFIG: BulkUploadConfig = {
   handler: 'createGeneralDiscountWithMapping',
 },
 
-'motor_rto': {
+'motor-rto': {
   table: 'motorRto',
   requiredFields: ['name', 'rtoCode', 'iplCityId', 'iplDistrictId', 'iplStateId', 'iplRtoRegionId', 'iplRtoZoneId'],
   foreignKeys: {
@@ -126,5 +127,17 @@ export const MASTER_BULK_UPLOAD_CONFIG: BulkUploadConfig = {
     handler: 'createGeneralCoverageWithMapping',
   },
 
-
+ 'general-bank-branch-address': {
+    table: 'generalBankBranch',
+    requiredFields: [
+      'branch.iplBankId',
+      'branch.name',
+      'address.addressLine1',
+      'address.cityId',
+      'address.districtId',
+      'address.stateId',
+      'address.countryId',
+    ],
+    handler: 'createBranchWithAddress',
+  },
 };

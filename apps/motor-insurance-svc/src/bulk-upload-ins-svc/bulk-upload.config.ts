@@ -83,4 +83,25 @@ export const BULK_UPLOAD_CONFIG: BulkUploadConfig = {
     
     handler: 'createInsurerPinCode',
   },
+  'insurer-rto': {
+  table: 'insurerRto',
+  requiredFields: [
+    'iplInsurerId',
+    'iplRtoId',
+    'insurerRtoId',
+    'rtoCode',
+    'rtoName',
+    'rtoRegionId',
+    'insurerZoneId',
+    'insurerRtoRegionId',
+    'rtoZoneId',
+    'insurerCityId',
+    'cityId',
+    'insurerDistrictId',
+    'districtId',
+    'insurerStateId',
+    'stateId',
+  ],
+  handler: 'createInsurerRTO', 
+},
 };

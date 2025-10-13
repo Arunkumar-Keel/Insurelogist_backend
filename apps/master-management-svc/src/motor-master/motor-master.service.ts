@@ -1,7 +1,4 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { CreateMakeDto, UpdateMakeDto } from './dtos/motor-make.dto';
-import { CreateModelDto, UpdateModelDto } from './dtos/motor-model.dto';
-import { CreateVariantDto, UpdateVariantDto } from './dtos/motor-variant.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBodyStyleDto, UpdateBodyStyleDto } from './dtos/motor-body-style.dto';
 import { CreateBodyTypeDto, UpdateBodyTypeDto } from './dtos/motor-body-type.dto';
@@ -12,6 +9,7 @@ import { handlePrismaError } from '@app/shared/helpers/prisma-error.helper';
 import { RpcException } from '@nestjs/microservices';
 import { generateIplId } from '@app/shared/utils/iplIdGenerator';
 import * as grpc from '@grpc/grpc-js';
+import { checkExistence } from '../config/common/utils/prisma-utils';
 
 @Injectable()
 export class MotorMasterService {
@@ -19,183 +17,16 @@ export class MotorMasterService {
     private readonly prisma: PrismaService
   ) { }
 
-  async createMake(dto: CreateMakeDto) {
-    return this.prisma.motorMake.create({
-      data: {
-        iplMakeId: dto.iplMakeId,
-        name: dto.name,
-        logo: dto.logo,
-        active: dto.active ?? true,
-      },
-    });
-  }
-
-  async getMake(iplMakeId: string) {
-    const make = await this.prisma.motorMake.findUnique({
-      where: { iplMakeId },
-    });
-    if (!make) throw new NotFoundException(`Make with ID ${iplMakeId} not found`);
-    return make;
-  }
-
-  async updateMake(dto: { iplMakeId: string } & UpdateMakeDto) {
-    const existingMake = await this.prisma.motorMake.findUnique({
-      where: { iplMakeId: dto.iplMakeId },
-    });
-    if (!existingMake) throw new NotFoundException(`Make with ID ${dto.iplMakeId} not found`);
-
-    return this.prisma.motorMake.update({
-      where: { iplMakeId: dto.iplMakeId },
-      data: {
-        name: dto.name ?? existingMake.name,
-        logo: dto.logo ?? existingMake.logo,
-        active: dto.active ?? existingMake.active,
-      },
-    });
-  }
-
-  async listMakes() {
-    const makes = await this.prisma.motorMake.findMany();
-
-    if (makes.length === 0) throw new NotFoundException('No makes found');
-
-    return { items: makes };
-  }
-
-  async deleteMake(iplMakeId: string) {
-
-    const existingMake = await this.prisma.motorMake.findUnique({
-      where: { iplMakeId },
-    });
-
-    if (!existingMake) throw new NotFoundException(`Make with ID ${iplMakeId} not found`);
-
-    await this.prisma.motorMake.delete({
-      where: { iplMakeId },
-    });
-
-    return { message: `Make with ID ${iplMakeId} deleted successfully` };
-  }
-
-  async createModel(dto: CreateModelDto) {
-    const motorMake = await this.prisma.motorMake.findUnique({
-      where: { iplMakeId: dto.iplMakeId },
-      select: { id: true, iplMakeId: true }
-    });
-
-    if (!motorMake) throw new Error('Make not found');
-
-    return this.prisma.motorModel.create({
-      data: {
-        iplModelId: dto.iplModelId,
-        name: dto.name,
-        iplVehicleCategoryId: dto.iplVehicleCategoryId,
-        iplMakeId: dto.iplMakeId,
-        make: { connect: { id: motorMake.id } }
-      },
-    });
-  }
-
-
-  async getModel(iplModelId: string) {
-    const model = await this.prisma.motorModel.findUnique({ where: { iplModelId } });
-    if (!model) throw new NotFoundException(`Model with ID ${iplModelId} not found`);
-    return model;
-  }
-
-  async updateModel(dto: { iplModelId: string } & UpdateModelDto) {
-    const existing = await this.prisma.motorModel.findUnique({ where: { iplModelId: dto.iplModelId } });
-    if (!existing) throw new NotFoundException(`Model with ID ${dto.iplModelId} not found`);
-    return this.prisma.motorModel.update({
-      where: { iplModelId: dto.iplModelId },
-      data: { ...dto },
-    });
-  }
-
-  async listModels() {
-    const models = await this.prisma.motorModel.findMany();
-    if (!models.length) throw new NotFoundException("No models found");
-    return { items: models };
-  }
-
-  async deleteModel(iplModelId: string) {
-    const existing = await this.prisma.motorModel.findUnique({ where: { iplModelId } });
-    if (!existing) throw new NotFoundException(`Model with ID ${iplModelId} not found`);
-    await this.prisma.motorModel.delete({ where: { iplModelId } });
-    return {};
-  }
-
-  async createVariant(dto: CreateVariantDto) {
-    const motorModel = await this.prisma.motorModel.findUnique({
-      where: { iplModelId: dto.iplModelId },
-      select: { id: true, iplMakeId: true },
-    });
-
-    if (!motorModel) throw new Error('Model not found');
-
-    return this.prisma.motorVariant.create({
-      data: {
-        iplVariantId: dto.iplVariantId,
-        name: dto.name,
-        launchYear: dto.launchYear,
-        iplVehicleCategoryId: dto.iplVehicleCategoryId,
-        iplModelId: dto.iplModelId,
-        motorModelId: motorModel.id,
-        normalizedMmv: dto.normalizedMmv ?? '',
-        fuelTypeId: dto.fuelTypeId,
-        bodyTypeId: dto.bodyTypeId,
-        bodyStyleId: dto.bodyStyleId,
-        engineCapacity: dto.engineCapacity,
-        seatCapacity: dto.seatCapacity,
-        carryingCapacity: dto.carryingCapacity,
-        iibCode: dto.iibCode,
-        wheels: dto.wheels,
-        active: dto.active ?? true,
-
-
-      },
-    });
-  }
-
-  async getVariant(iplVariantId: string) {
-    const variant = await this.prisma.motorVariant.findUnique({ where: { iplVariantId } });
-    if (!variant) throw new NotFoundException(`Variant with ID ${iplVariantId} not found`);
-    return variant;
-  }
-
-  async updateVariant(dto: { iplVariantId: string } & UpdateVariantDto) {
-    const existing = await this.prisma.motorVariant.findUnique({ where: { iplVariantId: dto.iplVariantId } });
-    if (!existing) throw new NotFoundException(`Variant with ID ${dto.iplVariantId} not found`);
-    return this.prisma.motorVariant.update({
-      where: { iplVariantId: dto.iplVariantId },
-      data: { ...dto },
-    });
-  }
-
-  async listVariants() {
-    const variants = await this.prisma.motorVariant.findMany();
-    if (!variants.length) throw new NotFoundException("No variants found");
-    return { items: variants };
-  }
-
-  async deleteVariant(iplVariantId: string) {
-    const existing = await this.prisma.motorVariant.findUnique({ where: { iplVariantId } });
-    if (!existing) throw new NotFoundException(`Variant with ID ${iplVariantId} not found`);
-    await this.prisma.motorVariant.delete({ where: { iplVariantId } });
-    return {};
-  }
-
-
   // ---------------- BODY STYLE ----------------
 
   async createBodyStyle(dto: CreateBodyStyleDto) {
     try {
       const bodyType = await this.prisma.motorBodyType.findUnique({
-        where: { iplBodyTypeId: dto.iplBodyTypeId },
+        where: { id: dto.motorBodyTypeId },
       });
 
       if (!bodyType) {
-        throw new RpcException(`Invalid 'iplBodyTypeId': ${dto.iplBodyTypeId}. Related MotorBodyType not found.`);
+        throw new RpcException(`Invalid 'iplBodyTypeId': ${dto.motorBodyTypeId}. Related MotorBodyType not found.`);
       }
       const iplIdFormat = await generateIplId({
         prefixSource: dto.name,
@@ -207,8 +38,8 @@ export class MotorMasterService {
         data: {
           iplBodyStyleId: iplIdFormat,
           name: dto.name,
-          iplBodyTypeId: dto.iplBodyTypeId,
-          motorBodyTypeId: bodyType.id,
+          iplBodyTypeId: bodyType.iplBodyTypeId,
+          motorBodyTypeId: dto.motorBodyTypeId,
           active: dto.active ?? true,
         },
       });
@@ -267,25 +98,81 @@ export class MotorMasterService {
     }
   }
 
-  async listBodyStyle(page: number, limit: number) {
+  async listBodyStyle(filters: {
+    page: number;
+    limit: number;
+    searchTerm?: string;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    active?: boolean;
+    deleted?: boolean;
+    bodyTypeId?: string;
+    dropdown?: boolean;
+  }) {
+    const {
+      page,
+      limit,
+      searchTerm,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      active,
+      bodyTypeId,
+      dropdown = false,
+    } = filters;
+
     const skip = (page - 1) * limit;
+
+    // Whitelist sortable fields to avoid errors
+    const allowedSortFields = ['name', 'createdAt', 'updatedAt'];
+    const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
+    const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
+
+    const where: any = { deleted : false };
+
+    if (active !== undefined) where.active = active;
+    if (searchTerm) where.name = { contains: searchTerm, mode: 'insensitive' };
+    if (bodyTypeId) where.motorBodyTypeId = bodyTypeId;
+
+    // Define select fields based on dropdown flag
+    const selectFields = dropdown
+      ? {
+        id: true,
+        name: true,
+        bodyType: { select: { id: true, name: true } },
+      }
+      : {
+        id: true,
+        iplBodyStyleId: true,
+        name: true,
+        iplBodyTypeId: true,
+        active: true,
+        deleted: true,
+        createdBy: true,
+        updatedBy: true,
+        createdAt: true,
+        updatedAt: true,
+        bodyType: { select: { id: true, name: true } },
+      };
 
     const [items, totalItems] = await Promise.all([
       this.prisma.motorBodyStyle.findMany({
         skip,
         take: limit,
-        where: { deleted: false },
-        include: {
-          bodyType: {
-            select: { id: true, name: true },
-          },
-        },
+        where,
+        orderBy: { [orderField]: orderDirection },
+        select: selectFields,
       }),
-      this.prisma.motorBodyStyle.count({ where: { deleted: false } }),
+      this.prisma.motorBodyStyle.count({ where }),
     ]);
 
-    return { items, totalItems };
+    return {
+      items,
+      totalItems,
+      currentPage: page,
+      totalPages: Math.ceil(totalItems / limit),
+    };
   }
+
 
 
   async deleteBodyStyle(id: string) {
@@ -341,16 +228,64 @@ export class MotorMasterService {
     });
   }
 
-  async listBodyType(page: number, limit: number) {
+  async listBodyType(filters: {
+    page: number;
+    limit: number;
+    searchTerm?: string;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    active?: boolean;
+    deleted?: boolean;
+    dropdown?: boolean;
+  }) {
+    const {
+      page,
+      limit,
+      searchTerm,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      active,
+      dropdown = false,
+    } = filters;
     const skip = (page - 1) * limit;
+
+    const allowedSortFields = ['name', 'createdAt', 'updatedAt'];
+    const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
+    const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
+
+    const where: any = { deleted : false};
+
+
+    if (active !== undefined) where.active = active;
+    if (searchTerm) where.name = { contains: searchTerm, mode: 'insensitive' };
+
+
+    const selectFields = dropdown
+      ? {
+        id: true,
+        name: true,
+      }
+      : {
+        id: true,
+        iplBodyTypeId: true,
+        name: true,
+        active: true,
+        deleted: true,
+        createdBy: true,
+        updatedBy: true,
+        createdAt: true,
+        updatedAt: true,
+      };
 
     const [items, totalItems] = await Promise.all([
       this.prisma.motorBodyType.findMany({
         skip,
         take: limit,
-        where: { deleted: false },
+        where,
+        orderBy: { [orderField]: orderDirection },
+        select: selectFields,
       }),
-      this.prisma.motorBodyType.count({ where: { deleted: false } }),
+      this.prisma.motorBodyType.count({ where }),
     ]);
 
     return { items, totalItems };
@@ -373,42 +308,6 @@ export class MotorMasterService {
   }
 
 
-  async parseVehicle(query: string, topK = 1) {
-    function normalizeForSearch(s: string): string {
-      return (s || '')
-        .toLowerCase()
-        .replace(/[^a-z0-9 ]/g, '')
-        .replace(/\s+/g, ' ')
-        .trim();
-    }
-
-    const normalized = normalizeForSearch(query);
-
-    console.log(`Normalized query: "${normalized}", query: "${query}"`);
-
-
-    const sql = `
-      SELECT v.ipl_variant_id, v.name AS variant,
-             md.name AS model, mk.name AS make,
-             similarity(v."normalized_mmv", $1) AS score
-      FROM "motor_variant" v
-      JOIN "motor_model" md ON md.ipl_model_id = v.ipl_model_id
-      JOIN "motor_make" mk ON mk.ipl_make_id = md.ipl_make_id
-      ORDER BY score DESC
-      LIMIT $2;
-    `;
-
-    const rows: any[] = await this.prisma.$queryRawUnsafe(sql, normalized, topK);
-
-    const mmvs = rows.map(r => ({
-      make: r.make,
-      model: r.model,
-      variant: r.variant,
-      confidence: parseFloat(r.score) || 0,
-    }));
-
-    return { mmvs: mmvs };
-  }
 
 
 
@@ -451,7 +350,13 @@ export class MotorMasterService {
     if (!insurer) throw new RpcException(`insurer master with ID ${id} not found`);
     return insurer;
   }
-
+  async getInsurerByIplId(iplInsurerId: string) {
+    const insurer = await this.prisma.generalInsurer.findFirst({
+      where: { iplInsurerId }
+    });
+    if (!insurer) throw new RpcException(`Insurer with IPL ID ${iplInsurerId} not found`);
+    return insurer;
+  }
   async updateInsurerMaster(dto: { id: string } & UpdateInsurerDto) {
     const existing = await this.prisma.generalInsurer.findUnique({ where: { id: dto.id } });
     if (!existing) throw new NotFoundException(`insurer master with ID ${dto.id} not found`);
@@ -461,16 +366,73 @@ export class MotorMasterService {
     });
   }
 
-  async listInsurerMaster(page: number, limit: number) {
+  async listInsurerMaster(filters: {
+    page: number;
+    limit: number;
+    searchTerm?: string;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    active?: boolean;
+    deleted?: boolean;
+    iplIntegrated?:boolean;
+    dropdown?: boolean;
+  }) {
+     const {
+      page,
+      limit,
+      searchTerm,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      active,
+      iplIntegrated,
+      dropdown = false,
+    } = filters;    
     const skip = (page - 1) * limit;
+
+    const allowedSortFields = ['name', 'createdAt', 'updatedAt'];
+    const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
+    const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
+
+   const where: any = { deleted : false };
+
+   if (active !== undefined) where.active = active;
+    if (searchTerm) where.name = { contains: searchTerm, mode: 'insensitive' };
+    if(iplIntegrated !== undefined ) where.iplIntegrated = iplIntegrated
+     const selectFields = dropdown
+      ? {
+        id: true,
+        iplInsurerId: true,
+        companyName : true,
+        companyCode : true,
+        companyType : true,
+        iplIntegrated : true,
+        websiteUrl : true,
+      }
+      : {
+        id: true,
+        iplInsurerId: true,
+        companyName: true,
+        companyCode: true,
+        companyType: true,
+        iplIntegrated : true,
+        websiteUrl : true,
+        sortOrder : true,
+        active : true,
+        createdBy: true,
+        updatedBy: true,
+        createdAt: true,
+        updatedAt: true,
+      };
 
     const [items, totalItems] = await Promise.all([
       this.prisma.generalInsurer.findMany({
         skip,
         take: limit,
-        where: { deleted: false },
+        where,
+        orderBy: { [orderField]: orderDirection },
+         select: selectFields,
       }),
-      this.prisma.generalInsurer.count({ where: { deleted: false } }),
+      this.prisma.generalInsurer.count({ where }),
     ]);
 
     return { items, totalItems };
@@ -516,9 +478,9 @@ export class MotorMasterService {
     });
   }
 
-  async getGeneralBank(iplBankId: string) {
-    const generalBank = await this.prisma.generalBank.findFirst({ where: { iplBankId } });
-    if (!generalBank) throw new NotFoundException(`generalBank with ID ${iplBankId} not found`);
+  async getGeneralBank(id: string) {
+    const generalBank = await this.prisma.generalBank.findFirst({ where: { id } });
+    if (!generalBank) throw new NotFoundException(`generalBank with ID ${id} not found`);
     return generalBank;
   }
 
@@ -533,16 +495,64 @@ export class MotorMasterService {
     });
   }
 
-  async listGeneralBank(page: number, limit: number) {
+  async listGeneralBank(filters: {
+    page: number;
+    limit: number;
+    searchTerm?: string;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    active?: boolean;
+    deleted?: boolean;
+    dropdown?: boolean;
+  }) {
+    const {
+      page,
+      limit,
+      searchTerm,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      active,
+      deleted = false,
+      dropdown = false,
+    } = filters;
     const skip = (page - 1) * limit;
+
+    const allowedSortFields = ['name', 'createdAt', 'updatedAt'];
+    const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
+    const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
+
+    const where: any = { deleted };
+
+    if (active !== undefined) where.active = active;
+    if (searchTerm) where.name = { contains: searchTerm, mode: 'insensitive' };
+
+    const selectFields = dropdown
+      ? {
+        id: true,
+        name: true,
+      }
+      : {
+        id: true,
+        ipl_bank_Id: true,
+        name: true,
+        active: true,
+        deleted: true,
+        createdBy: true,
+        updatedBy: true,
+        createdAt: true,
+        updatedAt: true,
+      };
 
     const [items, totalItems] = await Promise.all([
       this.prisma.generalBank.findMany({
         skip,
         take: limit,
-        where: { deleted: false },
+        where,
+        orderBy: { [orderField]: orderDirection },
+        select: selectFields,
+
       }),
-      this.prisma.generalBank.count({ where: { deleted: false } }),
+      this.prisma.generalBank.count({ where }),
     ]);
 
     return { items, totalItems };
@@ -566,18 +576,8 @@ export class MotorMasterService {
 
 
   async createBranchWithAddress(dto: CreateBranchWithAddressDto) {
-    console.log('Received DTO:', dto);
-
     try {
       return await this.prisma.$transaction(async (tx) => {
-
-        const checkExistence = async (model: any, id: string, entityName: string) => {
-          const exists = await model.findUnique({ where: { id } });
-          if (!exists) {
-            throw new RpcException({ code: 3, message: `${entityName} with id ${id} does not exist` });
-          }
-          return exists;
-        };
 
         const bank = await checkExistence(tx.generalBank, dto.branch.bankId, 'Bank');
         const iplBankId = bank.iplBankId;
@@ -641,7 +641,6 @@ export class MotorMasterService {
       throw handlePrismaError(error, 'Branch creation');
     }
   }
-
 
   async getBranchWithAddress(id: string) {
     return this.prisma.$transaction(async (tx) => {
@@ -776,46 +775,106 @@ export class MotorMasterService {
     }
   }
 
+async listBranch(filters: {
+  page: number;
+  limit: number;
+  searchTerm?: string;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  active?: boolean;
+  deleted?: boolean;
+  bankId?: string;
+  entityTypeId?: string;
+  pinCodeId?: string;
+  cityId?: string;
+  districtId?: string;
+  stateId?: string;
+  countryId?: string;
+  dropdown?: boolean;
+}) {
+  const {
+    page,
+    limit,
+    searchTerm,
+    sortBy = 'createdAt',
+    sortOrder = 'desc',
+    active,
+    bankId,
+    entityTypeId,
+    pinCodeId,
+    cityId,
+    districtId,
+    stateId,
+    countryId,
+    dropdown = false,
+  } = filters;
 
+  const skip = (page - 1) * limit;
 
+  const allowedSortFields = ['name', 'createdAt', 'updatedAt'];
+  const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
+  const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
 
-  async listBranch(page: number, limit: number) {
-    const skip = (page - 1) * limit;
+  // Base where filter for branches
+  const branchWhere: any = { deleted: false };
+  if (active !== undefined) branchWhere.active = active;
+  if (searchTerm) branchWhere.name = { contains: searchTerm, mode: 'insensitive' };
+  if (bankId) branchWhere.bankId = bankId;
 
-    const branches = await this.prisma.generalBankBranch.findMany({
-      skip,
-      take: limit,
-      where: { deleted: false },
-      include: {
-        addresses: {
-          where: { deleted: false },
-          take: 1,
-          include: {
-            address: true,
+  // Build nested address filters
+  const addressWhere: any = { deleted: false };
+  if (entityTypeId) addressWhere.entityTypeId = entityTypeId;
+  if (pinCodeId) addressWhere.address = { pinCodeId };
+  if (cityId) addressWhere.address = { ...addressWhere.address, cityId };
+  if (districtId) addressWhere.address = { ...addressWhere.address, districtId };
+  if (stateId) addressWhere.address = { ...addressWhere.address, stateId };
+  if (countryId) addressWhere.address = { ...addressWhere.address, countryId };
+
+  // Fetch branches with nested addresses and relations
+  const branches = await this.prisma.generalBankBranch.findMany({
+    where: branchWhere,
+    skip,
+    take: limit,
+    orderBy: { [orderField]: orderDirection },
+    include: {
+      bank: true,
+      addresses: {
+        where: addressWhere,
+        include: {
+          entityType: true,
+          address: {
+            include: {
+              city: true,
+              district: true,
+              state: true,
+              country: true,
+            },
           },
         },
       },
-    });
+    },
+  });
 
-    const totalItems = await this.prisma.generalBankBranch.count({
-      where: { deleted: false },
-    });
+  // Total items
+  const totalItems = await this.prisma.generalBankBranch.count({ where: branchWhere });
 
-    const items = branches.map(branch => ({
-      branch: {
-        id: branch.id,
-        iplBankBranchId: branch.iplBankBranchId,
-        iplBankId: branch.iplBankId,
-        bankId: branch.bankId,
-        name: branch.name,
-        code: branch.code,
-        active: branch.active,
-        deleted: branch.deleted,
-        createdBy: branch.createdBy || '',
-        updatedBy: branch.updatedBy || '',
-      },
-      address: branch.addresses[0]?.address
-        ? {
+  // Format response
+  const items = branches.map(branch => ({
+    branch: {
+      id: branch.id,
+      iplBankBranchId: branch.iplBankBranchId,
+      iplBankId: branch.iplBankId,
+      bankId: branch.bankId,
+      name: branch.name,
+      code: branch.code,
+      active: branch.active,
+      deleted: branch.deleted,
+      createdBy: branch.createdBy || '',
+      updatedBy: branch.updatedBy || '',
+      bank: branch.bank ? { id: branch.bank.id, name: branch.bank.name } : null,
+    },
+    address: branch.addresses[0]?.address
+      ? {
           addressLine1: branch.addresses[0].address.addressLine1,
           addressLine2: branch.addresses[0].address.addressLine2 || '',
           landmark: branch.addresses[0].address.landmark || '',
@@ -828,18 +887,21 @@ export class MotorMasterService {
           longitude: branch.addresses[0].address.longitude || 0,
           createdBy: branch.addresses[0].address.createdBy || '',
           updatedBy: branch.addresses[0].address.updatedBy || '',
+          entityType: branch.addresses[0].entityType
+            ? { id: branch.addresses[0].entityType.id, name: branch.addresses[0].entityType.name }
+            : null,
         }
-        : null,
-    }));
+      : null,
+  }));
 
+  return {
+    items,
+    totalItems,
+    currentPage: page,
+    totalPages: Math.ceil(totalItems / limit),
+  };
+}
 
-    return {
-      items,
-      totalItems,
-      currentPage: page,
-      totalPages: Math.ceil(totalItems / limit),
-    };
-  }
 
 
   async deleteBranch(id: string) {

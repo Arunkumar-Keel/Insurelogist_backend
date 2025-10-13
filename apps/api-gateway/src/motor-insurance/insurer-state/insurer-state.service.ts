@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CreateInsurerStateDto, UpdateInsurerStateDto } from './dto/insurer-state.dto';
+import { CreateInsurerStateDto, DeleteInsurerStateDto, UpdateInsurerStateDto } from './dto/insurer-state.dto';
 import { firstValueFrom, Observable } from 'rxjs';
 import { InsurerStateValue } from './interface/insurer-state.interface';
 import type { ClientGrpc } from '@nestjs/microservices';
@@ -16,7 +16,7 @@ interface IMotorInsuranceServiceGrpc {
   }>;
 
   updateInsurerState(data: { id: string } & UpdateInsurerStateDto): Observable<InsurerStateValue>;
-  deleteInsurerState(data: { id: string }): Observable<{}>;
+  deleteInsurerState(data: { ids: string[] }): Observable<{}>;
 }
 @Injectable()
 export class InsurerStateService {
@@ -36,31 +36,55 @@ export class InsurerStateService {
         return await firstValueFrom(this.grpcService.GetInsurerState({ id }));
       }
     
-      async listInsurerState(pagination: { page: number; limit: number }) {
-    const res = await firstValueFrom(
-      this.grpcService.ListInsurerState({
-        page: pagination.page,
-        limit: pagination.limit,
-      })
-    );
-  
-    return {
-      items: res.items || [],
-      total: res.totalItems || 0,   
-      currentPage: pagination.page, 
-      totalPages: Math.ceil((res.totalItems || 0) / pagination.limit), 
-    };
-  }
-  
+      async listInsurerState( pagination: {
+    page: number;
+    limit: number;
+    searchTerm?: string;
+    active?: boolean;
+    countryId?: string;
+  },
+  sortBy: string = "createdAt",
+  sortOrder: "asc" | "desc" = "desc",
+  dropdown: boolean = false
+): Promise<{
+  items: any[];
+  total: number;
+  currentPage: number;
+  totalPages: number;
+  limit: number;
+}> {
+  const { page, limit, ...filters } = pagination;
+  const payload = {
+    page,
+    limit,
+    ...filters,
+    sortBy,
+    sortOrder,
+    dropdown,
+  };
+
+  const res: any = await firstValueFrom(this.grpcService.ListInsurerState(payload));
+
+  const total = res.total ?? res.totalItems ?? res.items?.length ?? 0;
+
+  return {
+    items: res.items || [],
+    total,
+    currentPage: res.currentPage || page,
+    totalPages: res.totalPages || Math.ceil(total / limit),
+    limit,
+  };
+}
+
   
      
       async updateInsurerState(dto: UpdateInsurerStateDto & { id: string }) {
         return await firstValueFrom(this.grpcService.updateInsurerState(dto));
       }
     
-      async deleteInsurerState(id: string) {
+      async deleteInsurerState(dto:DeleteInsurerStateDto) {
         return await firstValueFrom(
-          this.grpcService.deleteInsurerState({ id })
+          this.grpcService.deleteInsurerState({ ids: dto.ids })
         );
       }
       

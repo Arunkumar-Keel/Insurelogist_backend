@@ -1,8 +1,8 @@
-import { Controller, Get, Post, Body, Param, Delete, Query, Put } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, Put } from '@nestjs/common';
 import { InsurerCityService } from './insurer-city.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateInsurerCityDto, ListInsurerCityDto, UpdateInsurerCityDto } from './dto/insurer-city.dto';
+import { CreateInsurerCityDto, DeleteCityDto, ListInsurerCityDto, UpdateInsurerCityDto } from './dto/insurer-city.dto';
 import { CityValue } from './interface/insurer-city.interface';
 
 @Controller('reference')
@@ -55,11 +55,45 @@ export class InsurerCityController {
   
     async listCity
      (@Query() query: ListInsurerCityDto): Promise<BaseResponse<any>> {
-     const { page = 1, limit = 10 } = query;
-         const { items, total, currentPage, totalPages } = await this.insurerCityService.listCity({ page, limit });
-     
-         return ResponseFactory.success(
-           { items, total, page: currentPage, limit, totalPages },
+    const { 
+    page, 
+    limit, 
+    searchTerm, 
+    sortBy, 
+    sortOrder, 
+    dropdown , 
+    active, 
+    countryId,
+    stateId, 
+    districtId 
+  } = query;
+
+  // Call the service with proper parameters
+  const { items, total, currentPage, totalPages, limit: usedLimit } =
+    await this.insurerCityService.listCity(
+      {
+        page: Number(page),
+        limit: Number(limit),
+        searchTerm,
+        active,
+        countryId,
+        stateId,
+        districtId,
+      },
+      sortBy,
+      sortOrder,
+      searchTerm,
+      dropdown
+    );
+
+  return ResponseFactory.success(
+    {
+      items,
+      total,
+      page: currentPage,
+      limit: usedLimit, 
+      totalPages,
+    },
            "City list retrieved successfully"
          );
        }
@@ -84,7 +118,7 @@ export class InsurerCityController {
     }
   
     // Delete City
-    @Delete("insurer/city/:id")
+    @Post("insurer/city-delete")
     @ApiOperation({ summary: "Delete a City by ID" })
     @ApiResponse({
       status: 200,
@@ -92,9 +126,9 @@ export class InsurerCityController {
       type: BaseResponse<null>,
     })
     async deleteCity(
-      @Param("id") id: string
+     @Body() dto: DeleteCityDto
     ): Promise<BaseResponse<null>> {
-      await this.insurerCityService.deleteCity(id);
+      await this.insurerCityService.deleteCity(dto);
       return ResponseFactory.success(null, "City deleted successfully");
     }
   

@@ -1,8 +1,8 @@
-import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
 import { CoverageService } from './coverage.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateGeneralCoveragesDto, ListGeneralCoveragesDto, SearchGeneralCoverageDto, UpdateCoveragedto } from './dto/coverage.dto';
+import { CreateGeneralCoveragesDto, DeleteCoverageDto, ListGeneralCoveragesDto, SearchGeneralCoverageDto, UpdateCoveragedto } from './dto/coverage.dto';
 import { CoverageValue } from '../interfaces/coverage.interface';
 
 @Controller("reference")
@@ -52,30 +52,41 @@ export class CoverageController {
     type: BaseResponse<{ items: CoverageValue[]; total: number }>,
   })
 
-  async listGeneralCoverage(
-    @Query() query: ListGeneralCoveragesDto
-  ): Promise<BaseResponse<any>> {
-  const { page, limit, ...filters } = query;
+ async listGeneralCoverage(
+  @Query() query: ListGeneralCoveragesDto
+): Promise<BaseResponse<any>> {
+  const {
+    page,
+    limit,
+    sortBy ,
+    sortOrder ,
+    dropdown = false,
+    ...filters
+  } = query;
 
-    const result = await this.coverageService.listGeneralCoverage({
-      page: Number(page),
-      limit: Number(limit),
-       filters,
-    });
+  const result = await this.coverageService.listGeneralCoverage({
+    page: Number(page),
+    limit: Number(limit),
+    filters,
+    sortBy,
+    sortOrder,
+    dropdown,
+  });
 
-    const { items = [], total = 0, currentPage = page, totalPages = Math.ceil(total / limit) } = result;
+  const { items = [], total = 0, currentPage = page, totalPages = Math.ceil(total / limit) } = result;
 
-    return ResponseFactory.success(
-      {
-        items,
-        total,
-        page: currentPage,
-        limit,
-        totalPages,
-      },
-      "Coverages list retrieved successfully"
-    );
-  }
+  return ResponseFactory.success(
+    {
+      items,
+      total,
+      page: currentPage,
+      limit,
+      totalPages,
+    },
+    "Coverages list retrieved successfully"
+  );
+}
+
 
 
   // Update Coverages
@@ -95,7 +106,7 @@ export class CoverageController {
   }
 
   // Delete Coverages
-  @Delete("general/coverage/:id")
+  @Post("general/coverage-delete")
   @ApiOperation({ summary: "Delete a Coverages by ID" })
   @ApiResponse({
     status: 200,
@@ -103,10 +114,10 @@ export class CoverageController {
     type: BaseResponse<null>,
   })
   async deleteGeneralCoverage(
-    @Param("id") id: string
+     @Body() dto: DeleteCoverageDto
   ): Promise<BaseResponse<null>> {
-    await this.coverageService.deleteGeneralCoverage(id);
-    return ResponseFactory.success(null, "Coverages deleted successfully");
+    await this.coverageService.deleteGeneralCoverage(dto);
+    return ResponseFactory.success(null, "Deleted successfully");
   }
   // Coverages Search
   @Post("motor/coverage-search")

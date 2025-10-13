@@ -1,8 +1,8 @@
-import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
 import { StateService } from './state.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateGeneralStateDto, ListGeneralStateDto, SearchGeneralStateDto, UpdateGeneralStateDto } from './dto/state.dto';
+import { CreateGeneralStateDto, DeleteStateDto, ListGeneralStateDto, SearchGeneralStateDto, UpdateGeneralStateDto } from './dto/state.dto';
 import { StateValue } from './interface/general-state.interface';
 
 @Controller("reference")
@@ -23,7 +23,7 @@ export class StateController {
     const country = await this.stateService.createGeneralState(dto);
     return ResponseFactory.created(country, "State created successfully");
   }
- 
+
 
   @Get("general/state/:id")
   @ApiOperation({ summary: "Get a  State by ID" })
@@ -40,45 +40,70 @@ export class StateController {
   }
 
   // List State with pagination
-  @Get("general/state")
-  @ApiOperation({ summary: "State List  with filters, pagination and sort" })
-  @ApiResponse({
-    status: 200,
-    description: "State List retrieved successfully",
-    type: BaseResponse<{ items: StateValue[]; total: number }>,
-  })
-
-  async listState(@Query() query: ListGeneralStateDto): Promise<BaseResponse<any>> {
-  const { page, limit, ...filters } = query;
-  const { items, total, currentPage, totalPages, limit: usedLimit } =
-      await this.stateService.listState({ 
-        page: Number(page),
-      limit: Number(limit),
-      filters, });
- return ResponseFactory.success(
-      { items, total, page: currentPage, limit, totalPages },
-      "State retrieved successfully"
-    );  }
-
  
-  // Update State
-@Put("general/state/:id")
-@ApiOperation({ summary: "Update a State by ID" })
+
+  @Get("general/state")
+@ApiOperation({ summary: "List States with filters, pagination, and sorting" })
 @ApiResponse({
   status: 200,
-  description: "State updated successfully",
-  type: BaseResponse<StateValue>,
+  description: "State list retrieved successfully",
+  type: BaseResponse<{ items: any[]; total: number; page: number; limit: number; totalPages: number }>,
 })
-async updateState(
-  @Param("id") id: string,
-  @Body() dto: UpdateGeneralStateDto
-): Promise<BaseResponse<StateValue>> {
-  const updated = await this.stateService.updateState(id, dto); 
-  return ResponseFactory.success(updated, "State updated successfully");
+async listState(@Query() query: ListGeneralStateDto): Promise<BaseResponse<any>> {
+  const { page , limit , searchTerm, sortBy = "createdAt", sortOrder = "desc", dropdown = false, active, countryId } = query;
+
+  // Build filters object
+  const filters: Record<string, any> = {};
+  if (active !== undefined) filters.active = active;
+  if (countryId) filters.countryId = countryId;
+
+  // Call the service
+  const { items, total, currentPage, totalPages, limit: usedLimit } = await this.stateService.listState(
+    {
+      page: Number(page),
+      limit: Number(limit),
+      searchTerm,
+      ...filters,
+    },
+    sortBy,
+    sortOrder,
+    dropdown
+  );
+
+  // Return response
+  return ResponseFactory.success(
+    {
+      items,
+      total,
+      page: currentPage,
+      limit: usedLimit ?? Number(limit),
+      totalPages,
+    },
+    "State list retrieved successfully"
+  );
 }
 
+
+
+
+  // Update State
+  @Put("general/state/:id")
+  @ApiOperation({ summary: "Update a State by ID" })
+  @ApiResponse({
+    status: 200,
+    description: "State updated successfully",
+    type: BaseResponse<StateValue>,
+  })
+  async updateState(
+    @Param("id") id: string,
+    @Body() dto: UpdateGeneralStateDto
+  ): Promise<BaseResponse<StateValue>> {
+    const updated = await this.stateService.updateState(id, dto);
+    return ResponseFactory.success(updated, "State updated successfully");
+  }
+
   // Delete State
-  @Delete("general/state/:id")
+  @Post("general/state-delete")
   @ApiOperation({ summary: "Delete a State by ID" })
   @ApiResponse({
     status: 200,
@@ -86,9 +111,9 @@ async updateState(
     type: BaseResponse<null>,
   })
   async deleteState(
-    @Param("id") id: string
+     @Body() dto: DeleteStateDto
   ): Promise<BaseResponse<null>> {
-    await this.stateService.deleteState(id);
+    await this.stateService.deleteState(dto);
     return ResponseFactory.success(null, "State deleted successfully");
   }
 

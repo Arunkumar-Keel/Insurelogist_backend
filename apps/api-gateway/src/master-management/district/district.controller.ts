@@ -1,7 +1,7 @@
-import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateGeneralDistrictDto, ListGeneralDistrictDto, UpdateGeneralDistrictDto,SearchGeneralDistrictDto } from './dto/district.dto';
+import { CreateGeneralDistrictDto, UpdateGeneralDistrictDto,SearchGeneralDistrictDto, ListGeneralDistrictDto, DeleteDistrictDto } from './dto/district.dto';
 import { GeneralDistrict } from './interfaces/general-district.interface';
 import { DistrictService } from './district.service';
 
@@ -51,23 +51,48 @@ export class DistrictController {
       description: "District List retrieved successfully",
       type: BaseResponse<{ items: GeneralDistrict[]; total: number }>,
     })
-  async listDistrict(
+ async listDistrict(
   @Query() query: ListGeneralDistrictDto
 ): Promise<BaseResponse<any>> {
-  const { page, limit, ...filters } = query;
+  const {
+    page ,
+    limit ,
+    sortBy = "createdAt",
+    sortOrder = "desc",
+    searchTerm,
+    dropdown = false,
+    countryId,
+    stateId,
+  } = query;
 
-  const { items, total, currentPage, totalPages } =
-    await this.districtService.listDistrict({
-      page: Number(page),
-      limit: Number(limit),
-      filters,
-    });
-
+  // Call the service to get paginated/filter results
+  const { items, total, currentPage, totalPages, limit: usedLimit } =
+    await this.districtService.listDistrict(
+      {
+        page: Number(page),
+        limit: Number(limit),
+        searchTerm,
+        countryId,
+        stateId,
+      },
+      sortBy,
+      sortOrder,
+      searchTerm,
+      dropdown
+    );
+  // Return standardized response
   return ResponseFactory.success(
-    { items, total, page: currentPage, limit, totalPages },
-    'District list retrieved successfully'
+    {
+      items,
+      total,
+      page: currentPage,
+      limit: usedLimit ?? limit,
+      totalPages,
+    },
+    "District list retrieved successfully"
   );
 }
+
 
        
       
@@ -88,7 +113,7 @@ export class DistrictController {
     }
   
     // Delete District
-    @Delete("general/district/:id")
+    @Post("general/district-delete")
     @ApiOperation({ summary: "Delete a District by ID" })
     @ApiResponse({
       status: 200,
@@ -96,10 +121,10 @@ export class DistrictController {
       type: BaseResponse<null>,
     })
     async deleteDistrict(
-      @Param("id") id: string
+     @Body() dto: DeleteDistrictDto
     ): Promise<BaseResponse<null>> {
-      await this.districtService.deleteDistrict(id);
-      return ResponseFactory.success(null, "District deleted successfully");
+      await this.districtService.deleteDistrict(dto);
+      return ResponseFactory.success(null, "Deleted successfully");
     }
   
     @Post("general/district-search")

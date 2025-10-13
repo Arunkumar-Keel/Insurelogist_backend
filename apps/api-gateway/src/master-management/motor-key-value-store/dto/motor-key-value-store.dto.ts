@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { IsString, IsOptional, IsInt, IsBoolean, Min } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { IsString, IsOptional, IsInt, IsBoolean, Min, IsArray, ArrayNotEmpty, IsNotEmpty } from 'class-validator';
 
 export class CreateKeyValueStoreDto {
   @ApiProperty({ example: 'a468d401-3796-4805-8be6-f00920a41905-cat-001', description: 'ID of the category this key belongs to' })
@@ -61,17 +61,43 @@ export class ListKeyValueStoreDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(1)
-  page: number = 1;
+  page: number = 0;
 
   @ApiProperty({ example: 10, required: false })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(1)
-  limit: number = 10;
+  limit: number = 0;
 
+ @ApiProperty({ example: 'createdAt', description: 'Sort by field', required: false })
+   @IsOptional()
+   @IsString()
+   sortBy?: string = "createdAt";
  
+   @ApiProperty({ example: 'desc', description: 'Sort order', required: false })
+   @IsOptional()
+   @IsString()
+   sortOrder?: 'asc' | 'desc' = 'desc';
+ 
+   @ApiProperty({ example: 'search text', description: 'Search term', required: false })
+   @IsOptional()
+   @IsString()
+   searchTerm?: string;
+   @ApiProperty({ example: 'category-uuid', description: 'Category Id', required: false })
+  @IsString()
+  @IsOptional()
+  categoryId?: string;
+
+   @ApiProperty({ example: true, description: 'Filter by active status', required: false })
+   @IsOptional()
+   @Transform(({ value }) => value === 'true' || value === true)
+   active?: boolean;
+
+     @ApiProperty({ example: false, description: "Dropdown flag",required: false })
+     @IsOptional()
+     @Transform(({ value }) => value === "true" || value === true)
+     @IsBoolean()
+     dropdown?: boolean;
 
   
 }
@@ -95,4 +121,16 @@ export class SearchCategoryDto {
   @IsInt()
   @Min(1)
   limit?: number = 10;
+}
+export class DeleteMotorKeyValueStoreDto {
+  @ApiProperty({
+    description: 'Array of Motor Key Value Store  IDs to delete',
+    example: ['uuid-1', 'uuid-2', 'uuid-3'],
+    type: [String],
+  })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  ids: string[];
 }

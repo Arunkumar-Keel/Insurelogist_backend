@@ -1,9 +1,9 @@
 import { ApiProperty, PartialType } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { IsString, IsOptional, IsBoolean, IsInt, MaxLength, Min, IsNumber, IsUUID } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { IsString, IsOptional, IsBoolean, IsInt, MaxLength, IsNumber, IsUUID, IsArray, ArrayNotEmpty, IsNotEmpty } from 'class-validator';
 
 export class CreateGeneralDiscountDto {
-  
+
 
   @ApiProperty({ example: 'Festive Offer', description: 'Name of the discount' })
   @IsString()
@@ -34,7 +34,7 @@ export class CreateGeneralDiscountDto {
   @IsBoolean()
   active: boolean;
 
-   @ApiProperty({ example: "f3e1c8b9-7d33-48c3-902c-7d79f9c8eabc" })
+  @ApiProperty({ example: "f3e1c8b9-7d33-48c3-902c-7d79f9c8eabc" })
   @IsUUID()
   productId: string;
 
@@ -43,56 +43,69 @@ export class CreateGeneralDiscountDto {
   policyTypeId: string;
 
 
- 
+
 }
 
 
-export class UpdateGeneralDiscountDto extends PartialType(CreateGeneralDiscountDto) {}
+export class UpdateGeneralDiscountDto extends PartialType(CreateGeneralDiscountDto) { }
 
 export class ListDiscountDto {
   @ApiProperty({ example: 1, required: false, description: 'Page number for pagination' })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(1)
-  page: number = 1;
+  page: number =0;
 
   @ApiProperty({ example: 10, required: false, description: 'Number of items per page' })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(1)
-  limit: number = 10;
+  limit: number = 0;
+ @ApiProperty({ example: 'uuid-of-product', description: 'Product ID to map this coverage', required: false })
+  @IsOptional()
+  @IsUUID()
+  productId: string;
 
-  @ApiProperty({ example: 'Festive Offer', required: false, description: 'Filter by discount name' })
+  @ApiProperty({ example: 'uuid-of-policy-type', description: 'Policy type ID for mapping', required: false })
+  @IsOptional()
+  @IsUUID()
+  policyTypeId: string;
+  @ApiProperty({ example: 'createdAt', description: 'Sort by field', required: false })
   @IsOptional()
   @IsString()
-  @MaxLength(255)
-  name?: string;
+  sortBy?: string = "createdAt";
 
-  @ApiProperty({ example: 'Discount during festivals', required: false, description: 'Filter by description keyword' })
+  @ApiProperty({ example: 'desc', description: 'Sort order', required: false })
   @IsOptional()
   @IsString()
-  @MaxLength(255)
-  description?: string;
+  sortOrder?: 'asc' | 'desc' = 'desc';
 
-  @ApiProperty({ example: true, required: false, description: 'Filter by active status' })
+  @ApiProperty({ example: 'search text', description: 'Search term', required: false })
   @IsOptional()
-  @Type(() => Boolean)
-  @IsBoolean()
+  @IsString()
+  searchTerm?: string;
+  @ApiProperty({ example: true, description: 'Filter by active status', required: false })
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
   active?: boolean;
-
-  @ApiProperty({ example: false, required: false, description: 'Filter by mandatory flag' })
+ @ApiProperty({ example: false, description: 'Dropdown flag', required: false })
   @IsOptional()
-  @Type(() => Boolean)
+  @Transform(({ value }) => value === 'true' || value === true)
   @IsBoolean()
-  mandatory?: boolean;
+  dropdown?: boolean;
 
-  @ApiProperty({ example: true, required: false, description: 'Filter by auto apply flag' })
-  @IsOptional()
-  @Type(() => Boolean)
-  @IsBoolean()
-  autoApply?: boolean;
- 
+
 }
 
+export class DeleteDiscountDto {
+  @ApiProperty({
+    description: 'Array of discount IDs to delete',
+    example: ['uuid-1', 'uuid-2', 'uuid-3'],
+    type: [String],
+  })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  ids: string[];
+}

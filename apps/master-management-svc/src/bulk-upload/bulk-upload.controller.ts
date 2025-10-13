@@ -23,9 +23,12 @@ export class BulkUploadControllerGrpc {
         insertedCount: result.count || 0,
       };
     } catch (err: any) {
-      console.error('BulkUpload gRPC error:', err);
+       console.error('BulkUpload gRPC error:', err);
+
+      // Wrap the error object as a JSON string so details survive gRPC
       throw new RpcException({
-        message: err.message || 'Bulk upload failed',
+        message: err?.message || 'Bulk upload failed',
+        details: err?.details || err?.error?.details || [],
       });
     }
   }

@@ -12,17 +12,14 @@ export class GeneralCoverageController {
     return this.generalCoverageService.createGeneralCoverage(data);
   }
 
-  @GrpcMethod('MasterManagementService', 'ListGeneralCoverageAll')
-  async listGeneralCoverageAll(_: {}) {
-    return this.generalCoverageService.listGeneralCoverageAll();
-  }
+ 
   @GrpcMethod('MasterManagementService', 'GetGeneralCoverage')
   async getGeneralCoverage({ id }: { id: string }) {
     const coverage = await this.generalCoverageService.getGeneralCoverage(id);
     return { coverage };
   }
 
- @GrpcMethod('MasterManagementService', 'ListGeneralCoverage')
+@GrpcMethod('MasterManagementService', 'ListGeneralCoverage')
 async listGeneralCoverage(data: { 
   page?: number; 
   limit?: number;
@@ -36,55 +33,65 @@ async listGeneralCoverage(data: {
   autoApply?: boolean;
   mandatory?: boolean;
   policyTypeId?: string;
-  sort?: number;
+  searchTerm?: string;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  dropdown?: boolean;
 }): Promise<{
   items: any[];
   total: number;
   currentPage: number;
   totalPages: number;
 }> {
-    
-    const { 
-      page = 1, 
-      limit = 10, 
-      active, 
-      productId, 
-      createdBy, 
-      updatedBy, 
-      deleted,
-      name,
-      description,
-      autoApply,
-      mandatory,
-      policyTypeId,
-      sort = 1
-    } = data; 
-    
-    
-    const result = await this.generalCoverageService.listGeneralCoverage(
-      page, 
-      limit, 
-      {
-        active,
-        productId,
-        createdBy,
-        updatedBy,
-        deleted,
-        name,
-        description,
-        autoApply,
-        mandatory,
-        policyTypeId
-      },
-    );
-    
-    return {
-      items: result.items || [],
-      total: result.total || 0,
-      currentPage: result.currentPage || page,
-      totalPages: result.totalPages || Math.ceil((result.total || 0) / limit),
-    };
-  }
+  const { 
+    page = 1, 
+    limit = 10, 
+    active, 
+    productId, 
+    createdBy, 
+    updatedBy, 
+    deleted,
+    name,
+    description,
+    autoApply,
+    mandatory,
+    policyTypeId,
+    sortBy = 'createdAt',
+    sortOrder = 'desc',
+    searchTerm,
+    dropdown = false
+  } = data; 
+
+  const filters = {
+    active,
+    productId,
+    createdBy,
+    updatedBy,
+    deleted,
+    name,
+    description,
+    autoApply,
+    mandatory,
+    policyTypeId,
+  };
+
+  const result = await this.generalCoverageService.listGeneralCoverage(
+    page, 
+    limit, 
+    filters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown
+  );
+
+  return {
+    items: result.items || [],
+    total: result.total || 0,
+    currentPage: result.currentPage || page,
+    totalPages: result.totalPages || Math.ceil((result.total || 0) / limit),
+  };
+}
 
 
   @GrpcMethod('MasterManagementService', 'UpdateGeneralCoverage')
@@ -93,10 +100,11 @@ async listGeneralCoverage(data: {
     return this.generalCoverageService.updateGeneralCoverage(id, dto);
   }
 
-  @GrpcMethod('MasterManagementService', 'DeleteGeneralCoverage')
-  deleteGeneralCoverage(data: { id: string }) {
-    this.generalCoverageService.deleteGeneralCoverage(data.id); return {};
-  }
+ @GrpcMethod('MasterManagementService', 'DeleteGeneralCoverage')
+async deleteGeneralCoverage(data: { ids: string[] }) {
+  return await this.generalCoverageService.deleteGeneralCoverage(data.ids);
+}
+
 
   @GrpcMethod('MasterManagementService', 'GeneralCoverageSearch')
   async GeneralCoverageSearch({

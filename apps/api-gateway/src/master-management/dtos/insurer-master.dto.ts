@@ -1,5 +1,7 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsInt, IsOptional, IsString, IsUrl } from 'class-validator';
+import { PaginationDto } from './pagination.dto';
+import { Transform } from 'class-transformer';
 
 export class CreateInsurerDto {
 
@@ -72,4 +74,13 @@ export class UpdateInsurerDto {
   @IsOptional()
   @IsBoolean()
   active?: boolean;
+}
+
+
+export class InsurerMasterList extends PaginationDto {
+  @ApiPropertyOptional({ example: true, description: 'is iplIntegrated? filter',   default: undefined })
+  @IsOptional()
+  @IsBoolean({ message: 'dropdown must be a boolean value' })
+  @Transform(({ value }) => value === 'true' || value === true)
+  iplIntegrated?: boolean;
 }

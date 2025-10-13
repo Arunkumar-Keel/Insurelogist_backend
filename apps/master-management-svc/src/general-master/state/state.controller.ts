@@ -10,7 +10,7 @@ export class StateController {
   @GrpcMethod('MasterManagementService', 'CreateGeneralState')
   async createGeneralState(data: CreateGeneralStateDto) {
     const state = await this.stateService.createGeneralState(data);
-    return { state }; 
+    return  state ; 
   }
 
   @GrpcMethod('MasterManagementService', 'GetGeneralState')
@@ -19,36 +19,64 @@ export class StateController {
     return  state ; 
   }
 
-  
+   @GrpcMethod('MasterManagementService', 'GetStateIplId')
+  async getStateIplId(data: { iplStateId: string }) {
+    return this.stateService.getStateIplId(data.iplStateId);
+  }
 
   @GrpcMethod('MasterManagementService', 'ListGeneralState')
-async listState({
-  page,
-  limit,
-  countryId,
-  active,
-  createdBy,
-  updatedBy,
-  deleted,
-}: {
+async listState(payload: {
   page: number;
   limit: number;
   countryId?: string;
+  name?: string;
+  code?: string;
+  displayName?: string;
   active?: boolean;
   createdBy?: string;
   updatedBy?: string;
   deleted?: boolean;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  searchTerm?: string;
+  dropdown?: boolean;
 }) {
-  const result = await this.stateService.listState(page, limit, {
+  const {
+    page,
+    limit,
     countryId,
+    name,
+    code,
+    displayName,
     active,
     createdBy,
     updatedBy,
     deleted,
-  });
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+  } = payload;
 
-  const { items = [], total = 0, currentPage = page } = result;
-  const totalPages = Math.ceil(total / limit);
+  const result = await this.stateService.listState(
+    page,
+    limit,
+    {
+      countryId,
+      name,
+      code,
+      displayName,
+      active,
+      createdBy,
+      updatedBy,
+      deleted,
+    },
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown
+  );
+  const { items = [], total = 0, currentPage = page, totalPages = Math.ceil(total / limit) } = result;
 
   return {
     items,
@@ -60,6 +88,7 @@ async listState({
 
 
 
+
   @GrpcMethod('MasterManagementService', 'UpdateGeneralState')
   async updateState(data: { id: string } & UpdateGeneralStateDto) {
     const { id, ...dto } = data;
@@ -67,11 +96,13 @@ async listState({
     return { state }; 
   }
 
-  @GrpcMethod('MasterManagementService', 'DeleteGeneralState')
-  async deleteState(data: { id: string }) {
-    const result = await this.stateService.deleteState(data.id);
-    return result; 
-  }
+ @GrpcMethod('MasterManagementService', 'DeleteGeneralState')
+async deleteState(data: { ids: string[] }) {
+  await this.stateService.deleteState(data.ids);
+   return {};
+}
+
+
 
   @GrpcMethod('MasterManagementService', 'StateSearch')
   async StateSearch({

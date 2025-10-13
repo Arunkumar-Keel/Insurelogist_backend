@@ -1,6 +1,6 @@
 import { ApiProperty, PartialType } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { IsString, IsOptional, IsBoolean, IsInt, MaxLength, Min, IsUUID } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { IsString, IsOptional, IsBoolean, IsInt, MaxLength, Min, IsUUID, IsArray, ArrayNotEmpty, IsNotEmpty } from 'class-validator';
 
 export class CreateAddonsDto {
   @ApiProperty({ example: 'HDFC Bank Finance', description: 'Name of the addon' })
@@ -46,27 +46,23 @@ export class ListAddonsDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(1)
-  page: number = 1;
+  page: number = 0;
 
   @ApiProperty({ example: 10, required: false, description: 'Number of items per page' })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(1)
-  limit: number = 10;
+  limit: number = 0;
 
   @ApiProperty({ example: 'HDFC', required: false, description: 'Filter by addon name' })
   @IsOptional()
   @IsString()
   name?: string;
 
-  @ApiProperty({ example: true, required: false, description: 'Filter by active status' })
-  @IsOptional()
-  @IsBoolean()
-  active?: boolean;
+ 
   @ApiProperty({ example: false, required: false, description: 'Filter by mandatory status' })
   @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
   @IsBoolean()
   mandatory?: boolean;
 
@@ -84,10 +80,32 @@ export class ListAddonsDto {
 
   
 
-  @ApiProperty({ example: 'asc', required: false, enum: ['asc', 'desc'], description: 'Sort by created date' })
+  @ApiProperty({ example: 'createdAt', description: 'Sort by field', required: false })
   @IsOptional()
   @IsString()
-  sortOrder?: 'asc' | 'desc';
+  sortBy?: string = "createdAt";
+
+  @ApiProperty({ example: 'desc', description: 'Sort order', required: false })
+  @IsOptional()
+  @IsString()
+  sortOrder?: 'asc' | 'desc' = 'desc';
+
+  @ApiProperty({ example: 'search text', description: 'Search term', required: false })
+  @IsOptional()
+  @IsString()
+  searchTerm?: string;
+
+   @ApiProperty({ example: true, description: 'Filter by active status', required: false })
+    @IsOptional()
+    @Transform(({ value }) => value === 'true' || value === true)
+    active?: boolean;
+
+     @ApiProperty({ example: false, description: 'Dropdown flag', required: false })
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  @IsBoolean()
+  dropdown?: boolean;
+  
 }
 
 export class SearchAddonsDto {
@@ -109,4 +127,16 @@ export class SearchAddonsDto {
   @IsInt()
   @Min(1)
   limit?: number = 10;
+}
+export class DeleteAddonDto {
+  @ApiProperty({
+    description: 'Array of Addon IDs to delete',
+    example: ['uuid-1', 'uuid-2', 'uuid-3'],
+    type: [String],
+  })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  ids: string[];
 }

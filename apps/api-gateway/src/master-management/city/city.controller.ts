@@ -1,8 +1,8 @@
-import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
 import { CityService } from './city.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateGeneralCityDto, ListGeneralCityDto, SearchGeneralCityDto,UpdateGeneralCityDto } from './dto/city.dto';
+import { CreateGeneralCityDto, DeleteCityDto, ListGeneralCityDto, SearchGeneralCityDto,UpdateGeneralCityDto } from './dto/city.dto';
 import { CityValue } from './interface/general-city.interface';
 
 
@@ -27,18 +27,7 @@ export class CityController {
   }
 
 
-  // List all Pincode (without pagination)
-  @Get("general/city")
-  @ApiOperation({ summary: "List all  city" })
-  @ApiResponse({
-    status: 200,
-    description: "city List Retrieved Successfully",
-    type: BaseResponse<CityValue[]>,
-  })
-  async listCityAll(): Promise<BaseResponse<CityValue[]>> {
-    const list = await this.cityService.listCityAll();
-    return ResponseFactory.success(list, "City list retrieved successfully");
-  }
+
 
   // Get CityList by ID
   @Get("general/city/:id")
@@ -56,30 +45,57 @@ export class CityController {
   }
 
   // List City with pagination
-  @Get("general/city-list")
-  @ApiOperation({ summary: "City List with pagination" })
-  @ApiResponse({
-    status: 200,
-    description: "City List retrieved successfully",
-    type: BaseResponse<{ items: CityValue[]; total: number }>,
-  })
+ @Get("general/city")
+@ApiOperation({ summary: "City List with pagination" })
+@ApiResponse({
+  status: 200,
+  description: "City List retrieved successfully",
+  type: BaseResponse<{ items: CityValue[]; total: number }>,
+})
+async listCity(@Query() query: ListGeneralCityDto): Promise<BaseResponse<any>> {
+  const { 
+    page, 
+    limit, 
+    searchTerm, 
+    sortBy, 
+    sortOrder, 
+    dropdown , 
+    active, 
+    countryId,
+    stateId, 
+    districtId 
+  } = query;
 
-  async listCity
-   (@Query() query: ListGeneralCityDto): Promise<BaseResponse<any>> {
-  const { page, limit, ...filters } = query;
+  // Call the service with proper parameters
   const { items, total, currentPage, totalPages, limit: usedLimit } =
-    await this.cityService.listCity({ 
-    page: Number(page),
-      limit: Number(limit),
-      filters, 
-  });   
-       return ResponseFactory.success(
-         { items, total, page: currentPage, limit, totalPages },
-         "City list retrieved successfully"
-       );
-     }
-     
+    await this.cityService.listCity(
+      {
+        page: Number(page),
+        limit: Number(limit),
+        searchTerm,
+        active,
+        countryId,
+        stateId,
+        districtId,
+      },
+      sortBy,
+      sortOrder,
+      searchTerm,
+      dropdown
+    );
 
+  // Return standardized response
+  return ResponseFactory.success(
+    {
+      items,
+      total,
+      page: currentPage,
+      limit: usedLimit, 
+      totalPages,
+    },
+    "City list retrieved successfully"
+  );
+}
   
 
   // Update City
@@ -99,7 +115,7 @@ export class CityController {
   }
 
   // Delete City
-  @Delete("general/city/:id")
+  @Post("general/city-delete")
   @ApiOperation({ summary: "Delete a City by ID" })
   @ApiResponse({
     status: 200,
@@ -107,9 +123,9 @@ export class CityController {
     type: BaseResponse<null>,
   })
   async deleteCity(
-    @Param("id") id: string
+     @Body() dto: DeleteCityDto
   ): Promise<BaseResponse<null>> {
-    await this.cityService.deleteCity(id);
+    await this.cityService.deleteCity(dto);
     return ResponseFactory.success(null, "City deleted successfully");
   }
 

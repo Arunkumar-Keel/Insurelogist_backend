@@ -1,230 +1,19 @@
 import { Controller, Get, Post, Put, Delete, Param, Body, Query, UseInterceptors, UploadedFile } from '@nestjs/common';
-import { MasterManagementService } from './master-management.service';
-import { CreateMakeDto, UpdateMakeDto } from './dtos/motor-make.dto';
-import { CreateModelDto, UpdateModelDto } from './dtos/motor-model.dto';
-import { CreateVariantDto, UpdateVariantDto } from './dtos/motor-variant.dto';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { ApiBody, ApiConsumes, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { ParseVehicleResponseDto } from './dtos/motor-mmv.dto';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { PaginationDto } from './dtos/pagination.dto';
-import { CreateInsurerDto, UpdateInsurerDto } from './dtos/insurer-master.dto';
+import { CreateInsurerDto, InsurerMasterList, UpdateInsurerDto } from './dtos/insurer-master.dto';
 import { insurerMaster } from './interfaces/insurer-master.interface';
 import { LocalProvider } from '@app/shared/uploads/file-upload/providers/local.provider';
 import { FileUploadEngine } from '@app/shared/uploads/file-upload/file-upload.engine';
+import { RpcException } from '@nestjs/microservices';
+import { MasterManagementService } from './master-management.service';
 
 @ApiTags("Master Management")
 @Controller("reference")
 export class MasterManagementController {
-  constructor(private readonly vehicleService: MasterManagementService) { }
-
-  @Post("motor/make")
-  @ApiOperation({ summary: "Create a new make" })
-  @ApiTags('Make')
-    @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileInterceptor('logo'))
-  @ApiResponse({
-    status: 201,
-    description: "Make created successfully",
-    type: BaseResponse<CreateMakeDto>,
-  })
-  async createMake(
-        @UploadedFile() logo: Express.Multer.File,
-    @Body() dto: CreateMakeDto
-  ): Promise<BaseResponse<CreateMakeDto>> {
-         console.log('--- Request Body ---');
-  console.log(dto); // Logs all fields sent in body
-     const uploadEngine = new FileUploadEngine(
-      new LocalProvider()
-      // Or use S3:
-      // new S3Provider(bucket, accessKeyId, secretKey, region)
-    );
-        let logoPath: string | undefined;
- 
-    if (logo) {
-      const uploaded = await uploadEngine.upload(
-        logo.buffer,
-        logo.originalname,
-        logo.mimetype,
-      );
-      logoPath = uploaded.url;
-    }
-
-    const make = await this.vehicleService.createMake({ ...dto, logo: logoPath });
-    return ResponseFactory.created(make, 'Make created successfully');
-  }
-
-  @Get("motor/make/:iplMakeId")
-  @ApiOperation({ summary: "Get a make by ID" })
-           @ApiTags('Make')
-  @ApiResponse({
-    status: 200,
-    description: "Make retrieved successfully",
-    type: BaseResponse<CreateMakeDto>,
-  })
-  async getMake(
-    @Param("iplMakeId") iplMakeId: string
-  ): Promise<BaseResponse<CreateMakeDto>> {
-    const make = await this.vehicleService.getMake(iplMakeId);
-    return ResponseFactory.success(make, "Make retrieved successfully");
-  }
-
-  @Put("motor/make/:iplMakeId")
-  @ApiOperation({ summary: "Update a make by ID" })
-           @ApiTags('Make')
-  @ApiResponse({
-    status: 200,
-    description: "Make updated successfully",
-    type: BaseResponse<CreateMakeDto>,
-  })
-  async updateMake(
-    @Param("iplMakeId") iplMakeId: string,
-    @Body() dto: UpdateMakeDto
-  ): Promise<BaseResponse<CreateMakeDto>> {
-    const updatedMake = await this.vehicleService.updateMake({
-      ...dto,
-      iplMakeId: iplMakeId,
-    });
-
-    return ResponseFactory.success(updatedMake, "Make updated successfully");
-  }
-
-  @Get("motor/makes")
-  @ApiOperation({ summary: "List all makes" })
-           @ApiTags('Make')
-  @ApiResponse({
-    status: 200,
-    description: "Makes retrieved successfully",
-    type: BaseResponse<CreateMakeDto[]>,
-  })
-  async listMakes(): Promise<BaseResponse<CreateMakeDto[]>> {
-    const makes = await this.vehicleService.listMakes();
-
-    return ResponseFactory.success(makes, "Makes retrieved successfully");
-  }
-
-
-  @Delete("motor/make/:iplMakeId")
-  @ApiOperation({ summary: "Delete a make by ID" })
-           @ApiTags('Make')
-  @ApiResponse({
-    status: 200,
-    description: "Make deleted successfully",
-    type: BaseResponse<null>,
-  })
-  async deleteMake(@Param("iplMakeId") iplMakeId: string): Promise<BaseResponse<null>> {
-    const deleted = await this.vehicleService.deleteMake(iplMakeId);
-
-    return ResponseFactory.success(null, "Make deleted successfully");
-  }
-
-  @Post("motor/model")
-  @ApiOperation({ summary: "Create a new model" })
-           @ApiTags('Model')
-  @ApiResponse({ status: 201, description: "Model created successfully", type: BaseResponse<CreateModelDto> })
-  async createModel(@Body() dto: CreateModelDto): Promise<BaseResponse<CreateModelDto>> {
-    const model = await this.vehicleService.createModel(dto);
-    return ResponseFactory.created(model, "Model created successfully");
-  }
-
-  @Get("motor/model/:iplModelId")
-  @ApiOperation({ summary: "Get a model by ID" })
-             @ApiTags('Model')
-  @ApiResponse({ status: 200, description: "Model retrieved successfully", type: BaseResponse<CreateModelDto> })
-  async getModel(@Param("iplModelId") iplModelId: string): Promise<BaseResponse<CreateModelDto>> {
-    const model = await this.vehicleService.getModel(iplModelId);
-    return ResponseFactory.success(model, "Model retrieved successfully");
-  }
-
-  @Put("motor/model/:iplModelId")
-  @ApiOperation({ summary: "Update a model by ID" })
-             @ApiTags('Model')
-  @ApiResponse({ status: 200, description: "Model updated successfully", type: BaseResponse<CreateModelDto> })
-  async updateModel(@Param("iplModelId") iplModelId: string, @Body() dto: UpdateModelDto): Promise<BaseResponse<CreateModelDto>> {
-    const updatedModel = await this.vehicleService.updateModel({ ...dto, iplModelId });
-    return ResponseFactory.success(updatedModel, "Model updated successfully");
-  }
-
-  @Get("motor/models")
-  @ApiOperation({ summary: "List all models" })
-    @ApiTags('Model')
-  @ApiResponse({ status: 200, description: "Models retrieved successfully", type: BaseResponse<CreateModelDto[]> })
-  async listModels(): Promise<BaseResponse<CreateModelDto[]>> {
-    const models = await this.vehicleService.listModels();
-    return ResponseFactory.success(models, "Models retrieved successfully");
-  }
-
-  @Delete("motor/model/:iplModelId")
-  @ApiOperation({ summary: "Delete a model by ID" })
-             @ApiTags('Model')
-  @ApiResponse({ status: 200, description: "Model deleted successfully", type: BaseResponse<null> })
-  async deleteModel(@Param("iplModelId") iplModelId: string): Promise<BaseResponse<null>> {
-    await this.vehicleService.deleteModel(iplModelId);
-    return ResponseFactory.success(null, "Model deleted successfully");
-  }
-
-  // ------------------- VARIANT -------------------
-  @Post("motor/variant")
-  @ApiOperation({ summary: "Create a new variant" })
-             @ApiTags('Variant')
-  @ApiResponse({ status: 201, description: "Variant created successfully", type: BaseResponse<CreateVariantDto> })
-  async createVariant(@Body() dto: CreateVariantDto): Promise<BaseResponse<CreateVariantDto>> {
-    const variant = await this.vehicleService.createVariant(dto);
-    return ResponseFactory.created(variant, "Variant created successfully");
-  }
-
-  @Get("motor/variant/:iplVariantId")
-  @ApiOperation({ summary: "Get a variant by ID" })
-               @ApiTags('Variant')
-  @ApiResponse({ status: 200, description: "Variant retrieved successfully", type: BaseResponse<CreateVariantDto> })
-  async getVariant(@Param("iplVariantId") iplVariantId: string): Promise<BaseResponse<CreateVariantDto>> {
-    const variant = await this.vehicleService.getVariant(iplVariantId);
-    return ResponseFactory.success(variant, "Variant retrieved successfully");
-  }
-
-  @Put("motor/variant/:iplVariantId")
-  @ApiOperation({ summary: "Update a variant by ID" })
-               @ApiTags('Variant')
-  @ApiResponse({ status: 200, description: "Variant updated successfully", type: BaseResponse<CreateVariantDto> })
-  async updateVariant(@Param("iplVariantId") iplVariantId: string, @Body() dto: UpdateVariantDto): Promise<BaseResponse<CreateVariantDto>> {
-    const updatedVariant = await this.vehicleService.updateVariant({ ...dto, iplVariantId });
-    return ResponseFactory.success(updatedVariant, "Variant updated successfully");
-  }
-
-  @Get("motor/variants")
-  @ApiOperation({ summary: "List all variants" })
-               @ApiTags('Variant')
-  @ApiResponse({ status: 200, description: "Variants retrieved successfully", type: BaseResponse<CreateVariantDto[]> })
-  async listVariants(): Promise<BaseResponse<CreateVariantDto[]>> {
-    const variants = await this.vehicleService.listVariants();
-    return ResponseFactory.success(variants, "Variants retrieved successfully");
-  }
-
-  @Delete("motor/variant/:iplVariantId")
-  @ApiOperation({ summary: "Delete a variant by ID" })
-               @ApiTags('Variant')
-  @ApiResponse({ status: 200, description: "Variant deleted successfully", type: BaseResponse<null> })
-  async deleteVariant(@Param("iplVariantId") iplVariantId: string): Promise<BaseResponse<null>> {
-    await this.vehicleService.deleteVariant(iplVariantId);
-    return ResponseFactory.success(null, "Variant deleted successfully");
-  }
-
-  @Get('parse')
-  @ApiOperation({ summary: 'Parse full vehicle string into make, model, variant' })
-               @ApiTags('Parse')
-  @ApiResponse({ status: 200, type: BaseResponse<ParseVehicleResponseDto> })
-  async parse(
-    @Query('query') query: string,
-    @Query('top_k') topK?: string,
-  ): Promise<BaseResponse<ParseVehicleResponseDto>> {
-    const top_k_number = topK ? parseInt(topK, 10) : 1;
-
-    const response: ParseVehicleResponseDto = await this.vehicleService.parseVehicle(query, top_k_number);
-
-    console.log('Parsed Vehicle Response:', response);
-
-    return ResponseFactory.success(response, "Vehicle parsed successfully");
-  }
+  constructor(private readonly vehicleService: MasterManagementService) {}
 
 
   // ------------------- Insurer Master -------------------
@@ -293,14 +82,14 @@ export class MasterManagementController {
   @ApiResponse({
     status: 200,
     description: "insurer master data retrieved successfully",
-    type: BaseResponse, // keep generic if list
+    type: BaseResponse,
   })
   async listInsurerMaster(
-    @Query() query: PaginationDto
+    @Query() query: InsurerMasterList
   ): Promise<BaseResponse<any>> {
-    const { page = 1, limit = 10 } = query;
+    const { page = 1, limit = 10 , ...filters } = query;
     const { items, total, currentPage, totalPages } =
-      await this.vehicleService.listInsurerMaster({ page, limit });
+      await this.vehicleService.listInsurerMaster({ page, limit  , ...filters});
 
     return ResponseFactory.success(
       { items, total, page: currentPage, limit, totalPages },
@@ -323,29 +112,31 @@ export class MasterManagementController {
     return ResponseFactory.success(null, "insurer master deleted successfully");
   }
 
-  @Post('/motor/master/bulkUpload/:entity')
-  @ApiOperation({ summary: "bulk data upload" })
-  @ApiTags('Bulk Upload Master Management')
-  @ApiConsumes('multipart/form-data')
-  @ApiBody({
-    schema: {
-      type: 'object',
-      properties: {
-        file: {
-          type: 'string',
-          format: 'binary',
-        },
-      },
-      required: ['file'],
-    },
-  })
-  @UseInterceptors(FileInterceptor('file'))
-  async uploadFile(
-    @Param('entity') entity: string,
-    @UploadedFile() file: Express.Multer.File,
-  ) {
-    return this.vehicleService.bulkUpload(entity, file);
-  }
+ @Post('/motor/master/bulkUpload/:entity')
+@ApiOperation({ summary: "Bulk data upload" })
+@ApiTags('Bulk Upload Master Management')
+@ApiConsumes('multipart/form-data')
+@UseInterceptors(FileInterceptor('file'))
+async uploadFile(
+  @Param('entity') entity: string,
+  @UploadedFile() file: Express.Multer.File,
+): Promise<BaseResponse<any>> {
+  if (!file) throw new RpcException('No file uploaded');
 
+  try {
+    const result = await this.vehicleService.bulkUpload(entity, file);
+    return ResponseFactory.success(result, `${entity} bulk upload processed successfully`);
+  } catch (error: any) {
+    console.error('BulkUpload error:', error);
+
+    // Unified response
+    const details = error.details || (error.errors ? error.errors : []);
+    return ResponseFactory.error(
+      `Bulk upload failed for ${entity}: ${error.message}`,
+      details,
+      400
+    );
+  }
+}
 
 }

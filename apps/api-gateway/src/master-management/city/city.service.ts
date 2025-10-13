@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CreateGeneralCityDto, SearchGeneralCityDto, UpdateGeneralCityDto } from './dto/city.dto';
+import { CreateGeneralCityDto, DeleteCityDto, SearchGeneralCityDto, UpdateGeneralCityDto } from './dto/city.dto';
 import { firstValueFrom, Observable } from 'rxjs';
 import { CityValue } from './interface/general-city.interface';
 import type { ClientGrpc } from '@nestjs/microservices';
@@ -15,9 +15,10 @@ createGeneralCity(data: CreateGeneralCityDto): Observable<CityValue>;
     }>;
   getGeneralCity(data: { id: string }): Observable<CityValue>;
   updateGeneralCity(data: { id: string } & UpdateGeneralCityDto): Observable<CityValue>;
-  deleteGeneralCity(data: { id: string }): Observable<{}>;
-  listCityAll(data: {}): Observable<{ items: CityValue[] }>;
+  deleteGeneralCity(data: { ids: string[]}): Observable<{}>;
   citySearch(data: SearchGeneralCityDto): Observable<{ items: SearchGeneralCityDto[]; total: number }>;
+   GetCityIplId(data: { iplCityId: string }): Observable<CityValue>;
+  
 }
 @Injectable()
 export class CityService {
@@ -31,43 +32,71 @@ export class CityService {
      return await firstValueFrom(this.grpcService.createGeneralCity(dto));
    }
  
-   async listCityAll() {
-     const res = await firstValueFrom(this.grpcService.listCityAll({}));
-     return res.items;
-   }
+ 
  
    async getCity(id: string) {
      return await firstValueFrom(this.grpcService.getGeneralCity({ id }));
    }
- async listCity(pagination: { page: number; limit: number;filters?: Record<string, any> }) {
-  const { page, limit, filters = {} } = pagination;
-  const res = await firstValueFrom(
-    this.grpcService.listGeneralCity({
-       page,
-      limit,
-      ...filters,
-    })
-  );
 
+    async getCityIplId(iplCityId: string) {
+    return await firstValueFrom(this.grpcService.GetCityIplId({ iplCityId }));
+  }
+ async listCity(
+  pagination: {
+    page: number;
+    limit: number;
+    searchTerm?: string;
+    active?: boolean;
+    countryId?: string;
+    stateId?: string;
+    districtId?: string;
+  },
+  sortBy: string = "createdAt",
+  sortOrder: "asc" | "desc" = "desc",
+  searchTerm?: string,
+  dropdown: boolean = false
+): Promise<{
+  items: any[];
+  total: number;
+  currentPage: number;
+  totalPages: number;
+  limit: number;
+}> {
+  const { page, limit, ...filters } = pagination;
 
-  const total = (res as any).total !== undefined ? (res as any).total : res.totalItems || 0;
+ const payload = {
+    page,
+    limit,
+    ...filters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+  };
 
-  return {
-    items: res.items || [],
-    total: total,
+   const res: any = await firstValueFrom(this.grpcService.listGeneralCity(payload));
+
+  const total = res.total ?? res.totalItems ?? res.items?.length ?? 0;
+
+    return {
+      items: res.items || [],
+    total,
     currentPage: res.currentPage || page,
     totalPages: res.totalPages || Math.ceil(total / limit),
     limit,
-  };
+    };
+  
+
+ 
 }
  
    async updateCity(dto: UpdateGeneralCityDto & { id: string }) {
      return await firstValueFrom(this.grpcService.updateGeneralCity(dto));
    }
  
-   async deleteCity(id: string) {
+   async deleteCity(dto: DeleteCityDto) {
      return await firstValueFrom(
-       this.grpcService.deleteGeneralCity({ id })
+       this.grpcService.deleteGeneralCity({ ids: dto.ids })
      );
    }
    async citySearch(searchDto: SearchGeneralCityDto) {

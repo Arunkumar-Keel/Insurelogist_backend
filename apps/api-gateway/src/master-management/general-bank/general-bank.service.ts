@@ -13,7 +13,7 @@ import { GeneralBankInterface } from '../interfaces/general-bank.interface';
 interface GeneralBankGrpc {
  createGeneralBank(data: CreateGeneralBankDto): Observable<GeneralBankInterface>;
   getGeneralBank(data: { id: string }): Observable<GeneralBankInterface>;
-  listGeneralBank(data: { page: number; limit: number }): Observable<{
+  listGeneralBank(data: { page: number; limit: number , filters: Record<string, string>;}): Observable<{
     items: GeneralBankInterface[];
     totalItems: number;
     currentPage: number;
@@ -45,9 +45,23 @@ export class GeneralBankService {
   async updateGeneralBank(dto: UpdateGeneralBankDto & { id: string }) {
     return await firstValueFrom(this.grpcService.updateGeneralBank(dto));
   }
-  async listGeneralBank(pagination: { page: number; limit: number }) {
+  async listGeneralBank(pagination: any) {
+          const filtersMap: Record<string, string> = {};
+           if (pagination.searchTerm) filtersMap.searchTerm = pagination.searchTerm;
+  if (pagination.sortBy) filtersMap.sortBy = pagination.sortBy;
+  if (pagination.sortOrder) filtersMap.sortOrder = pagination.sortOrder;
+  if (pagination.active !== undefined) filtersMap.active = String(pagination.active);
+  if (pagination.deleted !== undefined) filtersMap.deleted = String(pagination.deleted);
+  if (pagination.dropdown !== undefined) filtersMap.dropdown = String(pagination.dropdown);
+  if (pagination.createdBy) filtersMap.createdBy = pagination.createdBy;
+  if (pagination.updatedBy) filtersMap.updatedBy = pagination.updatedBy;
+      const grpcPayload = {
+    page: pagination.page || 1,
+    limit: pagination.limit || 10,
+    filters: filtersMap,
+  };
     const res = await firstValueFrom(
-      this.grpcService.listGeneralBank({ page: pagination.page, limit: pagination.limit })
+      this.grpcService.listGeneralBank(grpcPayload)
     );
 
     return {

@@ -16,12 +16,18 @@ import { InsurerDistrictModule } from './master-management/insurer-district/insu
 import { InsurerPincodeModule } from './master-management/insurer-pincode/insurer-pincode.module';
 import { InsurerRtoMasterModule } from './master-management/insurer-rto-master/insurer-rto-master.module';
 import { InsurerStateModule } from './master-management/insurer-state/insurer-state.module';
+import { InsurerMakeModule } from './master-management/insurer-make/insurer-make.module';
+import { InsurerModelModule } from './master-management/insurer-model/insurer-veh-model.module';
+import { InsurerAddonsModule } from './master-management/insurer-addons/insurer-addons.module';
 
 @Module({
   imports: [AppConfigModule, InsurerBankBranchModule, InsVehBodyTypeModule, InsVehBodyStyleModule, InsurerFinancerModule, InsurerBankModule, MotorInsurerKeyValueCatModule,
     InsuranceKeyValueStoreModule,InsurerCityModule,InsurerCountryModule,InsurerDistrictModule,InsurerPincodeModule,InsurerRtoMasterModule,InsurerStateModule,
     PreviousInsurerModule,
-    BulkUploadInsurerModule
+    BulkUploadInsurerModule,
+    InsurerMakeModule,
+    InsurerModelModule,
+    InsurerAddonsModule,
   ],
   providers: [PrismaService],
 })

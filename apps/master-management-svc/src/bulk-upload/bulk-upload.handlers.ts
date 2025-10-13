@@ -1,8 +1,10 @@
 import { generateIplId } from "@app/shared/utils/iplIdGenerator";
 import { PrismaService } from "../prisma/prisma.service";
+import { checkExistence } from "../config/common/utils/prisma-utils";
+import { RpcException } from "@nestjs/microservices";
+import { handlePrismaError } from "@app/shared/helpers/prisma-error.helper";
 
 export async function createBodyStyle(prisma: PrismaService, row: any) {
-  // Check if the body type exists
   const bodyType = await prisma.motorBodyType.findUnique({
     where: { iplBodyTypeId: row.iplBodyTypeId },
   });
@@ -20,6 +22,22 @@ export async function createBodyStyle(prisma: PrismaService, row: any) {
       active: row.active ?? true,
       deleted: row.deleted ?? false,
       createdBy: row.createdBy,
+    },
+  });
+}
+
+export async function createBodyType(prisma: PrismaService, row: any) {
+  const iplBodyTypeId = await generateIplId({
+    prefixSource: row.name,
+    model: prisma.generalCountry,
+    fieldName: 'iplBodyTypeId',
+  });
+  return prisma.motorBodyType.create({
+    data: {
+      iplBodyTypeId: iplBodyTypeId,
+      name: row.name,
+      active: row.active ?? true,
+      createdBy: 'user001',
     },
   });
 }
@@ -75,12 +93,12 @@ export async function createMotorKeyValue(prisma: PrismaService, row: any) {
 
 export async function createGeneralCountry(prisma: PrismaService, row: any) {
   const displayName = row.code
-    ? `${row.name}- ${row.code}`
+    ? `${row.name} - ${row.code}`
     : row.name;
 
   const iplCountryId = await generateIplId({
-    prefixSource:row.name,
-    model: prisma.generalCountry, 
+    prefixSource: row.name,
+    model: prisma.generalCountry,
     fieldName: 'iplCountryId',
   });
 
@@ -103,9 +121,9 @@ export async function createGeneralCountry(prisma: PrismaService, row: any) {
  *  State
  */
 export async function createGeneralState(prisma: PrismaService, row: any) {
-  console.log(row,"rowww")
+  console.log(row, "rowww")
   const country = await prisma.generalCountry.findFirst({
-    where: {iplCountryId:row.iplCountryId },
+    where: { iplCountryId: row.iplCountryId },
   });
 
   if (!country) {
@@ -218,9 +236,14 @@ export async function createGeneralPinCode(prisma: PrismaService, row: any) {
   if (!district) throw new Error(`District not found for iplDistrictId=${row.iplDistrictId}`);
   if (!state) throw new Error(`State not found for iplStateId=${row.iplStateId}`);
   if (!country) throw new Error(`Country not found for iplCountryId=${row.iplCountryId}`);
-
+ const iplPincodeId = await generateIplId({
+    prefixSource: row.name,
+    model: prisma.generalPinCode,
+    fieldName: "iplPincodeId",
+  });
   return prisma.generalPinCode.create({
     data: {
+      iplPincodeId,
       iplCityId: row.iplCityId,
       cityId: city.id,
       iplDistrictId: row.iplDistrictId,
@@ -229,7 +252,7 @@ export async function createGeneralPinCode(prisma: PrismaService, row: any) {
       stateId: state.id,
       iplCountryId: row.iplCountryId,
       countryId: country.id,
-      code: row.code,
+      pincode: row.pincode,
       active: row.active ?? true,
       deleted: row.deleted ?? false,
       createdBy: row.createdBy,
@@ -253,7 +276,7 @@ export async function createGeneralfinancerList(prisma: PrismaService, row: any)
       name: row.name,
       sortOrder: row.sortOrder ?? 0,
       active: row.active ?? true,
-      
+
     },
   });
 }
@@ -278,7 +301,7 @@ export async function createGeneralAddonWithMapping(prisma: PrismaService, row: 
       autoApply: row.autoApply ?? false,
       mandatory: row.mandatory ?? false,
       active: row.active ?? true,
-      
+
     },
   });
 
@@ -332,7 +355,7 @@ export async function createGeneralDiscountWithMapping(prisma: PrismaService, ro
       autoApply: row.autoApply ?? false,
       mandatory: row.mandatory ?? false,
       active: row.active ?? true,
-      
+
     },
   });
 
@@ -415,7 +438,7 @@ export async function createMotorRto(prisma: PrismaService, row: any) {
       rtoZoneId: rtoZone.id,
       iplRtoZoneId: row.iplRtoZoneId ?? '',
       active: row.active ?? true,
-      
+
     },
   });
 }
@@ -474,7 +497,7 @@ export async function createGeneralCoverageWithMapping(
   });
 
   const coverageType = await prisma.generalKeyValueStore.findFirst({
-    where: { keyName: row.coverageTypeKey }, 
+    where: { keyName: row.coverageTypeKey },
   });
   if (!coverageType)
     throw new Error(`CoverageType not found for keyName=${row.coverageTypeKey}`);
@@ -485,7 +508,7 @@ export async function createGeneralCoverageWithMapping(
       name: row.name,
       description: row.description,
       coverageTypeId: coverageType.id,
-      iplCoverageTypeId:row.iplCoverageTypeId,
+      iplCoverageTypeId: row.iplCoverageTypeId,
       autoApply: row.autoApply ?? false,
       mandatory: row.mandatory ?? false,
       active: row.active ?? true,
@@ -520,6 +543,73 @@ export async function createGeneralCoverageWithMapping(
 
   return coverage;
 }
+
+export async function createBranchWithAddress(prisma: PrismaService, row: any) {
+  if (!row.branch || !row.address) {
+    throw new RpcException('Invalid row structure: Missing branch or address section');
+  }
+
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const bank = await checkExistence(tx.generalBank, { iplBankId: row.branch.iplBankId }, 'Bank');
+      await checkExistence(tx.generalPinCode, { id: row.address.pinCodeId }, 'PinCode');
+      await checkExistence(tx.generalCity, { id: row.address.cityId }, 'City');
+      await checkExistence(tx.generalDistrict, { id: row.address.districtId }, 'District');
+      await checkExistence(tx.generalState, { id: row.address.stateId }, 'State');
+      await checkExistence(tx.generalCountry, { id: row.address.countryId }, 'Country');
+      await checkExistence(tx.generalEntityType, { id: '1' }, 'EntityType');
+
+      const address = await tx.generalAddress.create({
+        data: {
+          addressLine1: row.address.addressLine1,
+          addressLine2: row.address.addressLine2,
+          landmark: row.address.landmark,
+          pinCodeId: row.address.pinCodeId,
+          cityId: row.address.cityId,
+          districtId: row.address.districtId,
+          stateId: row.address.stateId,
+          countryId: row.address.countryId,
+          latitude: row.address.latitude,
+          longitude: row.address.longitude,
+          createdBy: 'user001',
+        },
+      });
+
+      const iplBankBranchId = await generateIplId({
+        prefixSource: row.branch.name,
+        model: tx.generalBankBranch,
+        fieldName: 'iplBankBranchId',
+      });
+
+      const branch = await tx.generalBankBranch.create({
+        data: {
+          iplBankBranchId,
+          iplBankId: row.branch.iplBankId,
+          bankId: bank.id,
+          name: row.branch.name,
+          code: row.branch.code,
+          active: row.branch.active ?? true,
+          createdBy: 'user001',
+        },
+      });
+
+      await tx.generalAddressMapping.create({
+        data: {
+          addressId: address.id,
+          entityId: branch.id,
+          entityTypeId: '1',
+          createdBy: 'user001',
+        },
+      });
+
+      return { branch, address };
+    });
+  } catch (error: any) {
+        handlePrismaError(error, 'GeneralBankBranch');
+throw new RpcException({ message: 'All rows failed', details: error });
+  }
+}
+
 
 
 

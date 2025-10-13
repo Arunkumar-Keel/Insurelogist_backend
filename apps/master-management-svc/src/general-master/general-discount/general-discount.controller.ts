@@ -12,10 +12,6 @@ export class GeneralDiscountController {
     return this.generalDiscountService.createGeneralDiscount(data);
   }
 
-  @GrpcMethod('MasterManagementService', 'ListGeneralDiscountAll')
-  async listGeneralDiscountAll(_: {}) {
-    return this.generalDiscountService.listGeneralDiscountAll();
-  }
 
   @GrpcMethod('MasterManagementService', 'GetGeneralDiscount')
   async getGeneralDiscount({ id }: { id: string }) {
@@ -37,7 +33,10 @@ async listGeneralDiscount(data: {
   autoApply?: boolean;
   mandatory?: boolean;
   policyTypeId?: string;
-  sort?: number;
+ searchTerm?: string;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  dropdown?: boolean;
 }): Promise<{
   items: any[];
   total: number;
@@ -57,26 +56,33 @@ async listGeneralDiscount(data: {
     autoApply,
     mandatory,
     policyTypeId,
-    sort = 1
-  } = data;
+    sortBy = 'createdAt',
+    sortOrder = 'desc',
+    searchTerm,
+    dropdown = false  } = data;
+
+     const filters = {
+    active,
+    productId,
+    createdBy,
+    updatedBy,
+    deleted,
+    name,
+    description,
+    autoApply,
+    mandatory,
+    policyTypeId,
+  };
 
   const result = await this.generalDiscountService.listGeneralDiscounts(
     page, 
     limit, 
-    {
-      active,
-      productId,
-      createdBy,
-      updatedBy,
-      deleted,
-      name,
-      description,
-      autoApply,
-      mandatory,
-      policyTypeId
-    },
+    filters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown
   );
-
   return {
     items: result.items || [],
     total: result.total || 0,
@@ -93,8 +99,8 @@ async listGeneralDiscount(data: {
     return this.generalDiscountService.updateGeneralDiscount(id, dto);
   }
   @GrpcMethod('MasterManagementService', 'DeleteGeneralDiscount')
-  deleteGeneralDiscount(data: { id: string }) {
-    this.generalDiscountService.deleteGeneralDiscount(data.id); return {};
+  deleteGeneralDiscount(data: {  ids: string[] }) {
+    this.generalDiscountService.deleteGeneralDiscount(data.ids); return {};
   }
 
 

@@ -4,6 +4,7 @@ import { generateIplId } from '@app/shared/utils/iplIdGenerator';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js';
 import { PrismaService } from '../../prisma/prisma.service';
+import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
 export class RtoService {
@@ -167,96 +168,119 @@ export class RtoService {
  }
  
  
-  async listRTO(
-   page: number,
-   limit: number,
-   filters: {
-     active?: boolean;
-     deleted?: boolean;
-     createdBy?: string;
-     updatedBy?: string;
-     cityId?: string;
-     districtId?: string;
-     stateId?: string;
-     iplRtoId?: string;
-     displayName?: string; 
-   }
- ): Promise<{ items: any[]; total: number }> {
-   const where: any = {};
- 
-   // Basic filters
-   if (filters.active !== undefined) where.active = filters.active;
-   if (filters.deleted !== undefined) where.deleted = filters.deleted;
-   if (filters.createdBy) where.createdBy = filters.createdBy;
-   if (filters.updatedBy) where.updatedBy = filters.updatedBy;
- 
-   // Location filters
-   if (filters.cityId) where.cityId = filters.cityId;
-   if (filters.districtId) where.districtId = filters.districtId;
-   if (filters.stateId) where.stateId = filters.stateId;
- 
-   // IPL RTO filter
-   if (filters.iplRtoId) where.iplRtoId = filters.iplRtoId;
- 
-   // Partial search on display name
-   if (filters.displayName) {
-     where.displayName = { contains: filters.displayName, mode: 'insensitive' };
-   }
- 
-   const skip = (page - 1) * limit;
- 
-   const [rtoItems, total] = await this.prisma.$transaction([
-     this.prisma.motorRto.findMany({
-       where,
-       skip,
-       take: limit,
-       orderBy: { createdAt: 'desc' },
-       include: {
-         city: true,
-         district: true,
-         state: true,
-         rtoRegion: true,
-         rtoZone: true,
-       },
-     }),
-     this.prisma.motorRto.count({ where }),
-   ]);
- 
-   // Map to structured response
-   const items = rtoItems.map((rto) => ({
-     id: rto.id,
-     displayName: rto.displayName,
-     name: rto.name,
-     rtoCode: rto.rtoCode,
-     active: rto.active,
-     deleted: rto.deleted,
-     iplRtoId: rto.iplRtoId,
-     iplCityId: rto.iplCityId,
-     iplDistrictId: rto.iplDistrictId,
-     iplStateId: rto.iplStateId,
-     rtoRegionId: rto.rtoRegionId,
-     iplRtoRegionId: rto.iplRtoRegionId,
-     rtoZoneId: rto.rtoZoneId,
-     iplRtoZoneId: rto.iplRtoZoneId,
-     city: rto.city
-       ? { id: rto.city.id, name: rto.city.name, displayName: rto.city.displayName }
-       : null,
-     district: rto.district
-       ? { id: rto.district.id, name: rto.district.name, displayName: rto.district.displayName }
-       : null,
-     state: rto.state
-       ? { id: rto.state.id, name: rto.state.name, displayName: rto.state.displayName }
-       : null,
-     rtoRegion: rto.rtoRegion
-       ? { id: rto.rtoRegion.id, keyName: rto.rtoRegion.keyName }
-       : null,
-     rtoZone: rto.rtoZone
-       ? { id: rto.rtoZone.id, keyName: rto.rtoZone.keyName }
-       : null,
-   }));
- 
-   return { items, total };
- }
+  async listRTO(pagination: {
+  page?: number;
+  limit?: number;
+  filters?: Record<string, any>;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  searchTerm?: string;
+  dropdown?: boolean;
+}) {
+  const {
+    page = 1,
+    limit = 10,
+    filters = {},
+    sortBy = 'createdAt',
+    sortOrder = 'desc',
+    searchTerm,
+    dropdown = false,
+  } = pagination;
+
+  const { where, orderBy, take, skip, select } = buildQueryOptions({
+    entityName: 'rto', 
+    filters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    page,
+    limit,
+    dropdown,
+  });
+
+  const query: any = { where, orderBy };
+
+  if (dropdown && select) {
+    query.select = select;
+  }
+
+  if (!dropdown) {
+    if (take) query.take = take;
+    if (skip) query.skip = skip;
+  }
+
+  let items: any[];
+  let total: number;
+
+  if (dropdown) {
+    // For dropdown mode - just get the items with selected fields
+    items = await this.prisma.motorRto.findMany(query);
+    total = items.length;
+  } else {
+    // For paginated mode - get items with relationships and count
+    [items, total] = await this.prisma.$transaction([
+      this.prisma.motorRto.findMany({
+        ...query,
+        include: {
+          city: true,
+          district: true,
+          state: true,
+          rtoRegion: true,
+          rtoZone: true,
+        },
+      }),
+      this.prisma.motorRto.count({ where }), // Fixed: count from motorRto table
+    ]);
+  }
+
+  // Transform the response for non-dropdown mode
+  const responseItems = items.map((rto) => {
+    if (dropdown) return rto; // Return as-is for dropdown
+
+    return {
+      id: rto.id,
+      displayName: rto.displayName,
+      name: rto.name,
+      rtoCode: rto.rtoCode,
+      active: rto.active,
+      deleted: rto.deleted,
+      iplRtoId: rto.iplRtoId,
+      iplCityId: rto.iplCityId,
+      iplDistrictId: rto.iplDistrictId,
+      iplStateId: rto.iplStateId,
+      rtoRegionId: rto.rtoRegionId,
+      iplRtoRegionId: rto.iplRtoRegionId,
+      rtoZoneId: rto.rtoZoneId,
+      iplRtoZoneId: rto.iplRtoZoneId,
+      createdBy: rto.createdBy,
+      updatedBy: rto.updatedBy,
+      createdAt: rto.createdAt,
+      updatedAt: rto.updatedAt,
+      city: rto.city
+        ? { id: rto.city.id, name: rto.city.name, displayName: rto.city.displayName }
+        : null,
+      district: rto.district
+        ? { id: rto.district.id, name: rto.district.name, displayName: rto.district.displayName }
+        : null,
+      state: rto.state
+        ? { id: rto.state.id, name: rto.state.name, displayName: rto.state.displayName }
+        : null,
+      rtoRegion: rto.rtoRegion
+        ? { id: rto.rtoRegion.id, keyName: rto.rtoRegion.keyName }
+        : null,
+      rtoZone: rto.rtoZone
+        ? { id: rto.rtoZone.id, keyName: rto.rtoZone.keyName }
+        : null,
+    };
+  });
+
+  return {
+    items: responseItems,
+    total,
+    page: dropdown ? 0 : page, 
+    limit: dropdown ? items.length : limit,
+  };
+}
  
  
  
@@ -291,20 +315,37 @@ export class RtoService {
  
  
  
-   async deleteRTO(id: string) {
- 
-     const existing = await this.prisma.motorRto.findUnique({
-       where: { id },
-     });
- 
-     if (!existing) throw new NotFoundException(`RTO with ID ${id} not found`);
- 
-     await this.prisma.motorRto.delete({
-       where: { id },
-     });
- 
-     return { message: `RTO with ID ${id} deleted successfully` };
-   }
+   async deleteRTO(ids: string[] | string) {
+      const idArray = Array.isArray(ids) ? ids : [ids];
+    const existing = await this.prisma.motorRto.findMany({
+      where: { 
+      id: { in: idArray },
+      deleted: false 
+    },
+    });
+const foundIds = existing.map(rto => rto.id);
+  const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+
+    if (notFoundIds.length > 0) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `Key Value Category with IDs ${notFoundIds.join(', ')} not found or already deleted`,
+    });
+  }
+
+    // Soft delete instead of hard delete
+    await this.prisma.motorRto.updateMany({
+      where: { 
+      id: { in: foundIds } 
+    },     data: { 
+      deleted: true,
+      updatedAt: new Date() 
+    },
+    });
+
+    return { message: ` Deleted successfully` };
+  }
+
  
  
   async RTOSearch(dto: SearchGeneralRTODto) {

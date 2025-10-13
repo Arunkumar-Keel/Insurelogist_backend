@@ -1,8 +1,8 @@
-import { Controller, Get, Post, Body, Param, Delete, Query, Put } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, Put } from '@nestjs/common';
 import { InsurerPincodeService } from './insurer-pincode.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateInsurerPincodeDto, ListInsurerPincodeDto, UpdateInsurerPincodeDto } from './dto/insurer-pincode.dto';
+import { CreateInsurerPincodeDto, DeletePincodeDto, ListInsurerPincodeDto, UpdateInsurerPincodeDto } from './dto/insurer-pincode.dto';
 import { InsurerPincodeValue } from './interface/insurer-pincode.interface';
 
 @Controller('reference')
@@ -54,11 +54,51 @@ export class InsurerPincodeController {
     })
   
     async listPincode(@Query() query: ListInsurerPincodeDto): Promise<BaseResponse<any>> {
-    const { page = 1, limit = 10 } = query;
-        const { items, total, currentPage, totalPages } = await this.insurerPincodeService.listPincode({ page, limit });
-    
-        return ResponseFactory.success(
-          { items, total, page: currentPage, limit, totalPages },
+      const {
+    page,
+    limit,
+    searchTerm,
+    sortBy = "createdAt",
+    sortOrder = "desc",
+    dropdown = false,
+    active,
+    countryId,
+    stateId,
+    districtId,
+  } = query;
+
+  // Build filters
+  const filters: Record<string, any> = {};
+  if (active !== undefined) filters.active = active;
+  if (countryId) filters.countryId = countryId;
+  if (stateId) filters.stateId = stateId;
+  if (districtId) filters.districtId = districtId;
+
+ const { items, total, currentPage, totalPages, limit: usedLimit } =
+  await this.insurerPincodeService.listPincode(
+    {
+      page: Number(page),
+      limit: Number(limit),
+      searchTerm,
+      active,
+      countryId,
+      stateId,
+      districtId,
+    },
+    sortBy,
+    sortOrder,
+    dropdown,
+  );
+
+
+  return ResponseFactory.success(
+    {
+      items,
+      total,
+      page: currentPage,
+      limit: usedLimit ?? Number(limit),
+      totalPages,
+    },
           "Pincode list retrieved successfully"
         );
     }
@@ -80,7 +120,7 @@ export class InsurerPincodeController {
     }
   
     // Delete Pincode
-    @Delete("insurer/pincode/:id")
+    @Post("insurer/pincode-delete")
     @ApiOperation({ summary: "Delete a Pincode by ID" })
     @ApiResponse({
       status: 200,
@@ -88,10 +128,10 @@ export class InsurerPincodeController {
       type: BaseResponse<null>,
     })
     async deletePincode(
-      @Param("id") id: string
+     @Body() dto: DeletePincodeDto
     ): Promise<BaseResponse<null>> {
-      await this.insurerPincodeService.deletePincode(id);
-      return ResponseFactory.success(null, "Pincode deleted successfully");
+      await this.insurerPincodeService.deletePincode(dto);
+      return ResponseFactory.success(null, "Deleted successfully");
     }
   
   }

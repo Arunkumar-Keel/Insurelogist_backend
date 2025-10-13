@@ -4,6 +4,7 @@ import { RpcException } from '@nestjs/microservices';
 import { CreateGeneralFinancerListDto, UpdateGeneralFinancerListDto, SearchGeneralFinancerListDto } from './dto/general-financer-list-master.dto';
 import { generateIplId } from '@app/shared/utils/iplIdGenerator';
 import { PrismaService } from '../../prisma/prisma.service';
+import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
 export class GeneralFinancerListMasterService {
@@ -69,58 +70,59 @@ export class GeneralFinancerListMasterService {
     return financer;
   }
 
-  async listGeneralFinancerListMaster(
-    page: number = 1,
-    limit: number = 10,
-    filters: {
-      active?: boolean;
-      deleted?: boolean;
-      createdBy?: string;
-      updatedBy?: string;
-      name?: string; 
-    } = {},
-    sort: number = 1 // Default to descending
-  ) {
-    const where: any = { deleted: false };
+ async listGeneralFinancerListMaster(
+  page: number = 1,
+  limit: number = 10,
+  filters: {
+    active?: boolean;
+    deleted?: boolean;
+    createdBy?: string;
+    updatedBy?: string;
+    name?: string;
+  } = {},
+  sortBy: string = 'sortOrder', 
+  sortOrder: 'asc' | 'desc' = 'desc',
+  searchTerm?: string,
+  dropdown: boolean = false
+) {
+  console.log(limit,page,"hbbh")
+  const { where, orderBy, take, skip, select } = buildQueryOptions({
+    entityName: 'financer', 
+    filters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    page,
+    limit,
+    dropdown,
+    deletedField: 'deleted', 
+  });
 
-    // Basic filters
-    if (filters.active !== undefined) where.active = filters.active;
-    if (filters.deleted !== undefined) where.deleted = filters.deleted;
-    if (filters.createdBy) where.createdBy = filters.createdBy;
-    if (filters.updatedBy) where.updatedBy = filters.updatedBy;
+  const query: any = {
+    where,
+    orderBy,
+  };
 
-    if (filters.name) {
-      where.name = {
-        contains: filters.name,
-        mode: 'insensitive',
-      };
-    }
+  if (dropdown && select) query.select = select;
 
-    const skip = (page - 1) * limit;
-
-    // Decide order direction (1 = desc, -1 = asc)
-    const sortDirection = sort === 1 ? 'desc' : 'asc';
-
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.generalFinancerList.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: [
-          { sortOrder: sortDirection }, 
-          { name: sortDirection },     
-        ],
-      }),
-      this.prisma.generalFinancerList.count({ where }),
-    ]);
-
-    return { 
-      items, 
-      totalItems: total,
-      currentPage: page,
-      totalPages: Math.ceil(total / limit)
-    };
+  if (!dropdown) {
+    if (take) query.take = take;
+    if (skip) query.skip = skip;
   }
+
+  const [items, total] = await this.prisma.$transaction([
+    this.prisma.generalFinancerList.findMany(query),
+    this.prisma.generalFinancerList.count({ where }),
+  ]);
+
+  return {
+    items,
+    totalItems: total,
+    currentPage: dropdown ? 0 : page,
+    totalPages: dropdown ? 0 : Math.ceil(total / limit),
+  };
+}
+
 
   async updateGeneralFinancerListMaster(id: string, dto: UpdateGeneralFinancerListDto) {
     const existing = await this.prisma.generalFinancerList.findUnique({ 
@@ -163,26 +165,44 @@ export class GeneralFinancerListMasterService {
     });
   }
 
-  async deleteGeneralFinancerListMaster(id: string) {
-    const existing = await this.prisma.generalFinancerList.findUnique({
-      where: { id, deleted: false },
+async deleteGeneralFinancerListMaster(ids: string[] | string) {
+  // Convert single string to array
+  const idArray = Array.isArray(ids) ? ids : [ids];
+
+  const existing = await this.prisma.generalFinancerList.findMany({
+    where: { 
+      id: { in: idArray },
+      deleted: false 
+    },
+  });
+
+  const foundIds = existing.map(financer => financer.id);
+  const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+
+  if (notFoundIds.length > 0) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `Financers with IDs ${notFoundIds.join(', ')} not found or already deleted`,
     });
-
-    if (!existing) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Financer List Master with ID ${id} not found`,
-      });
-    }
-
-    // Soft delete instead of hard delete
-    await this.prisma.generalFinancerList.update({
-      where: { id },
-      data: { deleted: true },
-    });
-
-    return { message: `Financer List Master with ID ${id} deleted successfully` };
   }
+
+  // Soft delete instead of hard delete
+  await this.prisma.generalFinancerList.updateMany({
+    where: { 
+      id: { in: foundIds } 
+    },
+    data: { 
+      deleted: true,
+      updatedAt: new Date() 
+    },
+  });
+
+  return { 
+    message: `Deleted successfully`,
+    deletedCount: foundIds.length 
+  };
+}
+
 
   async GeneralFinancerListMasterSearch(dto: SearchGeneralFinancerListDto) {
     const { page = 1, limit = 10, search } = dto;
