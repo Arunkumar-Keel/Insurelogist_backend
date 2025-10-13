@@ -3,6 +3,15 @@
   "collection": "@nestjs/schematics",
   "sourceRoot": "",
   "projects": {
+    "api-engine-svc": {
+      "type": "application",
+      "root": "apps/api-engine-svc",
+      "entryFile": "main",
+      "sourceRoot": "apps/api-engine-svc/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/api-engine-svc/tsconfig.app.json"
+      }
+    },
     "api-gateway": {
       "type": "application",
       "root": "apps/api-gateway",
@@ -21,15 +30,6 @@
         "tsConfigPath": "libs/config/tsconfig.lib.json"
       }
     },
-    "shared": {
-      "type": "library",
-      "root": "libs/shared",
-      "entryFile": "index",
-      "sourceRoot": "libs/shared/src",
-      "compilerOptions": {
-        "tsConfigPath": "libs/shared/tsconfig.lib.json"
-      }
-    },
     "master-management-svc": {
       "type": "application",
       "root": "apps/master-management-svc",
@@ -46,6 +46,24 @@
       "sourceRoot": "apps/motor-insurance-svc/src",
       "compilerOptions": {
         "tsConfigPath": "apps/motor-insurance-svc/tsconfig.app.json"
+      }
+    },
+    "operation-svc": {
+      "type": "application",
+      "root": "apps/operation-svc",
+      "entryFile": "main",
+      "sourceRoot": "apps/operation-svc/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/operation-svc/tsconfig.app.json"
+      }
+    },
+    "shared": {
+      "type": "library",
+      "root": "libs/shared",
+      "entryFile": "index",
+      "sourceRoot": "libs/shared/src",
+      "compilerOptions": {
+        "tsConfigPath": "libs/shared/tsconfig.lib.json"
       }
     }
   },

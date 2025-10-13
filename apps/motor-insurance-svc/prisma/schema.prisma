@@ -1,4 +1,3 @@
-
 generator client {
   provider      = "prisma-client-js"
   binaryTargets = ["native", "debian-openssl-3.0.x"]
@@ -371,9 +370,25 @@ model InsurerKeyValueCategory {
   updatedAt    DateTime @updatedAt @map("updated_at")
 
   keyValues InsurerKeyValueStore[] @relation("InsurerCategoryKeyValues")
+  parentRelations InsurerCategoryRelation[] @relation("InsurerParentCategory")
+  childRelations  InsurerCategoryRelation[] @relation("InsurerChildCategory")
+
 
   @@index([active, deleted], name: "idx_ikvc_is_active_deleted")
   @@map("insurer_key_value_category")
+}
+model InsurerCategoryRelation {
+  id               String   @id @default(uuid())
+  childCategoryId  String   @map("child_category_id")
+  parentCategoryId String   @map("parent_category_id")
+  active           Boolean  @default(true)
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  childCategory  InsurerKeyValueCategory @relation("InsurerParentCategory", fields: [childCategoryId], references: [id])
+  parentCategory InsurerKeyValueCategory @relation("InsurerChildCategory", fields: [parentCategoryId], references: [id])
+
+  @@unique([childCategoryId, parentCategoryId])
+  @@map("motor_category_relation")
 }
 
 model InsurerKeyValueStore {
@@ -429,17 +444,19 @@ model InsurerPreviousInsurer {
 }
 
 model InsurerAddon {
-  id                String   @id @default(uuid())
-  iplInsurerId      String   @map("ipl_insurer_id")
-  iplAddonId        String   @map("ipl_addon_id")
-  name              String
-  insAddonId         String   @map("ins_addon_id")
-  active            Boolean  @default(true)
-  deleted           Boolean  @default(false)
-  createdBy         String?  @map("created_by")
-  updatedBy         String?  @map("updated_by")
-  createdAt         DateTime @default(now()) @map("created_at")
-  updatedAt         DateTime @updatedAt @map("updated_at")
+  id           String   @id @default(uuid())
+  iplInsurerId String   @map("ipl_insurer_id")
+  iplAddonId   String   @map("ipl_addon_id")
+  name         String
+  insAddonId   String   @map("ins_addon_id")
+  active       Boolean  @default(true)
+  deleted      Boolean  @default(false)
+  createdBy    String?  @map("created_by")
+  updatedBy    String?  @map("updated_by")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  mappings InsurerAddonMap[] @relation("AddonMap")
 
   @@index([iplInsurerId])
   @@index([iplAddonId])
@@ -448,22 +465,92 @@ model InsurerAddon {
   @@map("insurer_addon")
 }
 
-// model InsurerCoverage {
-//   id                String   @id @default(uuid())
-//   iplInsurerId      String   @map("ipl_insurer_id")
-//   iplCoverageId     String   @map("ipl_coverage_id")
-//   name              String
-//   insCoverageId     String   @map("ins_coverage_id")
-//   active            Boolean  @default(true)
-//   deleted           Boolean  @default(false)
-//   createdBy         String?  @map("created_by")
-//   updatedBy         String?  @map("updated_by")
-//   createdAt         DateTime @default(now()) @map("created_at")
-//   updatedAt         DateTime @updatedAt @map("updated_at")
+model InsurerCoverage {
+  id                     String   @id @default(uuid())
+  iplInsurerId           String   @map("ipl_insurer_id")
+  iplCoverageId          String   @map("ipl_coverage_id")
+  name                   String
+  insCoverageId          String   @map("ins_coverage_id")
+  iplCoverageTypeId      String   @map("ipl_coverage_type_id")
+  internalCoverageTypeId String   @map("coverage_type_id") //uuid from base master
+  active                 Boolean  @default(true)
+  deleted                Boolean  @default(false)
+  createdBy              String?  @map("created_by")
+  updatedBy              String?  @map("updated_by")
+  createdAt              DateTime @default(now()) @map("created_at")
+  updatedAt              DateTime @updatedAt @map("updated_at")
 
-//   @@index([iplInsurerId])
-//   @@index([iplAddonId])
-//   @@index([insAddonId])
-//   @@index([active, deleted])
-//   @@map("insurer_addon")
-// }
+  mappings InsurerCoverageMap[] @relation("CoverageMap")
+
+  @@index([iplInsurerId])
+  @@index([iplCoverageId])
+  @@index([internalCoverageTypeId])
+  @@index([active, deleted])
+  @@map("insurer_coverage")
+}
+
+model InsurerDiscount {
+  id            String   @id @default(uuid())
+  iplInsurerId  String   @map("ipl_insurer_id")
+  iplDiscountId String   @map("ipl_discount_id")
+  name          String
+  insDiscountId String   @map("ins_discount_id")
+  active        Boolean  @default(true)
+  deleted       Boolean  @default(false)
+  createdBy     String?  @map("created_by")
+  updatedBy     String?  @map("updated_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  mappings InsurerDiscountMap[] @relation("DiscountMap")
+
+
+  @@index([iplInsurerId])
+  @@index([iplDiscountId])
+  @@index([insDiscountId])
+  @@index([active, deleted])
+  @@map("insurer_discount")
+}
+
+model InsurerAddonMap {
+  id              String @id @default(uuid())
+  internalProductId       String @map("internal_product_id") 
+  iplProductId    String @map("ipl_product_id")
+  insurerAddonId         String @map("insurer_addon_id")
+  internalPolicyTypeId    String @map("internal_policy_type_id")
+  iplPolicyTypeId String @map("ipl_policy_type_id")  
+
+  insurerAddon      InsurerAddon         @relation("AddonMap", fields: [insurerAddonId], references: [id])
+
+  @@unique([internalProductId, insurerAddonId])
+  @@map("insurer_addon_map")
+}
+
+model InsurerCoverageMap {
+  id              String @id @default(uuid())
+  internalProductId       String @map("internal_product_id") 
+  iplProductId    String @map("ipl_product_id")
+  insurerCoverageId         String @map("insurer_coverage_id")
+  internalPolicyTypeId    String @map("internal_policy_type_id")
+  iplPolicyTypeId String @map("ipl_policy_type_id")  
+
+  insurerCoverage      InsurerCoverage        @relation("CoverageMap", fields: [insurerCoverageId], references: [id])
+
+
+  @@unique([internalProductId, insurerCoverageId])
+  @@map("insurer_coverage_map")
+}
+
+model InsurerDiscountMap {
+  id              String @id @default(uuid())
+  internalProductId       String @map("internal_product_id") 
+  iplProductId    String @map("ipl_product_id")
+  insurerDiscountId         String @map("insurer_discount_id")
+  internalPolicyTypeId    String @map("internal_policy_type_id")
+  iplPolicyTypeId String @map("ipl_policy_type_id")  
+
+  insurerDiscount      InsurerDiscount        @relation("DiscountMap", fields: [insurerDiscountId], references: [id])
+
+  @@unique([internalProductId, insurerDiscountId])
+  @@map("insurer_discount_map")
+}

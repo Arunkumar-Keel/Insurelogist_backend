@@ -17,6 +17,7 @@ import { MotorKeyValueCategoryModule } from './motor-key-value-category/motor-ke
 import { MotorKeyValueStoreModule } from './motor-key-value-store/motor-key-value-store.module';
 import { CoverageModule } from './coverage/coverage.module';
 import { ConfigService } from '@nestjs/config';
+import { MmvModule } from './mmv/mmv.module';
 import { GeneralDiscountModule } from './general-discount/general-discount.module';
 import { GeneralBankBranchModule } from './generalBankBranch/general-bank-branch.module';
 import { MotorBodyStyleModule } from './motor-body-style/motor-body-style.module';
@@ -58,6 +59,7 @@ import { MotorBodyTypeModule } from './motor-body-type/motor-body-type.module';
     MotorKeyValueCategoryModule,
     MotorKeyValueStoreModule,
     CoverageModule,
+    MmvModule,
     GeneralDiscountModule,
     GeneralBankBranchModule,
     MotorBodyStyleModule,
