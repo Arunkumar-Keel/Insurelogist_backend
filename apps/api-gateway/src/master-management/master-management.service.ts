@@ -169,9 +169,26 @@ async getInsurerByIplId(iplInsurerId: string) {
     return await firstValueFrom(this.grpcService.updateInsurer(dto));
   }
 
-  async listInsurerMaster(pagination: { page: number; limit: number }) {
+  async listInsurerMaster(pagination: any) {
+     const filtersMap: Record<string, string> = {};
+    if (pagination.searchTerm) filtersMap.searchTerm = pagination.searchTerm;
+  if (pagination.sortBy) filtersMap.sortBy = pagination.sortBy;
+  if (pagination.sortOrder) filtersMap.sortOrder = pagination.sortOrder;
+  if (pagination.active !== undefined) filtersMap.active = String(pagination.active);
+  if (pagination.deleted !== undefined) filtersMap.deleted = String(pagination.deleted);
+  if (pagination.iplIntegrated) filtersMap.iplIntegrated = pagination.iplIntegrated;
+  if (pagination.dropdown !== undefined) filtersMap.dropdown = String(pagination.dropdown);
+  if (pagination.createdBy) filtersMap.createdBy = pagination.createdBy;
+  if (pagination.updatedBy) filtersMap.updatedBy = pagination.updatedBy;
+   
+  const grpcPayload = {
+    page: pagination.page || 1,
+    limit: pagination.limit || 10,
+    filters: filtersMap,
+  };
+
     const res = await firstValueFrom(
-      this.grpcService.listInsurers({ page: pagination.page, limit: pagination.limit })
+      this.grpcService.listInsurers(grpcPayload)
     );
 
     return {

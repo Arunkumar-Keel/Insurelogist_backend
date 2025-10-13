@@ -231,8 +231,7 @@ async getBodyType(data: { id: string }) {
   // ---------------- Insurer Master ----------------
   @GrpcMethod('MasterManagementService', 'CreateInsurer')
   async createInsurerMaster(data: CreateInsurerDto) {
- const result  = await    this.vehicleService.createInsurerMaster
-      (data);
+ const result  = await    this.vehicleService.createInsurerMaster(data);
        return {
     id: result.id,
     iplInsurerId: result.iplInsurerId,
@@ -268,11 +267,26 @@ async getInsurerByIplId(data: { iplInsurerId: string }) {
   }
 
   @GrpcMethod('MasterManagementService', 'ListInsurers')
-  async listInsurerMaster(data: { page: number; limit: number }) {
+  async listInsurerMaster(data: { page: number; limit: number; filters?: Record<string, string>; }) {
     const page = data.page || 1;
     const limit = data.limit || 10;
+    const filterMap = data.filters || {};
+   
 
-    const { items, totalItems } = await this.vehicleService.listInsurerMaster(page, limit);
+     const servicePayload = {
+    page,
+    limit,
+    searchTerm: filterMap.searchTerm,
+    sortBy: filterMap.sortBy,
+    sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',   
+    active: filterMap.active === 'true',
+    deleted: filterMap.deleted ? filterMap.deleted === 'true' : false, 
+    iplIntegrated : filterMap.iplIntegrated  ? filterMap.iplIntegrated === 'true' : null,
+    dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
+    createdBy: filterMap.createdBy,
+    updatedBy: filterMap.updatedBy,
+  };
+    const { items, totalItems } = await this.vehicleService.listInsurerMaster(servicePayload);
 
     const totalPages = Math.ceil(totalItems / limit);
 

@@ -416,7 +416,6 @@ export class MotorMasterService {
       sortBy = 'createdAt',
       sortOrder = 'desc',
       active,
-      deleted = false,
       dropdown = false,
     } = filters;
     const skip = (page - 1) * limit;
@@ -425,7 +424,7 @@ export class MotorMasterService {
     const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
     const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
 
-    const where: any = { deleted };
+    const where: any = { deleted : false};
 
 
     if (active !== undefined) where.active = active;
@@ -574,16 +573,70 @@ export class MotorMasterService {
     });
   }
 
-  async listInsurerMaster(page: number, limit: number) {
+  async listInsurerMaster(filters: {
+    page: number;
+    limit: number;
+    searchTerm?: string;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    active?: boolean;
+    deleted?: boolean;
+    dropdown?: boolean;
+  }) {
+     const {
+      page,
+      limit,
+      searchTerm,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      active,
+      dropdown = false,
+    } = filters;
     const skip = (page - 1) * limit;
+
+        const allowedSortFields = ['name', 'createdAt', 'updatedAt'];
+    const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
+    const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
+
+   const where: any = { deleted : false };
+   if (active !== undefined) where.active = active;
+    if (searchTerm) where.name = { contains: searchTerm, mode: 'insensitive' };
+
+     const selectFields = dropdown
+      ? {
+        id: true,
+        iplInsurerId: true,
+        companyName : true,
+        companyCode : true,
+        companyType : true,
+        iplIntegrated : true,
+        websiteUrl : true,
+      }
+      : {
+        id: true,
+        iplInsurerId: true,
+        companyName: true,
+        companyCode: true,
+        companyType: true,
+        iplIntegrated : true,
+        websiteUrl : true,
+        sortOrder : true,
+        active : true,
+        createdBy: true,
+        updatedBy: true,
+        createdAt: true,
+        updatedAt: true,
+      };
 
     const [items, totalItems] = await Promise.all([
       this.prisma.generalInsurer.findMany({
         skip,
         take: limit,
-        where: { deleted: false },
+        where,
+        orderBy: { [orderField]: orderDirection },
+         select: selectFields,
       }),
-      this.prisma.generalInsurer.count({ where: { deleted: false } }),
+      this.prisma.generalInsurer.count({ where }),
     ]);
 
     return { items, totalItems };

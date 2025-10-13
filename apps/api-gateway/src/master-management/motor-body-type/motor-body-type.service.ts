@@ -51,11 +51,10 @@ async getBodyType(id: string) {
   async updateBodyType(dto: UpdateBodyTypeDto & { id: any }) {
     return await firstValueFrom(this.grpcService.updateBodyType(dto));
   }
-
-
+  
   async listBodyType(pagination: any) {
-      const filtersMap: Record<string, string> = {};
-       if (pagination.searchTerm) filtersMap.searchTerm = pagination.searchTerm;
+    const filtersMap: Record<string, string> = {};
+    if (pagination.searchTerm) filtersMap.searchTerm = pagination.searchTerm;
   if (pagination.sortBy) filtersMap.sortBy = pagination.sortBy;
   if (pagination.sortOrder) filtersMap.sortOrder = pagination.sortOrder;
   if (pagination.active !== undefined) filtersMap.active = String(pagination.active);
