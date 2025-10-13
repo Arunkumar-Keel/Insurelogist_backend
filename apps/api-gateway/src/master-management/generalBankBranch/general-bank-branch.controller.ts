@@ -3,8 +3,7 @@ import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { GeneralBankBranchService } from './general-banl-branch.service';
-import { CreateBranchWithAddressDto, UpdateBranchWithAddressDto } from '../dtos/branch-address-map.dto';
-import { PaginationDto } from '../dtos/pagination.dto';
+import { CreateBranchWithAddressDto, ListInsurerBankBranchDto, UpdateBranchWithAddressDto } from '../dtos/branch-address-map.dto';
 
 @ApiTags("General Branch")
 @Controller("reference")
@@ -37,9 +36,9 @@ async updateBranch(@Body() dto: UpdateBranchWithAddressDto) {
       @Get('branches')
       @ApiOperation({ summary: 'List all branches with pagination' })
       @ApiResponse({ status: 200, description: 'Branches retrieved successfully', type: BaseResponse })
-      async listBranches(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
-        const { page = 1, limit = 10 } = query;
-        const { items, total, currentPage, totalPages } = await this.generalBankBranchService.listBranches({ page, limit });
+      async listBranches(@Query() query: ListInsurerBankBranchDto): Promise<BaseResponse<any>> {
+        const { page = 1, limit = 10 , ...filters} = query;
+        const { items, total, currentPage, totalPages } = await this.generalBankBranchService.listBranches({ page, limit , ...filters });
         return ResponseFactory.success({ items, total, page: currentPage, limit, totalPages }, 'Branches retrieved successfully');
       }
     

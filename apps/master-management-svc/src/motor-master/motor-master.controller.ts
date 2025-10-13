@@ -373,10 +373,33 @@ async createBranch(dto: { branchWithAddress: CreateBranchWithAddressDto }) {
   }
 
   @GrpcMethod('MasterManagementService', 'ListBranches')
-  async listBranch(data: { page: number; limit: number }) {
+  async listBranch(data: { page: number; limit: number ;   filters?: Record<string, string>; }) {
     const page = data.page || 1;
     const limit = data.limit || 10;
-    const { items, totalItems } = await this.vehicleService.listBranch(page, limit);
+     const filterMap = data.filters || {};
+
+   const servicePayload = {
+    page,
+    limit,
+    searchTerm: filterMap.searchTerm,
+    sortBy: filterMap.sortBy,
+    sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',   
+    active: filterMap.active === 'true',
+    deleted: filterMap.deleted ? filterMap.deleted === 'true' : false, 
+    bankId: filterMap.bankId,
+   entityTypeId: filterMap.entityTypeId,
+    pinCodeId: filterMap.pinCodeId,
+    cityId: filterMap.cityId,
+    districtId: filterMap.districtId,
+    stateId: filterMap.stateId,
+    countryId: filterMap.countryId,
+    dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
+    createdBy: filterMap.createdBy,
+    updatedBy: filterMap.updatedBy,
+  };
+
+
+    const { items, totalItems } = await this.vehicleService.listBranch(servicePayload);
     const totalPages = Math.ceil(totalItems / limit);
 
     return { items, totalItems, totalPages, currentPage: page };

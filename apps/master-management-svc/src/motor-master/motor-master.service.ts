@@ -981,11 +981,59 @@ export class MotorMasterService {
     }
   }
 
+  async listBranch(filters: {
+    page: number;
+    limit: number;
+    searchTerm?: string;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    active?: boolean;
+    deleted?: boolean;
+    bankId?: string ,
+    entityTypeId?: string,
+    pinCodeId?: string,
+    cityId?: string,
+    districtId?: string,
+    stateId?: string,
+    countryId?: string,    
+    dropdown?: boolean;
+  }) {
 
+      const {
+      page,
+      limit,
+      searchTerm,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      active,
+      bankId,
+      entityTypeId,
+      pinCodeId,
+      cityId,
+      districtId,
+      stateId,
+      countryId,
+      dropdown = false,
+    } = filters;
 
-
-  async listBranch(page: number, limit: number) {
     const skip = (page - 1) * limit;
+
+     const allowedSortFields = ['name', 'createdAt', 'updatedAt'];
+    const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
+    const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
+
+    const where: any = { deleted : false };
+
+    if (active !== undefined) where.active = active;
+    if (searchTerm) where.name = { contains: searchTerm, mode: 'insensitive' };
+    if (bankId) where.bankId = bankId;
+    if (entityTypeId) where.entityTypeId = entityTypeId;
+    if (pinCodeId) where.pinCodeId = pinCodeId;
+    if (cityId) where.cityId = cityId;
+    if (districtId) where.districtId = districtId;
+    if (stateId) where.stateId = stateId;
+    if (countryId) where.countryId = countryId;
+
 
     const branches = await this.prisma.generalBankBranch.findMany({
       skip,
