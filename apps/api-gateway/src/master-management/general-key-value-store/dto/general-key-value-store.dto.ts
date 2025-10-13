@@ -74,7 +74,10 @@ export class ListGeneralKeyValueStoreDto {
   @IsOptional()
   @IsString()
   categoryId?: string;
-
+ @ApiProperty({ example: 'uuid-arentKeyId', required: false})
+  @IsOptional()
+  @IsString()
+  parentKeyId?: string ;
   @ApiProperty({ example: 'createdAt', description: 'Sort by field', required: false })
     @IsOptional()
     @IsString()

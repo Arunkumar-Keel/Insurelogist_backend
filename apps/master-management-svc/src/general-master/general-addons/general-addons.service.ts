@@ -188,6 +188,14 @@ async getGeneralAddons(id: string) {
   return response;
 }
 
+async getAddonIplId(iplAddonId: string) {
+    const addon = await this.prisma.generalAddon.findFirst({
+      where: { iplAddonId }
+    });
+    if (!addon) throw new RpcException(`Addon with IPL ID ${iplAddonId} not found`);
+    return addon;
+  }
+
 
 
 

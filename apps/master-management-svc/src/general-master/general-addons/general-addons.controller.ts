@@ -18,7 +18,17 @@ export class GeneralAddonsController {
 async getGeneralAddons({ id }: { id: string }) {
   const addon = await this.generalAddonsService.getGeneralAddons(id);
 
-  return { addon }; 
+  return  addon ; 
+}
+ @GrpcMethod('MasterManagementService', 'GetAddonIplId')
+async getAddonIplId(data: { iplAddonId: string }) {
+  try {
+    const addon = await this.generalAddonsService.getAddonIplId(data.iplAddonId);
+    return addon;
+  } catch (error) {
+    console.error('Error in GetAddonIplId:', error);
+    throw error;
+  }
 }
 
  @GrpcMethod('MasterManagementService', 'ListGeneralAddons')
@@ -104,8 +114,8 @@ searchTerm?: string;
     return this.generalAddonsService.updateGeneralAddons(id, dto);
   }
   @GrpcMethod('MasterManagementService', 'DeleteGeneralAddons')
-  deleteGeneralAddons(data: {ids: string[] }) {
-    this.generalAddonsService.deleteGeneralAddons(data.ids); return {};
+ async deleteGeneralAddons(data: {ids: string[] }) {
+   await  this.generalAddonsService.deleteGeneralAddons(data.ids); return {};
   }
 
   @GrpcMethod('MasterManagementService', 'SearchGeneralAddons')

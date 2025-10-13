@@ -4,7 +4,7 @@ import { PrismaClient } from "@prisma/client-motor";
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
   private static instance: PrismaService;
-  insurerAddon: any;
+  // insurerAddon: any;
  
   constructor() {
     if (PrismaService.instance) {

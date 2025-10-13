@@ -9,6 +9,7 @@ interface MasterService {
   GetCountryIplId(data: { iplCountryId: string }): any;
   GetDistrictIplId(data: { iplDistrictId: string }): any;
   GetCityIplId(data: { iplCityId: string }): any;
+  GetAddonIplId(data: { iplAddonId: string }): any;
 
 
 }
@@ -81,7 +82,7 @@ export class InsurerValidationService implements OnModuleInit {
     }
   }
 
-  // Validate IPL District
+  // Validate IPL City
   async verifyCity(iplCityId: string) {
     try {
       const city = await this.masterService.GetCityIplId({ iplCityId }).toPromise();
@@ -91,6 +92,20 @@ export class InsurerValidationService implements OnModuleInit {
       throw new RpcException({
         code: status.NOT_FOUND,
         message: `City with ID ${iplCityId} does not exist in Master`,
+      });
+    }
+  }
+
+   // Validate IPL Addon
+  async verifyAddon(iplAddonId: string) {
+    try {
+      const addon = await this.masterService.GetAddonIplId({ iplAddonId }).toPromise();
+      if (!addon) throw new Error('Addon not found');
+      return addon;
+    } catch (err) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `Addon with ID ${iplAddonId} does not exist in Master`,
       });
     }
   }
