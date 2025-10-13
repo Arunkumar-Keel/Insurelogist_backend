@@ -4,6 +4,7 @@ import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js';
 import { PrismaService } from '../../prisma/prisma.service';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
+import { generateIplId } from '@app/shared/utils/iplIdGenerator';
 
 @Injectable()
 export class PincodeService {
@@ -20,7 +21,11 @@ export class PincodeService {
       this.prisma.generalState.findUnique({ where: { id: dto.stateId } }),
       this.prisma.generalCountry.findUnique({ where: { id: dto.countryId } }),
     ]);
-
+  const iplPincodeId = await generateIplId({
+        prefixSource: dto.pincode,
+        model: this.prisma.generalCountry,
+        fieldName: 'iplPincodeId',
+      });
     if (!city || !district || !state || !country) {
       throw new RpcException({
         code: status.NOT_FOUND,
@@ -30,6 +35,7 @@ export class PincodeService {
 
     return await this.prisma.generalPinCode.create({
       data: {
+        iplPincodeId,
         cityId: dto.cityId,
         iplCityId: city.iplCityId,
         districtId: dto.districtId,
@@ -38,7 +44,7 @@ export class PincodeService {
         iplStateId: state.iplStateId,
         countryId: dto.countryId,
         iplCountryId: country.iplCountryId,
-        code: dto.code,
+        pincode: dto.pincode,
         active: dto.active ?? true,
       },
     });
@@ -92,7 +98,7 @@ export class PincodeService {
       districtId: pincode.districtId,
       stateId: pincode.stateId,
       countryId: pincode.countryId,
-      code: pincode.code,
+      pincode: pincode.pincode,
       active: pincode.active,
       createdBy: pincode.createdBy,
       updatedBy: pincode.updatedBy,
@@ -158,9 +164,9 @@ async listPincode(
     const allItems = await this.prisma.generalPinCode.findMany({ where, orderBy, include });
     const mapped = allItems.map((p) => ({
       id: p.id,
-      code: p.code,
+      pincode: p.pincode,
       districtId: p.districtId,
-      displayName: `${p.code} - ${p.district?.name ?? ""}`,
+      displayName: `${p.pincode} - ${p.district?.name ?? ""}`,
     }));
     return {
       items: mapped,
@@ -244,10 +250,10 @@ async listPincode(
     }
 
     // Check for duplicate code
-    if (dto.code && dto.code !== existing.code) {
+    if (dto.pincode && dto.pincode !== existing.pincode) {
       const duplicate = await this.prisma.generalPinCode.findFirst({
         where: {
-          code: dto.code,
+          pincode: dto.pincode,
           deleted: false,
           NOT: { id },
         },
@@ -256,7 +262,7 @@ async listPincode(
       if (duplicate) {
         throw new RpcException({
           code: status.ALREADY_EXISTS,
-          message: `Pincode with code "${dto.code}" already exists`,
+          message: `Pincode with code "${dto.pincode}" already exists`,
         });
       }
     }
@@ -264,7 +270,7 @@ async listPincode(
     return this.prisma.generalPinCode.update({
       where: { id },
       data: {
-        code: dto.code ?? existing.code,
+        pincode: dto.pincode ?? existing.pincode,
         cityId: dto.cityId ?? existing.cityId,
         districtId: dto.districtId ?? existing.districtId,
         stateId: dto.stateId ?? existing.stateId,
@@ -335,7 +341,7 @@ async listPincode(
         districtId: p.districtId,
         stateId: p.stateId,
         countryId: p.countryId,
-        code: p.code,
+        pincode: p.pincode,
         active: p.active,
         createdBy: p.createdBy,
         updatedBy: p.updatedBy,

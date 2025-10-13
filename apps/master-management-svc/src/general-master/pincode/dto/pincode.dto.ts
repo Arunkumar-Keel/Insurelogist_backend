@@ -5,7 +5,7 @@ export class CreateGeneralPincodeDto {
   districtId: string;
   stateId: string;
   countryId: string;
-  code: string;
+  pincode: string;
   active?: boolean;
 }
 
