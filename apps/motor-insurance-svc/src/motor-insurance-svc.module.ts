@@ -18,6 +18,7 @@ import { InsurerRtoMasterModule } from './master-management/insurer-rto-master/i
 import { InsurerStateModule } from './master-management/insurer-state/insurer-state.module';
 import { InsurerMakeModule } from './master-management/insurer-make/insurer-make.module';
 import { InsurerModelModule } from './master-management/insurer-model/insurer-veh-model.module';
+import { InsurerAddonsModule } from './master-management/insurer-addons/insurer-addons.module';
 
 @Module({
   imports: [AppConfigModule, InsurerBankBranchModule, InsVehBodyTypeModule, InsVehBodyStyleModule, InsurerFinancerModule, InsurerBankModule, MotorInsurerKeyValueCatModule,
@@ -26,6 +27,7 @@ import { InsurerModelModule } from './master-management/insurer-model/insurer-ve
     BulkUploadInsurerModule,
     InsurerMakeModule,
     InsurerModelModule,
+    InsurerAddonsModule,
   ],
   providers: [PrismaService],
 })

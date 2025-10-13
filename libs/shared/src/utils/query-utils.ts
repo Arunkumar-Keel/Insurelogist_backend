@@ -83,7 +83,7 @@ export const DROPDOWN_FIELDS: Record<string, string[]> = {
   rto: ["id", "displayName", "rtoCode", "iplRtoId"],
   MotorkeyValueCategory: ["id", "categoryName", "iplIdFormat",],
   MotorkeyValueStore: ["id", "keyName", "iplId"],
-  insurerState: ["id", "name","code","countryId"],
+  insurerState: ["id", "name","code"],
   insurerCountry: ["id", "name", "iplCountryId"],
   insurerDistrict: ["id", "name", "iplDistrictId", "stateId"],
   insurerPincode: ["id", "pinCode", "iplPincodeId"],

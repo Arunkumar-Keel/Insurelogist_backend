@@ -29,7 +29,7 @@ export class CreateGeneralPincodeDto {
 
   @ApiProperty({ example: "600001", description: "The Pincode value" })
   @IsString()
-  code: string;
+  pincode: string;
 
 
 }
@@ -66,7 +66,7 @@ export class UpdateGeneralPincodeDto {
   @ApiProperty({ example: "600002", description: "Updated Pincode value", required: false })
   @IsOptional()
   @IsString()
-  code?: string;
+  pincode?: string;
 
   @ApiProperty({ example: true, description: "Whether the Pincode is active", required: false })
   @IsOptional()
