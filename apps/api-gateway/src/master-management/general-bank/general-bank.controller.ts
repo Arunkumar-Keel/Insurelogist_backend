@@ -48,8 +48,8 @@ async updateGeneralBank(@Param("id") id: string, @Body() dto: UpdateGeneralBankD
   type: BaseResponse,
 })
 async listGeneralBank(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
-  const { page = 1, limit = 10 } = query;
-  const { items, total, currentPage, totalPages } = await this.vehicleService.listGeneralBank({ page, limit });
+  const { page = 1, limit = 10 ,  ...filters } = query;
+  const { items, total, currentPage, totalPages } = await this.vehicleService.listGeneralBank({ page, limit ,  ...filters });
 
   return ResponseFactory.success(
     { items, total, page: currentPage, limit, totalPages },

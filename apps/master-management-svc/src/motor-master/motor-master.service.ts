@@ -98,25 +98,81 @@ export class MotorMasterService {
     }
   }
 
-  async listBodyStyle(page: number, limit: number) {
+  async listBodyStyle(filters: {
+    page: number;
+    limit: number;
+    searchTerm?: string;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    active?: boolean;
+    deleted?: boolean;
+    bodyTypeId?: string;
+    dropdown?: boolean;
+  }) {
+    const {
+      page,
+      limit,
+      searchTerm,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      active,
+      bodyTypeId,
+      dropdown = false,
+    } = filters;
+
     const skip = (page - 1) * limit;
+
+    // Whitelist sortable fields to avoid errors
+    const allowedSortFields = ['name', 'createdAt', 'updatedAt'];
+    const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
+    const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
+
+    const where: any = { deleted : false };
+
+    if (active !== undefined) where.active = active;
+    if (searchTerm) where.name = { contains: searchTerm, mode: 'insensitive' };
+    if (bodyTypeId) where.motorBodyTypeId = bodyTypeId;
+
+    // Define select fields based on dropdown flag
+    const selectFields = dropdown
+      ? {
+        id: true,
+        name: true,
+        bodyType: { select: { id: true, name: true } },
+      }
+      : {
+        id: true,
+        iplBodyStyleId: true,
+        name: true,
+        iplBodyTypeId: true,
+        active: true,
+        deleted: true,
+        createdBy: true,
+        updatedBy: true,
+        createdAt: true,
+        updatedAt: true,
+        bodyType: { select: { id: true, name: true } },
+      };
 
     const [items, totalItems] = await Promise.all([
       this.prisma.motorBodyStyle.findMany({
         skip,
         take: limit,
-        where: { deleted: false },
-        include: {
-          bodyType: {
-            select: { id: true, name: true },
-          },
-        },
+        where,
+        orderBy: { [orderField]: orderDirection },
+        select: selectFields,
       }),
-      this.prisma.motorBodyStyle.count({ where: { deleted: false } }),
+      this.prisma.motorBodyStyle.count({ where }),
     ]);
 
-    return { items, totalItems };
+    return {
+      items,
+      totalItems,
+      currentPage: page,
+      totalPages: Math.ceil(totalItems / limit),
+    };
   }
+
 
 
   async deleteBodyStyle(id: string) {
@@ -172,16 +228,64 @@ export class MotorMasterService {
     });
   }
 
-  async listBodyType(page: number, limit: number) {
+  async listBodyType(filters: {
+    page: number;
+    limit: number;
+    searchTerm?: string;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    active?: boolean;
+    deleted?: boolean;
+    dropdown?: boolean;
+  }) {
+    const {
+      page,
+      limit,
+      searchTerm,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      active,
+      dropdown = false,
+    } = filters;
     const skip = (page - 1) * limit;
+
+    const allowedSortFields = ['name', 'createdAt', 'updatedAt'];
+    const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
+    const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
+
+    const where: any = { deleted : false};
+
+
+    if (active !== undefined) where.active = active;
+    if (searchTerm) where.name = { contains: searchTerm, mode: 'insensitive' };
+
+
+    const selectFields = dropdown
+      ? {
+        id: true,
+        name: true,
+      }
+      : {
+        id: true,
+        iplBodyTypeId: true,
+        name: true,
+        active: true,
+        deleted: true,
+        createdBy: true,
+        updatedBy: true,
+        createdAt: true,
+        updatedAt: true,
+      };
 
     const [items, totalItems] = await Promise.all([
       this.prisma.motorBodyType.findMany({
         skip,
         take: limit,
-        where: { deleted: false },
+        where,
+        orderBy: { [orderField]: orderDirection },
+        select: selectFields,
       }),
-      this.prisma.motorBodyType.count({ where: { deleted: false } }),
+      this.prisma.motorBodyType.count({ where }),
     ]);
 
     return { items, totalItems };
@@ -246,13 +350,13 @@ export class MotorMasterService {
     if (!insurer) throw new RpcException(`insurer master with ID ${id} not found`);
     return insurer;
   }
-async getInsurerByIplId(iplInsurerId: string) {
-  const insurer = await this.prisma.generalInsurer.findFirst({ 
-    where: { iplInsurerId } 
-  });
-  if (!insurer) throw new RpcException(`Insurer with IPL ID ${iplInsurerId} not found`);
-  return insurer;
-}
+  async getInsurerByIplId(iplInsurerId: string) {
+    const insurer = await this.prisma.generalInsurer.findFirst({
+      where: { iplInsurerId }
+    });
+    if (!insurer) throw new RpcException(`Insurer with IPL ID ${iplInsurerId} not found`);
+    return insurer;
+  }
   async updateInsurerMaster(dto: { id: string } & UpdateInsurerDto) {
     const existing = await this.prisma.generalInsurer.findUnique({ where: { id: dto.id } });
     if (!existing) throw new NotFoundException(`insurer master with ID ${dto.id} not found`);
@@ -262,16 +366,73 @@ async getInsurerByIplId(iplInsurerId: string) {
     });
   }
 
-  async listInsurerMaster(page: number, limit: number) {
+  async listInsurerMaster(filters: {
+    page: number;
+    limit: number;
+    searchTerm?: string;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    active?: boolean;
+    deleted?: boolean;
+    iplIntegrated?:boolean;
+    dropdown?: boolean;
+  }) {
+     const {
+      page,
+      limit,
+      searchTerm,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      active,
+      iplIntegrated,
+      dropdown = false,
+    } = filters;    
     const skip = (page - 1) * limit;
+
+    const allowedSortFields = ['name', 'createdAt', 'updatedAt'];
+    const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
+    const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
+
+   const where: any = { deleted : false };
+
+   if (active !== undefined) where.active = active;
+    if (searchTerm) where.name = { contains: searchTerm, mode: 'insensitive' };
+    if(iplIntegrated !== undefined ) where.iplIntegrated = iplIntegrated
+     const selectFields = dropdown
+      ? {
+        id: true,
+        iplInsurerId: true,
+        companyName : true,
+        companyCode : true,
+        companyType : true,
+        iplIntegrated : true,
+        websiteUrl : true,
+      }
+      : {
+        id: true,
+        iplInsurerId: true,
+        companyName: true,
+        companyCode: true,
+        companyType: true,
+        iplIntegrated : true,
+        websiteUrl : true,
+        sortOrder : true,
+        active : true,
+        createdBy: true,
+        updatedBy: true,
+        createdAt: true,
+        updatedAt: true,
+      };
 
     const [items, totalItems] = await Promise.all([
       this.prisma.generalInsurer.findMany({
         skip,
         take: limit,
-        where: { deleted: false },
+        where,
+        orderBy: { [orderField]: orderDirection },
+         select: selectFields,
       }),
-      this.prisma.generalInsurer.count({ where: { deleted: false } }),
+      this.prisma.generalInsurer.count({ where }),
     ]);
 
     return { items, totalItems };
@@ -334,16 +495,64 @@ async getInsurerByIplId(iplInsurerId: string) {
     });
   }
 
-  async listGeneralBank(page: number, limit: number) {
+  async listGeneralBank(filters: {
+    page: number;
+    limit: number;
+    searchTerm?: string;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    active?: boolean;
+    deleted?: boolean;
+    dropdown?: boolean;
+  }) {
+    const {
+      page,
+      limit,
+      searchTerm,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      active,
+      deleted = false,
+      dropdown = false,
+    } = filters;
     const skip = (page - 1) * limit;
+
+    const allowedSortFields = ['name', 'createdAt', 'updatedAt'];
+    const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
+    const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
+
+    const where: any = { deleted };
+
+    if (active !== undefined) where.active = active;
+    if (searchTerm) where.name = { contains: searchTerm, mode: 'insensitive' };
+
+    const selectFields = dropdown
+      ? {
+        id: true,
+        name: true,
+      }
+      : {
+        id: true,
+        ipl_bank_Id: true,
+        name: true,
+        active: true,
+        deleted: true,
+        createdBy: true,
+        updatedBy: true,
+        createdAt: true,
+        updatedAt: true,
+      };
 
     const [items, totalItems] = await Promise.all([
       this.prisma.generalBank.findMany({
         skip,
         take: limit,
-        where: { deleted: false },
+        where,
+        orderBy: { [orderField]: orderDirection },
+        select: selectFields,
+
       }),
-      this.prisma.generalBank.count({ where: { deleted: false } }),
+      this.prisma.generalBank.count({ where }),
     ]);
 
     return { items, totalItems };
@@ -566,46 +775,106 @@ async getInsurerByIplId(iplInsurerId: string) {
     }
   }
 
+async listBranch(filters: {
+  page: number;
+  limit: number;
+  searchTerm?: string;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  active?: boolean;
+  deleted?: boolean;
+  bankId?: string;
+  entityTypeId?: string;
+  pinCodeId?: string;
+  cityId?: string;
+  districtId?: string;
+  stateId?: string;
+  countryId?: string;
+  dropdown?: boolean;
+}) {
+  const {
+    page,
+    limit,
+    searchTerm,
+    sortBy = 'createdAt',
+    sortOrder = 'desc',
+    active,
+    bankId,
+    entityTypeId,
+    pinCodeId,
+    cityId,
+    districtId,
+    stateId,
+    countryId,
+    dropdown = false,
+  } = filters;
 
+  const skip = (page - 1) * limit;
 
+  const allowedSortFields = ['name', 'createdAt', 'updatedAt'];
+  const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
+  const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
 
-  async listBranch(page: number, limit: number) {
-    const skip = (page - 1) * limit;
+  // Base where filter for branches
+  const branchWhere: any = { deleted: false };
+  if (active !== undefined) branchWhere.active = active;
+  if (searchTerm) branchWhere.name = { contains: searchTerm, mode: 'insensitive' };
+  if (bankId) branchWhere.bankId = bankId;
 
-    const branches = await this.prisma.generalBankBranch.findMany({
-      skip,
-      take: limit,
-      where: { deleted: false },
-      include: {
-        addresses: {
-          where: { deleted: false },
-          take: 1,
-          include: {
-            address: true,
+  // Build nested address filters
+  const addressWhere: any = { deleted: false };
+  if (entityTypeId) addressWhere.entityTypeId = entityTypeId;
+  if (pinCodeId) addressWhere.address = { pinCodeId };
+  if (cityId) addressWhere.address = { ...addressWhere.address, cityId };
+  if (districtId) addressWhere.address = { ...addressWhere.address, districtId };
+  if (stateId) addressWhere.address = { ...addressWhere.address, stateId };
+  if (countryId) addressWhere.address = { ...addressWhere.address, countryId };
+
+  // Fetch branches with nested addresses and relations
+  const branches = await this.prisma.generalBankBranch.findMany({
+    where: branchWhere,
+    skip,
+    take: limit,
+    orderBy: { [orderField]: orderDirection },
+    include: {
+      bank: true,
+      addresses: {
+        where: addressWhere,
+        include: {
+          entityType: true,
+          address: {
+            include: {
+              city: true,
+              district: true,
+              state: true,
+              country: true,
+            },
           },
         },
       },
-    });
+    },
+  });
 
-    const totalItems = await this.prisma.generalBankBranch.count({
-      where: { deleted: false },
-    });
+  // Total items
+  const totalItems = await this.prisma.generalBankBranch.count({ where: branchWhere });
 
-    const items = branches.map(branch => ({
-      branch: {
-        id: branch.id,
-        iplBankBranchId: branch.iplBankBranchId,
-        iplBankId: branch.iplBankId,
-        bankId: branch.bankId,
-        name: branch.name,
-        code: branch.code,
-        active: branch.active,
-        deleted: branch.deleted,
-        createdBy: branch.createdBy || '',
-        updatedBy: branch.updatedBy || '',
-      },
-      address: branch.addresses[0]?.address
-        ? {
+  // Format response
+  const items = branches.map(branch => ({
+    branch: {
+      id: branch.id,
+      iplBankBranchId: branch.iplBankBranchId,
+      iplBankId: branch.iplBankId,
+      bankId: branch.bankId,
+      name: branch.name,
+      code: branch.code,
+      active: branch.active,
+      deleted: branch.deleted,
+      createdBy: branch.createdBy || '',
+      updatedBy: branch.updatedBy || '',
+      bank: branch.bank ? { id: branch.bank.id, name: branch.bank.name } : null,
+    },
+    address: branch.addresses[0]?.address
+      ? {
           addressLine1: branch.addresses[0].address.addressLine1,
           addressLine2: branch.addresses[0].address.addressLine2 || '',
           landmark: branch.addresses[0].address.landmark || '',
@@ -618,18 +887,21 @@ async getInsurerByIplId(iplInsurerId: string) {
           longitude: branch.addresses[0].address.longitude || 0,
           createdBy: branch.addresses[0].address.createdBy || '',
           updatedBy: branch.addresses[0].address.updatedBy || '',
+          entityType: branch.addresses[0].entityType
+            ? { id: branch.addresses[0].entityType.id, name: branch.addresses[0].entityType.name }
+            : null,
         }
-        : null,
-    }));
+      : null,
+  }));
 
+  return {
+    items,
+    totalItems,
+    currentPage: page,
+    totalPages: Math.ceil(totalItems / limit),
+  };
+}
 
-    return {
-      items,
-      totalItems,
-      currentPage: page,
-      totalPages: Math.ceil(totalItems / limit),
-    };
-  }
 
 
   async deleteBranch(id: string) {

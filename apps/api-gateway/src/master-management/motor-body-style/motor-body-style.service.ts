@@ -1,7 +1,7 @@
 import { firstValueFrom, Observable } from 'rxjs';
 import { Inject } from "@nestjs/common";
 import type { ClientGrpc } from '@nestjs/microservices';
-import { CreateBodyStyleDto, UpdateBodyStyleDto } from '../dtos/motor-body-style.dto';
+import { BodyStyleListDto, CreateBodyStyleDto, UpdateBodyStyleDto } from '../dtos/motor-body-style.dto';
 import { VehicleBodyStyle } from '../interfaces/motor-body-style';
 
 
@@ -9,12 +9,16 @@ import { VehicleBodyStyle } from '../interfaces/motor-body-style';
 interface MotorbodyStyleGrpc {
 createBodyStyle(data: CreateBodyStyleDto): Observable<VehicleBodyStyle>;
   getBodyStyle(data: { id: string }): Observable<VehicleBodyStyle>;
-  listBodyStyles(data: { page: number; limit: number }): Observable<{
-    items: VehicleBodyStyle[];
-    totalItems: number;
-    currentPage: number;
-    totalPages: number;
-  }>;
+listBodyStyles(data: {
+  page: number;
+  limit: number;
+  filters: Record<string, string>;
+}): Observable<{
+  items: VehicleBodyStyle[];
+  totalItems: number;
+  currentPage: number;
+  totalPages: number;
+}>;
   updateBodyStyle(data: { id: string } & UpdateBodyStyleDto): Observable<VehicleBodyStyle>;
   deleteBodyStyle(data: { id: string }): Observable<{}>;
 }
@@ -42,19 +46,36 @@ async createBodyStyle(dto: CreateBodyStyleDto) {
   }
 
 
-  async listBodyStyles(pagination: { page: number; limit: number }) {
-    const res = await firstValueFrom(
-      this.grpcService.listBodyStyles({ page: pagination.page, limit: pagination.limit })
-    );
-    console.log('resssssssss', res)
+async listBodyStyle(pagination: BodyStyleListDto) {
+  const filtersMap: Record<string, string> = {};
 
-    return {
-      items: res.items || [],
-      total: res.totalItems || 0,
-      currentPage: res.currentPage || pagination.page,
-      totalPages: res.totalPages || 1,
-    };
-  }
+  if (pagination.searchTerm) filtersMap.searchTerm = pagination.searchTerm;
+  if (pagination.sortBy) filtersMap.sortBy = pagination.sortBy;
+  if (pagination.sortOrder) filtersMap.sortOrder = pagination.sortOrder;
+  if (pagination.active !== undefined) filtersMap.active = String(pagination.active);
+  if (pagination.deleted !== undefined) filtersMap.deleted = String(pagination.deleted);
+  if (pagination.bodyTypeId) filtersMap.bodyTypeId = pagination.bodyTypeId;
+  if (pagination.dropdown !== undefined) filtersMap.dropdown = String(pagination.dropdown);
+  if (pagination.createdBy) filtersMap.createdBy = pagination.createdBy;
+  if (pagination.updatedBy) filtersMap.updatedBy = pagination.updatedBy;
+
+  const grpcPayload = {
+    page: pagination.page || 1,
+    limit: pagination.limit || 10,
+    filters: filtersMap,
+  };
+
+  const res = await firstValueFrom(
+    this.grpcService.listBodyStyles(grpcPayload)
+  );
+
+  return {
+    items: res.items || [],
+    total: res.totalItems || 0,
+    currentPage: res.currentPage || pagination.page,
+    totalPages: res.totalPages || 1,
+  };
+}
 
 
   async deleteBodyStyle(id: string) {

@@ -3,7 +3,7 @@ import { BaseResponse, ResponseFactory } from '@app/shared';
 import { ApiBody, ApiConsumes, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { PaginationDto } from './dtos/pagination.dto';
-import { CreateInsurerDto, UpdateInsurerDto } from './dtos/insurer-master.dto';
+import { CreateInsurerDto, InsurerMasterList, UpdateInsurerDto } from './dtos/insurer-master.dto';
 import { insurerMaster } from './interfaces/insurer-master.interface';
 import { LocalProvider } from '@app/shared/uploads/file-upload/providers/local.provider';
 import { FileUploadEngine } from '@app/shared/uploads/file-upload/file-upload.engine';
@@ -82,14 +82,14 @@ export class MasterManagementController {
   @ApiResponse({
     status: 200,
     description: "insurer master data retrieved successfully",
-    type: BaseResponse, // keep generic if list
+    type: BaseResponse,
   })
   async listInsurerMaster(
-    @Query() query: PaginationDto
+    @Query() query: InsurerMasterList
   ): Promise<BaseResponse<any>> {
-    const { page = 1, limit = 10 } = query;
+    const { page = 1, limit = 10 , ...filters } = query;
     const { items, total, currentPage, totalPages } =
-      await this.vehicleService.listInsurerMaster({ page, limit });
+      await this.vehicleService.listInsurerMaster({ page, limit  , ...filters});
 
     return ResponseFactory.success(
       { items, total, page: currentPage, limit, totalPages },

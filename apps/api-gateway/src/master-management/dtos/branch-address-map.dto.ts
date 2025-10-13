@@ -1,7 +1,8 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsBoolean, IsOptional, IsString, IsUUID, IsNumber } from 'class-validator';
 import { ValidateNested } from 'class-validator';
+import { PaginationDto } from './pagination.dto';
 
 
 export class CreateBranchDto {
@@ -79,12 +80,12 @@ export class CreateAddressDto {
 export class CreateBranchWithAddressDto {
   @ApiProperty({ type: () => CreateBranchDto })
   @ValidateNested()
-    @Type(() => CreateBranchDto)
+  @Type(() => CreateBranchDto)
   branch: CreateBranchDto;
 
   @ApiProperty({ type: () => CreateAddressDto })
-    @ValidateNested()
-    @Type(() => CreateAddressDto)
+  @ValidateNested()
+  @Type(() => CreateAddressDto)
   address: CreateAddressDto;
 }
 export class CreateBranchRequestDto {
@@ -171,12 +172,51 @@ export class UpdateAddressDto {
 
 export class UpdateBranchWithAddressDto {
   @ApiProperty({ type: () => UpdateBranchDto })
-      @ValidateNested()
-    @Type(() => UpdateBranchDto)
+  @ValidateNested()
+  @Type(() => UpdateBranchDto)
   branch: UpdateBranchDto;
 
   @ApiProperty({ type: () => UpdateAddressDto })
-   @ValidateNested()
-    @Type(() => UpdateAddressDto)
+  @ValidateNested()
+  @Type(() => UpdateAddressDto)
   address: UpdateAddressDto;
+}
+
+
+export class ListInsurerBankBranchDto extends PaginationDto {
+  @ApiPropertyOptional({ example: 'b7a02953-1aa8-44a6-8269-73a01169e92c', description: 'Filter by Bank ID associated with branch' })
+  @IsOptional()
+  @IsString()
+  bankId?: string;
+
+  @ApiPropertyOptional({ example: '1', description: 'Filter by Entity Type ID (from GeneralAddressMapping)' })
+  @IsOptional()
+  @IsString()
+  entityTypeId?: string;
+
+  @ApiPropertyOptional({ example: 'b7a02953-1aa8-44a6-8269-73a01169e92c', description: 'Filter by Pin Code ID (Filter by City ID from Address)' })
+  @IsOptional()
+  @IsString()
+  pinCodeId?: string;
+
+  @ApiPropertyOptional({ example: 'b7a02953-1aa8-44a6-8269-73a01169e92c', description: 'Filter by City ID from Address' })
+  @IsOptional()
+  @IsString()
+  cityId?: string;
+
+  @ApiPropertyOptional({ example: 'b7a02953-1aa8-44a6-8269-73a01169e92c', description: 'Filter by District ID from Address' })
+  @IsOptional()
+  @IsString()
+  districtId?: string;
+
+  @ApiPropertyOptional({ example: 'b7a02953-1aa8-44a6-8269-73a01169e92c', description: 'Filter by State ID from Address' })
+  @IsOptional()
+  @IsString()
+  stateId?: string;
+
+  @ApiPropertyOptional({ example: 'COUNTRY-001', description: 'Filter by Country ID from Address' })
+  @IsOptional()
+  @IsString()
+  countryId?: string;
+
 }

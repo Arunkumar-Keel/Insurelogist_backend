@@ -49,8 +49,9 @@ export class MotorBodyTypeController {
           type: BaseResponse,
         })
         async listBodyTypes(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
-          const { page = 1, limit = 10 } = query;
-          const { items, total, currentPage, totalPages } = await this.vehicleService.listBodyType({ page, limit });
+          const { page = 1, limit = 10,  ...filters  } = query;
+          const { items, total, currentPage, totalPages } = await this.vehicleService.listBodyType({ page, limit ,  ...filters 
+ });
       
           return ResponseFactory.success(
             { items, total, page: currentPage, limit, totalPages },
