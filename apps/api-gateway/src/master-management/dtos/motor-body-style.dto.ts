@@ -1,5 +1,6 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsOptional, IsString } from 'class-validator';
+import { PaginationDto } from './pagination.dto';
 
 export class CreateBodyStyleDto {
   @ApiProperty({ example: 'SUV', description: 'Name of the body style' })
@@ -26,13 +27,15 @@ export class UpdateBodyStyleDto {
   @IsString()
   iplBodyTypeId: string;
 
-  @ApiProperty({ example: 'user123', description: 'Updated by user', required: false })
-  @IsOptional()
-  @IsString()
-  updatedBy?: string;
-
   @ApiProperty({ example: true, description: 'Whether active or not', required: false })
   @IsOptional()
   @IsBoolean()
   active?: boolean;
+}
+
+export class BodyStyleListDto extends PaginationDto {
+  @ApiPropertyOptional({ example: '123', description: 'Body Type ID filter' })
+  @IsOptional()
+  @IsString()
+  bodyTypeId?: string;
 }

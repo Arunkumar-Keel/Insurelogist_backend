@@ -5,7 +5,7 @@ import { BaseResponse, ResponseFactory } from '@app/shared';
 import { CreateBranchWithAddressDto, UpdateBranchWithAddressDto } from '../dtos/branch-address-map.dto';
 import { PaginationDto } from '../dtos/pagination.dto';
 import { MotorBodyStyleService } from './motor-body-style.service';
-import { CreateBodyStyleDto, UpdateBodyStyleDto } from '../dtos/motor-body-style.dto';
+import { BodyStyleListDto, CreateBodyStyleDto, UpdateBodyStyleDto } from '../dtos/motor-body-style.dto';
 
 @ApiTags("Vehicle Body Style")
 @Controller("reference")
@@ -41,23 +41,29 @@ export class MotorBodyStyleController {
          return ResponseFactory.success(updatedBodyStyle, "Body style updated successfully");
        }
      
-       @Get("motor/bodystyles")
-       @ApiOperation({ summary: "List all body styles with pagination" })
-       @ApiTags('Vehicle Body Style')
-       @ApiResponse({
-         status: 200,
-         description: "Body styles retrieved successfully",
-         type: BaseResponse,
-       })
-       async listBodyStyles(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
-         const { page = 1, limit = 10 } = query;
-         const { items, total, currentPage, totalPages } = await this.vehicleService.listBodyStyles({ page, limit });
-     
-         return ResponseFactory.success(
-           { items, total, page: currentPage, limit, totalPages },
-           "Body styles retrieved successfully"
-         );
-       }
+      @Get("motor/bodystyles")
+@ApiOperation({ summary: "List all body styles with pagination" })
+@ApiTags('Vehicle Body Style')
+@ApiResponse({
+  status: 200,
+  description: "Body styles retrieved successfully",
+  type: BaseResponse,
+})
+async listBodyStyles(@Query() query: BodyStyleListDto): Promise<BaseResponse<any>> {
+  const { page = 1, limit = 10, ...filters } = query;
+
+  const { items, total, currentPage, totalPages } = await this.vehicleService.listBodyStyle({ 
+    page, 
+    limit, 
+    ...filters 
+  });
+
+  return ResponseFactory.success(
+    { items, total, page: currentPage, limit, totalPages },
+    "Body styles retrieved successfully"
+  );
+}
+
      
        @Post("motor/bodystyle/:id")
        @ApiOperation({ summary: "Delete a body style by ID" })

@@ -268,25 +268,82 @@ export class MotorMasterService {
     }
   }
 
-  async listBodyStyle(page: number, limit: number) {
+  async listBodyStyle(filters: {
+    page: number;
+    limit: number;
+    searchTerm?: string;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    active?: boolean;
+    deleted?: boolean;
+    bodyTypeId?: string;
+    dropdown?: boolean;
+  }) {
+    const {
+      page,
+      limit,
+      searchTerm,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      active,
+      deleted = false,
+      bodyTypeId,
+      dropdown = false,
+    } = filters;
+
     const skip = (page - 1) * limit;
+
+    // Whitelist sortable fields to avoid errors
+    const allowedSortFields = ['name', 'createdAt', 'updatedAt'];
+    const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
+    const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
+
+    const where: any = { deleted };
+
+    if (active !== undefined) where.active = active;
+    if (searchTerm) where.name = { contains: searchTerm, mode: 'insensitive' };
+    if (bodyTypeId) where.motorBodyTypeId = bodyTypeId;
+
+    // Define select fields based on dropdown flag
+    const selectFields = dropdown
+      ? {
+        id: true,
+        name: true,
+        bodyType: { select: { id: true, name: true } },
+      }
+      : {
+        id: true,
+        iplBodyStyleId: true,
+        name: true,
+        iplBodyTypeId: true,
+        active: true,
+        deleted: true,
+        createdBy: true,
+        updatedBy: true,
+        createdAt: true,
+        updatedAt: true,
+        bodyType: { select: { id: true, name: true } },
+      };
 
     const [items, totalItems] = await Promise.all([
       this.prisma.motorBodyStyle.findMany({
         skip,
         take: limit,
-        where: { deleted: false },
-        include: {
-          bodyType: {
-            select: { id: true, name: true },
-          },
-        },
+        where,
+        orderBy: { [orderField]: orderDirection },
+        select: selectFields,
       }),
-      this.prisma.motorBodyStyle.count({ where: { deleted: false } }),
+      this.prisma.motorBodyStyle.count({ where }),
     ]);
 
-    return { items, totalItems };
+    return {
+      items,
+      totalItems,
+      currentPage: page,
+      totalPages: Math.ceil(totalItems / limit),
+    };
   }
+
 
 
   async deleteBodyStyle(id: string) {
@@ -342,16 +399,65 @@ export class MotorMasterService {
     });
   }
 
-  async listBodyType(page: number, limit: number) {
+  async listBodyType(filters: {
+    page: number;
+    limit: number;
+    searchTerm?: string;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    active?: boolean;
+    deleted?: boolean;
+    dropdown?: boolean;
+  }) {
+    const {
+      page,
+      limit,
+      searchTerm,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      active,
+      deleted = false,
+      dropdown = false,
+    } = filters;
     const skip = (page - 1) * limit;
+
+    const allowedSortFields = ['name', 'createdAt', 'updatedAt'];
+    const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
+    const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
+
+    const where: any = { deleted };
+
+
+    if (active !== undefined) where.active = active;
+    if (searchTerm) where.name = { contains: searchTerm, mode: 'insensitive' };
+
+
+    const selectFields = dropdown
+      ? {
+        id: true,
+        name: true,
+      }
+      : {
+        id: true,
+        iplBodyTypeId: true,
+        name: true,
+        active: true,
+        deleted: true,
+        createdBy: true,
+        updatedBy: true,
+        createdAt: true,
+        updatedAt: true,
+      };
 
     const [items, totalItems] = await Promise.all([
       this.prisma.motorBodyType.findMany({
         skip,
         take: limit,
-        where: { deleted: false },
+        where,
+        orderBy: { [orderField]: orderDirection },
+        select: selectFields,
       }),
-      this.prisma.motorBodyType.count({ where: { deleted: false } }),
+      this.prisma.motorBodyType.count({ where }),
     ]);
 
     return { items, totalItems };
@@ -452,13 +558,13 @@ export class MotorMasterService {
     if (!insurer) throw new RpcException(`insurer master with ID ${id} not found`);
     return insurer;
   }
-async getInsurerByIplId(iplInsurerId: string) {
-  const insurer = await this.prisma.generalInsurer.findFirst({ 
-    where: { iplInsurerId } 
-  });
-  if (!insurer) throw new RpcException(`Insurer with IPL ID ${iplInsurerId} not found`);
-  return insurer;
-}
+  async getInsurerByIplId(iplInsurerId: string) {
+    const insurer = await this.prisma.generalInsurer.findFirst({
+      where: { iplInsurerId }
+    });
+    if (!insurer) throw new RpcException(`Insurer with IPL ID ${iplInsurerId} not found`);
+    return insurer;
+  }
   async updateInsurerMaster(dto: { id: string } & UpdateInsurerDto) {
     const existing = await this.prisma.generalInsurer.findUnique({ where: { id: dto.id } });
     if (!existing) throw new NotFoundException(`insurer master with ID ${dto.id} not found`);
@@ -540,16 +646,64 @@ async getInsurerByIplId(iplInsurerId: string) {
     });
   }
 
-  async listGeneralBank(page: number, limit: number) {
+  async listGeneralBank(filters: {
+    page: number;
+    limit: number;
+    searchTerm?: string;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    active?: boolean;
+    deleted?: boolean;
+    dropdown?: boolean;
+  }) {
+    const {
+      page,
+      limit,
+      searchTerm,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      active,
+      deleted = false,
+      dropdown = false,
+    } = filters;
     const skip = (page - 1) * limit;
+
+    const allowedSortFields = ['name', 'createdAt', 'updatedAt'];
+    const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
+    const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
+
+    const where: any = { deleted };
+
+    if (active !== undefined) where.active = active;
+    if (searchTerm) where.name = { contains: searchTerm, mode: 'insensitive' };
+
+    const selectFields = dropdown
+      ? {
+        id: true,
+        name: true,
+      }
+      : {
+        id: true,
+        ipl_bank_Id: true,
+        name: true,
+        active: true,
+        deleted: true,
+        createdBy: true,
+        updatedBy: true,
+        createdAt: true,
+        updatedAt: true,
+      };
 
     const [items, totalItems] = await Promise.all([
       this.prisma.generalBank.findMany({
         skip,
         take: limit,
-        where: { deleted: false },
+        where,
+        orderBy: { [orderField]: orderDirection },
+        select: selectFields,
+
       }),
-      this.prisma.generalBank.count({ where: { deleted: false } }),
+      this.prisma.generalBank.count({ where }),
     ]);
 
     return { items, totalItems };

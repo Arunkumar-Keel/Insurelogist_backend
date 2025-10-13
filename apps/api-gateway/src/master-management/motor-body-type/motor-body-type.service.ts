@@ -7,7 +7,7 @@ import { VehicleBodyType } from '../interfaces/motor-body-type';
 interface MotorbodyTypeGrpc {
   createBodyType(data: CreateBodyTypeDto): Observable<VehicleBodyType>;
   getBodyType(data: { id: string }): Observable<VehicleBodyType>;
-  listBodyTypes(data: { page: number; limit: number }): Observable<{
+  listBodyTypes(data: { page: number; limit: number ,   filters: Record<string, string>; }): Observable<{
     items: VehicleBodyType[];
     totalItems: number;
     currentPage: number;
@@ -53,9 +53,24 @@ async getBodyType(id: string) {
   }
 
 
-  async listBodyType(pagination: { page: number; limit: number }) {
+  async listBodyType(pagination: any) {
+      const filtersMap: Record<string, string> = {};
+       if (pagination.searchTerm) filtersMap.searchTerm = pagination.searchTerm;
+  if (pagination.sortBy) filtersMap.sortBy = pagination.sortBy;
+  if (pagination.sortOrder) filtersMap.sortOrder = pagination.sortOrder;
+  if (pagination.active !== undefined) filtersMap.active = String(pagination.active);
+  if (pagination.deleted !== undefined) filtersMap.deleted = String(pagination.deleted);
+  if (pagination.dropdown !== undefined) filtersMap.dropdown = String(pagination.dropdown);
+  if (pagination.createdBy) filtersMap.createdBy = pagination.createdBy;
+  if (pagination.updatedBy) filtersMap.updatedBy = pagination.updatedBy;
+
+    const grpcPayload = {
+    page: pagination.page || 1,
+    limit: pagination.limit || 10,
+    filters: filtersMap,
+  };
     const res = await firstValueFrom(
-      this.grpcService.listBodyTypes({ page: pagination.page, limit: pagination.limit })
+      this.grpcService.listBodyTypes(grpcPayload)
     );
     return {
       items: res.items || [],
