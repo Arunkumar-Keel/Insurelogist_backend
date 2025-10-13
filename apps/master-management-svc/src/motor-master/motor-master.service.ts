@@ -12,6 +12,7 @@ import { handlePrismaError } from '@app/shared/helpers/prisma-error.helper';
 import { RpcException } from '@nestjs/microservices';
 import { generateIplId } from '@app/shared/utils/iplIdGenerator';
 import * as grpc from '@grpc/grpc-js';
+import { checkExistence } from '../config/common/utils/prisma-utils';
 
 @Injectable()
 export class MotorMasterService {
@@ -191,11 +192,11 @@ export class MotorMasterService {
   async createBodyStyle(dto: CreateBodyStyleDto) {
     try {
       const bodyType = await this.prisma.motorBodyType.findUnique({
-        where: { iplBodyTypeId: dto.iplBodyTypeId },
+        where: { id: dto.motorBodyTypeId },
       });
 
       if (!bodyType) {
-        throw new RpcException(`Invalid 'iplBodyTypeId': ${dto.iplBodyTypeId}. Related MotorBodyType not found.`);
+        throw new RpcException(`Invalid 'iplBodyTypeId': ${dto.motorBodyTypeId}. Related MotorBodyType not found.`);
       }
       const iplIdFormat = await generateIplId({
         prefixSource: dto.name,
@@ -207,8 +208,8 @@ export class MotorMasterService {
         data: {
           iplBodyStyleId: iplIdFormat,
           name: dto.name,
-          iplBodyTypeId: dto.iplBodyTypeId,
-          motorBodyTypeId: bodyType.id,
+          iplBodyTypeId: bodyType.iplBodyTypeId,
+          motorBodyTypeId: dto.motorBodyTypeId,
           active: dto.active ?? true,
         },
       });
@@ -575,14 +576,6 @@ async getInsurerByIplId(iplInsurerId: string) {
     try {
       return await this.prisma.$transaction(async (tx) => {
 
-        const checkExistence = async (model: any, id: string, entityName: string) => {
-          const exists = await model.findUnique({ where: { id } });
-          if (!exists) {
-            throw new RpcException({ code: 3, message: `${entityName} with id ${id} does not exist` });
-          }
-          return exists;
-        };
-
         const bank = await checkExistence(tx.generalBank, dto.branch.bankId, 'Bank');
         const iplBankId = bank.iplBankId;
 
@@ -596,7 +589,7 @@ async getInsurerByIplId(iplInsurerId: string) {
           prefixSource: dto.branch.name,
           model: tx.generalBankBranch,
           fieldName: 'iplBankBranchId',
-        });   
+        });
 
         const branch = await tx.generalBankBranch.create({
           data: {
@@ -645,7 +638,6 @@ async getInsurerByIplId(iplInsurerId: string) {
       throw handlePrismaError(error, 'Branch creation');
     }
   }
-
 
   async getBranchWithAddress(id: string) {
     return this.prisma.$transaction(async (tx) => {
