@@ -1,3 +1,4 @@
+// src/shared/dtos/pagination.dto.ts
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsInt, Min, IsString, IsIn, IsBoolean } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
@@ -15,72 +16,69 @@ export class PaginationDto {
   @Type(() => Number)
   @IsInt({ message: 'limit must be an integer number' })
   @Min(1, { message: 'limit must not be less than 1' })
-limit?: number;
+  limit?: number;
 
-  // Sort by a field (e.g., name, createdAt)
   @ApiPropertyOptional({
     example: 'createdAt',
     description: 'Field to sort results by (e.g., name, createdAt)',
   })
   @IsOptional()
-  @IsString({ message: 'sortBy must be a string' })
+  @IsString()
   sortBy?: string;
 
-  //Sort order (asc or desc)
   @ApiPropertyOptional({
     example: 'asc',
     description: 'Sort order: asc or desc',
     enum: ['asc', 'desc'],
   })
   @IsOptional()
-  @IsIn(['asc', 'desc'], { message: 'sortOrder must be either asc or desc' })
+  @IsIn(['asc', 'desc'])
   sortOrder?: 'asc' | 'desc';
 
-  //Search term for filtering by keyword
   @ApiPropertyOptional({
     example: 'Bajaj',
     description: 'Search term to filter records',
   })
   @IsOptional()
-  @IsString({ message: 'searchTerm must be a string' })
+  @IsString()
   searchTerm?: string;
 
-  // Filter as JSON string or key=value style (depends on your service logic)
+  
   @ApiPropertyOptional({
-    example: '{"companyType": "Life Insurance"}',
-    description: 'Filter records based on key-value pairs (JSON string)',
+    example: false,
+    description: 'If true, fetch dropdown-compatible minimal data',
+    default: false,
   })
   @IsOptional()
-  @IsString({ message: 'filter must be a stringified JSON object' })
-  filter?: string;
+  @Transform(({ value }) => {
+    if (value === undefined || value === null) return false;
+    if (typeof value === 'boolean') return value;
+    if (['true', '1', 1].includes(value)) return true;
+    if (['false', '0', 0].includes(value)) return false;
+    return false;
+  })
+  @IsBoolean()
+  dropdown?: boolean;
 
-  @ApiPropertyOptional({ example: true, description: 'Whether active', default: true })
-@IsOptional()
-@IsBoolean()
-@Transform(({ value }) => {
-  if (typeof value === 'boolean') return value;
-  if (value === 'true' || value === '1') return true;
-  if (value === 'false' || value === '0') return false;
-  return undefined;
-})
-
+  @ApiPropertyOptional({ example: true, description: 'Filter by active status' })
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  @IsBoolean()
   active?: boolean;
-  // Dropdown flag for special business logic
-@ApiPropertyOptional({ 
-  example: false, 
-  description: 'If true, will fetch dropdown-compatible minimal data',
-  default: false
-})
-@IsOptional()
-@Transform(({ value }) => {
-  if (value === undefined || value === null) return false; // default to false
-  if (typeof value === 'boolean') return value;
-  if (value === 'true' || value === '1' || value === 1) return true;
-  if (value === 'false' || value === '0' || value === 0) return false;
-  return false; // fallback default
-})
-@IsBoolean({ message: 'dropdown must be a boolean value' })
-dropdown?: boolean;
 
+  @ApiPropertyOptional({ example: 'admin', description: 'Filter by createdBy' })
+  @IsOptional()
+  @IsString()
+  createdBy?: string;
 
+  @ApiPropertyOptional({ example: 'user1', description: 'Filter by updatedBy' })
+  @IsOptional()
+  @IsString()
+  updatedBy?: string;
+
+  @ApiPropertyOptional({ example: false, description: 'Filter by deleted status' })
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  @IsBoolean()
+  deleted?: boolean;
 }

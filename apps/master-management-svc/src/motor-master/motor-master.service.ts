@@ -19,8 +19,11 @@ export class MotorMasterService {
 
   // ---------------- BODY STYLE ----------------
 
-  async createBodyStyle(dto: CreateBodyStyleDto) {
+  async createBodyStyle(dto: CreateBodyStyleDto) {    
     try {
+      if (!dto.motorBodyTypeId) {
+      throw new RpcException("Missing required 'motorBodyTypeId'.");
+    }
       const bodyType = await this.prisma.motorBodyType.findUnique({
         where: { id: dto.motorBodyTypeId },
       });
@@ -79,24 +82,48 @@ export class MotorMasterService {
     }
   }
 
-  async updateBodyStyle(dto: { id: string } & UpdateBodyStyleDto) {
-    try {
-      console.log('dtoooooo.id', dto.id);
-
-      if (!dto.id) {
-        throw new BadRequestException("BodyStyle ID is required");
-      }
-      const existing = await this.prisma.motorBodyStyle.findUnique({ where: { id: dto.id } });
-      if (!existing) throw new NotFoundException(`BodyStyle with ID ${dto.id} not found`);
-      return this.prisma.motorBodyStyle.update({
-        where: { id: dto.id },
-        data: { ...dto },
-
-      });
-    } catch (error) {
-      handlePrismaError(error, 'BodyStyle');
+async updateBodyStyle(dto: { id: string } & UpdateBodyStyleDto) {
+  try {
+    if (!dto.id) {
+      throw new BadRequestException("BodyStyle ID is required");
     }
+
+    const existing = await this.prisma.motorBodyStyle.findUnique({
+      where: { id: dto.id },
+    });
+    if (!existing) {
+      throw new NotFoundException(`BodyStyle with ID ${dto.id} not found`);
+    }
+
+    let updateData: any = { ...dto };
+
+    if (
+      dto.motorBodyTypeId &&
+      dto.motorBodyTypeId !== existing.motorBodyTypeId
+    ) {
+      const bodyType = await this.prisma.motorBodyType.findUnique({
+        where: { id: dto.motorBodyTypeId },
+      });
+
+      if (!bodyType) {
+        throw new RpcException(
+          `Invalid 'motorBodyTypeId': ${dto.motorBodyTypeId}. Related MotorBodyType not found.`
+        );
+      }
+
+      updateData.motorBodyTypeId = dto.motorBodyTypeId;
+      updateData.iplBodyTypeId = bodyType.iplBodyTypeId;
+    }
+
+    return await this.prisma.motorBodyStyle.update({
+      where: { id: dto.id },
+      data: updateData,
+    });
+  } catch (error) {
+    handlePrismaError(error, "BodyStyle");
   }
+}
+
 
   async listBodyStyle(filters: {
     page: number;
@@ -145,6 +172,7 @@ export class MotorMasterService {
         iplBodyStyleId: true,
         name: true,
         iplBodyTypeId: true,
+        motorBodyTypeId: true,
         active: true,
         deleted: true,
         createdBy: true,
@@ -165,6 +193,8 @@ export class MotorMasterService {
       this.prisma.motorBodyStyle.count({ where }),
     ]);
 
+    console.log('🧾 Raw Prisma Query Result:', JSON.stringify(items, null, 2));
+console.log('📊 Total Items Count:', totalItems);
     return {
       items,
       totalItems,

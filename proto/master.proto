@@ -191,14 +191,15 @@ message VehicleBodyStyle {
   string iplBodyStyleId = 2; 
   string name = 3; 
   string iplBodyTypeId = 4; 
-  bool active = 5;
-  bool deleted = 6;
-  string createdBy = 7;
-  string updatedBy = 8;
-  string createdAt = 9;
-  string updatedAt = 10;
+  string motorBodyTypeId =5;
+  bool active = 6;
+  bool deleted = 7;
+  string createdBy = 8;
+  string updatedBy = 9;
+  string createdAt = 10;
+  string updatedAt = 11;
   
-  VehicleBodyType bodyType = 11;
+  VehicleBodyType bodyType = 12;
 }
 
 
@@ -235,7 +236,7 @@ message VehicleBodyType {
   bool deleted = 5;
   string createdBy = 6;
   string updatedBy = 7;
-  string createdAt = 8;         
+  string createdAt = 8;      
   string updatedAt = 9;         
 }
 
@@ -269,22 +270,16 @@ message ModelListResponse { repeated ModelResponse items = 1; }
 message VariantListResponse { repeated VariantResponse items = 1; }
 
 message CreateBodyStyleRequest { 
-  string iplBodyStyleId = 1; 
-  string name = 2; 
-  string iplBodyTypeId = 3; 
-  bool active = 4; 
-  bool deleted = 5;
-  string createdBy = 6;
+  string name = 1; 
+  string motorBodyTypeId = 2; 
+  bool active = 3; 
 }
 message GetBodyStyleRequest { string id = 1; }
 message UpdateBodyStyleRequest { 
   string id = 1;
-  string iplBodyStyleId = 2; 
+  string motorBodyTypeId = 2; 
   string name = 3; 
-  string iplBodyTypeId = 4; 
-  bool active = 5; 
-  bool deleted = 6;
-  string updatedBy = 7;
+  bool active = 4; 
 }
 message DeleteBodyStyleRequest { string id = 1; }
 

@@ -3,9 +3,9 @@
 import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { PaginationDto } from '../dtos/pagination.dto';
 import { CreateGeneralBankDto, UpdateGeneralBankDto } from '../dtos/general-bank.dto';
 import { GeneralBankService } from './general-bank.service';
+import { PaginationDto } from '@app/shared/dtos/pagination.dto';
 
 @ApiTags("General Bank")
 @Controller("reference")

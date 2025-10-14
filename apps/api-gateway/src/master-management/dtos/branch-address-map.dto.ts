@@ -1,8 +1,8 @@
+import { PaginationDto } from '@app/shared/dtos/pagination.dto';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsBoolean, IsOptional, IsString, IsUUID, IsNumber } from 'class-validator';
 import { ValidateNested } from 'class-validator';
-import { PaginationDto } from './pagination.dto';
 
 
 export class CreateBranchDto {
