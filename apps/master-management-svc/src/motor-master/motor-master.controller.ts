@@ -22,9 +22,7 @@ export class MotorMasterController {
   }
 
   @GrpcMethod('MasterManagementService', 'GetBodyStyle')
-  async getBodyStyle(data: { id: string }) {
-    console.log('dataaaa', data);
-    
+  async getBodyStyle(data: { id: string }) {    
     return this.vehicleService.getBodyStyle(data.id);
   }
 
@@ -51,8 +49,8 @@ async listBodyStyle(data: {
     limit,
     searchTerm: filterMap.searchTerm,
     sortBy: filterMap.sortBy,
- sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',   
-  active: filterMap.active === 'true',
+    sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',   
+    active: filterMap.active === 'true',
     deleted: filterMap.deleted ? filterMap.deleted === 'true' : false, 
     bodyTypeId: filterMap.bodyTypeId,
     dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
