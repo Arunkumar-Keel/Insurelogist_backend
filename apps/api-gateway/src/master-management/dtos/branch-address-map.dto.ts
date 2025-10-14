@@ -7,7 +7,7 @@ import { PaginationDto } from './pagination.dto';
 
 export class CreateBranchDto {
 
-  @ApiProperty({ example: 'cecaf432-0845-4fee-a9d9-c6137faf6a61', description: 'Bank UUID' })
+  @ApiProperty({ example: 'c46cd642-7360-4b4a-9ec9-935b5961e6a8', description: 'Bank UUID' })
   @IsUUID()
   bankId: string;
 
@@ -42,7 +42,7 @@ export class CreateAddressDto {
   @IsString()
   landmark?: string;
 
-  @ApiProperty({ example: '6119fd83-fef3-4ad7-ba35-1714c8f5e69b', description: 'Pin code ID' })
+  @ApiProperty({ example: '0ec08aa8-4e4a-4db9-b229-100ba2f3f4d6', description: 'Pin code ID' })
   @IsUUID()
   pinCodeId: string;
 
@@ -50,11 +50,11 @@ export class CreateAddressDto {
   @IsUUID()
   cityId: string;
 
-  @ApiProperty({ example: '17ea67e8-67f4-4e2a-838e-a4dfa2fee351', description: 'District ID' })
+  @ApiProperty({ example: 'd856fdd2-af9c-4dfb-a32c-3824b80e5ee5', description: 'District ID' })
   @IsUUID()
   districtId: string;
 
-  @ApiProperty({ example: '74a8aa49-bc5f-41f9-ba0c-2544637b06bf', description: 'State ID' })
+  @ApiProperty({ example: '1d080919-8693-481f-a457-1df30a14d6f1', description: 'State ID' })
   @IsUUID()
   stateId: string;
 
@@ -151,11 +151,11 @@ export class UpdateAddressDto {
   @IsUUID()
   districtId: string;
 
-  @ApiProperty({ example: 'state-uuid', description: 'State ID' })
+  @ApiProperty({ example: '1d080919-8693-481f-a457-1df30a14d6f1', description: 'State ID' })
   @IsUUID()
   stateId: string;
 
-  @ApiProperty({ example: 'country-uuid', description: 'Country ID' })
+  @ApiProperty({ example: '2ed33418-6041-4d37-877d-3be64927719a', description: 'Country ID' })
   @IsUUID()
   countryId: string;
 
@@ -194,27 +194,27 @@ export class ListInsurerBankBranchDto extends PaginationDto {
   @IsString()
   entityTypeId?: string;
 
-  @ApiPropertyOptional({ example: 'b7a02953-1aa8-44a6-8269-73a01169e92c', description: 'Filter by Pin Code ID (Filter by City ID from Address)' })
+  @ApiPropertyOptional({ example: '0ec08aa8-4e4a-4db9-b229-100ba2f3f4d6', description: 'Filter by Pin Code ID (Filter by City ID from Address)' })
   @IsOptional()
   @IsString()
   pinCodeId?: string;
 
-  @ApiPropertyOptional({ example: 'b7a02953-1aa8-44a6-8269-73a01169e92c', description: 'Filter by City ID from Address' })
+  @ApiPropertyOptional({ example: 'e31f1624-8357-4c35-b166-a5792031105f', description: 'Filter by City ID from Address' })
   @IsOptional()
   @IsString()
   cityId?: string;
 
-  @ApiPropertyOptional({ example: 'b7a02953-1aa8-44a6-8269-73a01169e92c', description: 'Filter by District ID from Address' })
+  @ApiPropertyOptional({ example: 'd856fdd2-af9c-4dfb-a32c-3824b80e5ee5', description: 'Filter by District ID from Address' })
   @IsOptional()
   @IsString()
   districtId?: string;
 
-  @ApiPropertyOptional({ example: 'b7a02953-1aa8-44a6-8269-73a01169e92c', description: 'Filter by State ID from Address' })
+  @ApiPropertyOptional({ example: '1d080919-8693-481f-a457-1df30a14d6f1', description: 'Filter by State ID from Address' })
   @IsOptional()
   @IsString()
   stateId?: string;
 
-  @ApiPropertyOptional({ example: 'COUNTRY-001', description: 'Filter by Country ID from Address' })
+  @ApiPropertyOptional({ example: '2ed33418-6041-4d37-877d-3be64927719a', description: 'Filter by Country ID from Address' })
   @IsOptional()
   @IsString()
   countryId?: string;
