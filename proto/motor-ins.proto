@@ -1196,14 +1196,14 @@ message ListInsurerCoverageRequest {
   string updatedBy = 6;
   bool deleted = 7;
   string name = 8;
-  string description = 9;
-  bool autoApply = 10;
-  bool mandatory = 11;
-  string policyTypeId = 12;
-  string searchTerm = 13;
-  string sortBy = 14;
-  string sortOrder = 15; // "asc" | "desc"
-  bool dropdown = 16;
+  string iplPolicyTypeId = 9;
+  string searchTerm = 10;
+  string sortBy = 11;
+  string sortOrder = 12; 
+  bool dropdown = 13;
+  string iplProductId=14;
+  string insurerAddonId=15;
+  string internalPolicyTypeId=16;
 }
 
 message ListInsurerCoverageResponse {
@@ -1224,9 +1224,7 @@ message DeleteInsurerCoverageResponse {
   int32 deletedMappings = 3;
 }
 
-// ==========================
-// Shared Coverage Structure
-// ==========================
+
 message Coverage {
   string id = 1;
   string iplCoverageId = 2;
@@ -1243,11 +1241,16 @@ message Coverage {
 
   Product product = 13;
   PolicyType policyType = 14;
+  repeated CoverageMapping coverageMap = 15;
+}
+message CoverageMapping {
+  string id = 1;
+  string internalProductId = 2;
+  string iplProductId = 3;
+  string internalPolicyTypeId = 4;
+  string iplPolicyTypeId = 5;
 }
 
-// ==========================
-// Related Entities
-// ==========================
 message Product {
   string id = 1;
   string keyName = 2;

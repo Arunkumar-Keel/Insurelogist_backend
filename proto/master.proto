@@ -653,7 +653,7 @@ message CreateGeneralKeyValueStoreRequest {string categoryId = 1;string keyName 
 message UpdateGeneralKeyValueStoreRequest {string id = 1;string categoryId = 2;string keyName = 3;string iplId = 4;string parentKeyId = 5;int32 sortOrder = 6;bool active = 7;}
 message GetGeneralKeyValueStoreRequest {string id = 1;}
 message GeneralKeyValueCategoryValue {string id = 1;string categoryName = 2;}
-message ListGeneralKeyValueStoreRequest {int32 page = 1;int32 limit = 2; string categoryId = 3;string keyName = 4;bool active = 5;string createdBy = 6;string updatedBy = 7;bool deleted = 8;string sortBy=9;string sortOrder=10;bool dropdown=11;string parentKeyId=12;}
+message ListGeneralKeyValueStoreRequest {int32 page = 1;int32 limit = 2; string categoryId = 3;string keyName = 4;bool active = 5;string createdBy = 6;string updatedBy = 7;bool deleted = 8;string sortBy=9;string sortOrder=10;bool dropdown=11;string parentKeyId=12;string searchTerm=13;bool parent=14;}
 message GeneralKeyValueStoreList {
   repeated CreateGeneralKeyValueStoreResponse items = 1;
   int32 total = 2;
@@ -675,6 +675,8 @@ message CreateGeneralKeyValueStoreResponse {
   string updatedAt = 11;
   GeneralKeyValueCategoryValue category = 12;
   ParentKeyValue parent = 13;
+  repeated CreateGeneralKeyValueStoreResponse keyValues = 14;
+
 }
 message ParentKeyValue {
   string id = 1;

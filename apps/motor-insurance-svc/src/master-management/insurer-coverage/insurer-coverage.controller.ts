@@ -84,7 +84,6 @@ export class InsurerCoverageController {
      searchTerm,
      dropdown
    );
- 
    return {
      items: result.items || [],
      total: result.total || 0,

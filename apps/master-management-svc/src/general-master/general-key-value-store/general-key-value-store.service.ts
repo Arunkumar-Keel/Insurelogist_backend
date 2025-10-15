@@ -5,7 +5,6 @@ import { Status } from '@grpc/grpc-js/build/src/constants';
 import { generateIplId } from '@app/shared/utils/iplIdGenerator';
 import { status } from '@grpc/grpc-js';
 import { PrismaService } from '../../prisma/prisma.service';
-import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
 export class GeneralKeyValueStoreService {
@@ -110,7 +109,8 @@ async listGeneralKeyValueStoreAll(
   sortBy: string = "createdAt",
   sortOrder: "asc" | "desc" = "desc",
   searchTerm?: string,
-  dropdown: boolean = false
+  dropdown: boolean = false,
+  parent?: boolean
 ): Promise<{
   items: any[];
   total: number;
@@ -120,103 +120,176 @@ async listGeneralKeyValueStoreAll(
 }> {
   const parsedPage = page && page > 0 ? Number(page) : 1;
   const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
-  const { parentKeyId, ...otherFilters } = filters;
 
-  const { where, orderBy, take, skip, select } = buildQueryOptions({
-    entityName: "keyValueStore",
-    filters: otherFilters,
-    sortBy,
-    sortOrder,
-    searchTerm,
-    page: parsedPage,
-    limit: parsedLimit,
-    dropdown,
-  });
+  const { parentKeyId, categoryId, keyName, active, deleted, createdBy, updatedBy } = filters;
 
-  if (parentKeyId !== undefined) {
-    where.parentKeyId = parentKeyId;
+  let items: any[] = [];
+  let total = 0;
+
+  // ===============================
+  // Parent category fetch
+  // ===============================
+  if (parent) {
+    if (dropdown) {
+      const parentRelations = await this.prisma.generalCategoryRelation.findMany({
+        where: {
+          active: true,
+          parentCategory: {
+            is: {
+              active: true,
+              deleted: false,
+              ...(categoryId ? { id: categoryId } : {}),
+            },
+          },
+        },
+        include: { parentCategory: true },
+        distinct: ["parentCategoryId"],
+        orderBy: { parentCategory: { categoryName: "asc" } },
+      });
+
+      items = parentRelations.map((r) => r.parentCategory);
+      total = items.length;
+    } else {
+      const distinctParents = await this.prisma.generalCategoryRelation.findMany({
+        where: {
+          active: true,
+          parentCategory: {
+            is: {
+              active: true,
+              deleted: false,
+              ...(categoryId ? { id: categoryId } : {}),
+            },
+          },
+        },
+        select: { parentCategoryId: true },
+        distinct: ["parentCategoryId"],
+      });
+
+      total = distinctParents.length;
+
+      const parentRelations = await this.prisma.generalCategoryRelation.findMany({
+        where: {
+          active: true,
+          parentCategory: {
+            is: {
+              active: true,
+              deleted: false,
+              ...(categoryId ? { id: categoryId } : {}),
+            },
+          },
+        },
+        include: {
+          parentCategory: {
+            include: {
+              keyValues: {
+                where: { active: true, deleted: false },
+                take: 5,
+                orderBy: { sortOrder: "asc" },
+              },
+            },
+          },
+        },
+        distinct: ["parentCategoryId"],
+        take: parsedLimit,
+        skip: (parsedPage - 1) * parsedLimit,
+        orderBy: { parentCategory: { categoryName: sortOrder as "asc" | "desc" } },
+      });
+
+      items = parentRelations.map((r) => r.parentCategory);
+    }
+
+    const responseItems = items.map((category) => ({
+      id: category.id,
+      categoryName: category.categoryName,
+      iplIdFormat: category.iplIdFormat,
+      description: category.description,
+      active: category.active,
+      createdBy: category.createdBy,
+      updatedBy: category.updatedBy,
+      createdAt: category.createdAt,
+      updatedAt: category.updatedAt,
+      keyValues: category.keyValues?.map((kv: any) => ({
+        id: kv.id,
+        keyName: kv.keyName,
+        iplId: kv.iplId,
+        sortOrder: kv.sortOrder,
+      })) ?? [],
+    }));
+
+    return {
+      items: responseItems,
+      total,
+      currentPage: parsedPage,
+      totalPages: Math.ceil(total / parsedLimit),
+      limit: parsedLimit,
+    };
   }
 
-  let items: any[];
-  let total: number;
+  // ===============================
+  // Normal key-value fetch
+  // ===============================
+  const where: any = {
+    ...(active !== undefined ? { active } : {}),
+    ...(deleted !== undefined ? { deleted } : {}),
+    ...(categoryId ? { categoryId } : {}),
+    ...(parentKeyId ? { parentKeyId } : {}),
+    ...(keyName ? { keyName: { contains: keyName, mode: "insensitive" } } : {}),
+    ...(createdBy ? { createdBy } : {}),
+    ...(updatedBy ? { updatedBy } : {}),
+  };
 
   if (dropdown) {
     items = await this.prisma.generalKeyValueStore.findMany({
       where,
-      orderBy,
-      take,
-      skip,
-      select,
+      orderBy: { [sortBy]: sortOrder },
     });
     total = items.length;
   } else {
     [items, total] = await this.prisma.$transaction([
       this.prisma.generalKeyValueStore.findMany({
         where,
-        orderBy,
-        take,
-        skip,
+        orderBy: { [sortBy]: sortOrder },
+        take: parsedLimit,
+        skip: (parsedPage - 1) * parsedLimit,
         include: {
-          category: {
-            select: { id: true, categoryName: true },
-          },
-          parent: { // 👈 Include parent data
-            select: {
-              id: true,
-              keyName: true,
-              iplId: true,
-            },
-          },
+          category: { select: { id: true, categoryName: true } },
+          parent: { select: { id: true, keyName: true, iplId: true } },
         },
       }),
       this.prisma.generalKeyValueStore.count({ where }),
     ]);
   }
 
-  const responseItems = items.map((store) => {
-    if (dropdown) return store;
-
-    return {
-      id: store.id,
-      categoryId: store.categoryId,
-      keyName: store.keyName,
-      iplId: store.iplId,
-      parentKeyId: store.parentKeyId,
-      sortOrder: store.sortOrder,
-      active: store.active,
-      createdBy: store.createdBy,
-      updatedBy: store.updatedBy,
-      createdAt: store.createdAt,
-      updatedAt: store.updatedAt,
-      category: store.category
-        ? { id: store.category.id, categoryName: store.category.categoryName }
-        : null,
-      parent: store.parent
-        ? {
-            id: store.parent.id,
-            keyName: store.parent.keyName,
-            iplId: store.parent.iplId,
-          }
-        : null,
-    };
-  });
-
-  const totalPages = Math.ceil(total / parsedLimit);
+  const responseItems = items.map((store) => ({
+    id: store.id,
+    categoryId: store.categoryId,
+    keyName: store.keyName,
+    iplId: store.iplId,
+    parentKeyId: store.parentKeyId,
+    sortOrder: store.sortOrder,
+    active: store.active,
+    createdBy: store.createdBy,
+    updatedBy: store.updatedBy,
+    createdAt: store.createdAt,
+    updatedAt: store.updatedAt,
+    category: store.category
+      ? { id: store.category.id, categoryName: store.category.categoryName }
+      : null,
+    parent: store.parent
+      ? { id: store.parent.id, keyName: store.parent.keyName, iplId: store.parent.iplId }
+      : null,
+  }));
 
   return {
     items: responseItems,
     total,
     currentPage: parsedPage,
-    totalPages,
+    totalPages: Math.ceil(total / parsedLimit),
     limit: parsedLimit,
   };
 }
 
-
-
-
-
-  async updateGeneralKeyValueStore(id: string, dto: UpdateGeneralKeyValueStoreDto) {
+ async updateGeneralKeyValueStore(id: string, dto: UpdateGeneralKeyValueStoreDto) {
     try {
       const existing = await this.prisma.generalKeyValueStore.findUnique({
         where: { id, deleted: false },
