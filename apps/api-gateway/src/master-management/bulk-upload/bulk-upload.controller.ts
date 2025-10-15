@@ -3,12 +3,12 @@ import { BaseResponse, ResponseFactory } from '@app/shared';
 import { ApiConsumes, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { RpcException } from '@nestjs/microservices';
-import { MasterManagementService } from './master-management.service';
+import { BulkUploadService } from './bulk-upload.service';
 
 @ApiTags("Master Management")
 @Controller("reference")
-export class MasterManagementController {
-  constructor(private readonly vehicleService: MasterManagementService) {}
+export class BulkUploadController {
+  constructor(private readonly vehicleService: BulkUploadService) {}
 
  @Post('/motor/master/bulkUpload/:entity')
 @ApiOperation({ summary: "Bulk data upload" })
