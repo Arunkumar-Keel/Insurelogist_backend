@@ -110,8 +110,8 @@ export class RtoController {
   }
 
   @GrpcMethod('MasterManagementService', 'DeleteRTO')
-  deleteRTO(data: { ids: string[] }) {
-    this.rtoService.deleteRTO(data.ids); return {};
+  async deleteRTO(data: { ids: string[] }) {
+    await this.rtoService.deleteRTO(data.ids); return {};
   }
 
   @GrpcMethod('MasterManagementService', 'RTOSearch')

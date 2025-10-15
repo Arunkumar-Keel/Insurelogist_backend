@@ -152,7 +152,8 @@ service MasterManagementService  {
   rpc ListGeneralAddonsAll(Empty) returns (ListGeneralAddonsResponse);
   rpc DeleteGeneralAddons(DeleteGeneralAddonsRequest) returns (Empty);
   rpc SearchGeneralAddons(SearchGeneralAddonsRequest) returns (ListGeneralAddonsResponse);
-  
+  rpc GetAddonIplId (GetAddonsIPLRequest) returns (GeneralAddons); 
+
    rpc CreateGeneralCoverage (CreateGeneralCoverageRequest) returns (GeneralCoverageResponse);
   rpc UpdateGeneralCoverage (UpdateGeneralCoverageRequest) returns (GeneralCoverageResponse);
   rpc GetGeneralCoverage (GetGeneralCoverageRequest) returns (GeneralCoverageResponse);
@@ -310,6 +311,7 @@ message CreateKeyValueCategoryRequest {
   string description = 2;
   string iplIdFormat = 3; 
   bool active = 4;
+  string parentId =5;
 }
 
 message CreateKeyValueCategoryResponse {
@@ -322,7 +324,8 @@ message CreateKeyValueCategoryResponse {
   string createdBy = 7;
   string updatedBy = 8;
   string createdAt = 9;
-  string updatedAt = 10;
+  string parentId =10;
+  string updatedAt = 11;
 }
 
 message GetCategoryKeyValueRequest {
@@ -617,8 +620,15 @@ message ListRTOResponse {
 message RTOResponse {string id = 1;string cityId = 2;string districtId = 3;string stateId = 4;string displayName = 5;bool active = 6;bool deleted = 7;string iplRtoId = 8;string iplCityId = 9;string iplDistrictId = 10;string iplStateId = 11;CityValue city = 12;DistrictValue district = 13;StateValue state = 14;KeyValueStoreValue rtoRegion = 15;KeyValueStoreValue rtoZone = 16;string name=17;string createAt=18;string updatedAt=19;}
 message KeyValueStoreValue {string id = 1;string keyName = 2;string displayName = 3;}
 
-message CreateGeneralKeyValueCategoryRequest {string categoryName = 1;string description = 2;string iplIdFormat = 3;bool active = 4;string keyValues = 5;}
-message CreateGeneralKeyValueCategoryResponse {string id = 1;string categoryName = 2;string description = 3;string iplIdFormat = 4;bool active = 5;string keyValues = 6;}
+message CreateGeneralKeyValueCategoryRequest {string categoryName = 1;string description = 2;string iplIdFormat = 3;bool active = 4;string keyValues = 5;string parentId=6;}
+message CreateGeneralKeyValueCategoryResponse {string id = 1;string categoryName = 2;string description = 3;string iplIdFormat = 4;bool active = 5;string keyValues = 6; string parentId=7;ParentCategory parent = 8;string createdAt=9;string updatedAt=10;}
+message ParentCategory {
+  string id = 1;
+  string categoryName = 2;
+  string description = 3;
+  string iplIdFormat = 4;
+  bool active = 5;
+}
 message GetGeneralKeyValueCategoryRequest {string id = 1;}
 message ListGeneralKeyValueCategoryRequest {
   int32 page = 1;
@@ -633,16 +643,17 @@ message ListGeneralKeyValueCategoryRequest {
   string searchTerm = 10;
   string sortBy = 11;
   string sortOrder = 12;
+  string parentId=13;
 }
 message GeneralKeyValueCategoryList {repeated CreateGeneralKeyValueCategoryResponse items = 1;int32 total = 2;int32 page = 3;int32 limit = 4;}
-message UpdateGeneralKeyValueCategoryRequest {string id = 1;string categoryName = 2;string description = 3;string keyValues = 4;string iplIdFormat = 5;bool active = 6;}
+message UpdateGeneralKeyValueCategoryRequest {string id = 1;string categoryName = 2;string description = 3;string keyValues = 4;string iplIdFormat = 5;bool active = 6;string parentId=7;}
 message DeleteGeneralKeyValueCategoryRequest {string ids = 1;}
 
 message CreateGeneralKeyValueStoreRequest {string categoryId = 1;string keyName = 2;string iplId = 3;string parentKeyId = 4;int32 sortOrder = 5;bool active = 6;}
 message UpdateGeneralKeyValueStoreRequest {string id = 1;string categoryId = 2;string keyName = 3;string iplId = 4;string parentKeyId = 5;int32 sortOrder = 6;bool active = 7;}
 message GetGeneralKeyValueStoreRequest {string id = 1;}
 message GeneralKeyValueCategoryValue {string id = 1;string categoryName = 2;}
-message ListGeneralKeyValueStoreRequest {int32 page = 1;int32 limit = 2; string categoryId = 3;string keyName = 4;bool active = 5;string createdBy = 6;string updatedBy = 7;bool deleted = 8;string sortBy=9;string sortOrder=10;bool dropdown=11;}
+message ListGeneralKeyValueStoreRequest {int32 page = 1;int32 limit = 2; string categoryId = 3;string keyName = 4;bool active = 5;string createdBy = 6;string updatedBy = 7;bool deleted = 8;string sortBy=9;string sortOrder=10;bool dropdown=11;string parentKeyId=12;}
 message GeneralKeyValueStoreList {
   repeated CreateGeneralKeyValueStoreResponse items = 1;
   int32 total = 2;
@@ -663,6 +674,12 @@ message CreateGeneralKeyValueStoreResponse {
   string createdAt = 10;
   string updatedAt = 11;
   GeneralKeyValueCategoryValue category = 12;
+  ParentKeyValue parent = 13;
+}
+message ParentKeyValue {
+  string id = 1;
+  string keyName = 2;
+  string iplId = 3;
 }
 message DeleteGeneralKeyValueStoreRequest {string ids = 1;}
 message GeneralKeyValueStoreSearchRequest {int32 page = 1;int32 limit = 2;string search = 3;}
@@ -910,7 +927,9 @@ message UpdateGeneralAddonsRequest {
 message GetGeneralAddonsRequest {
   string id = 1;
 }
-
+message GetAddonsIPLRequest {
+  string iplAddonId = 1;
+}
 message ListGeneralAddonsRequest {
   int32 page = 1;
   int32 limit = 2;

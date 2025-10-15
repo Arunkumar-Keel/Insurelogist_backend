@@ -7,7 +7,8 @@ import { VehicleBodyStyleInterface } from '../interfaces/insuer-veh-body-style.i
 interface InsVehBodyTypeGrpc {
   createInsVehBodyStyle(data: CreateInsVehBodyStyleDto): Observable<VehicleBodyStyleInterface>;
   getInsVehBodyStyle(data: { id: string }): Observable<VehicleBodyStyleInterface>;
-  listInsVehBodyStyle(data: { page: number; limit: number }): Observable<{
+  listInsVehBodyStyle(data: { page: number; limit: number;   filters: Record<string, string>;
+ }): Observable<{
     items: VehicleBodyStyleInterface[];
     totalItems: number;
     currentPage: number;
@@ -39,8 +40,25 @@ export class InsVehBodyStyleService implements OnModuleInit {
     return await firstValueFrom(this.grpcService.updateInsVehBodyStyle(dto));
   }
 
-  async list(pagination: { page: number; limit: number }) {
-    const res = await firstValueFrom(this.grpcService.listInsVehBodyStyle(pagination));
+  async list(pagination: any) {
+      const filtersMap: Record<string, string> = {};
+    
+        if (pagination.searchTerm) filtersMap.searchTerm = pagination.searchTerm;
+  if (pagination.sortBy) filtersMap.sortBy = pagination.sortBy;
+  if (pagination.sortOrder) filtersMap.sortOrder = pagination.sortOrder;
+  if (pagination.active !== undefined) filtersMap.active = String(pagination.active);
+  if (pagination.deleted !== undefined) filtersMap.deleted = String(pagination.deleted);
+  if (pagination.dropdown !== undefined) filtersMap.dropdown = String(pagination.dropdown);
+  if (pagination.createdBy) filtersMap.createdBy = pagination.createdBy;
+  if (pagination.updatedBy) filtersMap.updatedBy = pagination.updatedBy;
+
+   const grpcPayload = {
+    page: pagination.page || 1,
+    limit: pagination.limit || 10,
+    filters: filtersMap,
+  };
+
+    const res = await firstValueFrom(this.grpcService.listInsVehBodyStyle(grpcPayload));
     return {
       items: res.items || [],
       total: res.totalItems || 0,
