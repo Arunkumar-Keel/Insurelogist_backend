@@ -1,8 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { join } from 'path';
-import { MasterManagementController } from './master-management.controller';
-import { MasterManagementService } from './master-management.service';
 import { StateModule } from './state/state.module';
 import { CountryModule } from './country/country.module';
 import { DistrictModule } from './district/district.module';
@@ -23,6 +21,8 @@ import { GeneralBankBranchModule } from './generalBankBranch/general-bank-branch
 import { MotorBodyStyleModule } from './motor-body-style/motor-body-style.module';
 import { GeneralBankModule } from './general-bank/general-bank.module';
 import { MotorBodyTypeModule } from './motor-body-type/motor-body-type.module';
+import { generalInsurerMasterModule } from './general-insurer/general-insurer.module';
+import { BulkUploadModule } from './bulk-upload/bulk-upload.module';
 
 @Module({
   imports: [
@@ -64,13 +64,12 @@ import { MotorBodyTypeModule } from './motor-body-type/motor-body-type.module';
     GeneralBankBranchModule,
     MotorBodyStyleModule,
     GeneralBankModule,
-    MotorBodyTypeModule
+    MotorBodyTypeModule,
+    generalInsurerMasterModule,
+    BulkUploadModule,
   ],
-  controllers: [MasterManagementController],
-  providers: [MasterManagementService],
   exports: [
     ClientsModule,            
-    MasterManagementService,
   ],
 })
 export class MasterManagementModule {}
