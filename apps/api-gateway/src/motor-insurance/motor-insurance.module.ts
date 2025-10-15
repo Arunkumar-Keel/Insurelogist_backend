@@ -34,6 +34,8 @@ import { InsurerAddonController } from './insurer-addon/insurer-addon.controller
 import { InsurerAddonService } from './insurer-addon/insurer-addon.service';
 import { InsurerCoverageController } from './insurer-coverage/insurer-coverage.controller';
 import { InsurerCoverageService } from './insurer-coverage/insurer-coverage.service';
+import { InsurerDiscountController } from './insurer-discount/insurer-discount.controller';
+import { InsurerDiscountService } from './insurer-discount/insurer-discount.service';
 
 @Module({
   imports: [
@@ -75,6 +77,7 @@ import { InsurerCoverageService } from './insurer-coverage/insurer-coverage.serv
     InsVehModelController,
     InsurerAddonController,
     InsurerCoverageController,
+    InsurerDiscountController,
   ],
   providers: [
     InsurerBankService,
@@ -93,6 +96,8 @@ import { InsurerCoverageService } from './insurer-coverage/insurer-coverage.serv
     InsVehModelService,
     InsurerAddonService,
     InsurerCoverageService,
+    InsurerDiscountService,
+
     
   ]
 })

@@ -119,99 +119,189 @@ export class MotorKeyValueStoreService {
  
  
    async listKeyValueStorePaginated( page: number,
-     limit: number,
-     filters: Record<string, any> = {},
-     sortBy: string = "createdAt",
-     sortOrder: "asc" | "desc" = "desc",
-     searchTerm?: string,
-     dropdown: boolean = false
-   ): Promise<{
-     items: any[];
-     total: number;
-     currentPage: number;
-     totalPages: number;
-     limit: number;
-   }> {
-     const parsedPage = page && page > 0 ? Number(page) : 1;
-     const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
-   
-     // Use your existing buildQueryOptions function
-     const { where, orderBy, take, skip, select } = buildQueryOptions({
-       entityName: 'MotorkeyValueStore',
-       filters,
-       sortBy,
-       sortOrder,
-       searchTerm,
-       page: parsedPage,
-       limit: parsedLimit,
-       dropdown,
-     });
-   
-     let items: any[];
-     let total: number;
-   
-     if (dropdown) {
-       // For dropdown mode - use select from buildQueryOptions
-       items = await this.prisma.motorKeyValueStore.findMany({
-         where,
-         orderBy,
-         take,
-         skip,
-         select, // This only includes id, keyName, iplId (limited fields)
-       });
-       total = items.length;
-     } else {
-       // For paginated mode - use include to get all fields + relationships
-       [items, total] = await this.prisma.$transaction([
-         this.prisma.motorKeyValueStore.findMany({
-           where,
-           orderBy,
-           take,
-           skip,
-           include: { 
-             category: true 
-           },
-           // Don't use select here - we want all fields
-         }),
-         this.prisma.motorKeyValueStore.count({ where }),
-       ]);
-     }
-   
-     // Transform the response for non-dropdown mode
-     const responseItems = items.map((store) => {
-       if (dropdown) return store; // Return as-is for dropdown (limited fields)
-   
-       // For non-dropdown, return all fields including createdAt, updatedAt, etc.
-       return {
-         id: store.id,
-         categoryId: store.categoryId,
-         keyName: store.keyName,
-         iplId: store.iplId,
-         parentKeyId: store.parentKeyId,
-         sortOrder: store.sortOrder,
-         active: store.active,
-         createdBy: store.createdBy,
-         updatedBy: store.updatedBy,
-         createdAt: store.createdAt,
-         updatedAt: store.updatedAt,
-         // Add any other fields you need
-         category: store.category
-           ? { id: store.category.id, categoryName: store.category.categoryName }
-           : null,
-       };
-     });
-   
-     const totalPages = Math.ceil(total / parsedLimit);
-   
-     return {
-       items: responseItems,
-       total,
-       currentPage: parsedPage,
-       totalPages: totalPages,
-       limit: parsedLimit,
-     };
-   }
-   
+  limit: number,
+  filters: Record<string, any> = {},
+  sortBy: string = "createdAt",
+  sortOrder: "asc" | "desc" = "desc",
+  searchTerm?: string,
+  dropdown: boolean = false,
+  parent?: boolean
+): Promise<{
+  items: any[];
+  total: number;
+  currentPage: number;
+  totalPages: number;
+  limit: number;
+}> {
+  const parsedPage = page && page > 0 ? Number(page) : 1;
+  const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
+
+  const { parentKeyId, categoryId, keyName, active, deleted, createdBy, updatedBy } = filters;
+
+  let items: any[] = [];
+  let total = 0;
+
+  // ===============================
+  // Parent category fetch
+  // ===============================
+  if (parent) {
+    if (dropdown) {
+      const parentRelations = await this.prisma.motorCategoryRelation.findMany({
+        where: {
+          active: true,
+          parentCategory: {
+            is: {
+              active: true,
+              deleted: false,
+              ...(categoryId ? { id: categoryId } : {}),
+            },
+          },
+        },
+        include: { parentCategory: true },
+        distinct: ["parentCategoryId"],
+        orderBy: { parentCategory: { categoryName: "asc" } },
+      });
+
+      items = parentRelations.map((r) => r.parentCategory);
+      total = items.length;
+    } else {
+      const distinctParents = await this.prisma.motorCategoryRelation.findMany({
+        where: {
+          active: true,
+          parentCategory: {
+            is: {
+              active: true,
+              deleted: false,
+              ...(categoryId ? { id: categoryId } : {}),
+            },
+          },
+        },
+        select: { parentCategoryId: true },
+        distinct: ["parentCategoryId"],
+      });
+
+      total = distinctParents.length;
+
+      const parentRelations = await this.prisma.motorCategoryRelation.findMany({
+        where: {
+          active: true,
+          parentCategory: {
+            is: {
+              active: true,
+              deleted: false,
+              ...(categoryId ? { id: categoryId } : {}),
+            },
+          },
+        },
+        include: {
+          parentCategory: {
+            include: {
+              keyValues: {
+                where: { active: true, deleted: false },
+                take: 5,
+                orderBy: { sortOrder: "asc" },
+              },
+            },
+          },
+        },
+        distinct: ["parentCategoryId"],
+        take: parsedLimit,
+        skip: (parsedPage - 1) * parsedLimit,
+        orderBy: { parentCategory: { categoryName: sortOrder as "asc" | "desc" } },
+      });
+
+      items = parentRelations.map((r) => r.parentCategory);
+    }
+
+    const responseItems = items.map((category) => ({
+      id: category.id,
+      categoryName: category.categoryName,
+      iplIdFormat: category.iplIdFormat,
+      description: category.description,
+      active: category.active,
+      createdBy: category.createdBy,
+      updatedBy: category.updatedBy,
+      createdAt: category.createdAt,
+      updatedAt: category.updatedAt,
+      keyValues: category.keyValues?.map((kv: any) => ({
+        id: kv.id,
+        keyName: kv.keyName,
+        iplId: kv.iplId,
+        sortOrder: kv.sortOrder,
+      })) ?? [],
+    }));
+
+    return {
+      items: responseItems,
+      total,
+      currentPage: parsedPage,
+      totalPages: Math.ceil(total / parsedLimit),
+      limit: parsedLimit,
+    };
+  }
+   // ===============================
+  // Normal key-value fetch
+  // ===============================
+  const where: any = {
+    ...(active !== undefined ? { active } : {}),
+    ...(deleted !== undefined ? { deleted } : {}),
+    ...(categoryId ? { categoryId } : {}),
+    ...(parentKeyId ? { parentKeyId } : {}),
+    ...(keyName ? { keyName: { contains: keyName, mode: "insensitive" } } : {}),
+    ...(createdBy ? { createdBy } : {}),
+    ...(updatedBy ? { updatedBy } : {}),
+  };
+
+  if (dropdown) {
+    items = await this.prisma.motorKeyValueStore.findMany({
+      where,
+      orderBy: { [sortBy]: sortOrder },
+    });
+    total = items.length;
+  } else {
+    [items, total] = await this.prisma.$transaction([
+      this.prisma.motorKeyValueStore.findMany({
+        where,
+        orderBy: { [sortBy]: sortOrder },
+        take: parsedLimit,
+        skip: (parsedPage - 1) * parsedLimit,
+        include: {
+          category: { select: { id: true, categoryName: true } },
+          parent: { select: { id: true, keyName: true, iplId: true } },
+        },
+      }),
+      this.prisma.motorKeyValueStore.count({ where }),
+    ]);
+  }
+
+  const responseItems = items.map((store) => ({
+    id: store.id,
+    categoryId: store.categoryId,
+    keyName: store.keyName,
+    iplId: store.iplId,
+    parentKeyId: store.parentKeyId,
+    sortOrder: store.sortOrder,
+    active: store.active,
+    createdBy: store.createdBy,
+    updatedBy: store.updatedBy,
+    createdAt: store.createdAt,
+    updatedAt: store.updatedAt,
+    category: store.category
+      ? { id: store.category.id, categoryName: store.category.categoryName }
+      : null,
+    parent: store.parent
+      ? { id: store.parent.id, keyName: store.parent.keyName, iplId: store.parent.iplId }
+      : null,
+  }));
+
+  return {
+    items: responseItems,
+    total,
+    currentPage: parsedPage,
+    totalPages: Math.ceil(total / parsedLimit),
+    limit: parsedLimit,
+  };
+}
    
  
    async updateKeyValueStore(id: string, dto: UpdateKeyValueStoreDto) {

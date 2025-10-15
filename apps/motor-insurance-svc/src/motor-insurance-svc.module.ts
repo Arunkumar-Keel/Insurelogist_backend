@@ -20,6 +20,7 @@ import { InsurerMakeModule } from './master-management/insurer-make/insurer-make
 import { InsurerModelModule } from './master-management/insurer-model/insurer-veh-model.module';
 import { InsurerAddonsModule } from './master-management/insurer-addons/insurer-addons.module';
 import { InsurerCoverageModule } from './master-management/insurer-coverage/insurer-coverage.module';
+import { InsurerDiscountModule } from './master-management/insurer-discount/insurer-discount.module';
 
 @Module({
   imports: [AppConfigModule, InsurerBankBranchModule, InsVehBodyTypeModule, InsVehBodyStyleModule, InsurerFinancerModule, InsurerBankModule, MotorInsurerKeyValueCatModule,
@@ -30,6 +31,7 @@ import { InsurerCoverageModule } from './master-management/insurer-coverage/insu
     InsurerModelModule,
     InsurerAddonsModule,
     InsurerCoverageModule,
+    InsurerDiscountModule,
   ],
   providers: [PrismaService],
 })

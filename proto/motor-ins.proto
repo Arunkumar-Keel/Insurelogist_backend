@@ -76,7 +76,7 @@ service MotorInsuranceService {
   rpc DeleteInsurerRto(DeleteInsurerRtoRequest) returns (Empty);
 
 
-     rpc CreateInsFinancer(CreateInsFinancerRequest) returns (InsFinancerResponse);
+  rpc CreateInsFinancer(CreateInsFinancerRequest) returns (InsFinancerResponse);
   rpc GetInsFinancer(GetInsFinancerRequest) returns (InsFinancerResponse);
   rpc ListInsFinancer(ListPaginationRequest) returns (InsFinancerListResponse);
   rpc UpdateInsFinancer(UpdateInsFinancerRequest) returns (InsFinancerResponse);
@@ -107,6 +107,14 @@ service MotorInsuranceService {
   rpc GetInsurerCoverage (GetInsurerCoverageRequest) returns (GetInsurerCoverageResponse);
   rpc ListInsurerCoverage (ListInsurerCoverageRequest) returns (ListInsurerCoverageResponse);
   rpc DeleteInsurerCoverage (DeleteInsurerCoverageRequest) returns (DeleteInsurerCoverageResponse);
+
+   rpc CreateInsurerDiscount(CreateInsurerDiscountRequest) returns (CreateInsurerDiscountResponse);
+   rpc GetInsurerDiscount(GetInsurerDiscountRequest) returns (InsurerDiscountResponse);
+   rpc ListInsurerDiscounts(ListInsurerDiscountsRequest) returns (ListInsurerDiscountsResponse);
+  rpc UpdateInsurerDiscount(UpdateInsurerDiscountRequest) returns (InsurerDiscountResponse);
+  rpc DeleteInsurerDiscount(DeleteInsurerDiscountRequest) returns (DeleteInsurerDiscountResponse);
+
+
 
 }
 message Empty {}
@@ -1276,4 +1284,96 @@ message KeyValue {
   string id = 1;
   string key = 2;
   string value = 3;
+}
+
+
+message CreateInsurerDiscountRequest {
+  string name = 1;
+  string description = 2;
+  string iplInsurerId = 3;
+  string iplDiscountId = 4;
+  string insDiscountId = 5;
+  bool active = 6;
+  string internalProductId = 7;
+  string iplProductId = 8;
+  string internalPolicyTypeId = 9;
+  string iplPolicyTypeId = 10;
+
+  string createdBy = 11;
+}
+
+message CreateInsurerDiscountResponse {
+  string id = 1;
+  string name = 2;
+  string iplDiscountId = 3;
+  bool active = 4;
+  string createdAt = 5;
+  string updatedAt = 6;
+}
+
+message GetInsurerDiscountRequest {
+  string id = 1;
+}
+
+message InsurerDiscountResponse {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  string iplInsurerId = 4;
+  string iplDiscountId = 5;
+  string insDiscountId = 6;
+  bool active = 7;
+  bool deleted = 8;
+  string createdBy = 9;
+  string updatedBy = 10;
+  string createdAt = 11;
+  string updatedAt = 12;
+
+  repeated DiscountMappingResponse mappings = 13;
+}
+
+message DiscountMappingResponse {
+  string id = 1;
+  string internalProductId = 2;
+  string iplProductId = 3;
+  string internalPolicyTypeId = 4;
+  string iplPolicyTypeId = 5;
+}
+
+message ListInsurerDiscountsRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  string sortBy = 3;
+  string sortOrder = 4;
+  string searchTerm = 5;
+  bool dropdown = 6;
+  string productId = 7;
+  string policyTypeId = 8;
+  bool active = 9;
+}
+
+message ListInsurerDiscountsResponse {
+  repeated InsurerDiscountResponse items = 1;
+  int32 total = 2;
+  int32 currentPage = 3;
+  int32 totalPages = 4;
+  int32 limit = 5;
+}
+
+message UpdateInsurerDiscountRequest {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  bool active = 4;
+  string updatedBy = 5;
+}
+
+message DeleteInsurerDiscountRequest {
+  repeated string ids = 1;
+}
+
+message DeleteInsurerDiscountResponse {
+  string message = 1;
+  int32 deletedDiscounts = 2;
+  int32 deletedMappings = 3;
 }

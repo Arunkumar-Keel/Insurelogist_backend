@@ -23,12 +23,11 @@ export class MotorKeyValueStoreController {
      return category;
    }
  @GrpcMethod('MasterManagementService', 'ListKeyValueStorePaginated')
-async listKeyValueStorePaginated(payload: {
-  
-
-  page?: number;
+async listKeyValueStorePaginated( payload:{page?: number;
   limit?: number;
   categoryId?: string;
+  parentKeyId?:string;
+  parent?:boolean;
   keyName?:string;
   active?: boolean;
   deleted?: boolean;
@@ -50,20 +49,24 @@ async listKeyValueStorePaginated(payload: {
     active, 
     deleted,
     categoryId,
+    parentKeyId,
     keyName,
     createdBy,
     updatedBy,
     sortBy = 'createdAt',
     sortOrder = 'desc',
     searchTerm,
-    dropdown = false
-  } = payload; 
+    dropdown = false,
+    parent,
 
+  } = payload; 
   const filters = {
     active,
     deleted,
     categoryId,
+    parentKeyId,
     keyName,
+    parent,
     createdBy,
     updatedBy,
   };
@@ -75,9 +78,10 @@ async listKeyValueStorePaginated(payload: {
     sortBy,
     sortOrder,
     searchTerm,
-    dropdown
+    dropdown,
+    parent,
   );
-  
+
   // Return ALL required fields
   return {
      items: result.items,

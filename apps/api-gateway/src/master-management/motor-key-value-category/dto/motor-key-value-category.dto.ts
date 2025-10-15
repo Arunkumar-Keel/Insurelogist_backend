@@ -7,7 +7,10 @@ export class CreateKeyValueCategoryDto {
   @IsString()
   @IsNotEmpty({ message: 'categoryName is required' })
   categoryName: string;
-
+  @ApiProperty({ example: 'Parent Id', description: 'ParentId', required: false })
+  @IsString()
+  @IsOptional()
+  parentId?: string;
   @ApiProperty({ example: 'Types of insurance', description: 'Description of the category', required: false })
   @IsString()
   @IsNotEmpty()
@@ -17,7 +20,7 @@ export class CreateKeyValueCategoryDto {
   @IsOptional()
   active?: boolean;
 
-  
+
 }
 
 export class ListCategoryFilterDto {
@@ -32,30 +35,34 @@ export class ListCategoryFilterDto {
   @Type(() => Number)
   @IsInt()
   limit: number = 0;
+  @ApiProperty({ example: 'Parent Id', description: 'ParentId', required: false })
+  @IsString()
+  @IsOptional()
+  parentId?: string;
   @ApiProperty({ example: 'createdAt', description: 'Sort by field', required: false })
-    @IsOptional()
-    @IsString()
-    sortBy?: string = "createdAt";
-  
-    @ApiProperty({ example: 'desc', description: 'Sort order', required: false })
-    @IsOptional()
-    @IsString()
-    sortOrder?: 'asc' | 'desc' = 'desc';
-  
-    @ApiProperty({ example: 'search text', description: 'Search term', required: false })
-    @IsOptional()
-    @IsString()
-    searchTerm?: string;
-    @ApiProperty({ example: true, description: 'Filter by active status', required: false })
-    @IsOptional()
-    @Transform(({ value }) => value === 'true' || value === true)
-    active?: boolean;
+  @IsOptional()
+  @IsString()
+  sortBy?: string = "createdAt";
 
-     @ApiProperty({ example: false, description: "Dropdown flag" ,required: false})
-     @IsOptional()
-     @Transform(({ value }) => value === "true" || value === true)
-     @IsBoolean()
-     dropdown?: boolean;
+  @ApiProperty({ example: 'desc', description: 'Sort order', required: false })
+  @IsOptional()
+  @IsString()
+  sortOrder?: 'asc' | 'desc' = 'desc';
+
+  @ApiProperty({ example: 'search text', description: 'Search term', required: false })
+  @IsOptional()
+  @IsString()
+  searchTerm?: string;
+  @ApiProperty({ example: true, description: 'Filter by active status', required: false })
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  active?: boolean;
+
+  @ApiProperty({ example: false, description: "Dropdown flag", required: false })
+  @IsOptional()
+  @Transform(({ value }) => value === "true" || value === true)
+  @IsBoolean()
+  dropdown?: boolean;
 
 }
 export class UpdateKeyValueCategoryDto {
@@ -63,13 +70,16 @@ export class UpdateKeyValueCategoryDto {
   @IsString()
   @IsOptional()
   categoryName?: string;
-
+  @ApiProperty({ example: 'Parent Id', description: 'ParentId', required: false })
+  @IsString()
+  @IsOptional()
+  parentId?: string;
   @ApiProperty({ example: 'Types of insurance policies', description: 'Updated description', required: false })
   @IsString()
   @IsOptional()
   description?: string;
 
-  
+
   @ApiProperty({ example: true, description: 'Whether the category is active', required: false })
   @IsBoolean()
   @IsOptional()
