@@ -19,7 +19,7 @@ export class CreateInsurerModelDto {
   @IsString()
   name: string;
 
-    @ApiProperty({ example: 'INS-MK-001', description: 'Unique ID of the insurer make' })
+  @ApiProperty({ example: 'INS-MK-001', description: 'Unique ID of the insurer make' })
   @IsString()
   insurerMakeId: string;
 
@@ -52,18 +52,4 @@ export class UpdateInsurerModelDto {
   @IsOptional()
   @IsBoolean()
   active?: boolean;
-}
-
-
-export class ListInsurerVehModelDto extends PaginationDto {
-  @ApiPropertyOptional({ example: 'b7a02953-1aa8-44a6-8269-73a01169e92c', description: 'Filter by Bank ID associated with branch' })
-  @IsOptional()
-  @IsString()
-  iplInsurerId?: string;
-
-  @ApiPropertyOptional({ example: '1', description: 'Filter by Entity Type ID (from GeneralAddressMapping)' })
-  @IsOptional()
-  @IsString()
-  iplMakeId?: string;
-
 }

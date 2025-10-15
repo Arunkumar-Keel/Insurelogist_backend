@@ -23,6 +23,7 @@ import { GeneralBankBranchModule } from './generalBankBranch/general-bank-branch
 import { MotorBodyStyleModule } from './motor-body-style/motor-body-style.module';
 import { GeneralBankModule } from './general-bank/general-bank.module';
 import { MotorBodyTypeModule } from './motor-body-type/motor-body-type.module';
+import { generalInsurerMasterModule } from './general-insurer/general-insurer.module';
 
 @Module({
   imports: [
@@ -64,7 +65,8 @@ import { MotorBodyTypeModule } from './motor-body-type/motor-body-type.module';
     GeneralBankBranchModule,
     MotorBodyStyleModule,
     GeneralBankModule,
-    MotorBodyTypeModule
+    MotorBodyTypeModule,
+    generalInsurerMasterModule
   ],
   controllers: [MasterManagementController],
   providers: [MasterManagementService],
