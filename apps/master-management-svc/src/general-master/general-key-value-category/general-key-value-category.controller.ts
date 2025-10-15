@@ -23,11 +23,12 @@ export class GeneralKeyValueCategoryController {
 async listGeneralKeyValueCategory(payload: {
   page?: number;
   limit?: number;
-  name?: string;
+  categoryName?: string;
   active?: boolean;
   deleted?: boolean;
   createdBy?: string;
   updatedBy?: string;
+  parentId?: string; 
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
   searchTerm?: string;
@@ -37,29 +38,30 @@ async listGeneralKeyValueCategory(payload: {
   total: number;
   page: number;
   limit: number;
+  totalPages?: number;
 }> {
   const { 
     page = 1, 
     limit = 10, 
     active, 
     deleted,
-    name,
+    categoryName,
     createdBy,
     updatedBy,
+    parentId, // Add this
     sortBy = 'createdAt',
     sortOrder = 'desc',
     searchTerm,
     dropdown = false
   } = payload; 
 
-  const filters = {
-    active,
-    deleted,
-    name,
-    createdBy,
-    updatedBy,
-  };
-
+  const filters: Record<string, any> = {};
+  if (active !== undefined) filters.active = active;
+  if (deleted !== undefined) filters.deleted = deleted;
+  if (categoryName) filters.categoryName = categoryName;
+  if (createdBy) filters.createdBy = createdBy;
+  if (updatedBy) filters.updatedBy = updatedBy;
+  if (parentId !== undefined) filters.parentId = parentId; 
   const result = await this.generalKeyValueCategoryService.listGeneralKeyValueCategory({
     page,
     limit,
@@ -70,12 +72,12 @@ async listGeneralKeyValueCategory(payload: {
     dropdown,
   });
 
-
   return {
     items: result.items,
     total: result.total, 
     page: result.page, 
     limit: result.limit,
+    totalPages: result.totalPages,
   };
 }
 
@@ -85,8 +87,8 @@ async listGeneralKeyValueCategory(payload: {
      return this.generalKeyValueCategoryService.updateGeneralKeyValueCategory(id, dto);
    }
    @GrpcMethod('MasterManagementService', 'DeleteGeneralKeyValueCategory')
-   deleteGeneralkeyValueCategory(data: { ids: string[] }) {
-     this.generalKeyValueCategoryService.deleteGeneralkeyValueCategory(data.ids); return {};
+   async deleteGeneralkeyValueCategory(data: { ids: string[] }) {
+     await this.generalKeyValueCategoryService.deleteGeneralkeyValueCategory(data.ids); return {};
    }
  
  

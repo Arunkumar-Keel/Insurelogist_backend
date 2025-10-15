@@ -87,8 +87,8 @@ export class MotorKeyValueCategoryController {
      return this.motorKeyValueCategoryService.updateCategoryKeyValue(id, dto);
    }
    @GrpcMethod('MasterManagementService', 'DeleteCategoryKeyValue')
-   deleteCategorykeyValue(data: { ids: string[] }) {
-     this.motorKeyValueCategoryService.deleteCategorykeyValue(data.ids); return {};
+   async deleteCategorykeyValue(data: { ids: string[] }) {
+    await  this.motorKeyValueCategoryService.deleteCategorykeyValue(data.ids); return {};
    }
  
  

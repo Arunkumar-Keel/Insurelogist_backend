@@ -99,8 +99,8 @@ async listGeneralDiscount(data: {
     return this.generalDiscountService.updateGeneralDiscount(id, dto);
   }
   @GrpcMethod('MasterManagementService', 'DeleteGeneralDiscount')
-  deleteGeneralDiscount(data: {  ids: string[] }) {
-    this.generalDiscountService.deleteGeneralDiscount(data.ids); return {};
+ async deleteGeneralDiscount(data: {  ids: string[] }) {
+   await  this.generalDiscountService.deleteGeneralDiscount(data.ids); return {};
   }
 
 

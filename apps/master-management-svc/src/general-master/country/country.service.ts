@@ -64,7 +64,6 @@ export class CountryService {
     return country;
   }
   async getCountryIplId(iplCountryId: string) {
-    console.log(iplCountryId, "iplCountryId")
     const country = await this.prisma.generalCountry.findFirst({
       where: { iplCountryId }
     });
