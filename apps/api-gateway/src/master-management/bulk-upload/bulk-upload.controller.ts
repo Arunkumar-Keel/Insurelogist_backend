@@ -5,14 +5,13 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { RpcException } from '@nestjs/microservices';
 import { BulkUploadService } from './bulk-upload.service';
 
-@ApiTags("Master Management")
+@ApiTags('Bulk Upload Master Management')
 @Controller("reference")
 export class BulkUploadController {
   constructor(private readonly vehicleService: BulkUploadService) {}
 
  @Post('/motor/master/bulkUpload/:entity')
 @ApiOperation({ summary: "Bulk data upload" })
-@ApiTags('Bulk Upload Master Management')
 @ApiConsumes('multipart/form-data')
 @UseInterceptors(FileInterceptor('file'))
 async uploadFile(
