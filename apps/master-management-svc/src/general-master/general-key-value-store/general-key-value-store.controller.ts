@@ -24,6 +24,7 @@ async listGeneralKeyValueStoreAll(payload: {
   limit?: number;
   categoryId?: string;
   parentKeyId?:string;
+  parent?:boolean;
   keyName?:string;
   active?: boolean;
   deleted?: boolean;
@@ -52,9 +53,10 @@ async listGeneralKeyValueStoreAll(payload: {
     sortBy = 'createdAt',
     sortOrder = 'desc',
     searchTerm,
-    dropdown = false
-  } = payload; 
+    dropdown = false,
+    parent,
 
+  } = payload; 
   const filters = {
     active,
     deleted,
@@ -72,9 +74,9 @@ async listGeneralKeyValueStoreAll(payload: {
     sortBy,
     sortOrder,
     searchTerm,
-    dropdown
+    dropdown,
+    parent,
   );
-  // Return ALL required fields
   return {
      items: result.items,
     total: result.total, 

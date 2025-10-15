@@ -87,6 +87,7 @@ export const DROPDOWN_FIELDS: Record<string, string[]> = {
   insurerCountry: ["id", "name", "iplCountryId"],
   insurerDistrict: ["id", "name", "iplDistrictId", "stateId"],
   insurerPincode: ["id", "pinCode", "iplPincodeId"],
+  insurercoverage:["id", "name", "iplCoverageId"]
 };
 
 export const SORTABLE_FIELDS: Record<string, string[]> = {
@@ -107,7 +108,9 @@ export const SORTABLE_FIELDS: Record<string, string[]> = {
   insurerState: ["createdAt", "updatedAt", "name",],
   insurerCountry: ["createdAt", "updatedAt", "name", "code"],
   insurerDistrict: ["createdAt", "updatedAt", "name"],
-    insurerPincode: ["createdAt", "updatedAt", "pinCode"],
+  insurerPincode: ["createdAt", "updatedAt", "pinCode"],
+  insurercoverage: ["createdAt", "updatedAt", "name"],
+
 
 
 };
@@ -131,6 +134,7 @@ export const SEARCHABLE_FIELDS: Record<string, string[]> = {
   insurerCountry: ["name", "code", "iplCountryId"],
   insurerDistrict: ["name", "iplDistrictId"],
     insurerPincode: ["pinCode", "iplPincodeId"],
+  insurercoverage: ["name"],
 
 
 };

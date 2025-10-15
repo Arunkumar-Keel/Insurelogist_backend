@@ -4,14 +4,18 @@ import { CreateInsurerCoverageDto,UpdateInsurerCoverageDto } from './dto/insurer
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js/build/src';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
+import { InsurerValidationService } from '@app/shared/validation';
 
 @Injectable()
 export class InsurerCoverageService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService,
+       private readonly insurerValidationService: InsurerValidationService,
+    
+  ) {}
 
   async createInsurerCoverage(dto: CreateInsurerCoverageDto) {
     try {
-      // Check for existing coverage to prevent duplicates
+      await this.insurerValidationService.verifyInsurer(dto.iplInsurerId);
       const existing = await this.prisma.insurerCoverage.findFirst({
         where: {
           deleted: false,
@@ -71,38 +75,52 @@ export class InsurerCoverageService {
     }
   }
 
-  async getInsurerCoverage(id: string) {
-    const coverage = await this.prisma.insurerCoverage.findUnique({
-      where: { id },
-      include: {
-      
+ async getInsurerCoverage(id: string) {
+  const coverage = await this.prisma.insurerCoverage.findUnique({
+    where: { id },
+    include: {
+      mappings: {  // ✅ Include the relation
+        select: {
+          id: true,
+          internalProductId: true,
+          iplProductId: true,
+          internalPolicyTypeId: true,
+          iplPolicyTypeId: true,
+        },
       },
+    },
+  });
+
+  if (!coverage || coverage.deleted) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `Coverage with ID ${id} not found`,
     });
-
-    if (!coverage || coverage.deleted) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Coverage with ID ${id} not found`,
-      });
-    }
-
-
-    return {
-      id: coverage.id,
-      iplCoverageId: coverage.iplCoverageId,
-      name: coverage.name,
-      active: coverage.active,
-      createdBy: coverage.createdBy,
-      updatedBy: coverage.updatedBy,
-      createdAt: coverage.createdAt,
-      updatedAt: coverage.updatedAt,
-    
-     
-      
-    };
   }
 
-  async listInsurerCoverage(
+  return {
+    id: coverage.id,
+    iplCoverageId: coverage.iplCoverageId,
+    name: coverage.name,
+    active: coverage.active,
+    createdBy: coverage.createdBy,
+    updatedBy: coverage.updatedBy,
+    createdAt: coverage.createdAt,
+    updatedAt: coverage.updatedAt,
+    iplCoverageTypeId: coverage.iplCoverageTypeId,
+    coverageMap:
+      coverage.mappings?.map((map) => ({
+        id: map.id,
+        internalProductId: map.internalProductId,
+        iplProductId: map.iplProductId,
+        internalPolicyTypeId: map.internalPolicyTypeId,
+        iplPolicyTypeId: map.iplPolicyTypeId,
+      })) ?? [],
+  };
+}
+
+
+ async listInsurerCoverage(
   page?: number,
   limit?: number,
   filters: Record<string, any> = {},
@@ -111,12 +129,11 @@ export class InsurerCoverageService {
   searchTerm?: string,
   dropdown = false,
 ) {
-  // Remove fields not in the Prisma model
   const { mandatory, ...prismaFilters } = filters;
 
   if (dropdown) {
     const { where, orderBy, select } = buildQueryOptions({
-      entityName: 'coverage',
+      entityName: 'insurercoverage',
       filters: prismaFilters,
       sortBy,
       sortOrder,
@@ -127,7 +144,18 @@ export class InsurerCoverageService {
     const items = await this.prisma.insurerCoverage.findMany({
       where,
       orderBy,
-      select,
+      select: {
+        ...select,
+        mappings: { 
+          select: {
+            id: true,
+            internalProductId: true,
+            iplProductId: true,
+            internalPolicyTypeId: true,
+            iplPolicyTypeId: true,
+          },
+        },
+      },
     });
 
     return {
@@ -157,6 +185,17 @@ export class InsurerCoverageService {
       skip,
       take: parsedLimit,
       orderBy: { [sortBy]: sortOrder },
+      include: {
+        mappings: { 
+          select: {
+            id: true,
+            internalProductId: true,
+            iplProductId: true,
+            internalPolicyTypeId: true,
+            iplPolicyTypeId: true,
+          },
+        },
+      },
     }),
     this.prisma.insurerCoverage.count({ where }),
   ]);
@@ -171,6 +210,14 @@ export class InsurerCoverageService {
     createdAt: coverage.createdAt,
     updatedAt: coverage.updatedAt,
     iplCoverageTypeId: coverage.iplCoverageTypeId,
+    coverageMap:
+      coverage.mappings?.map((map) => ({
+        id: map.id,
+        internalProductId: map.internalProductId,
+        iplProductId: map.iplProductId,
+        internalPolicyTypeId: map.internalPolicyTypeId,
+        iplPolicyTypeId: map.iplPolicyTypeId,
+      })) ?? [],
   }));
 
   return {
@@ -181,6 +228,8 @@ export class InsurerCoverageService {
     limit: parsedLimit,
   };
 }
+
+
 
 
   async updateInsurerCoverage(id: string, dto: UpdateInsurerCoverageDto) {
