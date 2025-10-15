@@ -92,8 +92,8 @@ async listKeyValueStorePaginated(payload: {
      return this.motorKeyValueStoreService.updateKeyValueStore(id, dto);
    }
    @GrpcMethod('MasterManagementService', 'DeleteKeyValueStore')
-   deletekeyValueStore(data: {  ids: string[]  }) {
-     this.motorKeyValueStoreService.deletekeyValueStore(data.ids); return {};
+   async deletekeyValueStore(data: {  ids: string[]  }) {
+    await  this.motorKeyValueStoreService.deletekeyValueStore(data.ids); return {};
    }
  
    @GrpcMethod('MasterManagementService', 'KeyValueStoreSearch')

@@ -18,4 +18,5 @@ export interface ListGeneralCoverageParams {
   sortOrder?: 'asc' | 'desc';
   searchTerm?: string;
   dropdown?: boolean;
+   parentId?: string;
 }

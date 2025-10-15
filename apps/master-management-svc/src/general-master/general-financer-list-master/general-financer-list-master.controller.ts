@@ -90,8 +90,8 @@ async listGeneralFinancerListMaster(payload: {
      return this.generalFinancerListMasterService.updateGeneralFinancerListMaster(id, dto);
    }
    @GrpcMethod('MasterManagementService', 'DeleteGeneralFinancerListMaster')
-   deleteGeneralFinancerListMaster(data: {  ids: string[] }) {
-     this.generalFinancerListMasterService.deleteGeneralFinancerListMaster(data.ids); return {};
+   async deleteGeneralFinancerListMaster(data: {  ids: string[] }) {
+    await this.generalFinancerListMasterService.deleteGeneralFinancerListMaster(data.ids); return {};
    }
  
    @GrpcMethod('MasterManagementService', 'SearchGeneralFinancerListMaster')

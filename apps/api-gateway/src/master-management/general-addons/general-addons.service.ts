@@ -10,6 +10,8 @@ interface IMasterManagementServiceGrpc {
  CreateGeneralAddons(data: CreateAddonsDto): Observable<GeneralAddonsValue>;
   ListGeneralAddonsAll(data: {}): Observable<{ items: GeneralAddonsValue[] }>;
   GetGeneralAddons(data: { id: string }): Observable<GeneralAddonsValue>;
+  GetAddonIplId(data: { iplAddonId: string }): Observable<GeneralAddonsValue>;
+  
   listGeneralAddons(data: { page: number; limit: number }): Observable<{
       items: GeneralAddonsValue[];
       totalItems: number;
@@ -42,7 +44,9 @@ export class GeneralAddonsService {
   async GetGeneralAddons(id: string) {
     return await firstValueFrom(this.grpcService.GetGeneralAddons({ id }));
   }
-
+ async getAddonIplId(iplAddonId: string) {
+    return await firstValueFrom(this.grpcService.GetAddonIplId({ iplAddonId }));
+  }
  async listGeneralAddons(pagination: { page: number; limit: number; filters?: Record<string, any>; sortBy?: string; sortOrder?: "asc"|"desc"; searchTerm?: string; dropdown?: boolean }) {
   const { page, limit, filters = {}, sortBy, sortOrder, searchTerm, dropdown } = pagination;
 
