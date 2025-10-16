@@ -8,14 +8,14 @@ export class PaginationDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt({ message: 'page must be an integer number' })
-  // @Min(1, { message: 'page must not be less than 1' })
+  @Min(1, { message: 'page must not be less than 1' })
   page?: number=0;
 
   @ApiPropertyOptional({ example: 10, description: 'Number of items per page' })
   @IsOptional()
   @Type(() => Number)
   @IsInt({ message: 'limit must be an integer number' })
-  // @Min(1, { message: 'limit must not be less than 1' })
+  @Min(1, { message: 'limit must not be less than 1' })
   limit?: number=0;
 
   @ApiPropertyOptional({
