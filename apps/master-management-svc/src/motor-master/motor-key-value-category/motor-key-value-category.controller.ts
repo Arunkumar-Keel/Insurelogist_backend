@@ -12,10 +12,7 @@ export class MotorKeyValueCategoryController {
      return this.motorKeyValueCategoryService.createCategory(data);
    }
  
-   @GrpcMethod('MasterManagementService', 'ListCategoryKeyValue')
-   async listCategoryKeyValue(_: {}) {
-     return this.motorKeyValueCategoryService.listCategoryKeyValue();
-   }
+   
  
    @GrpcMethod('MasterManagementService', 'GetCategoryKeyValue')
    async getCategoryKeyValue({ id }: { id: string }) {
@@ -72,7 +69,6 @@ export class MotorKeyValueCategoryController {
     searchTerm,
     dropdown,
   });
-
 
   return {
     items: result.items,

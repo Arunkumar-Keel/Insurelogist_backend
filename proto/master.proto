@@ -394,6 +394,9 @@ message CreateKeyValueStoreResponse {
   string createdAt = 11;               
   string updatedAt = 12;               
   KeyValueCategory category = 13;
+  ParentKeyValue parent = 14;                    // Add this field
+  repeated CreateKeyValueStoreResponse keyValues = 15;
+  
 }
 
 message UpdateKeyValueStoreRequest {
@@ -422,7 +425,8 @@ message ListKeyValueStoreRequest {
   bool dropdown = 9;                  
   string sortBy = 10;                  
   string sortOrder = 11;               
-  string searchTerm = 12;              
+  string searchTerm = 12;  
+  bool parent =13;            
 }
 
 message KeyValueStoreList {
