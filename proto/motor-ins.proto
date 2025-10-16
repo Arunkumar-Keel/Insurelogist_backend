@@ -12,7 +12,7 @@ service MotorInsuranceService {
 
   rpc CreateInsurerKeyValueStore(CreateInsKeyValStoreRequest) returns (InsKeyValStoreResponse);
   rpc GetInsurerKeyValueStore(GetInsKeyValStoreRequest) returns (InsKeyValStoreResponse);
-  rpc ListInsurerKeyValueStores(ListPaginationRequest) returns (InsKeyValCatListResponse);
+  rpc ListInsurerKeyValueStores(ListPaginationRequest) returns (InsKeyValCatstoreListResponse);
   rpc UpdateInsurerKeyValueStore(UpdateInsKeyValSoreRequest) returns (InsKeyValStoreResponse);
   rpc DeleteInsurerKeyValueStore(DeleteInsKeyValStoreRequest) returns (Empty);
 
@@ -122,6 +122,12 @@ message Empty {}
 message ListPaginationRequest {
   int32 page = 1;  
   int32 limit = 2; 
+map<string, string> filters = 3;
+  bool parent=4;
+
+
+  
+  
 }
 
 //----------------- Insurer key value category -------------------------------------
@@ -134,6 +140,7 @@ message CreateInsKeyValCatRequest {
   bool active = 5; 
   bool deleted = 6;
   string createdBy = 7;
+  string parentCategoryId=8;
 }
 message GetInsKeyValCatRequest { string iplIdFormat = 1; }
 message UpdateInsKeyValCatRequest { 
@@ -144,6 +151,9 @@ message UpdateInsKeyValCatRequest {
   bool active = 5;    
   bool deleted = 6;
   string updatedBy = 7;
+  string parentCategoryId=8;
+  string id=9;
+
 }
 message DeleteInsKeyValCatRequest { string iplIdFormat = 1; }
 
@@ -169,6 +179,55 @@ message InsKeyValCatResponse {
   int32 currentPage = 4;
   }
 
+message InsurerKeyValueStore {
+  string id = 1;
+  string categoryId = 2;
+  string keyName = 3;
+  string iplId = 4;
+  string parentKeyId = 5;
+  int32 sortOrder = 6;
+  bool active = 7;
+  string createdBy = 8;
+  string updatedBy = 9;
+  string createdAt = 10;
+  string updatedAt = 11;
+  StoreCategory category = 12;
+  ParentKey parent = 13;
+  repeated InsurerKeyValueStore keyValues = 14;  // Nested child key-values
+}
+
+message StoreCategory {
+  string id = 1;
+  string categoryName = 2;
+}
+
+message ParentKey {
+  string id = 1;
+  string keyName = 2;
+  string iplId = 3;
+}
+
+message InsKeyValCatstoreListResponse {
+  repeated InsurerKeyValueStore items = 1;
+  int32 totalItems = 2;
+  int32 currentPage = 3;
+  int32 totalPages = 4;
+  int32 limit = 5;
+}
+message ParentCategory {
+  string id = 1;
+  string categoryName = 2;
+  string iplIdFormat = 3;
+  string description = 4;
+  bool active = 5;
+  string createdBy = 6;
+  string updatedBy = 7;
+  string createdAt = 8;
+  string updatedAt = 9;
+  repeated KeyValue keyValues = 10;  
+}
+
+
   //----------------- Insurer key value store -------------------------------------
 
 //----------------- request ------------------
@@ -178,8 +237,8 @@ message CreateInsKeyValStoreRequest {
   string keyName = 3; 
   string insurerValueId = 4; 
   bool parentKeyId = 5; 
-  bool sortOrder = 6;
-  string active = 7;
+  int32 sortOrder = 6;
+  bool active = 7;
   bool deleted = 8;
   string createdBy = 9;
   string categoryId = 10;
@@ -878,8 +937,8 @@ message DeleteInsurerRtoRequest {
 message ListInsurerRtoRequest {
   int32 page = 1;
   int32 limit = 2;
-  string cityId = 3;      // optional filter
-  string districtId = 4;  // optional filter
+  string cityId = 3;      
+  string districtId = 4;  
 }
 
 // ----------------- Responses -------------------

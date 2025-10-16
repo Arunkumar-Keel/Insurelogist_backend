@@ -121,4 +121,15 @@ export const BULK_UPLOAD_CONFIG: BulkUploadConfig = {
   handler: 'createInsurerCoverage',
 },
 
+ 'insurer-discount': {
+    table: 'insurerDiscount',
+    requiredFields: [
+      'iplInsurerId',
+      'iplDiscountId',
+      'name',
+      'insDiscountId',
+    ],
+    handler: 'createInsurerDiscount',
+  },
+
 };

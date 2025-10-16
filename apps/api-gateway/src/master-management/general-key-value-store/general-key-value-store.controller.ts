@@ -51,7 +51,8 @@ export class GeneralKeyValueStoreController {
   })
 
 
-  async listGeneralKeyValueStoreAll(@Query() query: ListGeneralKeyValueStoreDto) {
+  async listGeneralKeyValueStoreAll(
+    @Query() query: ListGeneralKeyValueStoreDto) {
     const {
       page,
       limit,
