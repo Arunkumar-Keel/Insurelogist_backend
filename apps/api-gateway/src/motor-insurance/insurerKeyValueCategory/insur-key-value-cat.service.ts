@@ -24,7 +24,7 @@ interface insurKeyValCat {
         }>;
       
         updateInsurerKeyValueCategory(
-          data: { iplIdFormat: string } & UpdateInsurerKeyValueCategoryDto
+          data: { id: string } & UpdateInsurerKeyValueCategoryDto
         ): Observable<InsurerKeyValueCategory>;
       
         deleteInsurerKeyValueCategory(
@@ -50,7 +50,7 @@ export class InsuranceKeyValueCatService implements OnModuleInit {
       return await firstValueFrom(this.grpcService.getInsurerKeyValueCategory({ iplIdFormat }));
     }
   
-    async updateInsKeyValue(dto: UpdateInsurerKeyValueCategoryDto & { iplIdFormat: string }) {
+    async updateInsKeyValue(dto: UpdateInsurerKeyValueCategoryDto & { id: string }) {
       return await firstValueFrom(this.grpcService.updateInsurerKeyValueCategory(dto));
     }
   
