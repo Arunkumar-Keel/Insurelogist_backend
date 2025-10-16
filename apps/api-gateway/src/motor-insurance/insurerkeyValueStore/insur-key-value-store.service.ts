@@ -41,11 +41,6 @@ export class InsuranceKeyValueStoreService implements OnModuleInit {
 
  async list(pagination: { page: number; limit: number }) {
   const res = await firstValueFrom(this.grpcService.ListInsurerKeyValueStores(pagination));
-  
-  console.log("REST Service - gRPC response:", res);
-  console.log("REST Service - items:", res.items);
-  console.log("REST Service - totalItems:", res.totalItems);
-  
   return {
     items: res.items || [],
     total: res.totalItems || 0,
