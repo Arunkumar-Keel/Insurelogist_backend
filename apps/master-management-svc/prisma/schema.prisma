@@ -183,7 +183,7 @@ model GeneralAddress {
 
 model GeneralEntityType {
   id          String    @id @default(uuid())
-  name        String    
+  name        String
   description String?
   isActive    Boolean   @default(true) @map("is_active")
   isDeleted   Boolean   @default(false) @map("is_deleted")
@@ -230,7 +230,7 @@ model GeneralAddressMapping {
 
 model GeneralBank {
   id        String    @id @default(uuid())
-  name      String    
+  name      String
   isActive  Boolean   @default(true) @map("is_active")
   isDeleted Boolean   @default(false) @map("is_deleted")
   createdBy String?   @map("created_by")
@@ -455,7 +455,7 @@ model GeneralAddon {
 
 model GeneralCoverage {
   id             String    @id @default(uuid())
-  name           String    
+  name           String
   description    String?
   coverageTypeId String    @map("coverage_type_id")
   autoApply      Boolean   @default(false) @map("auto_apply")
@@ -481,7 +481,7 @@ model GeneralCoverage {
 
 model GeneralDiscount {
   id          String    @id @default(uuid())
-  name        String    
+  name        String
   description String?
   maxLimit    Decimal?  @db.Decimal(10, 2)
   autoApply   Boolean   @default(false) @map("auto_apply")
@@ -577,7 +577,7 @@ model GeneralProductDiscountMap {
 
 model MotorMake {
   id        String    @id @default(uuid())
-  name      String    
+  name      String
   logo      String?
   isActive  Boolean   @default(true) @map("is_active")
   isDeleted Boolean   @default(false) @map("is_deleted")
@@ -630,6 +630,7 @@ model MotorVariant {
   normalizedMmv    String    @default("") @map("normalized_mmv")
   fuelTypeId       String    @map("fuel_type_id")
   bodyTypeId       String    @map("body_type_id")
+  bodyStyleId      String?   @map("body_style_id")
   engineCapacity   Int       @map("engine_capacity")
   seatCapacity     Int       @map("seat_capacity")
   carryingCapacity Int       @map("carrying_capacity")
@@ -649,11 +650,14 @@ model MotorVariant {
   motorCategory MotorKeyValueStore? @relation("MotorCategoryVariants", fields: [motorCategoryId], references: [id])
   fuelType      MotorKeyValueStore  @relation("MotorFuelTypeVariants", fields: [fuelTypeId], references: [id])
   bodyType      MotorBodyType       @relation("MotorBodyTypeVariants", fields: [bodyTypeId], references: [id])
+  bodyStyle     MotorBodyStyle?     @relation(fields: [bodyStyleId], references: [id])
 
   @@unique([name, motorModelId, isDeleted])
   @@index([motorCategoryId])
   @@index([normalizedMmv])
   @@index([motorModelId])
+  @@index([bodyTypeId])
+  @@index([bodyStyleId])
   @@index([isActive])
   @@index([isDeleted])
   @@map("motor_variant")
@@ -697,7 +701,7 @@ model MotorRto {
 
 model MotorBodyType {
   id        String    @id @default(uuid())
-  name      String    
+  name      String
   isActive  Boolean   @default(true) @map("is_active")
   isDeleted Boolean   @default(false) @map("is_deleted")
   createdBy String?   @map("created_by")
@@ -729,7 +733,8 @@ model MotorBodyStyle {
   updatedAt       DateTime  @updatedAt @map("updated_at")
   deletedAt       DateTime? @map("deleted_at")
 
-  bodyType MotorBodyType @relation(fields: [motorBodyTypeId], references: [id])
+  bodyType     MotorBodyType  @relation(fields: [motorBodyTypeId], references: [id])
+  MotorVariant MotorVariant[]
 
   @@unique([name, motorBodyTypeId, isDeleted])
   @@index([isActive])
