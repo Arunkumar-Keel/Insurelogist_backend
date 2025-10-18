@@ -39,7 +39,7 @@ export class PincodeService {
   async listPincode(pagination: {
     page: number; limit: number;
     searchTerm?: string;
-    active?: boolean;
+    isActive?: boolean;
     countryId?: string;
     stateId?: string;
     districtId?: string;

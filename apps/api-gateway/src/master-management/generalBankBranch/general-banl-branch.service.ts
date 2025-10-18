@@ -56,7 +56,7 @@ async updateBranch(dto: UpdateBranchWithAddressDto) {
      if (pagination.searchTerm) filtersMap.searchTerm = pagination.searchTerm;
   if (pagination.sortBy) filtersMap.sortBy = pagination.sortBy;
   if (pagination.sortOrder) filtersMap.sortOrder = pagination.sortOrder;
-  if (pagination.active !== undefined) filtersMap.active = String(pagination.active);
+  if (pagination.isActive !== undefined) filtersMap.active = String(pagination.isActive);
   if (pagination.deleted !== undefined) filtersMap.deleted = String(pagination.deleted);
 
   if (pagination.bankId) filtersMap.bankId = pagination.bankId;

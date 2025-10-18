@@ -1,7 +1,7 @@
 import { Controller} from '@nestjs/common';
 import { CityService } from './city.service';
 import { GrpcMethod } from '@nestjs/microservices';
-import { CreateGeneralCityDto, UpdateGeneralCityDto } from './dto/city.dto';
+import { CreateGeneralCityDto, UpdateGeneralCityDto ,ListGeneralCityDto} from './dto/city.dto';
 
 @Controller('city')
 export class CityController {
@@ -19,28 +19,14 @@ export class CityController {
    }
   
 @GrpcMethod('MasterManagementService', 'ListGeneralCity')
-async listCity(payload: {
-  page?: number;
-  limit?: number;
-  countryId?: string;
-  stateId?: string;
-  districtId?: string;
-  active?: boolean;
-  createdBy?: string;
-  updatedBy?: string;
-  deleted?: boolean;
-  sortBy?: string;
-  sortOrder?: "asc" | "desc";
-  searchTerm?: string;
-  dropdown?: boolean;
-}) {
+async listCity(payload: ListGeneralCityDto) {
   const {
     page,
     limit,
     countryId,
     stateId,
     districtId,
-    active,
+    isActive,
     createdBy,
     updatedBy,
     deleted,
@@ -54,7 +40,7 @@ async listCity(payload: {
     countryId,
     stateId,
     districtId,
-    active,
+    isActive,
     createdBy,
     updatedBy,
     deleted,
@@ -76,7 +62,6 @@ async listCity(payload: {
     currentPage = page,
     totalPages = Math.ceil(total / (limit || 1)),
   } = result;
-
   return {
     items,
     total,
@@ -85,10 +70,7 @@ async listCity(payload: {
   };
 }
 
-  @GrpcMethod('MasterManagementService', 'GetCityIplId')
-  async getCityIplId(data: { iplCityId: string }) {
-    return this.cityService.getCityIplId(data.iplCityId);
-  }
+
    @GrpcMethod('MasterManagementService', 'UpdateGeneralCity')
    async updateCity(data: { id: string } & UpdateGeneralCityDto) {
      const { id, ...dto } = data;
@@ -100,20 +82,20 @@ async listCity(payload: {
      await this.cityService.deleteCity(data.ids); 
    }
  
-   @GrpcMethod('MasterManagementService', 'CitySearch')
-   async CitySearch({
-     page,
-     limit,
-     search,
-   }: {
-     page: number;
-     limit: number;
-     search?: string;
-   }) {
-     return this.cityService.citySearch({
-       page: page || 1,
-       limit: limit || 10,
-       search,
-     });
-   }
+//    @GrpcMethod('MasterManagementService', 'CitySearch')
+//    async CitySearch({
+//      page,
+//      limit,
+//      search,
+//    }: {
+//      page: number;
+//      limit: number;
+//      search?: string;
+//    }) {
+//      return this.cityService.citySearch({
+//        page: page || 1,
+//        limit: limit || 10,
+//        search,
+//      });
+//    }
 }

@@ -4,7 +4,8 @@ import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { CreateGeneralCountryDto, UpdateGeneralCountryDto ,SearchGeneralCountryDto, DeleteCountryDto} from '../../master-management/country/dto/country.dto';
 import { CountryValue } from '../../master-management/country/interfaces/general-country.interface';
-import { ListGeneralCountryDto } from './dto/country.dto';
+import { PaginationDto } from '@app/shared/dtos/pagination.dto';
+import { ResponseMessages } from '@app/shared/utils/response-messages';
 @Controller("reference")
 export class CountryController {
   constructor(private readonly countryService: CountryService) {}
@@ -13,14 +14,14 @@ export class CountryController {
    @ApiOperation({ summary: "Create a new Country" })
    @ApiResponse({
      status: 201,
-     description: "Country created successfully",
+     description: ResponseMessages.GENERAL_COUNTRY.CREATE_SUCCESS,
      type: BaseResponse<CreateGeneralCountryDto>,
    })
    async createGeneralCountry(
      @Body() dto: CreateGeneralCountryDto
    ): Promise<BaseResponse<CountryValue>> {
      const country = await this.countryService.createGeneralCountry(dto);
-     return ResponseFactory.created(country, "country created successfully");
+     return ResponseFactory.created(country, ResponseMessages.GENERAL_COUNTRY.CREATE_SUCCESS);
    }
  
  
@@ -31,14 +32,14 @@ export class CountryController {
    @ApiOperation({ summary: "Get a  Country by ID" })
    @ApiResponse({
      status: 200,
-     description: "Get Country retrieved successfully",
+     description: ResponseMessages.GENERAL_COUNTRY.FETCH_SUCCESS,
      type: BaseResponse<CountryValue>,
    })
    async getCountry(
      @Param("id") id: string
    ): Promise<BaseResponse<CountryValue>> {
      const country = await this.countryService.getCountry(id);
-     return ResponseFactory.success(country, "Country retrieved successfully");
+     return ResponseFactory.success(country, ResponseMessages.GENERAL_COUNTRY.FETCH_SUCCESS);
    }
  
   
@@ -49,10 +50,10 @@ export class CountryController {
 @ApiOperation({ summary: "Country List with pagination" })
 @ApiResponse({
   status: 200,
-  description: "Country List retrieved successfully",
+  description: ResponseMessages.GENERAL_COUNTRY.FETCH_SUCCESS,
   type: BaseResponse,
 })
-async listCountry(@Query() query: ListGeneralCountryDto): Promise<BaseResponse<any>> {
+async listCountry(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
   const {
     page,
     limit,
@@ -60,12 +61,12 @@ async listCountry(@Query() query: ListGeneralCountryDto): Promise<BaseResponse<a
     sortOrder = "desc",
     searchTerm,
     dropdown = false,
-    active,          
+    isActive,          
   } = query;
 
 
   const filters: Record<string, any> = {
-    active,
+    isActive,
   };
 
   const { items, total, currentPage, totalPages, limit: usedLimit } =
@@ -90,7 +91,7 @@ async listCountry(@Query() query: ListGeneralCountryDto): Promise<BaseResponse<a
       limit: usedLimit,
       totalPages,
     },
-    "Country list retrieved successfully"
+   ResponseMessages.GENERAL_COUNTRY.FETCH_SUCCESS
   );
 }
 
@@ -103,7 +104,7 @@ async listCountry(@Query() query: ListGeneralCountryDto): Promise<BaseResponse<a
    @ApiOperation({ summary: "Update a Country by ID" })
    @ApiResponse({
      status: 200,
-     description: "Country updated successfully",
+     description: ResponseMessages.GENERAL_COUNTRY.UPDATE_SUCCESS,
      type: BaseResponse<CountryValue>,
    })
    async updateCountry(
@@ -111,7 +112,7 @@ async listCountry(@Query() query: ListGeneralCountryDto): Promise<BaseResponse<a
      @Body() dto: UpdateGeneralCountryDto
    ): Promise<BaseResponse<CountryValue>> {
      const updated = await this.countryService.updateCountry({ ...dto, id });
-     return ResponseFactory.success(updated, "Country updated successfully");
+     return ResponseFactory.success(updated, ResponseMessages.GENERAL_COUNTRY.UPDATE_SUCCESS,);
    }
  
  // Delete Multiple Countries
@@ -119,14 +120,14 @@ async listCountry(@Query() query: ListGeneralCountryDto): Promise<BaseResponse<a
 @ApiOperation({ summary: "Delete multiple Countries by IDs" })
 @ApiResponse({
   status: 200,
-  description: "Deleted successfully",
+  description: ResponseMessages.GENERAL_COUNTRY.DELETE_SUCCESS,
   type: BaseResponse<null>,
 })
 async deleteCountry(
      @Body() dto: DeleteCountryDto
 ): Promise<BaseResponse<null>> {
   await this.countryService.deleteCountry(dto);
-  return ResponseFactory.success(null, "Countries deleted successfully");
+  return ResponseFactory.success(null, ResponseMessages.GENERAL_COUNTRY.DELETE_SUCCESS,);
 }
    // Country Search
    @Post("general/country-search")

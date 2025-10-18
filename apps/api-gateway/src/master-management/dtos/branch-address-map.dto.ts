@@ -50,17 +50,7 @@ export class CreateAddressDto {
   @IsUUID()
   cityId: string;
 
-  @ApiProperty({ example: 'd856fdd2-af9c-4dfb-a32c-3824b80e5ee5', description: 'District ID' })
-  @IsUUID()
-  districtId: string;
-
-  @ApiProperty({ example: '1d080919-8693-481f-a457-1df30a14d6f1', description: 'State ID' })
-  @IsUUID()
-  stateId: string;
-
-  @ApiProperty({ example: '1ff4b8f3-075b-43d4-b24b-b7faf757e3fd', description: 'Country ID' })
-  @IsUUID()
-  countryId: string;
+  
 
   @ApiProperty({ example: 12.9716, description: 'Latitude', required: false })
   @IsOptional()
@@ -147,17 +137,7 @@ export class UpdateAddressDto {
   @IsUUID()
   cityId: string;
 
-  @ApiProperty({ example: 'district-uuid', description: 'District ID' })
-  @IsUUID()
-  districtId: string;
-
-  @ApiProperty({ example: '1d080919-8693-481f-a457-1df30a14d6f1', description: 'State ID' })
-  @IsUUID()
-  stateId: string;
-
-  @ApiProperty({ example: '2ed33418-6041-4d37-877d-3be64927719a', description: 'Country ID' })
-  @IsUUID()
-  countryId: string;
+ 
 
   @ApiProperty({ example: 12.9716, description: 'Latitude', required: false })
   @IsOptional()

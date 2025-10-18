@@ -1,32 +1,44 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Observable, firstValueFrom } from "rxjs";
 import type { ClientGrpc } from "@nestjs/microservices";
-import { CreateMakeDto, UpdateMakeDto } from "./dtos/motor-make.dto";
+import { CreateMakeDto, DeleteMakeDto, UpdateMakeDto } from "./dtos/motor-make.dto";
 import { CreateModelDto, UpdateModelDto } from "./dtos/motor-model.dto";
-import { CreateVariantDto, UpdateVariantDto } from "./dtos/motor-variant.dto";
+import { CreateVariantDto, ListVariantsDto, UpdateVariantDto } from "./dtos/motor-variant.dto";
 import { ParseVehicleResponseDto } from "./dtos/motor-mmv.dto";
-import { VehicleMake } from './interfaces/motor-make.interface';
+import { Listmakes, VehicleMake } from './interfaces/motor-make.interface';
 import { VehicleModel } from './interfaces/motor-model.interface';
 import { VehicleVariant } from './interfaces/motor-variant.interface';
 
 interface IMMVServiceGrpc {
-      createMake(data: CreateMakeDto): Observable<VehicleMake>;
-      getMake(data: { iplMakeId: string }): Observable<VehicleMake>;
-      listMakes(data: {}): Observable<{ items: VehicleMake[] }>;
-      updateMake(data: { iplMakeId: string } & UpdateMakeDto): Observable<VehicleMake>;
-      deleteMake(data: { iplMakeId: string }): Observable<{}>;
+      CreateMake(data: CreateMakeDto): Observable<VehicleMake>;
+      getMake(data: { id: string }): Observable<VehicleMake>;
+      listMakes(data: { page: number; limit: number }): Observable<{
+           items: Listmakes[];
+              total: number;
+              currentPage: number;
+              page: number;}>;
+      updateMake(data: { id: string } & UpdateMakeDto): Observable<VehicleMake>;
+      deleteMake(data: { ids: string[] }): Observable<{}>;
     
       createModel(data: CreateModelDto): Observable<VehicleModel>;
-      getModel(data: { iplModelId: string }): Observable<VehicleModel>;
-      listModels(data: {}): Observable<{ items: VehicleModel[] }>;
-      updateModel(data: { iplModelId: string } & UpdateModelDto): Observable<VehicleModel>;
-      deleteModel(data: { iplModelId: string }): Observable<{}>;
+      getModel(data: { id: string }): Observable<VehicleModel>;
+      listModels(data: { page: number; limit: number }): Observable<{
+           items: Listmakes[];
+              total: number;
+              currentPage: number;
+              page: number;}>;
+      updateModel(data: { id: string } & UpdateModelDto): Observable<VehicleModel>;
+      deleteModel(data: { ids: string[]  }): Observable<{}>;
     
       createVariant(data: CreateVariantDto): Observable<VehicleVariant>;
       getVariant(data: { iplVariantId: string }): Observable<VehicleVariant>;
-      listVariants(data: {}): Observable<{ items: VehicleVariant[] }>;
-      updateVariant(data: { iplVariantId: string } & UpdateVariantDto): Observable<VehicleVariant>;
-      deleteVariant(data: { iplVariantId: string }): Observable<{}>;
+      listVariants(data: { page: number; limit: number }): Observable<{
+           items: Listmakes[];
+              total: number;
+              currentPage: number;
+              page: number;}>;
+      updateVariant(data: { id: string } & UpdateVariantDto): Observable<VehicleVariant>;
+      deleteVariant(data: { ids: string[] }): Observable<{}>;
     
       parseVehicle(data: { query: string; top_k?: number }): Observable<ParseVehicleResponseDto>;
 }
@@ -46,46 +58,92 @@ export class MmvService {
   }
 
   async createMake(dto: CreateMakeDto) {
-    const make = await firstValueFrom(this.grpcService.createMake(dto));    
+    const make = await firstValueFrom(this.grpcService.CreateMake(dto));  
     return make;
   }
 
-  async getMake(iplMakeId: string) {
-    return await firstValueFrom(this.grpcService.getMake({ iplMakeId }));
+  async getMake(id: string) {
+    return await firstValueFrom(this.grpcService.getMake({ id }));
   }
 
-  async updateMake(dto: UpdateMakeDto & { iplMakeId: string }) {
+  async updateMake(dto: UpdateMakeDto & { id: string }) {
     return await firstValueFrom(this.grpcService.updateMake(dto));
   }
 
-  async listMakes() {
-    const res = await firstValueFrom(this.grpcService.listMakes({}));
-    return res.items;
-  }
+ async listMakes(pagination: Listmakes) {
+     const { page, limit, filters = {}, sortBy = "createdAt", sortOrder = "desc", searchTerm, dropdown = false } = pagination;
+ 
+     const grpcPayload = { page, limit, sortBy, sortOrder, searchTerm, dropdown, ...filters };
+ 
+     const res = await firstValueFrom(this.grpcService.listMakes(grpcPayload));
+ 
+     const total = res.total ?? 0;
+ 
+     return {
+       items: res.items || [],
+       total,
+       page: res.page ?? page,
+       limit,
+       totalPages: limit > 0 ? Math.ceil(total / limit) : 1,
+     };
+   }
+ 
 
-  async deleteMake(iplMakeId: string) {
-    return await firstValueFrom(this.grpcService.deleteMake({ iplMakeId }));
+
+
+  async deleteMake(dto:DeleteMakeDto) {
+    return await firstValueFrom(this.grpcService.deleteMake({ ids: dto.ids}));
   }
 
   async createModel(dto: CreateModelDto) {
     return await firstValueFrom(this.grpcService.createModel(dto));
   }
 
-  async getModel(iplModelId: string) {
-    return await firstValueFrom(this.grpcService.getModel({ iplModelId }));
+  async getModel(id: string) {
+    return await firstValueFrom(this.grpcService.getModel({ id }));
   }
 
-  async updateModel(dto: UpdateModelDto & { iplModelId: string }) {
+  async updateModel(dto: UpdateModelDto & { id: string }) {
     return await firstValueFrom(this.grpcService.updateModel(dto));
   }
 
-  async listModels() {
-    const res = await firstValueFrom(this.grpcService.listModels({}));
-    return res.items;
-  }
+ async listModels(pagination: Listmakes) {
+  const {
+    page ,
+    limit ,
+    filters = {},
+    sortBy = "createdAt",
+    sortOrder = "desc",
+    searchTerm,
+    dropdown = false,
+  } = pagination;
 
-  async deleteModel(iplModelId: string) {
-    return await firstValueFrom(this.grpcService.deleteModel({ iplModelId }));
+  const grpcPayload = { 
+    page, 
+    limit, 
+    sortBy, 
+    sortOrder, 
+    searchTerm, 
+    dropdown, 
+    ...filters 
+  };
+
+  const res = await firstValueFrom(this.grpcService.listModels(grpcPayload));
+
+  const total = res.total ?? 0;
+
+  return {
+    items: res.items || [],
+    total,
+    page: res.page ?? page,
+    limit,
+    totalPages: limit > 0 ? Math.ceil(total / limit) : 1,
+  };
+}
+
+
+  async deleteModel(dto:DeleteMakeDto) {
+    return await firstValueFrom(this.grpcService.deleteModel({ ids:dto.ids }));
   }
 
   async createVariant(dto: CreateVariantDto) {
@@ -96,18 +154,61 @@ export class MmvService {
     return await firstValueFrom(this.grpcService.getVariant({ iplVariantId }));
   }
 
-  async updateVariant(dto: UpdateVariantDto & { iplVariantId: string }) {
+  async updateVariant(dto: UpdateVariantDto & { id: string }) {
     return await firstValueFrom(this.grpcService.updateVariant(dto));
   }
 
-  async listVariants() {
-    const res = await firstValueFrom(this.grpcService.listVariants({}));
-    return res.items;
-  }
+  async listVariants(query: ListVariantsDto) {
+  const {
+    page = 1,
+    limit = 10,
+    isActive,
+    motorModelId,
+    motorCategoryId,
+    fuelTypeId,
+    sortBy = 'createdAt',
+    sortOrder = 'desc',
+    searchTerm,
+    dropdown = false,
+  } = query;
+  // Build filters object dynamically
+  const filters: Record<string, any> = {};
+  if (isActive !== undefined) filters.isActive = isActive;
+  if (motorModelId) filters.motorModelId = motorModelId;
+  if (motorCategoryId) filters.motorCategoryId = motorCategoryId;
+  if (fuelTypeId) filters.fuelTypeId = fuelTypeId;
 
-  async deleteVariant(iplVariantId: string) {
+  const grpcPayload = {
+    page,
+    limit,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+    ...filters,
+  };
+  // Fetch from gRPC
+  const res = await firstValueFrom(
+    this.grpcService.listVariants(grpcPayload)
+  );
+
+  const total = res.total ?? 0;
+
+  return {
+     items: res.items || [],
+    total,
+    page: res.page ?? page,
+    limit,
+    totalPages: limit > 0 ? Math.ceil(total / limit) : 1,
+  };
+}
+
+
+
+
+  async deleteVariant(dto:DeleteMakeDto) {
     return await firstValueFrom(
-      this.grpcService.deleteVariant({ iplVariantId })
+      this.grpcService.deleteVariant({ ids:dto.ids })
     );
   }
 

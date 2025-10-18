@@ -1,3 +1,4 @@
+import { PaginationDto } from '@app/shared/dtos/pagination.dto';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import { IsString, IsOptional, IsInt, IsBoolean, Min, IsArray, ArrayNotEmpty, IsNotEmpty } from 'class-validator';
@@ -10,8 +11,6 @@ export class CreateKeyValueStoreDto {
   @ApiProperty({ example: 'InsuranceType', description: 'Name of the key' })
   @IsString()
   keyName: string;
-
-  
 
   @ApiProperty({ example: null, description: 'Parent key ID if nested', required: false, nullable: true })
   @IsOptional()
@@ -56,48 +55,15 @@ export class UpdateKeyValueStoreDto {
   @IsBoolean()
   active?: boolean;
 }
-export class ListKeyValueStoreDto {
-  @ApiProperty({ example: 1, required: false })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  page: number = 0;
-
-  @ApiProperty({ example: 10, required: false })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  limit: number = 0;
-
- @ApiProperty({ example: 'createdAt', description: 'Sort by field', required: false })
-   @IsOptional()
-   @IsString()
-   sortBy?: string = "createdAt";
+export class ListKeyValueStoreDto extends PaginationDto{
  
-   @ApiProperty({ example: 'desc', description: 'Sort order', required: false })
-   @IsOptional()
-   @IsString()
-   sortOrder?: 'asc' | 'desc' = 'desc';
- 
-   @ApiProperty({ example: 'search text', description: 'Search term', required: false })
-   @IsOptional()
-   @IsString()
-   searchTerm?: string;
-   @ApiProperty({ example: 'category-uuid', description: 'Category Id', required: false })
+   @ApiProperty({ description: 'Category Id', required: false })
   @IsString()
   @IsOptional()
   categoryId?: string;
 
-   @ApiProperty({ example: true, description: 'Filter by active status', required: false })
-   @IsOptional()
-   @Transform(({ value }) => value === 'true' || value === true)
-   active?: boolean;
-
-     @ApiProperty({ example: false, description: "Dropdown flag",required: false })
-     @IsOptional()
-     @Transform(({ value }) => value === "true" || value === true)
-     @IsBoolean()
-     dropdown?: boolean;
+  
+   
 
     @ApiProperty({ example: false, description: "parent",required: false })
      @IsOptional()

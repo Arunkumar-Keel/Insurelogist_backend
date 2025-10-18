@@ -1,12 +1,12 @@
 export class CreateBodyTypeDto {
   name: string;
-  active?: boolean;
+  isActive?: boolean;
 }
 
 export class UpdateBodyTypeDto {
   id: string;
   name: string;
-  active?: boolean;
+  isActive?: boolean;
   deleted?: boolean;
   updatedBy?: string;
 }

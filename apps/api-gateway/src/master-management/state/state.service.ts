@@ -39,9 +39,7 @@ export class StateService {
   async getState(id: string): Promise<StateValue> {
     return await firstValueFrom(this.grpcService.getGeneralState({ id }));
   }
-  async getStateIplId(iplStateId: string) {
-    return await firstValueFrom(this.grpcService.GetStateIplId({ iplStateId }));
-  }
+ 
   async listState(
     pagination: {
       page: number;

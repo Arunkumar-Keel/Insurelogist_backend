@@ -1,313 +1,491 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateKeyValueCategoryDto, UpdateKeyValueCategoryDto } from './dto/motor-key-value-category.dto';
-import { generateIplId } from '@app/shared/utils/iplIdGenerator';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
-import { handlePrismaError } from '@app/shared/helpers/prisma-error.helper';
+import { RepositoryService } from '@app/shared/repositories/prisma.respository';
+import { ResponseMessages } from '@app/shared/utils/response-messages';
+import { MotorCategoryRelation, MotorKeyValueCategory } from './interface/motor-key-value-category.interface';
 
 @Injectable()
 export class MotorKeyValueCategoryService {
-   constructor(
-      private readonly prisma: PrismaService
-    ) { }
-  async createCategory(dto: CreateKeyValueCategoryDto) {
-    try {
-      return await this.prisma.$transaction(async (tx) => {
-        const iplIdFormat = await generateIplId({
-          prefixSource: dto.categoryName,
-          model: tx.motorKeyValueCategory,
-          fieldName: 'iplIdFormat',
-        });
+  private readonly repo: RepositoryService;
 
-        const newCategory = await tx.motorKeyValueCategory.create({
-          data: {
-            categoryName: dto.categoryName,
-            iplIdFormat,
-            description: dto.description,
-            active: dto.active ?? true,
-          },
-        });
-
-        if (dto.parentId) {
-          if (dto.parentId === newCategory.id) {
-            throw new RpcException({
-              code: status.INVALID_ARGUMENT,
-              message: 'A category cannot be its own parent.',
-            });
-          }
-
-          const parentExists = await tx.motorKeyValueCategory.findFirst({
-            where: { id: dto.parentId, deleted: false },
-          });
-
-          if (!parentExists) {
-            throw new RpcException({
-              code: status.NOT_FOUND,
-              message: `Parent category not found for ID ${dto.parentId}`,
-            });
-          }
-
-          const result = await tx.$queryRawUnsafe<{ exists: boolean }[]>(`
-            WITH RECURSIVE descendants AS (
-              SELECT "child_category_id"
-              FROM "motor_category_relation"
-              WHERE "parent_category_id" = '${newCategory.id}'
-              UNION
-              SELECT mcr."child_category_id"
-              FROM "motor_category_relation" mcr
-              INNER JOIN descendants d 
-                ON mcr."parent_category_id" = d."child_category_id"
-            )
-            SELECT EXISTS (
-              SELECT 1 FROM descendants WHERE "child_category_id" = '${dto.parentId}'
-            ) AS "exists";
-          `);
-
-          if (result[0]?.exists) {
-            throw new RpcException({
-              code: status.INVALID_ARGUMENT,
-              message: 'Circular relationship detected. Parent cannot be a descendant of this category.',
-            });
-          }
-
-          await tx.motorCategoryRelation.create({
-            data: {
-              childCategoryId: newCategory.id,
-              parentCategoryId: dto.parentId,
-              active: true,
-            },
-          });
-        }
-
-        return newCategory;
-      });
-    } catch (error: any) {
-      handlePrismaError(error, 'Motor Key Value Category');
-    }
+  constructor(private readonly prisma: PrismaService) {
+    this.repo = new RepositoryService(prisma);
   }
 
- 
- 
- 
-   
- 
-   async getCategoryKeyValue(id: string) {
-     const category = await this.prisma.motorKeyValueCategory.findUnique({
-       where: { id ,deleted: false},
-     });
-     if (!category) throw new NotFoundException(`Category Key Value with ID ${id} not found`);
-     return category;
-   }
-   async listCategoryValue(pagination: {
-     page?: number;
-     limit?: number;
-     filters?: Record<string, any>;
-     sortBy?: string;
-     sortOrder?: 'asc' | 'desc';
-     searchTerm?: string;
-     dropdown?: boolean;
-   }) {
-     const {
-       page = 1,
-       limit = 10,
-       filters = {},
-       sortBy = 'createdAt',
-       sortOrder = 'desc',
-       searchTerm,
-       dropdown = false,
-     } = pagination;
-     
-     const { where, orderBy, take, skip, select } = buildQueryOptions({
-       entityName: 'MotorkeyValueCategory', 
-       filters,
-       sortBy,
-       sortOrder,
-       searchTerm,
-       page,
-       limit,
-       dropdown,
-     });
-   
-     const query: any = { where, orderBy };
-   
-     if (dropdown && select) {
-       query.select = select;
-     }
-   
-     if (!dropdown) {
-       if (take) query.take = take;
-       if (skip) query.skip = skip;
-     }
-   
-     const [items, total] = await this.prisma.$transaction([
-       this.prisma.motorKeyValueCategory.findMany(query),
-       this.prisma.motorKeyValueCategory.count({ where }),
-     ]);
-   
-     return {
-       items,
-       total,
-       page: dropdown ? 0 : page, 
-       limit: dropdown ? items.length : limit,
-     };
-   }
-  async updateCategoryKeyValue(id: string, dto: UpdateKeyValueCategoryDto) {
-  try {
-    return await this.prisma.$transaction(async (tx) => {
-      // Check if category exists
-      const existingCategory = await tx.motorKeyValueCategory.findFirst({
-        where: { id, deleted: false },
-      });
 
-      if (!existingCategory) {
+  async createCategory(dto: CreateKeyValueCategoryDto): Promise<MotorKeyValueCategory> {
+    const existingCategory = await this.repo.findFirst<MotorKeyValueCategory>(
+      'motorKeyValueCategory',
+      { categoryName: dto.categoryName, isDeleted: false }
+    );
+
+    if (existingCategory) {
+      throw new RpcException({
+        code: status.ALREADY_EXISTS,
+        message: `Category '${dto.categoryName}' already exists.`,
+        details: ResponseMessages.CATEGORY.ALREADY_EXISTS,
+      });
+    }
+
+    const newCategory = await this.repo.create<MotorKeyValueCategory, Partial<MotorKeyValueCategory>>(
+      'motorKeyValueCategory',
+      {
+        categoryName: dto.categoryName,
+        description: dto.description,
+        isActive: dto.isActive ?? true,
+      }
+    );
+
+    if (dto.parentCategoryId) {
+      if (dto.parentCategoryId === newCategory.id) {
+        throw new RpcException({
+          code: status.INVALID_ARGUMENT,
+          message: ResponseMessages.CATEGORY.SELF_PARENT,
+          details: 'Cannot set category as its own parent',
+        });
+      }
+
+      const parentExists = await this.repo.findFirst<MotorKeyValueCategory>(
+        'motorKeyValueCategory',
+        { id: dto.parentCategoryId, isDeleted: false }
+      );
+
+      if (!parentExists) {
         throw new RpcException({
           code: status.NOT_FOUND,
-          message: `Motor Key Value Category not found for ID ${id}`,
+          message: ResponseMessages.CATEGORY.PARENT_NOT_FOUND,
+          details: 'Parent category not found',
         });
       }
 
-      // Validate and update parent relation
-      if (dto.parentId) {
-        if (dto.parentId === id) {
-          throw new RpcException({
-            code: status.INVALID_ARGUMENT,
-            message: 'A category cannot be its own parent.',
-          });
+      const descendants: string[] = [];
+      const queue: string[] = [newCategory.id];
+
+      while (queue.length > 0) {
+        const currentId = queue.shift()!;
+        const children = await this.repo.findAll<MotorCategoryRelation>(
+          'motorCategoryRelation',
+          { where: { parentCategoryId: currentId, isActive: true } }
+        );
+
+        for (const child of children) {
+          if (!descendants.includes(child.childCategoryId)) {
+            descendants.push(child.childCategoryId);
+            queue.push(child.childCategoryId);
+          }
         }
+      }
 
-        const parentExists = await tx.motorKeyValueCategory.findFirst({
-          where: { id: dto.parentId, deleted: false },
-        });
-
-        if (!parentExists) {
-          throw new RpcException({
-            code: status.NOT_FOUND,
-            message: `Parent category not found for ID ${dto.parentId}`,
-          });
-        }
-
-        // Prevent circular chain: parent cannot be a descendant of this category
-        const result = await tx.$queryRawUnsafe<{ exists: boolean }[]>(`
-          WITH RECURSIVE descendants AS (
-            SELECT "child_category_id"
-            FROM "motor_category_relation"
-            WHERE "parent_category_id" = '${id}'
-            UNION
-            SELECT mcr."child_category_id"
-            FROM "motor_category_relation" mcr
-            INNER JOIN descendants d ON mcr."parent_category_id" = d."child_category_id"
-          )
-          SELECT EXISTS (
-            SELECT 1 FROM descendants WHERE "child_category_id" = '${dto.parentId}'
-          ) AS "exists";
-        `);
-
-        if (result[0]?.exists) {
-          throw new RpcException({
-            code: status.INVALID_ARGUMENT,
-            message:
-              'Circular relationship detected. The new parent is already a descendant of this category.',
-          });
-        }
-
-        // Check if a parent relation already exists
-        const existingRelation = await tx.motorCategoryRelation.findFirst({
-          where: { childCategoryId: id, active: true },
-        });
-
-        if (existingRelation) {
-          // Update parent relation
-          await tx.motorCategoryRelation.update({
-            where: { id: existingRelation.id },
-            data: { parentCategoryId: dto.parentId },
-          });
-        } else {
-          // Create new parent relation
-          await tx.motorCategoryRelation.create({
-            data: {
-              childCategoryId: id,
-              parentCategoryId: dto.parentId,
-              active: true,
-            },
-          });
-        }
-      } else {
-        // If parentId is null or removed, deactivate existing relation
-        await tx.motorCategoryRelation.updateMany({
-          where: { childCategoryId: id, active: true },
-          data: { active: false },
+      if (descendants.includes(dto.parentCategoryId)) {
+        throw new RpcException({
+          code: status.INVALID_ARGUMENT,
+          message: ResponseMessages.CATEGORY.CIRCULAR_RELATION,
+          details: 'Circular relationship detected',
         });
       }
 
-      // Update the category fields
-      const updatedCategory = await tx.motorKeyValueCategory.update({
-        where: { id },
-        data: {
-          categoryName: dto.categoryName ?? existingCategory.categoryName,
-          description: dto.description ?? existingCategory.description,
-          active:
-            typeof dto.active === 'boolean'
-              ? dto.active
-              : existingCategory.active,
-        },
-      });
+      await this.repo.create<MotorCategoryRelation, Partial<MotorCategoryRelation>>(
+        'motorCategoryRelation',
+        {
+          childCategoryId: newCategory.id,
+          parentCategoryId: dto.parentCategoryId,
+          isActive: true,
+        }
+      );
+    }
 
-      return updatedCategory;
-    });
-  } catch (error: any) {
-    handlePrismaError(error, 'Motor Key Value Category');
+    return newCategory;
   }
-}
 
-   async deleteCategorykeyValue(ids: string[] | string) {
-     const idArray = Array.isArray(ids) ? ids : [ids];
 
-    const existingCategory = await this.prisma.motorKeyValueCategory.findMany({
-      where: {
-        id: { in: idArray },
-        deleted: false,
-      },
-    });
+  async getCategoryKeyValue(id: string) {
+    const category = await this.repo.findFirst<MotorKeyValueCategory>(
+      'motorKeyValueCategory',
+      { id, isDeleted: false }
+    );
 
-    const foundIds = existingCategory.map((cat) => cat.id);
-    const notFoundIds = idArray.filter((id) => !foundIds.includes(id));
-
-    if (notFoundIds.length > 0) {
+    if (!category) {
       throw new RpcException({
         code: status.NOT_FOUND,
-        message: `Key Value Category with IDs ${notFoundIds.join(', ')} not found or already deleted`,
+        message: `Category Key Value with ID ${id} not found`,
       });
     }
 
-    const mappedStores = await this.prisma.motorKeyValueStore.findMany({
-      where: {
-        categoryId: { in: foundIds },
-        deleted: false,
-      },
-      select: { categoryId: true },
-    });
+    const childRelations = await this.repo.findAll<MotorCategoryRelation>(
+      'motorCategoryRelation',
+      {
+        where: {
+          childCategoryId: id,
+          isActive: true,
+          isDeleted: false,
+        },
+      }
+    );
+    let parentCategory: MotorKeyValueCategory | null = null;
 
-    if (mappedStores.length > 0) {
-      const mappedIds = [...new Set(mappedStores.map((s) => s.categoryId))];
-      throw new RpcException({
-        code: status.FAILED_PRECONDITION,
-        message: `Cannot delete categories with IDs ${mappedIds.join(
-          ', '
-        )} because they have mapped key-value store`,
-      });
+    if (childRelations.length > 0) {
+      const validRelation = childRelations.find(
+        (cr) => cr.parentCategoryId !== id
+      );
+
+      if (validRelation) {
+        parentCategory = await this.repo.findFirst<MotorKeyValueCategory>(
+          'motorKeyValueCategory',
+          { id: validRelation.parentCategoryId, isDeleted: false }
+        );
+      }
     }
-
-    // Soft delete
-    await this.prisma.motorKeyValueCategory.updateMany({
-      where: { id: { in: foundIds } },
-      data: { deleted: true, updatedAt: new Date() },
-    });
-
-    return { message: 'Deleted successfully' };
+    return {
+      id: category.id,
+      categoryName: category.categoryName,
+      description: category.description,
+      isActive: category.isActive,
+      isDeleted: category.isDeleted,
+      createdAt: category.createdAt?.toISOString?.() || '',
+      updatedAt: category.updatedAt?.toISOString?.() || '',
+      parentCategoryId: parentCategory?.id || null,
+      parentCategory: parentCategory
+        ? {
+          id: parentCategory.id,
+          categoryName: parentCategory.categoryName,
+        }
+        : null,
+    };
   }
 
- 
- 
+  async listCategoryValue(pagination: {
+    page?: number;
+    limit?: number;
+    filters?: Record<string, any>;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    searchTerm?: string;
+    dropdown?: boolean;
+  }) {
+    const {
+      page = 1,
+      limit = 10,
+      filters = {},
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      searchTerm,
+      dropdown = false,
+    } = pagination;
+
+    const { parentCategoryId, ...childFilters } = filters;
+    let childIds: string[] | undefined;
+
+    if (parentCategoryId) {
+      const parentRelations = await this.repo.findAll<MotorCategoryRelation>(
+        'motorCategoryRelation',
+        {
+          where: {
+            parentCategoryId,
+            isActive: true,
+            isDeleted: false,
+          },
+        }
+      );
+
+      childIds = parentRelations.map(r => r.childCategoryId);
+      if (childIds.length === 0) {
+        return { items: [], total: 0, currentPage: page, totalPages: 0, limit };
+      }
+    }
+
+    const { where, orderBy, take, skip, select } = buildQueryOptions({
+      entityName: 'MotorKeyValueCategory',
+      filters: childFilters,
+      searchTerm,
+      sortBy,
+      sortOrder,
+      page,
+      limit,
+      dropdown,
+      deletedField: 'isDeleted',
+    });
+
+    where.isDeleted = false;
+    if (childIds) where.id = { in: childIds };
+
+    const query: any = { where, orderBy };
+    if (select) query.select = select;
+    if (!dropdown) {
+      if (take) query.take = take;
+      if (skip) query.skip = skip;
+    }
+
+    const [items, total] = await Promise.all([
+      this.repo.findAll<MotorKeyValueCategory>('motorKeyValueCategory', query),
+      this.repo.count<MotorKeyValueCategory>('motorKeyValueCategory', where),
+    ]);
+
+    if (dropdown) {
+      const simplified = items.map(i => ({
+        id: i.id,
+        categoryName: i.categoryName,
+      }));
+
+      return {
+        items: simplified,
+        total,
+        currentPage: page,
+        totalPages: Math.ceil(total / limit),
+        limit,
+      };
+    }
+
+    const parentRelations = await this.repo.findAll<MotorCategoryRelation>(
+      'motorCategoryRelation',
+      {
+        where: {
+          childCategoryId: { in: items.map(i => i.id) },
+          isActive: true,
+          isDeleted: false,
+        },
+      }
+    );
+
+    const parentIds = parentRelations.map(r => r.parentCategoryId);
+
+    const parentCategories = parentIds.length
+      ? await this.repo.findAll<MotorKeyValueCategory>('motorKeyValueCategory', {
+        where: { id: { in: parentIds }, isDeleted: false },
+      })
+      : [];
+
+    const parentMap = Object.fromEntries(parentCategories.map(p => [p.id, p]));
+
+    const itemsWithParent = items.map(item => {
+      const relation = parentRelations.find(r => r.childCategoryId === item.id);
+      const parent = relation ? parentMap[relation.parentCategoryId] : null;
+
+      return {
+        ...item,
+        parentCategoryId: parent?.id || null,
+        parentCategory: parent
+          ? { id: parent.id, categoryName: parent.categoryName }
+          : null,
+      };
+    });
+
+    return {
+      items: itemsWithParent,
+      total,
+      currentPage: page,
+      totalPages: Math.ceil(total / limit),
+      limit,
+    };
+  }
+
+
+
+
+  async updateCategoryKeyValue(id: string, dto: UpdateKeyValueCategoryDto) {
+    const existingCategory = await this.repo.findFirst<MotorKeyValueCategory>(
+      'motorKeyValueCategory',
+      { id, isDeleted: false }
+    );
+
+    if (!existingCategory) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: ResponseMessages.CATEGORY.NOT_FOUND,
+      });
+    }
+    if (dto.categoryName) {
+      const existingWithName = await this.repo.findFirst<MotorKeyValueCategory>(
+        'motorKeyValueCategory',
+        {
+          categoryName: dto.categoryName,
+          isDeleted: false,
+          id: { not: id } as any,
+        }
+      );
+
+      if (existingWithName) {
+        throw new RpcException({
+          code: status.ALREADY_EXISTS,
+          message: ResponseMessages.CATEGORY.ALREADY_EXISTS,
+        });
+      }
+    }
+
+    if (dto.parentCategoryId) {
+      if (dto.parentCategoryId === id) {
+        throw new RpcException({
+          code: status.INVALID_ARGUMENT,
+          message: ResponseMessages.CATEGORY.SELF_PARENT,
+        });
+      }
+
+      const parentExists = await this.repo.findFirst<MotorKeyValueCategory>(
+        'motorKeyValueCategory',
+        { id: dto.parentCategoryId, isDeleted: false }
+      );
+
+      if (!parentExists) {
+        throw new RpcException({
+          code: status.NOT_FOUND,
+          message: ResponseMessages.CATEGORY.PARENT_NOT_FOUND,
+        });
+      }
+
+      const queue = [id];
+      const descendants: string[] = [];
+      while (queue.length > 0) {
+        const currentId = queue.shift()!;
+        const children = await this.repo.findAll<MotorCategoryRelation>(
+          'motorCategoryRelation',
+          { where: { parentCategoryId: currentId, isActive: true } }
+        );
+        for (const child of children) {
+          if (!descendants.includes(child.childCategoryId)) {
+            descendants.push(child.childCategoryId);
+            queue.push(child.childCategoryId);
+          }
+        }
+      }
+
+      if (descendants.includes(dto.parentCategoryId)) {
+        throw new RpcException({
+          code: status.INVALID_ARGUMENT,
+          message: ResponseMessages.CATEGORY.CIRCULAR_RELATION,
+        });
+      }
+
+      const existingRelation = await this.repo.findFirst<MotorCategoryRelation>(
+        'motorCategoryRelation',
+        { childCategoryId: id, isActive: true }
+      );
+
+      if (existingRelation) {
+        await this.repo.update<MotorCategoryRelation, Partial<MotorCategoryRelation>>(
+          'motorCategoryRelation',
+          { childCategoryId: existingRelation.childCategoryId, parentCategoryId: existingRelation.parentCategoryId }, // composite key
+          { parentCategoryId: dto.parentCategoryId }
+        );
+      } else {
+        await this.repo.create<MotorCategoryRelation, Partial<MotorCategoryRelation>>(
+          'motorCategoryRelation',
+          { childCategoryId: id, parentCategoryId: dto.parentCategoryId, isActive: true }
+        );
+      }
+    } else {
+      const activeRelations = await this.repo.findAll<MotorCategoryRelation>(
+        'motorCategoryRelation',
+        { where: { childCategoryId: id, isActive: true } }
+      );
+      for (const relation of activeRelations) {
+        await this.repo.update<MotorCategoryRelation, Partial<MotorCategoryRelation>>(
+          'motorCategoryRelation',
+          { childCategoryId: relation.childCategoryId, parentCategoryId: relation.parentCategoryId },
+          { isActive: false }
+        );
+      }
+    }
+
+    const updatedCategory = await this.repo.update<MotorKeyValueCategory, Partial<MotorKeyValueCategory>>(
+      'motorKeyValueCategory',
+      { id },
+      {
+        categoryName: dto.categoryName ?? existingCategory.categoryName,
+        description: dto.description ?? existingCategory.description,
+        isActive: typeof dto.isActive === 'boolean' ? dto.isActive : existingCategory.isActive,
+        updatedAt: new Date(),
+      }
+    );
+
+    return updatedCategory;
+  }
+
+
+ async deleteCategorykeyValue(ids: string[] | string) {
+  const idArray = Array.isArray(ids) ? ids : [ids];
+
+  const existingCategories = await this.repo.findAll<MotorKeyValueCategory>(
+    'motorKeyValueCategory',
+    {
+      where: {
+        id: { in: idArray },
+        isDeleted: false,
+      },
+    }
+  );
+
+  if (!existingCategories.length) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `No active categories found for the given IDs.`,
+      details: 'Categories may already be deleted or invalid IDs provided',
+    });
+  }
+
+  const foundIds = existingCategories.map(cat => cat.id);
+  const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+
+  if (notFoundIds.length > 0) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: `Categories with IDs ${notFoundIds.join(', ')} not found or already deleted.`,
+    });
+  }
+
+  const mappedStores = await this.repo.findAll<{ categoryId: string }>(
+    'motorKeyValueStore',
+    {
+      where: {
+        categoryId: { in: foundIds },
+        isDeleted: false,
+      },
+      select: { categoryId: true },
+    }
+  );
+
+  if (mappedStores.length > 0) {
+    const mappedIds = [...new Set(mappedStores.map(store => store.categoryId))];
+    throw new RpcException({
+      code: status.FAILED_PRECONDITION,
+      message: `Cannot delete categories with IDs ${mappedIds.join(', ')} — they are linked to key-value stores.`,
+    });
+  }
+
+  await this.repo.updateMany(
+    'motorCategoryRelation',
+    {
+      OR: [
+        { parentCategoryId: { in: foundIds } },
+        { childCategoryId: { in: foundIds } },
+      ],
+    },
+    {
+      isDeleted: true,
+      isActive: false,
+      updatedAt: new Date(),
+    }
+  );
+
+  await this.repo.updateMany(
+    'motorKeyValueCategory',
+    { id: { in: foundIds } },
+    {
+      isDeleted: true,
+      isActive: false,
+      updatedAt: new Date(),
+    }
+  );
+
+  return {
+    message: `Successfully deleted ${foundIds.length} category(ies).`,
+    deletedIds: foundIds,
+  };
+}
+
+
+
+
 }

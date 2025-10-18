@@ -2,7 +2,7 @@ import { Controller, Get, Post, Put, Delete, Param, Body, Query, UseInterceptors
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { ApiBody, ApiConsumes, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { insurerMaster } from '../interfaces/insurer-master.interface';
-import { CreateInsurerDto, InsurerMasterList, UpdateInsurerDto } from '../dtos/insurer-master.dto';
+import { CreateInsurerDto, DeleteInsurerDto, InsurerMasterList, UpdateInsurerDto } from '../dtos/insurer-master.dto';
 import { InsurerMasterService } from './general-insurer.service';
 
 
@@ -13,7 +13,7 @@ export class insurerMastserController {
 
 
   // ------------------- Insurer Master -------------------
-  @Post("motor/insurer_master")
+  @Post("general/insurer-master")
   @ApiOperation({ summary: "Create a new Insurer master" })
   @ApiTags('General Insurer')
   @ApiResponse({
@@ -31,7 +31,7 @@ export class insurerMastserController {
     );
   }
 
-  @Get("motor/insurer_master/:id")
+  @Get("general/insurer-master/:id")
   @ApiOperation({ summary: "Get a insurer master by ID" })
   @ApiTags('General Insurer')
   @ApiResponse({
@@ -50,7 +50,7 @@ export class insurerMastserController {
     );
   }
 
-  @Put("motor/insurer_master/:id")
+  @Put("general/insurer-master/:id")
   @ApiOperation({ summary: "Update a insurer master by ID" })
   @ApiTags('General Insurer')
   @ApiResponse({
@@ -72,7 +72,7 @@ export class insurerMastserController {
     );
   }
 
-  @Get("motor/insurer_list")
+  @Get("general/insurer-master")
   @ApiOperation({ summary: "List all insurer master data with pagination" })
   @ApiTags('General Insurer')
   @ApiResponse({
@@ -83,7 +83,7 @@ export class insurerMastserController {
   async listInsurerMaster(
     @Query() query: InsurerMasterList
   ): Promise<BaseResponse<any>> {
-    const { page = 1, limit = 10 , ...filters } = query;
+    const { page =0 , limit = 0 , ...filters } = query;
     const { items, total, currentPage, totalPages } =
       await this.vehicleService.listInsurerMaster({ page, limit  , ...filters});
 
@@ -93,7 +93,7 @@ export class insurerMastserController {
     );
   }
 
-  @Delete("motor/insurer_master/:id")
+  @Post("general/insurer-master-delete")
   @ApiOperation({ summary: "Delete a insurer master by ID" })
   @ApiTags('General Insurer')
   @ApiResponse({
@@ -102,9 +102,9 @@ export class insurerMastserController {
     type: BaseResponse<null>,
   })
   async deleteInsurerMaster(
-    @Param("id") id: string
+  @Body() dto:DeleteInsurerDto
   ): Promise<BaseResponse<null>> {
-    await this.vehicleService.deleteInsurerMaster(id);
+    await this.vehicleService.deleteInsurerMaster(dto);
     return ResponseFactory.success(null, "insurer master deleted successfully");
   }
 }

@@ -1,7 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { GeneralCoverageService } from './general-coverage.service';
 import { GrpcMethod } from '@nestjs/microservices';
-import { CreateGeneralCoveragesDto, UpdateCoveragedto } from './dto/general-coverage.dto';
+import { CreateGeneralCoveragesDto, ListCoveragedto, UpdateCoveragedto } from './dto/general-coverage.dto';
 
 @Controller('general-coverage')
 export class GeneralCoverageController {
@@ -9,7 +9,8 @@ export class GeneralCoverageController {
 
   @GrpcMethod('MasterManagementService', 'CreateGeneralCoverage')
   async createGeneralCoverage(data: CreateGeneralCoveragesDto) {
-    return this.generalCoverageService.createGeneralCoverage(data);
+    const coverage= await this.generalCoverageService.createGeneralCoverage(data);
+    return {coverage}
   }
 
  
@@ -20,24 +21,7 @@ export class GeneralCoverageController {
   }
 
 @GrpcMethod('MasterManagementService', 'ListGeneralCoverage')
-async listGeneralCoverage(data: { 
-  page?: number; 
-  limit?: number;
-  active?: boolean;
-  productId?: string;
-  createdBy?: string;
-  updatedBy?: string;
-  deleted?: boolean;
-  name?: string;
-  description?: string;
-  autoApply?: boolean;
-  mandatory?: boolean;
-  policyTypeId?: string;
-  searchTerm?: string;
-  sortBy?: string;
-  sortOrder?: 'asc' | 'desc';
-  dropdown?: boolean;
-}): Promise<{
+async listGeneralCoverage(data: ListCoveragedto): Promise<{
   items: any[];
   total: number;
   currentPage: number;
@@ -46,7 +30,7 @@ async listGeneralCoverage(data: {
   const { 
     page = 1, 
     limit = 10, 
-    active, 
+    isActive, 
     productId, 
     createdBy, 
     updatedBy, 
@@ -63,7 +47,7 @@ async listGeneralCoverage(data: {
   } = data; 
 
   const filters = {
-    active,
+    isActive,
     productId,
     createdBy,
     updatedBy,
@@ -97,7 +81,8 @@ async listGeneralCoverage(data: {
   @GrpcMethod('MasterManagementService', 'UpdateGeneralCoverage')
   async updateGeneralCoverage(data: { id: string } & UpdateCoveragedto) {
     const { id, ...dto } = data;
-    return this.generalCoverageService.updateGeneralCoverage(id, dto);
+    const coverage=await this.generalCoverageService.updateGeneralCoverage(id, dto);
+    return {coverage}
   }
 
  @GrpcMethod('MasterManagementService', 'DeleteGeneralCoverage')
@@ -106,20 +91,20 @@ async deleteGeneralCoverage(data: { ids: string[] }) {
 }
 
 
-  @GrpcMethod('MasterManagementService', 'GeneralCoverageSearch')
-  async GeneralCoverageSearch({
-    page,
-    limit,
-    search,
-  }: {
-    page: number;
-    limit: number;
-    search?: string;
-  }) {
-    return this.generalCoverageService.GeneralCoverageSearch({
-      page: page || 1,
-      limit: limit || 10,
-      search,
-    });
-  }
+//   @GrpcMethod('MasterManagementService', 'GeneralCoverageSearch')
+//   async GeneralCoverageSearch({
+//     page,
+//     limit,
+//     search,
+//   }: {
+//     page: number;
+//     limit: number;
+//     search?: string;
+//   }) {
+//     return this.generalCoverageService.GeneralCoverageSearch({
+//       page: page || 1,
+//       limit: limit || 10,
+//       search,
+//     });
+//   }
 }

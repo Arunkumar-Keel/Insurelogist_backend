@@ -6,7 +6,7 @@ export class CreateGeneralKeyValueStoreDto {
   keyName: string; 
   parentKeyId?: string | null; 
   sortOrder?: number;
-  active?: boolean; 
+  isActive?: boolean; 
 }
 
 // For update, all fields are optional
@@ -22,4 +22,22 @@ export class SearchGeneralKeyValueStoreDto {
   search?: string;
   page: number = 1;
   limit: number = 10;
+}
+
+export class ListGeneralKeyValueStoreAllDto {
+ page?: number = 1;
+  limit?: number = 10;
+  categoryId?: string;
+  parentKeyId?: string;
+ keyName?: string;
+ createdBy?: string;
+  updatedBy?: string;
+   isActive?: boolean;
+  deleted?: boolean;
+   dropdown?: boolean;
+  parent?: boolean;
+
+  sortBy?: string = 'createdAt';
+   sortOrder?: 'asc' | 'desc' = 'desc';
+   searchTerm?: string;
 }

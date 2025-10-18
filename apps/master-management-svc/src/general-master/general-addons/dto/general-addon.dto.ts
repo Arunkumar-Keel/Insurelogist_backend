@@ -5,24 +5,31 @@ export class CreateAddonsDto {
   description: string;
   autoApply: boolean;
   mandatory: boolean;
-  active?: boolean;
+  isActive?: boolean;
   productId: string;
   policyTypeId: string;
-  iplPolicyTypeId: string;
 }
 
 export class UpdateAddonsDto extends PartialType(CreateAddonsDto) { }
 
 export class ListAddonsDto {
-  page: number = 1;
-  limit: number = 10;
-  name?: string;
-  active?: boolean;
-  mandatory?: boolean;
+   page?: number; 
+  limit?: number;
+  isActive?: boolean;
   productId?: string;
   policyTypeId?: string;
-  iplPolicyTypeId?: string;
+  categoryId?:string;
+ createdBy?: string;
+  updatedBy?: string;
+  deleted?: boolean;
+  name?: string;
+  description?: string;
+  autoApply?: boolean;
+  mandatory?: boolean;
+searchTerm?: string;
+  sortBy?: string;
   sortOrder?: 'asc' | 'desc';
+  dropdown?: boolean;
 }
 
 export class SearchAddonsDto {

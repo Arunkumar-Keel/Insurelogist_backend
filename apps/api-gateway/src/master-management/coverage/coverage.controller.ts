@@ -4,6 +4,7 @@ import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { CreateGeneralCoveragesDto, DeleteCoverageDto, ListGeneralCoveragesDto, SearchGeneralCoverageDto, UpdateCoveragedto } from './dto/coverage.dto';
 import { CoverageValue } from '../interfaces/coverage.interface';
+import { ResponseMessages } from '@app/shared/utils/response-messages';
 
 @Controller("reference")
 export class CoverageController {
@@ -15,14 +16,14 @@ export class CoverageController {
   @ApiOperation({ summary: "Create a new Coverage" })
   @ApiResponse({
     status: 201,
-    description: "Coverage created successfully",
+    description: ResponseMessages.GENERAL_COVERAGE.CREATE_SUCCESS,
     type: BaseResponse<CreateGeneralCoveragesDto>,
   })
   async createGeneralCoverage(
     @Body() dto: CreateGeneralCoveragesDto
   ): Promise<BaseResponse<CoverageValue>> {
     const Coverages = await this.coverageService.createGeneralCoverage(dto);
-    return ResponseFactory.created(Coverages, "coverage created successfully");
+    return ResponseFactory.created(Coverages, ResponseMessages.GENERAL_COVERAGE.CREATE_SUCCESS);
   }
 
 
@@ -33,14 +34,14 @@ export class CoverageController {
   @ApiOperation({ summary: "Get a  Coverage by ID" })
   @ApiResponse({
     status: 200,
-    description: "Get Coverage retrieved successfully",
+    description: ResponseMessages.GENERAL_COVERAGE.FETCH_SUCCESS,
     type: BaseResponse<CoverageValue>,
   })
   async getGeneralCoverage(
     @Param("id") id: string
   ): Promise<BaseResponse<CoverageValue>> {
     const Coverages = await this.coverageService.getGeneralCoverage(id);
-    return ResponseFactory.success(Coverages, "Coverage retrieved successfully");
+    return ResponseFactory.success(Coverages, ResponseMessages.GENERAL_COVERAGE.FETCH_SUCCESS);
   }
 
   // List Coverages with pagination
@@ -48,7 +49,7 @@ export class CoverageController {
   @ApiOperation({ summary: "Coverages List with pagination" })
   @ApiResponse({
     status: 200,
-    description: "Coverages List retrieved successfully",
+    description: ResponseMessages.GENERAL_COVERAGE.FETCH_SUCCESS,
     type: BaseResponse<{ items: CoverageValue[]; total: number }>,
   })
 
@@ -72,8 +73,9 @@ export class CoverageController {
     sortOrder,
     dropdown,
   });
-
-  const { items = [], total = 0, currentPage = page, totalPages = Math.ceil(total / limit) } = result;
+const pageNum = Number(page ?? 0);
+const limitNum = Number(limit ?? 0);
+const { items = [], total = 0, currentPage = pageNum, totalPages = Math.ceil(total / limitNum) } = result;
 
   return ResponseFactory.success(
     {
@@ -83,7 +85,7 @@ export class CoverageController {
       limit,
       totalPages,
     },
-    "Coverages list retrieved successfully"
+    ResponseMessages.GENERAL_COVERAGE.FETCH_SUCCESS
   );
 }
 
@@ -94,7 +96,7 @@ export class CoverageController {
   @ApiOperation({ summary: "Update a Coverages by ID" })
   @ApiResponse({
     status: 200,
-    description: "Coverages updated successfully",
+    description: ResponseMessages.GENERAL_COVERAGE.UPDATE_SUCCESS,
     type: BaseResponse<CoverageValue>,
   })
   async updateGeneralCoverage(
@@ -102,7 +104,8 @@ export class CoverageController {
     @Body() dto: UpdateCoveragedto
   ): Promise<BaseResponse<CoverageValue>> {
     const updated = await this.coverageService.updateGeneralCoverage({ ...dto, id });
-    return ResponseFactory.success(updated, "Coverages updated successfully");
+    return ResponseFactory.success(updated,ResponseMessages.GENERAL_COVERAGE.UPDATE_SUCCESS
+);
   }
 
   // Delete Coverages
@@ -110,14 +113,14 @@ export class CoverageController {
   @ApiOperation({ summary: "Delete a Coverages by ID" })
   @ApiResponse({
     status: 200,
-    description: "Coverages deleted successfully",
+    description: ResponseMessages.GENERAL_COVERAGE.DELETE_SUCCESS,
     type: BaseResponse<null>,
   })
   async deleteGeneralCoverage(
      @Body() dto: DeleteCoverageDto
   ): Promise<BaseResponse<null>> {
     await this.coverageService.deleteGeneralCoverage(dto);
-    return ResponseFactory.success(null, "Deleted successfully");
+    return ResponseFactory.success(null, ResponseMessages.GENERAL_COVERAGE.DELETE_SUCCESS);
   }
   // Coverages Search
   @Post("motor/coverage-search")

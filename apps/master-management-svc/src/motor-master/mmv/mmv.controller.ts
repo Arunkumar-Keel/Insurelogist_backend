@@ -1,9 +1,9 @@
 import { Controller } from '@nestjs/common';
 import { GrpcMethod } from "@nestjs/microservices";
 import { MmvService } from "./mmv.service";
-import { CreateMakeDto, UpdateMakeDto } from "./dtos/motor-make.dto";
+import { CreateMakeDto, ListMakesDto, UpdateMakeDto } from "./dtos/motor-make.dto";
 import { CreateModelDto, UpdateModelDto } from "./dtos/motor-model.dto";
-import { CreateVariantDto, UpdateVariantDto } from "./dtos/motor-variant.dto";
+import { CreateVariantDto, ListVariantsDto, UpdateVariantDto } from "./dtos/motor-variant.dto";
 
 
 @Controller("mmv")
@@ -17,23 +17,55 @@ export class MmvController {
   }
 
   @GrpcMethod("MasterManagementService", "GetMake")
-  async getMake(data: { iplMakeId: string }) {
-    return this.vehicleService.getMake(data.iplMakeId);
+  async getMake(data: { id: string }) {
+    return this.vehicleService.getMake(data.id);
   }
 
   @GrpcMethod("MasterManagementService", "UpdateMake")
-  async updateMake(data: { iplMakeId: string } & UpdateMakeDto) {
+  async updateMake(data: { id: string } & UpdateMakeDto) {
     return this.vehicleService.updateMake(data);
   }
 
-  @GrpcMethod("MasterManagementService", "ListMakes")
-  async listMakes(_: {}) {
-    return this.vehicleService.listMakes();
-  }
+ @GrpcMethod('MasterManagementService', 'ListMakes')
+async listMakes(payload: ListMakesDto): Promise<{
+  items: any[];
+  total: number;
+  page: number;
+  limit: number;
+}> {
+  const {
+    page,
+    limit,
+    isActive,
+    createdBy,
+    updatedBy,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+  } = payload;
+
+const result = await this.vehicleService.listMakes({
+  page: page ?? 0,      
+  limit: limit ?? 0,    
+  filters: { isActive, createdBy, updatedBy },
+  sortBy,
+  sortOrder,
+  searchTerm,
+  dropdown,
+});
+  return {
+    items: result.items,
+    total: result.totalItems,
+    page: result.currentPage,
+    limit: result.limit,
+  };
+}
+
 
   @GrpcMethod("MasterManagementService", "DeleteMake")
-  deleteMake(data: { iplMakeId: string }) {
-    this.vehicleService.deleteMake(data.iplMakeId);
+  async deleteMake(data: {ids: string[] }) {
+    await this.vehicleService.deleteMake(data.ids);
     return {};
   }
 
@@ -43,23 +75,71 @@ export class MmvController {
   }
 
   @GrpcMethod("MasterManagementService", "GetModel")
-  async getModel(data: { iplModelId: string }) {
-    return this.vehicleService.getModel(data.iplModelId);
+  async getModel(data: { id: string }) {
+    return this.vehicleService.getModel(data.id);
   }
 
   @GrpcMethod("MasterManagementService", "UpdateModel")
-  async updateModel(data: { iplModelId: string } & UpdateModelDto) {
+  async updateModel(data: { id: string } & UpdateModelDto) {
     return this.vehicleService.updateModel(data);
   }
 
-  @GrpcMethod("MasterManagementService", "ListModels")
-  async listModels(_: {}) {
-    return this.vehicleService.listModels();
-  }
+ @GrpcMethod("MasterManagementService", "ListModels")
+async listModels(payload: {
+  page?: number;
+  limit?: number;
+  isActive?: boolean;
+  createdBy?: string;
+  updatedBy?: string;
+  motorCategoryId?: string; 
+  motorMakeId?: string;     
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  searchTerm?: string;
+  dropdown?: boolean;
+}): Promise<{
+  items: any[];
+  total: number;
+  page: number;
+  limit: number;
+}> {
+  const {
+    page,
+    limit,
+    isActive,
+    createdBy,
+    updatedBy,
+    motorCategoryId,
+    motorMakeId,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+  } = payload;
+
+  const result = await this.vehicleService.listModels({
+    page: page ?? 1,
+    limit: limit ?? 10,
+    filters: { isActive, createdBy, updatedBy, motorCategoryId, motorMakeId },
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+  });
+
+  return {
+    items: result.items,
+    total: result.totalItems,
+    page: result.currentPage,
+    limit: result.limit,
+  };
+}
+
+
 
   @GrpcMethod("MasterManagementService", "DeleteModel")
-  async deleteModel(data: { iplModelId: string }) {
-    await this.vehicleService.deleteModel(data.iplModelId);
+  async deleteModel(data: { ids: string[] }) {
+    await this.vehicleService.deleteModel(data.ids);
     return {};
   }
 
@@ -69,23 +149,45 @@ export class MmvController {
   }
 
   @GrpcMethod("MasterManagementService", "GetVariant")
-  async getVariant(data: { iplVariantId: string }) {
-    return this.vehicleService.getVariant(data.iplVariantId);
+  async getVariant(data: { id: string }) {
+    return this.vehicleService.getVariant(data.id);
   }
 
   @GrpcMethod("MasterManagementService", "UpdateVariant")
-  async updateVariant(data: { iplVariantId: string } & UpdateVariantDto) {
+  async updateVariant(data: { id: string } & UpdateVariantDto) {
     return this.vehicleService.updateVariant(data);
   }
 
-  @GrpcMethod("MasterManagementService", "ListVariants")
-  async listVariants(_: {}) {
-    return this.vehicleService.listVariants();
-  }
+ @GrpcMethod("MasterManagementService", "ListVariants")
+async listVariants(payload: ListVariantsDto) {
+  const result = await this.vehicleService.listVariants({
+    page: payload.page ?? 1,
+    limit: payload.limit ?? 10,
+    filters: {
+      isActive: payload.isActive,
+      motorModelId: payload.motorModelId,
+      motorCategoryId: payload.motorCategoryId,
+      fuelTypeId: payload.fuelTypeId,
+    },
+    sortBy: payload.sortBy,
+    sortOrder: payload.sortOrder,
+    searchTerm: payload.searchTerm,
+    dropdown: payload.dropdown,
+  });
+
+  return {
+    items: result.items,
+    total: result.totalItems,
+    page: result.currentPage,
+    limit: result.limit,
+    totalPages: result.totalPages,
+  };
+}
+
 
   @GrpcMethod("MasterManagementService", "DeleteVariant")
-  async deleteVariant(data: { iplVariantId: string }) {
-    await this.vehicleService.deleteVariant(data.iplVariantId);
+  async deleteVariant(data: { ids: string[] }) {
+    await this.vehicleService.deleteVariant(data.ids);
     return {};
   }
 
@@ -94,7 +196,6 @@ export class MmvController {
     const topK = data.top_k || 1;
 
     const mmvs = await this.vehicleService.parseVehicle(data.query, topK);
-
     return mmvs;
   }
 }

@@ -4,6 +4,7 @@ import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { GeneralFinancerList } from './interface/general-financer-list-master.interface';
 import { CreateGeneralFinancerListDto, DeleteFinanacerListMasterDto, ListGeneralFinancerListDto, SearchGeneralFinancerListDto, UpdateGeneralFinancerListDto } from './dto/general-financer-list-master.dto';
+import { ResponseMessages } from '@app/shared/utils/response-messages';
 
 @Controller("reference")
 export class GeneralFinancerListMasterController {
@@ -15,14 +16,14 @@ export class GeneralFinancerListMasterController {
   @ApiOperation({ summary: "Create a  General Financer List Master" })
   @ApiResponse({
     status: 201,
-    description: "General Financer List Master created successfully",
+    description: ResponseMessages.GENERALFINANCERLISTMASTER.CREATE_SUCCESS,
     type: BaseResponse<GeneralFinancerList>,
   })
   async CreateGeneralFinancerListMaster(
     @Body() dto: CreateGeneralFinancerListDto
   ): Promise<BaseResponse<GeneralFinancerList>> {
     const financer = await this.generalFinancerListMasterService.CreateGeneralFinancerListMaster(dto);
-    return ResponseFactory.created(financer, "General Financer List Master created successfully");
+    return ResponseFactory.created(financer, ResponseMessages.GENERALFINANCERLISTMASTER.CREATE_SUCCESS);
   }
 
 
@@ -32,14 +33,14 @@ export class GeneralFinancerListMasterController {
   @ApiOperation({ summary: "Get a General Financer List Master by ID" })
   @ApiResponse({
     status: 200,
-    description: "General Financer List Master retrieved successfully",
+    description: ResponseMessages.GENERALFINANCERLISTMASTER.FETCH_SUCCESS,
     type: BaseResponse<GeneralFinancerList>,
   })
   async GetGeneralFinancerListMaster(
     @Param("id") id: string
   ): Promise<BaseResponse<GeneralFinancerList>> {
     const keyValue = await this.generalFinancerListMasterService.GetGeneralFinancerListMaster(id);
-    return ResponseFactory.success(keyValue, "General Financer List Master successfully");
+    return ResponseFactory.success(keyValue, ResponseMessages.GENERALFINANCERLISTMASTER.FETCH_SUCCESS);
   }
 
   // List General Financer List Master with pagination
@@ -47,7 +48,7 @@ export class GeneralFinancerListMasterController {
   @ApiOperation({ summary: "General Financer List Master with pagination" })
   @ApiResponse({
     status: 200,
-    description: "General Financer List Master retrieved successfully",
+    description: ResponseMessages.GENERALFINANCERLISTMASTER.FETCH_SUCCESS,
     type: BaseResponse<{ items: GeneralFinancerList[]; total: number }>,
   })
 
@@ -73,7 +74,7 @@ export class GeneralFinancerListMasterController {
 
     return ResponseFactory.success(
       { items, total, page: currentPage, limit, totalPages },
-      "General Financer List Master retrieved successfully"
+      ResponseMessages.GENERALFINANCERLISTMASTER.FETCH_SUCCESS
     );
   }
 
@@ -83,7 +84,7 @@ export class GeneralFinancerListMasterController {
   @ApiOperation({ summary: "Update a Financer List Master by ID" })
   @ApiResponse({
     status: 200,
-    description: "Financer List Master updated successfully",
+    description: ResponseMessages.GENERALFINANCERLISTMASTER.UPDATE_SUCCESS,
     type: BaseResponse<GeneralFinancerList>,
   })
   async updateGeneralFinancerListMaster(
@@ -91,7 +92,7 @@ export class GeneralFinancerListMasterController {
     @Body() dto: UpdateGeneralFinancerListDto
   ): Promise<BaseResponse<GeneralFinancerList>> {
     const updated = await this.generalFinancerListMasterService.updateGeneralFinancerListMaster({ ...dto, id });
-    return ResponseFactory.success(updated, "Financer List Master  updated successfully");
+    return ResponseFactory.success(updated, ResponseMessages.GENERALFINANCERLISTMASTER.UPDATE_SUCCESS);
   }
 
   // Delete General  Finacer List Master
@@ -99,14 +100,14 @@ export class GeneralFinancerListMasterController {
   @ApiOperation({ summary: "Delete a Financer List Master by ID" })
   @ApiResponse({
     status: 200,
-    description: "General Financer List Master  deleted successfully",
+    description: ResponseMessages.GENERALFINANCERLISTMASTER.DELETE_SUCCESS,
     type: BaseResponse<null>,
   })
   async deleteGeneralFinancerListMaster(
      @Body() dto: DeleteFinanacerListMasterDto
   ): Promise<BaseResponse<null>> {
     await this.generalFinancerListMasterService.deleteGeneralFinancerListMaster(dto);
-    return ResponseFactory.success(null, "General Financer List Master deleted successfully");
+    return ResponseFactory.success(null, ResponseMessages.GENERALFINANCERLISTMASTER.DELETE_SUCCESS);
   }
   // Financer List Master Search
   @Post("general/financer-list-master-search")

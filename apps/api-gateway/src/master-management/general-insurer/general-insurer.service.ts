@@ -2,7 +2,7 @@ import { Injectable, OnModuleInit, Inject } from '@nestjs/common';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { Observable, firstValueFrom } from 'rxjs';
 import { insurerMaster } from '../interfaces/insurer-master.interface';
-import { CreateInsurerDto, UpdateInsurerDto } from '../dtos/insurer-master.dto';
+import { CreateInsurerDto, DeleteInsurerDto, UpdateInsurerDto } from '../dtos/insurer-master.dto';
 
 interface generalInsurerServiceGrpc {
   createInsurer(data: CreateInsurerDto): Observable<insurerMaster>;
@@ -16,7 +16,7 @@ interface generalInsurerServiceGrpc {
     totalPages: number;
   }>;
   updateInsurer(data: { id: string } & UpdateInsurerDto): Observable<insurerMaster>;
-  deleteInsurer(data: { id: string }): Observable<{}>;
+  deleteInsurer(data: { ids: string[] }): Observable<{}>;
 
   BulkUpload(data: { entity: string; filename: string; file: Buffer }): Observable<{
     success: boolean;
@@ -54,16 +54,15 @@ async getInsurerByIplId(iplInsurerId: string) {
     if (pagination.searchTerm) filtersMap.searchTerm = pagination.searchTerm;
   if (pagination.sortBy) filtersMap.sortBy = pagination.sortBy;
   if (pagination.sortOrder) filtersMap.sortOrder = pagination.sortOrder;
-  if (pagination.active !== undefined) filtersMap.active = String(pagination.active);
-  if (pagination.deleted !== undefined) filtersMap.deleted = String(pagination.deleted);
-  if (pagination.iplIntegrated) filtersMap.iplIntegrated = pagination.iplIntegrated;
+  if (pagination.isActive !== undefined) filtersMap.isActive = String(pagination.isActive);
+  if (pagination.isDeleted !== undefined) filtersMap.isDeleted = String(pagination.isDeleted);
   if (pagination.dropdown !== undefined) filtersMap.dropdown = String(pagination.dropdown);
   if (pagination.createdBy) filtersMap.createdBy = pagination.createdBy;
   if (pagination.updatedBy) filtersMap.updatedBy = pagination.updatedBy;
    
   const grpcPayload = {
-    page: pagination.page || 1,
-    limit: pagination.limit || 10,
+    page: pagination.page ,
+    limit: pagination.limit ,
     filters: filtersMap,
   };
 
@@ -72,13 +71,13 @@ async getInsurerByIplId(iplInsurerId: string) {
     );
 
     return {
-      items: res.items,
+      items: res.items||[],
       total: res.totalItems || res.items?.length,
       currentPage: res.currentPage || pagination.page,
-      totalPages: res.totalPages || 1,
+      totalPages: res.totalPages || 0,
     };
   }
-  async deleteInsurerMaster(id: string) {
-    return await firstValueFrom(this.grpcService.deleteInsurer({ id }));
+  async deleteInsurerMaster(dto:DeleteInsurerDto) {
+    return await firstValueFrom(this.grpcService.deleteInsurer({ids: dto.ids  }));
   }
 }

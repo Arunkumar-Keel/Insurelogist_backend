@@ -1,3 +1,4 @@
+import { PaginationDto } from '@app/shared/dtos/pagination.dto';
 import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import { IsString, IsOptional, IsBoolean, IsInt, MaxLength, IsNumber, IsUUID, IsArray, ArrayNotEmpty, IsNotEmpty } from 'class-validator';
@@ -49,50 +50,18 @@ export class CreateGeneralDiscountDto {
 
 export class UpdateGeneralDiscountDto extends PartialType(CreateGeneralDiscountDto) { }
 
-export class ListDiscountDto {
-  @ApiProperty({ example: 1, required: false, description: 'Page number for pagination' })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  page: number =0;
-
-  @ApiProperty({ example: 10, required: false, description: 'Number of items per page' })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  limit: number = 0;
- @ApiProperty({ example: 'uuid-of-product', description: 'Product ID to map this coverage', required: false })
+export class ListDiscountDto extends PaginationDto{
+ 
+ @ApiProperty({  description: 'Product ID to map this coverage', required: false })
   @IsOptional()
   @IsUUID()
   productId: string;
 
-  @ApiProperty({ example: 'uuid-of-policy-type', description: 'Policy type ID for mapping', required: false })
+  @ApiProperty({  description: 'Policy type ID for mapping', required: false })
   @IsOptional()
   @IsUUID()
   policyTypeId: string;
-  @ApiProperty({ example: 'createdAt', description: 'Sort by field', required: false })
-  @IsOptional()
-  @IsString()
-  sortBy?: string = "createdAt";
-
-  @ApiProperty({ example: 'desc', description: 'Sort order', required: false })
-  @IsOptional()
-  @IsString()
-  sortOrder?: 'asc' | 'desc' = 'desc';
-
-  @ApiProperty({ example: 'search text', description: 'Search term', required: false })
-  @IsOptional()
-  @IsString()
-  searchTerm?: string;
-  @ApiProperty({ example: true, description: 'Filter by active status', required: false })
-  @IsOptional()
-  @Transform(({ value }) => value === 'true' || value === true)
-  active?: boolean;
- @ApiProperty({ example: false, description: 'Dropdown flag', required: false })
-  @IsOptional()
-  @Transform(({ value }) => value === 'true' || value === true)
-  @IsBoolean()
-  dropdown?: boolean;
+ 
 
 
 }

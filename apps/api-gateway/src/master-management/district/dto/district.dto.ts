@@ -1,5 +1,6 @@
+import { PaginationDto } from "@app/shared/dtos/pagination.dto";
 import { ApiProperty } from "@nestjs/swagger";
-import { Transform, Type } from "class-transformer";
+import { Type } from "class-transformer";
 import { ArrayNotEmpty, IsArray, IsBoolean, IsInt, IsNotEmpty, IsOptional, IsString, Min } from "class-validator";
 
 export class CreateGeneralDistrictDto {
@@ -28,7 +29,7 @@ export class CreateGeneralDistrictDto {
   })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 
 }
 
@@ -64,7 +65,7 @@ export class UpdateGeneralDistrictDto {
   })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 
   @ApiProperty({
     example: false,
@@ -85,64 +86,17 @@ export class UpdateGeneralDistrictDto {
   updatedBy?: string;
 }
 
-export class ListGeneralDistrictDto {
-  @ApiProperty({ example: 1, description: "Page number", required: false })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  page?: number = 0;
-
-  @ApiProperty({ example: 10, description: "Items per page", required: false })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  limit?: number = 0;
-
-  @ApiProperty({ example: 'createdAt', description: 'Sort by field', required: false })
-  @IsOptional()
-  @IsString()
-  sortBy?: string = "createdAt";
-
-  @ApiProperty({ example: 'desc', description: 'Sort order', required: false })
-  @IsOptional()
-  @IsString()
-  sortOrder?: 'asc' | 'desc' = 'desc';
-
-  @ApiProperty({ example: 'search text', description: 'Search term', required: false })
-  @IsOptional()
-  @IsString()
-  searchTerm?: string;
+export class ListGeneralDistrictDto extends PaginationDto {
+ 
+ 
 
   @ApiProperty({
-    example: 'uuid-of-country',
-    description: 'Filter by Country ID',
-    required: false,
-  })
-  @IsOptional()
-  @IsString()
-  countryId?: string;
-
-  @ApiProperty({
-    example: 'uuid-of-state',
     description: 'Filter by State ID',
     required: false,
   })
   @IsOptional()
   @IsString()
   stateId?: string;
-
-  @ApiProperty({ example: true, description: 'Filter by active status', required: false })
-  @IsOptional()
-  @Transform(({ value }) => value === 'true' || value === true)
-  active?: boolean;
-
- 
-
-  @ApiProperty({ example: false, description: 'Dropdown mode', required: false })
-  @IsOptional()
-  @Transform(({ value }) => value === 'true' || value === true)
-  
-  dropdown?: boolean;
 }
 
 export class SearchGeneralDistrictDto {

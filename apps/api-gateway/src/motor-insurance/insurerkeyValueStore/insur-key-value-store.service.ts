@@ -51,7 +51,7 @@ export class InsuranceKeyValueStoreService implements OnModuleInit {
       categoryId,
       parent,
       dropdown,
-      active,
+      isActive,
       deleted,
       createdBy,
       updatedBy
@@ -67,7 +67,7 @@ export class InsuranceKeyValueStoreService implements OnModuleInit {
       categoryId,
       parent,
       dropdown,
-      active,
+      isActive,
       deleted,
       createdBy,
       updatedBy

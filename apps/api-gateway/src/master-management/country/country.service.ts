@@ -49,21 +49,17 @@ export class CountryService {
     return await firstValueFrom(this.grpcService.createGeneralCountry(dto));
   }
 
-
-
   async getCountry(id: string) {
     return await firstValueFrom(this.grpcService.getGeneralCountry({ id }));
   }
-  async getCountryIplId(iplCountryId: string) {
-    return await firstValueFrom(this.grpcService.GetCountryIplId({ iplCountryId }));
-  }
+  
   async listCountry(
     pagination: {
       page?: number;
       limit?: number;
       name?: string;
       code?: string;
-      active?: boolean;
+      isActive?: boolean;
       displayName?: string;
       createdBy?: string;
       updatedBy?: string;
@@ -89,7 +85,7 @@ export class CountryService {
       limit = 10,
       name,
       code,
-      active,
+      isActive,
       displayName,
       createdBy,
       updatedBy,
@@ -101,7 +97,7 @@ export class CountryService {
       limit,
       name,
       code,
-      active,
+      isActive,
       displayName,
       createdBy,
       updatedBy,
@@ -125,9 +121,6 @@ export class CountryService {
       totalPages: res.totalPages ?? (limit ? Math.ceil(total / limit) : 1),
     };
   }
-
-
-
 
 
   async updateCountry(dto: UpdateGeneralCountryDto & { id: string }) {

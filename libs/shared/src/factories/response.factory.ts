@@ -1,79 +1,74 @@
+import { RpcException } from '@nestjs/microservices';
 import { BaseResponse } from '../dtos/base-response.dto';
-import { ErrorDetail, PaginationMeta, CacheMeta } from '../interfaces/error-detail.interface';
+import { ErrorDetail } from '../interfaces/error-detail.interface';
+import { status } from '@grpc/grpc-js';
 
 export class ResponseFactory {
-  static success<T>(
-    data: T,
-    message: string = 'Operation successful',
-    statusCode: number = 200
-  ): BaseResponse<T> {
-    return new BaseResponse(true, message, data, statusCode);
+
+  // Generic error for reuse
+  static error(message: string, errors: ErrorDetail[] = [], httpStatus: number = 400, grpcCode?: number): never {
+    const response = ResponseFactory.createErrorResponse(message, errors, httpStatus);
+
+    // If grpcCode is provided, attach it for gRPC transport
+    if (grpcCode !== undefined) {
+      throw new RpcException({ ...response, code: grpcCode });
+    }
+
+    // Default: throw RpcException anyway for gRPC + HTTP uniformity
+    throw new RpcException({ ...response, code: ResponseFactory.mapHttpToGrpcCode(httpStatus) });
+  }
+static success<T>(
+  data: T,
+  message: string = 'Operation successful',
+  statusCode: number = 200
+): BaseResponse<T> {
+  return new BaseResponse(true, message, data, statusCode);
+}
+static created<T>(
+  data: T,
+  message: string = 'Resource created successfully'
+): BaseResponse<T> {
+  return new BaseResponse(true, message, data, 201);
+}
+  static notFound(message: string = 'Resource not found'): never {
+    return ResponseFactory.error(message, [{ code: 'NOT_FOUND', message }], 404, status.NOT_FOUND);
   }
 
-  static created<T>(
-    data: T,
-    message: string = 'Resource created successfully'
-  ): BaseResponse<T> {
-    return new BaseResponse(true, message, data, 201);
+  static conflict(message: string = 'Resource already exists'): never {
+    return ResponseFactory.error(message, [{ code: 'ALREADY_EXISTS', message }], 409, status.ALREADY_EXISTS);
   }
 
-  static error(
-    message: string,
-    errors: ErrorDetail[] = [],
-    statusCode: number = 400
-  ): BaseResponse<null> {
+  static unauthorized(message: string = 'Unauthorized'): never {
+    return ResponseFactory.error(message, [{ code: 'UNAUTHORIZED', message }], 401, status.UNAUTHENTICATED);
+  }
+
+  static forbidden(message: string = 'Forbidden'): never {
+    return ResponseFactory.error(message, [{ code: 'FORBIDDEN', message }], 403, status.PERMISSION_DENIED);
+  }
+
+  static validationError(errors: ErrorDetail[], message: string = 'Validation failed'): never {
+    return ResponseFactory.error(message, errors, 422, status.INVALID_ARGUMENT);
+  }
+
+  static createErrorResponse(message: string, errors: ErrorDetail[] = [], statusCode: number = 400): BaseResponse<null> {
     return new BaseResponse(false, message, null, statusCode, errors);
   }
-
-  static partial<T>(
-    data: T,
-    message: string,
-    errors: ErrorDetail[],
-    statusCode: number = 206
-  ): BaseResponse<T> {
-    return new BaseResponse(false, message, data, statusCode, errors);
-  }
-
-  static noContent(message: string = 'Operation completed successfully'): BaseResponse<null> {
-    return new BaseResponse(true, message, null, 204);
-  }
-
-  static notFound(message: string = 'Resource not found'): BaseResponse<null> {
-    return ResponseFactory.error(
-      message,
-      [{ code: 'NOT_FOUND', message }],
-      404
-    );
-  }
-
-  static unauthorized(message: string = 'Unauthorized access'): BaseResponse<null> {
-    return ResponseFactory.error(
-      message,
-      [{ code: 'UNAUTHORIZED', message }],
-      401
-    );
-  }
-
-  static forbidden(message: string = 'Access forbidden'): BaseResponse<null> {
-    return ResponseFactory.error(
-      message,
-      [{ code: 'FORBIDDEN', message }],
-      403
-    );
-  }
-
-  static validationError(
-    errors: ErrorDetail[],
-    message: string = 'Validation failed'
-  ): BaseResponse<null> {
-    return ResponseFactory.error(message, errors, 422);
-  }
-
-  static paginatedSuccess<T>(
-    data: T[],
-    pagination: PaginationMeta,
-    message: string = 'Data retrieved successfully'
-  ): BaseResponse<T[]> {
-    return ResponseFactory.success(data, message).setPagination(pagination);
+static badRequest(message: string = 'Bad request'): never {
+  return ResponseFactory.error(
+    message,
+    [{ code: 'BAD_REQUEST', message }],
+    400,
+    status.INVALID_ARGUMENT
+  );
+}
+  private static mapHttpToGrpcCode(httpStatus: number): number {
+    switch (httpStatus) {
+      case 400: return status.INVALID_ARGUMENT;
+      case 401: return status.UNAUTHENTICATED;
+      case 403: return status.PERMISSION_DENIED;
+      case 404: return status.NOT_FOUND;
+      case 409: return status.ALREADY_EXISTS;
+      default: return status.UNKNOWN;
+    }
   }
 }

@@ -4,6 +4,7 @@ import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { RTOValue } from './interface/general-rto.interface';
 import { CreateRTODto, DeleteRTODto, ListRTODto, SearchGeneralRTODto, UpdateRTODto } from './dto/rto.dto';
+import { ResponseMessages } from '@app/shared/utils/response-messages';
 
 @Controller("reference")
 export class RtoController {
@@ -14,7 +15,7 @@ export class RtoController {
 
   @ApiResponse({
     status: 201,
-    description: "RTO created successfully",
+    description: ResponseMessages.MOTOR_RTO.CREATE_SUCCESS,
     type: BaseResponse<RTOValue>,
   })
 
@@ -23,7 +24,7 @@ export class RtoController {
     @Body() dto: CreateRTODto
   ): Promise<BaseResponse<RTOValue>> {
     const rto = await this.rtoService.createRTO(dto);
-    return ResponseFactory.created(rto, "RTO created successfully");
+    return ResponseFactory.created(rto, ResponseMessages.MOTOR_RTO.CREATE_SUCCESS);
   }
 
 
@@ -32,14 +33,14 @@ export class RtoController {
   @ApiOperation({ summary: "Get a  RTO by ID" })
   @ApiResponse({
     status: 200,
-    description: "Get RTO retrieved successfully",
+    description: ResponseMessages.MOTOR_RTO.FETCH_SUCCESS,
     type: BaseResponse<RTOValue>,
   })
   async getRTO(
     @Param("id") id: string
   ): Promise<BaseResponse<RTOValue>> {
     const RTOValue = await this.rtoService.getRTO(id);
-    return ResponseFactory.success(RTOValue, "RTO retrieved successfully");
+    return ResponseFactory.success(RTOValue, ResponseMessages.MOTOR_RTO.FETCH_SUCCESS);
   }
 
   // List RTO with pagination
@@ -47,7 +48,7 @@ export class RtoController {
   @ApiOperation({ summary: "RTO List with pagination" })
   @ApiResponse({
     status: 200,
-    description: "RTO List retrieved successfully",
+    description: ResponseMessages.MOTOR_RTO.FETCH_SUCCESS,
     type: BaseResponse<{ items: RTOValue[]; total: number }>,
   })
 
@@ -81,7 +82,7 @@ export class RtoController {
 
     return ResponseFactory.success(
       { items, total, page: currentPage, limit, totalPages },
-      "Motor RTO retrieved successfully"
+      ResponseMessages.MOTOR_RTO.FETCH_SUCCESS
     );
   }
 
@@ -91,7 +92,7 @@ export class RtoController {
   @ApiOperation({ summary: "Update a RTO by ID" })
   @ApiResponse({
     status: 200,
-    description: "RTO updated successfully",
+    description: ResponseMessages.MOTOR_RTO.UPDATE_SUCCESS,
     type: BaseResponse<RTOValue>,
   })
   async updateRTO(
@@ -99,7 +100,7 @@ export class RtoController {
     @Body() dto: UpdateRTODto
   ): Promise<BaseResponse<RTOValue>> {
     const updated = await this.rtoService.updateRTO({ ...dto, id });
-    return ResponseFactory.success(updated, "RTO updated successfully");
+    return ResponseFactory.success(updated, ResponseMessages.MOTOR_RTO.UPDATE_SUCCESS);
   }
 
   // Delete RTO
@@ -107,13 +108,13 @@ export class RtoController {
   @ApiOperation({ summary: "Delete a RTO by ID" })
   @ApiResponse({
     status: 200,
-    description: "RTO deleted successfully",
+    description: ResponseMessages.MOTOR_RTO.DELETE_SUCCESS,
     type: BaseResponse<null>,
   })
   async deleteRTO(
     @Body() dto: DeleteRTODto): Promise<BaseResponse<null>> {
     await this.rtoService.deleteRTO(dto);
-    return ResponseFactory.success(null, "RTO deleted successfully");
+    return ResponseFactory.success(null, ResponseMessages.MOTOR_RTO.DELETE_SUCCESS);
   }
 
   @Post("general/rto-search")

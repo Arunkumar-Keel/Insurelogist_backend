@@ -58,7 +58,6 @@ export class GeneralAddonsService {
 
   const res: any = await firstValueFrom(this.grpcService.listGeneralAddons(grpcPayload));
 
-  // Safe fallback if gRPC response structure varies
   const total = res?.total ?? res?.totalItems ?? 0;
 
   return {

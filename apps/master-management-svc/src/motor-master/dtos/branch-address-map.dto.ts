@@ -5,11 +5,7 @@ import { ValidateNested } from 'class-validator';
 // ---------------- Branch DTOs ----------------
 
 export class CreateBranchDto {
-  @IsString()
-  iplBankBranchId: string;
-
-  @IsString()
-  iplBankId: string;
+ 
 
   @IsString()
   bankId: string;
@@ -17,13 +13,12 @@ export class CreateBranchDto {
   @IsString()
   name: string;
 
-  @IsOptional()
   @IsString()
   code?: string;
 
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 }
 
 export class UpdateBranchDto {
@@ -41,7 +36,7 @@ export class UpdateBranchDto {
 
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 }
 
 // ---------------- Address DTOs ----------------
@@ -64,14 +59,7 @@ export class CreateAddressDto {
   @IsString()
   cityId: string;
 
-  @IsString()
-  districtId: string;
-
-  @IsString()
-  stateId: string;
-
-  @IsString()
-  countryId: string;
+ 
 
   @IsOptional()
   @IsNumber()
@@ -101,14 +89,6 @@ export class UpdateAddressDto {
   @IsString()
   cityId: string;
 
-  @IsString()
-  districtId: string;
-
-  @IsString()
-  stateId: string;
-
-  @IsString()
-  countryId: string;
 
   @IsOptional()
   @IsNumber()

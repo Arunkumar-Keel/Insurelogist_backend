@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsInt, IsOptional, IsString, IsUrl } from 'class-validator';
+import { ArrayNotEmpty, IsArray, IsBoolean, IsInt, IsNotEmpty, IsOptional, IsString, IsUrl } from 'class-validator';
 import { PaginationDto } from './pagination.dto';
 import { Transform } from 'class-transformer';
 
@@ -18,10 +18,7 @@ export class CreateInsurerDto {
   @IsString()
   companyType: string;
 
-  @ApiProperty({ example: true, description: 'Whether the insurer is integrated with IPL', default: false })
-  @IsOptional()
-  @IsBoolean()
-  iplIntegrated?: boolean;
+  
 
   @ApiProperty({ example: 'https://www.abcinsurance.com', description: 'Website URL of the insurer' })
   @IsUrl()
@@ -35,7 +32,7 @@ export class CreateInsurerDto {
   @ApiProperty({ example: true, description: 'Whether the insurer is active', default: true })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 }
 
 export class UpdateInsurerDto {
@@ -55,10 +52,7 @@ export class UpdateInsurerDto {
   @IsString()
   companyType?: string;
 
-  @ApiProperty({ example: true, description: 'Whether the insurer is IPL integrated', required: false })
-  @IsOptional()
-  @IsBoolean()
-  iplIntegrated?: boolean;
+  
 
   @ApiProperty({ example: 'https://www.xyzinsurance.com', description: 'Updated website URL', required: false })
   @IsOptional()
@@ -73,14 +67,27 @@ export class UpdateInsurerDto {
   @ApiProperty({ example: true, description: 'Whether active or not', required: false })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 }
 
 
 export class InsurerMasterList extends PaginationDto {
-  @ApiPropertyOptional({ example: true, description: 'is iplIntegrated? filter',   default: undefined })
-  @IsOptional()
-  @IsBoolean({ message: 'dropdown must be a boolean value' })
-  @Transform(({ value }) => value === 'true' || value === true)
-  iplIntegrated?: boolean;
+  // @ApiPropertyOptional({ example: true, description: 'is iplIntegrated? filter',   default: undefined })
+  // @IsOptional()
+  // @IsBoolean({ message: 'dropdown must be a boolean value' })
+  // @Transform(({ value }) => value === 'true' || value === true)
+  // iplIntegrated?: boolean;
+}
+
+export class DeleteInsurerDto {
+  @ApiProperty({
+    description: 'Array of Insurer  IDs to delete',
+    example: ['uuid-1', 'uuid-2', 'uuid-3'],
+    type: [String],
+  })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  ids: string[];
 }

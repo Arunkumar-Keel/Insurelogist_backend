@@ -27,7 +27,7 @@ export class CreateGeneralCountryDto {
   })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 
 }
 
@@ -65,7 +65,7 @@ export class UpdateGeneralCountryDto {
   })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 }
 
 export class ListGeneralCountryDto {
@@ -91,7 +91,7 @@ export class ListGeneralCountryDto {
     return undefined;
   })
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
   @ApiPropertyOptional({ example: "asc", description: "Sort order" })
   @IsOptional()
   @IsIn(["asc", "desc"])
