@@ -23,7 +23,7 @@ model GeneralCountry {
   updatedAt   DateTime  @updatedAt @map("updated_at")
   deletedAt   DateTime? @map("deleted_at")
 
-  states    GeneralState[]
+  states GeneralState[]
 
   @@unique([name, code, isDeleted])
   @@index([isActive])
@@ -71,8 +71,8 @@ model GeneralDistrict {
   updatedAt   DateTime  @updatedAt @map("updated_at")
   deletedAt   DateTime? @map("deleted_at")
 
-  state     GeneralState     @relation(fields: [stateId], references: [id])
-  cities    GeneralCity[]
+  state  GeneralState  @relation(fields: [stateId], references: [id])
+  cities GeneralCity[]
 
   @@unique([stateId, name, isDeleted])
   @@index([stateId])

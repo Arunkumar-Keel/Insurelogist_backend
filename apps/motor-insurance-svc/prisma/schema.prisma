@@ -9,548 +9,705 @@ datasource db {
   url      = env("MOTOR_INSURANCE_DATABASE_URL")
 }
 
+//g - general
+//m - motor
+//i - insurer
 model InsurerBodyType {
-  id                String   @id @default(uuid())
-  iplInsurerId      String   @map("ipl_insurer_id")
-  iplBodyTypeId     String?  @map("ipl_body_type_id")
-  insurerBodyTypeId String?  @map("insurer_body_type_id")
-  name              String
-  active            Boolean  @default(true) @map("active")
-  deleted           Boolean  @default(false)
-  createdBy         String?  @map("created_by")
-  updatedBy         String?  @map("updated_by")
-  createdAt         DateTime @default(now()) @map("created_at")
-  updatedAt         DateTime @updatedAt @map("updated_at")
+  id          String    @id @default(uuid())
+  gInsurerId  String    @map("g_insurer_id")
+  mBodyTypeId String    @map("m_body_type_id")
+  code        String    @map("code")
+  name        String
+  isActive    Boolean   @default(true) @map("is_active")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
+  createdBy   String?   @map("created_by")
+  updatedBy   String?   @map("updated_by")
+  deletedBy   String?   @map("deleted_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
 
   styles InsurerBodyStyle[]
-  mmvs   InsurerMMV[]
+  mmvs   InsurerVariant[]
 
-  @@unique([iplInsurerId, name])
+  @@unique([gInsurerId, mBodyTypeId, isDeleted])
+  @@unique([gInsurerId, code, isDeleted])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("insurer_body_type")
 }
 
 model InsurerBodyStyle {
-  id                 String   @id @default(uuid())
-  iplInsurerId       String   @map("ipl_insurer_id")
-  iplBodyStyleId     String?  @map("ipl_body_style_id")
-  insurerBodyStyleId String?  @map("insurer_body_style_id")
-  name               String
-  insurerBodyTypeId  String   @map("insurer_body_type_id")
-  bodyTypeId         String   @map("body_type_id") //fk
-  active             Boolean  @default(true) @map("active")
-  deleted            Boolean  @default(false)
-  createdBy          String?  @map("created_by")
-  updatedBy          String?  @map("updated_by")
-  createdAt          DateTime @default(now()) @map("created_at")
-  updatedAt          DateTime @updatedAt @map("updated_at")
+  id           String    @id @default(uuid())
+  gInsurerId   String    @map("g_insurer_id")
+  mBodyStyleId String    @map("m_body_style_id")
+  code         String    @map("code")
+  name         String
+  iBodyTypeId  String    @map("i_body_type_id")
+  isActive     Boolean   @default(true) @map("is_active")
+  isDeleted    Boolean   @default(false) @map("is_deleted")
+  createdBy    String?   @map("created_by")
+  updatedBy    String?   @map("updated_by")
+  deletedBy    String?   @map("deleted_by")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
 
-  insurerBodyType InsurerBodyType @relation(fields: [bodyTypeId], references: [id])
-  mmvs            InsurerMMV[]
+  insurerBodyType InsurerBodyType  @relation(fields: [iBodyTypeId], references: [id])
+  mmvs            InsurerVariant[]
 
-  @@unique([bodyTypeId, name])
+  @@unique([gInsurerId, mBodyStyleId, isDeleted])
+  @@unique([gInsurerId, code, isDeleted])
+  @@index([gInsurerId])
+  @@index([iBodyTypeId])
+  @@index([mBodyStyleId])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("insurer_body_style")
 }
 
 model InsurerMake {
-  id            String   @id @default(uuid())
-  iplInsurerId  String   @map("ipl_insurer_id")
-  iplMakeId     String   @map("ipl_make_id")
-  insurerMakeId String   @map("insurer_make_id")
-  name          String
-  active        Boolean  @default(true) @map("active")
-  deleted       Boolean  @default(false)
-  createdBy     String?  @map("created_by")
-  updatedBy     String?  @map("updated_by")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
+  id         String    @id @default(uuid())
+  gInsurerId String    @map("g_insurer_id")
+  mMakeId    String    @map("m_make_id")
+  code       String    @map("code")
+  name       String
+  isActive   Boolean   @default(true) @map("is_active")
+  isDeleted  Boolean   @default(false) @map("is_deleted")
+  createdBy  String?   @map("created_by")
+  updatedBy  String?   @map("updated_by")
+  deletedBy  String?   @map("deleted_by")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  deletedAt  DateTime? @map("deleted_at")
 
   models InsurerModel[]
-  mmvs   InsurerMMV[]
 
-  @@unique([iplInsurerId, name])
+  @@unique([gInsurerId, mMakeId, isDeleted])
+  @@unique([gInsurerId, code, isDeleted])
+  @@index([gInsurerId])
+  @@index([mMakeId])
+  @@index([isActive])
+  @@index([isDeleted])
+  @@index([name])
   @@map("insurer_make")
 }
 
 model InsurerModel {
-  id             String   @id @default(uuid())
-  iplInsurerId   String   @map("ipl_insurer_id")
-  iplModelId     String   @map("ipl_model_id")
-  insurerModelId String   @map("insurer_model_id")
-  name           String
-  insurerMakeId  String   @map("insurer_make_id")
-  makeId         String   @map("make_id") //fk
-  active         Boolean  @default(true) @map("active")
-  deleted        Boolean  @default(false)
-  createdBy      String?  @map("created_by")
-  updatedBy      String?  @map("updated_by")
-  createdAt      DateTime @default(now()) @map("created_at")
-  updatedAt      DateTime @updatedAt @map("updated_at")
+  id         String    @id @default(uuid())
+  gInsurerId String    @map("g_insurer_id")
+  mModelId   String    @map("m_model_id")
+  code       String    @map("code")
+  name       String
+  iMakeId    String    @map("i_make_id")
+  isActive   Boolean   @default(true) @map("is_active")
+  isDeleted  Boolean   @default(false) @map("is_deleted")
+  createdBy  String?   @map("created_by")
+  updatedBy  String?   @map("updated_by")
+  deletedBy  String?   @map("deleted_by")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  deletedAt  DateTime? @map("deleted_at")
 
-  mmvs InsurerMMV[]
+  mmvs InsurerVariant[]
+  make InsurerMake      @relation(fields: [iMakeId], references: [id])
 
-  make InsurerMake @relation(fields: [makeId], references: [id])
-
-  @@unique([makeId, insurerModelId])
+  @@unique([gInsurerId, mModelId, isDeleted])
+  @@unique([gInsurerId, code, isDeleted])
+  @@index([gInsurerId])
+  @@index([iMakeId])
+  @@index([mModelId])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("insurer_model")
 }
 
-model InsurerMMV {
-  id                 String   @id @default(uuid())
-  iplInsurerId       String   @map("ipl_insurer_id")
-  iplMmvId           String   @map("ipl_mmv_id") //base variant id
-  insurerMakeId      String   @map("insurer_make_id")
-  makeId             String   @map("make_id")
-  insurerModelId     String   @map("insurer_model_id")
-  modelId            String   @map("model_id")
-  variantName        String   @map("variant_name")
-  insurerMmvId       String   @map("insurer_mmv_id")
-  insurerFuelTypeId  String   @map("insurer_fuel_type_id")
-  fuelTypeId         String   @map("fuel_type_id")
-  insurerBodyTypeId  String   @map("insurer_body_type_id")
-  bodyTypeId         String   @map("body_type_id")
-  insurerBodyStyleId String   @map("insurer_body_style_id")
-  bodyStyleId        String   @map("body_style_id")
-  engineCapacity     Int      @map("engine_capacity")
-  seatCapacity       Int      @map("seat_capacity")
-  carryingCapacity   Int      @map("carrying_capacity")
-  wheels             Int
-  launchYear         Int?     @map("launch_year")
-  active             Boolean  @default(true) @map("active")
-  deleted            Boolean  @default(false)
-  createdBy          String?  @map("created_by")
-  updatedBy          String?  @map("updated_by")
-  createdAt          DateTime @default(now()) @map("created_at")
-  updatedAt          DateTime @updatedAt @map("updated_at")
+model InsurerVariant {
+  id               String    @id @default(uuid())
+  gInsurerId       String    @map("g_insurer_id")
+  mVariantId       String    @map("m_variant_id")
+  code             String    @map("code")
+  name             String    @map("name")
+  iModelId         String    @map("i_model_id")
+  iFuelTypeId      String    @map("i_fuel_type_id")
+  iBodyTypeId      String?   @map("i_body_type_id")
+  iBodyStyleId     String?   @map("i_body_style_id")
+  engineCapacity   Int?      @map("engine_capacity")
+  seatCapacity     Int?      @map("seat_capacity")
+  carryingCapacity Int?      @map("carrying_capacity")
+  wheels           Int?
+  launchYear       Int?      @map("launch_year")
+  isActive         Boolean   @default(true) @map("is_active")
+  isDeleted        Boolean   @default(false) @map("is_deleted")
+  createdBy        String?   @map("created_by")
+  updatedBy        String?   @map("updated_by")
+  deletedBy        String?   @map("deleted_by")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  deletedAt        DateTime? @map("deleted_at")
 
-  make      InsurerMake?          @relation(fields: [makeId], references: [id])
-  model     InsurerModel?         @relation(fields: [modelId], references: [id])
-  bodyType  InsurerBodyType?      @relation(fields: [bodyTypeId], references: [id])
-  bodyStyle InsurerBodyStyle?     @relation(fields: [bodyStyleId], references: [id])
-  fuelType  InsurerKeyValueStore? @relation("FuelTypeRef", fields: [fuelTypeId], references: [id])
+  model     InsurerModel?         @relation(fields: [iModelId], references: [id])
+  bodyType  InsurerBodyType?      @relation(fields: [iBodyTypeId], references: [id])
+  bodyStyle InsurerBodyStyle?     @relation(fields: [iBodyStyleId], references: [id])
+  fuelType  InsurerKeyValueStore? @relation("FuelTypeRef", fields: [iFuelTypeId], references: [id])
 
-  @@unique([iplInsurerId, insurerMmvId], name: "insurer_mmv_unique")
-  @@index([iplInsurerId, makeId, modelId, active, deleted], name: "idx_mmv_per_insurer_make_model")
-  @@index([iplInsurerId, insurerMmvId])
-  @@index([makeId, modelId, active, deleted])
-  @@index([fuelTypeId, bodyTypeId])
-  @@map("insurer_mmv")
+  @@unique([gInsurerId, mVariantId, isDeleted])
+  @@unique([gInsurerId, code, isDeleted])
+  @@index([gInsurerId])
+  @@index([iModelId])
+  @@index([iBodyTypeId])
+  @@index([iBodyStyleId])
+  @@index([iFuelTypeId])
+  @@index([isActive])
+  @@index([isDeleted])
+  @@map("insurer_variant")
 }
 
 model InsurerCountry {
-  id               String   @id @default(uuid())
-  iplInsurerId     String   @map("ipl_insurer_id")
-  iplCountryId     String   @map("ipl_country_id")
-  insurerCountryId String   @map("insurer_country_id")
-  name             String   @unique
-  code             String   @unique
-  active           Boolean  @default(true)
-  deleted          Boolean  @default(false)
-  createdBy        String?  @map("created_by")
-  updatedBy        String?  @map("updated_by")
-  createdAt        DateTime @default(now()) @map("created_at")
-  updatedAt        DateTime @updatedAt @map("updated_at")
+  id          String    @id @default(uuid())
+  gInsurerId  String    @map("g_insurer_id")
+  gCountryId  String    @map("g_country_id")
+  code        String    @map("code") //insurer specific code/id ex: IN001
+  name        String
+  countryCode String    @map("country_code") //country code
+  isActive    Boolean   @default(true) @map("is_active")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
+  createdBy   String?   @map("created_by")
+  updatedBy   String?   @map("updated_by")
+  deletedBy   String?   @map("deleted_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
 
-  states   InsurerState[]
-  pincodes InsurerPinCode[]
+  states InsurerState[]
 
+  @@unique([gInsurerId, gCountryId, isDeleted])
+  @@unique([gInsurerId, countryCode, isDeleted])
+  @@unique([gInsurerId, code, isDeleted])
+  @@index([gInsurerId])
+  @@index([gCountryId])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("insurer_country")
 }
 
 model InsurerState {
-  id               String   @id @default(uuid())
-  iplInsurerId     String   @map("ipl_insurer_id")
-  iplStateId       String   @map("ipl_state_id")
-  insurerCountryId String   @map("insurer_country_id")
-  countryId        String   @map("country_id")
-  insurerStateId   String   @map("insurer_state_id")
-  name             String
-  code             String
-  active           Boolean  @default(true)
-  deleted          Boolean  @default(false)
-  createdBy        String?  @map("created_by")
-  updatedBy        String?  @map("updated_by")
-  createdAt        DateTime @default(now()) @map("created_at")
-  updatedAt        DateTime @updatedAt @map("updated_at")
+  id         String    @id @default(uuid())
+  gInsurerId String    @map("g_insurer_id")
+  gStateId   String    @map("g_state_id")
+  code       String    @map("code") //insurer specific code/id ex: IN001
+  name       String
+  stateCode  String    @map("state_code") //state code
+  iCountryId String    @map("i_country_id")
+  isActive   Boolean   @default(true) @map("is_active")
+  isDeleted  Boolean   @default(false) @map("is_deleted")
+  createdBy  String?   @map("created_by")
+  updatedBy  String?   @map("updated_by")
+  deletedBy  String?   @map("deleted_by")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  deletedAt  DateTime? @map("deleted_at")
 
-  country   InsurerCountry    @relation(fields: [countryId], references: [id])
+  country   InsurerCountry    @relation(fields: [iCountryId], references: [id])
   districts InsurerDistrict[]
-  rtos      InsurerRto[]
-  pincodes  InsurerPinCode[]
 
-  @@unique([insurerCountryId, name])
-  @@unique([insurerCountryId, code])
-  @@index([insurerCountryId, iplInsurerId])
+  @@unique([gInsurerId, gStateId, isDeleted])
+  @@unique([gInsurerId, code, isDeleted])
+  @@unique([gInsurerId, stateCode, isDeleted])
+  @@index([gInsurerId])
+  @@index([iCountryId])
+  @@index([gStateId])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("insurer_state")
 }
 
 model InsurerDistrict {
-  id                String   @id @default(uuid())
-  iplInsurerId      String   @map("ipl_insurer_id")
-  iplDistrictId     String   @map("ipl_district_id")
-  insurerStateId    String   @map("insurer_state_id")
-  stateId           String   @map("state_id")
-  insurerDistrictId String   @map("insurer_district_id")
-  name              String
-  active            Boolean  @default(true)
-  deleted           Boolean  @default(false)
-  createdBy         String?  @map("created_by")
-  updatedBy         String?  @map("updated_by")
-  createdAt         DateTime @default(now()) @map("created_at")
-  updatedAt         DateTime @updatedAt @map("updated_at")
+  id          String    @id @default(uuid())
+  gInsurerId  String    @map("g_insurer_id")
+  gDistrictId String    @map("g_district_id")
+  code        String    @map("code")
+  name        String
+  iStateId    String    @map("i_state_id")
+  isActive    Boolean   @default(true) @map("is_active")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
+  createdBy   String?   @map("created_by")
+  updatedBy   String?   @map("updated_by")
+  deletedBy   String?   @map("deleted_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
 
-  state    InsurerState     @relation(fields: [stateId], references: [id])
-  cities   InsurerCity[]
-  rtos     InsurerRto[]
-  pincodes InsurerPinCode[]
+  state  InsurerState  @relation(fields: [iStateId], references: [id])
+  cities InsurerCity[]
 
-  @@unique([insurerStateId, name])
-  @@index([insurerStateId, iplInsurerId])
+  @@unique([gInsurerId, gDistrictId, isDeleted])
+  @@unique([gInsurerId, code, isDeleted])
+  @@unique([gInsurerId, iStateId, name, isDeleted])
+  @@index([gInsurerId])
+  @@index([iStateId])
+  @@index([gDistrictId])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("insurer_district")
 }
 
 model InsurerCity {
-  id                String   @id @default(uuid())
-  iplInsurerId      String   @map("ipl_insurer_id")
-  iplCityId         String   @map("ipl_city_id")
-  insurerDistrictId String   @map("insurer_district_id")
-  districtId        String   @map("district_id")
-  insurerCityId     String   @map("insurer_city_id")
-  name              String
-  active            Boolean  @default(true)
-  deleted           Boolean  @default(false)
-  createdBy         String?  @map("created_by")
-  updatedBy         String?  @map("updated_by")
-  createdAt         DateTime @default(now()) @map("created_at")
-  updatedAt         DateTime @updatedAt @map("updated_at")
+  id          String    @id @default(uuid())
+  gInsurerId  String    @map("g_insurer_id")
+  gCityId     String    @map("g_city_id")
+  code        String    @map("code")
+  name        String
+  iDistrictId String    @map("i_district_id")
+  isActive    Boolean   @default(true) @map("is_active")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
+  createdBy   String?   @map("created_by")
+  updatedBy   String?   @map("updated_by")
+  deletedBy   String?   @map("deleted_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
 
-  district InsurerDistrict  @relation(fields: [districtId], references: [id])
+  district InsurerDistrict  @relation(fields: [iDistrictId], references: [id])
   pincodes InsurerPinCode[]
   rtos     InsurerRto[]
 
-  @@unique([insurerDistrictId, name])
-  @@index([insurerDistrictId])
+  @@unique([gInsurerId, gCityId, isDeleted])
+  @@unique([gInsurerId, code, isDeleted])
+  @@unique([gInsurerId, iDistrictId, name, isDeleted])
+  @@index([gInsurerId])
+  @@index([iDistrictId])
+  @@index([isActive])
+  @@index([isDeleted])
+  @@index([gCityId])
   @@map("insurer_city")
 }
 
 model InsurerPinCode {
-  id                String   @id @default(uuid())
-  iplInsurerId      String   @map("ipl_insurer_id")
-  iplPincodeId      String   @map("ipl_pincode_id")
-  insurerCityId     String   @map("insurer_city_id") //for insurer specific id
-  cityId            String   @map("city_id") //for rel
-  insurerDistrictId String   @map("insurer_district_id") //for insurer specific id
-  districtId        String   @map("district_id") //for rel
-  insurerStateId    String   @map("insurer_state_id") //for insurer specific id
-  stateId           String   @map("state_id") //for rel
-  insurerCountryId  String   @map("insurer_country_id") //for insurer specific id
-  countryId         String   @map("country_id")
-  pinCode           String   @map("pin_code")
-  active            Boolean  @default(true)
-  deleted           Boolean  @default(false)
-  createdBy         String?  @map("created_by")
-  updatedBy         String?  @map("updated_by")
-  createdAt         DateTime @default(now()) @map("created_at")
-  updatedAt         DateTime @updatedAt @map("updated_at")
+  id         String    @id @default(uuid())
+  gInsurerId String    @map("g_insurer_id")
+  gPincodeId String    @map("g_pincode_id")
+  code       String    @map("code") //insurer specific code/id ex: 110001
+  pinCode    String    @map("pin_code")
+  iCityId    String    @map("i_city_id") //for rel
+  isActive   Boolean   @default(true) @map("is_active")
+  isDeleted  Boolean   @default(false) @map("is_deleted")
+  createdBy  String?   @map("created_by")
+  updatedBy  String?   @map("updated_by")
+  deletedBy  String?   @map("deleted_by")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  deletedAt  DateTime? @map("deleted_at")
 
-  city     InsurerCity     @relation(fields: [cityId], references: [id])
-  district InsurerDistrict @relation(fields: [districtId], references: [id])
-  state    InsurerState    @relation(fields: [stateId], references: [id])
-  country  InsurerCountry  @relation(fields: [countryId], references: [id])
+  city InsurerCity @relation(fields: [iCityId], references: [id])
 
-  @@unique([pinCode, cityId])
-  @@index([insurerDistrictId, pinCode])
-  @@index([insurerStateId, pinCode])
+  @@unique([gInsurerId, gPincodeId, isDeleted])
+  @@unique([gInsurerId, code, isDeleted])
+  @@unique([gInsurerId, pinCode, isDeleted])
+  @@index([gInsurerId])
+  @@index([gPincodeId])
+  @@index([iCityId])
+  @@index([pinCode])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("insurer_pincode")
 }
 
 model InsurerRto {
-  id                 String  @id @default(uuid())
-  iplInsurerId       String  @map("ipl_insurer_id")
-  iplRtoId           String?
-  insurerRtoId       String
-  rtoCode            String
-  rtoName            String
-  insurerRtoRegionId String  @map("insurer_rto_region_id")
-  rtoRegionId        String  @map("rto_region_id")
-  insurerZoneId      String  @map("insurer_rto_zone_id")
-  rtoZoneId          String  @map("rto_zone_id")
-  insurerCityId      String  @map("insurer_city_id")
-  cityId             String  @map("city_id")
-  insurerDistrictId  String  @map("insurer_district_id")
-  districtId         String  @map("district_id")
-  insurerStateId     String  @map("insurer_state_id")
-  stateId            String  @map("state_id")
+  id           String    @id @default(uuid())
+  gInsurerId   String    @map("g_insurer_id")
+  mRtoId       String    @map("m_rto_id")
+  code         String
+  rtoCode      String    @map("rto_code")
+  rtoName      String    @map("rto_name")
+  iRtoRegionId String?   @map("i_rto_region_id")
+  iRtoZoneId   String?   @map("i_rto_zone_id")
+  iCityId      String    @map("i_city_id")
+  isActive     Boolean   @default(true) @map("is_active")
+  isDeleted    Boolean   @default(false) @map("is_deleted")
+  createdBy    String?   @map("created_by")
+  updatedBy    String?   @map("updated_by")
+  deletedBy    String?   @map("deleted_by")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
 
-  active    Boolean  @default(true) @map("active")
-  deleted   Boolean  @default(false)
-  createdBy String?  @map("created_by")
-  updatedBy String?  @map("updated_by")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  city      InsurerCity           @relation(fields: [iCityId], references: [id])
+  rtoRegion InsurerKeyValueStore? @relation("RtoRegion", fields: [iRtoRegionId], references: [id])
+  rtoZone   InsurerKeyValueStore? @relation("RtoZone", fields: [iRtoZoneId], references: [id])
 
-  city      InsurerCity          @relation(fields: [cityId], references: [id])
-  district  InsurerDistrict      @relation(fields: [districtId], references: [id])
-  state     InsurerState         @relation(fields: [stateId], references: [id])
-  rtoRegion InsurerKeyValueStore @relation("RtoRegion", fields: [rtoRegionId], references: [id])
-  rtoZone   InsurerKeyValueStore @relation("RtoZone", fields: [rtoZoneId], references: [id])
-
-  @@unique([iplInsurerId, iplRtoId], name: "insurer_rto_unique")
+  @@unique([gInsurerId, mRtoId, isDeleted])
+  @@unique([gInsurerId, rtoCode, isDeleted])
+  @@unique([gInsurerId, code, isDeleted])
+  @@unique([gInsurerId, rtoName, isDeleted])
+  @@index([gInsurerId])
+  @@index([mRtoId])
+  @@index([iCityId])
+  @@index([iRtoRegionId])
+  @@index([iRtoZoneId])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("insurer_rto")
 }
 
 model InsurerBank {
-  id            String   @id @default(uuid())
-  iplInsurerId  String   @map("ipl_insurer_id")
-  iplBankId     String?  @map("ipl_bank_id")
-  insurerBankId String   @map("insurer_bank_id")
-  name          String
-  active        Boolean  @default(true)
-  deleted       Boolean  @default(false)
-  createdBy     String?
-  updatedBy     String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id         String    @id @default(uuid())
+  gInsurerId String    @map("g_insurer_id")
+  gBankId    String    @map("g_bank_id")
+  code       String
+  name       String
+  isActive   Boolean   @default(true) @map("is_active")
+  isDeleted  Boolean   @default(false) @map("is_deleted")
+  createdBy  String?   @map("created_by")
+  updatedBy  String?   @map("updated_by")
+  deletedBy  String?   @map("deleted_by")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  deletedAt  DateTime? @map("deleted_at")
 
   branches InsurerBankBranch[]
 
-  @@unique([iplInsurerId, insurerBankId], name: "uq_insurer_bank")
+  @@unique([gInsurerId, gBankId, isDeleted])
+  @@unique([gInsurerId, code, isDeleted])
+  @@unique([gInsurerId, name, isDeleted])
+  @@index([gInsurerId])
+  @@index([gBankId])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("insurer_bank")
 }
 
 model InsurerBankBranch {
-  id              String   @id @default(uuid())
-  iplInsurerId    String   @map("ipl_insurer_id")
-  iplBankBranchId String?  @map("ipl_bank_branch_id")
-  insurerBranchId String   @map("insurer_branch_id")
-  insurerBankId   String   @map("insurer_bank_id")
-  bankId          String   @map("bank_id")
-  name            String
-  code            String?
-  active          Boolean  @default(true)
-  deleted         Boolean  @default(false)
-  createdBy       String?
-  updatedBy       String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id            String    @id @default(uuid())
+  gInsurerId    String    @map("g_insurer_id")
+  gBankBranchId String    @map("g_bank_branch_id")
+  code          String
+  name          String
+  branchCode    String?   @map("branch_code")
+  iBankId       String    @map("i_bank_id")
+  isActive      Boolean   @default(true) @map("is_active")
+  isDeleted     Boolean   @default(false) @map("is_deleted")
+  createdBy     String?   @map("created_by")
+  updatedBy     String?   @map("updated_by")
+  deletedBy     String?   @map("deleted_by")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
 
-  insurerBank InsurerBank? @relation(fields: [bankId], references: [id])
+  insurerBank InsurerBank @relation(fields: [iBankId], references: [id])
 
-  @@unique([iplInsurerId, insurerBranchId], name: "uq_insurer_bank_branch")
+  @@unique([gInsurerId, gBankBranchId, isDeleted])
+  @@unique([gInsurerId, code, isDeleted])
+  @@unique([gInsurerId, name, isDeleted])
+  @@unique([gInsurerId, branchCode, isDeleted])
+  @@index([gInsurerId])
+  @@index([gBankBranchId])
+  @@index([iBankId])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("insurer_bank_branch")
 }
 
 model InsurerFinancer {
-  id                String   @id @default(uuid())
-  iplInsurerId      String   @map("ipl_insurer_id")
-  iplFinancerId     String?  @map("ipl_financer_id")
-  insurerFinancerId String   @map("insurer_financer_id")
-  name              String
-  active            Boolean  @default(true)
-  deleted           Boolean  @default(false)
-  createdBy         String?
-  updatedBy         String?
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  id          String    @id @default(uuid())
+  gInsurerId  String    @map("g_insurer_id")
+  gFinancerId String    @map("g_financer_id")
+  code        String
+  name        String
+  isActive    Boolean   @default(true) @map("is_active")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
+  createdBy   String?   @map("created_by")
+  updatedBy   String?   @map("updated_by")
+  deletedBy   String?   @map("deleted_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
 
-  @@unique([iplInsurerId, insurerFinancerId], name: "uq_insurer_financer")
+  @@unique([gInsurerId, gFinancerId, isDeleted])
+  @@unique([gInsurerId, code, isDeleted])
+  @@unique([gInsurerId, name, isDeleted])
+  @@index([gInsurerId])
+  @@index([gFinancerId])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("insurer_financer")
 }
 
 model InsurerKeyValueCategory {
-  id           String   @id @default(uuid())
-  iplInsurerId String?  @map("ipl_insurer_id") //optional
-  categoryName String   @unique @map("category_name")
-  iplIdFormat  String?  @map("ipl_id_format")
-  description  String?  @map("description")
-  active       Boolean  @default(true)
-  deleted      Boolean  @default(false)
-  createdBy    String?  @map("created_by")
-  updatedBy    String?  @map("updated_by")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  id           String    @id @default(uuid())
+  gInsurerId   String?   @map("g_insurer_id")
+  categoryName String    @map("category_name")
+  description  String?   @map("description")
+  isActive     Boolean   @default(true) @map("is_active")
+  isDeleted    Boolean   @default(false) @map("is_deleted")
+  createdBy    String?   @map("created_by")
+  updatedBy    String?   @map("updated_by")
+  deletedBy    String?   @map("deleted_by")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
 
-  keyValues InsurerKeyValueStore[] @relation("InsurerCategoryKeyValues")
+  keyValues       InsurerKeyValueStore[]    @relation("InsurerCategoryKeyValues")
   parentRelations InsurerCategoryRelation[] @relation("InsurerParentCategory")
   childRelations  InsurerCategoryRelation[] @relation("InsurerChildCategory")
 
-
-  @@index([active, deleted], name: "idx_ikvc_is_active_deleted")
+  @@unique([gInsurerId, categoryName, isDeleted])
+  @@index([gInsurerId])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("insurer_key_value_category")
 }
+
 model InsurerCategoryRelation {
-  id               String   @id @default(uuid())
-  childCategoryId  String   @map("child_category_id")
-  parentCategoryId String   @map("parent_category_id")
-  active           Boolean  @default(true)
-  createdAt        DateTime @default(now()) @map("created_at")
+  id               String    @id @default(uuid())
+  childCategoryId  String    @map("child_category_id")
+  parentCategoryId String    @map("parent_category_id")
+  isActive         Boolean   @default(true) @map("is_active")
+  isDeleted        Boolean   @default(false) @map("is_deleted")
+  createdBy        String?   @map("created_by")
+  updatedBy        String?   @map("updated_by")
+  deletedBy        String?   @map("deleted_by")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  deletedAt        DateTime? @map("deleted_at")
 
   childCategory  InsurerKeyValueCategory @relation("InsurerParentCategory", fields: [childCategoryId], references: [id])
   parentCategory InsurerKeyValueCategory @relation("InsurerChildCategory", fields: [parentCategoryId], references: [id])
 
-  @@unique([childCategoryId, parentCategoryId])
+  @@unique([childCategoryId, parentCategoryId, isDeleted])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("motor_category_relation")
 }
 
 model InsurerKeyValueStore {
-  id             String   @id @default(uuid())
-  iplInsurerId   String   @map("ipl_insurer_id")
-  categoryId     String   @map("category_id")
-  iplId          String   @map("ipl_id")
-  keyName        String   @map("key_name")
-  insurerValueId String   @map("insurer_value_id")
-  parentKeyId    String?  @map("parent_key_id")
-  sortOrder      Int      @default(0) @map("sort_order")
-  active         Boolean  @default(true)
-  deleted        Boolean  @default(false)
-  createdBy      String?  @map("created_by")
-  updatedBy      String?  @map("updated_by")
-  createdAt      DateTime @default(now()) @map("created_at")
-  updatedAt      DateTime @updatedAt @map("updated_at")
+  id          String    @id @default(uuid())
+  gInsurerId  String    @map("g_insurer_id")
+  categoryId  String    @map("category_id")
+  baseKvsId   String    @map("base_kvs_id") //uuid from base master
+  code        String
+  keyName     String    @map("key_name")
+  parentKeyId String?   @map("parent_key_id")
+  isActive    Boolean   @default(true) @map("is_active")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
+  createdBy   String?   @map("created_by")
+  updatedBy   String?   @map("updated_by")
+  deletedBy   String?   @map("deleted_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
 
   category     InsurerKeyValueCategory @relation(fields: [categoryId], references: [id], name: "InsurerCategoryKeyValues")
   parent       InsurerKeyValueStore?   @relation("ParentChild", fields: [parentKeyId], references: [id])
   children     InsurerKeyValueStore[]  @relation("ParentChild")
-  fuelTypeMmvs InsurerMMV[]            @relation("FuelTypeRef")
+  fuelTypeMmvs InsurerVariant[]        @relation("FuelTypeRef")
   rtoZone      InsurerRto[]            @relation("RtoZone")
   rtoRegion    InsurerRto[]            @relation("RtoRegion")
 
-  @@unique([categoryId, keyName], name: "uq_insurer_kvs_category_key")
-  @@index([iplInsurerId, categoryId, active, deleted], name: "idx_insurer_category_active")
-  @@index([iplInsurerId, insurerValueId], name: "idx_insurer_value_lookup")
-  @@index([categoryId, parentKeyId, sortOrder], name: "idx_insurer_kvs_hierarchy")
-  @@index([categoryId, sortOrder], name: "idx_insurer_category_order")
+  @@unique([gInsurerId, categoryId, code, isDeleted])
+  @@unique([gInsurerId, categoryId, keyName, isDeleted])
+  @@unique([gInsurerId, baseKvsId, isDeleted])
+  @@index([gInsurerId])
+  @@index([categoryId])
+  @@index([baseKvsId])
+  @@index([parentKeyId])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("insurer_key_value_store")
 }
 
-model InsurerPreviousInsurer {
-  id                String   @id @default(uuid())
-  iplInsurerId      String   @map("ipl_insurer_id")
-  iplPrevInsId      String   @map("ipl_prev_ins_id")
-  prevInsurerName   String   @map("prev_insurer_name")
-  prevInsId         String   @map("prev_ins_Id")
-  iplBusinessTypeId String   @map("ipl_business_type_id")
-  active            Boolean  @default(true)
-  deleted           Boolean  @default(false)
-  createdBy         String?  @map("created_by")
-  updatedBy         String?  @map("updated_by")
-  createdAt         DateTime @default(now()) @map("created_at")
-  updatedAt         DateTime @updatedAt @map("updated_at")
+enum BusinessType {
+  tp
+  rollover
+}
 
-  @@index([iplInsurerId])
-  @@index([iplPrevInsId])
-  @@index([iplBusinessTypeId])
-  @@index([active, deleted])
+model InsurerPreviousInsurer {
+  id              String       @id @default(uuid())
+  gInsurerId      String       @map("g_insurer_id")
+  gPrevInsId      String       @map("g_prev_ins_id")
+  code            String
+  prevInsurerName String       @map("prev_insurer_name")
+  businessType    BusinessType @map("business_type")
+  isActive        Boolean      @default(true) @map("is_active")
+  isDeleted       Boolean      @default(false) @map("is_deleted")
+  createdBy       String?      @map("created_by")
+  updatedBy       String?      @map("updated_by")
+  deletedBy       String?      @map("deleted_by")
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+  deletedAt       DateTime?    @map("deleted_at")
+
+  @@unique([gInsurerId, gPrevInsId, isDeleted])
+  @@unique([gInsurerId, code, isDeleted])
+  @@unique([gInsurerId, prevInsurerName, businessType, isDeleted])
+  @@index([gInsurerId])
+  @@index([gPrevInsId])
+  @@index([businessType])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("insurer_previous_insurer")
 }
 
 model InsurerAddon {
-  id           String   @id @default(uuid())
-  iplInsurerId String   @map("ipl_insurer_id")
-  iplAddonId   String   @map("ipl_addon_id")
-  name         String
-  insAddonId   String   @map("ins_addon_id")
-  active       Boolean  @default(true)
-  deleted      Boolean  @default(false)
-  createdBy    String?  @map("created_by")
-  updatedBy    String?  @map("updated_by")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  id         String    @id @default(uuid())
+  gInsurerId String    @map("g_insurer_id")
+  gAddonId   String    @map("g_addon_id")
+  name       String
+  code       String
+  isActive   Boolean   @default(true) @map("is_active")
+  isDeleted  Boolean   @default(false) @map("is_deleted")
+  createdBy  String?   @map("created_by")
+  updatedBy  String?   @map("updated_by")
+  deletedBy  String?   @map("deleted_by")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  deletedAt  DateTime? @map("deleted_at")
 
   mappings InsurerAddonMap[] @relation("AddonMap")
 
-  @@index([iplInsurerId])
-  @@index([iplAddonId])
-  @@index([insAddonId])
-  @@index([active, deleted])
+  @@unique([gInsurerId, gAddonId, isDeleted])
+  @@unique([gInsurerId, code, isDeleted])
+  @@unique([gInsurerId, name, isDeleted])
+  @@index([gInsurerId])
+  @@index([gAddonId])
+  @@index([code])
+  @@index([name])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("insurer_addon")
 }
 
 model InsurerCoverage {
-  id                     String   @id @default(uuid())
-  iplInsurerId           String   @map("ipl_insurer_id")
-  iplCoverageId          String   @map("ipl_coverage_id")
-  name                   String
-  insCoverageId          String   @map("ins_coverage_id")
-  iplCoverageTypeId      String   @map("ipl_coverage_type_id")
-  internalCoverageTypeId String   @map("coverage_type_id") //uuid from base master
-  active                 Boolean  @default(true)
-  deleted                Boolean  @default(false)
-  createdBy              String?  @map("created_by")
-  updatedBy              String?  @map("updated_by")
-  createdAt              DateTime @default(now()) @map("created_at")
-  updatedAt              DateTime @updatedAt @map("updated_at")
+  id              String    @id @default(uuid())
+  gInsurerId      String    @map("g_insurer_id")
+  gCoverageId     String    @map("g_coverage_id")
+  name            String
+  code            String
+  gCoverageTypeId String    @map("g_coverage_type_id")
+  isActive        Boolean   @default(true) @map("is_active")
+  isDeleted       Boolean   @default(false) @map("is_deleted")
+  createdBy       String?   @map("created_by")
+  updatedBy       String?   @map("updated_by")
+  deletedBy       String?   @map("deleted_by")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  deletedAt       DateTime? @map("deleted_at")
 
   mappings InsurerCoverageMap[] @relation("CoverageMap")
 
-  @@index([iplInsurerId])
-  @@index([iplCoverageId])
-  @@index([internalCoverageTypeId])
-  @@index([active, deleted])
+  @@unique([gInsurerId, gCoverageId, isDeleted])
+  @@unique([gInsurerId, code, isDeleted])
+  @@unique([gInsurerId, name, gCoverageTypeId, isDeleted])
+  @@index([gInsurerId])
+  @@index([gCoverageId])
+  @@index([gCoverageTypeId])
+  @@index([code])
+  @@index([name])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("insurer_coverage")
 }
 
 model InsurerDiscount {
-  id            String   @id @default(uuid())
-  iplInsurerId  String   @map("ipl_insurer_id")
-  iplDiscountId String   @map("ipl_discount_id")
-  name          String
-  insDiscountId String   @map("ins_discount_id")
-  active        Boolean  @default(true)
-  deleted       Boolean  @default(false)
-  createdBy     String?  @map("created_by")
-  updatedBy     String?  @map("updated_by")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
+  id          String    @id @default(uuid())
+  gInsurerId  String    @map("g_insurer_id")
+  gDiscountId String    @map("g_discount_id")
+  name        String
+  code        String
+  isActive    Boolean   @default(true) @map("is_active")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
+  createdBy   String?   @map("created_by")
+  updatedBy   String?   @map("updated_by")
+  deletedBy   String?   @map("deleted_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
 
   mappings InsurerDiscountMap[] @relation("DiscountMap")
 
-
-  @@index([iplInsurerId])
-  @@index([iplDiscountId])
-  @@index([insDiscountId])
-  @@index([active, deleted])
+  @@unique([gInsurerId, gDiscountId, isDeleted])
+  @@unique([gInsurerId, code, isDeleted])
+  @@unique([gInsurerId, name, isDeleted])
+  @@index([gInsurerId])
+  @@index([gDiscountId])
+  @@index([code])
+  @@index([name])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("insurer_discount")
 }
 
 model InsurerAddonMap {
-  id              String @id @default(uuid())
-  internalProductId       String @map("internal_product_id") 
-  iplProductId    String @map("ipl_product_id")
-  insurerAddonId         String @map("insurer_addon_id")
-  internalPolicyTypeId    String @map("internal_policy_type_id")
-  iplPolicyTypeId String @map("ipl_policy_type_id")  
+  id            String    @id @default(uuid())
+  gProductId    String    @map("g_product_id")
+  gPolicyTypeId String    @map("g_policy_type_id")
+  iAddonId      String    @map("i_addon_id")
+  isActive      Boolean   @default(true) @map("is_active")
+  isDeleted     Boolean   @default(false) @map("is_deleted")
+  createdBy     String?   @map("created_by")
+  updatedBy     String?   @map("updated_by")
+  deletedBy     String?   @map("deleted_by")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
 
-  insurerAddon      InsurerAddon         @relation("AddonMap", fields: [insurerAddonId], references: [id])
+  insurerAddon InsurerAddon @relation("AddonMap", fields: [iAddonId], references: [id])
 
-  @@unique([internalProductId, insurerAddonId])
+  @@unique([gProductId, gPolicyTypeId, iAddonId, isDeleted])
+  @@index([gProductId])
+  @@index([gPolicyTypeId])
+  @@index([iAddonId])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("insurer_addon_map")
 }
 
 model InsurerCoverageMap {
-  id              String @id @default(uuid())
-  internalProductId       String @map("internal_product_id") 
-  iplProductId    String @map("ipl_product_id")
-  insurerCoverageId         String @map("insurer_coverage_id")
-  internalPolicyTypeId    String @map("internal_policy_type_id")
-  iplPolicyTypeId String @map("ipl_policy_type_id")  
+  id            String    @id @default(uuid())
+  gProductId    String    @map("g_product_id")
+  gPolicyTypeId String    @map("g_policy_type_id")
+  iCoverageId   String    @map("i_coverage_id")
+  isActive      Boolean   @default(true) @map("is_active")
+  isDeleted     Boolean   @default(false) @map("is_deleted")
+  createdBy     String?   @map("created_by")
+  updatedBy     String?   @map("updated_by")
+  deletedBy     String?   @map("deleted_by")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
 
-  insurerCoverage      InsurerCoverage        @relation("CoverageMap", fields: [insurerCoverageId], references: [id])
+  insurerCoverage InsurerCoverage @relation("CoverageMap", fields: [iCoverageId], references: [id])
 
-
-  @@unique([internalProductId, insurerCoverageId])
+  @@unique([gProductId, gPolicyTypeId, iCoverageId, isDeleted])
+  @@index([gProductId])
+  @@index([gPolicyTypeId])
+  @@index([iCoverageId])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("insurer_coverage_map")
 }
 
 model InsurerDiscountMap {
-  id              String @id @default(uuid())
-  internalProductId       String @map("internal_product_id") 
-  iplProductId    String @map("ipl_product_id")
-  insurerDiscountId         String @map("insurer_discount_id")
-  internalPolicyTypeId    String @map("internal_policy_type_id")
-  iplPolicyTypeId String @map("ipl_policy_type_id")  
+  id            String    @id @default(uuid())
+  gProductId    String    @map("g_product_id")
+  gPolicyTypeId String    @map("g_policy_type_id")
+  iDiscountId   String    @map("insurer_discount_id")
+  isActive      Boolean   @default(true) @map("is_active")
+  isDeleted     Boolean   @default(false) @map("is_deleted")
+  createdBy     String?   @map("created_by")
+  updatedBy     String?   @map("updated_by")
+  deletedBy     String?   @map("deleted_by")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
 
-  insurerDiscount      InsurerDiscount        @relation("DiscountMap", fields: [insurerDiscountId], references: [id])
+  insurerDiscount InsurerDiscount @relation("DiscountMap", fields: [iDiscountId], references: [id])
 
-  @@unique([internalProductId, insurerDiscountId])
+  @@unique([gProductId, gPolicyTypeId, iDiscountId, isDeleted])
+  @@index([gProductId])
+  @@index([gPolicyTypeId])
+  @@index([iDiscountId])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("insurer_discount_map")
 }
