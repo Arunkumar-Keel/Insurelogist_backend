@@ -736,7 +736,7 @@ message UpdateInsurerRequest {
 }
 
 message DeleteInsurerRequest { string id = 1; }
-message GetInsurerRequest { string iplInsurerId = 1; }
+message GetInsurerRequest { string id = 1; }
 
 message InsurerResponse { GeneralInsurer insurer = 1; }
 message ListInsurersResponse {

@@ -122,6 +122,7 @@ model InsurerRegistry {
   updatedAt         DateTime          @updatedAt @map("updated_at")
   deletedAt         DateTime?         @map("deleted_at")
 
+   
   fieldMappings  FieldMapping[]       @relation("InsurerRegistryFieldMappings")
   formOverlays   FormOverlay[]        @relation("InsurerRegistryFormOverlay")
   formBindings   FormBinding[]        @relation("InsurerRegistryFormBinding")

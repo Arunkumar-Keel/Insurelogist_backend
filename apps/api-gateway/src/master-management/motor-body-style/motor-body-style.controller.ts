@@ -24,8 +24,6 @@ export class MotorBodyStyleController {
   @ApiTags('Vehicle Body Style')
   @ApiResponse({ status: 200, description: "Body style retrieved successfully", type: BaseResponse<CreateBodyStyleDto> })
   async getBodyStyle(@Param("id") id: string): Promise<BaseResponse<CreateBodyStyleDto>> {
-    console.log('idddddddddddddddd', id);
-
     const bodyStyle = await this.vehicleService.getBodyStyle(id);
     return ResponseFactory.success(bodyStyle, "Body style retrieved successfully");
   }

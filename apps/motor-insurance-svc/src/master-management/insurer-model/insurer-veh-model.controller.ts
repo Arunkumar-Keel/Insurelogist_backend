@@ -20,11 +20,24 @@ export class InsurerModelController {
   }
 
   @GrpcMethod('MotorInsuranceService', 'ListInsModel')
-  async listInsurerMakes(data: { page: number; limit: number }) {
+  async listInsurerMakes(data: { page: number; limit: number; filters?: Record<string, string>; }) {
     const page = data.page || 1;
     const limit = data.limit || 10;
+      const filterMap = data.filters || {};
+      const servicePayload = {
+      page,
+      limit,
+      searchTerm: filterMap.searchTerm,
+      sortBy: filterMap.sortBy,
+      sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',
+      active: filterMap.active !== undefined ? filterMap.active === 'true' : undefined,
+      deleted: filterMap.deleted ? filterMap.deleted === 'true' : false,
+      dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
+      createdBy: filterMap.createdBy,
+      updatedBy: filterMap.updatedBy,
+    };
 
-    const { items, totalItems } = await this.insurerModelService.listModel(page, limit);
+    const { items, totalItems } = await this.insurerModelService.listModel(servicePayload);
     const totalPages = Math.ceil(totalItems / limit);
 
     return {

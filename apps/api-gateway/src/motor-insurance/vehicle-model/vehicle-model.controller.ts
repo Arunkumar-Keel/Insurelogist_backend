@@ -80,9 +80,9 @@ export class InsVehModelController {
   async list(
     @Query() query: PaginationDto,
   ): Promise<BaseResponse<any>> {
-    const { page = 1, limit = 10 } = query;
+    const { page = 1, limit = 10, ...filters } = query;
     const { items, total, currentPage, totalPages } =
-      await this.insModelService.list({ page, limit });
+      await this.insModelService.list({ page, limit , ...filters});
 
     return ResponseFactory.success(
       { items, total, page: currentPage, limit, totalPages },

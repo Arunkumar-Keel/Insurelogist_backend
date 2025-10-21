@@ -58,6 +58,7 @@ async listBodyStyle(pagination: BodyStyleListDto) {
   if (pagination.dropdown !== undefined) filtersMap.dropdown = String(pagination.dropdown);
   if (pagination.createdBy) filtersMap.createdBy = pagination.createdBy;
   if (pagination.updatedBy) filtersMap.updatedBy = pagination.updatedBy;
+  
 
   const grpcPayload = {
     page: pagination.page || 1,

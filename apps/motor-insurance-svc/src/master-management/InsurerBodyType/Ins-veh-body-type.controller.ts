@@ -23,11 +23,26 @@ export class InsVehBodytypeController {
   }
 
   @GrpcMethod('MotorInsuranceService', 'ListInsVehBodyType')
-  async listBodyType(data: { page: number; limit: number }) {
+  async listBodyType(data: { page: number; limit: number; filters?: Record<string, string>;  }) {
     const page = data.page || 1;
     const limit = data.limit || 10;
 
-    const { items, totalItems } = await this.bodyTypeService.listVehicleBodyType(page, limit);
+     const filterMap = data.filters || {};
+      const servicePayload = {
+      page,
+      limit,
+      searchTerm: filterMap.searchTerm,
+      sortBy: filterMap.sortBy,
+      sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',
+      active: filterMap.active !== undefined ? filterMap.active === 'true' : undefined,
+      deleted: filterMap.deleted ? filterMap.deleted === 'true' : false,
+      dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
+      createdBy: filterMap.createdBy,
+      updatedBy: filterMap.updatedBy,
+    };
+
+
+    const { items, totalItems } = await this.bodyTypeService.listVehicleBodyType(servicePayload);
     const totalPages = Math.ceil(totalItems / limit);
 
     return { items, totalItems, totalPages, currentPage: page };

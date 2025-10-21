@@ -99,6 +99,7 @@ export class InsurerVehicleBodyStyleService {
         skip,
         take: limit,
         where: { deleted: false },
+        select : selectFields
       }),
       this.prisma.insurerBodyStyle.count({ where: { deleted: false } }),
     ]);

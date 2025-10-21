@@ -7,7 +7,7 @@ import { VehicleBodyType } from '../interfaces/motor-body-type';
 interface MotorbodyTypeGrpc {
   createBodyType(data: CreateBodyTypeDto): Observable<VehicleBodyType>;
   getBodyType(data: { id: string }): Observable<VehicleBodyType>;
-  listBodyTypes(data: { page: number; limit: number ,   filters: Record<string, string>; }): Observable<{
+  listBodyTypes(data: { page: number; limit: number , filters: Record<string, string>; }): Observable<{
     items: VehicleBodyType[];
     totalItems: number;
     currentPage: number;
@@ -35,8 +35,6 @@ async createBodyType(dto: CreateBodyTypeDto) {
 
 async getBodyType(id: string) {
   if (!id) throw new BadRequestException("ID is required"); // validation at service level
-
-  console.log('Fetching body type with id:', id);
 
   try {
     const bodyType = await firstValueFrom(this.grpcService.getBodyType({ id }));
