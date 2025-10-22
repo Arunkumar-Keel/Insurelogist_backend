@@ -10,295 +10,308 @@ datasource db {
 }
 
 model GeneralCountry {
-  id           String   @id @default(uuid())
-  iplCountryId String   @map("ipl_country_id")
-  name         String   @unique
-  code         String?  @unique
-  displayName  String   @map("display_name")
-  active       Boolean  @default(true)
-  deleted      Boolean  @default(false)
-  createdBy    String?  @map("created_by")
-  updatedBy    String?  @map("updated_by")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  id          String    @id @default(uuid())
+  name        String
+  code        String
+  displayName String    @map("display_name")
+  isActive    Boolean   @default(true) @map("is_active")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
+  createdBy   String?   @map("created_by")
+  updatedBy   String?   @map("updated_by")
+  deletedBy   String?   @map("deleted_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
 
-  states    GeneralState[]
-  pincodes  GeneralPinCode[]
-  addresses GeneralAddress[]
+  states GeneralState[]
 
+  @@unique([name, code, isDeleted])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("general_country")
 }
 
 model GeneralState {
-  id           String   @id @default(uuid())
-  iplStateId   String   @map("ipl_state_id")
-  iplCountryId String   @map("ipl_country_id")
-  countryId    String   @map("country_id")
-  name         String
-  code         String
-  displayName  String   @map("display_name")
-  active       Boolean  @default(true)
-  deleted      Boolean  @default(false)
-  createdBy    String?  @map("created_by")
-  updatedBy    String?  @map("updated_by")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  id          String    @id @default(uuid())
+  countryId   String    @map("country_id")
+  name        String
+  code        String
+  displayName String    @map("display_name")
+  isActive    Boolean   @default(true) @map("is_active")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
+  createdBy   String?   @map("created_by")
+  updatedBy   String?   @map("updated_by")
+  deletedBy   String?   @map("deleted_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
 
   country   GeneralCountry    @relation(fields: [countryId], references: [id])
   districts GeneralDistrict[]
-  rtos      MotorRto[]
-  addresses GeneralAddress[]
-  pincodes  GeneralPinCode[]
 
-  @@unique([countryId, name])
-  @@unique([countryId, code])
+  @@unique([countryId, name, isDeleted])
+  @@unique([countryId, code, isDeleted])
   @@index([countryId])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("general_state")
 }
 
 model GeneralDistrict {
-  id            String   @id @default(uuid())
-  iplDistrictId String   @map("ipl_district_id")
-  iplStateId    String   @map("ipl_state_id")
-  stateId       String   @map("state_id")
-  name          String
-  displayName   String   @map("display_name")
-  active        Boolean  @default(true)
-  deleted       Boolean  @default(false)
-  createdBy     String?  @map("created_by")
-  updatedBy     String?  @map("updated_by")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
+  id          String    @id @default(uuid())
+  stateId     String    @map("state_id")
+  name        String
+  displayName String    @map("display_name")
+  isActive    Boolean   @default(true) @map("is_active")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
+  createdBy   String?   @map("created_by")
+  updatedBy   String?   @map("updated_by")
+  deletedBy   String?   @map("deleted_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
 
-  state     GeneralState     @relation(fields: [stateId], references: [id])
-  cities    GeneralCity[]
-  rtos      MotorRto[]
-  pincodes  GeneralPinCode[]
-  addresses GeneralAddress[]
+  state  GeneralState  @relation(fields: [stateId], references: [id])
+  cities GeneralCity[]
 
-  @@unique([stateId, name])
+  @@unique([stateId, name, isDeleted])
   @@index([stateId])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("general_district")
 }
 
 model GeneralCity {
-  id            String   @id @default(uuid())
-  iplCityId     String   @map("ipl_city_id")
-  iplDistrictId String   @map("ipl_district_id")
-  districtId    String   @map("district_id")
-  name          String
-  displayName   String   @map("display_name")
-  active        Boolean  @default(true)
-  deleted       Boolean  @default(false)
-  createdBy     String?  @map("created_by")
-  updatedBy     String?  @map("updated_by")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
+  id          String    @id @default(uuid())
+  districtId  String    @map("district_id")
+  name        String
+  displayName String    @map("display_name")
+  isActive    Boolean   @default(true) @map("is_active")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
+  createdBy   String?   @map("created_by")
+  updatedBy   String?   @map("updated_by")
+  deletedBy   String?   @map("deleted_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
 
   district  GeneralDistrict  @relation(fields: [districtId], references: [id])
-  pincodes  GeneralPinCode[]
+  pincodes  GeneralPincode[]
   rtos      MotorRto[]
   addresses GeneralAddress[]
 
-  @@unique([districtId, name])
+  @@unique([districtId, name, isDeleted])
   @@index([districtId])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("general_city")
 }
 
-model GeneralPinCode {
-  id            String   @id @default(uuid())
-  iplPincodeId  String   @map("ipl_pincode_id")
-  iplCityId     String   @map("ipl_city_id")
-  cityId        String   @map("city_id")
-  iplDistrictId String   @map("ipl_district_id")
-  districtId    String   @map("district_id")
-  iplStateId    String   @map("ipl_state_id")
-  stateId       String   @map("state_id")
-  iplCountryId  String   @map("ipl_country_id")
-  countryId     String   @map("country_id")
-  pincode       String   @map("pincode")
-  active        Boolean  @default(true)
-  deleted       Boolean  @default(false)
-  createdBy     String?  @map("created_by")
-  updatedBy     String?  @map("updated_by")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
+model GeneralPincode {
+  id        String    @id @default(uuid())
+  cityId    String    @map("city_id")
+  pincode   String    @map("pincode")
+  isActive  Boolean   @default(true) @map("is_active")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+  createdBy String?   @map("created_by")
+  updatedBy String?   @map("updated_by")
+  deletedBy String?   @map("deleted_by")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
 
   city      GeneralCity      @relation(fields: [cityId], references: [id])
-  district  GeneralDistrict  @relation(fields: [districtId], references: [id])
-  state     GeneralState     @relation(fields: [stateId], references: [id])
-  country   GeneralCountry   @relation(fields: [countryId], references: [id])
   addresses GeneralAddress[]
 
-  @@unique([pincode, cityId])
-  @@index([districtId, pincode])
-  @@index([stateId, pincode])
+  @@unique([pincode, cityId, isDeleted])
+  @@index([cityId])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("general_pincode")
 }
 
 model GeneralAddress {
-  id           String  @id @default(uuid())
-  addressLine1 String  @map("address_line1")
-  addressLine2 String? @map("address_line2")
-  landmark     String?
-  pinCodeId    String  @map("pin_code_id")
-  cityId       String  @map("city_id")
-  districtId   String  @map("district_id")
-  stateId      String  @map("state_id")
-  countryId    String  @map("country_id")
-  latitude     Float?
-  longitude    Float?
-
-  addressTypeId String? @map("address_type_id")
-
-  active    Boolean  @default(true)
-  deleted   Boolean  @default(false)
-  createdBy String?  @map("created_by")
-  updatedBy String?  @map("updated_by")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id            String    @id @default(uuid())
+  addressLine1  String    @map("address_line1")
+  addressLine2  String?   @map("address_line2")
+  landmark      String?
+  pincodeId     String    @map("pincode_id")
+  cityId        String    @map("city_id")
+  latitude      Float?
+  longitude     Float?
+  addressTypeId String?   @map("address_type_id")
+  isActive      Boolean   @default(true) @map("is_active")
+  isDeleted     Boolean   @default(false) @map("is_deleted")
+  createdBy     String?   @map("created_by")
+  updatedBy     String?   @map("updated_by")
+  deletedBy     String?   @map("deleted_by")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
 
   mappings GeneralAddressMapping[]
-  pinCode  GeneralPinCode          @relation(fields: [pinCodeId], references: [id])
+  pinCode  GeneralPincode          @relation(fields: [pincodeId], references: [id])
   city     GeneralCity             @relation(fields: [cityId], references: [id])
-  district GeneralDistrict         @relation(fields: [districtId], references: [id])
-  state    GeneralState            @relation(fields: [stateId], references: [id])
-  country  GeneralCountry          @relation(fields: [countryId], references: [id])
 
-  @@index([pinCodeId, cityId, districtId, stateId, countryId, addressTypeId, active, deleted], name: "idx_geo_dept")
-  @@index([addressTypeId, active, deleted], name: "idx_type_status")
+  @@index([pincodeId, cityId, addressTypeId])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("general_address")
 }
 
 model GeneralEntityType {
-  id          String   @id @default(uuid())
-  name        String   @unique
+  id          String    @id @default(uuid())
+  name        String
   description String?
-  active      Boolean  @default(true)
-  deleted     Boolean  @default(false)
-  createdBy   String?  @map("created_by")
-  updatedBy   String?  @map("updated_by")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  isActive    Boolean   @default(true) @map("is_active")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
+  createdBy   String?   @map("created_by")
+  updatedBy   String?   @map("updated_by")
+  deletedBy   String?   @map("deleted_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
 
   addressMappings GeneralAddressMapping[]
   contacts        GeneralContact[]
 
+  @@unique([name, isDeleted])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("general_entity_type")
 }
 
 model GeneralAddressMapping {
-  id           String   @id @default(uuid())
-  addressId    String   @map("address_id")
-  entityId     String   @map("entity_id")
-  entityTypeId String   @map("entity_type_id")
-  active       Boolean  @default(true)
-  deleted      Boolean  @default(false)
-  createdBy    String?  @map("created_by")
-  updatedBy    String?  @map("updated_by")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  id           String    @id @default(uuid())
+  addressId    String    @map("address_id")
+  entityId     String    @map("entity_id")
+  entityTypeId String    @map("entity_type_id")
+  isActive     Boolean   @default(true) @map("is_active")
+  isDeleted    Boolean   @default(false) @map("is_deleted")
+  createdBy    String?   @map("created_by")
+  updatedBy    String?   @map("updated_by")
+  deletedBy    String?   @map("deleted_by")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
 
   address    GeneralAddress     @relation(fields: [addressId], references: [id])
   entityType GeneralEntityType  @relation(fields: [entityTypeId], references: [id])
-  bankBranch GeneralBankBranch? @relation("BankBranchAddresses", fields: [entityId], references: [id])
+  bankBranch GeneralBankBranch? @relation(fields: [entityId], references: [id])
 
-  @@unique([entityId, entityTypeId, addressId], name: "uq_entity_address")
-  @@index([entityId, entityTypeId, active, deleted], name: "idx_entity_address")
+  @@unique([entityId, entityTypeId, addressId, isDeleted])
+  @@index([entityId, entityTypeId])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("general_address_mapping")
 }
 
 model GeneralBank {
-  id        String   @id @default(uuid())
-  iplBankId String   @unique @map("ipl_bank_id")
-  name      String   @unique
-  active    Boolean  @default(true)
-  deleted   Boolean  @default(false)
-  createdBy String?  @map("created_by")
-  updatedBy String?  @map("updated_by")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id        String    @id @default(uuid())
+  name      String
+  isActive  Boolean   @default(true) @map("is_active")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+  createdBy String?   @map("created_by")
+  updatedBy String?   @map("updated_by")
+  deletedBy String?   @map("deleted_by")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
 
   branches GeneralBankBranch[]
 
+  @@unique([name, isDeleted])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("general_bank")
 }
 
 model GeneralBankBranch {
-  id              String   @id @default(uuid())
-  iplBankBranchId String   @map("ipl_bank_branch_id")
-  iplBankId       String   @map("ipl_bank_id")
-  bankId          String   @map("bank_id")
-  name            String
-  code            String?  @unique
-  active          Boolean  @default(true)
-  deleted         Boolean  @default(false)
-  createdBy       String?  @map("created_by")
-  updatedBy       String?  @map("updated_by")
-  createdAt       DateTime @default(now()) @map("created_at")
-  updatedAt       DateTime @updatedAt @map("updated_at")
+  id        String    @id @default(uuid())
+  bankId    String    @map("bank_id")
+  name      String
+  code      String
+  isActive  Boolean   @default(true) @map("is_active")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+  createdBy String?   @map("created_by")
+  updatedBy String?   @map("updated_by")
+  deletedBy String?   @map("deleted_by")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
 
   bank      GeneralBank             @relation(fields: [bankId], references: [id])
-  addresses GeneralAddressMapping[] @relation("BankBranchAddresses")
+  addresses GeneralAddressMapping[]
 
-  @@unique([bankId, name])
-  @@index([bankId, active, deleted])
+  @@unique([bankId, name, code, isDeleted])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("general_bank_branch")
 }
 
 model GeneralKeyValueCategory {
-  id           String   @id @default(uuid())
-  categoryName String   @unique @map("category_name")
-  iplIdFormat  String?  @map("ipl_id_format")
-  description  String?  @map("description")
-  active       Boolean  @default(true)
-  deleted      Boolean  @default(false)
-  createdBy    String?  @map("created_by")
-  updatedBy    String?  @map("updated_by")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  id           String    @id @default(uuid())
+  categoryName String    @map("category_name")
+  description  String?   @map("description")
+  isActive     Boolean   @default(true) @map("is_active")
+  isDeleted    Boolean   @default(false) @map("is_deleted")
+  createdBy    String?   @map("created_by")
+  updatedBy    String?   @map("updated_by")
+  deletedBy    String?   @map("deleted_by")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
 
-  keyValues GeneralKeyValueStore[] @relation("GeneralCategoryKeyValues")
-
+  keyValues       GeneralKeyValueStore[]    @relation("GeneralCategoryKeyValues")
   parentRelations GeneralCategoryRelation[] @relation("GeneralParentCategory")
   childRelations  GeneralCategoryRelation[] @relation("GeneralChildCategory")
 
-  @@index([active, deleted], name: "idx_gkvc_is_active_deleted")
+  @@unique([categoryName, isDeleted])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("general_key_value_category")
 }
 
 model GeneralCategoryRelation {
-  id               String   @id @default(uuid())
-  childCategoryId  String   @map("child_category_id")
-  parentCategoryId String   @map("parent_category_id")
-  active           Boolean  @default(true)
-  createdAt        DateTime @default(now()) @map("created_at")
+  id               String    @id @default(uuid())
+  childCategoryId  String    @map("child_category_id")
+  parentCategoryId String    @map("parent_category_id")
+  isActive         Boolean   @default(true) @map("is_active")
+  isDeleted        Boolean   @default(false) @map("is_deleted")
+  createdBy        String?   @map("created_by")
+  updatedBy        String?   @map("updated_by")
+  deletedBy        String?   @map("deleted_by")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  deletedAt        DateTime? @map("deleted_at")
 
   childCategory  GeneralKeyValueCategory @relation("GeneralChildCategory", fields: [childCategoryId], references: [id])
   parentCategory GeneralKeyValueCategory @relation("GeneralParentCategory", fields: [parentCategoryId], references: [id])
 
-  @@unique([childCategoryId, parentCategoryId])
+  @@unique([childCategoryId, parentCategoryId, isDeleted])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("general_category_relation")
 }
 
 model GeneralKeyValueStore {
-  id          String   @id @default(uuid())
-  categoryId  String   @map("category_id")
-  keyName     String   @map("key_name")
-  iplId       String   @map("ipl_id")
-  parentKeyId String?  @map("parent_key_id")
-  sortOrder   Int      @default(0) @map("sort_order")
-  active      Boolean  @default(true)
-  deleted     Boolean  @default(false)
-  createdBy   String?  @map("created_by")
-  updatedBy   String?  @map("updated_by")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  id          String    @id @default(uuid())
+  categoryId  String    @map("category_id")
+  keyName     String    @map("key_name")
+  parentKeyId String?   @map("parent_key_id")
+  sortOrder   Int       @default(0) @map("sort_order")
+  isActive    Boolean   @default(true) @map("is_active")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
+  createdBy   String?   @map("created_by")
+  updatedBy   String?   @map("updated_by")
+  deletedBy   String?   @map("deleted_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
 
   category            GeneralKeyValueCategory     @relation(fields: [categoryId], references: [id], name: "GeneralCategoryKeyValues")
   parent              GeneralKeyValueStore?       @relation("ParentChild", fields: [parentKeyId], references: [id])
   children            GeneralKeyValueStore[]      @relation("ParentChild")
-  contacts            GeneralContact[]            @relation("ContactTypeKeyValues")
   productCoverages    GeneralProductCoverageMap[] @relation("ProductCoverage")
   productAddons       GeneralProductAddonMap[]    @relation("ProductAddon")
   productDiscounts    GeneralProductDiscountMap[] @relation("ProductDiscount")
@@ -306,390 +319,476 @@ model GeneralKeyValueStore {
   coveragePolicyTypes GeneralProductCoverageMap[] @relation("CoveragePolicyType")
   discountPolicyTypes GeneralProductDiscountMap[] @relation("DiscountPolicyType")
   CoveragePolicyTypes GeneralCoverage[]           @relation("CoveragePolicyType")
-  motorModels         MotorModel[]                @relation("MotorCategoryModels")
-  motorVariants       MotorVariant[]              @relation("MotorCategoryVariants")
 
-  @@unique([categoryId, keyName], name: "uq_general_kvs_category_key")
-  @@index([categoryId, parentKeyId, sortOrder], name: "idx_general_kvs_hierarchy")
-  @@index([categoryId, sortOrder], name: "idx_kvs_general_category_order")
-  @@index([active, deleted], name: "idx_gkvs_is_active_deleted")
+  @@unique([categoryId, keyName, isDeleted])
+  @@index([categoryId, parentKeyId])
+  @@index([categoryId])
+  @@index([isActive])
+  @@index([isDeleted])
+  @@index([sortOrder])
   @@map("general_key_value_store")
 }
 
 model GeneralInsurer {
-  id            String   @id @default(uuid())
-  iplInsurerId  String   @unique @map("ipl_insurer_id") @db.VarChar(50)
-  companyName   String   @map("company_name") @db.VarChar(255)
-  companyCode   String?  @map("company_code") @db.VarChar(50)
-  companyType   String   @map("company_type") @db.VarChar(50)
-  iplIntegrated Boolean  @default(false) @map("ipl_integrated")
-  websiteUrl    String   @map("website_url")
-  sortOrder     Int      @default(0) @map("sort_order")
-  active        Boolean  @default(true) @map("active")
-  deleted       Boolean  @default(false)
-  createdBy     String?  @map("created_by")
-  updatedBy     String?  @map("updated_by")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
+  id          String    @id @default(uuid())
+  companyName String    @map("company_name")
+  companyCode String?   @map("company_code")
+  companyType String?   @map("company_type")
+  websiteUrl  String    @map("website_url")
+  sortOrder   Int       @default(0) @map("sort_order")
+  isActive    Boolean   @default(true) @map("is_active")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
+  createdBy   String?   @map("created_by")
+  updatedBy   String?   @map("updated_by")
+  deletedBy   String?   @map("deleted_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
 
-  @@index([companyName], name: "idx_company_name")
-  @@index([companyCode], name: "idx_company_code")
-  @@index([companyType], name: "idx_company_type")
-  @@index([active, deleted, sortOrder], name: "idx_insurer_is_active_deleted")
+  @@unique([companyName, isDeleted])
+  @@index([companyName])
+  @@index([isActive])
+  @@index([isDeleted])
+  @@index([sortOrder])
   @@map("general_insurer")
 }
 
 model GeneralFinancerList {
-  id            String   @id @default(uuid())
-  iplFinancerId String   @unique @map("ipl_financer_id") @db.VarChar(50)
-  name          String   @map("name") @db.VarChar(255)
-  sortOrder     Int      @default(0) @map("sort_order")
-  active        Boolean  @default(true) @map("active")
-  deleted       Boolean  @default(false)
-  createdBy     String?  @map("created_by")
-  updatedBy     String?  @map("updated_by")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
+  id        String    @id @default(uuid())
+  name      String    @map("name")
+  sortOrder Int       @default(0) @map("sort_order")
+  isActive  Boolean   @default(true) @map("is_active")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+  createdBy String?   @map("created_by")
+  updatedBy String?   @map("updated_by")
+  deletedBy String?   @map("deleted_by")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
 
-  @@index([active, deleted, sortOrder], name: "idx_financer_list_is_active_deleted")
+  @@unique([name, isDeleted])
+  @@index([isActive])
+  @@index([isDeleted])
+  @@index([sortOrder])
   @@map("general_financer_list")
 }
 
+enum ContactType {
+  email
+  phone
+  mobile
+  fax
+  whatsapp
+  website
+  other
+}
+
 model GeneralContact {
-  id            String   @id @default(uuid())
-  entityTypeId  String   @map("entity_type_id")
-  entityId      String   @map("entity_id")
-  contactTypeId String   @map("contact_type_id")
-  value         String
-  primary       Boolean  @default(false)
-  active        Boolean  @default(true)
-  deleted       Boolean  @default(false)
-  createdBy     String?  @map("created_by")
-  updatedBy     String?  @map("updated_by")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
+  id           String      @id @default(uuid())
+  entityTypeId String      @map("entity_type_id")
+  entityId     String      @map("entity_id")
+  contactType  ContactType @map("contact_type")
+  value        String
+  primary      Boolean     @default(false)
+  isActive     Boolean     @default(true) @map("is_active")
+  isDeleted    Boolean     @default(false) @map("is_deleted")
+  createdBy    String?     @map("created_by")
+  updatedBy    String?     @map("updated_by")
+  deletedBy    String?     @map("deleted_by")
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+  deletedAt    DateTime?   @map("deleted_at")
 
-  entityType  GeneralEntityType    @relation(fields: [entityTypeId], references: [id])
-  contactType GeneralKeyValueStore @relation("ContactTypeKeyValues", fields: [contactTypeId], references: [id])
+  entityType GeneralEntityType @relation(fields: [entityTypeId], references: [id])
 
-  @@index([entityTypeId, entityId, contactTypeId, active, deleted], name: "idx_contact_lookup")
+  @@unique([entityTypeId, entityId, contactType, value, isDeleted])
+  @@unique([entityTypeId, entityId, contactType, primary, isDeleted])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("general_contact")
 }
 
 model GeneralAddon {
-  id          String   @id @default(uuid())
-  iplAddonId  String   @unique @map("ipl_addon_id") @db.VarChar(50)
+  id          String    @id @default(uuid())
   name        String
   description String?
-  autoApply   Boolean  @default(false) @map("auto_apply")
-  mandatory   Boolean  @default(false)
-  active      Boolean  @default(true)
-  deleted     Boolean  @default(false)
-  createdBy   String?  @map("created_by")
-  updatedBy   String?  @map("updated_by")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  autoApply   Boolean   @default(false) @map("auto_apply")
+  mandatory   Boolean   @default(false)
+  isActive    Boolean   @default(true) @map("is_active")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
+  createdBy   String?   @map("created_by")
+  updatedBy   String?   @map("updated_by")
+  deletedBy   String?   @map("deleted_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
 
   productMappings GeneralProductAddonMap[] @relation("AddonProduct")
 
-  @@index([iplAddonId])
+  @@unique([name, isDeleted])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("general_addon")
 }
 
 model GeneralCoverage {
-  id                String   @id @default(uuid())
-  iplCoverageId     String   @unique @map("ipl_coverage_id") @db.VarChar(50)
-  name              String
-  description       String?
-  iplCoverageTypeId String   @map("ipl_coverage_type_id")
-  coverageTypeId    String   @map("coverage_type_id")
-  autoApply         Boolean  @default(false) @map("auto_apply")
-  mandatory         Boolean  @default(false)
-  active            Boolean  @default(true)
-  deleted           Boolean  @default(false)
-  createdBy         String?  @map("created_by")
-  updatedBy         String?  @map("updated_by")
-  createdAt         DateTime @default(now()) @map("created_at")
-  updatedAt         DateTime @updatedAt @map("updated_at")
+  id             String    @id @default(uuid())
+  name           String
+  description    String?
+  coverageTypeId String    @map("coverage_type_id")
+  autoApply      Boolean   @default(false) @map("auto_apply")
+  mandatory      Boolean   @default(false)
+  isActive       Boolean   @default(true) @map("is_active")
+  isDeleted      Boolean   @default(false) @map("is_deleted")
+  createdBy      String?   @map("created_by")
+  updatedBy      String?   @map("updated_by")
+  deletedBy      String?   @map("deleted_by")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
 
   productMappings GeneralProductCoverageMap[] @relation("CoverageProduct")
   coverageType    GeneralKeyValueStore        @relation("CoveragePolicyType", fields: [coverageTypeId], references: [id])
 
-  @@index([iplCoverageId, coverageTypeId])
+  @@unique([name, isDeleted])
+  @@index([coverageTypeId])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("general_coverage")
 }
 
 model GeneralDiscount {
-  id            String   @id @default(uuid())
-  iplDiscountId String   @unique @map("ipl_discount_id") @db.VarChar(50)
-  name          String
-  description   String?
-  maxLimit      Decimal? @db.Decimal(10, 2)
-  autoApply     Boolean  @default(false) @map("auto_apply")
-  mandatory     Boolean  @default(false)
-  active        Boolean  @default(true)
-  deleted       Boolean  @default(false)
-  createdBy     String?  @map("created_by")
-  updatedBy     String?  @map("updated_by")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
+  id          String    @id @default(uuid())
+  name        String
+  description String?
+  maxLimit    Decimal?  @db.Decimal(10, 2)
+  autoApply   Boolean   @default(false) @map("auto_apply")
+  mandatory   Boolean   @default(false)
+  isActive    Boolean   @default(true) @map("is_active")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
+  createdBy   String?   @map("created_by")
+  updatedBy   String?   @map("updated_by")
+  deletedBy   String?   @map("deleted_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
 
   productMappings GeneralProductDiscountMap[] @relation("DiscountProduct")
 
-  @@index([iplDiscountId])
+  @@unique([name, isDeleted])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("general_discount")
 }
 
 model GeneralProductCoverageMap {
-  id              String @id @default(uuid())
-  productId       String @map("product_id")
-  iplProductId    String @map("ipl_product_id")
-  coverageId      String @map("coverage_id")
-  policyTypeId    String @map("policy_type_id")
-  iplPolicyTypeId String @map("ipl_policy_type_id")
+  id           String    @id @default(uuid())
+  productId    String    @map("product_id")
+  coverageId   String    @map("coverage_id")
+  policyTypeId String    @map("policy_type_id")
+  isActive     Boolean   @default(true) @map("is_active")
+  isDeleted    Boolean   @default(false) @map("is_deleted")
+  createdBy    String?   @map("created_by")
+  updatedBy    String?   @map("updated_by")
+  deletedBy    String?   @map("deleted_by")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
 
   product    GeneralKeyValueStore @relation("ProductCoverage", fields: [productId], references: [id])
   policyType GeneralKeyValueStore @relation("CoveragePolicyType", fields: [policyTypeId], references: [id])
   coverage   GeneralCoverage      @relation("CoverageProduct", fields: [coverageId], references: [id])
 
-  @@unique([productId, coverageId], name: "uq_product_coverage")
+  @@unique([productId, coverageId, isDeleted])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("general_product_coverage_map")
 }
 
 model GeneralProductAddonMap {
-  id              String               @id @default(uuid())
-  productId       String               @map("product_id")
-  iplProductId    String               @map("ipl_product_id")
-  addonId         String               @map("addon_id")
-  policyTypeId    String               @map("policy_type_id")
-  iplPolicyTypeId String               @map("ipl_policy_type_id")
-  product         GeneralKeyValueStore @relation("ProductAddon", fields: [productId], references: [id])
-  policyType      GeneralKeyValueStore @relation("AddonPolicyType", fields: [policyTypeId], references: [id])
-  addon           GeneralAddon         @relation("AddonProduct", fields: [addonId], references: [id])
+  id           String    @id @default(uuid())
+  productId    String    @map("product_id")
+  addonId      String    @map("addon_id")
+  policyTypeId String    @map("policy_type_id")
+  isActive     Boolean   @default(true) @map("is_active")
+  isDeleted    Boolean   @default(false) @map("is_deleted")
+  createdBy    String?   @map("created_by")
+  updatedBy    String?   @map("updated_by")
+  deletedBy    String?   @map("deleted_by")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
 
-  @@unique([productId, addonId], name: "uq_product_addon")
+  product    GeneralKeyValueStore @relation("ProductAddon", fields: [productId], references: [id])
+  policyType GeneralKeyValueStore @relation("AddonPolicyType", fields: [policyTypeId], references: [id])
+  addon      GeneralAddon         @relation("AddonProduct", fields: [addonId], references: [id])
+
+  @@unique([productId, addonId, isDeleted])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("general_product_addon_map")
 }
 
 model GeneralProductDiscountMap {
-  id              String               @id @default(uuid())
-  productId       String               @map("product_id")
-  iplProductId    String               @map("ipl_product_id")
-  discountId      String               @map("discount_id")
-  policyTypeId    String               @map("policy_type_id")
-  iplPolicyTypeId String               @map("ipl_policy_type_id")
-  product         GeneralKeyValueStore @relation("ProductDiscount", fields: [productId], references: [id])
-  policyType      GeneralKeyValueStore @relation("DiscountPolicyType", fields: [policyTypeId], references: [id])
-  discount        GeneralDiscount      @relation("DiscountProduct", fields: [discountId], references: [id])
+  id           String    @id @default(uuid())
+  productId    String    @map("product_id")
+  discountId   String    @map("discount_id")
+  policyTypeId String    @map("policy_type_id")
+  isActive     Boolean   @default(true) @map("is_active")
+  isDeleted    Boolean   @default(false) @map("is_deleted")
+  createdBy    String?   @map("created_by")
+  updatedBy    String?   @map("updated_by")
+  deletedBy    String?   @map("deleted_by")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
 
-  @@unique([productId, discountId], name: "uq_product_discount")
+  product    GeneralKeyValueStore @relation("ProductDiscount", fields: [productId], references: [id])
+  policyType GeneralKeyValueStore @relation("DiscountPolicyType", fields: [policyTypeId], references: [id])
+  discount   GeneralDiscount      @relation("DiscountProduct", fields: [discountId], references: [id])
+
+  @@unique([productId, discountId, isDeleted])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("general_product_discount_map")
 }
 
 model MotorMake {
-  id        String   @id @default(uuid())
-  iplMakeId String   @unique @map("ipl_make_id")
+  id        String    @id @default(uuid())
   name      String
   logo      String?
-  active    Boolean  @default(true)
-  deleted   Boolean  @default(false)
-  createdBy String?  @map("created_by")
-  updatedBy String?  @map("updated_by")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  isActive  Boolean   @default(true) @map("is_active")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+  createdBy String?   @map("created_by")
+  updatedBy String?   @map("updated_by")
+  deletedBy String?   @map("deleted_by")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
 
   models MotorModel[]
 
-  @@index([active, deleted], name: "idx_make_is_active_deleted")
+  @@unique([name, isDeleted])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("motor_make")
 }
 
 model MotorModel {
-  id                 String   @id @default(uuid())
-  iplModelId         String   @unique @map("ipl_model_id")
-  name               String
-  motorCategoryId    String   @map("motor_category_id")
-  iplMotorCategoryId String?  @map("ipl_motor_category_id")
-  iplMakeId          String?  @map("ipl_make_id")
-  motorMakeId        String   @map("motor_make_id")
-  active             Boolean  @default(true)
-  deleted            Boolean  @default(false)
-  createdBy          String?  @map("created_by")
-  updatedBy          String?  @map("updated_by")
-  createdAt          DateTime @default(now()) @map("created_at")
-  updatedAt          DateTime @updatedAt @map("updated_at")
+  id              String    @id @default(uuid())
+  name            String
+  motorCategoryId String    @map("motor_category_id")
+  motorMakeId     String    @map("motor_make_id")
+  isActive        Boolean   @default(true) @map("is_active")
+  isDeleted       Boolean   @default(false) @map("is_deleted")
+  createdBy       String?   @map("created_by")
+  updatedBy       String?   @map("updated_by")
+  deletedBy       String?   @map("deleted_by")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  deletedAt       DateTime? @map("deleted_at")
 
-  make          MotorMake             @relation(fields: [motorMakeId], references: [id])
-  motorCategory GeneralKeyValueStore? @relation("MotorCategoryModels", fields: [motorCategoryId], references: [id])
+  make          MotorMake           @relation(fields: [motorMakeId], references: [id])
+  motorCategory MotorKeyValueStore? @relation("MotorCategoryModels", fields: [motorCategoryId], references: [id])
   variants      MotorVariant[]
 
-  @@unique([name, motorMakeId])
-  @@index([active, deleted], name: "idx_model_is_active_deleted")
+  @@unique([name, motorMakeId, isDeleted])
+  @@index([motorCategoryId])
+  @@index([motorMakeId])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("motor_model")
 }
 
 model MotorVariant {
-  id                 String   @id @default(uuid())
-  iplVariantId       String   @unique @map("ipl_variant_id")
-  name               String
-  motorCategoryId    String   @map("motor_category_id")
-  iplMotorCategoryId String?  @map("ipl_motor_category_id")
-  iplModelId         String?  @map("ipl_model_id")
-  motorModelId       String   @map("motor_model_id")
-  normalizedMmv      String   @default("") @map("normalized_mmv")
-  iplFuelTypeId      String?  @map("ipl_fuel_type_id")
-  fuelTypeId         String   @map("fuel_type_id")
-  iplBodyTypeId      String?  @map("ipl_body_type_id")
-  bodyTypeId         String   @map("body_type_id")
-  engineCapacity     Int      @map("engine_capacity")
-  seatCapacity       Int      @map("seat_capacity")
-  carryingCapacity   Int      @map("carrying_capacity")
-  iibCode            Int?     @map("iib_code")
-  wheels             Int?
-  launchYear         Int?     @map("launch_year")
-  active             Boolean  @default(true)
-  deleted            Boolean  @default(false)
-  createdBy          String?  @map("created_by")
-  updatedBy          String?  @map("updated_by")
-  createdAt          DateTime @default(now()) @map("created_at")
-  updatedAt          DateTime @updatedAt @map("updated_at")
+  id               String    @id @default(uuid())
+  name             String
+  motorCategoryId  String    @map("motor_category_id")
+  motorModelId     String    @map("motor_model_id")
+  normalizedMmv    String    @default("") @map("normalized_mmv")
+  fuelTypeId       String    @map("fuel_type_id")
+  bodyTypeId       String    @map("body_type_id")
+  bodyStyleId      String?   @map("body_style_id")
+  engineCapacity   Int       @map("engine_capacity")
+  seatCapacity     Int       @map("seat_capacity")
+  carryingCapacity Int       @map("carrying_capacity")
+  iibCode          Int?      @map("iib_code")
+  wheels           Int?
+  launchYear       Int?      @map("launch_year")
+  isActive         Boolean   @default(true) @map("is_active")
+  isDeleted        Boolean   @default(false) @map("is_deleted")
+  createdBy        String?   @map("created_by")
+  updatedBy        String?   @map("updated_by")
+  deletedBy        String?   @map("deleted_by")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  deletedAt        DateTime? @map("deleted_at")
 
-  model         MotorModel            @relation(fields: [motorModelId], references: [id])
-  motorCategory GeneralKeyValueStore? @relation("MotorCategoryVariants", fields: [motorCategoryId], references: [id])
+  model         MotorModel          @relation(fields: [motorModelId], references: [id])
+  motorCategory MotorKeyValueStore? @relation("MotorCategoryVariants", fields: [motorCategoryId], references: [id])
+  fuelType      MotorKeyValueStore  @relation("MotorFuelTypeVariants", fields: [fuelTypeId], references: [id])
+  bodyType      MotorBodyType       @relation("MotorBodyTypeVariants", fields: [bodyTypeId], references: [id])
+  bodyStyle     MotorBodyStyle?     @relation(fields: [bodyStyleId], references: [id])
 
-  @@unique([name, motorModelId])
-  @@index([active, deleted], name: "idx_variant_is_active_deleted")
+  @@unique([name, motorModelId, isDeleted])
+  @@index([motorCategoryId])
+  @@index([normalizedMmv])
+  @@index([motorModelId])
+  @@index([bodyTypeId])
+  @@index([bodyStyleId])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("motor_variant")
 }
 
 model MotorRto {
-  id             String   @id @default(uuid())
-  iplRtoId       String   @unique @map("ipl_rto_id")
-  iplCityId      String   @map("ipl_city_id")
-  iplDistrictId  String   @map("ipl_district_id")
-  iplStateId     String   @map("ipl_state_id")
-  cityId         String   @map("city_id")
-  districtId     String   @map("district_id")
-  stateId        String   @map("state_id")
-  name           String
-  displayName    String   @map("display_name")
-  rtoCode        String   @map("rto_code")
-  rtoRegionId    String   @map("rto_region")
-  iplRtoRegionId String   @map("ipl_rto_region_id")
-  rtoZoneId      String   @map("rto_zone")
-  iplRtoZoneId   String   @map("ipl_rto_zone_id")
-  active         Boolean  @default(true)
-  deleted        Boolean  @default(false)
-  createdBy      String?  @map("created_by")
-  updatedBy      String?  @map("updated_by")
-  createdAt      DateTime @default(now()) @map("created_at")
-  updatedAt      DateTime @updatedAt @map("updated_at")
+  id          String    @id @default(uuid())
+  cityId      String    @map("city_id")
+  name        String
+  displayName String    @map("display_name")
+  rtoCode     String    @map("rto_code")
+  rtoRegionId String    @map("rto_region")
+  rtoZoneId   String    @map("rto_zone")
+  isActive    Boolean   @default(true) @map("is_active")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
+  createdBy   String?   @map("created_by")
+  updatedBy   String?   @map("updated_by")
+  deletedBy   String?   @map("deleted_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
 
   city      GeneralCity        @relation(fields: [cityId], references: [id])
-  district  GeneralDistrict    @relation(fields: [districtId], references: [id])
-  state     GeneralState       @relation(fields: [stateId], references: [id])
   rtoRegion MotorKeyValueStore @relation("rtoRegion", fields: [rtoRegionId], references: [id])
   rtoZone   MotorKeyValueStore @relation("rtoZone", fields: [rtoZoneId], references: [id])
 
-  @@index([active, deleted], name: "idx_rto_is_active_deleted")
+  @@unique([name, isDeleted])
+  @@index([cityId])
+  @@index([rtoRegionId])
+  @@index([rtoZoneId])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("motor_rto")
 }
 
 model MotorBodyType {
-  id            String   @id @default(uuid())
-  iplBodyTypeId String   @unique @map("ipl_body_type_id")
-  name          String
-  active        Boolean  @default(true)
-  deleted       Boolean  @default(false)
-  createdBy     String?  @map("created_by")
-  updatedBy     String?  @map("updated_by")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
+  id        String    @id @default(uuid())
+  name      String
+  isActive  Boolean   @default(true) @map("is_active")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+  createdBy String?   @map("created_by")
+  updatedBy String?   @map("updated_by")
+  deletedBy String?   @map("deleted_by")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
 
-  styles MotorBodyStyle[]
+  styles   MotorBodyStyle[]
+  variants MotorVariant[]   @relation("MotorBodyTypeVariants")
 
-  @@index([active, deleted], name: "idx_body_type_is_active_deleted")
+  @@unique([name, isDeleted])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("motor_body_type")
 }
 
 model MotorBodyStyle {
-  id              String   @id @default(uuid())
-  iplBodyStyleId  String   @unique @map("ipl_body_style_id")
+  id              String    @id @default(uuid())
   name            String
-  iplBodyTypeId   String   @map("ipl_body_type_id")
-  motorBodyTypeId String   @map("motor_body_type_id")
-  active          Boolean  @default(true)
-  deleted         Boolean  @default(false)
-  createdBy       String?  @map("created_by")
-  updatedBy       String?  @map("updated_by")
-  createdAt       DateTime @default(now()) @map("created_at")
-  updatedAt       DateTime @updatedAt @map("updated_at")
+  motorBodyTypeId String    @map("motor_body_type_id")
+  isActive        Boolean   @default(true) @map("is_active")
+  isDeleted       Boolean   @default(false) @map("is_deleted")
+  createdBy       String?   @map("created_by")
+  updatedBy       String?   @map("updated_by")
+  deletedBy       String?   @map("deleted_by")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  deletedAt       DateTime? @map("deleted_at")
 
-  bodyType MotorBodyType @relation(fields: [motorBodyTypeId], references: [id])
+  bodyType     MotorBodyType  @relation(fields: [motorBodyTypeId], references: [id])
+  MotorVariant MotorVariant[]
 
-  @@unique([name, motorBodyTypeId])
-  @@index([active, deleted], name: "idx_body_style_is_active_deleted")
+  @@unique([name, motorBodyTypeId, isDeleted])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("motor_body_style")
 }
 
 model MotorKeyValueCategory {
-  id           String   @id @default(uuid())
-  categoryName String   @unique @map("category_name")
-  iplIdFormat  String?  @map("ipl_id_format")
-  description  String?  @map("description")
-  active       Boolean  @default(true)
-  deleted      Boolean  @default(false)
-  createdBy    String?  @map("created_by")
-  updatedBy    String?  @map("updated_by")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  id           String    @id @default(uuid())
+  categoryName String    @map("category_name")
+  description  String?   @map("description")
+  isActive     Boolean   @default(true) @map("is_active")
+  isDeleted    Boolean   @default(false) @map("is_deleted")
+  createdBy    String?   @map("created_by")
+  updatedBy    String?   @map("updated_by")
+  deletedBy    String?   @map("deleted_by")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
 
   keyValues       MotorKeyValueStore[]    @relation("MotorCategoryKeyValues")
   parentRelations MotorCategoryRelation[] @relation("MotorParentCategory")
   childRelations  MotorCategoryRelation[] @relation("MotorChildCategory")
 
-  @@index([active, deleted], name: "idx_kvc_is_active_deleted")
+  @@unique([categoryName, isDeleted])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("motor_key_value_category")
 }
 
 model MotorCategoryRelation {
-  id               String   @id @default(uuid())
-  childCategoryId  String   @map("child_category_id")
-  parentCategoryId String   @map("parent_category_id")
-  active           Boolean  @default(true)
-  createdAt        DateTime @default(now()) @map("created_at")
+  id               String    @id @default(uuid())
+  childCategoryId  String    @map("child_category_id")
+  parentCategoryId String    @map("parent_category_id")
+  isActive         Boolean   @default(true) @map("is_active")
+  isDeleted        Boolean   @default(false) @map("is_deleted")
+  createdBy        String?   @map("created_by")
+  updatedBy        String?   @map("updated_by")
+  deletedBy        String?   @map("deleted_by")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  deletedAt        DateTime? @map("deleted_at")
 
   childCategory  MotorKeyValueCategory @relation("MotorChildCategory", fields: [childCategoryId], references: [id])
   parentCategory MotorKeyValueCategory @relation("MotorParentCategory", fields: [parentCategoryId], references: [id])
 
-  @@unique([childCategoryId, parentCategoryId])
+  @@unique([childCategoryId, parentCategoryId, isDeleted])
+  @@index([isActive])
+  @@index([isDeleted])
   @@map("motor_category_relation")
 }
 
 model MotorKeyValueStore {
-  id          String   @id @default(uuid())
-  categoryId  String   @map("category_id")
-  keyName     String   @map("key_name")
-  iplId       String   @map("ipl_id")
-  parentKeyId String?  @map("parent_key_id")
-  sortOrder   Int      @default(0) @map("sort_order")
-  active      Boolean  @default(true)
-  deleted     Boolean  @default(false)
-  createdBy   String?  @map("created_by")
-  updatedBy   String?  @map("updated_by")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  id          String    @id @default(uuid())
+  categoryId  String    @map("category_id")
+  keyName     String    @map("key_name")
+  parentKeyId String?   @map("parent_key_id")
+  sortOrder   Int       @default(0) @map("sort_order")
+  isActive    Boolean   @default(true) @map("is_active")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
+  createdBy   String?   @map("created_by")
+  updatedBy   String?   @map("updated_by")
+  deletedBy   String?   @map("deleted_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
 
-  category        MotorKeyValueCategory @relation(fields: [categoryId], references: [id], name: "MotorCategoryKeyValues")
-  parent          MotorKeyValueStore?   @relation("ParentChild", fields: [parentKeyId], references: [id])
-  children        MotorKeyValueStore[]  @relation("ParentChild")
-  motorRtoRegions MotorRto[]            @relation("rtoRegion")
-  motorRtoZones   MotorRto[]            @relation("rtoZone")
+  category         MotorKeyValueCategory @relation(fields: [categoryId], references: [id], name: "MotorCategoryKeyValues")
+  parent           MotorKeyValueStore?   @relation("ParentChild", fields: [parentKeyId], references: [id])
+  children         MotorKeyValueStore[]  @relation("ParentChild")
+  motorRtoRegions  MotorRto[]            @relation("rtoRegion")
+  motorRtoZones    MotorRto[]            @relation("rtoZone")
+  motorModels      MotorModel[]          @relation("MotorCategoryModels")
+  motorVariants    MotorVariant[]        @relation("MotorCategoryVariants")
+  fuelTypeVariants MotorVariant[]        @relation("MotorFuelTypeVariants")
 
-  @@unique([categoryId, keyName], name: "uq_motor_kvs_category_key")
-  @@index([categoryId, parentKeyId, sortOrder], name: "idx_motor_kvs_hierarchy")
-  @@index([categoryId, sortOrder], name: "idx_motor_kvs_category_order")
-  @@index([active, deleted], name: "idx_motor_kvs_is_active_deleted")
+  @@unique([categoryId, keyName, isDeleted])
+  @@index([categoryId, parentKeyId])
+  @@index([categoryId])
+  @@index([isActive])
+  @@index([isDeleted])
+  @@index([sortOrder])
   @@map("motor_key_value_store")
 }
 
