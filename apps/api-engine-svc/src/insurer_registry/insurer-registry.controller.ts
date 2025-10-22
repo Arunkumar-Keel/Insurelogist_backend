@@ -7,35 +7,37 @@ import { CreateInsurerRegistryDto, UpdateInsurerRegistryDto } from '../dtos/insu
 export class InsurerRegistryController {
   constructor(private readonly insurerRegistryService: InsurerRegistryService) {}
 
-  @GrpcMethod('ApiEngineService', 'CreateInsurerRegistry')
+ @GrpcMethod('ApiEngineService', 'CreateInsurerRegistry')
   async createInsurerRegistry(data: CreateInsurerRegistryDto) {
-    return this.insurerRegistryService.createInsurerRegistry(data);
+    const registry = await this.insurerRegistryService.createInsurerRegistry(data);
+    return { insurer_registry: registry }; 
   }
 
-  @GrpcMethod('ApiEngineService', 'GetInsurerRegistry')
+ @GrpcMethod('ApiEngineService', 'GetInsurerRegistry')
   async getInsurerRegistry(data: { id: string }) {
-    return this.insurerRegistryService.getInsurerRegistry(data.id);
+    const registry = await this.insurerRegistryService.getInsurerRegistry(data.id);
+    return { insurer_registry: registry }; 
   }
 
-  @GrpcMethod('ApiEngineService', 'UpdateInsurerRegistry')
+ @GrpcMethod('ApiEngineService', 'UpdateInsurerRegistry')
   async updateInsurerRegistry(data: { id: string } & UpdateInsurerRegistryDto) {
-    return this.insurerRegistryService.updateInsurerRegistry(data);
+    const updated = await this.insurerRegistryService.updateInsurerRegistry(data);
+    return { insurer_registry: updated }; 
   }
 
-  @GrpcMethod('ApiEngineService', 'ListInsurerRegistries')
+ @GrpcMethod('ApiEngineService', 'ListInsurerRegistries')
   async listInsurerRegistry(data: {
     page: number;
     limit: number;
     filters?: Record<string, string>;
   }) {
     const page = data.page || 1;
-    const limit = data.limit || 10;
+    const page_size = data.limit || 10;
     const filterMap = data.filters || {};
 
-    // Convert filters from string to typed values
     const servicePayload = {
       page,
-      limit,
+      limit: page_size,
       searchTerm: filterMap.searchTerm,
       sortBy: filterMap.sortBy,
       sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',
@@ -48,21 +50,23 @@ export class InsurerRegistryController {
       updatedBy: filterMap.updatedBy,
     };
 
-    const { items, totalItems } = await this.insurerRegistryService.listInsurerRegistry(servicePayload);
+    const result = await this.insurerRegistryService.listInsurerRegistry(servicePayload);
 
-    const totalPages = Math.ceil(totalItems / limit);
-
-    return {
-      items,
-      totalItems,
-      totalPages,
-      currentPage: page,
-    };
+  return {
+    insurer_registries: result.insurer_registries, 
+    total_count: result.total_count,
+    page: result.page,      
+    page_size: result.page_size,
+  };
   }
 
-  @GrpcMethod('ApiEngineService', 'DeleteInsurerRegistry')
+ @GrpcMethod('ApiEngineService', 'DeleteInsurerRegistry')
   async deleteInsurerRegistry(data: { id: string }) {
     await this.insurerRegistryService.deleteInsurerRegistry(data.id);
-    return {};
+    return {
+      success: true,
+      deleted_count: 1,
+      failed_ids: [],
+    }; 
   }
 }
