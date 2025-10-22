@@ -27,8 +27,7 @@ model ApiEngineKeyValueCategory {
   childRelations  ApiEngineCategoryRelation[] @relation("ApiEngineChildCategory")
 
   @@unique([categoryName, isDeleted])
-  @@index([isActive])
-  @@index([isDeleted])
+  @@index([isActive, isDeleted])
   @@map("api_engine_key_value_category")
 }
 
@@ -49,8 +48,7 @@ model ApiEngineCategoryRelation {
   parentCategory ApiEngineKeyValueCategory @relation("ApiEngineParentCategory", fields: [parentCategoryId], references: [id])
 
   @@unique([childCategoryId, parentCategoryId, isDeleted])
-  @@index([isActive])
-  @@index([isDeleted])
+  @@index([isActive, isDeleted])
   @@map("api_engine_category_relation")
 }
 
@@ -86,8 +84,7 @@ model ApiEngineKeyValueStore {
   @@unique([categoryId, keyName, isDeleted])
   @@index([categoryId, parentKeyId])
   @@index([categoryId])
-  @@index([isActive])
-  @@index([isDeleted])
+  @@index([isActive, isDeleted])
   @@map("api_engine_key_value_store")
 }
 
@@ -106,37 +103,66 @@ enum Environment {
 }
 
 model InsurerRegistry {
-  id                String            @id @default(uuid())
-  gInsurerId        String            @map("g_insurer_id") //from base master data
-  environment       Environment       @map("environment")
-  integrationStatus IntegrationStatus @default(pending) @map("integration_status")
-  lastCheckedAt     DateTime?         @map("last_checked_at")
-  notes             String?           @map("notes")
-  onboardedAt       DateTime?         @map("onboarded_at")
-  isActive          Boolean           @default(true) @map("is_active")
-  isDeleted         Boolean           @default(false) @map("is_deleted")
-  createdBy         String?           @map("created_by")
-  updatedBy         String?           @map("updated_by")
-  deletedBy         String?           @map("deleted_by")
-  createdAt         DateTime          @default(now()) @map("created_at")
-  updatedAt         DateTime          @updatedAt @map("updated_at")
-  deletedAt         DateTime?         @map("deleted_at")
+  id            String    @id @default(uuid())
+  gInsurerId    String    @map("g_insurer_id") //from base master data
+  lastCheckedAt DateTime? @map("last_checked_at")
+  isActive      Boolean   @default(true) @map("is_active")
+  isDeleted     Boolean   @default(false) @map("is_deleted")
+  createdBy     String?   @map("created_by")
+  updatedBy     String?   @map("updated_by")
+  deletedBy     String?   @map("deleted_by")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
 
-  fieldMappings  FieldMapping[]       @relation("InsurerRegistryFieldMappings")
-  formOverlays   FormOverlay[]        @relation("InsurerRegistryFormOverlay")
-  formBindings   FormBinding[]        @relation("InsurerRegistryFormBinding")
-  schemaOverlays SchemaOverlay[]      @relation("InsurerRegistrySchemaOverlay")
-  apiRegistries  ApiRegistry[]        @relation("InsurerRegistryForApiReg")
-  workflows      WorkflowDictionary[] @relation("InsurerRegistryWorkFlowDict")
+  fieldMappings          FieldMapping[]           @relation("InsurerRegistryFieldMappings")
+  formOverlays           FormOverlay[]            @relation("InsurerRegistryFormOverlay")
+  formBindings           FormBinding[]            @relation("InsurerRegistryFormBinding")
+  schemaOverlays         SchemaOverlay[]          @relation("InsurerRegistrySchemaOverlay")
+  apiRegistries          ApiRegistry[]            @relation("InsurerRegistryForApiReg")
+  workflows              WorkflowDictionary[]     @relation("InsurerRegistryWorkFlowDict")
+  InsurerProductRegistry InsurerProductRegistry[]
 
-  @@unique([gInsurerId, environment])
+  @@unique([gInsurerId, isDeleted])
   @@index([gInsurerId])
-  @@index([environment])
   @@index([isActive, isDeleted])
   @@map("insurer_registry")
 }
 
-enum TransformCategory {
+model InsurerProductRegistry {
+  id                 String            @id @default(uuid())
+  insurerRegistryId  String            @map("insurer_registry_id")
+  gLobId             String            @map("g_lob_id") // LOB from KV
+  gProductId         String?           @map("g_product_id") // Product
+  gSubProductId      String?           @map("g_sub_product_id") // Sub-Product  
+  gVehicleCategoryId String?           @map("g_vehicle_category_id") // Vehicle Category
+  environment        Environment       @map("environment")
+  integrationStatus  IntegrationStatus @default(pending) @map("integration_status")
+  onboardedAt        DateTime?         @map("onboarded_at")
+  notes              String?           @map("notes")
+  isActive           Boolean           @default(true) @map("is_active")
+  isDeleted          Boolean           @default(false) @map("is_deleted")
+  createdBy          String?           @map("created_by")
+  updatedBy          String?           @map("updated_by")
+  deletedBy          String?           @map("deleted_by")
+  createdAt          DateTime          @default(now()) @map("created_at")
+  updatedAt          DateTime          @updatedAt @map("updated_at")
+  deletedAt          DateTime?         @map("deleted_at")
+
+  insurerRegistry InsurerRegistry @relation(fields: [insurerRegistryId], references: [id])
+
+  @@unique([insurerRegistryId, gLobId, gProductId, gSubProductId, gVehicleCategoryId, environment, isDeleted])
+  @@index([insurerRegistryId])
+  @@index([gLobId])
+  @@index([gProductId])
+  @@index([gSubProductId])
+  @@index([gVehicleCategoryId])
+  @@index([environment])
+  @@index([isActive, isDeleted])
+  @@map("insurer_product_registry")
+}
+
+enum TransformFnCategory {
   string
   date
   numeric
@@ -147,27 +173,28 @@ enum TransformCategory {
 }
 
 model transformFnDictionary {
-  id           String             @id @default(uuid())
-  code         String             @unique //"to_upper", "date_fmt"
+  id           String               @id @default(uuid())
+  code         String //"to_upper", "date_fmt"
   name         String
   description  String?
-  categoryId   TransformCategory? @map("category_id")
-  sampleInput  Json? // for documentation
-  sampleOutput Json?
-  configSchema Json? // keys are expected in mapping_config
-  isActive     Boolean            @default(true) @map("is_active")
-  isDeleted    Boolean            @default(false) @map("is_deleted")
-  createdBy    String?            @map("created_by")
-  updatedBy    String?            @map("updated_by")
-  deletedBy    String?            @map("deleted_by")
-  createdAt    DateTime           @default(now()) @map("created_at")
-  updatedAt    DateTime           @updatedAt @map("updated_at")
-  deletedAt    DateTime?          @map("deleted_at")
+  categoryId   TransformFnCategory? @map("category_id")
+  sampleInput  Json?                @map("sample_input")
+  sampleOutput Json?                @map("sample_output")
+  configSchema Json?                @map("config_schema")
+  isActive     Boolean              @default(true) @map("is_active")
+  isDeleted    Boolean              @default(false) @map("is_deleted")
+  createdBy    String?              @map("created_by")
+  updatedBy    String?              @map("updated_by")
+  deletedBy    String?              @map("deleted_by")
+  createdAt    DateTime             @default(now()) @map("created_at")
+  updatedAt    DateTime             @updatedAt @map("updated_at")
+  deletedAt    DateTime?            @map("deleted_at")
 
   fieldMappings FieldMapping[]
 
-  @@index([categoryId], name: "idx_transform_fn_category")
-  @@index([isActive, isDeleted], name: "idx_trnsfn_dict_is_active_deleted")
+  @@unique([code, isDeleted])
+  @@index([categoryId])
+  @@index([isActive, isDeleted])
   @@map("transform_fn_dictionary")
 }
 
@@ -197,11 +224,12 @@ model FieldDictionary {
   widgetType    ApiEngineKeyValueStore? @relation("WidgetTypeRef", fields: [widgetTypeId], references: [id])
   fieldCategory ApiEngineKeyValueStore? @relation("FieldCategoryRef", fields: [fieldCategoryId], references: [id])
 
-  @@unique([name, lobId, fieldCategoryId], name: "uq_field_name_lob_category")
-  @@index([lobId], name: "idx_field_lob")
-  @@index([fieldCategoryId], name: "idx_field_category")
-  @@index([dataTypeId], name: "idx_field_data_type")
-  @@index([widgetTypeId], name: "idx_field_widget_type")
+  @@unique([lobId, name, fieldCategoryId, isDeleted])
+  @@index([lobId])
+  @@index([fieldCategoryId])
+  @@index([dataTypeId])
+  @@index([widgetTypeId])
+  @@index([isActive, isDeleted])
   @@map("field_dictionary")
 }
 
@@ -214,8 +242,8 @@ enum DataDirection {
 model FieldMapping {
   id                String        @id @default(uuid())
   fieldId           String        @map("field_id")
-  insurerRegId      String        @map("insurer_reg_id")
-  apiCategoryId     String?       @map("api_category_id")
+  insurerRegId      String        @map("insurer_reg_id") //insurer registry id
+  apiCategoryId     String?       @map("api_category_id") //quote_req, proposal_resp
   externalFieldPath String        @map("external_field_path") // dot notation path
   dataDirection     DataDirection @map("data_direction")
   transformFnId     String?       @map("transform_fn") // date_fmt, to_upper, custom
@@ -235,12 +263,13 @@ model FieldMapping {
   apiCategory     ApiEngineKeyValueStore? @relation("FieldApiOperationRef", fields: [apiCategoryId], references: [id])
   transformFns    transformFnDictionary?  @relation(fields: [transformFnId], references: [id])
 
-  @@unique([fieldId, insurerRegId, apiCategoryId, version, dataDirection])
-  @@index([fieldId], name: "idx_field_mapping_field")
-  @@index([insurerRegId], name: "idx_field_mapping_insurer")
-  @@index([apiCategoryId], name: "idx_field_mapping_api_operation")
-  @@index([transformFnId], name: "idx_field_mapping_transform_fn")
-  @@index([dataDirection], name: "idx_field_mapping_direction")
+  @@unique([fieldId, insurerRegId, apiCategoryId, version, dataDirection, isDeleted])  
+  @@index([fieldId])
+  @@index([insurerRegId])
+  @@index([apiCategoryId])
+  @@index([transformFnId])
+  @@index([dataDirection])
+  @@index([isActive, isDeleted])
   @@map("field_mappings")
 }
 
