@@ -177,7 +177,7 @@ model transformFnDictionary {
   code         String //"to_upper", "date_fmt"
   name         String
   description  String?
-  categoryId   TransformFnCategory? @map("category_id")
+  categoryId   TransformFnCategory @map("category_id")
   sampleInput  Json?                @map("sample_input")
   sampleOutput Json?                @map("sample_output")
   configSchema Json?                @map("config_schema")
@@ -206,7 +206,7 @@ model FieldDictionary {
   constraints     Json? // validation rules: pattern, min/max, enum values
   widgetTypeId    String?   @map("widget_type_id") // text, select, date, checkbox
   widgetOptions   Json?     @map("widget_options") // dropdown options, placeholders
-  fieldCategoryId String?   @map("field_category_id") // personal, vehicle, policy
+  fieldCategoryId String    @map("field_category_id") // personal, vehicle, policy
   isRequired      Boolean   @default(false) @map("is_required")
   lobId           String    @map("lob_id") // motor, health, life, global
   description     String?
@@ -243,7 +243,7 @@ model FieldMapping {
   id                String        @id @default(uuid())
   fieldId           String        @map("field_id")
   insurerRegId      String        @map("insurer_reg_id") //insurer registry id
-  apiCategoryId     String?       @map("api_category_id") //quote_req, proposal_resp
+  apiCategoryId     String        @map("api_category_id") //quote_req, proposal_resp
   externalFieldPath String        @map("external_field_path") // dot notation path
   dataDirection     DataDirection @map("data_direction")
   transformFnId     String?       @map("transform_fn") // date_fmt, to_upper, custom
@@ -263,7 +263,7 @@ model FieldMapping {
   apiCategory     ApiEngineKeyValueStore? @relation("FieldApiOperationRef", fields: [apiCategoryId], references: [id])
   transformFns    transformFnDictionary?  @relation(fields: [transformFnId], references: [id])
 
-  @@unique([fieldId, insurerRegId, apiCategoryId, version, dataDirection, isDeleted])  
+  @@unique([fieldId, insurerRegId, apiCategoryId, version, dataDirection, isDeleted])
   @@index([fieldId])
   @@index([insurerRegId])
   @@index([apiCategoryId])
@@ -276,7 +276,7 @@ model FieldMapping {
 model FormBlueprint {
   id            String    @id @default(uuid())
   lobId         String    @map("lob_id") // motor, health, life, global
-  apiCategoryId String?   @map("api_category_id") //e.g. quote, proposal, payment (optional, NULL means all)
+  apiCategoryId String    @map("api_category_id") //e.g. quote, proposal, payment (optional, NULL means all)
   version       String
   jsonSchema    Json      @map("json_schema") // canonical JSON Schema
   effectiveFrom DateTime  @map("effective_from")
