@@ -7,7 +7,7 @@ import { InsurerVehModelInterface } from '../interfaces/insurer-vehicle-model.in
 interface InsVehModelGrpc {
   CreateInsVehModel(data: CreateInsurerModelDto): Observable<InsurerVehModelInterface>;
   GetInsVehModel(data: { id: string }): Observable<InsurerVehModelInterface>;
-  ListInsModel(data: { page: number; limit: number }): Observable<{
+  ListInsModel(data: { page: number; limit: number, filters: Record<string, string>; }): Observable<{
     items: InsurerVehModelInterface[];
     totalItems: number;
     currentPage: number;
@@ -39,8 +39,23 @@ export class InsVehModelService implements OnModuleInit {
     return await firstValueFrom(this.grpcService.UpdateInsVehModel(dto));
   }
 
-  async list(pagination: { page: number; limit: number }) {
-    const res = await firstValueFrom(this.grpcService.ListInsModel(pagination));
+  async list(pagination: any) {
+      const filtersMap: Record<string, string> = {};
+    if (pagination.searchTerm) filtersMap.searchTerm = pagination.searchTerm;
+  if (pagination.sortBy) filtersMap.sortBy = pagination.sortBy;
+  if (pagination.sortOrder) filtersMap.sortOrder = pagination.sortOrder;
+  if (pagination.active !== undefined) filtersMap.active = String(pagination.active);
+  if (pagination.deleted !== undefined) filtersMap.deleted = String(pagination.deleted);
+  if (pagination.dropdown !== undefined) filtersMap.dropdown = String(pagination.dropdown);
+  if (pagination.createdBy) filtersMap.createdBy = pagination.createdBy;
+  if (pagination.updatedBy) filtersMap.updatedBy = pagination.updatedBy;
+
+    const grpcPayload = {
+    page: pagination.page || 1,
+    limit: pagination.limit || 10,
+    filters: filtersMap,
+  };
+    const res = await firstValueFrom(this.grpcService.ListInsModel(grpcPayload));
     return {
       items: res.items || [],
       total: res.totalItems || 0,

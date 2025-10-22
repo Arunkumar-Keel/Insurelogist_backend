@@ -1,14 +1,10 @@
 import { Injectable, OnModuleInit, Inject } from '@nestjs/common';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { Observable, firstValueFrom } from 'rxjs';
-import { CreateInsurerDto, UpdateInsurerDto } from './dtos/insurer-master.dto';
-import { insurerMaster } from './interfaces/insurer-master.interface';
-import { CreateGeneralBankDto, UpdateGeneralBankDto } from './dtos/general-bank.dto';
-import { GeneralBankInterface } from './interfaces/general-bank.interface';
-import { CreateBranchRequestDto, CreateBranchWithAddressDto, UpdateBranchWithAddressDto } from './dtos/branch-address-map.dto';
-import { BranchWithAddress } from './interfaces/branch-address-map.interface';
+import { insurerMaster } from '../interfaces/insurer-master.interface';
+import { CreateInsurerDto, UpdateInsurerDto } from '../dtos/insurer-master.dto';
 
-interface IMasterManagementServiceGrpc {
+interface generalInsurerServiceGrpc {
   createInsurer(data: CreateInsurerDto): Observable<insurerMaster>;
   GetInsurer(data: { id: string }): Observable<insurerMaster>;
   GetInsurerByIplId(data: { iplInsurerId: string }): Observable<insurerMaster>;
@@ -27,29 +23,16 @@ interface IMasterManagementServiceGrpc {
     message: string;
     insertedCount: number;
   }>;
-
-
-  createBranch(data: CreateBranchRequestDto): Observable<BranchWithAddress>;
-  getBranch(data: { iplBankBranchId: string }): Observable<BranchWithAddress>;
-  listBranches(data: { page: number; limit: number }): Observable<{
-    items: BranchWithAddress[];
-    totalItems: number;
-    currentPage: number;
-    totalPages: number;
-  }>;
-  updateBankBranch(data: { iplBankBranchId: string } & UpdateBranchWithAddressDto): Observable<BranchWithAddress>;
-  deleteBankBranch(data: { iplBankBranchId: string }): Observable<{}>;
-
 }
 
 @Injectable()
-export class MasterManagementService implements OnModuleInit {
-  private grpcService: IMasterManagementServiceGrpc;
+export class InsurerMasterService implements OnModuleInit {
+  private grpcService: generalInsurerServiceGrpc;
 
   constructor(@Inject('MASTER_MANAGEMENT') private readonly client: ClientGrpc) { }
 
   onModuleInit() {
-    this.grpcService = this.client.getService<IMasterManagementServiceGrpc>('MasterManagementService');
+    this.grpcService = this.client.getService<generalInsurerServiceGrpc>('MasterManagementService');
   }  
 
   async createInsurerMaster(dto: CreateInsurerDto) {
@@ -97,15 +80,5 @@ async getInsurerByIplId(iplInsurerId: string) {
   }
   async deleteInsurerMaster(id: string) {
     return await firstValueFrom(this.grpcService.deleteInsurer({ id }));
-  }
-
-  async bulkUpload(entity: string, file: Express.Multer.File) {
-    const request = {
-      entity,
-      filename: file.originalname,
-      file: Buffer.from(file.buffer)
-    };
-
-    return await firstValueFrom(this.grpcService.BulkUpload(request));
   }
 }

@@ -12,10 +12,7 @@ export class MotorKeyValueCategoryController {
      return this.motorKeyValueCategoryService.createCategory(data);
    }
  
-   @GrpcMethod('MasterManagementService', 'ListCategoryKeyValue')
-   async listCategoryKeyValue(_: {}) {
-     return this.motorKeyValueCategoryService.listCategoryKeyValue();
-   }
+   
  
    @GrpcMethod('MasterManagementService', 'GetCategoryKeyValue')
    async getCategoryKeyValue({ id }: { id: string }) {
@@ -73,7 +70,6 @@ export class MotorKeyValueCategoryController {
     dropdown,
   });
 
-
   return {
     items: result.items,
     total: result.total, 
@@ -87,8 +83,8 @@ export class MotorKeyValueCategoryController {
      return this.motorKeyValueCategoryService.updateCategoryKeyValue(id, dto);
    }
    @GrpcMethod('MasterManagementService', 'DeleteCategoryKeyValue')
-   deleteCategorykeyValue(data: { ids: string[] }) {
-     this.motorKeyValueCategoryService.deleteCategorykeyValue(data.ids); return {};
+   async deleteCategorykeyValue(data: { ids: string[] }) {
+    await  this.motorKeyValueCategoryService.deleteCategorykeyValue(data.ids); return {};
    }
  
  

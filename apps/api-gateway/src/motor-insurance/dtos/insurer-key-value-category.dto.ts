@@ -6,7 +6,10 @@ export class CreateInsurerKeyValueCategoryDto {
   @IsOptional()
   @IsString()
   iplInsurerId?: string;
-
+  @ApiProperty({ example: "uuid-1234", description: "Optional Insurer ID" })
+  @IsOptional()
+  @IsString()
+  parentCategoryId?: string
   @ApiProperty({ example: "Policy Category", description: "Unique category name" })
   @IsString()
   categoryName: string;
@@ -43,4 +46,4 @@ export class CreateInsurerKeyValueCategoryDto {
 }
 
 // Update DTO automatically makes all fields optional
-export class UpdateInsurerKeyValueCategoryDto extends PartialType(CreateInsurerKeyValueCategoryDto) {}
+export class UpdateInsurerKeyValueCategoryDto extends PartialType(CreateInsurerKeyValueCategoryDto) { }

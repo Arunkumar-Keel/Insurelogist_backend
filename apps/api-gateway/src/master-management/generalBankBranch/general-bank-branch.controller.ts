@@ -14,7 +14,6 @@ export class GeneralBankBranchController {
       @ApiOperation({ summary: 'Create a new branch with address' })
       @ApiResponse({ status: 201, description: 'Branch created successfully', type: BaseResponse })
       async createBranch(@Body() dto: CreateBranchWithAddressDto): Promise<BaseResponse<any>> {
-        console.log('Creating branch:', dto);
         const branch = await this.generalBankBranchService.createBranch(dto);
         return ResponseFactory.created(branch, 'Branch created successfully');
       }

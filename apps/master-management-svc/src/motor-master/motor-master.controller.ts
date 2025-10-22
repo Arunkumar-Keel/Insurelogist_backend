@@ -11,7 +11,7 @@ import { PrismaService } from '../prisma/prisma.service';
 export class MotorMasterController {
   constructor(private readonly vehicleService: MotorMasterService,
     // private readonly bulkUploadService: BulkUploadService,
-         private readonly prisma: PrismaService
+    private readonly prisma: PrismaService
 
   ) { }
 
@@ -23,54 +23,50 @@ export class MotorMasterController {
 
   @GrpcMethod('MasterManagementService', 'GetBodyStyle')
   async getBodyStyle(data: { id: string }) {
-    console.log('dataaaa', data);
-    
     return this.vehicleService.getBodyStyle(data.id);
   }
 
   @GrpcMethod('MasterManagementService', 'UpdateBodyStyle')
   async updateBodyStyle(data: { id: string } & UpdateBodyStyleDto) {
-    console.log('id id did :', data.id);
-    
     return this.vehicleService.updateBodyStyle(data);
   }
 
-@GrpcMethod('MasterManagementService', 'ListBodyStyles')
-async listBodyStyle(data: {
-  page: number;
-  limit: number;
-  filters?: Record<string, string>;
-}) {
-  const page = data.page || 1;
-  const limit = data.limit || 10;
-  const filterMap = data.filters || {};
+  @GrpcMethod('MasterManagementService', 'ListBodyStyles')
+  async listBodyStyle(data: {
+    page: number;
+    limit: number;
+    filters?: Record<string, string>;
+  }) {
+    const page = data.page || 1;
+    const limit = data.limit || 10;
+    const filterMap = data.filters || {};
 
-  // Convert string map to typed filters
-  const servicePayload = {
-    page,
-    limit,
-    searchTerm: filterMap.searchTerm,
-    sortBy: filterMap.sortBy,
- sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',   
-  active: filterMap.active === 'true',
-    deleted: filterMap.deleted ? filterMap.deleted === 'true' : false, 
-    bodyTypeId: filterMap.bodyTypeId,
-    dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
-    createdBy: filterMap.createdBy,
-    updatedBy: filterMap.updatedBy,
-  };
+    // Convert string map to typed filters
+    const servicePayload = {
+      page,
+      limit,
+      searchTerm: filterMap.searchTerm,
+      sortBy: filterMap.sortBy,
+      sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',
+      active: filterMap.active !== undefined ? filterMap.active === 'true' : undefined,
+      deleted: filterMap.deleted ? filterMap.deleted === 'true' : false,
+      bodyTypeId: filterMap.bodyTypeId,
+      dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
+      createdBy: filterMap.createdBy,
+      updatedBy: filterMap.updatedBy,
+    };
 
-  const { items, totalItems } = await this.vehicleService.listBodyStyle(servicePayload);
+    const { items, totalItems } = await this.vehicleService.listBodyStyle(servicePayload);
 
-  const totalPages = Math.ceil(totalItems / limit);
+    const totalPages = Math.ceil(totalItems / limit);
 
-  return {
-    items,
-    totalItems,
-    totalPages,
-    currentPage: page,
-  };
-}
+    return {
+      items,
+      totalItems,
+      totalPages,
+      currentPage: page,
+    };
+  }
 
   @GrpcMethod('MasterManagementService', 'DeleteBodyStyle')
   async deleteBodyStyle(data: { id: string }) {
@@ -85,14 +81,14 @@ async listBodyStyle(data: {
   }
 
   @GrpcMethod('MasterManagementService', 'GetBodyType')
-async getBodyType(data: { id: string }) {
-  const { id } = data;   
-  if (!id) throw new NotFoundException("ID is required");
+  async getBodyType(data: { id: string }) {
+    const { id } = data;
+    if (!id) throw new NotFoundException("ID is required");
 
-  const bodyType = await this.prisma.motorBodyType.findUnique({ where: { id } });  
-  if (!bodyType) throw new NotFoundException(`BodyType with ID ${id} not found`);
-  return bodyType;
-}
+    const bodyType = await this.prisma.motorBodyType.findUnique({ where: { id } });
+    if (!bodyType) throw new NotFoundException(`BodyType with ID ${id} not found`);
+    return bodyType;
+  }
 
 
   @GrpcMethod('MasterManagementService', 'UpdateBodyType')
@@ -101,22 +97,22 @@ async getBodyType(data: { id: string }) {
   }
 
   @GrpcMethod('MasterManagementService', 'ListBodyTypes')
-  async listBodyType(data: { page: number; limit: number;   filters?: Record<string, string>; }) {
+  async listBodyType(data: { page: number; limit: number; filters?: Record<string, string>; }) {
     const page = data.page || 1;
     const limit = data.limit || 10;
-      const filterMap = data.filters || {};
-      const servicePayload = {
-    page,
-    limit,
-    searchTerm: filterMap.searchTerm,
-    sortBy: filterMap.sortBy,
- sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',   
-  active: filterMap.active === 'true',
-    deleted: filterMap.deleted ? filterMap.deleted === 'true' : false, 
-    dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
-    createdBy: filterMap.createdBy,
-    updatedBy: filterMap.updatedBy,
-  };
+    const filterMap = data.filters || {};
+    const servicePayload = {
+      page,
+      limit,
+      searchTerm: filterMap.searchTerm,
+      sortBy: filterMap.sortBy,
+      sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',
+      active: filterMap.active !== undefined ? filterMap.active === 'true' : undefined,
+      deleted: filterMap.deleted ? filterMap.deleted === 'true' : false,
+      dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
+      createdBy: filterMap.createdBy,
+      updatedBy: filterMap.updatedBy,
+    };
     const { items, totalItems } = await this.vehicleService.listBodyType(servicePayload);
 
     const totalPages = Math.ceil(totalItems / limit);
@@ -130,8 +126,7 @@ async getBodyType(data: { id: string }) {
   }
   @GrpcMethod('MasterManagementService', 'DeleteBodyType')
   async deleteBodyType(data: { id: string }) {
-    console.log('datwaaaaaaaaaaaaaaaaaaaaaa', data);
-    
+
     await this.vehicleService.deleteBodyType(data.id);
     return {};
   }
@@ -141,36 +136,36 @@ async getBodyType(data: { id: string }) {
   // ---------------- Insurer Master ----------------
   @GrpcMethod('MasterManagementService', 'CreateInsurer')
   async createInsurerMaster(data: CreateInsurerDto) {
- const result  = await    this.vehicleService.createInsurerMaster(data);
-       return {
-    id: result.id,
-    iplInsurerId: result.iplInsurerId,
-    companyName: result.companyName,
-    companyCode: result.companyCode,
-    companyType: result.companyType,
-    iplIntegrated: result.iplIntegrated,
-    websiteUrl: result.websiteUrl,
-    sortOrder: result.sortOrder,
-    active: result.active,
-    deleted: result.deleted,
-    createdBy: result.createdBy || '',
-    updatedBy: result.updatedBy || '',
-    createdAt: result.createdAt.toISOString(),
-    updatedAt: result.updatedAt.toISOString(),
-  };
+    const result = await this.vehicleService.createInsurerMaster(data);
+    return {
+      id: result.id,
+      iplInsurerId: result.iplInsurerId,
+      companyName: result.companyName,
+      companyCode: result.companyCode,
+      companyType: result.companyType,
+      iplIntegrated: result.iplIntegrated,
+      websiteUrl: result.websiteUrl,
+      sortOrder: result.sortOrder,
+      active: result.active,
+      deleted: result.deleted,
+      createdBy: result.createdBy || '',
+      updatedBy: result.updatedBy || '',
+      createdAt: result.createdAt.toISOString(),
+      updatedAt: result.updatedAt.toISOString(),
+    };
   }
 
   @GrpcMethod('MasterManagementService', 'GetInsurer')
 
   async getInsurerMaster(data: { id: string }) {
-    console.log('datgaaaaaaaa',data);
-    
+    console.log('datgaaaaaaaa', data);
+
     return this.vehicleService.getInsurerMaster(data.id);
   }
-@GrpcMethod('MasterManagementService', 'GetInsurerByIplId')
-async getInsurerByIplId(data: { iplInsurerId: string }) {
-  return this.vehicleService.getInsurerByIplId(data.iplInsurerId);
-}
+  @GrpcMethod('MasterManagementService', 'GetInsurerByIplId')
+  async getInsurerByIplId(data: { iplInsurerId: string }) {
+    return this.vehicleService.getInsurerByIplId(data.iplInsurerId);
+  }
   @GrpcMethod('MasterManagementService', 'UpdateInsurer')
   async updateInsurerMaster(data: { id: string } & UpdateInsurerDto) {
     return this.vehicleService.updateInsurerMaster(data);
@@ -181,21 +176,21 @@ async getInsurerByIplId(data: { iplInsurerId: string }) {
     const page = data.page || 1;
     const limit = data.limit || 10;
     const filterMap = data.filters || {};
-   
 
-     const servicePayload = {
-    page,
-    limit,
-    searchTerm: filterMap.searchTerm,
-    sortBy: filterMap.sortBy,
-    sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',   
-    active: filterMap.active === 'true',
-    deleted: filterMap.deleted ? filterMap.deleted === 'true' : false, 
-    iplIntegrated : filterMap.iplIntegrated  ? filterMap.iplIntegrated === 'true' : undefined,
-    dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
-    createdBy: filterMap.createdBy,
-    updatedBy: filterMap.updatedBy,
-  };
+
+    const servicePayload = {
+      page,
+      limit,
+      searchTerm: filterMap.searchTerm,
+      sortBy: filterMap.sortBy,
+      sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',
+      active: filterMap.active !== undefined ? filterMap.active === 'true' : undefined,
+      deleted: filterMap.deleted ? filterMap.deleted === 'true' : false,
+      iplIntegrated: filterMap.iplIntegrated ? filterMap.iplIntegrated === 'true' : undefined,
+      dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
+      createdBy: filterMap.createdBy,
+      updatedBy: filterMap.updatedBy,
+    };
     const { items, totalItems } = await this.vehicleService.listInsurerMaster(servicePayload);
 
     const totalPages = Math.ceil(totalItems / limit);
@@ -212,8 +207,8 @@ async getInsurerByIplId(data: { iplInsurerId: string }) {
     await this.vehicleService.deleteInsurerMaster(data.id);
     return {};
   }
-  
-   // ---------------- General Bank ----------------
+
+  // ---------------- General Bank ----------------
   @GrpcMethod('MasterManagementService', 'CreateGeneralBank')
   async CreateGeneralBank(data: CreateGeneralBankDto) {
     return this.vehicleService.createGeneralBank(data);
@@ -229,33 +224,32 @@ async getInsurerByIplId(data: { iplInsurerId: string }) {
     return this.vehicleService.updateBank(data);
   }
 
- @GrpcMethod('MasterManagementService', 'ListGeneralBank')
-  async listGeneralBank(data: { page: number; limit: number ; filters?: Record<string, string>; }) {
-  const page = data.page || 1;
-  const limit = data.limit || 10;
-   const filterMap = data.filters || {};
- const servicePayload = {
-    page,
-    limit,
-    searchTerm: filterMap.searchTerm,
-    sortBy: filterMap.sortBy,
-    sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',   
-    active: filterMap.active === 'true',
-    deleted: filterMap.deleted ? filterMap.deleted === 'true' : false, 
-    dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
-    createdBy: filterMap.createdBy,
-    updatedBy: filterMap.updatedBy,
-  };
-  const { items, totalItems } = await this.vehicleService.listGeneralBank(servicePayload);
-  const totalPages = Math.ceil(totalItems / limit);
+  @GrpcMethod('MasterManagementService', 'ListGeneralBank')
+  async listGeneralBank(data: { page: number; limit: number; filters?: Record<string, string>; }) {
+    const page = data.page || 1;
+    const limit = data.limit || 10;
+    const filterMap = data.filters || {};
+    const servicePayload = {
+      page,
+      limit,
+      searchTerm: filterMap.searchTerm,
+      sortBy: filterMap.sortBy,
+      sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',
+      active: filterMap.active !== undefined ? filterMap.active === 'true' : undefined,
+      dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
+      createdBy: filterMap.createdBy,
+      updatedBy: filterMap.updatedBy,
+    };
+    const { items, totalItems } = await this.vehicleService.listGeneralBank(servicePayload);
+    const totalPages = Math.ceil(totalItems / limit);
 
-  return {
-    items,
-    totalItems,
-    totalPages,
-    currentPage: page,
-  };
- }
+    return {
+      items,
+      totalItems,
+      totalPages,
+      currentPage: page,
+    };
+  }
   @GrpcMethod('MasterManagementService', 'DeleteGeneralBank')
   async deleteGeneralBank(data: { id: string }) {
     await this.vehicleService.deleteGeneralBank(data.id);
@@ -263,12 +257,12 @@ async getInsurerByIplId(data: { iplInsurerId: string }) {
   }
   //------------------ Branch + Address ----------------------------------------
 
-@GrpcMethod('MasterManagementService', 'CreateBranch')
-async createBranch(dto: { branchWithAddress: CreateBranchWithAddressDto }) {
-  const { branch, address } = dto.branchWithAddress;
-  const result = await this.vehicleService.createBranchWithAddress({ branch, address });
-  return { branch: { branch: result.branch, address: result.address } };
-}
+  @GrpcMethod('MasterManagementService', 'CreateBranch')
+  async createBranch(dto: { branchWithAddress: CreateBranchWithAddressDto }) {
+    const { branch, address } = dto.branchWithAddress;
+    const result = await this.vehicleService.createBranchWithAddress({ branch, address });
+    return { branch: { branch: result.branch, address: result.address } };
+  }
 
   @GrpcMethod('MasterManagementService', 'GetBranch')
   async getBranch(data: { id: string }) {
@@ -276,37 +270,37 @@ async createBranch(dto: { branchWithAddress: CreateBranchWithAddressDto }) {
   }
 
   @GrpcMethod('MasterManagementService', 'UpdateBranch')
-  async updateBranch(data: UpdateBranchWithAddressDto) {    
-    const result = await  this.vehicleService.updateBranch(data);
+  async updateBranch(data: UpdateBranchWithAddressDto) {
+    const result = await this.vehicleService.updateBranch(data);
     console.log('result', result)
     return result
   }
 
   @GrpcMethod('MasterManagementService', 'ListBranches')
-  async listBranch(data: { page: number; limit: number ;   filters?: Record<string, string>; }) {
+  async listBranch(data: { page: number; limit: number; filters?: Record<string, string>; }) {
     const page = data.page || 1;
     const limit = data.limit || 10;
-     const filterMap = data.filters || {};
+    const filterMap = data.filters || {};
 
-   const servicePayload = {
-    page,
-    limit,
-    searchTerm: filterMap.searchTerm,
-    sortBy: filterMap.sortBy,
-    sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',   
-    active: filterMap.active === 'true',
-    deleted: filterMap.deleted ? filterMap.deleted === 'true' : false, 
-    bankId: filterMap.bankId,
-   entityTypeId: filterMap.entityTypeId,
-    pinCodeId: filterMap.pinCodeId,
-    cityId: filterMap.cityId,
-    districtId: filterMap.districtId,
-    stateId: filterMap.stateId,
-    countryId: filterMap.countryId,
-    dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
-    createdBy: filterMap.createdBy,
-    updatedBy: filterMap.updatedBy,
-  };
+    const servicePayload = {
+      page,
+      limit,
+      searchTerm: filterMap.searchTerm,
+      sortBy: filterMap.sortBy,
+      sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',
+      active: filterMap.active !== undefined ? filterMap.active === 'true' : undefined,
+      deleted: filterMap.deleted ? filterMap.deleted === 'true' : false,
+      bankId: filterMap.bankId,
+      entityTypeId: filterMap.entityTypeId,
+      pinCodeId: filterMap.pinCodeId,
+      cityId: filterMap.cityId,
+      districtId: filterMap.districtId,
+      stateId: filterMap.stateId,
+      countryId: filterMap.countryId,
+      dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
+      createdBy: filterMap.createdBy,
+      updatedBy: filterMap.updatedBy,
+    };
 
 
     const { items, totalItems } = await this.vehicleService.listBranch(servicePayload);

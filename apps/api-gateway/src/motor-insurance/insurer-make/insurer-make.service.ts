@@ -7,7 +7,7 @@ import { InsurerMakeInterface } from '../interfaces/insurer-make.interface';
 interface InsMakeGrpc {
   CreateInsMake(data: CreateInsurerMakeDto): Observable<InsurerMakeInterface>;
   GetInsMake(data: { id: string }): Observable<InsurerMakeInterface>;
-  ListInsMake(data: { page: number; limit: number }): Observable<{
+  ListInsMake(data: { page: number; limit: number, filters: Record<string, string>; }): Observable<{
     items: InsurerMakeInterface[];
     totalItems: number;
     currentPage: number;
@@ -39,8 +39,23 @@ export class InsMakeService implements OnModuleInit {
     return await firstValueFrom(this.grpcService.UpdateInsMake(dto));
   }
 
-  async list(pagination: { page: number; limit: number }) {
-    const res = await firstValueFrom(this.grpcService.ListInsMake(pagination));
+  async list(pagination: any) {
+     const filtersMap: Record<string, string> = {};
+    if (pagination.searchTerm) filtersMap.searchTerm = pagination.searchTerm;
+  if (pagination.sortBy) filtersMap.sortBy = pagination.sortBy;
+  if (pagination.sortOrder) filtersMap.sortOrder = pagination.sortOrder;
+  if (pagination.active !== undefined) filtersMap.active = String(pagination.active);
+  if (pagination.deleted !== undefined) filtersMap.deleted = String(pagination.deleted);
+  if (pagination.dropdown !== undefined) filtersMap.dropdown = String(pagination.dropdown);
+  if (pagination.createdBy) filtersMap.createdBy = pagination.createdBy;
+  if (pagination.updatedBy) filtersMap.updatedBy = pagination.updatedBy;
+
+    const grpcPayload = {
+    page: pagination.page || 1,
+    limit: pagination.limit || 10,
+    filters: filtersMap,
+  };
+    const res = await firstValueFrom(this.grpcService.ListInsMake(grpcPayload));
     return {
       items: res.items || [],
       total: res.totalItems || 0,

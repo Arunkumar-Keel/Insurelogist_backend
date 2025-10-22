@@ -5,4 +5,5 @@ export interface GeneralKeyValueStore {
   parentKeyId?: string | null;
   sortOrder: number;
   active: boolean;
+  parent:boolean;
 }

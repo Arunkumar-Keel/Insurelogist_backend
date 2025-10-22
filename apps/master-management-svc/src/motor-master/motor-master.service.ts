@@ -19,8 +19,11 @@ export class MotorMasterService {
 
   // ---------------- BODY STYLE ----------------
 
-  async createBodyStyle(dto: CreateBodyStyleDto) {
+  async createBodyStyle(dto: CreateBodyStyleDto) {    
     try {
+      if (!dto.motorBodyTypeId) {
+      throw new RpcException("Missing required 'motorBodyTypeId'.");
+    }
       const bodyType = await this.prisma.motorBodyType.findUnique({
         where: { id: dto.motorBodyTypeId },
       });
@@ -79,24 +82,48 @@ export class MotorMasterService {
     }
   }
 
-  async updateBodyStyle(dto: { id: string } & UpdateBodyStyleDto) {
-    try {
-      console.log('dtoooooo.id', dto.id);
-
-      if (!dto.id) {
-        throw new BadRequestException("BodyStyle ID is required");
-      }
-      const existing = await this.prisma.motorBodyStyle.findUnique({ where: { id: dto.id } });
-      if (!existing) throw new NotFoundException(`BodyStyle with ID ${dto.id} not found`);
-      return this.prisma.motorBodyStyle.update({
-        where: { id: dto.id },
-        data: { ...dto },
-
-      });
-    } catch (error) {
-      handlePrismaError(error, 'BodyStyle');
+async updateBodyStyle(dto: { id: string } & UpdateBodyStyleDto) {
+  try {
+    if (!dto.id) {
+      throw new BadRequestException("BodyStyle ID is required");
     }
+
+    const existing = await this.prisma.motorBodyStyle.findUnique({
+      where: { id: dto.id },
+    });
+    if (!existing) {
+      throw new NotFoundException(`BodyStyle with ID ${dto.id} not found`);
+    }
+
+    let updateData: any = { ...dto };
+
+    if (
+      dto.motorBodyTypeId &&
+      dto.motorBodyTypeId !== existing.motorBodyTypeId
+    ) {
+      const bodyType = await this.prisma.motorBodyType.findUnique({
+        where: { id: dto.motorBodyTypeId },
+      });
+
+      if (!bodyType) {
+        throw new RpcException(
+          `Invalid 'motorBodyTypeId': ${dto.motorBodyTypeId}. Related MotorBodyType not found.`
+        );
+      }
+
+      updateData.motorBodyTypeId = dto.motorBodyTypeId;
+      updateData.iplBodyTypeId = bodyType.iplBodyTypeId;
+    }
+
+    return await this.prisma.motorBodyStyle.update({
+      where: { id: dto.id },
+      data: updateData,
+    });
+  } catch (error) {
+    handlePrismaError(error, "BodyStyle");
   }
+}
+
 
   async listBodyStyle(filters: {
     page: number;
@@ -145,6 +172,7 @@ export class MotorMasterService {
         iplBodyStyleId: true,
         name: true,
         iplBodyTypeId: true,
+        motorBodyTypeId: true,
         active: true,
         deleted: true,
         createdBy: true,
@@ -165,6 +193,8 @@ export class MotorMasterService {
       this.prisma.motorBodyStyle.count({ where }),
     ]);
 
+    console.log('🧾 Raw Prisma Query Result:', JSON.stringify(items, null, 2));
+console.log('📊 Total Items Count:', totalItems);
     return {
       items,
       totalItems,
@@ -575,72 +605,73 @@ export class MotorMasterService {
   }
 
 
-  async createBranchWithAddress(dto: CreateBranchWithAddressDto) {
-    try {
-      return await this.prisma.$transaction(async (tx) => {
+async createBranchWithAddress(dto: CreateBranchWithAddressDto) {
+  try {
+    return await this.prisma.$transaction(async (tx) => {
+      const ENTITY_TYPE_ID = '1';
+      const CREATED_BY = 'user001';
+      const bank = await checkExistence(tx.generalBank, dto.branch.bankId, 'Bank');
 
-        const bank = await checkExistence(tx.generalBank, dto.branch.bankId, 'Bank');
-        const iplBankId = bank.iplBankId;
+      await Promise.all([
+        checkExistence(tx.generalPinCode, dto.address.pinCodeId, 'PinCode'),
+        checkExistence(tx.generalCity, dto.address.cityId, 'City'),
+        checkExistence(tx.generalDistrict, dto.address.districtId, 'District'),
+        checkExistence(tx.generalState, dto.address.stateId, 'State'),
+        checkExistence(tx.generalCountry, dto.address.countryId, 'Country'),
+        checkExistence(tx.generalEntityType, ENTITY_TYPE_ID, 'EntityType'),
+      ]);
 
-        await checkExistence(tx.generalPinCode, dto.address.pinCodeId, 'PinCode');
-        await checkExistence(tx.generalCity, dto.address.cityId, 'City');
-        await checkExistence(tx.generalDistrict, dto.address.districtId, 'District');
-        await checkExistence(tx.generalState, dto.address.stateId, 'State');
-        await checkExistence(tx.generalCountry, dto.address.countryId, 'Country');
-
-        const iplIdFormat = await generateIplId({
-          prefixSource: dto.branch.name,
-          model: tx.generalBankBranch,
-          fieldName: 'iplBankBranchId',
-        });
-
-        const branch = await tx.generalBankBranch.create({
-          data: {
-            iplBankBranchId: iplIdFormat,
-            iplBankId,
-            bankId: dto.branch.bankId,
-            name: dto.branch.name,
-            code: dto.branch.code,
-            active: dto.branch.active ?? true,
-            createdBy: 'user001',
-          },
-        });
-
-        const address = await tx.generalAddress.create({
-          data: {
-            addressLine1: dto.address.addressLine1,
-            addressLine2: dto.address.addressLine2,
-            landmark: dto.address.landmark,
-            pinCodeId: dto.address.pinCodeId,
-            cityId: dto.address.cityId,
-            districtId: dto.address.districtId,
-            stateId: dto.address.stateId,
-            countryId: dto.address.countryId,
-            latitude: dto.address.latitude,
-            longitude: dto.address.longitude,
-            createdBy: 'user001',
-          },
-        });
-
-        const entityTypeId = '1';
-        await checkExistence(tx.generalEntityType, entityTypeId, 'EntityType');
-
-        await tx.generalAddressMapping.create({
-          data: {
-            addressId: address.id,
-            entityId: branch.id,
-            entityTypeId,
-            createdBy: 'user001',
-          },
-        });
-
-        return { branch, address };
+      const iplBankBranchId = await generateIplId({
+        prefixSource: dto.branch.name,
+        model: tx.generalBankBranch,
+        fieldName: 'iplBankBranchId',
       });
-    } catch (error) {
-      console.log('Prisma error:', error);
-      throw handlePrismaError(error, 'Branch creation');
-    }
+
+      const branch = await tx.generalBankBranch.create({
+        data: {
+          iplBankBranchId,
+          iplBankId: bank.iplBankId,
+          bankId: dto.branch.bankId,
+          name: dto.branch.name,
+          code: dto.branch.code,
+          active: dto.branch.active ?? true,
+          createdBy: CREATED_BY,
+        },
+      });
+
+      const address = await tx.generalAddress.create({
+        data: {
+          addressLine1: dto.address.addressLine1,
+          addressLine2: dto.address.addressLine2 || null,
+          landmark: dto.address.landmark || null,
+          pinCodeId: dto.address.pinCodeId,
+          cityId: dto.address.cityId,
+          districtId: dto.address.districtId,
+          stateId: dto.address.stateId,
+          countryId: dto.address.countryId,
+          latitude: dto.address.latitude || null,
+          longitude: dto.address.longitude || null,
+          createdBy: CREATED_BY,
+        },
+      });
+
+      await tx.generalAddressMapping.create({
+        data: {
+          addressId: address.id,
+          entityId: branch.id,
+          entityTypeId: ENTITY_TYPE_ID,
+          createdBy: CREATED_BY,
+        },
+      });
+
+      console.log(`Branch created successfully: ${branch.id}`);
+      return { branch, address };
+    });
+  } catch (error) {
+    console.error('Branch creation failed:', error);
+    throw handlePrismaError(error, 'Branch creation');
   }
+}
 
   async getBranchWithAddress(id: string) {
     return this.prisma.$transaction(async (tx) => {
@@ -815,84 +846,185 @@ async listBranch(filters: {
   const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
   const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
 
-  // Base where filter for branches
+  // Validate filter IDs existence
+  if (!dropdown && (pinCodeId || cityId || districtId || stateId || countryId || entityTypeId)) {
+    const validationPromises: Promise<any>[] = [];
+
+    if (pinCodeId) {
+      validationPromises.push(
+        checkExistence(this.prisma.generalPinCode, pinCodeId, 'PinCode')
+      );
+    }
+    if (cityId) {
+      validationPromises.push(
+        checkExistence(this.prisma.generalCity, cityId, 'City')
+      );
+    }
+    if (districtId) {
+      validationPromises.push(
+        checkExistence(this.prisma.generalDistrict, districtId, 'District')
+      );
+    }
+    if (stateId) {
+      validationPromises.push(
+        checkExistence(this.prisma.generalState, stateId, 'State')
+      );
+    }
+    if (countryId) {
+      validationPromises.push(
+        checkExistence(this.prisma.generalCountry, countryId, 'Country')
+      );
+    }
+    if (entityTypeId) {
+      validationPromises.push(
+        checkExistence(this.prisma.generalEntityType, entityTypeId, 'EntityType')
+      );
+    }
+
+    await Promise.all(validationPromises);
+  }
+
   const branchWhere: any = { deleted: false };
   if (active !== undefined) branchWhere.active = active;
   if (searchTerm) branchWhere.name = { contains: searchTerm, mode: 'insensitive' };
   if (bankId) branchWhere.bankId = bankId;
 
-  // Build nested address filters
-  const addressWhere: any = { deleted: false };
-  if (entityTypeId) addressWhere.entityTypeId = entityTypeId;
-  if (pinCodeId) addressWhere.address = { pinCodeId };
-  if (cityId) addressWhere.address = { ...addressWhere.address, cityId };
-  if (districtId) addressWhere.address = { ...addressWhere.address, districtId };
-  if (stateId) addressWhere.address = { ...addressWhere.address, stateId };
-  if (countryId) addressWhere.address = { ...addressWhere.address, countryId };
+  if (!dropdown && (entityTypeId || pinCodeId || cityId || districtId || stateId || countryId)) {
+    const addressMappingSomeWhere: any = { deleted: false, active: true };
+    
+    if (entityTypeId) {
+      addressMappingSomeWhere.entityTypeId = entityTypeId;
+    }
+    
+    const addressSomeWhere: any = { deleted: false, active: true };
+    let hasAddressFilters = false;
+    
+    if (pinCodeId) {
+      addressSomeWhere.pinCodeId = pinCodeId;
+      hasAddressFilters = true;
+    }
+    if (cityId) {
+      addressSomeWhere.cityId = cityId;
+      hasAddressFilters = true;
+    }
+    if (districtId) {
+      addressSomeWhere.districtId = districtId;
+      hasAddressFilters = true;
+    }
+    if (stateId) {
+      addressSomeWhere.stateId = stateId;
+      hasAddressFilters = true;
+    }
+    if (countryId) {
+      addressSomeWhere.countryId = countryId;
+      hasAddressFilters = true;
+    }
 
-  // Fetch branches with nested addresses and relations
+    if (hasAddressFilters) {
+      addressMappingSomeWhere.address = addressSomeWhere;
+    }
+
+    branchWhere.addresses = {
+      some: addressMappingSomeWhere,
+    };
+  }
+
+  // Build nested address mapping filters (only if not dropdown)
+  const addressMappingWhere: any = { deleted: false };
+  
+  if (!dropdown) {
+    if (entityTypeId) {
+      addressMappingWhere.entityTypeId = entityTypeId;
+    }
+
+    // Build filters for GeneralAddress table through the address relationship
+    const addressFilters: any = { deleted: false };
+    if (pinCodeId) addressFilters.pinCodeId = pinCodeId;
+    if (cityId) addressFilters.cityId = cityId;
+    if (districtId) addressFilters.districtId = districtId;
+    if (stateId) addressFilters.stateId = stateId;
+    if (countryId) addressFilters.countryId = countryId;
+
+    // Only add address filter if there are any filters to apply
+    if (Object.keys(addressFilters).length > 1) { 
+      addressMappingWhere.address = addressFilters;
+    }
+  }
+
+  const queryInclude = dropdown
+    ? { bank: true }
+    : {
+        bank: true,
+        addresses: {
+          where: addressMappingWhere,
+          include: {
+            entityType: true,
+            address: {
+              include: {
+                city: true,
+                district: true,
+                state: true,
+                country: true,
+              },
+            },
+          },
+        },
+      };
+
   const branches = await this.prisma.generalBankBranch.findMany({
     where: branchWhere,
     skip,
     take: limit,
     orderBy: { [orderField]: orderDirection },
-    include: {
-      bank: true,
-      addresses: {
-        where: addressWhere,
-        include: {
-          entityType: true,
-          address: {
-            include: {
-              city: true,
-              district: true,
-              state: true,
-              country: true,
-            },
-          },
-        },
-      },
-    },
+    include: queryInclude,
   });
 
-  // Total items
   const totalItems = await this.prisma.generalBankBranch.count({ where: branchWhere });
 
-  // Format response
-  const items = branches.map(branch => ({
-    branch: {
-      id: branch.id,
-      iplBankBranchId: branch.iplBankBranchId,
-      iplBankId: branch.iplBankId,
-      bankId: branch.bankId,
-      name: branch.name,
-      code: branch.code,
-      active: branch.active,
-      deleted: branch.deleted,
-      createdBy: branch.createdBy || '',
-      updatedBy: branch.updatedBy || '',
-      bank: branch.bank ? { id: branch.bank.id, name: branch.bank.name } : null,
-    },
-    address: branch.addresses[0]?.address
-      ? {
-          addressLine1: branch.addresses[0].address.addressLine1,
-          addressLine2: branch.addresses[0].address.addressLine2 || '',
-          landmark: branch.addresses[0].address.landmark || '',
-          pinCodeId: branch.addresses[0].address.pinCodeId,
-          cityId: branch.addresses[0].address.cityId,
-          districtId: branch.addresses[0].address.districtId,
-          stateId: branch.addresses[0].address.stateId,
-          countryId: branch.addresses[0].address.countryId,
-          latitude: branch.addresses[0].address.latitude || 0,
-          longitude: branch.addresses[0].address.longitude || 0,
-          createdBy: branch.addresses[0].address.createdBy || '',
-          updatedBy: branch.addresses[0].address.updatedBy || '',
-          entityType: branch.addresses[0].entityType
-            ? { id: branch.addresses[0].entityType.id, name: branch.addresses[0].entityType.name }
-            : null,
-        }
-      : null,
-  }));
+  const items = branches.map(branch => {
+    if (dropdown) {
+      return {
+        id: branch.id,
+        name: branch.name,
+        code: branch.code,
+      };
+    }
+
+    return {
+      branch: {
+        id: branch.id,
+        iplBankBranchId: branch.iplBankBranchId,
+        iplBankId: branch.iplBankId,
+        bankId: branch.bankId,
+        name: branch.name,
+        code: branch.code,
+        active: branch.active,
+        deleted: branch.deleted,
+        createdBy: branch.createdBy || '',
+        updatedBy: branch.updatedBy || '',
+        bank: branch.bank ? { id: branch.bank.id, name: branch.bank.name } : null,
+      },
+      address: (branch as any).addresses?.[0]?.address
+        ? {
+            addressLine1: (branch as any).addresses[0].address.addressLine1,
+            addressLine2: (branch as any).addresses[0].address.addressLine2 || '',
+            landmark: (branch as any).addresses[0].address.landmark || '',
+            pinCodeId: (branch as any).addresses[0].address.pinCodeId,
+            cityId: (branch as any).addresses[0].address.cityId,
+            districtId: (branch as any).addresses[0].address.districtId,
+            stateId: (branch as any).addresses[0].address.stateId,
+            countryId: (branch as any).addresses[0].address.countryId,
+            latitude: (branch as any).addresses[0].address.latitude || 0,
+            longitude: (branch as any).addresses[0].address.longitude || 0,
+            createdBy: (branch as any).addresses[0].address.createdBy || '',
+            updatedBy: (branch as any).addresses[0].address.updatedBy || '',
+            entityType: (branch as any).addresses[0].entityType
+              ? { id: (branch as any).addresses[0].entityType.id, name: (branch as any).addresses[0].entityType.name }
+              : null,
+          }
+        : null,
+    };
+  });
 
   return {
     items,
@@ -901,8 +1033,6 @@ async listBranch(filters: {
     totalPages: Math.ceil(totalItems / limit),
   };
 }
-
-
 
   async deleteBranch(id: string) {
     // 1️⃣ Check if the branch exists

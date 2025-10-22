@@ -8,7 +8,6 @@ import { ListGeneralCoverageParams } from '../coverage/interface/general-coverag
 interface IMasterManagementServiceGrpc {
 
 createGeneralKeyValueCategory(data: CreateGeneralKeyValueCategoryDto): Observable<GeneralkeyValueCategory>;
-  listGeneralKeyValueCategoryAll(data: {}): Observable<{ items: GeneralkeyValueCategory[] }>;
   getGeneralKeyValueCategory(data: { id: string }): Observable<GeneralkeyValueCategory>;
   listGeneralKeyValueCategory(data: { page: number; limit: number }): Observable<{
       items: GeneralkeyValueCategory[];
@@ -63,7 +62,6 @@ export class GeneralKeyValueCategoryService {
     this.grpcService.listGeneralKeyValueCategory(grpcPayload)
   );
   const total =  res.total ?? 0;
-
   return {
     items: res.items || [],
     total: total,

@@ -12,7 +12,7 @@ service MotorInsuranceService {
 
   rpc CreateInsurerKeyValueStore(CreateInsKeyValStoreRequest) returns (InsKeyValStoreResponse);
   rpc GetInsurerKeyValueStore(GetInsKeyValStoreRequest) returns (InsKeyValStoreResponse);
-  rpc ListInsurerKeyValueStores(ListPaginationRequest) returns (InsKeyValCatListResponse);
+  rpc ListInsurerKeyValueStores(ListPaginationRequest) returns (InsKeyValCatstoreListResponse);
   rpc UpdateInsurerKeyValueStore(UpdateInsKeyValSoreRequest) returns (InsKeyValStoreResponse);
   rpc DeleteInsurerKeyValueStore(DeleteInsKeyValStoreRequest) returns (Empty);
 
@@ -76,7 +76,7 @@ service MotorInsuranceService {
   rpc DeleteInsurerRto(DeleteInsurerRtoRequest) returns (Empty);
 
 
-     rpc CreateInsFinancer(CreateInsFinancerRequest) returns (InsFinancerResponse);
+  rpc CreateInsFinancer(CreateInsFinancerRequest) returns (InsFinancerResponse);
   rpc GetInsFinancer(GetInsFinancerRequest) returns (InsFinancerResponse);
   rpc ListInsFinancer(ListPaginationRequest) returns (InsFinancerListResponse);
   rpc UpdateInsFinancer(UpdateInsFinancerRequest) returns (InsFinancerResponse);
@@ -97,7 +97,23 @@ service MotorInsuranceService {
 
     rpc BulkUploadInsurer(BulkUploadRequest) returns (BulkUploadResponse);
 
-      rpc CreateInsurerAddon (CreateInsurerAddonRequest) returns (InsurerAddonResponse);
+  rpc CreateInsurerAddon (CreateInsurerAddonRequest) returns (InsurerAddonResponse);
+  rpc UpdateInsurerAddon (UpdateInsurerAddonRequest) returns (InsurerAddonResponse);
+  rpc GetInsurerAddons(GetInsurerAddonsRequest) returns (InsurerAddonsResponse);
+  rpc ListInsurerAddons(ListInsurerAddonsRequest) returns (ListInsurerAddonsResponse);
+  rpc DeleteInsurerAddons(DeleteInsurerAddonsRequest) returns (Empty);
+
+  rpc CreateInsurerCoverage (CreateInsurerCoverageRequest) returns (CreateInsurerCoverageResponse);
+  rpc GetInsurerCoverage (GetInsurerCoverageRequest) returns (GetInsurerCoverageResponse);
+  rpc ListInsurerCoverage (ListInsurerCoverageRequest) returns (ListInsurerCoverageResponse);
+  rpc DeleteInsurerCoverage (DeleteInsurerCoverageRequest) returns (DeleteInsurerCoverageResponse);
+
+   rpc CreateInsurerDiscount(CreateInsurerDiscountRequest) returns (CreateInsurerDiscountResponse);
+   rpc GetInsurerDiscount(GetInsurerDiscountRequest) returns (InsurerDiscountResponse);
+   rpc ListInsurerDiscounts(ListInsurerDiscountsRequest) returns (ListInsurerDiscountsResponse);
+  rpc UpdateInsurerDiscount(UpdateInsurerDiscountRequest) returns (InsurerDiscountResponse);
+  rpc DeleteInsurerDiscount(DeleteInsurerDiscountRequest) returns (DeleteInsurerDiscountResponse);
+
 
 
 }
@@ -106,6 +122,12 @@ message Empty {}
 message ListPaginationRequest {
   int32 page = 1;  
   int32 limit = 2; 
+map<string, string> filters = 3;
+  bool parent=4;
+
+
+  
+  
 }
 
 //----------------- Insurer key value category -------------------------------------
@@ -118,6 +140,7 @@ message CreateInsKeyValCatRequest {
   bool active = 5; 
   bool deleted = 6;
   string createdBy = 7;
+  string parentCategoryId=8;
 }
 message GetInsKeyValCatRequest { string iplIdFormat = 1; }
 message UpdateInsKeyValCatRequest { 
@@ -128,6 +151,9 @@ message UpdateInsKeyValCatRequest {
   bool active = 5;    
   bool deleted = 6;
   string updatedBy = 7;
+  string parentCategoryId=8;
+  string id=9;
+
 }
 message DeleteInsKeyValCatRequest { string iplIdFormat = 1; }
 
@@ -153,6 +179,55 @@ message InsKeyValCatResponse {
   int32 currentPage = 4;
   }
 
+message InsurerKeyValueStore {
+  string id = 1;
+  string categoryId = 2;
+  string keyName = 3;
+  string iplId = 4;
+  string parentKeyId = 5;
+  int32 sortOrder = 6;
+  bool active = 7;
+  string createdBy = 8;
+  string updatedBy = 9;
+  string createdAt = 10;
+  string updatedAt = 11;
+  StoreCategory category = 12;
+  ParentKey parent = 13;
+  repeated InsurerKeyValueStore keyValues = 14;  // Nested child key-values
+}
+
+message StoreCategory {
+  string id = 1;
+  string categoryName = 2;
+}
+
+message ParentKey {
+  string id = 1;
+  string keyName = 2;
+  string iplId = 3;
+}
+
+message InsKeyValCatstoreListResponse {
+  repeated InsurerKeyValueStore items = 1;
+  int32 totalItems = 2;
+  int32 currentPage = 3;
+  int32 totalPages = 4;
+  int32 limit = 5;
+}
+message ParentCategory {
+  string id = 1;
+  string categoryName = 2;
+  string iplIdFormat = 3;
+  string description = 4;
+  bool active = 5;
+  string createdBy = 6;
+  string updatedBy = 7;
+  string createdAt = 8;
+  string updatedAt = 9;
+  repeated KeyValue keyValues = 10;  
+}
+
+
   //----------------- Insurer key value store -------------------------------------
 
 //----------------- request ------------------
@@ -162,8 +237,8 @@ message CreateInsKeyValStoreRequest {
   string keyName = 3; 
   string insurerValueId = 4; 
   bool parentKeyId = 5; 
-  bool sortOrder = 6;
-  string active = 7;
+  int32 sortOrder = 6;
+  bool active = 7;
   bool deleted = 8;
   string createdBy = 9;
   string categoryId = 10;
@@ -862,8 +937,8 @@ message DeleteInsurerRtoRequest {
 message ListInsurerRtoRequest {
   int32 page = 1;
   int32 limit = 2;
-  string cityId = 3;      // optional filter
-  string districtId = 4;  // optional filter
+  string cityId = 3;      
+  string districtId = 4;  
 }
 
 // ----------------- Responses -------------------
@@ -1052,6 +1127,15 @@ message CreateInsurerAddonRequest {
   bool active = 5;
   string createdBy = 6;
 }
+message UpdateInsurerAddonRequest {
+  string id=1;
+  string iplInsurerId = 2;
+  string iplAddonId = 3;
+  string insAddonId = 4;
+  string name = 5;
+  bool active = 6;
+  string UpdatedBy = 7;
+}
 message InsurerAddonResponse {
   string id = 1;
   string iplInsurerId = 2;
@@ -1062,4 +1146,293 @@ message InsurerAddonResponse {
   bool deleted = 7;
   string createdBy = 8;
   string updatedBy = 9;
+}
+
+message GetInsurerAddonsRequest {
+  string id = 1;
+}
+
+message InsurerAddonsResponse {
+  InsurerAddons addon = 1;
+}
+message InsurerAddons {
+  string id = 1;
+ string iplInsurerId = 2;
+  string iplAddonId = 3;
+  string insAddonId = 4;
+  string name = 5;
+  bool active = 6;
+  string createdBy = 8;
+  string updatedBy = 9;
+  string createdAt = 10;
+  string updatedAt = 11;
+  InsurerDetails insurerDetails = 12;
+  AddonDetails addonDetails = 13;
+}
+message InsurerDetails {
+  string id = 1;
+  string iplInsurerId = 2;
+  string companyName = 3;
+  string companyCode = 4;
+  string companyType = 5;
+  bool iplIntegrated = 6;
+  string websiteUrl = 7;
+  int32 sortOrder = 8;
+  bool active = 9;
+  bool deleted = 10;
+  string createdAt = 11;
+  string updatedAt = 12;
+}
+
+message AddonDetails {
+  string id = 1;
+  string iplAddonId = 2;
+  string name = 3;
+  string code = 4;
+  string type = 5;
+  bool active = 6;
+  bool deleted = 7;
+  string createdAt = 8;
+  string updatedAt = 9;
+}
+message ListInsurerAddonsRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  string searchTerm = 3;
+  string sortBy = 4;
+  string sortOrder = 5;
+  bool active = 6;
+  bool deleted = 7;
+  string iplInsurerId = 8;
+  string iplAddonId = 9;
+  bool dropdown = 10;
+}
+
+message ListInsurerAddonsResponse {
+  repeated InsurerAddons items = 1;
+  int32 totalItems = 2;
+  int32 totalPages = 3;
+  int32 currentPage = 4;
+}
+
+message DeleteInsurerAddonsRequest{
+    repeated string ids = 1;
+}
+
+
+message CreateInsurerCoverageRequest {
+  string iplInsurerId = 1;
+  string iplCoverageId = 2;
+  string internalCoverageTypeId = 3;
+  string iplCoverageTypeId = 4;
+  string name = 5;
+  string insCoverageId = 6;
+  string internalProductId = 7;
+  string iplProductId = 8;
+  string internalPolicyTypeId = 9;
+  string iplPolicyTypeId = 10;
+  bool active = 11;
+}
+
+message CreateInsurerCoverageResponse {
+  string id = 1;
+  string name = 2;
+  string iplCoverageId = 3;
+  string iplCoverageTypeId = 4;
+  bool active = 5;
+  string createdAt = 6;
+  string updatedAt = 7;
+}
+
+//  Get Coverage by ID
+message GetInsurerCoverageRequest {
+  string id = 1;
+}
+
+message GetInsurerCoverageResponse {
+  Coverage coverage = 1;
+}
+
+//  List Coverages
+message ListInsurerCoverageRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  bool active = 3;
+  string productId = 4;
+  string createdBy = 5;
+  string updatedBy = 6;
+  bool deleted = 7;
+  string name = 8;
+  string iplPolicyTypeId = 9;
+  string searchTerm = 10;
+  string sortBy = 11;
+  string sortOrder = 12; 
+  bool dropdown = 13;
+  string iplProductId=14;
+  string insurerAddonId=15;
+  string internalPolicyTypeId=16;
+}
+
+message ListInsurerCoverageResponse {
+  repeated Coverage items = 1;
+  int32 total = 2;
+  int32 currentPage = 3;
+  int32 totalPages = 4;
+}
+
+// Delete Coverages
+message DeleteInsurerCoverageRequest {
+  repeated string ids = 1;
+}
+
+message DeleteInsurerCoverageResponse {
+  string message = 1;
+  int32 deletedCoverages = 2;
+  int32 deletedMappings = 3;
+}
+
+
+message Coverage {
+  string id = 1;
+  string iplCoverageId = 2;
+  string name = 3;
+  string iplCoverageTypeId = 4;
+  bool active = 5;
+  string createdBy = 6;
+  string updatedBy = 7;
+  string createdAt = 8;
+  string updatedAt = 9;
+  string productId = 10;
+  string policyTypeId = 11;
+  string iplPolicyTypeId = 12;
+
+  Product product = 13;
+  PolicyType policyType = 14;
+  repeated CoverageMapping coverageMap = 15;
+}
+message CoverageMapping {
+  string id = 1;
+  string internalProductId = 2;
+  string iplProductId = 3;
+  string internalPolicyTypeId = 4;
+  string iplPolicyTypeId = 5;
+}
+
+message Product {
+  string id = 1;
+  string keyName = 2;
+  string categoryId = 3;
+  Category category = 4;
+}
+
+message Category {
+  string id = 1;
+  string categoryName = 2;
+  string description = 3;
+  string iplIdFormat = 4;
+  bool active = 5;
+  repeated KeyValue keyValues = 6;
+}
+
+message PolicyType {
+  string id = 1;
+  string keyName = 2;
+}
+
+message KeyValue {
+  string id = 1;
+  string key = 2;
+  string value = 3;
+}
+
+
+message CreateInsurerDiscountRequest {
+  string name = 1;
+  string description = 2;
+  string iplInsurerId = 3;
+  string iplDiscountId = 4;
+  string insDiscountId = 5;
+  bool active = 6;
+  string internalProductId = 7;
+  string iplProductId = 8;
+  string internalPolicyTypeId = 9;
+  string iplPolicyTypeId = 10;
+
+  string createdBy = 11;
+}
+
+message CreateInsurerDiscountResponse {
+  string id = 1;
+  string name = 2;
+  string iplDiscountId = 3;
+  bool active = 4;
+  string createdAt = 5;
+  string updatedAt = 6;
+}
+
+message GetInsurerDiscountRequest {
+  string id = 1;
+}
+
+message InsurerDiscountResponse {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  string iplInsurerId = 4;
+  string iplDiscountId = 5;
+  string insDiscountId = 6;
+  bool active = 7;
+  bool deleted = 8;
+  string createdBy = 9;
+  string updatedBy = 10;
+  string createdAt = 11;
+  string updatedAt = 12;
+
+  repeated DiscountMappingResponse mappings = 13;
+}
+
+message DiscountMappingResponse {
+  string id = 1;
+  string internalProductId = 2;
+  string iplProductId = 3;
+  string internalPolicyTypeId = 4;
+  string iplPolicyTypeId = 5;
+}
+
+message ListInsurerDiscountsRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  string sortBy = 3;
+  string sortOrder = 4;
+  string searchTerm = 5;
+  bool dropdown = 6;
+  string productId = 7;
+  string policyTypeId = 8;
+  bool active = 9;
+}
+
+message ListInsurerDiscountsResponse {
+  repeated InsurerDiscountResponse items = 1;
+  int32 total = 2;
+  int32 currentPage = 3;
+  int32 totalPages = 4;
+  int32 limit = 5;
+}
+
+message UpdateInsurerDiscountRequest {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  bool active = 4;
+  string updatedBy = 5;
+}
+
+message DeleteInsurerDiscountRequest {
+  repeated string ids = 1;
+}
+
+message DeleteInsurerDiscountResponse {
+  string message = 1;
+  int32 deletedDiscounts = 2;
+  int32 deletedMappings = 3;
 }

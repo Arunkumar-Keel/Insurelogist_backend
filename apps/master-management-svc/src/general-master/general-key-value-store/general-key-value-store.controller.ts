@@ -23,6 +23,8 @@ async listGeneralKeyValueStoreAll(payload: {
   page?: number;
   limit?: number;
   categoryId?: string;
+  parentKeyId?:string;
+  parent?:boolean;
   keyName?:string;
   active?: boolean;
   deleted?: boolean;
@@ -44,19 +46,22 @@ async listGeneralKeyValueStoreAll(payload: {
     active, 
     deleted,
     categoryId,
+    parentKeyId,
     keyName,
     createdBy,
     updatedBy,
     sortBy = 'createdAt',
     sortOrder = 'desc',
     searchTerm,
-    dropdown = false
-  } = payload; 
+    dropdown = false,
+    parent,
 
+  } = payload; 
   const filters = {
     active,
     deleted,
     categoryId,
+    parentKeyId,
     keyName,
     createdBy,
     updatedBy,
@@ -69,10 +74,9 @@ async listGeneralKeyValueStoreAll(payload: {
     sortBy,
     sortOrder,
     searchTerm,
-    dropdown
+    dropdown,
+    parent,
   );
-  
-  // Return ALL required fields
   return {
      items: result.items,
     total: result.total, 
@@ -89,8 +93,8 @@ async listGeneralKeyValueStoreAll(payload: {
      return this.generalKeyValueStoreService.updateGeneralKeyValueStore(id, dto);
    }
    @GrpcMethod('MasterManagementService', 'DeleteGeneralKeyValueStore')
-   deleteGeneralKeyValueStore(data: {  ids: string[] }) {
-     this.generalKeyValueStoreService.deleteGeneralKeyValueStore(data.ids); return {};
+   async deleteGeneralKeyValueStore(data: {  ids: string[] }) {
+    await  this.generalKeyValueStoreService.deleteGeneralKeyValueStore(data.ids); return {};
    }
  
    @GrpcMethod('MasterManagementService', 'GeneralKeyValueStoreSearch')

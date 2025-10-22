@@ -74,7 +74,10 @@ export class ListGeneralKeyValueStoreDto {
   @IsOptional()
   @IsString()
   categoryId?: string;
-
+ @ApiProperty({ example: 'uuid-arentKeyId', required: false})
+  @IsOptional()
+  @IsString()
+  parentKeyId?: string ;
   @ApiProperty({ example: 'createdAt', description: 'Sort by field', required: false })
     @IsOptional()
     @IsString()
@@ -98,6 +101,11 @@ export class ListGeneralKeyValueStoreDto {
      @Transform(({ value }) => value === "true" || value === true)
      @IsBoolean()
      dropdown?: boolean;
+      @ApiProperty({ example: false, description: "parent",required: false })
+     @IsOptional()
+     @Transform(({ value }) => value === "true" || value === true)
+     @IsBoolean()
+     parent?: boolean;
 }
 
 export class SearchGeneralKeyValueStoreDto {

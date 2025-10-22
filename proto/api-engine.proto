@@ -1,0 +1,116 @@
+syntax = "proto3";
+
+package api_engine;
+
+import "google/protobuf/timestamp.proto";
+
+service ApiEngineService {
+  rpc CreateInsurerRegistry(CreateInsurerRegistryRequest) returns (CreateInsurerRegistryResponse);
+  rpc GetInsurerRegistry(GetInsurerRegistryRequest) returns (GetInsurerRegistryResponse);
+  rpc UpdateInsurerRegistry(UpdateInsurerRegistryRequest) returns (UpdateInsurerRegistryResponse);
+  rpc DeleteInsurerRegistry(DeleteInsurerRegistryRequest) returns (DeleteInsurerRegistryResponse);
+  rpc ListInsurerRegistries(ListInsurerRegistriesRequest) returns (ListInsurerRegistriesResponse);
+}
+
+//-------------------Insurer-registry -----------------------
+
+enum IntegrationStatus {
+  INTEGRATION_STATUS_UNSPECIFIED = 0;
+  IN_PROGRESS = 1;
+  PENDING = 2;
+  CONFIGURED = 3;
+  FAILED = 4;
+  ERROR = 5;
+}
+
+enum Environment {
+  ENVIRONMENT_UNSPECIFIED = 0;
+  DEV = 1;
+  PROD = 2;
+  UAT = 3;
+}
+
+message InsurerRegistry {
+  string id = 1;
+  string g_insurer_id = 2;
+  Environment environment = 3;
+  IntegrationStatus integration_status = 4;
+  google.protobuf.Timestamp last_checked_at = 5;
+  string notes = 6;
+  google.protobuf.Timestamp onboarded_at = 7;
+  bool active = 8;
+  bool deleted = 9;
+  string created_by = 10;
+  string updated_by = 11;
+  string deleted_by = 12;
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.Timestamp updated_at = 14;
+  google.protobuf.Timestamp deleted_at = 15;
+}
+
+//request and response
+message CreateInsurerRegistryRequest {
+  string g_insurer_id = 1;
+  Environment environment = 2;
+  IntegrationStatus integration_status = 3;
+  string notes = 4;
+   bool active = 5;
+}
+
+message CreateInsurerRegistryResponse {
+  InsurerRegistry insurer_registry = 1;
+}
+
+message GetInsurerRegistryRequest {
+  string id = 1;
+}
+
+message GetInsurerRegistryResponse {
+  InsurerRegistry insurer_registry = 1;
+}
+
+message GetInsurerRegistryByGInsurerIdRequest {
+  string g_insurer_id = 1;
+  Environment environment = 2;
+}
+
+message UpdateInsurerRegistryRequest {
+  string id = 1;
+  IntegrationStatus integration_status = 2;
+  string notes = 3;
+  google.protobuf.Timestamp onboarded_at = 4;
+  bool active = 5;
+  string updated_by = 6;
+  google.protobuf.Timestamp last_checked_at = 7;  
+}
+
+message UpdateInsurerRegistryResponse {
+  InsurerRegistry insurer_registry = 1;
+}
+
+message DeleteInsurerRegistryRequest {
+  repeated string ids = 1; 
+  string deleted_by = 2;
+}
+
+message DeleteInsurerRegistryResponse {
+  bool success = 1;
+  int32 deleted_count = 2; 
+  repeated string failed_ids = 3; 
+}
+
+message ListInsurerRegistriesRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  Environment environment = 3;
+  IntegrationStatus integration_status = 4;
+  bool active = 5;
+  bool deleted = 6;
+}
+
+message ListInsurerRegistriesResponse {
+  repeated InsurerRegistry insurer_registries = 1;
+  int32 total_count = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}

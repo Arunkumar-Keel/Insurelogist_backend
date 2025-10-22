@@ -104,4 +104,32 @@ export const BULK_UPLOAD_CONFIG: BulkUploadConfig = {
   ],
   handler: 'createInsurerRTO', 
 },
+'insurer-addon': {
+  table: 'insurerAddon',
+  requiredFields: ['iplInsurerId', 'iplAddonId', 'name', 'insAddonId'],
+  handler: 'createInsurerAddons',
+},
+'insurer-coverage': {
+  table: 'insurerCoverage',
+  requiredFields: [
+    'iplCoverageId',
+    'iplInsurerId',
+    'name',
+    'insCoverageId',
+    'iplCoverageTypeId',
+  ],
+  handler: 'createInsurerCoverage',
+},
+
+ 'insurer-discount': {
+    table: 'insurerDiscount',
+    requiredFields: [
+      'iplInsurerId',
+      'iplDiscountId',
+      'name',
+      'insDiscountId',
+    ],
+    handler: 'createInsurerDiscount',
+  },
+
 };

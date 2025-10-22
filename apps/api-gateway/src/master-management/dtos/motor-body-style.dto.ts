@@ -1,15 +1,15 @@
+import { PaginationDto } from '@app/shared/dtos/pagination.dto';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsOptional, IsString } from 'class-validator';
-import { PaginationDto } from './pagination.dto';
 
 export class CreateBodyStyleDto {
   @ApiProperty({ example: 'SUV', description: 'Name of the body style' })
   @IsString()
   name: string;
 
-  @ApiProperty({ example: 'uuid-bodytype-1234', description: 'ID of the related body type' })
+  @ApiProperty({ example: '0ec08aa8-4e4a-4db9-b229-100ba2f3f4d6', description: 'ID of the related body type' })
   @IsString()
-  iplBodyTypeId: string;
+  motorBodyTypeId: string;
 
   @ApiProperty({ example: true, description: 'Whether the body style is active', default: true })
   @IsOptional()
@@ -25,7 +25,7 @@ export class UpdateBodyStyleDto {
 
   @ApiProperty({ example : 'uuid-1234' , description: "update body type", required: true})
   @IsString()
-  iplBodyTypeId: string;
+  motorBodyTypeId: string;
 
   @ApiProperty({ example: true, description: 'Whether active or not', required: false })
   @IsOptional()

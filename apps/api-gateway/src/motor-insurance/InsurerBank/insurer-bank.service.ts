@@ -7,7 +7,7 @@ import { InsurerBankInterface } from '../interfaces/insurer-bank.interface';
 interface MotorInsBankGrpc {
   createInsurerBank(data: CreateInsurerBankDto): Observable<InsurerBankInterface>;
   getInsurerBank(data: { id: string }): Observable<InsurerBankInterface>;
-  listInsurerBank(data: { page: number; limit: number }): Observable<{
+  listInsurerBank(data: { page: number; limit: number, filters: Record<string, string>; }): Observable<{
     items: InsurerBankInterface[];
     totalItems: number;
     currentPage: number;
@@ -39,9 +39,26 @@ export class InsurerBankService implements OnModuleInit {
     return await firstValueFrom(this.grpcService.updateInsurerBank(dto));
   }
 
-  async list(pagination: { page: number; limit: number }) {
-    const res = await firstValueFrom(this.grpcService.listInsurerBank(pagination));
-    return {
+  async list(pagination: any) {
+    const filtersMap: Record<string, string> = {};
+    if (pagination.searchTerm) filtersMap.searchTerm = pagination.searchTerm;
+  if (pagination.sortBy) filtersMap.sortBy = pagination.sortBy;
+  if (pagination.sortOrder) filtersMap.sortOrder = pagination.sortOrder;
+  if (pagination.active !== undefined) filtersMap.active = String(pagination.active);
+  if (pagination.deleted !== undefined) filtersMap.deleted = String(pagination.deleted);
+  if (pagination.dropdown !== undefined) filtersMap.dropdown = String(pagination.dropdown);
+  if (pagination.createdBy) filtersMap.createdBy = pagination.createdBy;
+  if (pagination.updatedBy) filtersMap.updatedBy = pagination.updatedBy;
+
+    const grpcPayload = {
+    page: pagination.page || 1,
+    limit: pagination.limit || 10,
+    filters: filtersMap,
+  };
+      const res = await firstValueFrom(
+      this.grpcService.listInsurerBank(grpcPayload)
+    );
+        return {
       items: res.items || [],
       total: res.totalItems || 0,
       currentPage: res.currentPage || pagination.page,

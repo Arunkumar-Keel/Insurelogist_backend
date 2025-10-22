@@ -1,4 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { PaginationDto } from '@app/shared/dtos/pagination.dto';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsOptional, IsString } from 'class-validator';
 
 export class CreateInsurerModelDto {
@@ -18,7 +19,7 @@ export class CreateInsurerModelDto {
   @IsString()
   name: string;
 
-    @ApiProperty({ example: 'INS-MK-001', description: 'Unique ID of the insurer make' })
+  @ApiProperty({ example: 'INS-MK-001', description: 'Unique ID of the insurer make' })
   @IsString()
   insurerMakeId: string;
 

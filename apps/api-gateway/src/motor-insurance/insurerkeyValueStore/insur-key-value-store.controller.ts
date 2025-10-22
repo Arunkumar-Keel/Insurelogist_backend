@@ -8,13 +8,13 @@ import {
 import {
     ApiOperation, ApiResponse, ApiTags
 } from '@nestjs/swagger';
-import { PaginationDto } from '../../master-management/dtos/pagination.dto';
 import {
     CreateInsurerKeyValueStoreDto,
     UpdateInsurerKeyValueStoreDto
 } from '../dtos/insurer-key-value-store.dto';
 import { InsurerKeyValueStore } from '../interfaces/insurer-key-value-store.interface';
 import { InsuranceKeyValueStoreService } from './insur-key-value-store.service';
+import { InsurerkeyvaluestoreList } from './insur-key-store.dto';
 
 @ApiTags('Insurer Key Value Store')
 @Controller('reference/motor/insurer/key_value_store')
@@ -67,25 +67,27 @@ export class InsuranceKeyValueStoreController {
     }
 
 
-    @Get()
-    @ApiOperation({ summary: 'List all Insurer Key Value Store entries with pagination' })
-    @ApiResponse({
-        status: 200,
-        description: 'Key Value Store list retrieved successfully',
-        type: BaseResponse,
-    })
-    async list(
-        @Query() query: PaginationDto,
-    ): Promise<BaseResponse<any>> {
-        const { page = 1, limit = 10 } = query;
-        const { items, total, currentPage, totalPages } =
-            await this.keyValueStoreService.list({ page, limit });
+   @Get()
+@ApiOperation({ summary: 'List all Insurer Key Value Store entries with pagination' })
+@ApiResponse({
+  status: 200,
+  description: 'Key Value Store list retrieved successfully',
+  type: BaseResponse,
+})
+async list(@Query() query: InsurerkeyvaluestoreList): Promise<BaseResponse<any>> {
+  const { page = 1, limit = 10, ...filters } = query;
 
-        return ResponseFactory.success(
-            { items, total, page: currentPage, limit, totalPages },
-            'Key Value Store list retrieved successfully',
-        );
-    }
+  const { items, total, currentPage, totalPages } = await this.keyValueStoreService.list({
+    page,
+    limit,
+    ...filters,
+  });
+
+  return ResponseFactory.success(
+    { items, total, page: currentPage, limit, totalPages },
+    'Key Value Store list retrieved successfully'
+  );
+}
 
     @Delete(':id')
     @ApiOperation({ summary: 'Delete Insurer Key Value Store by ID' })

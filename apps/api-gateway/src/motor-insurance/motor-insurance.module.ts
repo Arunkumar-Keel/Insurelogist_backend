@@ -32,6 +32,10 @@ import {  InsVehModelController } from './vehicle-model/vehicle-model.controller
 import { InsVehModelService } from './vehicle-model/vehicle-model.service';
 import { InsurerAddonController } from './insurer-addon/insurer-addon.controller';
 import { InsurerAddonService } from './insurer-addon/insurer-addon.service';
+import { InsurerCoverageController } from './insurer-coverage/insurer-coverage.controller';
+import { InsurerCoverageService } from './insurer-coverage/insurer-coverage.service';
+import { InsurerDiscountController } from './insurer-discount/insurer-discount.controller';
+import { InsurerDiscountService } from './insurer-discount/insurer-discount.service';
 
 @Module({
   imports: [
@@ -72,6 +76,8 @@ import { InsurerAddonService } from './insurer-addon/insurer-addon.service';
     InsMakeController,
     InsVehModelController,
     InsurerAddonController,
+    InsurerCoverageController,
+    InsurerDiscountController,
   ],
   providers: [
     InsurerBankService,
@@ -89,6 +95,9 @@ import { InsurerAddonService } from './insurer-addon/insurer-addon.service';
     InsMakeService,
     InsVehModelService,
     InsurerAddonService,
+    InsurerCoverageService,
+    InsurerDiscountService,
+
     
   ]
 })

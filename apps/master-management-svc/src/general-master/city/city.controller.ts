@@ -96,8 +96,8 @@ async listCity(payload: {
    }
  
    @GrpcMethod('MasterManagementService', 'DeleteGeneralCity')
-   deleteCity(data: { ids: string[] }) {
-     this.cityService.deleteCity(data.ids); 
+   async deleteCity(data: { ids: string[] }) {
+     await this.cityService.deleteCity(data.ids); 
    }
  
    @GrpcMethod('MasterManagementService', 'CitySearch')

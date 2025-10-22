@@ -72,8 +72,7 @@ model ApiEngineKeyValueStore {
 
   category                   ApiEngineKeyValueCategory @relation(fields: [categoryId], references: [id], name: "ApiEngineCategoryKeyValues")
   parent                     ApiEngineKeyValueStore?   @relation("ParentChild", fields: [parentKeyId], references: [id])
-  children                   ApiEngineKeyValueStore[]  @relation("ParentChild")
-  insurerRegistriesEnv       InsurerRegistry[]         @relation("EnvironmentRegistries")
+  children                   ApiEngineKeyValueStore[]  @relation("ParentChild")  
   dataTypes                  FieldDictionary[]         @relation("DataTypeRef")
   widgetTypes                FieldDictionary[]         @relation("WidgetTypeRef")
   fieldCategories            FieldDictionary[]         @relation("FieldCategoryRef")
@@ -100,10 +99,16 @@ enum IntegrationStatus {
   error
 }
 
+enum Environment {
+  dev
+  prod
+  uat
+}
+
 model InsurerRegistry {
   id                String            @id @default(cuid())
-  insurerId         String            @map("insurer_id") //from master data
-  environmentId     String            @map("environment_id")
+  gInsurerId        String            @map("g_insurer_id") //from base master data
+  environment       Environment       @map("environment")
   integrationStatus IntegrationStatus @default(pending) @map("integration_status")
   lastCheckedAt     DateTime?         @map("last_checked_at")
   notes             String?           @map("notes")
@@ -117,18 +122,18 @@ model InsurerRegistry {
   updatedAt         DateTime          @updatedAt @map("updated_at")
   deletedAt         DateTime?         @map("deleted_at")
 
-  environment    ApiEngineKeyValueStore @relation("EnvironmentRegistries", fields: [environmentId], references: [id])
-  fieldMappings  FieldMapping[]         @relation("InsurerRegistryFieldMappings")
-  formOverlays   FormOverlay[]          @relation("InsurerRegistryFormOverlay")
-  formBindings   FormBinding[]          @relation("InsurerRegistryFormBinding")
-  schemaOverlays SchemaOverlay[]        @relation("InsurerRegistrySchemaOverlay")
-  apiRegistries  ApiRegistry[]          @relation("InsurerRegistryForApiReg")
-  workflows      WorkflowDictionary[]   @relation("InsurerRegistryWorkFlowDict")
+   
+  fieldMappings  FieldMapping[]       @relation("InsurerRegistryFieldMappings")
+  formOverlays   FormOverlay[]        @relation("InsurerRegistryFormOverlay")
+  formBindings   FormBinding[]        @relation("InsurerRegistryFormBinding")
+  schemaOverlays SchemaOverlay[]      @relation("InsurerRegistrySchemaOverlay")
+  apiRegistries  ApiRegistry[]        @relation("InsurerRegistryForApiReg")
+  workflows      WorkflowDictionary[] @relation("InsurerRegistryWorkFlowDict")
 
-  @@unique([insurerId, environmentId])
-  @@index([insurerId], name: "idx_insurer_registry_insurer")
-  @@index([environmentId], name: "idx_insurer_registry_environment")
-  @@index([active, deleted], name: "idx_ins_reg_is_active_deleted")
+  @@unique([gInsurerId, environment])
+  @@index([gInsurerId])
+  @@index([environment])
+  @@index([active, deleted])
   @@map("insurer_registry")
 }
 

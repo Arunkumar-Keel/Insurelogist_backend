@@ -1,6 +1,6 @@
 export interface VehicleBodyStyle {
   name: string;
-  iplBodyTypeId: string;
+  motorBodyTypeId: string;
   active?: boolean;
   deleted?: boolean;
 }

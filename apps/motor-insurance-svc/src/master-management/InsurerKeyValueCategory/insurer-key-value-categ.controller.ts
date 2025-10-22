@@ -8,22 +8,22 @@ import { CreateInsurerKeyValueCategoryDto, UpdateInsurerKeyValueCategoryDto } fr
 export class InsurerKeyValueCategoryController {
   constructor(private readonly categoryService: InsurerKeyValueCategoryService) {}
 
-  @GrpcMethod('InsurerService', 'CreateCategory')
+  @GrpcMethod('MotorInsuranceService', 'CreateInsurerKeyValueCategory')
   async createCategory(data: CreateInsurerKeyValueCategoryDto) {
     return this.categoryService.createCategory(data);
   }
 
-  @GrpcMethod('InsurerService', 'GetCategory')
+  @GrpcMethod('MotorInsuranceService', 'GetInsurerKeyValueCategory')
   async getCategory(data: { id: string }) {
     return this.categoryService.getCategory(data.id);
   }
 
-  @GrpcMethod('InsurerService', 'UpdateCategory')
+  @GrpcMethod('MotorInsuranceService', 'UpdateInsurerKeyValueCategory')
   async updateCategory(data: { id: string } & UpdateInsurerKeyValueCategoryDto) {
     return this.categoryService.updateCategory(data);
   }
 
-  @GrpcMethod('InsurerService', 'ListCategories')
+  @GrpcMethod('MotorInsuranceService', 'ListInsurerKeyValueCategorys')
   async listCategories(data: { page: number; limit: number }) {
     const page = data.page || 1;
     const limit = data.limit || 10;
@@ -34,7 +34,7 @@ export class InsurerKeyValueCategoryController {
     return { items, totalItems, totalPages, currentPage: page };
   }
 
-  @GrpcMethod('InsurerService', 'DeleteCategory')
+  @GrpcMethod('MotorInsuranceService', 'DeleteInsurerKeyValueCategory')
   async deleteCategory(data: { id: string }) {
     await this.categoryService.deleteCategory(data.id);
     return {};
