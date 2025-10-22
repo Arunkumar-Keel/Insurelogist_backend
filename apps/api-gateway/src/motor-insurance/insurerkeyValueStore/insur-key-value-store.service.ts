@@ -39,15 +39,15 @@ export class InsuranceKeyValueStoreService implements OnModuleInit {
     return await firstValueFrom(this.grpcService.UpdateInsurerKeyValueStore(dto));
   }
 
-  async list(pagination: { page: number; limit: number }) {
-    const res = await firstValueFrom(this.grpcService.ListInsurerKeyValueStores(pagination));
-    return {
-      items: res.items || [],
-      total: res.totalItems || 0,
-      currentPage: res.currentPage || pagination.page,
-      totalPages: res.totalPages || 1,
-    };
-  }
+ async list(pagination: { page: number; limit: number }) {
+  const res = await firstValueFrom(this.grpcService.ListInsurerKeyValueStores(pagination));
+  return {
+    items: res.items || [],
+    total: res.totalItems || 0,
+    currentPage: res.currentPage || pagination.page,
+    totalPages: res.totalPages || 1,
+  };
+}
 
   async delete(id: string) {
     return await firstValueFrom(this.grpcService.DeleteInsurerKeyValueStore({ id }));

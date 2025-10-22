@@ -51,11 +51,11 @@ export class InsuranceKeyValueCatController {
     type: BaseResponse<UpdateInsurerKeyValueCategoryDto>,
   })
   async updateCategory(
-    @Param("iplIdFormat") iplIdFormat: string,
+    @Param("id") id: string,
     @Body() dto: UpdateInsurerKeyValueCategoryDto
   ): Promise<BaseResponse<InsurerKeyValueCategory>> {
     const updatedCategory =
-      await this.keyValueCat.updateInsKeyValue({ ...dto, iplIdFormat });
+      await this.keyValueCat.updateInsKeyValue({ ...dto, id });
     return ResponseFactory.success(updatedCategory, "Category updated successfully");
   }
 

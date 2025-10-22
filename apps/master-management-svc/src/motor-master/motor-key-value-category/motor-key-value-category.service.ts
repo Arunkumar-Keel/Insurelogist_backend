@@ -5,6 +5,7 @@ import { generateIplId } from '@app/shared/utils/iplIdGenerator';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
+import { handlePrismaError } from '@app/shared/helpers/prisma-error.helper';
 
 @Injectable()
 export class MotorKeyValueCategoryService {
@@ -12,52 +13,89 @@ export class MotorKeyValueCategoryService {
       private readonly prisma: PrismaService
     ) { }
   async createCategory(dto: CreateKeyValueCategoryDto) {
-     try {
-       // Generate the auto-increment ID dynamically
-       const iplIdFormat = await generateIplId({
-         prefixSource: dto.categoryName,
-         model: this.prisma.motorKeyValueCategory,
-         fieldName: 'iplIdFormat',
-       });
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const iplIdFormat = await generateIplId({
+          prefixSource: dto.categoryName,
+          model: tx.motorKeyValueCategory,
+          fieldName: 'iplIdFormat',
+        });
+
+        const newCategory = await tx.motorKeyValueCategory.create({
+          data: {
+            categoryName: dto.categoryName,
+            iplIdFormat,
+            description: dto.description,
+            active: dto.active ?? true,
+          },
+        });
+
+        if (dto.parentId) {
+          if (dto.parentId === newCategory.id) {
+            throw new RpcException({
+              code: status.INVALID_ARGUMENT,
+              message: 'A category cannot be its own parent.',
+            });
+          }
+
+          const parentExists = await tx.motorKeyValueCategory.findFirst({
+            where: { id: dto.parentId, deleted: false },
+          });
+
+          if (!parentExists) {
+            throw new RpcException({
+              code: status.NOT_FOUND,
+              message: `Parent category not found for ID ${dto.parentId}`,
+            });
+          }
+
+          const result = await tx.$queryRawUnsafe<{ exists: boolean }[]>(`
+            WITH RECURSIVE descendants AS (
+              SELECT "child_category_id"
+              FROM "motor_category_relation"
+              WHERE "parent_category_id" = '${newCategory.id}'
+              UNION
+              SELECT mcr."child_category_id"
+              FROM "motor_category_relation" mcr
+              INNER JOIN descendants d 
+                ON mcr."parent_category_id" = d."child_category_id"
+            )
+            SELECT EXISTS (
+              SELECT 1 FROM descendants WHERE "child_category_id" = '${dto.parentId}'
+            ) AS "exists";
+          `);
+
+          if (result[0]?.exists) {
+            throw new RpcException({
+              code: status.INVALID_ARGUMENT,
+              message: 'Circular relationship detected. Parent cannot be a descendant of this category.',
+            });
+          }
+
+          await tx.motorCategoryRelation.create({
+            data: {
+              childCategoryId: newCategory.id,
+              parentCategoryId: dto.parentId,
+              active: true,
+            },
+          });
+        }
+
+        return newCategory;
+      });
+    } catch (error: any) {
+      handlePrismaError(error, 'Motor Key Value Category');
+    }
+  }
+
  
-       return await this.prisma.motorKeyValueCategory.create({
-         data: {
-           categoryName: dto.categoryName,
-           iplIdFormat,
-           description: dto.description,
-           active: dto.active ?? true,
-         },
-       });
-     } catch (err: any) {
-       if (err.code === 'P2002') {
-         // Unique constraint error
-         throw new RpcException({
-           code: status.ALREADY_EXISTS,
-           message: `Category with this ${err.meta?.target?.join(', ')} already exists`,
-         });
-       }
- 
-       // fallback for unknown errors
-       throw new RpcException({
-         code: status.INTERNAL,
-         message: err.message || 'Internal server error',
-       });
-     }
-   }
  
  
- 
-   async listCategoryKeyValue() {
-     const category = await this.prisma.motorKeyValueCategory.findMany();
- 
-     if (category.length === 0) throw new NotFoundException('No category key value found');
- 
-     return { items: category };
-   }
+   
  
    async getCategoryKeyValue(id: string) {
      const category = await this.prisma.motorKeyValueCategory.findUnique({
-       where: { id },
+       where: { id ,deleted: false},
      });
      if (!category) throw new NotFoundException(`Category Key Value with ID ${id} not found`);
      return category;
@@ -115,82 +153,161 @@ export class MotorKeyValueCategoryService {
        limit: dropdown ? items.length : limit,
      };
    }
-   async updateCategoryKeyValue(id: string, dto: UpdateKeyValueCategoryDto) {
-     const existing = await this.prisma.motorKeyValueCategory.findUnique({
-       where: { id },
-     });
- 
-     if (!existing) {
-       throw new RpcException({
-         code: status.NOT_FOUND,
-         message: `Category with ID ${id} not found`,
-       });
-     }
- 
-     try {
-       // Check for duplicate categoryName if it's changing
-       if (dto.categoryName && dto.categoryName !== existing.categoryName) {
-         const duplicate = await this.prisma.motorKeyValueCategory.findUnique({
-           where: { categoryName: dto.categoryName },
-         });
-         if (duplicate) {
-           throw new RpcException({
-             code: status.ALREADY_EXISTS,
-             message: `Category name "${dto.categoryName}" already exists`,
-           });
-         }
-       }
- 
-       return await this.prisma.motorKeyValueCategory.update({
-         where: { id },
-         data: {
-           categoryName: dto.categoryName ?? existing.categoryName,
-           iplIdFormat: dto.iplIdFormat ?? existing.iplIdFormat,
-           description: dto.description ?? existing.description,
-           active: dto.active ?? existing.active,
-         },
-       });
-     } catch (err: any) {
-       // fallback for unexpected errors
-       throw new RpcException({
-         code: status.INTERNAL,
-         message: err.message || 'Internal server error',
-       });
-     }
-   }
- 
- 
- 
+  async updateCategoryKeyValue(id: string, dto: UpdateKeyValueCategoryDto) {
+  try {
+    return await this.prisma.$transaction(async (tx) => {
+      // Check if category exists
+      const existingCategory = await tx.motorKeyValueCategory.findFirst({
+        where: { id, deleted: false },
+      });
+
+      if (!existingCategory) {
+        throw new RpcException({
+          code: status.NOT_FOUND,
+          message: `Motor Key Value Category not found for ID ${id}`,
+        });
+      }
+
+      // Validate and update parent relation
+      if (dto.parentId) {
+        if (dto.parentId === id) {
+          throw new RpcException({
+            code: status.INVALID_ARGUMENT,
+            message: 'A category cannot be its own parent.',
+          });
+        }
+
+        const parentExists = await tx.motorKeyValueCategory.findFirst({
+          where: { id: dto.parentId, deleted: false },
+        });
+
+        if (!parentExists) {
+          throw new RpcException({
+            code: status.NOT_FOUND,
+            message: `Parent category not found for ID ${dto.parentId}`,
+          });
+        }
+
+        // Prevent circular chain: parent cannot be a descendant of this category
+        const result = await tx.$queryRawUnsafe<{ exists: boolean }[]>(`
+          WITH RECURSIVE descendants AS (
+            SELECT "child_category_id"
+            FROM "motor_category_relation"
+            WHERE "parent_category_id" = '${id}'
+            UNION
+            SELECT mcr."child_category_id"
+            FROM "motor_category_relation" mcr
+            INNER JOIN descendants d ON mcr."parent_category_id" = d."child_category_id"
+          )
+          SELECT EXISTS (
+            SELECT 1 FROM descendants WHERE "child_category_id" = '${dto.parentId}'
+          ) AS "exists";
+        `);
+
+        if (result[0]?.exists) {
+          throw new RpcException({
+            code: status.INVALID_ARGUMENT,
+            message:
+              'Circular relationship detected. The new parent is already a descendant of this category.',
+          });
+        }
+
+        // Check if a parent relation already exists
+        const existingRelation = await tx.motorCategoryRelation.findFirst({
+          where: { childCategoryId: id, active: true },
+        });
+
+        if (existingRelation) {
+          // Update parent relation
+          await tx.motorCategoryRelation.update({
+            where: { id: existingRelation.id },
+            data: { parentCategoryId: dto.parentId },
+          });
+        } else {
+          // Create new parent relation
+          await tx.motorCategoryRelation.create({
+            data: {
+              childCategoryId: id,
+              parentCategoryId: dto.parentId,
+              active: true,
+            },
+          });
+        }
+      } else {
+        // If parentId is null or removed, deactivate existing relation
+        await tx.motorCategoryRelation.updateMany({
+          where: { childCategoryId: id, active: true },
+          data: { active: false },
+        });
+      }
+
+      // Update the category fields
+      const updatedCategory = await tx.motorKeyValueCategory.update({
+        where: { id },
+        data: {
+          categoryName: dto.categoryName ?? existingCategory.categoryName,
+          description: dto.description ?? existingCategory.description,
+          active:
+            typeof dto.active === 'boolean'
+              ? dto.active
+              : existingCategory.active,
+        },
+      });
+
+      return updatedCategory;
+    });
+  } catch (error: any) {
+    handlePrismaError(error, 'Motor Key Value Category');
+  }
+}
+
    async deleteCategorykeyValue(ids: string[] | string) {
      const idArray = Array.isArray(ids) ? ids : [ids];
+
     const existingCategory = await this.prisma.motorKeyValueCategory.findMany({
-      where: { 
-      id: { in: idArray },
-      deleted: false 
-    },
+      where: {
+        id: { in: idArray },
+        deleted: false,
+      },
     });
-const foundIds = existingCategory.map(keyvalue => keyvalue.id);
-  const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+
+    const foundIds = existingCategory.map((cat) => cat.id);
+    const notFoundIds = idArray.filter((id) => !foundIds.includes(id));
 
     if (notFoundIds.length > 0) {
-    throw new RpcException({
-      code: status.NOT_FOUND,
-      message: `Key Value Category with IDs ${notFoundIds.join(', ')} not found or already deleted`,
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `Key Value Category with IDs ${notFoundIds.join(', ')} not found or already deleted`,
+      });
+    }
+
+    const mappedStores = await this.prisma.motorKeyValueStore.findMany({
+      where: {
+        categoryId: { in: foundIds },
+        deleted: false,
+      },
+      select: { categoryId: true },
     });
+
+    if (mappedStores.length > 0) {
+      const mappedIds = [...new Set(mappedStores.map((s) => s.categoryId))];
+      throw new RpcException({
+        code: status.FAILED_PRECONDITION,
+        message: `Cannot delete categories with IDs ${mappedIds.join(
+          ', '
+        )} because they have mapped key-value store`,
+      });
+    }
+
+    // Soft delete
+    await this.prisma.motorKeyValueCategory.updateMany({
+      where: { id: { in: foundIds } },
+      data: { deleted: true, updatedAt: new Date() },
+    });
+
+    return { message: 'Deleted successfully' };
   }
 
-    // Soft delete instead of hard delete
-    await this.prisma.motorKeyValueCategory.updateMany({
-      where: { 
-      id: { in: foundIds } 
-    },     data: { 
-      deleted: true,
-      updatedAt: new Date() 
-    },
-    });
- 
-     return { message: `Deleted successfully` };
-   }
  
  
 }

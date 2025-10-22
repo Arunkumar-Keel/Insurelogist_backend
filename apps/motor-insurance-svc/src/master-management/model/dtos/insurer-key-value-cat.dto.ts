@@ -7,13 +7,16 @@ export class CreateInsurerKeyValueCategoryDto {
   deleted?: boolean;
   createdBy?: string;
   updatedBy?: string;
+  parentCategoryId?:string;
 }
 
-export class UpdateInsurerKeyValueCategoryDto {
-  categoryName?: string;
-  iplIdFormat?: string;
-  description?: string;
-  active?: boolean;
-  deleted?: boolean;
-  updatedBy?: string;
-}
+  export class UpdateInsurerKeyValueCategoryDto {
+    id: string;
+    parentCategoryId?:string;
+    categoryName?: string;
+    iplIdFormat?: string;
+    description?: string;
+    active?: boolean;
+    deleted?: boolean;
+    updatedBy?: string;
+  }

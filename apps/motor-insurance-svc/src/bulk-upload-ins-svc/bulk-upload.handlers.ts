@@ -122,5 +122,33 @@ export async function createInsurerAddon(prisma: PrismaService, validationServic
   });
 }
 
+export async function createInsurerDiscount(
+  prisma: PrismaService,
+  row: any
+) {
 
+  const discount = await prisma.insurerDiscount.create({
+    data: {
+      iplInsurerId: row.iplInsurerId,
+      iplDiscountId: row.iplDiscountId,
+      name: row.name,
+      insDiscountId: row.insDiscountId,
+      active: row.active ?? true,
+    },
+  });
+
+  if (row.internalProductId || row.internalPolicyTypeId) {
+    await prisma.insurerDiscountMap.create({
+      data: {
+        insurerDiscountId: discount.id,
+        internalProductId: row.internalProductId ?? "", 
+        iplProductId: row.iplProductId ?? "",
+        internalPolicyTypeId: row.internalPolicyTypeId ?? "",
+        iplPolicyTypeId: row.iplPolicyTypeId ?? "",
+      },
+    });
+  }
+
+  return discount;
+}
 
