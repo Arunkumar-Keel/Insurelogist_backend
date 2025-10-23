@@ -1,7 +1,15 @@
-export interface InsurerAddonsValue{
- iplInsurerId: string;
-  iplAddonId: string;
-  insAddonId: string;
+export interface InsurerAddonsValue {
+  id: string;
+  gInsurerId: string;
+  gAddonId: string;
   name: string;
-  active?: boolean;
-}  
+  code: string;
+  isActive?: boolean;
+  isDeleted?: boolean;
+  createdBy?: string;
+  updatedBy?: string;
+  deletedBy?: string;
+  createdAt: Date;
+  updatedAt: Date;
+  deletedAt?: Date;
+}

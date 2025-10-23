@@ -279,9 +279,6 @@ export class MmvController {
 
     const response: ParseVehicleResponseDto =
       await this.mmvService.parseVehicle(query, top_k_number);
-
-    console.log("Parsed Vehicle Response:", response);
-
     return ResponseFactory.success(response, "Vehicle parsed successfully");
   }
 }

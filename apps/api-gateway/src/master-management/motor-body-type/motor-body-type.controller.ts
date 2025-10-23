@@ -15,9 +15,7 @@ export class MotorBodyTypeController {
         @ApiOperation({ summary: "Create a new body type" })
         @ApiTags('Vehicle Body Type')
         @ApiResponse({ status: 201, description: "Body type created successfully", type: BaseResponse<CreateBodyTypeDto> })
-        async createBodyType(@Body() dto: CreateBodyTypeDto): Promise<BaseResponse<CreateBodyTypeDto>> {
-          console.log('reqqqqqqqqq', dto);
-      
+        async createBodyType(@Body() dto: CreateBodyTypeDto): Promise<BaseResponse<CreateBodyTypeDto>> {      
           const bodyType = await this.vehicleService.createBodyType(dto);
           return ResponseFactory.created(bodyType, "Body type created successfully");
         }
@@ -64,7 +62,6 @@ export class MotorBodyTypeController {
         @ApiTags('Vehicle Body Type')
         @ApiResponse({ status: 200, description: "Body type deleted successfully", type: BaseResponse<null> })
         async deleteBodyType(@Param("id") id: string): Promise<BaseResponse<null>> {
-          console.log('iddddddddd', id);
           await this.vehicleService.deleteBodyType(id);
           return ResponseFactory.success(null, "Body type deleted successfully");
         }

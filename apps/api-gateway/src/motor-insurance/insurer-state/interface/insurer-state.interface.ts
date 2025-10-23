@@ -1,16 +1,17 @@
-export interface InsurerStateValue{
-    id: string;
-  iplInsurerId: string;
-  iplStateId: string;
-  insurerCountryId: string;
-  countryId: string;
-  insurerStateId: string;
-  name: string;
+export interface InsurerStateValue {
+  id: string;
+  gInsurerId: string;
+  gStateId: string;
   code: string;
-  active: boolean;
-  deleted: boolean;
+  name: string;
+  stateCode: string;
+  iCountryId: string;
+  isActive: boolean;
+  isDeleted: boolean;
   createdBy?: string;
   updatedBy?: string;
+  deletedBy?: string;
   createdAt: Date;
   updatedAt: Date;
+  deletedAt?: Date;
 }

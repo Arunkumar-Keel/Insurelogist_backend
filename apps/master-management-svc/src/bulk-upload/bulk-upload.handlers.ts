@@ -121,7 +121,6 @@ export async function createGeneralCountry(prisma: PrismaService, row: any) {
  *  State
  */
 export async function createGeneralState(prisma: PrismaService, row: any) {
-  console.log(row, "rowww")
   const country = await prisma.generalCountry.findFirst({
     where: { iplCountryId: row.iplCountryId },
   });

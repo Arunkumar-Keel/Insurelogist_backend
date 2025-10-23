@@ -1,23 +1,22 @@
-import { ApiProperty, PartialType } from '@nestjs/swagger';
+import { PaginationDto } from '@app/shared/dtos/pagination.dto';
+import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsString, Min } from 'class-validator';
+import { IsBoolean, IsInt, IsOptional, IsString, Min } from 'class-validator';
 
 export class InsurerRtoDto {
-  
-  @ApiProperty({ example: 'INS001', description: 'Insurer ID' })
+  @ApiProperty({ example: 'uuid-insurer-id', description: 'Global insurer ID' })
   @IsString()
-  iplInsurerId: string;
+  gInsurerId: string;
 
-  @ApiProperty({ example: 'RTO001', description: 'RTO ID (Internal)' })
-  @IsOptional()
+  @ApiProperty({ example: 'uuid-master-rto-id', description: 'Master RTO reference ID' })
   @IsString()
-  iplRtoId?: string;
+  mRtoId: string;
 
-  @ApiProperty({ example: 'IRTO001', description: 'Insurer RTO ID' })
+  @ApiProperty({ example: 'RTO-001', description: 'Internal RTO Code' })
   @IsString()
-  insurerRtoId: string;
+  code: string;
 
-  @ApiProperty({ example: 'TN01', description: 'RTO Code' })
+  @ApiProperty({ example: 'TN01', description: 'Official RTO code' })
   @IsString()
   rtoCode: string;
 
@@ -25,64 +24,63 @@ export class InsurerRtoDto {
   @IsString()
   rtoName: string;
 
-  @ApiProperty({ example: 'REG001', description: 'Insurer RTO Region ID' })
+  @ApiProperty({ example: 'uuid-region-id', description: 'RTO Region ID', required: false })
+  @IsOptional()
   @IsString()
-  insurerRtoRegionId: string;
+  iRtoRegionId?: string;
 
-  @ApiProperty({ example: 'uuid', description: 'RTO Region ID' })
+  @ApiProperty({ example: 'uuid-zone-id', description: 'RTO Zone ID', required: false })
+  @IsOptional()
   @IsString()
-  rtoRegionId: string;
+  iRtoZoneId?: string;
 
-  @ApiProperty({ example: 'ZONE001', description: 'Insurer RTO Zone ID' })
+  @ApiProperty({ example: 'uuid-city-id', description: 'Linked Insurer City ID' })
   @IsString()
-  insurerZoneId: string;
+  iCityId: string;
 
-  @ApiProperty({ example: 'uuid', description: 'RTO Zone ID' })
+  @ApiProperty({ example: true, description: 'Is the RTO active?' })
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+
+  @ApiProperty({ example: false, description: 'Is the RTO deleted?' })
+  @IsOptional()
+  @IsBoolean()
+  isDeleted?: boolean;
+
+  @ApiProperty({ example: 'user-uuid', description: 'Created by user ID', required: false })
+  @IsOptional()
   @IsString()
-  rtoZoneId: string;
+  createdBy?: string;
 
-  @ApiProperty({ example: 'uuid', description: 'Insurer City ID' })
+  @ApiProperty({ example: 'user-uuid', description: 'Updated by user ID', required: false })
+  @IsOptional()
   @IsString()
-  insurerCityId: string;
+  updatedBy?: string;
 
-  @ApiProperty({ example: 'uuid', description: 'City ID' })
+  @ApiProperty({ example: 'user-uuid', description: 'Deleted by user ID', required: false })
+  @IsOptional()
   @IsString()
-  cityId: string;
-
-  @ApiProperty({ example: 'uuid', description: 'Insurer District ID' })
-  @IsString()
-  insurerDistrictId: string;
-
-  @ApiProperty({ example: 'uuid', description: 'District ID' })
-  @IsString()
-  districtId: string;
-
-  @ApiProperty({ example: 'uuid', description: 'Insurer State ID' })
-  @IsString()
-  insurerStateId: string;
-
-  @ApiProperty({ example: 'uuid', description: 'State ID' })
-  @IsString()
-  stateId: string;
-
+  deletedBy?: string;
 }
 
 export class CreateInsurerRtoDto extends InsurerRtoDto {}
 
 export class UpdateInsurerRtoDto extends PartialType(CreateInsurerRtoDto) {}
 
-export class PaginationDto {
-  @ApiProperty({ example: 1, description: 'Page number for pagination' })
+export class IRtoPaginationFilters extends PaginationDto{
+  @ApiPropertyOptional({ example: 'uuid-city-id', description: 'Filter by City ID' })
   @IsOptional()
-  @Type(() => Number)  
-  @IsInt({ message: 'page must be an integer number' })
-  @Min(1, { message: 'page must not be less than 1' })
-  page?: number;
+  @IsString()
+  iCityId?: string;
 
-  @ApiProperty({ example: 10, description: 'Number of items per page' })
+  @ApiPropertyOptional({ example: 'uuid-region-id', description: 'Filter by RTO Region ID' })
   @IsOptional()
-  @Type(() => Number) 
-  @IsInt({ message: 'limit must be an integer number' })
-  @Min(1, { message: 'limit must not be less than 1' })
-  limit?: number;
+  @IsString()
+  iRtoRegionId?: string;
+
+  @ApiPropertyOptional({ example: 'uuid-zone-id', description: 'Filter by RTO Zone ID' })
+  @IsOptional()
+  @IsString()
+  iRtoZoneId?: string;
 }

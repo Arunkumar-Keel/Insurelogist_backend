@@ -28,8 +28,6 @@ export class MotorMasterController {
 
   @GrpcMethod('MasterManagementService', 'UpdateBodyStyle')
   async updateBodyStyle(data: { id: string } & UpdateBodyStyleDto) {
-    console.log('id id did :', data.id);
-
     return this.vehicleService.updateBodyStyle(data);
   }
 
@@ -128,7 +126,6 @@ export class MotorMasterController {
   }
   @GrpcMethod('MasterManagementService', 'DeleteBodyType')
   async deleteBodyType(data: { id: string }) {
-    console.log('datwaaaaaaaaaaaaaaaaaaaaaa', data);
 
     await this.vehicleService.deleteBodyType(data.id);
     return {};
@@ -161,8 +158,6 @@ export class MotorMasterController {
   @GrpcMethod('MasterManagementService', 'GetInsurer')
 
   async getInsurerMaster(data: { id: string }) {
-    console.log('datgaaaaaaaa', data);
-
     return this.vehicleService.getInsurerMaster(data.id);
   }
   @GrpcMethod('MasterManagementService', 'GetInsurerByIplId')

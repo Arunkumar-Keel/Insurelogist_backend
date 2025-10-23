@@ -53,8 +53,8 @@ export class InsVehBodyStyleController {
   }
 
   @GrpcMethod('MotorInsuranceService', 'DeleteInsVehBodyStyle')
-  async deleteBodyType(data: { id: string }) {
-    await this.bodyStyleService.deleteVehicleBodyStyle(data.id);
+  async deleteBodyType(data: { ids: string[] }) {
+    await this.bodyStyleService.deleteVehicleBodyStyle(data.ids);
     return {};
   }
 }

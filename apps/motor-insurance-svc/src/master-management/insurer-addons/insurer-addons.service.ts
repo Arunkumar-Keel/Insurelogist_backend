@@ -1,177 +1,125 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { CreateAddonsDto, UpdateAddonsDto } from './dto/insurer-addon.dto';
-import { PrismaService } from '../../prisma/prisma.service';
+import { Injectable } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js/build/src';
+import { PrismaService } from '../../prisma/prisma.service';
+import { CreateAddonsDto, UpdateAddonsDto } from './dto/insurer-addon.dto';
 import { InsurerValidationService } from '@app/shared/validation';
 
 @Injectable()
 export class InsurerAddonsService {
   constructor(
     private readonly prisma: PrismaService,
-   private readonly insurerValidationService: InsurerValidationService,
-    
-  ) { }
- async CreateInsurerAddon(dto: CreateAddonsDto) {
-  try {
-    await this.insurerValidationService.verifyInsurer(dto.iplInsurerId);
-    await this.insurerValidationService.verifyAddon(dto.iplAddonId);
+    private readonly insurerValidationService: InsurerValidationService,
+  ) {}
 
-    const { iplInsurerId, iplAddonId, name, insAddonId, active = true } = dto;
+  async CreateInsurerAddon(dto: CreateAddonsDto) {
+    try {
+      await this.insurerValidationService.verifyInsurer(dto.gInsurerId);
+      await this.insurerValidationService.verifyAddon(dto.gAddonId);
 
-    // Check for duplicates based on name or iplAddonId
-    const existing = await this.prisma.insurerAddon.findFirst({
-      where: {
-        deleted: false,
-        OR: [
-          { name },
-          { iplAddonId }
-        ],
-      },
-    });
-
-    if (existing) {
-      throw new RpcException({
-        code: status.ALREADY_EXISTS,
-        message: `Addon with the same name or ID already exists.`,
-      });
-    }
-
-    const addon = await this.prisma.insurerAddon.create({
-      data: {
-        iplInsurerId,
-        iplAddonId,
-        name,
-        insAddonId,
-        active,
-      },
-    });
-
-    return addon;
-  } catch (error) {
-    console.error('Error creating insurer addon:', error);
-    throw new RpcException({
-      code: status.INTERNAL,
-      message: error.message || 'Failed to create insurer addon.',
-    });
-  }
-}
-
-
-  /**
-   * Get Insurer Addon by ID
-   */
- 
-async getInsurerAddons(id: string) {
-  try {
-    const addon = await this.prisma.insurerAddon.findUnique({
-      where: { id },
-    });
-
-    if (!addon) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Addon with ID ${id} not found`,
-      });
-    }
-
-    const [insurerDetails, addonDetails] = await Promise.all([
-      this.insurerValidationService.verifyInsurer(addon.iplInsurerId),
-      this.insurerValidationService.verifyAddon(addon.iplAddonId),
-    ]);
-    return {
-      id: addon.id,
-      name: addon.name,
-      insAddonId: addon.insAddonId,
-      active: addon.active,
-      iplInsurerId: addon.iplInsurerId,
-      iplAddonId: addon.iplAddonId,
-      createdAt: addon.createdAt,
-      updatedAt: addon.updatedAt,
-      insurerDetails,
-      addonDetails,
-    };
-  } catch (error) {
-    console.error('Error fetching insurer addon:', error);
-
-    throw new RpcException({
-      code: status.INTERNAL,
-      message: error.message || 'Failed to fetch insurer addon details.',
-    });
-  }
-}
-
-
- 
-  /**
-   * Update Insurer Addon
-   */
- async updateInsurerAddons(id: string, dto: UpdateAddonsDto) {
-  try {
-    const existing = await this.prisma.insurerAddon.findUnique({ 
-      where: { id } 
-    });
-    
-    if (!existing) {
-      throw new RpcException({
-        code: status.NOT_FOUND, 
-        message: `Addon with ID ${id} not found`,
-      });
-    }
-
-    if (dto.iplInsurerId) {
-      await this.insurerValidationService.verifyInsurer(dto.iplInsurerId);
-    }
-
-    if (dto.iplAddonId) {
-      await this.insurerValidationService.verifyAddon(dto.iplAddonId);
-    }
-
-    if (dto.name || dto.iplAddonId) {
-      const duplicate = await this.prisma.insurerAddon.findFirst({
+      const existing = await this.prisma.insurerAddon.findFirst({
         where: {
-          deleted: false,
-          id: { not: id }, 
-          OR: [
-            ...(dto.name ? [{ name: dto.name }] : []),
-            ...(dto.iplAddonId ? [{ iplAddonId: dto.iplAddonId }] : [])
-          ],
+          isDeleted: false,
+          OR: [{ name: dto.name }, { code: dto.code }],
         },
       });
 
-      if (duplicate) {
+      if (existing) {
         throw new RpcException({
           code: status.ALREADY_EXISTS,
-          message: `Addon with the same name or ID already exists.`,
+          message: 'Addon with the same name or code already exists.',
         });
       }
-    }
 
-    const updated = await this.prisma.insurerAddon.update({
-      where: { id },
-      data: {
-        ...dto,
-        updatedAt: new Date(),
-      },
-    });
-
-    return updated;
-  } catch (error) {
-    console.error('Error updating insurer addon:', error);
-    
-    if (error instanceof RpcException) {
-      throw error;
+      return await this.prisma.insurerAddon.create({ data: dto });
+    } catch (error) {
+      throw new RpcException({
+        code: status.INTERNAL,
+        message: error.message || 'Failed to create insurer addon.',
+      });
     }
-    
-    throw new RpcException({
-      code: status.INTERNAL,
-      message: error.message || 'Failed to update insurer addon.',
-    });
   }
-}
 
+  async getInsurerAddons(id: string) {
+    try {
+      const addon = await this.prisma.insurerAddon.findUnique({ where: { id } });
+      if (!addon) {
+        throw new RpcException({
+          code: status.NOT_FOUND,
+          message: `Addon with ID ${id} not found.`,
+        });
+      }
 
-async listInsurerAddons(pagination: {
+      const [insurerDetails, addonDetails] = await Promise.all([
+        this.insurerValidationService.verifyInsurer(addon.gInsurerId),
+        this.insurerValidationService.verifyAddon(addon.gAddonId),
+      ]);
+
+      return { ...addon, insurerDetails, addonDetails };
+    } catch (error) {
+      throw new RpcException({
+        code: status.INTERNAL,
+        message: error.message || 'Failed to fetch insurer addon details.',
+      });
+    }
+  }
+
+  async updateInsurerAddons(id: string, dto: UpdateAddonsDto) {
+    try {
+      const existing = await this.prisma.insurerAddon.findUnique({ where: { id } });
+      if (!existing) {
+        throw new RpcException({
+          code: status.NOT_FOUND,
+          message: `Addon with ID ${id} not found.`,
+        });
+      }
+
+      if (dto.gInsurerId) await this.insurerValidationService.verifyInsurer(dto.gInsurerId);
+      if (dto.gAddonId) await this.insurerValidationService.verifyAddon(dto.gAddonId);
+
+      if (dto.name || dto.code) {
+        const duplicate = await this.prisma.insurerAddon.findFirst({
+          where: {
+            isDeleted: false,
+            id: { not: id },
+            OR: [
+              ...(dto.name ? [{ name: dto.name }] : []),
+              ...(dto.code ? [{ code: dto.code }] : []),
+            ],
+          },
+        });
+
+        if (duplicate) {
+          throw new RpcException({
+            code: status.ALREADY_EXISTS,
+            message: 'Addon with the same name or code already exists.',
+          });
+        }
+      }
+
+      return await this.prisma.insurerAddon.update({
+        where: { id },
+        data: { ...dto, updatedAt: new Date() },
+      });
+    } catch (error) {
+      throw new RpcException({
+        code: status.INTERNAL,
+        message: error.message || 'Failed to update insurer addon.',
+      });
+    }
+  }
+
+  async listInsurerAddons({
+    page = 1,
+    limit = 10,
+    searchTerm,
+    sortBy = 'createdAt',
+    sortOrder = 'desc',
+    active,
+    deleted = false,
+    gInsurerId,
+    gAddonId,
+  }: {
     page?: number;
     limit?: number;
     searchTerm?: string;
@@ -179,32 +127,19 @@ async listInsurerAddons(pagination: {
     sortOrder?: 'asc' | 'desc';
     active?: boolean;
     deleted?: boolean;
-    iplInsurerId?: string;
-    iplAddonId?: string;
+    gInsurerId?: string;
+    gAddonId?: string;
   }) {
-    const {
-      page = 1,
-      limit = 10,
-      searchTerm,
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
-      active,
-      deleted = false,
-      iplInsurerId,
-      iplAddonId,
-    } = pagination;
-
     const skip = (page - 1) * limit;
-
     const where: any = {
       deleted,
       ...(active !== undefined && { active }),
-      ...(iplInsurerId && { iplInsurerId }),
-      ...(iplAddonId && { iplAddonId }),
+      ...(gInsurerId && { gInsurerId }),
+      ...(gAddonId && { gAddonId }),
       ...(searchTerm && {
         OR: [
           { name: { contains: searchTerm, mode: 'insensitive' } },
-          { insAddonId: { contains: searchTerm, mode: 'insensitive' } },
+          { code: { contains: searchTerm, mode: 'insensitive' } },
         ],
       }),
     };
@@ -219,44 +154,18 @@ async listInsurerAddons(pagination: {
       this.prisma.insurerAddon.count({ where }),
     ]);
 
-    // Enhanced: Fetch insurer and addon details for each item
     const enhancedItems = await Promise.all(
       items.map(async (item) => {
         try {
           const [insurerDetails, addonDetails] = await Promise.all([
-            this.insurerValidationService.verifyInsurer(item.iplInsurerId),
-            this.insurerValidationService.verifyAddon(item.iplAddonId),
+            this.insurerValidationService.verifyInsurer(item.gInsurerId),
+            this.insurerValidationService.verifyAddon(item.gAddonId),
           ]);
-
-          return {
-            id: item.id,
-            name: item.name,
-            insAddonId: item.insAddonId,
-            active: item.active,
-            iplInsurerId: item.iplInsurerId,
-            iplAddonId: item.iplAddonId,
-            createdAt: item.createdAt,
-            updatedAt: item.updatedAt,
-            insurerDetails,
-            addonDetails,
-          };
-        } catch (error) {
-          console.error(`Error fetching details for addon ${item.id}:`, error);
-          // Return basic item without details if there's an error
-          return {
-            id: item.id,
-            name: item.name,
-            insAddonId: item.insAddonId,
-            active: item.active,
-            iplInsurerId: item.iplInsurerId,
-            iplAddonId: item.iplAddonId,
-            createdAt: item.createdAt,
-            updatedAt: item.updatedAt,
-            insurerDetails: null,
-            addonDetails: null,
-          };
+          return { ...item, insurerDetails, addonDetails };
+        } catch {
+          return { ...item, insurerDetails: null, addonDetails: null };
         }
-      })
+      }),
     );
 
     return {
@@ -267,43 +176,26 @@ async listInsurerAddons(pagination: {
     };
   }
 
- async deleteInsurerAddons(ids: string[] | string) {
-  const idArray = Array.isArray(ids) ? ids : [ids];
+  async deleteInsurerAddons(ids: string[] | string) {
+    const idArray = Array.isArray(ids) ? ids : [ids];
 
-  const existing = await this.prisma.insurerAddon.findMany({
-    where: { 
-      id: { in: idArray },
-      deleted: false, 
-    },
-  });
+    const existing = await this.prisma.insurerAddon.findMany({
+      where: { id: { in: idArray }, isDeleted: false },
+    });
 
-  const foundIds = existing.map(addon => addon.id);
-  const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+    const foundIds = existing.map((a) => a.id);
+    const notFound = idArray.filter((id) => !foundIds.includes(id));
 
-  if (notFoundIds.length > 0) {
-    throw new RpcException({
-      code: status.NOT_FOUND,
-      message: `Addon with IDs ${notFoundIds.join(', ')} not found or already deleted`,
+    if (notFound.length) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `Addon(s) with ID(s) ${notFound.join(', ')} not found or already deleted.`,
+      });
+    }
+
+    await this.prisma.insurerAddon.updateMany({
+      where: { id: { in: foundIds } },
+      data: { isDeleted: true },
     });
   }
-
-   await this.prisma.$transaction(async (tx) => {
-     await tx.insurerAddon.updateMany({
-      where: { id: { in: foundIds } },
-      data: { deleted: true },
-    });
-
-  });
-
-  
 }
-}
-
-
-
-
-
-
-
-
-

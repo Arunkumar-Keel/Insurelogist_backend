@@ -7,14 +7,18 @@ import { CreateInsVehBodyTypeDto, UpdateInsVehBodyTypeDto } from '../dtos/insure
 interface InsVehBodyTypeGrpc {
   createInsVehBodyType(data: CreateInsVehBodyTypeDto): Observable<VehicleBodyTypeInterface>;
   getInsVehBodyType(data: { id: string }): Observable<VehicleBodyTypeInterface>;
-  listInsVehBodyType(data: { page: number; limit: number }): Observable<{
+  listInsVehBodyType(data: {
+    page: number;
+    limit: number;
+    filters: Record<string, string>;
+  }): Observable<{
     items: VehicleBodyTypeInterface[];
     totalItems: number;
     currentPage: number;
     totalPages: number;
   }>;
   updateInsVehBodyType(data: { id: string } & UpdateInsVehBodyTypeDto): Observable<VehicleBodyTypeInterface>;
-  deleteInsVehBodyType(data: { id: string }): Observable<{}>;
+  deleteInsVehBodyType(data: { ids: string[] }): Observable<{}>;
 }
 
 @Injectable()
@@ -39,8 +43,26 @@ export class InsVehBodyTypeService implements OnModuleInit {
     return await firstValueFrom(this.grpcService.updateInsVehBodyType(dto));
   }
 
-  async list(pagination: { page: number; limit: number }) {
-    const res = await firstValueFrom(this.grpcService.listInsVehBodyType(pagination));
+  async list(pagination: any) {
+    const filters: Record<string, string> = {};
+
+    if (pagination.searchTerm) filters.searchTerm = pagination.searchTerm;
+    if (pagination.sortBy) filters.sortBy = pagination.sortBy;
+    if (pagination.sortOrder) filters.sortOrder = pagination.sortOrder;
+    if (pagination.active !== undefined) filters.active = String(pagination.active);
+    if (pagination.deleted !== undefined) filters.deleted = String(pagination.deleted);
+    if (pagination.dropdown !== undefined) filters.dropdown = String(pagination.dropdown);
+    if (pagination.createdBy) filters.createdBy = pagination.createdBy;
+    if (pagination.updatedBy) filters.updatedBy = pagination.updatedBy;
+
+    const grpcPayload = {
+      page: pagination.page || 1,
+      limit: pagination.limit || 10,
+      filters,
+    };
+
+    const res = await firstValueFrom(this.grpcService.listInsVehBodyType(grpcPayload));
+
     return {
       items: res.items || [],
       total: res.totalItems || 0,
@@ -49,7 +71,7 @@ export class InsVehBodyTypeService implements OnModuleInit {
     };
   }
 
-  async delete(id: string) {
-    return await firstValueFrom(this.grpcService.deleteInsVehBodyType({ id }));
+  async delete(ids: string[]) {
+    return await firstValueFrom(this.grpcService.deleteInsVehBodyType({ ids }));
   }
 }

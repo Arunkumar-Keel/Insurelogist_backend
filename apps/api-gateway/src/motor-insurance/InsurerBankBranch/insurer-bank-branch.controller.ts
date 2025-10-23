@@ -19,7 +19,7 @@ import {
 } from '@nestjs/swagger';
 import { PaginationDto } from '../../master-management/dtos/pagination.dto';
 import { InsurerBankBranchService } from './insurer-bank-branch.service';
-import { CreateInsurerBankBranchDto, UpdateInsurerBankBranchDto } from '../dtos/insurer-bank-branch.dto';
+import { CreateInsurerBankBranchDto, DeleteInsBankBranchDto, UpdateInsurerBankBranchDto } from '../dtos/insurer-bank-branch.dto';
 import { InsBankBranchInterface } from '../interfaces/insurer-bank-branch.interface';
 
 @ApiTags("Insurer-Vehicle-Bank-Branch")
@@ -80,9 +80,9 @@ export class InsVehBankBranchController {
   async list(
     @Query() query: PaginationDto,
   ): Promise<BaseResponse<any>> {
-    const { page = 1, limit = 10 } = query;
+    const { page = 1, limit = 10, ...filters } = query;
     const { items, total, currentPage, totalPages } =
-      await this.insBankBranchService.list({ page, limit });
+      await this.insBankBranchService.list({ page, limit, ...filters });
 
     return ResponseFactory.success(
       { items, total, page: currentPage, limit, totalPages },
@@ -90,17 +90,17 @@ export class InsVehBankBranchController {
     );
   }
 
-  @Delete(':id')
-  @ApiOperation({ summary: 'Delete Insurer bank branch by ID' })
+  @Post('delete')
+  @ApiOperation({ summary: 'Delete Insurer bank branch by one or more ID' })
   @ApiResponse({
     status: 200,
     description: 'Insurer bank branch deleted successfully',
     type: BaseResponse<null>,
   })
   async delete(
-    @Param('id') id: string,
+    @Body()body: DeleteInsBankBranchDto,
   ): Promise<BaseResponse<null>> {
-    await this.insBankBranchService.delete(id);
+    await this.insBankBranchService.delete(body.ids);
     return ResponseFactory.success(null, 'Insurer bank branch deleted successfully');
   }
 }

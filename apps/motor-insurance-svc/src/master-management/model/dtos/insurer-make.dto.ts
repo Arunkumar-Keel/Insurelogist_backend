@@ -1,15 +1,15 @@
 export class CreateInsurerMakeDto {
-  iplInsurerId: string;
-  iplMakeId: string;
-  insurerMakeId: string;
+  gInsurerId: string;
+  mMakeId: string;
+  code: string;
   name: string;
-  active?: boolean;
+  isActive?: boolean;
 }
 
 export class UpdateInsurerMakeDto {
-  iplInsurerId: string;
-  iplMakeId: string;
-  insurerMakeId: string;
+  gInsurerId?: string;
+  mMakeId?: string;
+  code?: string;
   name?: string;
-  active?: boolean;
+  isActive?: boolean;
 }

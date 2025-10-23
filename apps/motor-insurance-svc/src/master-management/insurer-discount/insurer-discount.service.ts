@@ -1,8 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { CreateInsurerDiscountDto, UpdateInsurerDiscountDto } from './dto/insurer-discount.dto';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js';
+import {
+  CreateInsurerDiscountDto,
+  UpdateInsurerDiscountDto,
+} from './dto/insurer-discount.dto';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
@@ -11,44 +14,20 @@ export class InsurerDiscountService {
 
   async createInsurerDiscount(dto: CreateInsurerDiscountDto) {
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        // Step 1: create discount
-        const discount = await tx.insurerDiscount.create({
-          data: {
-            name: dto.name,
-            iplInsurerId: dto.iplInsurerId,
-            iplDiscountId: dto.insDiscountId,
-            insDiscountId: dto.insDiscountId,
-            active: dto.active ?? true,
-          },
-        });
-
-        // Step 2: create mapping only if product info is provided
-        if (dto.internalProductId && dto.iplProductId) {
-          await tx.insurerDiscountMap.create({
-            data: {
-              insurerDiscountId: discount.id,
-              internalProductId: dto.internalProductId,
-              iplProductId: dto.iplProductId,
-              internalPolicyTypeId: dto.internalPolicyTypeId,
-              iplPolicyTypeId: dto.iplPolicyTypeId,
-            },
-          });
-        }
-
-        return discount;
+      return await this.prisma.insurerDiscount.create({
+        data: {
+          name: dto.name,
+          code: dto.code,
+          gInsurerId: dto.gInsurerId,
+          gDiscountId: dto.gDiscountId,
+          isActive: dto.isActive ?? true,
+        },
       });
     } catch (error: any) {
       if (error.code === 'P2002') {
         throw new RpcException({
           code: status.ALREADY_EXISTS,
-          message: `Discount with name "${dto.name}" already exists`,
-        });
-      }
-      if (error.code === 'P2003') {
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `Referenced product or policy type does not exist`,
+          message: `Duplicate discount name or code`,
         });
       }
       throw new RpcException({
@@ -60,8 +39,7 @@ export class InsurerDiscountService {
 
   async getInsurerDiscount(id: string) {
     const discount = await this.prisma.insurerDiscount.findFirst({
-      where: { id, deleted: false },
-      include: { mappings: true },
+      where: { id, isDeleted: false },
     });
 
     if (!discount) {
@@ -74,76 +52,59 @@ export class InsurerDiscountService {
     return discount;
   }
 
- async listInsurerDiscounts(
-  page: number,
-  limit: number,
-  filters: Record<string, any> = {},
-  sortBy: string = 'createdAt',
-  sortOrder: 'asc' | 'desc' = 'desc',
-  searchTerm?: string,
-  dropdown: boolean = false,
-) {
-  const parsedPage = Math.max(page || 1, 1);
-  const parsedLimit = Math.max(limit || 10, 1);
+  async listInsurerDiscounts(
+    page: number,
+    limit: number,
+    filters: Record<string, any> = {},
+    sortBy = 'createdAt',
+    sortOrder: 'asc' | 'desc' = 'desc',
+    searchTerm?: string,
+    dropdown = false,
+  ) {
+    const parsedPage = Math.max(page || 1, 1);
+    const parsedLimit = Math.max(limit || 10, 1);
 
-  const { where: baseWhere, orderBy, take, skip, select } = buildQueryOptions({
-    entityName: 'insurerdiscount',
-    filters,
-    sortBy,
-    sortOrder,
-    searchTerm,
-    page: parsedPage,
-    limit: dropdown ? 50 : parsedLimit,
-    dropdown,
-  });
+    const { where, orderBy, take, skip, select } = buildQueryOptions({
+      entityName: 'insurerdiscount',
+      filters,
+      sortBy,
+      sortOrder,
+      searchTerm,
+      page: parsedPage,
+      limit: dropdown ? 50 : parsedLimit,
+      dropdown,
+    });
 
-  const { productId, policyTypeId, ...cleanWhere } = baseWhere as any;
+    const finalWhere = {
+      ...where,
+      isDeleted: false,
+    };
 
-  const where: any = {
-    ...cleanWhere,
-    deleted: false,
-  };
+    const queryOptions: any = {
+      where: finalWhere,
+      orderBy,
+      skip,
+      take,
+    };
 
-  if (filters.productId || filters.policyTypeId) {
-    where.mappings = {
-      some: {
-        ...(filters.productId && { internalProductId: filters.productId }),
-        ...(filters.policyTypeId && { internalPolicyTypeId: filters.policyTypeId }),
-      },
+    if (dropdown) queryOptions.select = select;
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.insurerDiscount.findMany(queryOptions),
+      this.prisma.insurerDiscount.count({ where: finalWhere }),
+    ]);
+
+    return {
+      items,
+      total,
+      currentPage: dropdown ? 0 : parsedPage,
+      totalPages: dropdown ? 0 : Math.ceil(total / parsedLimit),
     };
   }
 
-  // ✅ Build query dynamically but ensure consistent structure
-  const queryOptions: any = {
-    where,
-    orderBy,
-    skip,
-    take,
-  };
-
-  if (dropdown) {
-    queryOptions.select = select; // only specific fields
-  } else {
-    queryOptions.include = { mappings: true }; // full object with relation
-  }
-
-  const [items, total] = await this.prisma.$transaction([
-    this.prisma.insurerDiscount.findMany(queryOptions),
-    this.prisma.insurerDiscount.count({ where }),
-  ]);
-
-  return {
-    items,
-    total,
-    currentPage: dropdown ? 0 : parsedPage,
-    totalPages: dropdown ? 0 : Math.ceil(total / parsedLimit),
-  };
-}
-
-
   async updateInsurerDiscount(id: string, dto: UpdateInsurerDiscountDto) {
     const existing = await this.prisma.insurerDiscount.findFirst({
-      where: { id, deleted: false },
+      where: { id, isDeleted: false },
     });
 
     if (!existing) {
@@ -155,16 +116,12 @@ export class InsurerDiscountService {
 
     if (dto.name && dto.name !== existing.name) {
       const duplicate = await this.prisma.insurerDiscount.findFirst({
-        where: {
-          name: dto.name,
-          deleted: false,
-          NOT: { id },
-        },
+        where: { name: dto.name, isDeleted: false, NOT: { id } },
       });
       if (duplicate) {
         throw new RpcException({
           code: status.ALREADY_EXISTS,
-          message: `Discount with name "${dto.name}" already exists`,
+          message: `Discount name "${dto.name}" already exists`,
         });
       }
     }
@@ -173,17 +130,20 @@ export class InsurerDiscountService {
       where: { id },
       data: {
         name: dto.name ?? existing.name,
-        active: dto.active ?? existing.active,
-        updatedAt: new Date(),
+        code: dto.code ?? existing.code,
+        gInsurerId: dto.gInsurerId ?? existing.gInsurerId,
+        gDiscountId: dto.gDiscountId ?? existing.gDiscountId,
+        isActive: dto.isActive ?? existing.isActive,
+        updatedBy: dto.updatedBy ?? existing.updatedBy,
       },
     });
   }
 
-  async deleteInsurerDiscount(ids: string[] | string) {
+  async deleteInsurerDiscount(ids: string[] | string, deletedBy?: string) {
     const idArray = Array.isArray(ids) ? ids : [ids];
 
     const existing = await this.prisma.insurerDiscount.findMany({
-      where: { id: { in: idArray }, deleted: false },
+      where: { id: { in: idArray }, isDeleted: false },
     });
 
     const foundIds = existing.map((e) => e.id);
@@ -196,25 +156,11 @@ export class InsurerDiscountService {
       });
     }
 
-    const result = await this.prisma.$transaction(async (tx) => {
-      const discountUpdate = await tx.insurerDiscount.updateMany({
-        where: { id: { in: foundIds } },
-        data: { deleted: true },
-      });
-
-      const mappingDelete = await tx.insurerDiscountMap.deleteMany({
-        where: { insurerDiscountId: { in: foundIds } },
-      });
-
-      return {
-        discountsDeleted: discountUpdate.count,
-        mappingsDeleted: mappingDelete.count,
-      };
+    await this.prisma.insurerDiscount.updateMany({
+      where: { id: { in: foundIds } },
+      data: { isDeleted: true, deletedAt: new Date() },
     });
 
-    return {
-      message: 'Deleted successfully',
-      ...result,
-    };
+    return { message: 'Deleted successfully', deletedCount: foundIds.length };
   }
 }

@@ -1,18 +1,15 @@
 export interface InsurerDiscountValue {
   id: string;
-  iplInsurerId:string;
-  iplDiscountId: string;
+  gInsurerId: string;
+  gDiscountId: string;
   name: string;
-  insDiscountId?: string;  
-  deleted: boolean;
+  code: string;
+  isActive: boolean;
+  isDeleted: boolean;
   createdBy?: string;
   updatedBy?: string;
+  deletedBy?: string;
   createdAt: Date;
   updatedAt: Date;
-  internalProductId: string;
-  iplProductId: string;
-  insurerAddonId: string;
-  internalPolicyTypeId: string;
-  iplPolicyTypeId:string;
-
+  deletedAt?: Date | null;
 }

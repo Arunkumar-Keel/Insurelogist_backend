@@ -1,9 +1,13 @@
 export interface InsurerVehModelInterface {
   id: string;
-  iplInsurerId: string;
-  iplModelId: string;
-  insurerModelId: string;
+  gInsurerId: string;
+  mModelId: string;
+  code: string;
   name: string;
-  insurerMakeId : string;
-  active: boolean;
+  iMakeId: string;
+  isActive: boolean;
+  isDeleted: boolean;
+  createdBy?: string;
+  updatedBy?: string;
+  deletedBy?: string;
 }

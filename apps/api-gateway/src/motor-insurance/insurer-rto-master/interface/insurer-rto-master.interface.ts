@@ -1,24 +1,19 @@
-export interface RtoMaster {
+export interface InsurerRtoValueInterface {
   id: string;
-  iplInsurerId: string;
-  iplRtoId?: string;
-  insurerRtoId: string;
+  gInsurerId: string;
+  mRtoId: string;
+  code: string;
   rtoCode: string;
   rtoName: string;
-  insurerRtoRegionId: string;
-  rtoRegionId: string;
-  insurerZoneId: string;
-  rtoZoneId: string;
-  insurerCityId: string;
-  cityId: string;
-  insurerDistrictId: string;
-  districtId: string;
-  insurerStateId: string;
-  stateId: string;
-  active: boolean;
-  deleted: boolean;
+  iRtoRegionId?: string;
+  iRtoZoneId?: string;
+  iCityId: string;
+  isActive?: boolean;
+  isDeleted?: boolean;
   createdBy?: string;
   updatedBy?: string;
+  deletedBy?: string;
   createdAt: Date;
   updatedAt: Date;
+  deletedAt?: Date;
 }

@@ -7,96 +7,73 @@ import { CreateInsurerPincodeDto, UpdateInsurerPincodeDto } from './dto/insurer-
 export class InsurerPincodeController {
   constructor(private readonly insurerPincodeService: InsurerPincodeService) {}
 
-   @GrpcMethod('MotorInsuranceService', 'CreateInsurerPincode')
-    async createInsurerpincode(data: CreateInsurerPincodeDto) {
-      return this.insurerPincodeService.createInsurerPincode(data);
-    }
-  
-   @GrpcMethod('MotorInsuranceService', 'GetInsurerPincode')
-  async getPincode({ id }: { id: string }) {
-    const pincode = await this.insurerPincodeService.getPincode(id);
-    return pincode
-  
-}
-  
-   
-    @GrpcMethod('MotorInsuranceService', 'ListInsurerPincode')
-    async listPincode(payload: { page: number;
-  limit: number;
-  countryId?: string;
-  stateId?: string;
-  districtId?: string;
-  cityId?:string
-  code?: string;
-  active?: boolean;
-  createdBy?: string;
-  updatedBy?: string;
-  deleted?: boolean;
-  sortBy?: string;
-  sortOrder?: "asc" | "desc";
-  searchTerm?: string;
-  dropdown?: boolean;
-}) {
-  const {
-    page ,
-    limit,
-    countryId,
-    stateId,
-    districtId,
-    cityId,
-    active,
-    createdBy,
-    updatedBy,
-    deleted,
-    sortBy = "createdAt",
-    sortOrder = "desc",
-    searchTerm,
-    dropdown = false,
-  } = payload;
-
-  // Call the service
-  const result = await this.insurerPincodeService.listPincode(
-    page,
-    limit,
-    {
-      countryId,
-      stateId,
-      districtId,
-      cityId,
-      active,
-      createdBy,
-      updatedBy,
-      deleted,
-    },
-    sortBy,
-    sortOrder,
-    searchTerm,
-    dropdown
-  );
-
-  // Destructure with defaults
-  const { items = [], total = 0, currentPage = page, totalPages = Math.ceil(total / limit) } = result;
-
-  return {
-    items,
-    total,
-    currentPage,
-    totalPages,
-    limit,
-  };
-}
-
-  
-  
-    @GrpcMethod('MotorInsuranceService', 'UpdateInsurerPincode')
-    async updatePincode(data: { id: string } & UpdateInsurerPincodeDto) {
-      const { id, ...dto } = data;
-      return this.insurerPincodeService.updatePincode(id, dto);
-    }
-  
-    @GrpcMethod('MotorInsuranceService', 'DeleteInsurerPincode')
-    async deletePincode(data: { ids: string[] }) {
-     await this.insurerPincodeService.deletePincode(data.ids); return {};
-    }
-  
+  @GrpcMethod('MotorInsuranceService', 'CreateInsurerPincode')
+  async createInsurerPincode(data: CreateInsurerPincodeDto) {
+    return this.insurerPincodeService.createInsurerPincode(data);
   }
+
+  @GrpcMethod('MotorInsuranceService', 'GetInsurerPincode')
+  async getPincode({ id }: { id: string }) {
+    return this.insurerPincodeService.getPincode(id);
+  }
+
+  @GrpcMethod('MotorInsuranceService', 'ListInsurerPincode')
+  async listPincode(payload: {
+    page: number;
+    limit: number;
+    gInsurerId?: string;
+    iCityId?: string;
+    code?: string;
+    isActive?: boolean;
+    isDeleted?: boolean;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    searchTerm?: string;
+    dropdown?: boolean;
+  }) {
+    const {
+      page = 1,
+      limit = 10,
+      gInsurerId,
+      iCityId,
+      code,
+      isActive,
+      isDeleted,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      searchTerm,
+      dropdown = false,
+    } = payload;
+
+    const result = await this.insurerPincodeService.listPincode(
+      page,
+      limit,
+      { gInsurerId, iCityId, code, isActive, isDeleted },
+      sortBy,
+      sortOrder,
+      searchTerm,
+      dropdown
+    );
+
+    const { items = [], total = 0 } = result;
+    return {
+      items,
+      total,
+      currentPage: page,
+      totalPages: Math.ceil(total / limit),
+      limit,
+    };
+  }
+
+  @GrpcMethod('MotorInsuranceService', 'UpdateInsurerPincode')
+  async updatePincode(data: { id: string } & UpdateInsurerPincodeDto) {
+    const { id, ...dto } = data;
+    return this.insurerPincodeService.updatePincode(id, dto);
+  }
+
+  @GrpcMethod('MotorInsuranceService', 'DeleteInsurerPincode')
+  async deletePincode(data: { ids: string[] }) {
+    await this.insurerPincodeService.deletePincode(data.ids);
+    return {};
+  }
+}

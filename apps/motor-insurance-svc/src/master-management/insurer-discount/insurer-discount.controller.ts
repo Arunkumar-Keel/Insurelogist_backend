@@ -26,27 +26,19 @@ export class InsurerDiscountController {
     totalPages: number;
   }> {
     const {
-      page = 1,
+   page = 1,
       limit = 10,
-      active,
-      productId,
-      policyTypeId,
+      isActive,
       sortBy = 'createdAt',
       sortOrder = 'desc',
       searchTerm,
       dropdown = false,
     } = data;
 
-    const filters = {
-      active,
-      productId,
-      policyTypeId,
-    };
-
-    const result = await this.insurerDiscountService.listInsurerDiscounts(
+ const result = await this.insurerDiscountService.listInsurerDiscounts(
       page,
       limit,
-      filters,
+      { isActive },
       sortBy,
       sortOrder,
       searchTerm,

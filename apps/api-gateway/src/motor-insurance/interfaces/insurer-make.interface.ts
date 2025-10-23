@@ -1,13 +1,12 @@
 export interface InsurerMakeInterface {
   id: string;
-  iplInsurerId: string;
-  iplMakeId: string;
-  insurerMakeId: string;
+  gInsurerId: string;
+  mMakeId: string;
+  code: string;
   name: string;
-  active: boolean;
-  deleted: boolean;
-  createdBy?: string | null;
-  updatedBy?: string | null;
-  createdAt: Date;
-  updatedAt: Date;
+  isActive: boolean;
+  isDeleted: boolean;
+  createdBy?: string;
+  updatedBy?: string;
+  deletedBy?: string;
 }

@@ -1,49 +1,87 @@
 import { ApiProperty, PartialType } from "@nestjs/swagger";
-import { IsString, IsBoolean, IsOptional } from "class-validator";
+import { IsString, IsBoolean, IsOptional, IsArray, ArrayNotEmpty } from "class-validator";
+
+// ---------------------------- CREATE ----------------------------
 
 export class CreateInsurerKeyValueCategoryDto {
-  @ApiProperty({ example: "uuid-1234", description: "Optional Insurer ID" })
+  @ApiProperty({
+    example: "uuid-insurer-1234",
+    description: "Global insurer reference ID (g_insurer_id)",
+    required: false,
+  })
   @IsOptional()
   @IsString()
-  iplInsurerId?: string;
-  @ApiProperty({ example: "uuid-1234", description: "Optional Insurer ID" })
-  @IsOptional()
-  @IsString()
-  parentCategoryId?: string
-  @ApiProperty({ example: "Policy Category", description: "Unique category name" })
+  gInsurerId?: string;
+
+  @ApiProperty({
+    example: "Policy Category",
+    description: "Unique category name (category_name)",
+  })
   @IsString()
   categoryName: string;
 
-  @ApiProperty({ example: "IPL-XXXX-123", description: "ID format for the insurer", required: false })
-  @IsOptional()
-  @IsString()
-  iplIdFormat?: string;
-
-  @ApiProperty({ example: "This category stores policy related keys", required: false })
+  @ApiProperty({
+    example: "Stores policy-related key values",
+    description: "Description of this category (description)",
+    required: false,
+  })
   @IsOptional()
   @IsString()
   description?: string;
 
-  @ApiProperty({ example: true, description: "Whether the category is active" })
+  @ApiProperty({
+    example: true,
+    description: "Whether the category is active (is_active)",
+    required: false,
+    default: true,
+  })
   @IsOptional()
   @IsBoolean()
-  active?: boolean = true;
+  isActive?: boolean = true;
 
-  @ApiProperty({ example: false, description: "Whether the category is deleted" })
+  @ApiProperty({
+    example: false,
+    description: "Whether the category is deleted (is_deleted)",
+    required: false,
+    default: false,
+  })
   @IsOptional()
   @IsBoolean()
-  deleted?: boolean = false;
+  isDeleted?: boolean = false;
 
-  @ApiProperty({ example: "admin", description: "User who created this record", required: false })
+  @ApiProperty({
+    example: "admin",
+    description: "User who created this record (created_by)",
+    required: false,
+  })
   @IsOptional()
   @IsString()
   createdBy?: string;
 
-  @ApiProperty({ example: "admin", description: "User who last updated this record", required: false })
+  @ApiProperty({
+    example: "admin",
+    description: "User who last updated this record (updated_by)",
+    required: false,
+  })
   @IsOptional()
   @IsString()
   updatedBy?: string;
 }
 
-// Update DTO automatically makes all fields optional
-export class UpdateInsurerKeyValueCategoryDto extends PartialType(CreateInsurerKeyValueCategoryDto) { }
+// ---------------------------- UPDATE ----------------------------
+
+export class UpdateInsurerKeyValueCategoryDto extends PartialType(
+  CreateInsurerKeyValueCategoryDto
+) {}
+
+export class DeleteInsKeyValyeCategDto {
+   @ApiProperty({
+    description: 'List of IDs to delete',
+    example: ['id1', 'id2', 'id3'],
+    type: [String],
+  })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  ids: string[];
+}

@@ -18,7 +18,7 @@ import {
   ApiTags
 } from '@nestjs/swagger';
 import { InsVehModelService } from './vehicle-model.service';
-import { CreateInsurerModelDto, UpdateInsurerModelDto } from '../dtos/insurer-vehicle-model';
+import { CreateInsurerModelDto, DeleteInsModelDto, UpdateInsurerModelDto } from '../dtos/insurer-vehicle-model';
 import { InsurerVehModelInterface } from '../interfaces/insurer-vehicle-model.interface';
 import { PaginationDto } from '../dtos/pagination.dto';
 
@@ -80,9 +80,9 @@ export class InsVehModelController {
   async list(
     @Query() query: PaginationDto,
   ): Promise<BaseResponse<any>> {
-    const { page = 1, limit = 10 } = query;
+    const { page = 1, limit = 10, ...filters } = query;
     const { items, total, currentPage, totalPages } =
-      await this.insModelService.list({ page, limit });
+      await this.insModelService.list({ page, limit , ...filters});
 
     return ResponseFactory.success(
       { items, total, page: currentPage, limit, totalPages },
@@ -90,17 +90,17 @@ export class InsVehModelController {
     );
   }
 
-  @Delete(':id')
-  @ApiOperation({ summary: 'Delete Insurer vehicle model by ID' })
+ @Post('delete')
+  @ApiOperation({ summary: 'Delete Insurer vehicle model by one or more ids' })
   @ApiResponse({
     status: 200,
     description: 'Insurer vehicle model deleted successfully',
     type: BaseResponse<null>,
   })
   async delete(
-    @Param('id') id: string,
+    @Body() body: DeleteInsModelDto,
   ): Promise<BaseResponse<null>> {
-    await this.insModelService.delete(id);
+    await this.insModelService.delete(body.ids);
     return ResponseFactory.success(null, 'Insurer vehicle model deleted successfully');
   }
 }

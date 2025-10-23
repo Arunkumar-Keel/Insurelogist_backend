@@ -1,12 +1,13 @@
 import { PartialType } from '@nestjs/mapped-types';
 
 export class CreateAddonsDto {
-  iplInsurerId: string;
-  iplAddonId: string;
+  gInsurerId: string;
+  gAddonId: string;
   name: string;
-  insAddonId: string;
+  code : string;
   active?: boolean;
-  
+  createdBy?: string;
+  updatedBy?: string;
 }
  
 export class UpdateAddonsDto extends PartialType(CreateAddonsDto) { }

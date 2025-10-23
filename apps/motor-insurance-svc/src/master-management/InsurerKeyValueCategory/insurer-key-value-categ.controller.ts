@@ -1,8 +1,7 @@
-import { Controller, NotFoundException } from '@nestjs/common';
+import { Controller } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
 import { InsurerKeyValueCategoryService } from './insurer-key-value-categ.service';
 import { CreateInsurerKeyValueCategoryDto, UpdateInsurerKeyValueCategoryDto } from '../model/dtos/insurer-key-value-cat.dto';
-
 
 @Controller()
 export class InsurerKeyValueCategoryController {
@@ -23,20 +22,30 @@ export class InsurerKeyValueCategoryController {
     return this.categoryService.updateCategory(data);
   }
 
-  @GrpcMethod('MotorInsuranceService', 'ListInsurerKeyValueCategorys')
-  async listCategories(data: { page: number; limit: number }) {
+  @GrpcMethod('MotorInsuranceService', 'ListInsurerKeyValueCategories')
+  async listCategories(data: { page: number; limit: number; filters?: Record<string, string> }) {
     const page = data.page || 1;
     const limit = data.limit || 10;
 
-    const { items, totalItems } = await this.categoryService.listCategories(page, limit);
+    const filterMap = data.filters || {};
+    const servicePayload = {
+      page,
+      limit,
+      searchTerm: filterMap.searchTerm,
+      sortBy: filterMap.sortBy,
+      sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',
+      active: filterMap.active !== undefined ? filterMap.active === 'true' : undefined,
+      dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
+    };
+
+    const { items, totalItems } = await this.categoryService.listCategories(servicePayload);
     const totalPages = Math.ceil(totalItems / limit);
 
     return { items, totalItems, totalPages, currentPage: page };
   }
 
   @GrpcMethod('MotorInsuranceService', 'DeleteInsurerKeyValueCategory')
-  async deleteCategory(data: { id: string }) {
-    await this.categoryService.deleteCategory(data.id);
-    return {};
+  async deleteCategory(data: { ids: string[] }) {
+    return this.categoryService.deleteCategory(data.ids);
   }
 }

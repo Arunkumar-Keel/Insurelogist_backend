@@ -8,66 +8,71 @@ export class InsurerStateController {
   constructor(private readonly insurerStateService: InsurerStateService) {}
 
   @GrpcMethod('MotorInsuranceService', 'CreateInsurerState')
-   async createInsurerState(data: CreateInsurerStateDto) {
-     const created = await this.insurerStateService.createState(data);
-     return { state: created };
-   }
+  async createInsurerState(data: CreateInsurerStateDto) {
+    const created = await this.insurerStateService.createState(data);
+    return created;
+  }
      
-   @GrpcMethod('MotorInsuranceService', 'GetInsurerState')
-   async getState({ id }: { id: string }) {
-     const state = await this.insurerStateService.getState(id);
-     return {state};
-   }
+  @GrpcMethod('MotorInsuranceService', 'GetInsurerState')
+  async getState({ id }: { id: string }) {
+    const state = await this.insurerStateService.getState(id);
+    return state;
+  }
     
   @GrpcMethod('MotorInsuranceService', 'ListInsurerState')
-async listState(data: { 
-  page?: number; 
-  limit?: number; 
-  countryId?: string;
-  filters?: Record<string, any>;
-  sortBy?: string;
-  sortOrder?: 'asc' | 'desc';
-  searchTerm?: string;
-  dropdown?: boolean;
-}) {
-  const page = data.page || 1;
-  const limit = data.limit || 10;
-  const countryId = data.countryId;
-  const filters = data.filters || {};
-  const sortBy = data.sortBy || 'name';
-  const sortOrder = data.sortOrder || 'asc';
-  const searchTerm = data.searchTerm;
-  const dropdown = data.dropdown || false;
+  async listState(data: { 
+    page?: number; 
+    limit?: number; 
+    iCountryId?: string;
+    active?: boolean;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    searchTerm?: string;
+    dropdown?: boolean;
+  }) {
+    const page = data.page || 1;
+    const limit = data.limit || 10;
+    const iCountryId = data.iCountryId;
+    const sortBy = data.sortBy || 'createdAt';
+    const sortOrder = data.sortOrder || 'desc';
+    const searchTerm = data.searchTerm;
+    const dropdown = data.dropdown || false;
 
-  const result = await this.insurerStateService.listStates(
-    page, 
-    limit, 
-    countryId, 
-    filters, 
-    sortBy, 
-    sortOrder, 
-    searchTerm, 
-    dropdown
-  );
+    const filters: Record<string, any> = {};
+    if (data.active !== undefined) {
+      filters.active = data.active;
+    }
 
-  return {
-    items: result.items,
-    totalItems: result.total,
-    totalPages: result.totalPages,
-    currentPage: result.currentPage,
-    limit: result.limit,
-  };
-}
+    const result = await this.insurerStateService.listStates(
+      page, 
+      limit, 
+      iCountryId, 
+      filters, 
+      sortBy, 
+      sortOrder, 
+      searchTerm, 
+      dropdown
+    );
+
+    return {
+      items: result.items,
+      total: result.total,
+      totalItems: result.total,
+      totalPages: result.totalPages,
+      currentPage: result.currentPage,
+      limit: result.limit,
+    };
+  }
      
-   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerState')
-   async updateState(data: { id: string } & UpdateInsurerStateDto) {
-     const { id, ...dto } = data;
-     return this.insurerStateService.updateState(id, dto);
-   }
+  @GrpcMethod('MotorInsuranceService', 'UpdateInsurerState')
+  async updateState(data: { id: string } & UpdateInsurerStateDto) {
+    const { id, ...dto } = data;
+    return this.insurerStateService.updateState(id, dto);
+  }
      
-   @GrpcMethod('MotorInsuranceService', 'DeleteInsurerState')
-   async deleteState(data: { ids: string[] }) {
-     await this.insurerStateService.deleteState(data.ids); 
-     return {};
-   }
+  @GrpcMethod('MotorInsuranceService', 'DeleteInsurerState')
+  async deleteState(data: { ids: string[] }) {
+    await this.insurerStateService.deleteState(data.ids); 
+    return {};
+  }
 }

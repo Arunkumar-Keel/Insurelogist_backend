@@ -85,7 +85,6 @@ export class GeneralFinancerListMasterService {
   searchTerm?: string,
   dropdown: boolean = false
 ) {
-  console.log(limit,page,"hbbh")
   const { where, orderBy, take, skip, select } = buildQueryOptions({
     entityName: 'financer', 
     filters,

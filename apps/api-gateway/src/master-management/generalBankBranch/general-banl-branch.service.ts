@@ -38,7 +38,6 @@ export class GeneralBankBranchService {
   }
 
 async updateBranch(dto: UpdateBranchWithAddressDto) {
-  console.log('dto in gateway', dto);
 
   const grpcPayload = {
     branchWithAddress: {

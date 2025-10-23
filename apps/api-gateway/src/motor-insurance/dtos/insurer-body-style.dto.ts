@@ -1,85 +1,78 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsBoolean, IsOptional, IsString } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ArrayNotEmpty, IsArray, IsBoolean, IsOptional, IsString } from 'class-validator';
 
 export class CreateInsVehBodyStyleDto {
-    @ApiProperty({ example: 'uuid-1234', description: 'Unique ID of the insurer' })
-    @IsString()
-    iplInsurerId: string;
+  @ApiProperty({ example: 'uuid-insurer-1234', description: 'Global insurer reference ID (g_insurer_id)' })
+  @IsString()
+  gInsurerId: string;
 
-    @ApiProperty({ example: "BT00001", description: 'Unique ID of the body style' })
-    @IsString()
-    iplBodyStyleId: string;
+  @ApiProperty({ example: 'uuid-bodystyle-master-1234', description: 'Reference to master body style ID (m_body_style_id)' })
+  @IsString()
+  mBodyStyleId: string;
 
-    @ApiProperty({ example: "BT00001", description: 'Unique ID of the insurer body style' })
-    @IsString()
-    insurerBodyStyleId: string;
+  @ApiProperty({ example: 'BS0001', description: 'Unique code for insurer body style' })
+  @IsString()
+  code: string;
 
-    @ApiProperty({ example: 'ABC', description: 'Name of the body style' })
-    @IsString()
-    name: string;
+  @ApiProperty({ example: 'Coupe', description: 'Name of the body style' })
+  @IsString()
+  name: string;
 
-    @ApiProperty({ example: 'BT00001', description: 'Unique ID of the insurer body style' })
-    @IsString()
-    insurerBodyTypeId: string;
-      
-    @ApiProperty({example: "a0969fd5-f1b2-4dac-8632-88e77516b121", description : 'Unique primary id from body type'})
-    @IsString()
-    bodyTypeId : string;
+  @ApiProperty({ example: 'uuid-bodytype-1234', description: 'Foreign key reference to insurer body type (i_body_type_id)' })
+  @IsString()
+  iBodyTypeId: string;
 
-    @ApiProperty({ example: true, description: 'Whether the body style is active', default: true })
-    @IsOptional()
-    @IsBoolean()
-    active?: boolean;
-
-    @ApiProperty({ example: false, description: 'Whether the body style is deleted', default: false })
-    @IsOptional()
-    @IsBoolean()
-    deleted?: boolean;
-
-    @ApiProperty({ example: 'USER001', description: 'Created by user', required: false })
-    @IsString()
-    createdBy: string;
+  @ApiPropertyOptional({ example: true, description: 'Whether active', default: true })
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean = true;
 }
 
-export class UpdateInsVehBodySytleDto {
+export class UpdateInsVehBodyStyleDto {
+  @ApiProperty({ example: 'uuid-bodystyle-1234', description: 'Primary ID of the body style' })
+  @IsString()
+  id: string;
 
-    @ApiProperty({ example: 'uuid-1234', description: 'Unique ID of the insurer' })
-    @IsString()
-    iplInsurerId: string;
+  @ApiPropertyOptional({ example: 'uuid-insurer-1234', description: 'Updated insurer reference ID (g_insurer_id)' })
+  @IsOptional()
+  @IsString()
+  gInsurerId?: string;
 
-    @ApiProperty({ example: "BT00001", description: 'Unique ID of the body style' })
-    @IsString()
-    iplBodyStyleId: string;
+  @ApiPropertyOptional({ example: 'uuid-bodystyle-master-1234', description: 'Updated master body style ID (m_body_style_id)' })
+  @IsOptional()
+  @IsString()
+  mBodyStyleId?: string;
 
-    @ApiProperty({ example: "BT00001", description: 'Unique ID of the insurer body type' })
-    @IsString()
-    insurerBodyStyleId: string;
+  @ApiPropertyOptional({ example: 'BS0001', description: 'Updated unique code for insurer body style' })
+  @IsOptional()
+  @IsString()
+  code?: string;
 
-    @ApiProperty({ example: 'SUV Updated', description: 'Updated name of the body style', required: false })
-    @IsOptional()
-    @IsString()
-    name?: string;
+  @ApiPropertyOptional({ example: 'Coupe Deluxe', description: 'Updated name' })
+  @IsOptional()
+  @IsString()
+  name?: string;
 
-       @ApiProperty({ example: 'BT00001', description: 'Unique ID of the insurer body style' })
-    @IsString()
-    insurerBodyTypeId: string;
-      
-    @ApiProperty({example: "a0969fd5-f1b2-4dac-8632-88e77516b121", description : 'Unique primary id from body type'})
-    @IsString()
-    bodyTypeId : string;
+  @ApiPropertyOptional({ example: 'uuid-bodytype-1234', description: 'Updated reference to insurer body type (i_body_type_id)' })
+  @IsOptional()
+  @IsString()
+  iBodyTypeId?: string;
 
-    @ApiProperty({ example: 'user123', description: 'Updated by user', required: false })
-    @IsOptional()
-    @IsString()
-    updatedBy?: string;
+  @ApiPropertyOptional({ example: true, description: 'Updated active status' })
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
 
-    @ApiProperty({ example: true, description: 'Whether active or not', required: false })
-    @IsOptional()
-    @IsBoolean()
-    active?: boolean;
+}
 
-    @ApiProperty({ example: false, description: 'Mark as deleted', required: false })
-    @IsOptional()
-    @IsBoolean()
-    deleted?: boolean;
+export class DeleteInsVehBodyStyleDto {
+   @ApiProperty({
+    description: 'List of IDs to delete',
+    example: ['id1', 'id2', 'id3'],
+    type: [String],
+  })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  ids: string[];
 }

@@ -1,13 +1,16 @@
 import { PartialType } from "@nestjs/mapped-types";
 
 export class CreateInsurerDistrictDto {
-  iplInsurerId:string;
-  iplDistrictId: string;
-  stateId: string;
-  insurerStateId: string;
-  insurerDistrictId: string;
+  gInsurerId: string;
+  gDistrictId: string;
+  code: string;
   name: string;
-  active?: boolean;
+  iStateId: string;
+  isActive?: boolean;
+  isDeleted?: boolean;
+  createdBy?: string;
+  updatedBy?: string;
+  deletedBy?: string;
 }
 
 export class UpdateInsurerDistrictDto extends PartialType(CreateInsurerDistrictDto) {}

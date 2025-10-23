@@ -1,153 +1,132 @@
-import { PartialType } from "@nestjs/mapped-types";
-import { ApiProperty } from "@nestjs/swagger/dist";
+import { ApiProperty } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
-import { ArrayNotEmpty, IsArray, IsBoolean, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength } from "class-validator";
-
+import {
+  ArrayNotEmpty,
+  IsArray,
+  IsBoolean,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+} from "class-validator";
 export class CreateInsurerDiscountDto {
-  @ApiProperty({ example: 'Festive Offer', description: 'Name of the discount' })
+  @ApiProperty({ example: "g-insurer-uuid", description: "Global Insurer ID" })
+  @IsString()
+  @IsNotEmpty()
+  gInsurerId: string;
+
+  @ApiProperty({ example: "g-discount-uuid", description: "Global Discount ID" })
+  @IsString()
+  @IsNotEmpty()
+  gDiscountId: string;
+
+  @ApiProperty({ example: "Festive Offer", description: "Discount name" })
   @IsString()
   @MaxLength(255)
   name: string;
 
-  @ApiProperty({ example: 'IA001', description: 'Insurer ID from IPL' })
+  @ApiProperty({ example: "FSTV01", description: "Unique discount code" })
   @IsString()
-  iplInsurerId: string;
+  @MaxLength(255)
+  code: string;
 
-  @ApiProperty({ example: 'D001', description: 'Discount ID from insurer' })
-  @IsString()
-  insDiscountId: string;
-
-  @ApiProperty({ example: 'IP001', description: 'Internal Product ID' })
-  @IsString()
-  internalProductId: string;
-
-  @ApiProperty({ example: 'IPL001', description: 'IPL Product ID' })
-  @IsString()
-  iplProductId: string;
-
-  @ApiProperty({ example: 'IA001', description: 'Insurer Addon ID' })
-  @IsString()
-  insurerAddonId: string;
-
-  @ApiProperty({ example: 'PT001', description: 'Internal Policy Type ID' })
-  @IsString()
-  internalPolicyTypeId: string;
-
-  @ApiProperty({ example: 'IPL_PT001', description: 'IPL Policy Type ID' })
-  @IsString()
-  iplPolicyTypeId: string;
-
-  @ApiProperty({ example: true, description: 'Whether the discount is active' })
+  @ApiProperty({
+    example: true,
+    description: "Whether the discount is active",
+    required: false,
+  })
+  @IsOptional()
+  @Transform(({ value }) => value === "true" || value === true)
   @IsBoolean()
-  active: boolean;
-
-  
-
+  isActive?: boolean = true;
 }
 
-
-
 export class UpdateInsurerDiscountDto {
-  @ApiProperty({ example: 'Festive Offer', description: 'Name of the discount' })
-  @IsString()
+  @ApiProperty({ example: "Festive Offer", description: "Discount name", required: false })
   @IsOptional()
+  @IsString()
   @MaxLength(255)
-  name: string;
+  name?: string;
 
-  @ApiProperty({ example: 'IA001', description: 'Insurer ID from IPL' })
+  @ApiProperty({ example: "FSTV01", description: "Discount code", required: false })
   @IsOptional()
   @IsString()
-  iplInsurerId: string;
+  @MaxLength(255)
+  code?: string;
 
-  @ApiProperty({ example: 'D001', description: 'Discount ID from insurer' })
+  @ApiProperty({ example: "g-insurer-uuid", description: "Global Insurer ID", required: false })
   @IsOptional()
   @IsString()
-  insDiscountId: string;
+  gInsurerId?: string;
 
-  @ApiProperty({ example: 'IP001', description: 'Internal Product ID' })
+  @ApiProperty({ example: "g-discount-uuid", description: "Global Discount ID", required: false })
   @IsOptional()
   @IsString()
-  internalProductId: string;
+  gDiscountId?: string;
 
-  @ApiProperty({ example: 'IPL001', description: 'IPL Product ID' })
+  @ApiProperty({ example: true, description: "Active status", required: false })
   @IsOptional()
-  @IsString()
-  iplProductId: string;
-
-  @ApiProperty({ example: 'IA001', description: 'Insurer Addon ID' })
-  @IsOptional()
-  @IsString()
-  insurerAddonId: string;
-
-  @ApiProperty({ example: 'PT001', description: 'Internal Policy Type ID' })
-  @IsOptional()
-  @IsString()
-  internalPolicyTypeId: string;
-
-  @ApiProperty({ example: 'IPL_PT001', description: 'IPL Policy Type ID' })
-   @IsOptional()
-  @IsString()
-  iplPolicyTypeId: string;
-
-  @ApiProperty({ example: true, description: 'Whether the discount is active' })
-  @IsOptional()
+  @Transform(({ value }) => value === "true" || value === true)
   @IsBoolean()
-  active: boolean;
-
+  isActive?: boolean;
 }
 
 export class ListDiscountDto {
-  @ApiProperty({ example: 1, required: false, description: 'Page number for pagination' })
+  @ApiProperty({ example: 1, required: false, description: "Page number for pagination" })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  page: number =0;
+  page: number = 1;
 
-  @ApiProperty({ example: 10, required: false, description: 'Number of items per page' })
+  @ApiProperty({ example: 10, required: false, description: "Number of items per page" })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  limit: number = 0;
- @ApiProperty({ example: 'uuid-of-product', description: 'Product ID to map this coverage', required: false })
-  @IsOptional()
-  @IsUUID()
-  productId: string;
+  limit: number = 10;
 
-  @ApiProperty({ example: 'uuid-of-policy-type', description: 'Policy type ID for mapping', required: false })
+  @ApiProperty({ example: "g-insurer-uuid", description: "Filter by global insurer ID", required: false })
   @IsOptional()
   @IsUUID()
-  policyTypeId: string;
-  @ApiProperty({ example: 'createdAt', description: 'Sort by field', required: false })
+  gInsurerId?: string;
+
+  @ApiProperty({ example: "g-discount-uuid", description: "Filter by global discount ID", required: false })
+  @IsOptional()
+  @IsUUID()
+  gDiscountId?: string;
+
+  @ApiProperty({ example: "createdAt", description: "Sort by field", required: false })
   @IsOptional()
   @IsString()
   sortBy?: string = "createdAt";
 
-  @ApiProperty({ example: 'desc', description: 'Sort order', required: false })
+  @ApiProperty({ example: "desc", description: "Sort order", required: false })
   @IsOptional()
   @IsString()
-  sortOrder?: 'asc' | 'desc' = 'desc';
+  sortOrder?: "asc" | "desc" = "desc";
 
-  @ApiProperty({ example: 'search text', description: 'Search term', required: false })
+  @ApiProperty({ example: "search text", description: "Search term", required: false })
   @IsOptional()
   @IsString()
   searchTerm?: string;
-  @ApiProperty({ example: true, description: 'Filter by active status', required: false })
+
+  @ApiProperty({ example: true, description: "Filter by active status", required: false })
   @IsOptional()
-  @Transform(({ value }) => value === 'true' || value === true)
-  active?: boolean;
- @ApiProperty({ example: false, description: 'Dropdown flag', required: false })
+  @Transform(({ value }) => value === "true" || value === true)
+  @IsBoolean()
+  isActive?: boolean;
+
+  @ApiProperty({ example: false, description: "Dropdown mode (light response)", required: false })
   @IsOptional()
-  @Transform(({ value }) => value === 'true' || value === true)
+  @Transform(({ value }) => value === "true" || value === true)
   @IsBoolean()
   dropdown?: boolean;
-
-
 }
-
 export class DeleteDiscountDto {
   @ApiProperty({
-    description: 'Array of discount IDs to delete',
-    example: ['uuid-1', 'uuid-2', 'uuid-3'],
+    description: "Array of discount IDs to delete",
+    example: ["uuid-1", "uuid-2", "uuid-3"],
     type: [String],
   })
   @IsArray()
