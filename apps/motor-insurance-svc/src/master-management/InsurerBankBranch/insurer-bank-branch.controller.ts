@@ -28,14 +28,13 @@ export class InsurerBankBranchController {
     const limit = data.limit || 10;
 
     const filterMap = data.filters || {};
-      const servicePayload = {
+    const servicePayload = {
       page,
       limit,
       searchTerm: filterMap.searchTerm,
       sortBy: filterMap.sortBy,
       sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',
       active: filterMap.active !== undefined ? filterMap.active === 'true' : undefined,
-      deleted: filterMap.deleted ? filterMap.deleted === 'true' : false,
       dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
       createdBy: filterMap.createdBy,
       updatedBy: filterMap.updatedBy,
@@ -48,8 +47,7 @@ export class InsurerBankBranchController {
   }
 
   @GrpcMethod('InsurerService', 'DeleteInsBankBranch')
-  async deleteBankBranch(data: { id: string }) {
-    await this.bankService.deleteBankBranch(data.id);
-    return {};
+  async deleteBankBranch(data: { ids: string[] }) {
+    return this.bankService.deleteBankBranch(data.ids);
   }
 }

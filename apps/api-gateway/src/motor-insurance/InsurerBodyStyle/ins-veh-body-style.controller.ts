@@ -7,7 +7,6 @@ import {
   Get,
   Post,
   Put,
-  Delete,
   Param,
   Body,
   Query
@@ -19,12 +18,12 @@ import {
 } from '@nestjs/swagger';
 import { PaginationDto } from '../../master-management/dtos/pagination.dto';
 import { InsVehBodyStyleService } from './ins-veh-body-style.service';
-import { CreateInsVehBodyStyleDto, UpdateInsVehBodySytleDto } from '../dtos/insurer-body-style.dto';
+import { CreateInsVehBodyStyleDto, DeleteInsVehBodyStyleDto, UpdateInsVehBodyStyleDto } from '../dtos/insurer-body-style.dto';
 import { VehicleBodyStyleInterface } from '../interfaces/insuer-veh-body-style.interface';
 
 @ApiTags("Insurer-Vehicle-Body-style")
 @Controller('reference/motor/insurer/body-style')
-export class InsVehBodyTypeController {
+export class InsVehBodyStyleController {
   constructor(private readonly insVehBodyStyleService: InsVehBodyStyleService) {}
 
   @Post()
@@ -60,11 +59,11 @@ export class InsVehBodyTypeController {
   @ApiResponse({
     status: 200,
     description: 'Insurer vehivle body style updated successfully',
-    type: BaseResponse<UpdateInsVehBodySytleDto>,
+    type: BaseResponse<UpdateInsVehBodyStyleDto>,
   })
   async update(
     @Param('id') id: string,
-    @Body() dto: UpdateInsVehBodySytleDto,
+    @Body() dto: UpdateInsVehBodyStyleDto,
   ): Promise<BaseResponse<VehicleBodyStyleInterface>> {
     const updated = await this.insVehBodyStyleService.update({ ...dto, id });
     return ResponseFactory.success(updated, 'Insurer Vehicle body style updated successfully');
@@ -90,17 +89,17 @@ export class InsVehBodyTypeController {
     );
   }
 
-  @Delete(':id')
-  @ApiOperation({ summary: 'Delete Insurer Vehicle body style by ID' })
+  @Post('delete')
+  @ApiOperation({ summary: 'Delete one or more Insurer Vehicle body Style' })
   @ApiResponse({
     status: 200,
     description: 'Insurer Vehicle body style deleted successfully',
     type: BaseResponse<null>,
   })
   async delete(
-    @Param('id') id: string,
+    @Body() body: DeleteInsVehBodyStyleDto
   ): Promise<BaseResponse<null>> {
-    await this.insVehBodyStyleService.delete(id);
+    await this.insVehBodyStyleService.delete(body.ids);
     return ResponseFactory.success(null, 'Insurer Vehicle body style deleted successfully');
   }
 }

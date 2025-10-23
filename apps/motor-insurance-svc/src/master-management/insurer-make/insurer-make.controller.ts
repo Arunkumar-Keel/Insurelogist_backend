@@ -54,7 +54,7 @@ export class InsurerMakeController {
   }
 
   @GrpcMethod('MotorInsuranceService', 'DeleteInsMake')
-  async deleteInsurerMake(data: { id: string }) {
+  async deleteInsurerMake(data: { id: string[] }) {
     await this.insurerMakeService.deleteMake(data.id);
     return {};
   }

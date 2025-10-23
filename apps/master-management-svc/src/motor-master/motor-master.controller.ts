@@ -158,8 +158,6 @@ export class MotorMasterController {
   @GrpcMethod('MasterManagementService', 'GetInsurer')
 
   async getInsurerMaster(data: { id: string }) {
-    console.log('datgaaaaaaaa', data);
-
     return this.vehicleService.getInsurerMaster(data.id);
   }
   @GrpcMethod('MasterManagementService', 'GetInsurerByIplId')

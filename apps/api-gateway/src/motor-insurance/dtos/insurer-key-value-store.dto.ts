@@ -1,57 +1,103 @@
 import { ApiProperty, PartialType } from "@nestjs/swagger";
-import { IsString, IsBoolean, IsOptional, IsInt } from "class-validator";
+import { IsString, IsBoolean, IsOptional } from "class-validator";
+
+// ---------------------------- CREATE ----------------------------
 
 export class CreateInsurerKeyValueStoreDto {
-  @ApiProperty({ example: "uuid-1234", description: "Insurer ID" })
+  @ApiProperty({
+    example: "uuid-insurer-1234",
+    description: "Global insurer reference ID (g_insurer_id)",
+  })
   @IsString()
-  iplInsurerId: string;
+  gInsurerId: string;
 
-  @ApiProperty({ example: "uuid-cat-5678", description: "Category ID" })
+  @ApiProperty({
+    example: "uuid-category-5678",
+    description: "Reference to category ID (category_id)",
+  })
   @IsString()
   categoryId: string;
 
-  @ApiProperty({ example: "IPL-001", description: "Insurer-specific ID" })
+  @ApiProperty({
+    example: "uuid-basekvs-9012",
+    description: "Reference to base KVS ID from master (base_kvs_id)",
+  })
   @IsString()
-  iplId: string;
+  baseKvsId: string;
 
-  @ApiProperty({ example: "FuelType", description: "Unique key name" })
+  @ApiProperty({
+    example: "BT0001",
+    description: "Unique code for insurer key-value (code)",
+  })
+  @IsString()
+  code: string;
+
+  @ApiProperty({
+    example: "FuelType",
+    description: "Unique key name (key_name)",
+  })
   @IsString()
   keyName: string;
 
-  @ApiProperty({ example: "uuid-val-9999", description: "Insurer value ID" })
-  @IsString()
-  insurerValueId: string;
-
-  @ApiProperty({ example: "uuid-parent-2222", description: "Optional parent key ID", required: false })
+  @ApiProperty({
+    example: "uuid-parent-2222",
+    description: "Optional parent key reference (parent_key_id)",
+    required: false,
+  })
   @IsOptional()
   @IsString()
   parentKeyId?: string;
 
-  @ApiProperty({ example: 1, description: "Sort order of the key", required: false })
-  @IsOptional()
-  @IsInt()
-  sortOrder?: number = 0;
-
-  @ApiProperty({ example: true, description: "Whether the key is active" })
-  @IsOptional()
-  @IsBoolean()
-  active?: boolean = true;
-
-  @ApiProperty({ example: false, description: "Whether the key is deleted" })
+  @ApiProperty({
+    example: true,
+    description: "Whether this key-value is active (is_active)",
+    required: false,
+    default: true,
+  })
   @IsOptional()
   @IsBoolean()
-  deleted?: boolean = false;
+  isActive?: boolean = true;
 
-  @ApiProperty({ example: "admin", description: "User who created this record", required: false })
+  @ApiProperty({
+    example: false,
+    description: "Whether this key-value is deleted (is_deleted)",
+    required: false,
+    default: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  isDeleted?: boolean = false;
+
+  @ApiProperty({
+    example: "admin",
+    description: "User who created this record (created_by)",
+    required: false,
+  })
   @IsOptional()
   @IsString()
   createdBy?: string;
 
-  @ApiProperty({ example: "admin", description: "User who last updated this record", required: false })
+  @ApiProperty({
+    example: "admin",
+    description: "User who last updated this record (updated_by)",
+    required: false,
+  })
   @IsOptional()
   @IsString()
   updatedBy?: string;
+
+  @ApiProperty({
+    example: "admin",
+    description: "User who deleted this record (deleted_by)",
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  deletedBy?: string;
 }
 
-// Update DTO: all fields optional automatically
-export class UpdateInsurerKeyValueStoreDto extends PartialType(CreateInsurerKeyValueStoreDto) {}
+// ---------------------------- UPDATE ----------------------------
+
+export class UpdateInsurerKeyValueStoreDto extends PartialType(
+  CreateInsurerKeyValueStoreDto
+) {}

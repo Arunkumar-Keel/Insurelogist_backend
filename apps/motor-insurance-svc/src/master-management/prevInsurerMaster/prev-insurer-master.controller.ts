@@ -24,19 +24,32 @@ export class InsurerPreviousInsurerController {
   }
 
   @GrpcMethod('InsurerService', 'ListPreviousInsurers')
-  async listPreviousInsurers(data: { page: number; limit: number }) {
+  async listPreviousInsurers(data: { page: number; limit: number; filters?: any }) {
     const page = data.page || 1;
     const limit = data.limit || 10;
+        const filterMap = data.filters || {};
 
-    const { items, totalItems } = await this.previousInsurerService.listPreviousInsurers(page, limit);
+     const servicePayload = {
+      page,
+      limit,
+      searchTerm: filterMap.searchTerm,
+      sortBy: filterMap.sortBy,
+      sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',
+      active: filterMap.active !== undefined ? filterMap.active === 'true' : undefined,
+      deleted: filterMap.deleted ? filterMap.deleted === 'true' : false,
+      dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
+      createdBy: filterMap.createdBy,
+      updatedBy: filterMap.updatedBy,
+    };
+    const { items, totalItems } = await this.previousInsurerService.listPreviousInsurers(servicePayload);
     const totalPages = Math.ceil(totalItems / limit);
 
     return { items, totalItems, totalPages, currentPage: page };
   }
 
   @GrpcMethod('InsurerService', 'DeletePreviousInsurer')
-  async deletePreviousInsurer(data: { id: string }) {
-    await this.previousInsurerService.deletePreviousInsurer(data.id);
+  async deletePreviousInsurer(data: { ids: string[] }) {
+    await this.previousInsurerService.deletePreviousInsurer(data.ids);
     return {};
   }
 }

@@ -1,16 +1,19 @@
 import { Controller, Get, Post, Body, Param, Query, Put } from '@nestjs/common';
 import { InsurerDistrictService } from './insurer-district.service';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
+import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateInsurerDistrictDto, DeleteDistrictDto, PaginationDto, UpdateInsurerDistrictDto } from './dto/insurer-district.dto';
+import {
+  CreateInsurerDistrictDto,
+  DeleteInsurerDistrictDto,
+  UpdateInsurerDistrictDto,
+} from './dto/insurer-district.dto';
 import { InsurerDistrictValue } from './interface/insurer-district.interface';
 
 @Controller('reference')
 export class InsurerDistrictController {
-  constructor(private readonly insurerDistrictService: InsurerDistrictService) { }
+  constructor(private readonly insurerDistrictService: InsurerDistrictService) {}
 
-  // Create Insurer District
-  @Post("insurer/district")
+  @Post('insurer/district')
   @ApiOperation({ summary: 'Create an insurer district' })
   @ApiResponse({
     status: 201,
@@ -24,52 +27,57 @@ export class InsurerDistrictController {
     return ResponseFactory.created(district, 'Insurer District created successfully');
   }
 
-  // List all Insurer Districts (with pagination)
   @Get('insurer/district')
   @ApiOperation({ summary: 'List insurer districts with pagination' })
   @ApiResponse({
     status: 200,
     description: 'Insurer Districts retrieved successfully',
-    type: BaseResponse<{ items: InsurerDistrictValue[]; total: number; page: number; limit: number; totalPages: number }>,
+    type: BaseResponse<{
+      items: InsurerDistrictValue[];
+      total: number;
+      page: number;
+      limit: number;
+      totalPages: number;
+    }>,
   })
-  async listInsurerDistrict(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
- const {
-    page ,
-    limit ,
-    sortBy = "createdAt",
-    sortOrder = "desc",
-    searchTerm,
-    dropdown = false,
-    countryId,
-    stateId,
-  } = query;     const { items, total, currentPage, totalPages, limit: usedLimit } =
-    await this.insurerDistrictService.listDistrict(
-      {
-        page: Number(page),
-        limit: Number(limit),
-        searchTerm,
-        countryId,
-        stateId,
-      },
-      sortBy,
-      sortOrder,
+  async listInsurerDistrict(@Query() query: any): Promise<BaseResponse<any>> {
+    const {
+      page,
+      limit,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
       searchTerm,
-      dropdown
-    );
-  // Return standardized response
-  return ResponseFactory.success(
-    {
-      items,
-      total,
-      page: currentPage,
-      limit: usedLimit ?? limit,
-      totalPages,
-    },
-      "Insurer District retrieved successfully"
+      dropdown = false,
+      countryId,
+      stateId,
+    } = query;
+
+    const { items, total, currentPage, totalPages, limit: usedLimit } =
+      await this.insurerDistrictService.listDistrict(
+        {
+          page: Number(page),
+          limit: Number(limit),
+          countryId,
+          stateId,
+        },
+        sortBy,
+        sortOrder,
+        searchTerm,
+        dropdown,
+      );
+
+    return ResponseFactory.success(
+      {
+        items,
+        total,
+        page: currentPage,
+        limit: usedLimit ?? limit,
+        totalPages,
+      },
+      'Insurer District retrieved successfully',
     );
   }
 
-  // Get Insurer District by ID
   @Get('insurer/district/:id')
   @ApiOperation({ summary: 'Get an insurer district by ID' })
   @ApiResponse({
@@ -84,7 +92,6 @@ export class InsurerDistrictController {
     return ResponseFactory.success(district, 'Insurer District retrieved successfully');
   }
 
-  // Update Insurer District
   @Put('insurer/district/:id')
   @ApiOperation({ summary: 'Update an insurer district by ID' })
   @ApiResponse({
@@ -100,19 +107,17 @@ export class InsurerDistrictController {
     return ResponseFactory.success(updated, 'Insurer District updated successfully');
   }
 
-  // Delete Insurer District
   @Post('insurer/district-delete')
-  @ApiOperation({ summary: 'Delete an insurer district by ID' })
+  @ApiOperation({ summary: 'Delete insurer districts' })
   @ApiResponse({
     status: 200,
     description: 'Insurer District deleted successfully',
     type: BaseResponse<null>,
   })
   async deleteInsurerDistrict(
-     @Body() dto: DeleteDistrictDto
+    @Body() dto: DeleteInsurerDistrictDto,
   ): Promise<BaseResponse<null>> {
     await this.insurerDistrictService.deleteDistrict(dto);
     return ResponseFactory.success(null, 'Deleted successfully');
   }
-
 }

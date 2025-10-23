@@ -1,136 +1,82 @@
-import { ApiProperty, PartialType } from "@nestjs/swagger";
+import { PaginationDto } from "@app/shared/dtos/pagination.dto";
+import { ApiProperty, ApiPropertyOptional, PartialType } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
-import { ArrayNotEmpty, IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsOptional, IsString } from "class-validator";
+import {
+  ArrayNotEmpty,
+  IsArray,
+  IsBoolean,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+} from "class-validator";
 
-// Create DTO
 export class CreateInsurerStateDto {
-  @ApiProperty({ example: "IPLCTR001" })
+  @ApiProperty({ example: "UUID-GINSURER-001", description: "Global Insurer ID (foreign key)" })
   @IsString()
-  iplInsurerId: string;
-  @ApiProperty({
-    example: 'uuid-here',
-    description: 'Country UUID this state belongs to',
-  })
-  @IsString()
-  countryId: string;
+  @IsNotEmpty()
+  gInsurerId: string;
 
-  @ApiProperty({
-    example: 'STATE001',
-    description: 'IPL State ID',
-  })
+  @ApiProperty({ example: "UUID-GSTATE-001", description: "Global State ID (foreign key)" })
   @IsString()
-  iplStateId: string;
+  @IsNotEmpty()
+  gStateId: string;
 
-  @ApiProperty({
-    example: 'INS_ST_001',
-    description: 'Insurer State ID',
-  })
+  @ApiProperty({ example: "IN001", description: "Insurer-specific code or identifier" })
   @IsString()
-  insurerStateId: string;
-
-  @ApiProperty({
-    example: 'INS_CN_001',
-    description: 'Insurer Country ID',
-  })
-  @IsString()
-  insurerCountryId: string;
-
-  @ApiProperty({
-    example: 'Maharashtra',
-    description: 'Name of the state',
-  })
-  @IsString()
-  name: string;
-
-  @ApiProperty({
-    example: 'MH',
-    description: 'State code',
-  })
-  @IsString()
+  @IsNotEmpty()
   code: string;
 
-  @ApiProperty({
-    example: true,
-    description: 'Whether the state is active',
-    required: false,
-  })
+  @ApiProperty({ example: "Maharashtra", description: "Name of the state" })
+  @IsString()
+  @IsNotEmpty()
+  name: string;
+
+  @ApiProperty({ example: "MH", description: "Short state code (e.g., MH, KA, DL)" })
+  @IsString()
+  @IsNotEmpty()
+  stateCode: string;
+
+  @ApiProperty({ example: "UUID-COUNTRY-001", description: "Insurer Country ID (foreign key)" })
+  @IsString()
+  @IsNotEmpty()
+  iCountryId: string;
+
+  @ApiPropertyOptional({ example: true, description: "Whether the state is active" })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 
+  @ApiPropertyOptional({ example: false, description: "Whether the state is deleted (soft delete)" })
+  @IsOptional()
+  @IsBoolean()
+  isDeleted?: boolean;
 
+  @ApiPropertyOptional({ example: "admin-user", description: "Record created by user" })
+  @IsOptional()
+  @IsString()
+  createdBy?: string;
 
-}
-
-// Update DTO
-export class UpdateInsurerStateDto extends PartialType(CreateInsurerStateDto) {
-  @ApiProperty({
-    example: 'user456',
-    description: 'User who updated the record',
-    required: false,
-  })
+  @ApiPropertyOptional({ example: "editor-user", description: "Record last updated by user" })
   @IsOptional()
   @IsString()
   updatedBy?: string;
-}
 
-// Pagination DTO 
-export class PaginationDto {
-  @ApiProperty({
-    example: 1,
-    description: 'Page number',
-    required: false,
-  })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt({ message: 'page must be an integer number', })
-  page?: number=0;
-  @ApiProperty({ example: 'country-id', description: 'Filter states by Country ID',required: false, })
+  @ApiPropertyOptional({ example: "deleter-user", description: "Record deleted by user" })
   @IsOptional()
   @IsString()
-  countryId?: string;
-  @ApiProperty({
-    example: 10,
-    description: 'Number of items per page',
-    required: false,
-  })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt({ message: 'limit must be an integer number' })
-  limit?: number=0;
-  @ApiProperty({ example: true, description: 'Filter by active status',required: false, })
-    @IsOptional()
-    @Transform(({ value }) => value === 'true' || value === true)
-    @IsBoolean()
-    active?: boolean;
-  
-    @ApiProperty({ example: 'search text', description: 'Search term',required: false, })
-    @IsOptional()
-    @IsString()
-    searchTerm?: string;
-  
-    @ApiProperty({ example: 'createdAt', description: 'Sort by field',required: false, })
-    @IsOptional()
-    @IsString()
-    sortBy?: string = 'createdAt';
-  
-    @ApiProperty({ example: 'desc', description: 'Sort order',required: false, })
-    @IsOptional()
-    @IsIn(['asc', 'desc'])
-    sortOrder?: 'asc' | 'desc' = 'desc';
-  
-    @ApiProperty({ example: false, description: 'Dropdown flag',required: false, })
-    @IsOptional()
-    @Transform(({ value }) => value === 'true' || value === true)
-    @IsBoolean()
-    dropdown?: boolean;
-  
+  deletedBy?: string;
 }
 
+
+export class UpdateInsurerStateDto extends PartialType(CreateInsurerStateDto) {}
+
+/**
+ * BULK DELETE DTO
+ */
 export class DeleteInsurerStateDto {
   @ApiProperty({
-    description: 'Array of insurer state IDs to delete',
-    example: ['uuid-1', 'uuid-2', 'uuid-3'],
+    description: "Array of Insurer State IDs to delete (soft delete)",
+    example: ["uuid-1", "uuid-2", "uuid-3"],
     type: [String],
   })
   @IsArray()
@@ -138,4 +84,11 @@ export class DeleteInsurerStateDto {
   @IsString({ each: true })
   @IsNotEmpty({ each: true })
   ids: string[];
+}
+
+export class insurerStateListDto extends PaginationDto{
+@ApiPropertyOptional({example : "filter data by country ID"})
+@IsOptional()
+@IsString()
+iCountryId : string
 }

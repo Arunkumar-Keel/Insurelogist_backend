@@ -1,4 +1,3 @@
-// src/shared/dtos/pagination.dto.ts
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsInt, Min, IsString, IsIn, IsBoolean } from 'class-validator';
 import { Transform, Type } from 'class-transformer';

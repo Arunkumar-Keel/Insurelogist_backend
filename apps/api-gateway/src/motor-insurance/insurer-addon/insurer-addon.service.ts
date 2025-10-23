@@ -1,57 +1,79 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CreateInsurerAddonsDto, DeleteInsurerAddonDto, UpdateInsurerAddonsDto } from './dto/insurer-addon.dto';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { firstValueFrom, Observable } from 'rxjs';
+import {
+  CreateInsurerAddonsDto,
+  DeleteInsurerAddonDto,
+  UpdateInsurerAddonsDto,
+} from './dto/insurer-addon.dto';
 import { InsurerAddonsValue } from './interface/insurer-addon.interface';
 
 interface IMotorInsuranceServiceGrpc {
-  CreateInsurerAddon(data: CreateInsurerAddonsDto): Observable<InsurerAddonsValue>;
-  UpdateInsurerAddon(data: { id: string } & UpdateInsurerAddonsDto): Observable<InsurerAddonsValue>;
+  CreateInsurerAddon(
+    data: CreateInsurerAddonsDto,
+  ): Observable<InsurerAddonsValue>;
+
+  UpdateInsurerAddon(
+    data: { id: string } & UpdateInsurerAddonsDto,
+  ): Observable<InsurerAddonsValue>;
+
   GetInsurerAddons(data: { id: string }): Observable<InsurerAddonsValue>;
-  listInsurerAddons(data: { page: number; limit: number }): Observable<{
+
+  ListInsurerAddons(data: {
+    page: number;
+    limit: number;
+    [key: string]: any;
+  }): Observable<{
     items: InsurerAddonsValue[];
     totalItems: number;
     currentPage: number;
     totalPages: number;
   }>;
-  deleteInsurerAddons(data: { ids: string[] }): Observable<{}>;
 
-
+  DeleteInsurerAddons(data: { ids: string[] }): Observable<{}>;
 }
+
 @Injectable()
 export class InsurerAddonService {
   private grpcService: IMotorInsuranceServiceGrpc;
 
+  constructor(@Inject('MOTOR_INSURANCE') private readonly client: ClientGrpc) {}
 
-  constructor(@Inject('MOTOR_INSURANCE') private readonly client: ClientGrpc) { }
   onModuleInit() {
-    this.grpcService = this.client.getService<IMotorInsuranceServiceGrpc>('MotorInsuranceService');
+    this.grpcService =
+      this.client.getService<IMotorInsuranceServiceGrpc>('MotorInsuranceService');
   }
-  async CreateInsurerAddon(dto: CreateInsurerAddonsDto) {
-    return await firstValueFrom(this.grpcService.CreateInsurerAddon(dto));
 
+  async createInsurerAddon(dto: CreateInsurerAddonsDto) {
+    return await firstValueFrom(this.grpcService.CreateInsurerAddon(dto));
   }
+
   async updateInsurerAddons(dto: UpdateInsurerAddonsDto & { id: string }) {
     return await firstValueFrom(this.grpcService.UpdateInsurerAddon(dto));
   }
 
-  async GetInsurerAddons(id: string) {
+  async getInsurerAddons(id: string) {
     return await firstValueFrom(this.grpcService.GetInsurerAddons({ id }));
   }
 
-  async listInsurerAddons(pagination: { page: number; limit: number; filters?: Record<string, any>; sortBy?: string; sortOrder?: "asc" | "desc"; searchTerm?: string; dropdown?: boolean }) {
-    const { page, limit, filters = {}, sortBy, sortOrder, searchTerm, dropdown } = pagination;
+  async listInsurerAddons(params: {
+    page: number;
+    limit: number;
+    filters?: Record<string, any>;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    searchTerm?: string;
+    dropdown?: boolean;
+  }) {
+    const { page, limit, filters = {}, ...rest } = params;
 
-    const grpcPayload: any = { page, limit, ...filters };
-    if (sortBy) grpcPayload.sortBy = sortBy;
-    if (sortOrder) grpcPayload.sortOrder = sortOrder;
-    if (searchTerm) grpcPayload.searchTerm = searchTerm;
-    if (dropdown !== undefined) grpcPayload.dropdown = dropdown;
+    const grpcPayload: any = { page, limit, ...filters, ...rest };
 
-    const res: any = await firstValueFrom(this.grpcService.listInsurerAddons(grpcPayload));
+    const res: any = await firstValueFrom(
+      this.grpcService.ListInsurerAddons(grpcPayload),
+    );
 
-    // Safe fallback if gRPC response structure varies
-    const total = res?.total ?? res?.totalItems ?? 0;
+    const total = res?.totalItems ?? res?.total ?? 0;
 
     return {
       items: res?.items ?? [],
@@ -64,7 +86,7 @@ export class InsurerAddonService {
 
   async deleteInsurerAddons(dto: DeleteInsurerAddonDto) {
     return await firstValueFrom(
-      this.grpcService.deleteInsurerAddons({ ids: dto.ids })
+      this.grpcService.DeleteInsurerAddons({ ids: dto.ids }),
     );
   }
 }

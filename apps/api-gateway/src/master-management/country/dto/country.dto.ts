@@ -113,7 +113,7 @@ export class ListGeneralCountryDto {
   @IsBoolean()
   dropdown?: boolean;
 }
-export class DeleteCountriesDto {
+export class DeleteCountryDto {
   @ApiProperty({
     description: 'Array of country IDs to delete',
     example: ['uuid-1', 'uuid-2', 'uuid-3'],

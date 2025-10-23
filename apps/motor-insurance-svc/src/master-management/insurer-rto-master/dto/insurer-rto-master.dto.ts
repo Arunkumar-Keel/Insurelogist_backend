@@ -1,21 +1,22 @@
 import { PartialType } from '@nestjs/mapped-types';
 
 export class CreateInsurerRtoDto {  
-  iplInsurerId: string;
-  iplRtoId?: string;
-  insurerRtoId: string;
+   gInsurerId: string;
+  mRtoId: string;
+  code: string;
   rtoCode: string;
   rtoName: string;
-  insurerRtoRegionId: string;
-  rtoRegionId: string;
-  insurerZoneId: string;
-  rtoZoneId: string;
-  insurerCityId: string;
-  cityId: string;
-  insurerDistrictId: string;
-  districtId: string;
-  insurerStateId: string;
-  stateId: string;
+  iRtoRegionId?: string;
+  iRtoZoneId?: string;
+  iCityId: string;
+  isActive?: boolean;
+  isDeleted?: boolean;
+  createdBy?: string;
+  updatedBy?: string;
+  deletedBy?: string;
+  createdAt: Date;
+  updatedAt: Date;
+  deletedAt?: Date;
 }
 
 

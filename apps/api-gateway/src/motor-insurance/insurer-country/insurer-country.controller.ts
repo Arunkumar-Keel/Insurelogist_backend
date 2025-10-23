@@ -40,12 +40,12 @@ export class InsurerCountryController {
     sortOrder = "desc",
     searchTerm,
     dropdown = false,
-    active,          
+    isActive,          
   } = query;
 
 
   const filters: Record<string, any> = {
-    active,
+    isActive,
   };
 
   const { items, total, currentPage, totalPages, limit: usedLimit } =

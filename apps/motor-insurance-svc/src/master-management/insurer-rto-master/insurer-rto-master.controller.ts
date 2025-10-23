@@ -7,48 +7,66 @@ import { CreateInsurerRtoDto, UpdateInsurerRtoDto } from './dto/insurer-rto-mast
 export class InsurerRtoMasterController {
   constructor(private readonly insurerRtoMasterService: InsurerRtoMasterService) {}
 
-  // Create RTO
   @GrpcMethod('MotorInsuranceService', 'CreateInsurerRto')
   async createInsurerRto(data: CreateInsurerRtoDto) {
     const created = await this.insurerRtoMasterService.createRto(data);
     return { rto: created };
   }
 
-  //  Get RTO by ID
   @GrpcMethod('MotorInsuranceService', 'GetInsurerRto')
   async getRto({ id }: { id: string }) {
     const rto = await this.insurerRtoMasterService.getRto(id);
     return { rto };
   }
 
-  //  List with pagination
   @GrpcMethod('MotorInsuranceService', 'ListInsurerRto')
-  async listRto(data: { page: number; limit: number }) {
-    const page = data.page || 1;
+  async listRto(data: {
+      page: number;
+    limit: number;
+    filters?: Record<string, string>;
+  }) {
+     const page = data.page || 1;
     const limit = data.limit || 10;
+    const filterMap = data.filters || {};
 
-    const { items, totalItems } = await this.insurerRtoMasterService.listRto(page, limit);
-    const totalPages = Math.ceil(totalItems / limit);
 
-    return {
+        const servicePayload = {
+      page,
+      limit,
+      searchTerm: filterMap.searchTerm,
+      sortBy: filterMap.sortBy,
+      sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',
+      active: filterMap.active !== undefined ? filterMap.active === 'true' : undefined,
+      deleted: filterMap.deleted ? filterMap.deleted === 'true' : false,
+      iCityId: filterMap.iCityId,
+      iRtoRegionId : filterMap.iRtoRegionId,
+      iRtoZoneId : filterMap.iRtoZoneId,
+      dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
+      createdBy: filterMap.createdBy,
+      updatedBy: filterMap.updatedBy,
+    };
+
+     const { items, totalItems } = await this.insurerRtoMasterService.listRto(servicePayload);
+         const totalPages = Math.ceil(totalItems / limit);
+
+ return {
       items,
       totalItems,
       totalPages,
       currentPage: page,
-    };
-  }
+    }; 
+   }
 
-  //  Update RTO
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerRto')
   async updateRto(data: { id: string } & UpdateInsurerRtoDto) {
     const { id, ...dto } = data;
-    return this.insurerRtoMasterService.updateRto(id, dto);
+    const updated = await this.insurerRtoMasterService.updateRto(id, dto);
+    return { rto: updated };
   }
 
-  //  Delete RTO
   @GrpcMethod('MotorInsuranceService', 'DeleteInsurerRto')
-  async deleteRto(data: { id: string }) {
-    await this.insurerRtoMasterService.deleteRto(data.id);
-    return {};
+  async deleteRto(data: { ids: string[]; deletedBy?: string }) {
+    const result = await this.insurerRtoMasterService.deleteRtos(data.ids, data.deletedBy);
+    return { deletedCount: result.count };
   }
 }

@@ -1,19 +1,16 @@
 export interface InsurerPincodeValue {
-  iplInsurerId: string;       
-  iplPincodeId: string;        
-  insurerCityId: string;       
-  cityId: string;              
-  insurerDistrictId: string;   
-  districtId: string;          
-  insurerStateId: string;      
-  stateId: string;             
-  insurerCountryId: string;    
-  countryId: string;           
-  pinCode: string;             
-  active: boolean;             
-  deleted: boolean;            
-  createdBy?: string | null;   
-  updatedBy?: string | null;   
-  createdAt: Date;             
-  updatedAt: Date;            
+  id: string;
+  gInsurerId: string;
+  gPincodeId: string;
+  code: string;
+  pinCode: string;
+  iCityId: string;
+  isActive?: boolean;
+  isDeleted?: boolean;
+  createdBy?: string | null;
+  updatedBy?: string | null;
+  deletedBy?: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  deletedAt?: Date | null;
 }

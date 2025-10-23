@@ -45,7 +45,6 @@ export class InsurerRegistryService implements OnModuleInit {
     this.grpcService = this.client.getService<InsurerRegistryGrpc>('ApiEngineService');
   }
 
-  // 🔹 Create
   async createInsurerRegistry(dto: CreateInsurerRegistryDto) {
     return await firstValueFrom(this.grpcService.createInsurerRegistry(dto));
   }

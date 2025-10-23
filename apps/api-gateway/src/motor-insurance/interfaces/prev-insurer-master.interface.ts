@@ -1,12 +1,12 @@
 export interface InsurerPreviousInsurer {
   id: string;
-  iplInsurerId: string;
-  iplPrevInsId: string;
+  gInsurerId: string;
+  gPrevInsId: string;
+  code: string;
   prevInsurerName: string;
-  prevInsId: string;
-  iplBusinessTypeId: string;
-  active: boolean;
-  deleted: boolean;
+  businessType: string;
+  isActive: boolean;
   createdBy?: string;
   updatedBy?: string;
+  deletedBy?: string;
 }

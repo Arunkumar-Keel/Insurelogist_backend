@@ -1,9 +1,12 @@
-export interface InsurerFinancer  {
+export interface InsurerFinancer {
   id: string;
-  iplInsurerId: string;
-  iplFinancerId?: string;
-  insurerFinancerId: string;
+  gInsurerId: string;
+  gFinancerId: string;
+  code: string;
   name: string;
-  active: boolean;
-  deleted: boolean;
+  isActive: boolean;
+  isDeleted: boolean;
+  createdBy?: string;
+  updatedBy?: string;
+  deletedBy?: string;
 }

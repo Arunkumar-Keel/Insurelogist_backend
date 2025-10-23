@@ -77,12 +77,7 @@ async listBodyStyle(pagination: BodyStyleListDto) {
     totalPages: res.totalPages || 1,
   };
 }
-
-
   async deleteBodyStyle(id: string) {
     return await firstValueFrom(this.grpcService.deleteBodyStyle({ id }));
   }
-
-  
-
 }

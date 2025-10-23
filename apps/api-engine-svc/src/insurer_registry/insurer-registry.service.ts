@@ -30,7 +30,6 @@ export class InsurerRegistryService {
   };
 
   async createInsurerRegistry(dto: CreateInsurerRegistryDto) {
-    console.log('dto from insurer registryyyyyyy', dto);
      const environment = this.envMap[dto.environment];
     const integrationStatus = this.statusMap[dto.integrationStatus];
 
@@ -41,20 +40,19 @@ export class InsurerRegistryService {
       if (!dto.gInsurerId) {
         throw new RpcException("Missing required field 'gInsurerId'.");
       }
-  const result =    await this.grpcValidator.verify(
+  const result =  await this.grpcValidator.verify(
         'masters',
         'GetInsurer',
         { id: dto.gInsurerId },
         'insurer master',
         { returnData: true }        
       );
-    console.log('resultresultresult', result);
     
       const registry = await this.prisma.insurerRegistry.create({
         data: {
           gInsurerId: dto.gInsurerId,
           environment,
-        integrationStatus,
+          integrationStatus,
           lastCheckedAt: dto.lastCheckedAt,
           onboardedAt: dto.onboardedAt,
           notes: dto.notes,
