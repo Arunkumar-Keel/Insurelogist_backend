@@ -1,8 +1,4 @@
-import { generateIplId } from "@app/shared/utils/iplIdGenerator";
 import { PrismaService } from "../prisma/prisma.service";
-import { checkExistence } from "../config/common/utils/prisma-utils";
-import { RpcException } from "@nestjs/microservices";
-import { handlePrismaError } from "@app/shared/helpers/prisma-error.helper";
 
 export async function createBodyStyle(prisma: PrismaService, row: any) {
  

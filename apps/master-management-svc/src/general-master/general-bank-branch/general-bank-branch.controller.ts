@@ -12,7 +12,7 @@ export class GeneralBankBranchController {
   async createBranch(dto: { branchWithAddress: CreateBranchWithAddressDto }) {
     const { branch, address } = dto.branchWithAddress;
     const result = await this.generalBankBranchService.createBranchWithAddress({ branch, address });
-    return { branch: { branch: result.branch, address: result.address } };
+    return { branch: { branch: result?.branch, address: result?.address } };
   }
 
 //   @GrpcMethod('MasterManagementService', 'GetBranch')

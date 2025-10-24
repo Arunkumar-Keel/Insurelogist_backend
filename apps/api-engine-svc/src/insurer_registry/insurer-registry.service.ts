@@ -1,7 +1,6 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { CreateInsurerRegistryDto, UpdateInsurerRegistryDto } from '../dtos/insurer-registry.dto';
-import { handlePrismaError } from '@app/shared/helpers/prisma-error.helper';
 import * as grpc from '@grpc/grpc-js';
 import { Prisma, IntegrationStatus, Environment } from '@prisma/client-api-engine';
 import { PrismaService } from '../prisma-service/prisma.service';
@@ -63,7 +62,7 @@ export class InsurerRegistryService {
 
       return registry;
     } catch (error) {
-      handlePrismaError(error, 'InsurerRegistry');
+      console.log(error, 'InsurerRegistry');
     }
   }
 
@@ -96,7 +95,7 @@ export class InsurerRegistryService {
         generalInsurer,
       };
     } catch (error) {
-      handlePrismaError(error, 'InsurerRegistry');
+      console.log(error, 'InsurerRegistry');
     }
   }
 
@@ -133,7 +132,7 @@ export class InsurerRegistryService {
         data: updateData,
       });
     } catch (error) {
-      handlePrismaError(error, 'InsurerRegistry');
+      console.log(error, 'InsurerRegistry');
     }
   }
 
