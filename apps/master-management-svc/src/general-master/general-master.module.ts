@@ -13,9 +13,12 @@ import { GeneralFinancerListMasterModule } from './general-financer-list-master/
 import { GeneralAddonsModule } from './general-addons/general-addons.module';
 import { GeneralCoverageModule } from './general-coverage/general-coverage.module';
 import { GeneralDiscountModule } from './general-discount/general-discount.module';
+import { GeneralBankModule } from './general-bank/general-bank.module';
+import { GeneralInsurerModule } from './general-insurer/general-insurer.module';
+import { GeneralBankBranchModule } from './general-bank-branch/general-bank-branch.module';
 
 @Module({
-  imports:[CountryModule, StateModule, DistrictModule, CityModule, PincodeModule, RtoModule, GeneralKeyValueCategoryModule, GeneralKeyValueStoreModule, GeneralFinancerListMasterModule, GeneralAddonsModule, GeneralCoverageModule, GeneralDiscountModule],
+  imports:[CountryModule, StateModule, DistrictModule, CityModule, PincodeModule, RtoModule, GeneralKeyValueCategoryModule, GeneralKeyValueStoreModule, GeneralFinancerListMasterModule, GeneralAddonsModule, GeneralCoverageModule, GeneralDiscountModule, GeneralBankModule, GeneralInsurerModule, GeneralBankBranchModule],
   controllers: [GeneralMasterController],
   providers: [GeneralMasterService],
 })

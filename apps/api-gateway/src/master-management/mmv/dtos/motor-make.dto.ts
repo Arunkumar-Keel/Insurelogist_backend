@@ -1,11 +1,18 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { IsBoolean, IsOptional, IsString } from "class-validator";
+import { ArrayNotEmpty, IsArray, IsBoolean, IsNotEmpty, IsOptional, IsString } from "class-validator";
 
 export class CreateMakeDto {
   @ApiProperty({ example: "TATA", description: "Name of the vehicle make" })
   @IsString({ message: "Name must be a string" })
   name: string;
-
+   @ApiProperty({
+    example: "https://logo.url",
+    description: "Make logo",
+    required: false,
+  })
+  @IsOptional()
+  @IsString({ message: "Logo must be a string" })
+  logo?: string;
   @ApiProperty({
     example: true,
     description: "Whether the make is active",
@@ -13,7 +20,7 @@ export class CreateMakeDto {
   })
   @IsOptional()
   @IsBoolean({ message: "Active must be a boolean value" })
-  active?: boolean;
+  isActive?: boolean;
 }
 
 export class UpdateMakeDto {
@@ -25,7 +32,14 @@ export class UpdateMakeDto {
   @IsOptional()
   @IsString({ message: "Name must be a string" })
   name?: string;
-
+   @ApiProperty({
+    example: "https://logo.url",
+    description: "Make logo",
+    required: false,
+  })
+  @IsOptional()
+  @IsString({ message: "Logo must be a string" })
+  logo?: string;
   @ApiProperty({
     example: false,
     description: "Updated active status",
@@ -33,15 +47,13 @@ export class UpdateMakeDto {
   })
   @IsOptional()
   @IsBoolean({ message: "Active must be a boolean value" })
-  active?: boolean;
+  isActive?: boolean;
 }
 
 export class MakeResponseDto {
   @ApiProperty({ example: "123", description: "Database ID" })
   id: string;
 
-  @ApiProperty({ example: "IPLMA1234", description: "IPL Make ID" })
-  iplMakeId: string;
 
   @ApiProperty({ example: "TATA", description: "Name of the vehicle make" })
   name: string;
@@ -67,4 +79,18 @@ export class MakeResponseDto {
     description: "Last updated timestamp",
   })
   updatedAt: Date;
+}
+
+
+export class DeleteMakeDto {
+  @ApiProperty({
+    description: 'Array of country IDs to delete',
+    example: ['uuid-1', 'uuid-2', 'uuid-3'],
+    type: [String],
+  })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  ids: string[];
 }

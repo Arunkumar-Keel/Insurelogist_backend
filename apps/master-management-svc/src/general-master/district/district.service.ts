@@ -4,148 +4,128 @@ import { generateIplId } from '@app/shared/utils/iplIdGenerator';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js';
 import { PrismaService } from '../../prisma/prisma.service';
-import { buildQueryOptions } from '@app/shared/utils/query-utils';
+import { buildQueryOptions, DROPDOWN_FIELDS } from '@app/shared/utils/query-utils';
+import { RepositoryService } from '@app/shared/repositories/prisma.respository';
+import { GeneralState } from '../state/interface/state.interface';
+import { ResponseFactory } from '@app/shared';
+import { ResponseMessages } from '@app/shared/utils/response-messages';
+import { GeneralDistrict } from './interface/district.interface';
+import { GeneralCountry } from '../country/interface/country.interface';
 
 @Injectable()
 export class DistrictService {
-  constructor(
-    private readonly prisma: PrismaService
-  ) { }
+   private readonly repo: RepositoryService;
+  
+      constructor(private readonly prisma: PrismaService) {
+          this.repo = new RepositoryService(prisma);
+      }
+  
 
  async createGeneralDistrict(dto: CreateGeneralDistrictDto) {
-  try {
-    const state = await this.prisma.generalState.findUnique({
-      where: { id: dto.stateId },
-      select: { name: true, iplStateId: true },
-    });
+  const state = await this.repo.findFirst<GeneralState>('generalState', {
+    id: dto.stateId,
+    isDeleted: false,
+  });
 
-    if (!state) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Referenced state with ID ${dto.stateId} does not exist`,
-      });
-    }
-
-    const iplDistrictId = await generateIplId({
-      prefixSource: dto.name,
-      model: this.prisma.generalDistrict,
-      fieldName: 'iplDistrictId',
-    });
-
-    const displayName = `${dto.name} - ${state.name}`;
-
-    return await this.prisma.generalDistrict.create({
-      data: {
-        stateId: dto.stateId,
-        iplStateId: state.iplStateId, 
-        name: dto.name,
-        displayName,
-        iplDistrictId,
-        active: dto.active ?? true,
-        createdBy: dto.createdBy,
-      },
-    });
-  } catch (error: any) {
-    if (error.code === 'P2002') {
-      const target = Array.isArray(error.meta?.target)
-        ? (error.meta?.target as string[]).join(', ')
-        : 'field';
-
-      throw new RpcException({
-        code: status.ALREADY_EXISTS,
-        message: `GeneralDistrict with this ${target} already exists`,
-      });
-    }
-
-    if (error.code === 'P2003') {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Referenced state with ID ${dto.stateId} does not exist`,
-      });
-    }
-
-    throw new RpcException({
-      code: status.INTERNAL,
-      message: error.message || 'Internal server error',
-    });
+  if (!state) {
+    return ResponseFactory.notFound(
+      ResponseMessages.GENERAL_STATE.NOT_FOUND,
+    );
   }
+
+  const existingDistrict = await this.repo.findFirst<GeneralDistrict>('generalDistrict', {
+    name: dto.name,
+    stateId: dto.stateId,
+    isDeleted: false,
+  });
+
+  if (existingDistrict) {
+    return ResponseFactory.conflict(
+      ResponseMessages.GENERAL_DISTRICT.ALREADY_EXISTS,
+    );
+  }
+  const displayName = `${dto.name} - ${state.name}`;
+  const newDistrict = await this.repo.create<GeneralDistrict, Partial<GeneralDistrict>>(
+    'generalDistrict',
+    {
+      stateId: dto.stateId,
+      name: dto.name,
+      displayName,
+      isActive: dto.isActive ?? true,
+      createdBy: dto.createdBy,
+    },
+  );
+
+ return newDistrict
 }
 
 
   
-  async getDistrict(id: string) {
-  const district = await this.prisma.generalDistrict.findUnique({
-    where: { id, deleted: false },
-    include: {
-      state: {
-        include: {
-          country: true, 
-        },
-      },
-    },
+ async getDistrict(id: string) {
+  const district = await this.repo.findFirst<GeneralDistrict>('generalDistrict', {
+    id,
+    isDeleted: false,
   });
 
   if (!district) {
-    throw new RpcException({
-      code: status.NOT_FOUND,
-      message: `District with ID ${id} not found`,
-    });
+    return ResponseFactory.notFound(ResponseMessages.GENERAL_DISTRICT.NOT_FOUND);
   }
+
+  const state = district.stateId
+    ? await this.repo.findFirst<GeneralState>('generalState', {
+        id: district.stateId,
+        isDeleted: false,
+      })
+    : undefined;
+
+  const country =
+    state?.countryId &&
+    (await this.repo.findFirst<GeneralCountry>('generalCountry', {
+      id: state.countryId,
+      isDeleted: false,
+    }));
+
+  const formattedCountry = country && {
+    id: country.id,
+    name: country.name,
+    code: country.code,
+    displayName: country.displayName,
+    isActive: country.isActive,
+  };
+
+  const formattedState = state && {
+    id: state.id,
+    countryId: state.countryId,
+    name: state.name,
+    code: state.code,
+    displayName: state.displayName,
+    isActive: state.isActive,
+    country: formattedCountry,
+  };
 
   return {
     id: district.id,
-    iplDistrictId: district.iplDistrictId,
-    iplStateId: district.iplStateId,
     stateId: district.stateId,
     name: district.name,
     displayName: district.displayName,
-    active: district.active,
+    isActive: district.isActive,
+    isDeleted: district.isDeleted,
     createdBy: district.createdBy,
     updatedBy: district.updatedBy,
-    deleted: district.deleted,
     createdAt: district.createdAt,
     updatedAt: district.updatedAt,
-    state: district.state
-      ? {
-          id: district.state.id,
-          iplStateId: district.state.iplStateId,
-          iplCountryId: district.state.iplCountryId,
-          name: district.state.name,
-          code: district.state.code,
-          displayName: district.state.displayName,
-          active: district.state.active,
-          createdAt: district.state.createdAt,
-          updatedAt: district.state.updatedAt,
-          country: district.state.country
-            ? {
-                id: district.state.country.id,
-                iplCountryId: district.state.country.iplCountryId,
-                name: district.state.country.name,
-                code: district.state.country.code,
-                displayName: district.state.country.displayName,
-                active: district.state.country.active,
-                createdAt: district.state.country.createdAt,
-                updatedAt: district.state.country.updatedAt,
-              }
-            : null,
-        }
-      : null,
+    state: formattedState,
   };
 }
 
- async getDistrictIplId(iplDistrictId: string) {
-    const district = await this.prisma.generalDistrict.findFirst({
-      where: { iplDistrictId }
-    });
-    if (!district) throw new RpcException(`District with IPL ID ${district} not found`);
-    return district;
-  }
+
+
 async listDistrict(
-  page?: number,
-  limit?: number,
+  page: number ,
+  limit: number ,
   filters: Record<string, any> = {},
-  sortBy: string = "createdAt",
-  sortOrder: "asc" | "desc" = "desc",
+  sortBy: string = 'createdAt',
+  sortOrder: 'asc' | 'desc' = 'desc',
   searchTerm?: string,
   dropdown: boolean = false
 ): Promise<{
@@ -155,105 +135,102 @@ async listDistrict(
   totalPages: number;
   limit: number;
 }> {
-  // Determine if we need pagination
-  const isPaginated = !!page && !!limit;
-  const currentPage = isPaginated ? page! : 1;
-  const pageSize = isPaginated ? limit! : undefined; // undefined = no limit
-  const skip = isPaginated ? (currentPage - 1) * pageSize! : undefined;
-
-  // Build query options
-  const { where, orderBy, select } = buildQueryOptions({
-    entityName: "district",
+filters.isDeleted = false;
+  const queryOptions = buildQueryOptions({
+    entityName: 'district',
     filters,
     searchTerm,
     sortBy,
     sortOrder,
+    page,
+    limit,
     dropdown,
+    deletedField: 'deleted',
   });
-
-  let items: any[] = [];
-  let total = 0;
-  if (dropdown) {
-    // Dropdown: only selected fields
-    items = await this.prisma.generalDistrict.findMany({
-      where,
-      orderBy,
-      select,
-    });
-    total = items.length;
-  } else {
-    // Full data
-    [items, total] = await Promise.all([
-      this.prisma.generalDistrict.findMany({
-        where,
-        skip,
-        take: pageSize, // if undefined, Prisma returns all
-        orderBy,
-        include: {
-          state: {
-            include: { country: true },
-          },
-        },
-      }),
-      this.prisma.generalDistrict.count({ where }),
-    ]);
-  }
-
-  // Map items
-  const mappedItems = items.map((district) => {
-    if (dropdown) {
-      return {
-        id: district.id,
-        iplDistrictId: district.iplDistrictId ?? null,
-        stateId: district.stateId,
-        name: district.name,
-        displayName: district.displayName,
+  const { dropdown: _unused, ...repoQuery } = queryOptions;
+  const selectFields = dropdown
+    ? Object.fromEntries((DROPDOWN_FIELDS['district'] || []).map(f => [f, true]))
+    : repoQuery.select ?? {
+        id: true,
+        stateId: true,
+        name: true,
+        displayName: true,
+        isActive: true,
+        isDeleted: true,
+        createdBy: true,
+        updatedBy: true,
+        createdAt: true,
+        updatedAt: true,
       };
-    }
+
+  if (dropdown) {
+    const items = await this.repo.findAll<GeneralDistrict>('generalDistrict', {
+      where: repoQuery.where,
+      orderBy: repoQuery.orderBy,
+      select: selectFields,
+    });
 
     return {
-      id: district.id,
-      iplDistrictId: district.iplDistrictId ?? null,
-      iplStateId: district.iplStateId ?? null,
-      stateId: district.stateId,
-      name: district.name,
-      displayName: district.displayName,
-      active: district.active,
-      deleted: district.deleted,
-      createdBy: district.createdBy,
-      updatedBy: district.updatedBy,
-      createdAt: district.createdAt?.toISOString() ?? null,
-      updatedAt: district.updatedAt?.toISOString() ?? null,
-      state: district.state
-        ? {
-            id: district.state.id,
-            iplStateId: district.state.iplStateId ?? null,
-            name: district.state.name,
-            code: district.state.code,
-            displayName: district.state.displayName,
-            country: district.state.country
-              ? {
-                  id: district.state.country.id,
-                  iplCountryId: district.state.country.iplCountryId ?? null,
-                  name: district.state.country.name,
-                  code: district.state.country.code,
-                  displayName: district.state.country.displayName,
-                  active: district.state.country.active,
-                }
-              : null,
-          }
-        : null,
+      items: items.map(d => {
+        const obj: Record<string, any> = {};
+        Object.keys(selectFields).forEach(key => {
+          obj[key] = (d as any)[key];
+        });
+        return obj;
+      }),
+      total: items.length,
+      currentPage: 1,
+      totalPages: 1,
+      limit: items.length,
+    };
+  }
+
+  const [items, total] = await this.repo.runInTransaction(async () => [
+    await this.repo.findAll<GeneralDistrict>('generalDistrict', {
+      where: repoQuery.where,
+      skip: repoQuery.skip,
+      take: repoQuery.take,
+      orderBy: repoQuery.orderBy,
+      select: selectFields,
+    }),
+    await this.repo.count<GeneralDistrict>('generalDistrict', repoQuery.where),
+  ]);
+
+  const stateIds = Array.from(new Set(items.map(d => d.stateId).filter(Boolean)));
+  const states = await this.repo.findAll<GeneralState>('generalState', {
+    where: { id: { in: stateIds }, isDeleted: false },
+    select: Object.fromEntries((DROPDOWN_FIELDS['state'] || []).map(f => [f, true])),
+  });
+
+  const countryIds = Array.from(new Set(states.map(s => s.countryId).filter(Boolean)));
+  const countries = await this.repo.findAll<GeneralCountry>('generalCountry', {
+    where: { id: { in: countryIds }, isDeleted: false },
+    select: Object.fromEntries((DROPDOWN_FIELDS['country'] || []).map(f => [f, true])),
+  });
+
+  const mappedItems = items.map(d => {
+    const state = d.stateId ? states.find(s => s.id === d.stateId) ?? null : null;
+    const country = state?.countryId
+      ? countries.find(c => c.id === state.countryId) ?? null
+      : null;
+
+    return {
+      ...d,
+      createdAt: d.createdAt?.toISOString() ?? null,
+      updatedAt: d.updatedAt?.toISOString() ?? null,
+      state,
+      country,
     };
   });
 
-  const effectiveLimit = dropdown ? mappedItems.length : pageSize ?? mappedItems.length;
-  const totalPages = effectiveLimit > 0 ? Math.ceil(total / effectiveLimit) : 1;
+  const totalPages = repoQuery.take ? Math.ceil(total / repoQuery.take) : 1;
+
   return {
     items: mappedItems,
     total,
-    currentPage,
+    currentPage: page,
     totalPages,
-    limit: effectiveLimit,
+    limit,
   };
 }
 
@@ -263,159 +240,147 @@ async listDistrict(
 
 
 
+
  async updateDistrict(id: string, dto: UpdateGeneralDistrictDto) {
-  const existing = await this.prisma.generalDistrict.findUnique({
-    where: { id, deleted: false },
+  const existing = await this.repo.findFirst<GeneralDistrict>('generalDistrict', {
+    id,
+    isDeleted: false,
   });
 
   if (!existing) {
-    throw new RpcException({
-      code: status.NOT_FOUND,
-      message: `District with ID ${id} not found`,
-    });
+    return ResponseFactory.notFound(ResponseMessages.GENERAL_DISTRICT.NOT_FOUND);
   }
 
-  // Check for duplicate name within the same state
   const finalStateId = dto.stateId ?? existing.stateId;
   const finalName = dto.name ?? existing.name;
 
   if (dto.name && dto.name !== existing.name) {
-    const duplicate = await this.prisma.generalDistrict.findFirst({
-      where: {
-        stateId: finalStateId,
-        name: dto.name,
-        deleted: false,
-        NOT: { id },
-      },
+    const duplicate = await this.repo.findFirst<GeneralDistrict>('generalDistrict', {
+      stateId: finalStateId,
+      name: dto.name,
+      isDeleted: false,
     });
 
-    if (duplicate) {
-      throw new RpcException({
-        code: status.ALREADY_EXISTS,
-        message: `District with name "${dto.name}" already exists in this state`,
-      });
+    if (duplicate && duplicate.id !== id) {
+      return ResponseFactory.conflict(ResponseMessages.GENERAL_DISTRICT.ALREADY_EXISTS);
     }
   }
 
-  // fetch state to regenerate displayName
-  const state = await this.prisma.generalState.findUnique({
-    where: { id: finalStateId },
-    select: { name: true },
+  const state = await this.repo.findFirst<GeneralState>('generalState', {
+    id: finalStateId,
+    isDeleted: false,
   });
 
   if (!state) {
-    throw new RpcException({
-      code: status.NOT_FOUND,
-      message: `Referenced state with ID ${finalStateId} does not exist`,
-    });
+    return ResponseFactory.notFound(ResponseMessages.GENERAL_STATE.NOT_FOUND);
   }
 
   const displayName = `${finalName} - ${state.name}`;
 
-  return this.prisma.generalDistrict.update({
-    where: { id },
-    data: {
+  const updated = await this.repo.update<GeneralDistrict, Partial<GeneralDistrict>>(
+    'generalDistrict',
+    { id },
+    {
       stateId: finalStateId,
       name: finalName,
-      displayName,   
-      active: dto.active ?? existing.active,
+      displayName,
+      isActive: dto.isActive ?? existing.isActive,
     },
-  });
+  );
+
+  return updated;
 }
 
 
-  async deleteDistrict(ids: string[] | string) {
-    const idArray = Array.isArray(ids) ? ids : [ids];
-    const validIds = idArray.filter(id => id && id.trim() !== '');
 
-  if (validIds.length === 0) {
-    throw new RpcException({
-      code: status.INVALID_ARGUMENT,
-      message: 'No valid IDs provided for deletion',
-    });
+ async deleteDistrict(ids: string[] | string) {
+  const idArray = Array.isArray(ids)
+    ? ids.filter(Boolean)
+    : ids.split(',').map(id => id.trim()).filter(Boolean);
+
+  if (idArray.length === 0) {
+    return ResponseFactory.validationError([
+      { code: 'INVALID_ARGUMENT', message: 'No valid IDs provided for deletion' },
+    ]);
   }
 
-  const existing = await this.prisma.generalDistrict.findMany({
-    where: {
-      id: { in: validIds }, 
-      deleted: false
-    },
+  const existing = await this.repo.findAll<GeneralDistrict>('generalDistrict', {
+    where: { id: { in: idArray }, isDeleted: false },
   });
 
-  const foundIds = existing.map(district => district.id);
-  const notFoundIds = validIds.filter(id => !foundIds.includes(id));
+  const foundIds = existing.map(d => d.id);
+  const notFoundIds = idArray.filter(id => !foundIds.includes(id));
 
   if (notFoundIds.length > 0) {
-    throw new RpcException({
-      code: status.NOT_FOUND,
-      message: `District with IDs ${notFoundIds.join(', ')} not found or already deleted`,
-    });
+    return ResponseFactory.notFound(
+      `Districts with IDs ${notFoundIds.join(', ')} not found or already deleted`
+    );
   }
+  await Promise.all(
+    foundIds.map(id =>
+      this.repo.update<GeneralDistrict, Partial<GeneralDistrict>>(
+        'generalDistrict',
+        { id },
+        { isDeleted: true, updatedAt: new Date() }
+      )
+    )
+  );
 
-  // Soft delete all countries
-  await this.prisma.generalDistrict.updateMany({
-    where: {
-      id: { in: foundIds }
-    },
-    data: {
-      deleted: true,
-      updatedAt: new Date()
-    },
-  });
 }
 
 
-  async districtSearch(dto: SearchGeneralDistrictDto) {
-    const { page = 1, limit = 10, search } = dto;
-    const skip = (page - 1) * limit;
 
-    const where: any = { deleted: false };
+//   async districtSearch(dto: SearchGeneralDistrictDto) {
+//     const { page = 1, limit = 10, search } = dto;
+//     const skip = (page - 1) * limit;
 
-    if (search && search.trim() !== '') {
-      const term = search.trim();
-      where.OR = [
-        { name: { contains: term, mode: 'insensitive' } },
-        { displayName: { contains: term, mode: 'insensitive' } },
-      ];
-    }
+//     const where: any = { deleted: false };
 
-    const [districts, total] = await this.prisma.$transaction([
-      this.prisma.generalDistrict.findMany({
-        skip,
-        take: limit,
-        where,
-        orderBy: { createdAt: 'desc' },
-        include: { state: true },
-      }),
-      this.prisma.generalDistrict.count({ where }),
-    ]);
+//     if (search && search.trim() !== '') {
+//       const term = search.trim();
+//       where.OR = [
+//         { name: { contains: term, mode: 'insensitive' } },
+//         { displayName: { contains: term, mode: 'insensitive' } },
+//       ];
+//     }
 
-    return {
-      items: districts.map(d => ({
-        id: d.id,
-        iplDistrictId: d.iplDistrictId,
-        iplStateId: d.iplStateId,
-        stateId: d.stateId,
-        name: d.name,
-        displayName: d.displayName,
-        active: d.active,
-        createdBy: d.createdBy,
-        updatedBy: d.updatedBy,
-        deleted: d.deleted,
-        state: d.state
-          ? {
-              id: d.state.id,
-              iplStateId: d.state.iplStateId,
-              name: d.state.name,
-              code: d.state.code,
-              displayName: d.state.displayName,
-            }
-          : null,
-      })),
-      total,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit),
-    };
-  }
+//     const [districts, total] = await this.prisma.$transaction([
+//       this.prisma.generalDistrict.findMany({
+//         skip,
+//         take: limit,
+//         where,
+//         orderBy: { createdAt: 'desc' },
+//         include: { state: true },
+//       }),
+//       this.prisma.generalDistrict.count({ where }),
+//     ]);
+
+//     return {
+//       items: districts.map(d => ({
+//         id: d.id,
+//         iplDistrictId: d.iplDistrictId,
+//         iplStateId: d.iplStateId,
+//         stateId: d.stateId,
+//         name: d.name,
+//         displayName: d.displayName,
+//         active: d.active,
+//         createdBy: d.createdBy,
+//         updatedBy: d.updatedBy,
+//         deleted: d.deleted,
+//         state: d.state
+//           ? {
+//               id: d.state.id,
+//               iplStateId: d.state.iplStateId,
+//               name: d.state.name,
+//               code: d.state.code,
+//               displayName: d.state.displayName,
+//             }
+//           : null,
+//       })),
+//       total,
+//       page,
+//       limit,
+//       totalPages: Math.ceil(total / limit),
+//     };
+//   }
 }

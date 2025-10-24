@@ -3,14 +3,14 @@ import { IsOptional, IsInt, Min, IsString, IsIn, IsBoolean } from 'class-validat
 import { Transform, Type } from 'class-transformer';
 
 export class PaginationDto {
-  @ApiPropertyOptional({ example: 1, description: 'Page number for pagination' })
+  @ApiPropertyOptional({  description: 'Page number for pagination' })
   @IsOptional()
   @Type(() => Number)
   @IsInt({ message: 'page must be an integer number' })
   @Min(1, { message: 'page must not be less than 1' })
   page?: number;
 
-  @ApiPropertyOptional({ example: 10, description: 'Number of items per page' })
+  @ApiPropertyOptional({  description: 'Number of items per page' })
   @IsOptional()
   @Type(() => Number)
   @IsInt({ message: 'limit must be an integer number' })
@@ -18,7 +18,6 @@ export class PaginationDto {
   limit?: number;
 
   @ApiPropertyOptional({
-    example: 'createdAt',
     description: 'Field to sort results by (e.g., name, createdAt)',
   })
   @IsOptional()
@@ -26,7 +25,6 @@ export class PaginationDto {
   sortBy?: string;
 
   @ApiPropertyOptional({
-    example: 'asc',
     description: 'Sort order: asc or desc',
     enum: ['asc', 'desc'],
   })
@@ -35,7 +33,6 @@ export class PaginationDto {
   sortOrder?: 'asc' | 'desc';
 
   @ApiPropertyOptional({
-    example: 'Bajaj',
     description: 'Search term to filter records',
   })
   @IsOptional()
@@ -44,7 +41,6 @@ export class PaginationDto {
 
   
   @ApiPropertyOptional({
-    example: false,
     description: 'If true, fetch dropdown-compatible minimal data',
     default: false,
   })
@@ -59,23 +55,23 @@ export class PaginationDto {
   @IsBoolean()
   dropdown?: boolean;
 
-  @ApiPropertyOptional({ example: true, description: 'Filter by active status' })
+  @ApiPropertyOptional({  description: 'Filter by active status' })
   @IsOptional()
   @Transform(({ value }) => value === 'true' || value === true)
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 
-  @ApiPropertyOptional({ example: 'admin', description: 'Filter by createdBy' })
+  @ApiPropertyOptional({ description: 'Filter by createdBy' })
   @IsOptional()
   @IsString()
   createdBy?: string;
 
-  @ApiPropertyOptional({ example: 'user1', description: 'Filter by updatedBy' })
+  @ApiPropertyOptional({ description: 'Filter by updatedBy' })
   @IsOptional()
   @IsString()
   updatedBy?: string;
 
-  @ApiPropertyOptional({ example: false, description: 'Filter by deleted status' })
+  @ApiPropertyOptional({ description: 'Filter by deleted status' })
   @IsOptional()
   @Transform(({ value }) => value === 'true' || value === true)
   @IsBoolean()

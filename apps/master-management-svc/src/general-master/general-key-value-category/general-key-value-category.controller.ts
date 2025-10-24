@@ -1,7 +1,7 @@
 import { Controller} from '@nestjs/common';
 import { GeneralKeyValueCategoryService } from './general-key-value-category.service';
 import { GrpcMethod } from '@nestjs/microservices';
-import { CreateGeneralKeyValueCategoryDto,UpdateGeneralKeyValueCategoryDto } from './dto/general-key-value-category.dto';
+import { CreateGeneralKeyValueCategoryDto,ListGeneralKeyValueCategoryDto,UpdateGeneralKeyValueCategoryDto } from './dto/general-key-value-category.dto';
 
 @Controller('general-key-value-category')
 export class GeneralKeyValueCategoryController {
@@ -20,20 +20,7 @@ export class GeneralKeyValueCategoryController {
      return category;
    }
 @GrpcMethod('MasterManagementService', 'ListGeneralKeyValueCategory')
-async listGeneralKeyValueCategory(payload: {
-  page?: number;
-  limit?: number;
-  categoryName?: string;
-  active?: boolean;
-  deleted?: boolean;
-  createdBy?: string;
-  updatedBy?: string;
-  parentId?: string; 
-  sortBy?: string;
-  sortOrder?: 'asc' | 'desc';
-  searchTerm?: string;
-  dropdown?: boolean;
-}): Promise<{
+async listGeneralKeyValueCategory(payload: ListGeneralKeyValueCategoryDto): Promise<{
   items: any[];
   total: number;
   page: number;
@@ -43,12 +30,12 @@ async listGeneralKeyValueCategory(payload: {
   const { 
     page = 1, 
     limit = 10, 
-    active, 
+    isActive, 
     deleted,
     categoryName,
     createdBy,
     updatedBy,
-    parentId, // Add this
+    parentCategoryId,
     sortBy = 'createdAt',
     sortOrder = 'desc',
     searchTerm,
@@ -56,12 +43,12 @@ async listGeneralKeyValueCategory(payload: {
   } = payload; 
 
   const filters: Record<string, any> = {};
-  if (active !== undefined) filters.active = active;
+  if (isActive !== undefined) filters.isActive = isActive;
   if (deleted !== undefined) filters.deleted = deleted;
   if (categoryName) filters.categoryName = categoryName;
   if (createdBy) filters.createdBy = createdBy;
   if (updatedBy) filters.updatedBy = updatedBy;
-  if (parentId !== undefined) filters.parentId = parentId; 
+  if (parentCategoryId !== undefined) filters.parentCategoryId = parentCategoryId; 
   const result = await this.generalKeyValueCategoryService.listGeneralKeyValueCategory({
     page,
     limit,

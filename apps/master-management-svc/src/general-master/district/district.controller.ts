@@ -2,6 +2,7 @@ import { Controller} from '@nestjs/common';
 import { DistrictService } from './district.service';
 import { CreateGeneralDistrictDto, UpdateGeneralDistrictDto } from '../../motor-master/dtos/motor-general-district';
 import { GrpcMethod } from '@nestjs/microservices';
+import { ListGeneralDistrictDto } from './dto/district.dto';
 
 @Controller('district')
 export class DistrictController {
@@ -18,31 +19,16 @@ export class DistrictController {
       return state;
     }
     
-     @GrpcMethod('MasterManagementService', 'GetDistrictIplId')
-  async getDistrictIplId(data: { iplDistrictId: string }) {
-    return this.districtService.getDistrictIplId(data.iplDistrictId);
-  }
+    
 @GrpcMethod('MasterManagementService', 'ListGeneralDistrict')
-async listDistrict(data: {
-  page?: number;
-  limit?: number;
-  countryId?: string;
-  stateId?: string;
-  active?: boolean;
-  createdBy?: string;
-  updatedBy?: string;
-  deleted?: boolean;
-  sortBy?: string;
-  sortOrder?: "asc" | "desc";
-  searchTerm?: string;
-  dropdown?: boolean | string; // string possible from gRPC
-}) {
+async listDistrict(data:ListGeneralDistrictDto
+) {
   const {
-    page = 1,
-    limit = 10,
+    page =0 ,
+    limit =0,
     countryId,
     stateId,
-    active,
+    isActive,
     createdBy,
     updatedBy,
     deleted,
@@ -61,7 +47,7 @@ async listDistrict(data: {
       {
         countryId,
         stateId,
-        active,
+        isActive,
         createdBy,
         updatedBy,
         deleted,
@@ -99,21 +85,21 @@ async listDistrict(data: {
      await this.districtService.deleteDistrict(data.ids); return {};
     }
   
-    @GrpcMethod('MasterManagementService', 'DistrictSearch')
-    async DistrictSearch({
-      page,
-      limit,
-      search,
-    }: {
-      page: number;
-      limit: number;
-      search?: string;
-    }) {
-      return this.districtService.districtSearch({
-        page: page || 1,
-        limit: limit || 10,
-        search,
-      });
-    }
+//     @GrpcMethod('MasterManagementService', 'DistrictSearch')
+//     async DistrictSearch({
+//       page,
+//       limit,
+//       search,
+//     }: {
+//       page: number;
+//       limit: number;
+//       search?: string;
+//     }) {
+//       return this.districtService.districtSearch({
+//         page: page || 1,
+//         limit: limit || 10,
+//         search,
+//       });
+//     }
   
 }

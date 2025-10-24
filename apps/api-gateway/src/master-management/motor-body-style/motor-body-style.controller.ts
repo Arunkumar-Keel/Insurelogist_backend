@@ -4,6 +4,7 @@ import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { MotorBodyStyleService } from './motor-body-style.service';
 import { BodyStyleListDto, CreateBodyStyleDto, UpdateBodyStyleDto } from '../dtos/motor-body-style.dto';
+import { DeleteBodyTypeDto } from '../motor-body-type/dto/motor-body-type.dto';
 
 @ApiTags("Vehicle Body Style")
 @Controller("reference")
@@ -24,6 +25,7 @@ export class MotorBodyStyleController {
   @ApiTags('Vehicle Body Style')
   @ApiResponse({ status: 200, description: "Body style retrieved successfully", type: BaseResponse<CreateBodyStyleDto> })
   async getBodyStyle(@Param("id") id: string): Promise<BaseResponse<CreateBodyStyleDto>> {
+
     const bodyStyle = await this.vehicleService.getBodyStyle(id);
     return ResponseFactory.success(bodyStyle, "Body style retrieved successfully");
   }
@@ -61,12 +63,14 @@ export class MotorBodyStyleController {
   }
 
 
-  @Post("motor/bodystyle/:id")
+  @Post("motor/bodystyle-delete")
   @ApiOperation({ summary: "Delete a body style by ID" })
   @ApiTags('Vehicle Body Style')
   @ApiResponse({ status: 200, description: "Body style deleted successfully", type: BaseResponse<null> })
-  async deleteBodyStyle(@Param("id") id: string): Promise<BaseResponse<null>> {
-    await this.vehicleService.deleteBodyStyle(id);
+  async deleteBodyStyle(
+    @Body() dto: DeleteBodyTypeDto
+  ): Promise<BaseResponse<null>> {
+    await this.vehicleService.deleteBodyStyle(dto);
     return ResponseFactory.success(null, "Body style deleted successfully");
   }
 }

@@ -3,20 +3,23 @@ import { PartialType } from "@nestjs/swagger";
 export class CreateGeneralKeyValueCategoryDto {
  
   categoryName: string;
-  iplIdFormat:string;
-  description: string;
-  parentId:string;
-  active: boolean;
+  description?: string;
+  parentCategoryId:string;
+  isActive: boolean;
 }
 export class UpdateGeneralKeyValueCategoryDto extends PartialType(CreateGeneralKeyValueCategoryDto) {}
 
 export class ListGeneralKeyValueCategoryDto {
- 
-  page?: number = 1;
-  limit?: number = 10;
-  filters?: Record<string, any> = {};
-  sortBy?: string = 'createdAt';
-  sortOrder?: 'asc' | 'desc' = 'desc';
-  searchTerm?: string;
-  dropdown?: boolean = false;
+   page?: number;
+   limit?: number;
+  categoryName?: string;
+   isActive?: boolean;
+  deleted?: boolean;
+  createdBy?: string;
+   updatedBy?: string;
+  parentCategoryId?: string;
+  sortBy?: string;
+   sortOrder?: 'asc' | 'desc';
+   searchTerm?: string;
+  dropdown?: boolean;
 }

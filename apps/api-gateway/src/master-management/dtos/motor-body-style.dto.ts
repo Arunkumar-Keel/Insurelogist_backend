@@ -24,17 +24,18 @@ export class UpdateBodyStyleDto {
   name?: string;
 
   @ApiProperty({ example : 'uuid-1234' , description: "update body type", required: true})
+  @IsOptional()
   @IsString()
   motorBodyTypeId: string;
 
   @ApiProperty({ example: true, description: 'Whether active or not', required: false })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 }
 
 export class BodyStyleListDto extends PaginationDto {
-  @ApiPropertyOptional({ example: '123', description: 'Body Type ID filter' })
+  @ApiPropertyOptional({ description: 'Body Type ID filter' })
   @IsOptional()
   @IsString()
   bodyTypeId?: string;
