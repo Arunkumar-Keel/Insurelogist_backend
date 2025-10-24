@@ -3,7 +3,6 @@ import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateInsurerKeyValueCategoryDto, UpdateInsurerKeyValueCategoryDto } from '../model/dtos/insurer-key-value-cat.dto';
-import { handlePrismaError } from '@app/shared/helpers/prisma-error.helper';
 
 @Injectable()
 export class InsurerKeyValueCategoryService {
@@ -75,7 +74,7 @@ export class InsurerKeyValueCategoryService {
         return newCategory;
       });
     } catch (err: any) {
-      handlePrismaError(err, 'Insurer Key Value Category');
+      console.log(err, 'Insurer Key Value Category');
     }
   }
 
@@ -185,7 +184,7 @@ export class InsurerKeyValueCategoryService {
         return updatedCategory;
       });
     } catch (err: any) {
-      handlePrismaError(err, 'Insurer Key Value Category');
+      console.log(err, 'Insurer Key Value Category');
     }
   }
 
