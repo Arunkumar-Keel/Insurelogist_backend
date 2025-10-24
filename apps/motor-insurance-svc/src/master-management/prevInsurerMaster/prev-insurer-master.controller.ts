@@ -8,22 +8,22 @@ import { InsurerPreviousInsurerService } from './prev-insurer-master.service';
 export class InsurerPreviousInsurerController {
   constructor(private readonly previousInsurerService: InsurerPreviousInsurerService) {}
 
-  @GrpcMethod('InsurerService', 'CreatePreviousInsurer')
+  @GrpcMethod('InsurerService', 'CreateInsurerPreviousInsurer')
   async createPreviousInsurer(data: CreatePreviousInsurerMasterDto) {
     return this.previousInsurerService.createPreviousInsurer(data);
   }
 
-  @GrpcMethod('InsurerService', 'GetPreviousInsurer')
+  @GrpcMethod('InsurerService', 'GetInsurerPreviousInsurer')
   async getPreviousInsurer(data: { id: string }) {
     return this.previousInsurerService.getPreviousInsurer(data.id);
   }
 
-  @GrpcMethod('InsurerService', 'UpdatePreviousInsurer')
+  @GrpcMethod('InsurerService', 'UpdateInsurerPreviousInsurer')
   async updatePreviousInsurer(data: { id: string } & UpdatePreviousInsurerMasterDto) {
     return this.previousInsurerService.updatePreviousInsurer(data);
   }
 
-  @GrpcMethod('InsurerService', 'ListPreviousInsurers')
+  @GrpcMethod('InsurerService', 'ListInsurerPreviousInsurers')
   async listPreviousInsurers(data: { page: number; limit: number; filters?: any }) {
     const page = data.page || 1;
     const limit = data.limit || 10;
@@ -47,7 +47,7 @@ export class InsurerPreviousInsurerController {
     return { items, totalItems, totalPages, currentPage: page };
   }
 
-  @GrpcMethod('InsurerService', 'DeletePreviousInsurer')
+  @GrpcMethod('InsurerService', 'DeleteInsurerPreviousInsurer')
   async deletePreviousInsurer(data: { ids: string[] }) {
     await this.previousInsurerService.deletePreviousInsurer(data.ids);
     return {};

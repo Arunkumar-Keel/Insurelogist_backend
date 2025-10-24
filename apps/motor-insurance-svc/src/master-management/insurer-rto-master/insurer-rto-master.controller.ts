@@ -19,7 +19,7 @@ export class InsurerRtoMasterController {
     return { rto };
   }
 
-  @GrpcMethod('MotorInsuranceService', 'ListInsurerRto')
+  @GrpcMethod('MotorInsuranceService', 'ListInsurerRtos')
   async listRto(data: {
       page: number;
     limit: number;

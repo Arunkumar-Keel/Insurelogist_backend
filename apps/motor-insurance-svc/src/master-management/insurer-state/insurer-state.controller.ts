@@ -19,7 +19,7 @@ export class InsurerStateController {
     return state;
   }
     
-  @GrpcMethod('MotorInsuranceService', 'ListInsurerState')
+  @GrpcMethod('MotorInsuranceService', 'ListInsurerStates')
   async listState(data: { 
     page?: number; 
     limit?: number; 

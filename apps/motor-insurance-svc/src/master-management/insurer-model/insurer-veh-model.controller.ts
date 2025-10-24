@@ -7,17 +7,17 @@ import { CreateInsurerModelDto, UpdateInsurerModelDto } from '../model/dtos/insu
 export class InsurerVehicleModelController {
   constructor(private readonly insurerModelService: InsurerModelService) {}
 
-  @GrpcMethod('MotorInsuranceService', 'CreateInsVehModel')
+  @GrpcMethod('MotorInsuranceService', 'CreateInsurerModel')
   async createInsurerModel(data: CreateInsurerModelDto ) {
     return await this.insurerModelService.createModel(data);
   }
 
-  @GrpcMethod('MotorInsuranceService', 'GetInsVehModel')
+  @GrpcMethod('MotorInsuranceService', 'GetInsurerModel')
   async getInsurerModel({ id }: { id: string }) {
     return await this.insurerModelService.getModel(id);
   }
 
-  @GrpcMethod('MotorInsuranceService', 'ListInsModel')
+  @GrpcMethod('MotorInsuranceService', 'ListInsurerModels')
   async listInsurerModels(data: { page: number; limit: number; filters?: Record<string, string>; }) {
     const page = data.page || 1;
     const limit = data.limit || 10;
@@ -47,13 +47,13 @@ export class InsurerVehicleModelController {
     };
   }
 
-  @GrpcMethod('MotorInsuranceService', 'UpdateInsVehModel')
+  @GrpcMethod('MotorInsuranceService', 'UpdateInsurerModel')
   async updateInsurerModel(data: { id: string } & UpdateInsurerModelDto ) {
     const { id, ...dto } = data;
     return this.insurerModelService.updateModel(id, dto);
   }
 
-  @GrpcMethod('MotorInsuranceService', 'DeleteInsVehModel')
+  @GrpcMethod('MotorInsuranceService', 'DeleteInsurerModel')
   async deleteInsurerModel(data: { ids: string[] }) {
     const result = await this.insurerModelService.deleteModel(data.ids);
     return result;

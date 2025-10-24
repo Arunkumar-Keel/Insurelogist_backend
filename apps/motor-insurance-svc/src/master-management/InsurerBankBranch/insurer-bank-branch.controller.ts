@@ -7,22 +7,22 @@ import { CreateInsurerBankBranchDto, UpdateInsurerBankBranchDto } from '../model
 export class InsurerBankBranchController {
   constructor(private readonly bankService: InsurerBankBranchService) {}
 
-  @GrpcMethod('InsurerService', 'CreateInsBankBranch')
+  @GrpcMethod('InsurerService', 'CreateInsurerBankBranch')
   async createBankBranch(data: CreateInsurerBankBranchDto) {
     return this.bankService.createBankBranch(data);
   }
 
-  @GrpcMethod('InsurerService', 'GetInsBankBranch')
+  @GrpcMethod('InsurerService', 'GetInsurerBankBranch')
   async getBankBranch(data: { id: string }) {
     return this.bankService.getBankBranch(data.id);
   }
 
-  @GrpcMethod('InsurerService', 'UpdateInsBankBranch')
+  @GrpcMethod('InsurerService', 'UpdateInsurerBankBranch')
   async updateBankBranch(data: { id: string } & UpdateInsurerBankBranchDto) {
     return this.bankService.updateBankBranch(data);
   }
 
-  @GrpcMethod('InsurerService', 'ListInsBankBranch')
+  @GrpcMethod('InsurerService', 'ListInsurerBankBranches')
   async listBankBranches(data: { page: number; limit: number; filters?: Record<string, string>; }) {
     const page = data.page || 1;
     const limit = data.limit || 10;
@@ -46,7 +46,7 @@ export class InsurerBankBranchController {
     return { items, totalItems, totalPages, currentPage: page };
   }
 
-  @GrpcMethod('InsurerService', 'DeleteInsBankBranch')
+  @GrpcMethod('InsurerService', 'DeleteInsurerBankBranch')
   async deleteBankBranch(data: { ids: string[] }) {
     return this.bankService.deleteBankBranch(data.ids);
   }

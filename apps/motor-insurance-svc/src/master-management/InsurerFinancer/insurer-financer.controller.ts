@@ -25,7 +25,7 @@ export class InsurerFinancerController {
     return this.financerService.updateFinancer(data);
   }
 
-  @GrpcMethod('MotorInsuranceService', 'ListInsFinancer')
+  @GrpcMethod('MotorInsuranceService', 'ListInsFinancers')
   async listFinancers(data: { page: number; limit: number; filters?: Record<string, string>; }) {
     const page = data.page || 1;
     const limit = data.limit || 10;
