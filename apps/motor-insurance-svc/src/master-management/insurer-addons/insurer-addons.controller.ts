@@ -12,7 +12,7 @@ export class InsurerAddonsController {
     return this.insurerAddonsService.CreateInsurerAddon(data);
   }
 
-  @GrpcMethod('MotorInsuranceService', 'GetInsurerAddons')
+  @GrpcMethod('MotorInsuranceService', 'GetInsurerAddon')
   async getInsurerAddons({ id }: { id: string }) {
     return this.insurerAddonsService.getInsurerAddons(id);
   }
@@ -39,7 +39,7 @@ export class InsurerAddonsController {
     return this.insurerAddonsService.listInsurerAddons(data);
   }
 
-  @GrpcMethod('MotorInsuranceService', 'DeleteInsurerAddons')
+  @GrpcMethod('MotorInsuranceService', 'DeleteInsurerAddon')
   async deleteInsurerAddons(data: { ids: string[] }) {
     await this.insurerAddonsService.deleteInsurerAddons(data.ids);
     return {};

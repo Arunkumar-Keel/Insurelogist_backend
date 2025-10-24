@@ -17,7 +17,7 @@ export class InsurerPincodeController {
     return this.insurerPincodeService.getPincode(id);
   }
 
-  @GrpcMethod('MotorInsuranceService', 'ListInsurerPincode')
+  @GrpcMethod('MotorInsuranceService', 'ListInsurerPincodes')
   async listPincode(payload: {
     page: number;
     limit: number;

@@ -19,7 +19,7 @@ export class InsurerDistrictController {
     return { district };
   }
 
-  @GrpcMethod('MotorInsuranceService', 'ListInsurerDistrict')
+  @GrpcMethod('MotorInsuranceService', 'ListInsurerDistricts')
   async listDistricts(data: {
     page?: number;
     limit?: number;

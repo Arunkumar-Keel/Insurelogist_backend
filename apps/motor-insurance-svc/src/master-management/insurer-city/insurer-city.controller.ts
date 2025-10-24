@@ -19,7 +19,7 @@ export class InsurerCityController {
     return { city };
   }
 
-  @GrpcMethod('MotorInsuranceService', 'ListInsurerCity')
+  @GrpcMethod('MotorInsuranceService', 'ListInsurerCities')
   async listCity(payload: {
     page?: number;
     limit?: number;

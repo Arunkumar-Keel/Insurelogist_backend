@@ -23,7 +23,7 @@ export class InsVehBodyStyleController {
     return this.bodyStyleService.updateVehicleBodyStyle(data);
   }
 
-  @GrpcMethod('MotorInsuranceService', 'ListInsVehBodyStyle')
+  @GrpcMethod('MotorInsuranceService', 'ListInsVehBodyStyles')
   async listBodyType(data: { 
       page: number;
     limit: number;
