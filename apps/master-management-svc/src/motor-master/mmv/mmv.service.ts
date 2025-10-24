@@ -5,7 +5,6 @@ import { CreateModelDto, UpdateModelDto } from "./dtos/motor-model.dto";
 import { CreateVariantDto, UpdateVariantDto } from "./dtos/motor-variant.dto";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { generateIplId } from "@app/shared/utils/iplIdGenerator";
-import { handlePrismaError } from "@app/shared/helpers/prisma-error.helper";
 import { buildQueryOptions } from "@app/shared/utils/query-utils";
 import { RpcException } from "@nestjs/microservices";
 import { status } from "@grpc/grpc-js/build/src";
@@ -37,10 +36,9 @@ export class MmvService {
 
       return make;
     } catch (error) {
-      handlePrismaError(error, 'Make');
+      console.log(error, 'Make');
     }
   }
-
 
   async getMake(id: string) {
     const make = await this.repo.findFirst<MotorMake>('motorMake', { id, isDeleted: false });

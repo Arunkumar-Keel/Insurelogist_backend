@@ -33,6 +33,19 @@ import { DynamicGrpcValidationService } from './dynamic-grpc-validation.service'
           },
         }),
       },
+       {
+        name: 'MOTOR_INSURER_PACKAGE',
+        imports: [ConfigModule],
+        inject: [ConfigService],
+        useFactory: (configService: ConfigService) => ({
+          transport: Transport.GRPC,
+          options: {
+            package: 'motor_ins', 
+            protoPath: join(process.cwd(), 'proto/motor-ins.proto'), 
+            url: `${configService.get<string>('GRPC_MOTOR_INSURANCE_HOST')}:${configService.get<number>('GRPC_MOTOR_INSURANCE_PORT')}`,
+          },
+        }),
+      },
     ]),
   ],
   providers: [DynamicGrpcValidationService],

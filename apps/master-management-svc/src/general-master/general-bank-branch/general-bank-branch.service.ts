@@ -3,7 +3,6 @@ import { Injectable } from '@nestjs/common';
 import { checkExistence } from '../../config/common/utils/prisma-utils';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateBranchWithAddressDto } from '../../motor-master/dtos/branch-address-map.dto';
-import { handlePrismaError } from '@app/shared/helpers/prisma-error.helper';
 
 @Injectable()
 export class GeneralBankBranchService {
@@ -65,7 +64,6 @@ export class GeneralBankBranchService {
     });
   } catch (error) {
     console.error('Branch creation failed:', error);
-    throw handlePrismaError(error, 'Branch creation');
   }
 }
 

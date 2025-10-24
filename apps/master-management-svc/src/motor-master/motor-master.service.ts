@@ -5,7 +5,7 @@ import { CreateBodyTypeDto, UpdateBodyTypeDto } from './dtos/motor-body-type.dto
 import { CreateInsurerDto, UpdateInsurerDto } from './dtos/insurer-master.dto';
 import { CreateGeneralBankDto, UpdateGeneralBankDto } from './dtos/general-bank.dto';
 import { CreateBranchWithAddressDto, UpdateBranchWithAddressDto } from './dtos/branch-address-map.dto';
-import { handlePrismaError } from '@app/shared/helpers/prisma-error.helper';
+// import { handlePrismaError } from '@app/shared/helpers/prisma-error.helper';
 import { RpcException } from '@nestjs/microservices';
 import { generateIplId } from '@app/shared/utils/iplIdGenerator';
 import * as grpc from '@grpc/grpc-js';

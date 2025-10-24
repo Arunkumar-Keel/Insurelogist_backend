@@ -27,6 +27,8 @@ export class InsurerVehicleBodyTypeService {
        'base motor body style',
         { returnData: true }        
       )
+      console.log('isMotorBodyTypeExistsisMotorBodyTypeExists', isMotorBodyTypeExists);
+      
       
     const bodyType = await this.prisma.insurerBodyType.create({
       data: {
