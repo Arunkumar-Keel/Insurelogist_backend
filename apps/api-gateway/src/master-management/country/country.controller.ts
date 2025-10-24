@@ -2,9 +2,9 @@ import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
 import { CountryService } from './country.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateGeneralCountryDto, UpdateGeneralCountryDto ,SearchGeneralCountryDto, DeleteCountryDto} from '../../master-management/country/dto/country.dto';
+import { CreateGeneralCountryDto, UpdateGeneralCountryDto ,SearchGeneralCountryDto} from '../../master-management/country/dto/country.dto';
 import { CountryValue } from '../../master-management/country/interfaces/general-country.interface';
-import { PaginationDto } from '@app/shared/dtos/pagination.dto';
+import { DeleteDto, PaginationDto } from '@app/shared/dtos/pagination.dto';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 @Controller("reference")
 export class CountryController {
@@ -124,7 +124,7 @@ async listCountry(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
   type: BaseResponse<null>,
 })
 async deleteCountry(
-     @Body() dto: DeleteCountryDto
+     @Body() dto: DeleteDto
 ): Promise<BaseResponse<null>> {
   await this.countryService.deleteCountry(dto);
   return ResponseFactory.success(null, ResponseMessages.GENERAL_COUNTRY.DELETE_SUCCESS,);

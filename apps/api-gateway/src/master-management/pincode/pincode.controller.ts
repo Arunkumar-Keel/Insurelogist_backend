@@ -2,9 +2,10 @@ import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
 import { PincodeService } from './pincode.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateGeneralPincodeDto, DeletePincodeDto, ListGeneralPincodeDto, SearchGeneralPincodeDto, UpdateGeneralPincodeDto } from './dto/pincode.dto';
+import { CreateGeneralPincodeDto, ListGeneralPincodeDto, SearchGeneralPincodeDto, UpdateGeneralPincodeDto } from './dto/pincode.dto';
 import { GeneralPincodeValue } from '../interfaces/motor-general-pincode.interface';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 @Controller("reference")
 export class PincodeController {
@@ -131,7 +132,7 @@ export class PincodeController {
     type: BaseResponse<null>,
   })
   async deletePincode(
-    @Body() dto: DeletePincodeDto
+    @Body() dto: DeleteDto
   ): Promise<BaseResponse<null>> {
     await this.pincodeService.deletePincode(dto);
     return ResponseFactory.success(null, ResponseMessages.GENERAL_PINCODE.DELETE_SUCCESS);

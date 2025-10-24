@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateBodyStyleDto, UpdateBodyStyleDto } from '../dtos/motor-body-style.dto';
-import { RpcException } from '@nestjs/microservices';
 import { ResponseFactory } from '@app/shared';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { MotorBodyStyle } from './interface/body-style.interface';

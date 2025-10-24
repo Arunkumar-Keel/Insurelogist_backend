@@ -1,8 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { firstValueFrom, Observable } from 'rxjs';
-import { SearchGeneralCountryDto, UpdateGeneralCountryDto, CreateGeneralCountryDto, DeleteCountryDto } from '../../master-management/country/dto/country.dto';
+import { SearchGeneralCountryDto, UpdateGeneralCountryDto, CreateGeneralCountryDto,  } from '../../master-management/country/dto/country.dto';
 import { CountryValue } from '../../master-management/country/interfaces/general-country.interface';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 interface IMasterManagementServiceGrpc {
 
   createGeneralCountry(data: CreateGeneralCountryDto): Observable<CountryValue>;
@@ -127,7 +128,7 @@ export class CountryService {
     return await firstValueFrom(this.grpcService.updateGeneralCountry(dto));
   }
 
-  async deleteCountry(dto: DeleteCountryDto) {
+  async deleteCountry(dto: DeleteDto) {
     return await firstValueFrom(
       this.grpcService.deleteGeneralCountry({ ids: dto.ids })
     );

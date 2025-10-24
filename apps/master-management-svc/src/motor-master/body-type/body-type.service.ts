@@ -5,7 +5,7 @@ import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { MotorBodyType } from './interface/body-type.interface';
 import { PrismaService } from '../../prisma/prisma.service';
-import { buildQueryOptions, SEARCHABLE_FIELDS } from '@app/shared/utils/query-utils';
+import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
 export class BodyTypeService {

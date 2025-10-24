@@ -1,9 +1,10 @@
-import { Controller, Get, Post, Put, Delete, Param, Body, Query, UseInterceptors, UploadedFile } from '@nestjs/common';
+import { Controller, Get, Post, Put, Param, Body, Query } from '@nestjs/common';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { ApiBody, ApiConsumes, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {  ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { insurerMaster } from '../interfaces/insurer-master.interface';
-import { CreateInsurerDto, DeleteInsurerDto, InsurerMasterList, UpdateInsurerDto } from '../dtos/insurer-master.dto';
+import { CreateInsurerDto, InsurerMasterList, UpdateInsurerDto } from '../dtos/insurer-master.dto';
 import { InsurerMasterService } from './general-insurer.service';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 
 @ApiTags("General insurer master")
@@ -102,7 +103,7 @@ export class insurerMastserController {
     type: BaseResponse<null>,
   })
   async deleteInsurerMaster(
-  @Body() dto:DeleteInsurerDto
+  @Body() dto:DeleteDto
   ): Promise<BaseResponse<null>> {
     await this.vehicleService.deleteInsurerMaster(dto);
     return ResponseFactory.success(null, "insurer master deleted successfully");

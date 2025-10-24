@@ -1,7 +1,7 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
 import { ApiProperty } from "@nestjs/swagger";
-import { Transform, Type } from "class-transformer";
-import { ArrayNotEmpty, IsArray, IsBoolean, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from "class-validator";
+import { Type } from "class-transformer";
+import { ArrayNotEmpty, IsArray, IsBoolean, IsInt, IsNotEmpty, IsOptional, IsString, Min } from "class-validator";
 
 export class CreateGeneralPincodeDto {
   @ApiProperty({ example: "CT0001", description: "Unique ID of the City this Pincode belongs to" })
@@ -90,16 +90,4 @@ export class SearchGeneralPincodeDto {
   @IsInt()
   @Min(1)
   limit?: number = 10;
-}
-export class DeletePincodeDto {
-  @ApiProperty({
-    description: 'Array of pincode IDs to delete',
-    example: ['uuid-1', 'uuid-2', 'uuid-3'],
-    type: [String],
-  })
-  @IsArray()
-  @ArrayNotEmpty()
-  @IsString({ each: true })
-  @IsNotEmpty({ each: true })
-  ids: string[];
 }

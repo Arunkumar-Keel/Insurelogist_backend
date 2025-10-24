@@ -1,5 +1,5 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsInt, Min, IsString, IsIn, IsBoolean } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsOptional, IsInt, Min, IsString, IsIn, IsBoolean, IsArray, ArrayNotEmpty, IsNotEmpty } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 
 export class PaginationDto {
@@ -76,4 +76,17 @@ export class PaginationDto {
   @Transform(({ value }) => value === 'true' || value === true)
   @IsBoolean()
   deleted?: boolean;
+}
+
+export class DeleteDto {
+  @ApiProperty({
+    description: 'Array of  IDs to delete',
+    example: ['uuid-1', 'uuid-2', 'uuid-3'],
+    type: [String],
+  })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  ids: string[];
 }

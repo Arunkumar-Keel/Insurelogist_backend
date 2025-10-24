@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { CreateGeneralCoveragesDto, SearchGeneralCoverageDto, UpdateCoveragedto } from './dto/general-coverage.dto';
+import { CreateGeneralCoveragesDto, UpdateCoveragedto } from './dto/general-coverage.dto';
 import { buildQueryOptions, DROPDOWN_FIELDS } from '@app/shared/utils/query-utils';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { ResponseFactory } from '@app/shared';

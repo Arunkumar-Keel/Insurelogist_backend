@@ -1,9 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { generateIplId } from '@app/shared/utils/iplIdGenerator';
-import { RpcException } from '@nestjs/microservices';
 import { UpdateGeneralKeyValueCategoryDto, CreateGeneralKeyValueCategoryDto } from './dto/general-key-value-category.dto';
 import { PrismaService } from '../../prisma/prisma.service';
-import { status } from '@grpc/grpc-js';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { GeneralCategoryRelation, GeneralKeyValueCategory } from './interface/general-key-value-category.interface';

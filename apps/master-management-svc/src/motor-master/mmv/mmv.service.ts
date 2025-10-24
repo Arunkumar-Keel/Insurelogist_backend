@@ -4,7 +4,6 @@ import { CreateMakeDto, UpdateMakeDto } from "./dtos/motor-make.dto";
 import { CreateModelDto, UpdateModelDto } from "./dtos/motor-model.dto";
 import { CreateVariantDto, UpdateVariantDto } from "./dtos/motor-variant.dto";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
-import { generateIplId } from "@app/shared/utils/iplIdGenerator";
 import { buildQueryOptions } from "@app/shared/utils/query-utils";
 import { RpcException } from "@nestjs/microservices";
 import { status } from "@grpc/grpc-js/build/src";

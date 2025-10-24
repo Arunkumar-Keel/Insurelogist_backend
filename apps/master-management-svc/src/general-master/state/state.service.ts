@@ -1,9 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { RpcException } from '@nestjs/microservices';
-import { status } from '@grpc/grpc-js';
-import { CreateGeneralStateDto, UpdateGeneralStateDto, SearchGeneralStateDto } from './dto/state.dto';
-import { generateIplId } from '@app/shared/utils/iplIdGenerator';
+import { CreateGeneralStateDto, UpdateGeneralStateDto } from './dto/state.dto';
 import { buildQueryOptions, DROPDOWN_FIELDS } from '@app/shared/utils/query-utils';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { ResponseFactory } from '@app/shared';

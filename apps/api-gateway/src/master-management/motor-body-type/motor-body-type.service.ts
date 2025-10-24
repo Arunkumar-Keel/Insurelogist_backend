@@ -1,9 +1,10 @@
 import { firstValueFrom, Observable } from 'rxjs';
-import { BadRequestException, Inject, InternalServerErrorException, NotFoundException } from "@nestjs/common";
+import { Inject, } from "@nestjs/common";
 import type { ClientGrpc } from '@nestjs/microservices';
-import { CreateBodyTypeDto, DeleteBodyTypeDto, UpdateBodyTypeDto } from './dto/motor-body-type.dto';
+import { CreateBodyTypeDto, UpdateBodyTypeDto } from './dto/motor-body-type.dto';
 import { VehicleBodyType } from '../interfaces/motor-body-type';
 import { ListBodyType } from './interface/motor-body-type.interface';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface MotorbodyTypeGrpc {
   createBodyType(data: CreateBodyTypeDto): Observable<VehicleBodyType>;
@@ -71,7 +72,7 @@ async getBodyType(id: string) {
   totalPages: limit > 0 ? Math.ceil(total / limit) : 1,
     };
   }
-  async deleteBodyType(dto:DeleteBodyTypeDto) {
+  async deleteBodyType(dto:DeleteDto) {
     return await firstValueFrom(this.grpcService.deleteBodyType({ ids: dto.ids }));
   }
 }

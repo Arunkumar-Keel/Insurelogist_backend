@@ -3,8 +3,9 @@ import { GeneralFinancerListMasterService } from './general-financer-list-master
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { GeneralFinancerList } from './interface/general-financer-list-master.interface';
-import { CreateGeneralFinancerListDto, DeleteFinanacerListMasterDto, ListGeneralFinancerListDto, SearchGeneralFinancerListDto, UpdateGeneralFinancerListDto } from './dto/general-financer-list-master.dto';
+import { CreateGeneralFinancerListDto, ListGeneralFinancerListDto, SearchGeneralFinancerListDto, UpdateGeneralFinancerListDto } from './dto/general-financer-list-master.dto';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 @Controller("reference")
 export class GeneralFinancerListMasterController {
@@ -104,7 +105,7 @@ export class GeneralFinancerListMasterController {
     type: BaseResponse<null>,
   })
   async deleteGeneralFinancerListMaster(
-     @Body() dto: DeleteFinanacerListMasterDto
+     @Body() dto: DeleteDto
   ): Promise<BaseResponse<null>> {
     await this.generalFinancerListMasterService.deleteGeneralFinancerListMaster(dto);
     return ResponseFactory.success(null, ResponseMessages.GENERALFINANCERLISTMASTER.DELETE_SUCCESS);

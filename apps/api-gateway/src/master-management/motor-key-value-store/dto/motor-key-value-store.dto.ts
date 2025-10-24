@@ -94,15 +94,3 @@ export class SearchCategoryDto {
   @Min(1)
   limit?: number = 10;
 }
-export class DeleteMotorKeyValueStoreDto {
-  @ApiProperty({
-    description: 'Array of Motor Key Value Store  IDs to delete',
-    example: ['uuid-1', 'uuid-2', 'uuid-3'],
-    type: [String],
-  })
-  @IsArray()
-  @ArrayNotEmpty()
-  @IsString({ each: true })
-  @IsNotEmpty({ each: true })
-  ids: string[];
-}

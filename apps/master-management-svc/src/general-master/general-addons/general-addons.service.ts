@@ -1,8 +1,5 @@
-import { Injectable, NotFoundException, Res } from '@nestjs/common';
-import { CreateAddonsDto, SearchAddonsDto, UpdateAddonsDto } from './dto/general-addon.dto';
-import { generateIplId } from '@app/shared/utils/iplIdGenerator';
-import { RpcException } from '@nestjs/microservices';
-import { status } from '@grpc/grpc-js';
+import { Injectable } from '@nestjs/common';
+import { CreateAddonsDto, UpdateAddonsDto } from './dto/general-addon.dto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';

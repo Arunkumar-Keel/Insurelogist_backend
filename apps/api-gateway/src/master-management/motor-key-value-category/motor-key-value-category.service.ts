@@ -4,7 +4,7 @@ import { firstValueFrom, Observable } from 'rxjs';
 import { CategorykeyValue } from '../interfaces/motor-category-key-value.interface';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { ListGeneralCoverageParams } from '../coverage/interface/general-coverage.interface';
-import { DeleteMotorKeyValueCategoryDto } from './dto/motor-key-value-category.dto';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface IMasterManagementServiceGrpc {
   createKeyValueCategory(data: CreateKeyValueCategoryDto): Observable<CategorykeyValue>;
@@ -64,7 +64,7 @@ export class MotorKeyValueCategoryService {
   }
 
 
-  async deleteCategoryValue(dto: DeleteMotorKeyValueCategoryDto) {
+  async deleteCategoryValue(dto: DeleteDto) {
     return await firstValueFrom(
       this.grpcService.deleteCategoryKeyValue({ ids: dto.ids })
     );

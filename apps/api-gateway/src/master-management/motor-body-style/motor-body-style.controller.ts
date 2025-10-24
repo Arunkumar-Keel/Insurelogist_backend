@@ -1,10 +1,10 @@
 
-import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { MotorBodyStyleService } from './motor-body-style.service';
 import { BodyStyleListDto, CreateBodyStyleDto, UpdateBodyStyleDto } from '../dtos/motor-body-style.dto';
-import { DeleteBodyTypeDto } from '../motor-body-type/dto/motor-body-type.dto';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 @ApiTags("Vehicle Body Style")
 @Controller("reference")
@@ -68,7 +68,7 @@ export class MotorBodyStyleController {
   @ApiTags('Vehicle Body Style')
   @ApiResponse({ status: 200, description: "Body style deleted successfully", type: BaseResponse<null> })
   async deleteBodyStyle(
-    @Body() dto: DeleteBodyTypeDto
+    @Body() dto: DeleteDto
   ): Promise<BaseResponse<null>> {
     await this.vehicleService.deleteBodyStyle(dto);
     return ResponseFactory.success(null, "Body style deleted successfully");

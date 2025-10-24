@@ -25,15 +25,4 @@ export class UpdateGeneralBankDto {
   isActive?: boolean;
 }
 
-export class DeleteBankDto {
-  @ApiProperty({
-    description: 'Array of Bank  IDs to delete',
-    example: ['uuid-1', 'uuid-2', 'uuid-3'],
-    type: [String],
-  })
-  @IsArray()
-  @ArrayNotEmpty()
-  @IsString({ each: true })
-  @IsNotEmpty({ each: true })
-  ids: string[];
-}
+

@@ -2,9 +2,10 @@ import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
 import { MotorKeyValueStoreService } from './motor-key-value-store.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateKeyValueStoreDto, UpdateKeyValueStoreDto, SearchCategoryDto, ListKeyValueStoreDto, DeleteMotorKeyValueStoreDto } from './dto/motor-key-value-store.dto';
+import { CreateKeyValueStoreDto, UpdateKeyValueStoreDto, SearchCategoryDto, ListKeyValueStoreDto } from './dto/motor-key-value-store.dto';
 import { KeyValueStore } from './interface/key-value-store.interface';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 @Controller("reference")
 export class MotorKeyValueStoreController {
@@ -94,7 +95,7 @@ export class MotorKeyValueStoreController {
     type: BaseResponse<null>,
   })
   async deleteKeyValueStore(
-    @Body() dto: DeleteMotorKeyValueStoreDto
+    @Body() dto: DeleteDto
   ): Promise<BaseResponse<null>> {
     await this.motorKeyValueStoreService.deleteKeyValueStore(dto);
     return ResponseFactory.success(null, ResponseMessages.KEY_VALUE.DELETE_SUCCESS);

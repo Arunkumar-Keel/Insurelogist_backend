@@ -1,6 +1,6 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
 import { ApiProperty, PartialType } from "@nestjs/swagger";
-import { Transform, Type } from "class-transformer";
+import { Type } from "class-transformer";
 import { IsBoolean, IsOptional, IsString, MaxLength, IsInt, Min, IsUUID, IsArray, ArrayNotEmpty, IsNotEmpty } from "class-validator";
 
 export class CreateGeneralCoveragesDto {
@@ -65,19 +65,6 @@ export class ListGeneralCoveragesDto extends PaginationDto{
   @IsUUID()
   CategoryId: string;
  
-}
-
-export class DeleteCoverageDto {
-  @ApiProperty({
-    description: 'Array of coverage IDs to delete',
-    example: ['uuid-1', 'uuid-2', 'uuid-3'],
-    type: [String],
-  })
-  @IsArray()
-  @ArrayNotEmpty()
-  @IsString({ each: true })
-  @IsNotEmpty({ each: true })
-  ids: string[];
 }
 
 

@@ -1,7 +1,6 @@
 import { PaginationDto } from '@app/shared/dtos/pagination.dto';
 import { ApiProperty } from '@nestjs/swagger';
-import { Transform, Type } from 'class-transformer';
-import { IsString, IsBoolean, IsNotEmpty, IsOptional, IsInt, IsArray, ArrayNotEmpty } from 'class-validator';
+import { IsString, IsBoolean, IsNotEmpty, IsOptional} from 'class-validator';
 
 export class CreateGeneralKeyValueCategoryDto {
   @ApiProperty({ example: 'InsuranceType', description: 'Name of the category' })
@@ -55,15 +54,3 @@ export class UpdateGeneralKeyValueCategoryDto {
   isActive?: boolean;
 }
 
-export class DeleteGeneralKeyValueCategoryDto {
-  @ApiProperty({
-    description: 'Array of General Key Value Category  IDs to delete',
-    example: ['uuid-1', 'uuid-2', 'uuid-3'],
-    type: [String],
-  })
-  @IsArray()
-  @ArrayNotEmpty()
-  @IsString({ each: true })
-  @IsNotEmpty({ each: true })
-  ids: string[];
-}

@@ -1,13 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Observable, firstValueFrom } from "rxjs";
 import type { ClientGrpc } from "@nestjs/microservices";
-import { CreateMakeDto, DeleteMakeDto, UpdateMakeDto } from "./dtos/motor-make.dto";
+import { CreateMakeDto, UpdateMakeDto } from "./dtos/motor-make.dto";
 import { CreateModelDto, UpdateModelDto } from "./dtos/motor-model.dto";
 import { CreateVariantDto, ListVariantsDto, UpdateVariantDto } from "./dtos/motor-variant.dto";
 import { ParseVehicleResponseDto } from "./dtos/motor-mmv.dto";
 import { Listmakes, VehicleMake } from './interfaces/motor-make.interface';
 import { VehicleModel } from './interfaces/motor-model.interface';
 import { VehicleVariant } from './interfaces/motor-variant.interface';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface IMMVServiceGrpc {
       CreateMake(data: CreateMakeDto): Observable<VehicleMake>;
@@ -91,7 +92,7 @@ export class MmvService {
 
 
 
-  async deleteMake(dto:DeleteMakeDto) {
+  async deleteMake(dto:DeleteDto) {
     return await firstValueFrom(this.grpcService.deleteMake({ ids: dto.ids}));
   }
 
@@ -142,7 +143,7 @@ export class MmvService {
 }
 
 
-  async deleteModel(dto:DeleteMakeDto) {
+  async deleteModel(dto:DeleteDto) {
     return await firstValueFrom(this.grpcService.deleteModel({ ids:dto.ids }));
   }
 
@@ -206,7 +207,7 @@ export class MmvService {
 
 
 
-  async deleteVariant(dto:DeleteMakeDto) {
+  async deleteVariant(dto:DeleteDto) {
     return await firstValueFrom(
       this.grpcService.deleteVariant({ ids:dto.ids })
     );

@@ -2,9 +2,10 @@ import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
 import { MotorKeyValueCategoryService } from './motor-key-value-category.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateKeyValueCategoryDto, DeleteMotorKeyValueCategoryDto, ListCategoryFilterDto, UpdateKeyValueCategoryDto } from './dto/motor-key-value-category.dto';
+import { CreateKeyValueCategoryDto, ListCategoryFilterDto, UpdateKeyValueCategoryDto } from './dto/motor-key-value-category.dto';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { CategorykeyValue } from '../interfaces/motor-category-key-value.interface';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 @Controller("reference")
 export class MotorKeyValueCategoryController {
@@ -111,7 +112,7 @@ export class MotorKeyValueCategoryController {
     description: ResponseMessages.CATEGORY.DELETE_SUCCESS,
     type: BaseResponse<null>,
   })
-  async deleteCategoryKeyValue(@Body() dto: DeleteMotorKeyValueCategoryDto): Promise<BaseResponse<null>> {
+  async deleteCategoryKeyValue(@Body() dto: DeleteDto): Promise<BaseResponse<null>> {
     await this.motorKeyValueCategoryService.deleteCategoryValue(dto);
 
     return ResponseFactory.success(null, ResponseMessages.CATEGORY.DELETE_SUCCESS);

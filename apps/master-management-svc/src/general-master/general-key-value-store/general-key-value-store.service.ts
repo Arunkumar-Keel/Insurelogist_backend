@@ -1,8 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { CreateGeneralKeyValueStoreDto, SearchGeneralKeyValueStoreDto, UpdateGeneralKeyValueStoreDto } from './dto/general-key-value-store.dto';
+import { CreateGeneralKeyValueStoreDto, UpdateGeneralKeyValueStoreDto } from './dto/general-key-value-store.dto';
 import { RpcException } from '@nestjs/microservices';
-import { Status } from '@grpc/grpc-js/build/src/constants';
-import { generateIplId } from '@app/shared/utils/iplIdGenerator';
 import { status } from '@grpc/grpc-js';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';

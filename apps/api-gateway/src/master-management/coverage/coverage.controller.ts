@@ -2,9 +2,10 @@ import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
 import { CoverageService } from './coverage.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateGeneralCoveragesDto, DeleteCoverageDto, ListGeneralCoveragesDto, SearchGeneralCoverageDto, UpdateCoveragedto } from './dto/coverage.dto';
+import { CreateGeneralCoveragesDto, ListGeneralCoveragesDto, SearchGeneralCoverageDto, UpdateCoveragedto } from './dto/coverage.dto';
 import { CoverageValue } from '../interfaces/coverage.interface';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 @Controller("reference")
 export class CoverageController {
@@ -117,7 +118,7 @@ const { items = [], total = 0, currentPage = pageNum, totalPages = Math.ceil(tot
     type: BaseResponse<null>,
   })
   async deleteGeneralCoverage(
-     @Body() dto: DeleteCoverageDto
+     @Body() dto: DeleteDto
   ): Promise<BaseResponse<null>> {
     await this.coverageService.deleteGeneralCoverage(dto);
     return ResponseFactory.success(null, ResponseMessages.GENERAL_COVERAGE.DELETE_SUCCESS);

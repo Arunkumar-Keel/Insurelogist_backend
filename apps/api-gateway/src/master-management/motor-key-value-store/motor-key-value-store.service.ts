@@ -1,8 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { firstValueFrom, Observable } from 'rxjs';
-import { CreateKeyValueStoreDto, DeleteMotorKeyValueStoreDto, ListKeyValueStoreDto, SearchCategoryDto, UpdateKeyValueStoreDto } from './dto/motor-key-value-store.dto'
+import { CreateKeyValueStoreDto, ListKeyValueStoreDto, SearchCategoryDto, UpdateKeyValueStoreDto } from './dto/motor-key-value-store.dto'
 import { KeyValueStore, ListKeyValueStoreParams } from './interface/key-value-store.interface';
 import type { ClientGrpc } from '@nestjs/microservices';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface IMasterManagementServiceGrpc {
 
@@ -78,7 +79,7 @@ export class MotorKeyValueStoreService {
     return await firstValueFrom(this.grpcService.updateKeyValueStore(dto));
   }
 
-  async deleteKeyValueStore(dto: DeleteMotorKeyValueStoreDto) {
+  async deleteKeyValueStore(dto: DeleteDto) {
     return await firstValueFrom(
       this.grpcService.deleteKeyValueStore({ ids: dto.ids })
     );
