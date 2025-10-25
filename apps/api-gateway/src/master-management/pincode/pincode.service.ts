@@ -1,8 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CreateGeneralPincodeDto, DeletePincodeDto, SearchGeneralPincodeDto, UpdateGeneralPincodeDto } from './dto/pincode.dto';
+import { CreateGeneralPincodeDto, SearchGeneralPincodeDto, UpdateGeneralPincodeDto } from './dto/pincode.dto';
 import { GeneralPincodeValue } from '../interfaces/motor-general-pincode.interface';
 import { firstValueFrom, Observable } from 'rxjs';
 import type { ClientGrpc } from '@nestjs/microservices';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface IMasterManagementServiceGrpc {
 
@@ -81,7 +82,7 @@ export class PincodeService {
     return await firstValueFrom(this.grpcService.updateGeneralPincode(dto));
   }
 
-  async deletePincode(dto: DeletePincodeDto) {
+  async deletePincode(dto: DeleteDto) {
     return await firstValueFrom(
       this.grpcService.deleteGeneralPincode({ ids: dto.ids })
     );

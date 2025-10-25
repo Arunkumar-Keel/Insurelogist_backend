@@ -66,15 +66,3 @@ export class ListDiscountDto extends PaginationDto{
 
 }
 
-export class DeleteDiscountDto {
-  @ApiProperty({
-    description: 'Array of discount IDs to delete',
-    example: ['uuid-1', 'uuid-2', 'uuid-3'],
-    type: [String],
-  })
-  @IsArray()
-  @ArrayNotEmpty()
-  @IsString({ each: true })
-  @IsNotEmpty({ each: true })
-  ids: string[];
-}

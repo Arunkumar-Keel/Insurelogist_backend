@@ -4,8 +4,9 @@ import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { PaginationDto } from '../dtos/pagination.dto';
 import { MotorBodyTypeService } from './motor-body-type.service';
-import { CreateBodyTypeDto, DeleteBodyTypeDto, UpdateBodyTypeDto } from './dto/motor-body-type.dto';
+import { CreateBodyTypeDto, UpdateBodyTypeDto } from './dto/motor-body-type.dto';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 @ApiTags("Vehicle Body Type")
 @Controller("reference")
@@ -71,7 +72,7 @@ export class MotorBodyTypeController {
   @ApiTags('Vehicle Body Type')
   @ApiResponse({ status: 200, description: "Body type deleted successfully", type: BaseResponse<null> })
   async deleteBodyType(
-    @Body() dto: DeleteBodyTypeDto
+    @Body() dto: DeleteDto
   ): Promise<BaseResponse<null>> {
     await this.vehicleService.deleteBodyType(dto);
     return ResponseFactory.success(null, ResponseMessages.BODY_TYPE.DELETE_SUCCESS);

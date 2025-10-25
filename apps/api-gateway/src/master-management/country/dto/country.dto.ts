@@ -113,18 +113,7 @@ export class ListGeneralCountryDto {
   @IsBoolean()
   dropdown?: boolean;
 }
-export class DeleteCountryDto {
-  @ApiProperty({
-    description: 'Array of country IDs to delete',
-    example: ['uuid-1', 'uuid-2', 'uuid-3'],
-    type: [String],
-  })
-  @IsArray()
-  @ArrayNotEmpty()
-  @IsString({ each: true })
-  @IsNotEmpty({ each: true })
-  ids: string[];
-}
+
 
 export class SearchGeneralCountryDto {
   @ApiProperty({ example: 'Ins', description: 'Search term for category name' })

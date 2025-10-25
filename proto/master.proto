@@ -853,10 +853,12 @@ message Branch {
   string bankId = 2;
   string name = 3;
   string code = 4;
-  bool active = 5;
-  bool deleted = 6;
+  bool isActive = 5;
+  bool isDeleted = 6;
   string createdBy = 7;
   string updatedBy = 8;
+  string createdAt=9;
+  string updatedAt=10;
 }
 
 message Address {
@@ -877,6 +879,7 @@ message Address {
 message BranchWithAddress {
   Branch branch = 1;
   Address address = 2;
+  repeated Contact contacts = 3;
 }
 
 // ---------------- Requests ----------------
@@ -893,7 +896,7 @@ message GetBranchRequest {
 }
 
 message DeleteBranchRequest {
-  string id = 1;
+  string ids = 1;
 }
 
 // ---------------- Responses ----------------
@@ -1254,5 +1257,21 @@ message GeneralDiscountResponse {
 message ListGeneralDiscountResponse {
   repeated GeneralDiscount items = 1;
   int32 total = 2;
+}
+
+enum ContactType {
+  EMAIL = 0;
+  PHONE = 1;
+  MOBILE = 2;
+  FAX = 3;
+  WHATSAPP = 4;
+  WEBSITE = 5;
+  OTHER = 6;
+}
+message Contact {
+  string value = 1;
+  ContactType contactType = 2; 
+  bool primary = 3;            
+  bool isActive = 4;          
 }
 

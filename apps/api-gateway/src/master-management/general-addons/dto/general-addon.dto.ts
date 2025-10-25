@@ -89,15 +89,3 @@ export class SearchAddonsDto {
   @Min(1)
   limit?: number = 10;
 }
-export class DeleteAddonDto {
-  @ApiProperty({
-    description: 'Array of Addon IDs to delete',
-    example: ['uuid-1', 'uuid-2', 'uuid-3'],
-    type: [String],
-  })
-  @IsArray()
-  @ArrayNotEmpty()
-  @IsString({ each: true })
-  @IsNotEmpty({ each: true })
-  ids: string[];
-}

@@ -1,7 +1,6 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ArrayNotEmpty, IsArray, IsBoolean, IsInt, IsNotEmpty, IsOptional, IsString, IsUrl } from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
+import {  IsBoolean, IsInt, IsOptional, IsString, IsUrl } from 'class-validator';
 import { PaginationDto } from './pagination.dto';
-import { Transform } from 'class-transformer';
 
 export class CreateInsurerDto {
 
@@ -79,15 +78,3 @@ export class InsurerMasterList extends PaginationDto {
   // iplIntegrated?: boolean;
 }
 
-export class DeleteInsurerDto {
-  @ApiProperty({
-    description: 'Array of Insurer  IDs to delete',
-    example: ['uuid-1', 'uuid-2', 'uuid-3'],
-    type: [String],
-  })
-  @IsArray()
-  @ArrayNotEmpty()
-  @IsString({ each: true })
-  @IsNotEmpty({ each: true })
-  ids: string[];
-}

@@ -3,9 +3,9 @@
 import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateGeneralBankDto, DeleteBankDto, UpdateGeneralBankDto } from '../dtos/general-bank.dto';
+import { CreateGeneralBankDto, UpdateGeneralBankDto } from '../dtos/general-bank.dto';
 import { GeneralBankService } from './general-bank.service';
-import { PaginationDto } from '@app/shared/dtos/pagination.dto';
+import { DeleteDto, PaginationDto } from '@app/shared/dtos/pagination.dto';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 
 @ApiTags("General Bank")
@@ -63,7 +63,7 @@ async listGeneralBank(@Query() query: PaginationDto): Promise<BaseResponse<any>>
 @ApiTags('General Bank')
 @ApiResponse({ status: 200, description: ResponseMessages.GENERALBANK.DELETE_SUCCESS, type: BaseResponse<null> })
 async deleteBank(
-  @Body() dto: DeleteBankDto
+  @Body() dto: DeleteDto
 ): Promise<BaseResponse<null>> {
   await this.vehicleService.deleteGeneralBank(dto);
   return ResponseFactory.success(null, ResponseMessages.GENERALBANK.DELETE_SUCCESS);

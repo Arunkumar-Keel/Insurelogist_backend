@@ -1,8 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CreateGeneralDiscountDto, DeleteDiscountDto, UpdateGeneralDiscountDto } from './dto/general-discount.dto';
+import { CreateGeneralDiscountDto, UpdateGeneralDiscountDto } from './dto/general-discount.dto';
 import { firstValueFrom, Observable } from 'rxjs';
 import { DiscountValue } from './interface/general-discount.interface';
 import type { ClientGrpc } from '@nestjs/microservices';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface IMasterManagementServiceGrpc {
   CreateGeneralDiscount(data: CreateGeneralDiscountDto): Observable<DiscountValue>;
@@ -79,7 +80,7 @@ export class GeneralDiscountService {
      return await firstValueFrom(this.grpcService.updateGeneralDiscount(dto));
    }
  
-   async deleteGeneralDiscount(dto: DeleteDiscountDto) {
+   async deleteGeneralDiscount(dto: DeleteDto) {
      return await firstValueFrom(
        this.grpcService.deleteGeneralDiscount({ids: dto.ids })
      );

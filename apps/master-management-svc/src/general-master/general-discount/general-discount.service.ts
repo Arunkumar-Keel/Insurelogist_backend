@@ -1,10 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { generateIplId } from '@app/shared/utils/iplIdGenerator';
 import { CreateGeneralDiscountDto, UpdateGeneralDiscountDto } from './dto/general-discount.dto';
-import { RpcException } from '@nestjs/microservices';
-import { status } from '@grpc/grpc-js';
 import { PrismaService } from '../../prisma/prisma.service';
-import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { ResponseFactory } from '@app/shared';
 import { GeneralKeyValueStore } from '../general-key-value-store/interface/general-key-value-store.interface';

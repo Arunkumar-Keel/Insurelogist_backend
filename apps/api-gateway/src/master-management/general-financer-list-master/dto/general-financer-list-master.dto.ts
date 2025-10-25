@@ -83,15 +83,4 @@ export class SearchGeneralFinancerListDto {
   limit?: number = 10;
 }
 
-export class DeleteFinanacerListMasterDto {
-  @ApiProperty({
-    description: 'Array of Financer List Master  IDs to delete',
-    example: ['uuid-1', 'uuid-2', 'uuid-3'],
-    type: [String],
-  })
-  @IsArray()
-  @ArrayNotEmpty()
-  @IsString({ each: true })
-  @IsNotEmpty({ each: true })
-  ids: string[];
-}
+

@@ -1,8 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CreateGeneralStateDto, UpdateGeneralStateDto, SearchGeneralStateDto, DeleteStateDto } from './dto/state.dto';
+import { CreateGeneralStateDto, UpdateGeneralStateDto, SearchGeneralStateDto } from './dto/state.dto';
 import { StateValue } from '../interfaces/motor-general-state.interface';
 import { firstValueFrom, Observable } from 'rxjs';
 import type { ClientGrpc } from '@nestjs/microservices';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface IMasterManagementServiceGrpc {
   createGeneralState(data: CreateGeneralStateDto): Observable<StateValue>;
@@ -86,7 +87,7 @@ export class StateService {
     return await firstValueFrom(this.grpcService.updateGeneralState({ ...dto, id }));
   }
 
-  async deleteState(dto: DeleteStateDto) {
+  async deleteState(dto: DeleteDto) {
     await firstValueFrom(this.grpcService.deleteGeneralState({ ids: dto.ids }));
   }
 

@@ -3,7 +3,6 @@ import {
   Get,
   Post,
   Put,
-  Delete,
   Param,
   Body,
   Query,
@@ -15,11 +14,11 @@ import {
 } from "@nestjs/swagger";
 import { BaseResponse, ResponseFactory } from "@app/shared";
 import { MmvService } from "./mmv.service";
-import { CreateMakeDto, DeleteMakeDto, MakeResponseDto, UpdateMakeDto } from "./dtos/motor-make.dto";
+import { CreateMakeDto, MakeResponseDto, UpdateMakeDto } from "./dtos/motor-make.dto";
 import { CreateModelDto, ListModelFilterDto, UpdateModelDto } from "./dtos/motor-model.dto";
 import { CreateVariantDto, ListVariantsDto, UpdateVariantDto } from "./dtos/motor-variant.dto";
 import { ParseVehicleResponseDto } from "./dtos/motor-mmv.dto";
-import { PaginationDto } from "@app/shared/dtos/pagination.dto";
+import { DeleteDto, PaginationDto } from "@app/shared/dtos/pagination.dto";
 import { VehicleModel } from "./interfaces/motor-model.interface";
 import { ResponseMessages } from "@app/shared/utils/response-messages";
 import { VehicleVariant } from "./interfaces/motor-variant.interface";
@@ -128,7 +127,7 @@ export class MmvController {
     type: BaseResponse<null>,
   })
   async deleteMake(
- @Body() dto: DeleteMakeDto  
+ @Body() dto: DeleteDto  
 ): Promise<BaseResponse<null>> {
     await this.mmvService.deleteMake(dto);
 
@@ -232,7 +231,7 @@ async listModels(
     type: BaseResponse<null>,
   })
   async deleteModel(
-    @Body() dto: DeleteMakeDto
+    @Body() dto: DeleteDto
   ): Promise<BaseResponse<null>> {
     await this.mmvService.deleteModel(dto);
   return ResponseFactory.created(null, ResponseMessages.MODEL.DELETE_SUCCESS);
@@ -330,7 +329,7 @@ async createVariant(
     type: BaseResponse<null>,
   })
   async deleteVariant(
- @Body() dto: DeleteMakeDto  ): Promise<BaseResponse<null>> {
+ @Body() dto: DeleteDto  ): Promise<BaseResponse<null>> {
     await this.mmvService.deleteVariant(dto);
     return ResponseFactory.success(null, ResponseMessages.VARIANT.DELETE_SUCCESS);
   }

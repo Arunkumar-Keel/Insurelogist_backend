@@ -2,9 +2,10 @@ import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
 import { GeneralAddonsService } from './general-addons.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateAddonsDto, DeleteAddonDto, ListAddonsDto, SearchAddonsDto, UpdateAddonsDto } from './dto/general-addon.dto';
+import { CreateAddonsDto, ListAddonsDto, SearchAddonsDto, UpdateAddonsDto } from './dto/general-addon.dto';
 import { GeneralAddonsValue } from './interface/general-addons.interface';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 @Controller("reference")
 export class GeneralAddonsController {
@@ -103,7 +104,7 @@ export class GeneralAddonsController {
     type: BaseResponse<null>,
   })
   async deleteGeneralAddons(
-     @Body() dto: DeleteAddonDto
+     @Body() dto: DeleteDto
   ): Promise<BaseResponse<null>> {
     await this.generalAddonsService.deleteGeneralAddons(dto);
     return ResponseFactory.success(null, ResponseMessages.GENERAL_ADDON.DELETE_SUCCESS);

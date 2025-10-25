@@ -82,15 +82,3 @@ export class MakeResponseDto {
 }
 
 
-export class DeleteMakeDto {
-  @ApiProperty({
-    description: 'Array of country IDs to delete',
-    example: ['uuid-1', 'uuid-2', 'uuid-3'],
-    type: [String],
-  })
-  @IsArray()
-  @ArrayNotEmpty()
-  @IsString({ each: true })
-  @IsNotEmpty({ each: true })
-  ids: string[];
-}

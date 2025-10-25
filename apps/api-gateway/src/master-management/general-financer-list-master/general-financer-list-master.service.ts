@@ -1,9 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { firstValueFrom, Observable } from 'rxjs';
-import { CreateGeneralFinancerListDto,DeleteFinanacerListMasterDto,SearchGeneralFinancerListDto, UpdateGeneralFinancerListDto } from './dto/general-financer-list-master.dto';
+import { CreateGeneralFinancerListDto,SearchGeneralFinancerListDto, UpdateGeneralFinancerListDto } from './dto/general-financer-list-master.dto';
 import { GeneralFinancerList } from './interface/general-financer-list-master.interface';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { ListGeneralCoverageParams } from '../coverage/interface/general-coverage.interface';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface IMasterManagementServiceGrpc {
  CreateGeneralFinancerListMaster(data: CreateGeneralFinancerListDto): Observable<GeneralFinancerList>;
@@ -77,7 +78,7 @@ export class GeneralFinancerListMasterService {
      return await firstValueFrom(this.grpcService.updateGeneralFinancerListMaster(dto));
    }
  
-   async deleteGeneralFinancerListMaster(dto: DeleteFinanacerListMasterDto) {
+   async deleteGeneralFinancerListMaster(dto: DeleteDto) {
      return await firstValueFrom(
        this.grpcService.deleteGeneralFinancerListMaster({ ids: dto.ids })
      );

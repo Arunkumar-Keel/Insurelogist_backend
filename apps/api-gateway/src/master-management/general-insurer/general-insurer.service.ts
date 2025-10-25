@@ -2,7 +2,8 @@ import { Injectable, OnModuleInit, Inject } from '@nestjs/common';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { Observable, firstValueFrom } from 'rxjs';
 import { insurerMaster } from '../interfaces/insurer-master.interface';
-import { CreateInsurerDto, DeleteInsurerDto, UpdateInsurerDto } from '../dtos/insurer-master.dto';
+import { CreateInsurerDto, UpdateInsurerDto } from '../dtos/insurer-master.dto';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface generalInsurerServiceGrpc {
   createInsurer(data: CreateInsurerDto): Observable<insurerMaster>;
@@ -77,7 +78,7 @@ async getInsurerByIplId(iplInsurerId: string) {
       totalPages: res.totalPages || 0,
     };
   }
-  async deleteInsurerMaster(dto:DeleteInsurerDto) {
+  async deleteInsurerMaster(dto:DeleteDto) {
     return await firstValueFrom(this.grpcService.deleteInsurer({ids: dto.ids  }));
   }
 }

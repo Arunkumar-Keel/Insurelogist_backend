@@ -152,15 +152,3 @@ export class SearchDistrictDto {
 }
 
 
-export class DeleteDistrictDto {
-  @ApiProperty({
-    description: 'Array of District IDs to delete',
-    example: ['uuid-1', 'uuid-2', 'uuid-3'],
-    type: [String],
-  })
-  @IsArray()
-  @ArrayNotEmpty()
-  @IsString({ each: true })
-  @IsNotEmpty({ each: true })
-  ids: string[];
-}

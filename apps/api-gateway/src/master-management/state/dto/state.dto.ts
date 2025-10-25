@@ -1,7 +1,7 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
 import { ApiProperty, ApiPropertyOptional, PartialType } from "@nestjs/swagger";
-import { Transform, Type } from "class-transformer";
-import { ArrayNotEmpty, IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Min } from "class-validator";
+import { Type } from "class-transformer";
+import { ArrayNotEmpty, IsArray, IsBoolean, IsInt, IsNotEmpty, IsOptional, IsString, Min } from "class-validator";
 
 // Create DTO
 export class CreateGeneralStateDto {
@@ -77,15 +77,3 @@ export class SearchGeneralStateDto {
 }
 
 export class SearchStateDto extends SearchGeneralStateDto {}
-export class DeleteStateDto {
-  @ApiProperty({
-    description: 'Array of state IDs to delete',
-    example: ['uuid-1', 'uuid-2', 'uuid-3'],
-    type: [String],
-  })
-  @IsArray()
-  @ArrayNotEmpty()
-  @IsString({ each: true })
-  @IsNotEmpty({ each: true })
-  ids: string[];
-}

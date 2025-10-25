@@ -3,7 +3,7 @@ import { CreateGeneralKeyValueStoreDto, ListGeneralKeyValueStoreDto, SearchGener
 import { GeneralKeyValueStore } from './interface/general-key-value-store';
 import { firstValueFrom, Observable } from 'rxjs';
 import type { ClientGrpc } from '@nestjs/microservices';
-import { DeleteGeneralKeyValueCategoryDto } from '../general-key-value-category/dto/general-key-value-category.dto';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface IMasterManagementServiceGrpc {
 
@@ -77,7 +77,7 @@ export class GeneralKeyValueStoreService {
      return await firstValueFrom(this.grpcService.updateGeneralKeyValueStore(dto));
    }
  
-   async deleteGeneralKeyStoreCategory(dto: DeleteGeneralKeyValueCategoryDto) {
+   async deleteGeneralKeyStoreCategory(dto: DeleteDto) {
      return await firstValueFrom(
        this.grpcService.deleteGeneralKeyValueStore({  ids: dto.ids })
      );

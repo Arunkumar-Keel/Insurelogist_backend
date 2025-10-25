@@ -3,7 +3,7 @@ import { Inject } from "@nestjs/common";
 import type { ClientGrpc } from '@nestjs/microservices';
 import { BodyStyleListDto, CreateBodyStyleDto, UpdateBodyStyleDto } from '../dtos/motor-body-style.dto';
 import { VehicleBodyStyle } from '../interfaces/motor-body-style';
-import { DeleteBodyTypeDto } from '../motor-body-type/dto/motor-body-type.dto';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 
 
@@ -80,7 +80,7 @@ async listBodyStyle(pagination: BodyStyleListDto) {
 }
 
 
-  async deleteBodyStyle(dto:DeleteBodyTypeDto) {
+  async deleteBodyStyle(dto:DeleteDto) {
     return await firstValueFrom(this.grpcService.deleteBodyStyle({ ids: dto.ids}));
   }
 }

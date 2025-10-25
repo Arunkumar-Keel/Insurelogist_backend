@@ -2,7 +2,8 @@ import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
 import { GeneralKeyValueCategoryService } from './general-key-value-category.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { ListGeneralKeyValueCategoryFilterDto, CreateGeneralKeyValueCategoryDto, UpdateGeneralKeyValueCategoryDto, DeleteGeneralKeyValueCategoryDto } from './dto/general-key-value-category.dto';
+import { ListGeneralKeyValueCategoryFilterDto, CreateGeneralKeyValueCategoryDto, UpdateGeneralKeyValueCategoryDto } from './dto/general-key-value-category.dto';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 @Controller("reference")
 export class GeneralKeyValueCategoryController {
@@ -107,7 +108,7 @@ export class GeneralKeyValueCategoryController {
     description: "General  Key Value Category deleted successfully",
     type: BaseResponse<null>,
   })
-  async deleteGeneralKeyValueCategory(@Body() dto: DeleteGeneralKeyValueCategoryDto
+  async deleteGeneralKeyValueCategory(@Body() dto: DeleteDto
   ): Promise<BaseResponse<null>> {
     await this.generalKeyValueCategoryService.deleteGeneralKeyValueCategory(dto);
 

@@ -1,9 +1,17 @@
-import { IsString, IsOptional, IsBoolean, IsNumber } from 'class-validator';
+import { IsString, IsOptional, IsBoolean, IsNumber, IsEnum } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ValidateNested } from 'class-validator';
 
 // ---------------- Branch DTOs ----------------
-
+export enum ContactType {
+  EMAIL = 'email',
+  PHONE = 'phone',
+  MOBILE = 'mobile',
+  FAX = 'fax',
+  WHATSAPP = 'whatsapp',
+  WEBSITE = 'website',
+  OTHER = 'other',
+}
 export class CreateBranchDto {
  
 
@@ -99,6 +107,40 @@ export class UpdateAddressDto {
   longitude?: number;
 }
 
+export class CreateContactDto {
+  @IsString()
+  value: string;
+
+  @IsEnum(ContactType)
+  contactType: ContactType;
+
+  @IsOptional()
+  @IsBoolean()
+  primary?: boolean = false;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean = true;
+}
+export class UpdateContactDto {
+  @IsString()
+  id: string;
+  @IsOptional()
+  @IsEnum(ContactType)
+  contactType?: ContactType;
+  @IsOptional()
+  @IsString()
+  value?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  primary?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+}
+
 // ---------------- Wrapper DTOs ----------------
 
 export class CreateBranchWithAddressDto {
@@ -109,6 +151,10 @@ export class CreateBranchWithAddressDto {
   @ValidateNested()
   @Type(() => CreateAddressDto)
   address: CreateAddressDto;
+  
+   @ValidateNested({ each: true })
+  @Type(() => CreateContactDto)
+  contacts?: CreateContactDto[];
 }
 export class CreateBranchRequestDto {
   @ValidateNested()
@@ -125,4 +171,8 @@ export class UpdateBranchWithAddressDto {
   @ValidateNested()
   @Type(() => UpdateAddressDto)
   address: UpdateAddressDto;
+
+   @ValidateNested({ each: true })
+  @Type(() => UpdateContactDto)
+  contacts?: UpdateContactDto[];
 }

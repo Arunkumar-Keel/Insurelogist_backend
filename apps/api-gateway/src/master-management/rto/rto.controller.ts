@@ -3,8 +3,9 @@ import { RtoService } from './rto.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { RTOValue } from './interface/general-rto.interface';
-import { CreateRTODto, DeleteRTODto, ListRTODto, SearchGeneralRTODto, UpdateRTODto } from './dto/rto.dto';
+import { CreateRTODto, ListRTODto, SearchGeneralRTODto, UpdateRTODto } from './dto/rto.dto';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 @Controller("reference")
 export class RtoController {
@@ -112,7 +113,7 @@ export class RtoController {
     type: BaseResponse<null>,
   })
   async deleteRTO(
-    @Body() dto: DeleteRTODto): Promise<BaseResponse<null>> {
+    @Body() dto: DeleteDto): Promise<BaseResponse<null>> {
     await this.rtoService.deleteRTO(dto);
     return ResponseFactory.success(null, ResponseMessages.MOTOR_RTO.DELETE_SUCCESS);
   }

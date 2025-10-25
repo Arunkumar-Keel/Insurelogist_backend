@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { ArrayNotEmpty, IsArray, IsBoolean, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import {  IsBoolean, IsOptional, IsString } from 'class-validator';
 
 export class CreateBodyTypeDto {
   @ApiProperty({ example: 'ABC', description: 'Name of the body type' })
@@ -25,15 +25,3 @@ export class UpdateBodyTypeDto {
 }
 
 
-export class DeleteBodyTypeDto {
-  @ApiProperty({
-    description: 'Array of Motor Body Type IDs to delete',
-    example: ['uuid-1', 'uuid-2', 'uuid-3'],
-    type: [String],
-  })
-  @IsArray()
-  @ArrayNotEmpty()
-  @IsString({ each: true })
-  @IsNotEmpty({ each: true })
-  ids: string[];
-}

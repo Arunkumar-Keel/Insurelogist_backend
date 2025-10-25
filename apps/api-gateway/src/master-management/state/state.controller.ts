@@ -2,9 +2,10 @@ import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
 import { StateService } from './state.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateGeneralStateDto, DeleteStateDto, ListGeneralStateDto, SearchGeneralStateDto, UpdateGeneralStateDto } from './dto/state.dto';
+import { CreateGeneralStateDto, ListGeneralStateDto, SearchGeneralStateDto, UpdateGeneralStateDto } from './dto/state.dto';
 import { StateValue } from './interface/general-state.interface';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 @Controller("reference")
 export class StateController {
@@ -106,7 +107,7 @@ async listState(@Query() query: ListGeneralStateDto): Promise<BaseResponse<any>>
     type: BaseResponse<null>,
   })
   async deleteState(
-     @Body() dto: DeleteStateDto
+     @Body() dto: DeleteDto
   ): Promise<BaseResponse<null>> {
     await this.stateService.deleteState(dto);
     return ResponseFactory.success(null, ResponseMessages.GENERAL_STATE.DELETE_SUCCESS);

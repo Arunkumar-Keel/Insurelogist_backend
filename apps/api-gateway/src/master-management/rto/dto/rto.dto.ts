@@ -1,7 +1,7 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
 import { ApiProperty } from "@nestjs/swagger";
-import { Transform, Type } from "class-transformer";
-import { ArrayNotEmpty, IsArray, IsBoolean, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from "class-validator";
+import { Type } from "class-transformer";
+import { ArrayNotEmpty, IsArray, IsBoolean, IsInt, IsNotEmpty, IsOptional, IsString, Min } from "class-validator";
 
 export class CreateRTODto {
  
@@ -140,15 +140,3 @@ export class DeleteFinanacerListMasterDto {
   ids: string[];
 }
 
-export class DeleteRTODto {
-  @ApiProperty({
-    description: 'Array RTO IDs to delete',
-    example: ['uuid-1', 'uuid-2', 'uuid-3'],
-    type: [String],
-  })
-  @IsArray()
-  @ArrayNotEmpty()
-  @IsString({ each: true })
-  @IsNotEmpty({ each: true })
-  ids: string[];
-}

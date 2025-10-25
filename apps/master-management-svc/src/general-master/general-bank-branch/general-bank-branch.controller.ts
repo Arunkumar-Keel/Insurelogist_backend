@@ -1,7 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { GeneralBankBranchService } from './general-bank-branch.service';
 import { GrpcMethod } from '@nestjs/microservices';
-import { CreateBranchWithAddressDto } from '../../motor-master/dtos/branch-address-map.dto';
+import { CreateBranchWithAddressDto, UpdateBranchWithAddressDto } from '../../motor-master/dtos/branch-address-map.dto';
 
 
 @Controller('general-bank-branch')
@@ -10,59 +10,60 @@ export class GeneralBankBranchController {
 
     @GrpcMethod('MasterManagementService', 'CreateBranch')
   async createBranch(dto: { branchWithAddress: CreateBranchWithAddressDto }) {
-    const { branch, address } = dto.branchWithAddress;
-    const result = await this.generalBankBranchService.createBranchWithAddress({ branch, address });
-    return { branch: { branch: result?.branch, address: result?.address } };
+    
+    const { branch, address,contacts } = dto.branchWithAddress;
+    const result = await this.generalBankBranchService.createBranchWithAddress({ branch, address,contacts });
+    return { branch: { branch: result?.branch, address: result?.address ,contacts:result?.contacts} };
   }
 
-//   @GrpcMethod('MasterManagementService', 'GetBranch')
-//   async getBranch(data: { id: string }) {
-//     return this.vehicleService.getBranchWithAddress(data.id);
-//   }
+  @GrpcMethod('MasterManagementService', 'GetBranch')
+  async getBranch(data: { id: string }) {
+    const branchWithAddress=await this.generalBankBranchService.getBranchWithAddress(data.id);
+    return {
+    branch: branchWithAddress, 
+  };
+  }
 
-//   @GrpcMethod('MasterManagementService', 'UpdateBranch')
-//   async updateBranch(data: UpdateBranchWithAddressDto) {
-//     const result = await this.vehicleService.updateBranch(data);
-//     console.log('result', result)
-//     return result
-//   }
+  @GrpcMethod('MasterManagementService', 'UpdateBranch')
+  async updateBranch(data: UpdateBranchWithAddressDto) {
+    const result = await this.generalBankBranchService.updateBranch(data);
+    return  {branch: result}
+  }
 
-//   @GrpcMethod('MasterManagementService', 'ListBranches')
-//   async listBranch(data: { page: number; limit: number; filters?: Record<string, string>; }) {
-//     const page = data.page || 1;
-//     const limit = data.limit || 10;
-//     const filterMap = data.filters || {};
+ @GrpcMethod('MasterManagementService', 'ListBranches')
+async listBranch(data: { page: number; limit: number; filters?: Record<string, string> }) {
+  const page = data.page || 1;
+  const limit = data.limit || 10;
+  const filterMap = data.filters || {};
 
-//     const servicePayload = {
-//       page,
-//       limit,
-//       searchTerm: filterMap.searchTerm,
-//       sortBy: filterMap.sortBy,
-//       sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',
-//       active: filterMap.active !== undefined ? filterMap.active === 'true' : undefined,
-//       deleted: filterMap.deleted ? filterMap.deleted === 'true' : false,
-//       bankId: filterMap.bankId,
-//       entityTypeId: filterMap.entityTypeId,
-//       pinCodeId: filterMap.pinCodeId,
-//       cityId: filterMap.cityId,
-//       districtId: filterMap.districtId,
-//       stateId: filterMap.stateId,
-//       countryId: filterMap.countryId,
-//       dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
-//       createdBy: filterMap.createdBy,
-//       updatedBy: filterMap.updatedBy,
-//     };
+  const servicePayload = {
+    page,
+    limit,
+    searchTerm: filterMap.searchTerm,
+    sortBy: filterMap.sortBy,
+    sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',
+    active: filterMap.active !== undefined ? filterMap.active === 'true' : undefined,
+    deleted: filterMap.deleted ? filterMap.deleted === 'true' : false,
+    bankId: filterMap.bankId,
+    entityTypeId: filterMap.entityTypeId,
+    pincodeId: filterMap.pincodeId,
+    cityId: filterMap.cityId,
+    dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
+    createdBy: filterMap.createdBy,
+    updatedBy: filterMap.updatedBy,
+  };
+
+  const serviceResponse = await this.generalBankBranchService.listBranch(servicePayload);
+  const { items, totalItems } = serviceResponse.data;  
+  const totalPages = Math.ceil(totalItems / limit);
+
+  return { items, totalItems, totalPages, currentPage: page };
+}
 
 
-//     const { items, totalItems } = await this.vehicleService.listBranch(servicePayload);
-//     const totalPages = Math.ceil(totalItems / limit);
-
-//     return { items, totalItems, totalPages, currentPage: page };
-//   }
-
-//   @GrpcMethod('MasterManagementService', 'DeleteBranch')
-//   async deleteBranch(data: { id: string }) {
-//     await this.vehicleService.deleteBranch(data.id);
-//     return {};
-//   }
+  @GrpcMethod('MasterManagementService', 'DeleteBranch')
+  async deleteBranch(data: { ids: string[] }) {
+    await this.generalBankBranchService.deleteBranch(data.ids);
+    return {};
+  }
 }

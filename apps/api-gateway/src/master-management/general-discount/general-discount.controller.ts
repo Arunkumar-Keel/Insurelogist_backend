@@ -1,10 +1,11 @@
-import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
 import { GeneralDiscountService } from './general-discount.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateGeneralDiscountDto, DeleteDiscountDto, ListDiscountDto, UpdateGeneralDiscountDto } from './dto/general-discount.dto';
+import { CreateGeneralDiscountDto, ListDiscountDto, UpdateGeneralDiscountDto } from './dto/general-discount.dto';
 import { DiscountValue } from './interface/general-discount.interface';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 @Controller("reference")
 export class GeneralDiscountController {
@@ -105,7 +106,7 @@ const {
     type: BaseResponse<null>,
   })
   async deleteGeneralDiscount(
-     @Body() dto: DeleteDiscountDto
+     @Body() dto: DeleteDto
   ): Promise<BaseResponse<null>> {
     await this.generalDiscountService.deleteGeneralDiscount(dto);
     return ResponseFactory.success(null, ResponseMessages.GENERAL_DISCOUNT.DELETE_SUCCESS);
