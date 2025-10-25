@@ -60,8 +60,8 @@ export class CountryService {
 
 
     async listCountry(
-        page: number = 1,
-        limit: number = 10,
+        page: number ,
+        limit: number,
         filters: Record<string, any> = {},
         sortBy: string = "createdAt",
         sortOrder: "asc" | "desc" = "desc",

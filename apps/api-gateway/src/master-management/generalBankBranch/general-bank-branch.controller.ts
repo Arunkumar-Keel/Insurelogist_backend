@@ -38,7 +38,7 @@ async updateBranch(@Param('id') id: string, @Body() dto: UpdateBranchWithAddress
       @ApiOperation({ summary: 'List all branches with pagination' })
       @ApiResponse({ status: 200, description: 'Branches retrieved successfully', type: BaseResponse })
       async listBranches(@Query() query: ListInsurerBankBranchDto): Promise<BaseResponse<any>> {
-        const { page = 1, limit = 10 , ...filters} = query;
+        const { page , limit , ...filters} = query;
         const { items, total, currentPage, totalPages } = await this.generalBankBranchService.listBranches({ page, limit , ...filters });
         return ResponseFactory.success({ items, total, page: currentPage, limit, totalPages }, 'Branches retrieved successfully');
       }
