@@ -4,7 +4,7 @@ import { Transport, MicroserviceOptions } from '@nestjs/microservices';
 import { join } from 'path';
 import { cwd } from 'process';
 import { ConfigService } from '@nestjs/config';
-import { PrismaExceptionFilter } from '@app/shared/helpers/prisma-error.helper';
+// import { PrismaExceptionFilter } from '@app/shared/helpers/prisma-error.helper';
 
 
 async function bootstrap() {
@@ -23,7 +23,7 @@ async function bootstrap() {
     },
   });
 
-  app.useGlobalFilters(new PrismaExceptionFilter());
+  // app.useGlobalFilters(new PrismaExceptionFilter());
 
   await app.listen();
   console.log(`Master Management Service running on port ${port}`);
