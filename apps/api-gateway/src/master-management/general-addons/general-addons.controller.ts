@@ -2,8 +2,10 @@ import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
 import { GeneralAddonsService } from './general-addons.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateAddonsDto, DeleteAddonDto, ListAddonsDto, SearchAddonsDto, UpdateAddonsDto } from './dto/general-addon.dto';
+import { CreateAddonsDto, ListAddonsDto, SearchAddonsDto, UpdateAddonsDto } from './dto/general-addon.dto';
 import { GeneralAddonsValue } from './interface/general-addons.interface';
+import { ResponseMessages } from '@app/shared/utils/response-messages';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 @Controller("reference")
 export class GeneralAddonsController {
@@ -14,14 +16,14 @@ export class GeneralAddonsController {
   @ApiOperation({ summary: "Create a  Addons" })
   @ApiResponse({
     status: 201,
-    description: "General Addons created successfully",
+    description: ResponseMessages.GENERAL_ADDON.CREATE_SUCCESS,
     type: BaseResponse<GeneralAddonsValue>,
   })
   async CreateGeneralAddons(
     @Body() dto: CreateAddonsDto
   ): Promise<BaseResponse<GeneralAddonsValue>> {
     const addons = await this.generalAddonsService.CreateGeneralAddons(dto);
-    return ResponseFactory.created(addons, "General Addons created successfully");
+    return ResponseFactory.created(addons, ResponseMessages.GENERAL_ADDON.CREATE_SUCCESS);
   }
 
  
@@ -31,14 +33,14 @@ export class GeneralAddonsController {
   @ApiOperation({ summary: "Get a General Addons by ID" })
   @ApiResponse({
     status: 200,
-    description: "General Addons retrieved successfully",
+    description: ResponseMessages.GENERAL_ADDON.FETCH_SUCCESS,
     type: BaseResponse<GeneralAddonsValue>,
   })
   async GetGeneralAddons(
     @Param("id") id: string
   ): Promise<BaseResponse<GeneralAddonsValue>> {
     const addon = await this.generalAddonsService.GetGeneralAddons(id);
-    return ResponseFactory.success(addon, "General Addons  Master successfully");
+    return ResponseFactory.success(addon, ResponseMessages.GENERAL_ADDON.FETCH_SUCCESS);
   }
 
   // List General Addons with pagination
@@ -46,7 +48,7 @@ export class GeneralAddonsController {
   @ApiOperation({ summary: "General Addons with pagination" })
   @ApiResponse({
     status: 200,
-    description: "General Addons retrieved successfully",
+    description: ResponseMessages.GENERAL_ADDON.FETCH_SUCCESS,
     type: BaseResponse<{ items: GeneralAddonsValue[]; total: number }>,
   })
 
@@ -67,11 +69,13 @@ export class GeneralAddonsController {
     dropdown,
   });
 
-    const { items = [], total = 0, currentPage = page, totalPages = Math.ceil(total / limit) } = result;
+ const { items = [], total = 0, currentPage = Number(page) } = result;
 
+  const parsedLimit = Number(limit) || 10;
+  const totalPages = Math.ceil(total / parsedLimit);
        return ResponseFactory.success(
-         { items, total, page: currentPage, limit, totalPages },
-         "General Addons retrieved successfully"
+         { items, total, page: currentPage, limit:parsedLimit, totalPages },
+         ResponseMessages.GENERAL_ADDON.FETCH_SUCCESS
        );
      }
 
@@ -80,7 +84,7 @@ export class GeneralAddonsController {
   @ApiOperation({ summary: "Update a Addons by ID" })
   @ApiResponse({
     status: 200,
-    description: "Addons updated successfully",
+    description: ResponseMessages.GENERAL_ADDON.UPDATE_SUCCESS,
     type: BaseResponse<GeneralAddonsValue>,
   })
   async updateGeneralAddons(
@@ -88,7 +92,7 @@ export class GeneralAddonsController {
     @Body() dto: UpdateAddonsDto
   ): Promise<BaseResponse<GeneralAddonsValue>> {
     const updated = await this.generalAddonsService.updateGeneralAddons({ ...dto, id });
-    return ResponseFactory.success(updated, "Addons  updated successfully");
+    return ResponseFactory.success(updated, ResponseMessages.GENERAL_ADDON.UPDATE_SUCCESS);
   }
 
   // Delete General  Addons
@@ -96,14 +100,14 @@ export class GeneralAddonsController {
   @ApiOperation({ summary: "Delete a Addons  by ID" })
   @ApiResponse({
     status: 200,
-    description: "Deleted successfully",
+    description: ResponseMessages.GENERAL_ADDON.DELETE_SUCCESS,
     type: BaseResponse<null>,
   })
   async deleteGeneralAddons(
-     @Body() dto: DeleteAddonDto
+     @Body() dto: DeleteDto
   ): Promise<BaseResponse<null>> {
     await this.generalAddonsService.deleteGeneralAddons(dto);
-    return ResponseFactory.success(null, "Deleted successfully");
+    return ResponseFactory.success(null, ResponseMessages.GENERAL_ADDON.DELETE_SUCCESS);
   }
   // Addons Search
   @Post("general/addons-search")

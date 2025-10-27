@@ -3,6 +3,7 @@ import { Inject } from "@nestjs/common";
 import type { ClientGrpc } from '@nestjs/microservices';
 import { BodyStyleListDto, CreateBodyStyleDto, UpdateBodyStyleDto } from '../dtos/motor-body-style.dto';
 import { VehicleBodyStyle } from '../interfaces/motor-body-style';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 
 
@@ -20,7 +21,7 @@ listBodyStyles(data: {
   totalPages: number;
 }>;
   updateBodyStyle(data: { id: string } & UpdateBodyStyleDto): Observable<VehicleBodyStyle>;
-  deleteBodyStyle(data: { id: string }): Observable<{}>;
+  deleteBodyStyle(data: { ids: string[] }): Observable<{}>;
 }
 
 export class MotorBodyStyleService {
@@ -52,12 +53,13 @@ async listBodyStyle(pagination: BodyStyleListDto) {
   if (pagination.searchTerm) filtersMap.searchTerm = pagination.searchTerm;
   if (pagination.sortBy) filtersMap.sortBy = pagination.sortBy;
   if (pagination.sortOrder) filtersMap.sortOrder = pagination.sortOrder;
-  if (pagination.active !== undefined) filtersMap.active = String(pagination.active);
+  if (pagination.isActive !== undefined) filtersMap.isActive = String(pagination.isActive);
   if (pagination.deleted !== undefined) filtersMap.deleted = String(pagination.deleted);
   if (pagination.bodyTypeId) filtersMap.bodyTypeId = pagination.bodyTypeId;
   if (pagination.dropdown !== undefined) filtersMap.dropdown = String(pagination.dropdown);
   if (pagination.createdBy) filtersMap.createdBy = pagination.createdBy;
   if (pagination.updatedBy) filtersMap.updatedBy = pagination.updatedBy;
+  
 
   const grpcPayload = {
     page: pagination.page || 1,
@@ -78,10 +80,7 @@ async listBodyStyle(pagination: BodyStyleListDto) {
 }
 
 
-  async deleteBodyStyle(id: string) {
-    return await firstValueFrom(this.grpcService.deleteBodyStyle({ id }));
+  async deleteBodyStyle(dto:DeleteDto) {
+    return await firstValueFrom(this.grpcService.deleteBodyStyle({ ids: dto.ids}));
   }
-
-  
-
 }

@@ -1,11 +1,11 @@
 export class CreateBodyStyleDto {
   name: string;
   motorBodyTypeId: string;
-  active?: boolean;
+  isActive?: boolean;
 }
 
 export class UpdateBodyStyleDto {
   name?: string;
-  active?: boolean;
+  isActive?: boolean;
   motorBodyTypeId: string;
 }

@@ -1,4 +1,14 @@
-interface QueryOptions {
+//  Utility to normalize text for case-insensitive search
+export function normalizeText(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, "")
+    .toLowerCase();
+}
+
+//  Main query builder utility
+export interface QueryOptions {
   entityName: string;
   filters?: Record<string, any>;
   searchTerm?: string;
@@ -9,13 +19,7 @@ interface QueryOptions {
   dropdown?: boolean;
   deletedField?: string;
 }
-export function normalizeText(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/\s+/g, "")
-    .toLowerCase();
-}
+
 export function buildQueryOptions(options: QueryOptions) {
   const {
     entityName,
@@ -26,111 +30,150 @@ export function buildQueryOptions(options: QueryOptions) {
     page,
     limit,
     dropdown = false,
-    deletedField = "deleted",
+    deletedField = "isDeleted",
   } = options;
 
-  const where: any = {};
-  where[deletedField] = filters[deletedField] ?? false;
+  //  Convert entity name to lowercase for consistent lookups
+  const entityKey = entityName.toLowerCase();
 
+  const where: any = {};
+
+  //  Deleted field handling
+  if (deletedField && filters.hasOwnProperty(deletedField)) {
+    where[deletedField] = filters[deletedField];
+  } else if (deletedField) {
+    where[deletedField] = false;
+  }
+
+  //  Apply other filters
   Object.entries(filters).forEach(([key, value]) => {
     if (value !== undefined && value !== null && value !== "") {
       where[key] = value;
     }
   });
 
-   const searchableFields = SEARCHABLE_FIELDS[entityName] || [];
+  //  Searchable fields
+  const searchableFields = SEARCHABLE_FIELDS[entityKey] || [];
   if (searchTerm && searchableFields.length > 0) {
     const normalizedTerm = normalizeText(searchTerm);
-    
+
     where.OR = [
       ...searchableFields.map((field) => ({
         [field]: { contains: searchTerm, mode: "insensitive" },
       })),
       ...searchableFields.map((field) => ({
         [field]: { contains: normalizedTerm, mode: "insensitive" },
-      }))
+      })),
     ];
   }
-  // Sorting
-  const validSortFields = SORTABLE_FIELDS[entityName] || ["createdAt"];
+
+  //  Sorting
+  const validSortFields = SORTABLE_FIELDS[entityKey] || ["createdAt"];
   const actualSortBy = validSortFields.includes(sortBy) ? sortBy : validSortFields[0];
   const orderBy = { [actualSortBy]: sortOrder };
 
-  // Pagination
+  //  Pagination
   const take = limit && limit > 0 ? limit : undefined;
   const skip = page && limit && page > 0 ? (page - 1) * limit : undefined;
 
-  // Dropdown select fields
+  //  Dropdown select fields
   const select = dropdown
-    ? Object.fromEntries((DROPDOWN_FIELDS[entityName] || []).map((f) => [f, true]))
+    ? Object.fromEntries((DROPDOWN_FIELDS[entityKey] || []).map((f) => [f, true]))
     : undefined;
 
   return { where, orderBy, take, skip, select, dropdown };
 }
 
+//  Dropdown fields configuration
 export const DROPDOWN_FIELDS: Record<string, string[]> = {
-  country: ["id", "displayName", "iplCountryId"],
-  state: ["id", "name", "iplStateId"],
-  city: ["id", "name", "iplCityId", "displayName"],
-  district: ["id", "name", "iplDistrictId", "displayName"],
-  pincode: ["id", "code", "cityId", "stateId", "countryId"],
-  coverage: ["id", "name", "iplCoverageId"],
-  addon: ["id", "name", "iplAddonId"],
-  discount: ["id", "name", "iplDiscountId"],
-  financer: ["id", "name", "iplFinancerId"],
-  keyValueCategory: ["id", "categoryName", "iplIdFormat",],
-  keyValueStore: ["id", "keyName", "iplId"],
-  rto: ["id", "displayName", "rtoCode", "iplRtoId"],
-  MotorkeyValueCategory: ["id", "categoryName", "iplIdFormat",],
-  MotorkeyValueStore: ["id", "keyName", "iplId"],
-  insurerState: ["id", "name","code"],
-  insurerCountry: ["id", "name", "iplCountryId"],
-  insurerDistrict: ["id", "name", "iplDistrictId", "stateId"],
-  insurerPincode: ["id", "pinCode", "iplPincodeId"],
+  country: ["id", "displayName",],
+  state: ["id", "name",],
+  city: ["id", "name",  "displayName"],
+  district: ["id", "name", "displayName"],
+  pincode: ["id", "pincode", "cityId"],
+  coverage: ["id", "name", ],
+  addon: ["id", "name", ],
+  discount: ["id", "name"],
+  financer: ["id", "name", ],
+  keyvaluecategory: ["id", "categoryName"],
+  keyvaluestore: ["id", "keyName",],
+  rto: ["id", "displayName", "rtoCode", ],
+  motorkeyvaluecategory: ["id", "categoryName"],
+  motorkeyvaluestore: ["id", "keyName", ],
+  insurerstate: ["id", "name", "code"],
+  insurercountry: ["id", "name", ],
+  insurerdistrict: ["id", "name", "stateId"],
+  insurerpincode: ["id", "pinCode", ],
+  insurercoverage: ["id", "name", ],
+  insurerdiscount: ["id", "name", ],
+  motormake: ["id", "name"], 
+  motorModel:["id","name"],
+  motorbodytype:["id","name"],
+  generalbank:["id","name"],
+motorbodystyle:["id","name"],
+motorvariant:["id","name"],
+generalbankbranch:["id","name"]
 };
 
+//  Sortable fields configuration
 export const SORTABLE_FIELDS: Record<string, string[]> = {
   country: ["createdAt", "updatedAt", "name", "code", "displayName"],
   state: ["createdAt", "updatedAt", "name", "code", "displayName"],
   city: ["createdAt", "updatedAt", "name"],
   district: ["createdAt", "updatedAt", "name"],
-  pincode: ["createdAt", "updatedAt", "code"],
+  pincode: ["createdAt", "updatedAt", "pincode"],
   coverage: ["createdAt", "updatedAt", "name"],
   addon: ["createdAt", "updatedAt", "name"],
   discount: ["createdAt", "updatedAt", "name"],
   financer: ["createdAt", "updatedAt", "name"],
-  keyValueCategory: ["createdAt", "updatedAt", "categoryName"],
-  keyValueStore: ["createdAt", "updatedAt", "keyName", "iplId"],
+  keyvaluecategory: ["createdAt", "updatedAt", "categoryName"],
+  keyvaluestore: ["createdAt", "updatedAt", "keyName", ],
   rto: ["createdAt", "updatedAt", "displayName", "rtoCode", "name"],
-  MotorkeyValueCategory: ["createdAt", "updatedAt", "categoryName"],
-  MotorkeyValueStore: ["createdAt", "updatedAt", "keyName", "iplId"],
-  insurerState: ["createdAt", "updatedAt", "name",],
-  insurerCountry: ["createdAt", "updatedAt", "name", "code"],
-  insurerDistrict: ["createdAt", "updatedAt", "name"],
-    insurerPincode: ["createdAt", "updatedAt", "pinCode"],
-
+  motorkeyvaluecategory: ["createdAt", "updatedAt", "categoryName"],
+  motorkeyvaluestore: ["createdAt", "updatedAt", "keyName",],
+  insurerstate: ["createdAt", "updatedAt", "name"],
+  insurercountry: ["createdAt", "updatedAt", "name", "code"],
+  insurerdistrict: ["createdAt", "updatedAt", "name"],
+  insurerpincode: ["createdAt", "updatedAt", "pinCode"],
+  insurercoverage: ["createdAt", "updatedAt", "name"],
+  insurerdiscount: ["createdAt", "updatedAt", "name"],
+  motormake: ["createdAt", "updatedAt", "name"], 
+  motorModel:["createdAt", "updatedAt", "name"], 
+  motorbodytype:["createdAt", "updatedAt", "name"], 
+  generalbank:["createdAt", "updatedAt", "name"], 
+  motorbodystyle:["createdAt", "updatedAt","name"],
+  motorvariant:["createdAt", "updatedAt","name"],
+  generalbankbranch:["createdAt", "updatedAt","name"]
 
 };
 
+// Searchable fields configuration
 export const SEARCHABLE_FIELDS: Record<string, string[]> = {
   country: ["name", "code", "displayName"],
   state: ["name", "code", "displayName"],
-  city: ["name", "displayName", "iplCityId"],
-  district: ["name",],
-  pincode: ["code"],
+  city: ["name", "displayName"],
+  district: ["name"],
+  pincode: ["pincode"],
   coverage: ["name", "description"],
   addon: ["name", "description"],
   discount: ["name", "description"],
   financer: ["name"],
-  keyValueCategory: ["categoryName", "description", "iplIdFormat"],
-  keyValueStore: ["keyName", "iplId"],
+  keyvaluecategory: ["categoryName", "description"],
+  keyvaluestore: ["keyName", ],
   rto: ["displayName", "name", "rtoCode"],
-   MotorkeyValueCategory: ["categoryName", "description", "iplIdFormat"],
-  MotorkeyValueStore: ["keyName", "iplId"],
-  insurerState: ["name", "code"],
-  insurerCountry: ["name", "code", "iplCountryId"],
-  insurerDistrict: ["name", "iplDistrictId"],
-    insurerPincode: ["pinCode", "iplPincodeId"],
-
-
+  motorkeyvaluecategory: ["categoryName", "description"],
+  motorkeyvaluestore: ["keyName", ],
+  insurerstate: ["name", "code"],
+  insurercountry: ["name", "code", ],
+  insurerdistrict: ["name", ],
+  insurerpincode: ["pinCode", ],
+  insurercoverage: ["name"],
+  insurerdiscount: ["name"],
+  motormake: ["name"], 
+  motorModel: ["name"],
+  motorbodytype:["name"],
+  generalbank:["name"],
+  motorbodystyle:["name"],
+  motorvariant:["name"],
+  generalbankbranch:["name"]
 };

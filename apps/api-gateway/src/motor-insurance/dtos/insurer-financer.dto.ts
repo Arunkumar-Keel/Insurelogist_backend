@@ -1,45 +1,47 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsBoolean, IsOptional, IsString } from 'class-validator';
-
-// ---------------------------- CREATE ----------------------------
+import { ArrayNotEmpty, IsArray, IsBoolean, IsOptional, IsString } from 'class-validator';
 
 export class CreateInsurerFinancerDto {
-  @ApiProperty({ example: 'ipl-insurer-123', description: 'Unique IPL Insurer ID' })
+  @ApiProperty({ example: 'uuid-insurer-1234', description: 'Global insurer reference ID (g_insurer_id)' })
   @IsString()
-  iplInsurerId: string;
+  gInsurerId: string;
 
-  @ApiProperty({ example: 'ipl-financer-001', description: 'Unique IPL Financer ID', required: false })
-  @IsOptional()
+  @ApiProperty({ example: 'uuid-financer-master-1234', description: 'Global financer reference ID (g_financer_id)' })
   @IsString()
-  iplFinancerId?: string;
+  gFinancerId: string;
 
-  @ApiProperty({ example: 'insurer-financer-001', description: 'Unique Insurer Financer ID' })
+  @ApiProperty({ example: 'FIN001', description: 'Unique code for insurer financer' })
   @IsString()
-  insurerFinancerId: string;
+  code: string;
 
   @ApiProperty({ example: 'HDFC Finance', description: 'Name of the financer' })
   @IsString()
   name: string;
 
-  @ApiProperty({ example: true, description: 'Whether active', default: true })
+  @ApiProperty({ example: true, description: 'Whether active', default: true, required: false })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
-
-  @ApiProperty({ example: false, description: 'Whether deleted', default: false })
-  @IsOptional()
-  @IsBoolean()
-  deleted?: boolean;
-
-  @ApiProperty({ example: 'USER001', description: 'Created by user', required: false })
-  @IsOptional()
-  @IsString()
-  createdBy?: string;
+  isActive?: boolean;
 }
 
 // ---------------------------- UPDATE ----------------------------
 
 export class UpdateInsurerFinancerDto {
+  @ApiProperty({ example: 'uuid-insurer-1234', description: 'Global insurer reference ID (g_insurer_id)' })
+  @IsOptional()
+  @IsString()
+  gInsurerId?: string;
+
+  @ApiProperty({ example: 'uuid-financer-master-1234', description: 'Global financer reference ID (g_financer_id)' })
+  @IsOptional()
+  @IsString()
+  gFinancerId?: string;
+
+  @ApiProperty({ example: 'FIN001', description: 'Unique code for insurer financer', required: false })
+  @IsOptional()
+  @IsString()
+  code?: string;
+
   @ApiProperty({ example: 'Updated financer name', description: 'Updated name of the financer', required: false })
   @IsOptional()
   @IsString()
@@ -48,15 +50,17 @@ export class UpdateInsurerFinancerDto {
   @ApiProperty({ example: true, description: 'Whether active', required: false })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
+}
 
-  @ApiProperty({ example: false, description: 'Whether deleted', required: false })
-  @IsOptional()
-  @IsBoolean()
-  deleted?: boolean;
-
-  @ApiProperty({ example: 'USER002', description: 'Updated by user', required: false })
-  @IsOptional()
-  @IsString()
-  updatedBy?: string;
+export class DeleteInsFinancerDto {
+   @ApiProperty({
+    description: 'List of IDs to delete',
+    example: ['id1', 'id2', 'id3'],
+    type: [String],
+  })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  ids: string[];
 }

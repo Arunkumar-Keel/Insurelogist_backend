@@ -19,7 +19,7 @@ import {
 } from '@nestjs/swagger';
 import { PaginationDto } from '../../master-management/dtos/pagination.dto';
 
-import { CreateInsurerPreviousInsurerDto, UpdateInsurerPreviousInsurerDto } from '../dtos/previous-insurer-master.dto';
+import { CreateInsurerPreviousInsurerDto, DeleteprevInsMasterDto, UpdateInsurerPreviousInsurerDto } from '../dtos/previous-insurer-master.dto';
 import { InsurerPreviousInsurer } from '../interfaces/prev-insurer-master.interface';
 import { InsurerPreviousInsurerService } from './prev-insurer-master.service';
 
@@ -94,27 +94,26 @@ export class InsurerPreviousInsurerController {
   async list(
     @Query() query: PaginationDto,
   ): Promise<BaseResponse<any>> {
-    const { page = 1, limit = 10 } = query;
+    const { page = 1, limit = 10, ...filters } = query;
     const { items, total, currentPage, totalPages } =
-      await this.prevInsurerService.list({ page, limit });
-
+      await this.prevInsurerService.list({ page, limit , ...filters});
     return ResponseFactory.success(
       { items, total, page: currentPage, limit, totalPages },
       'Previous Insurer list retrieved successfully',
     );
   }
 
-  @Delete(':id')
-  @ApiOperation({ summary: 'Delete Previous Insurer by ID' })
+  @Post('delete')
+  @ApiOperation({ summary: 'Delete Previous Insurer by one or more ID' })
   @ApiResponse({
     status: 200,
     description: 'Previous Insurer deleted successfully',
     type: BaseResponse<null>,
   })
   async delete(
-    @Param('id') id: string,
+    @Body() body: DeleteprevInsMasterDto,
   ): Promise<BaseResponse<null>> {
-    await this.prevInsurerService.delete(id);
+    await this.prevInsurerService.delete(body.ids);
     return ResponseFactory.success(null, 'Previous Insurer deleted successfully');
   }
 }

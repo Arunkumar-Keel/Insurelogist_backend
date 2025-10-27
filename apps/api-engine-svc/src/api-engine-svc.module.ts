@@ -1,10 +1,17 @@
 import { Module } from '@nestjs/common';
-import { ApiEngineSvcController } from './api-engine-svc.controller';
-import { ApiEngineSvcService } from './api-engine-svc.service';
+
+import { AppConfigModule } from '@app/config';
+import { InsurerRegistryModule } from './insurer_registry/insurer-registry.module';
+import { PrismaService } from './prisma-service/prisma.service';
+import { GrpcModule } from '../../../libs/grpc/grpc-module';
 
 @Module({
-  imports: [],
-  controllers: [ApiEngineSvcController],
-  providers: [ApiEngineSvcService],
+  imports: [
+    AppConfigModule, 
+    GrpcModule,
+    InsurerRegistryModule,
+  ],
+  providers: [PrismaService],  
+  
 })
 export class ApiEngineSvcModule {}

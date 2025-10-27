@@ -8,78 +8,72 @@ export class InsurerDistrictController {
   constructor(private readonly insurerDistrictService: InsurerDistrictService) {}
 
   @GrpcMethod('MotorInsuranceService', 'CreateInsurerDistrict')
-    async createInsurerDistrict(data: CreateInsurerDistrictDto) {
-      const created = await this.insurerDistrictService.createDistrict(data);
-      return { district: created };
-    }
-      
-    @GrpcMethod('MotorInsuranceService', 'GetInsurerDistrict')
-    async getDistrict({ id }: { id: string }) {
-      const district = await this.insurerDistrictService.getDistrict(id);
-      return {district};
-    }
-     
-    @GrpcMethod('MotorInsuranceService', 'ListInsurerDistrict')
-async listDistricts(data: {
-  page?: number;
-  limit?: number;
-  stateId?: string;
-  countryId?: string; 
-  insurerStateId?: string;
-  name?: string;
-  displayName?: string;
-  active?: boolean;
-  deleted?: boolean;
-  sortBy?: string;
-  sortOrder?: string;
-  searchTerm?: string;
-  dropdown?: boolean;
-}) {
-  const page = data.page || 1;
-  const limit = data.limit || 10;
+  async createInsurerDistrict(data: CreateInsurerDistrictDto) {
+    const created = await this.insurerDistrictService.createDistrict(data);
+    return { district: created };
+  }
 
-  const filters: Record<string, any> = {
-    name: data.name,
-    displayName: data.displayName,
-    active: data.active,
-    deleted: data.deleted,
-  };
+  @GrpcMethod('MotorInsuranceService', 'GetInsurerDistrict')
+  async getDistrict({ id }: { id: string }) {
+    const district = await this.insurerDistrictService.getDistrict(id);
+    return { district };
+  }
 
-  const result = await this.insurerDistrictService.listDistrict(
-    page,
-    limit,
-    data.stateId,
-    data.countryId, 
-    data.insurerStateId,
-    filters,
-    data.sortBy || 'name',
-    (data.sortOrder as 'asc' | 'desc') || 'asc',
-    data.searchTerm,
-    data.dropdown || false
-  );
+  @GrpcMethod('MotorInsuranceService', 'ListInsurerDistricts')
+  async listDistricts(data: {
+    page?: number;
+    limit?: number;
+    iStateId?: string;
+    gInsurerId?: string;
+    name?: string;
+    code?: string;
+    isActive?: boolean;
+    isDeleted?: boolean;
+    sortBy?: string;
+    sortOrder?: string;
+    searchTerm?: string;
+    dropdown?: boolean;
+  }) {
+    const page = data.page || 1;
+    const limit = data.limit || 10;
 
-  return {
-    items: result.items,
-    totalItems: result.total,
-    totalPages: result.totalPages,
-    currentPage: result.currentPage,
-    limit: result.limit,
-  };
-}
-      
-    @GrpcMethod('MotorInsuranceService', 'UpdateInsurerDistrict')
-    async updateDistrict(data: { id: string } & UpdateInsurerDistrictDto) {
-      const { id, ...dto } = data;
-      return this.insurerDistrictService.updateDistrict(id, dto);
-    }
-      
-    @GrpcMethod('MotorInsuranceService', 'DeleteInsurerDistrict')
-    async deleteDistrict(data: { ids: string[] } ) {
-     await this.insurerDistrictService.deleteDistrict(data.ids); 
-      return {};
-    }
-  
-      
-  
-  
+    const filters: Record<string, any> = {
+      name: data.name,
+      code: data.code,
+      isActive: data.isActive,
+      isDeleted: data.isDeleted,
+    };
+
+    const result = await this.insurerDistrictService.listDistricts(
+      page,
+      limit,
+      data.iStateId,
+      data.gInsurerId,
+      filters,
+      data.sortBy || 'name',
+      (data.sortOrder as 'asc' | 'desc') || 'asc',
+      data.searchTerm,
+      data.dropdown || false
+    );
+
+    return {
+      items: result.items,
+      totalItems: result.total,
+      totalPages: result.totalPages,
+      currentPage: result.currentPage,
+      limit: result.limit,
+    };
+  }
+
+  @GrpcMethod('MotorInsuranceService', 'UpdateInsurerDistrict')
+  async updateDistrict(data: { id: string } & UpdateInsurerDistrictDto) {
+    const { id, ...dto } = data;
+    return this.insurerDistrictService.updateDistrict(id, dto);
+  }
+
+  @GrpcMethod('MotorInsuranceService', 'DeleteInsurerDistrict')
+  async deleteDistrict(data: { ids: string[] }) {
+    await this.insurerDistrictService.deleteDistrict(data.ids);
+    return {};
+  }
 }

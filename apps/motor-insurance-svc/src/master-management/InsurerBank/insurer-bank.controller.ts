@@ -22,20 +22,32 @@ export class InsurerBankController {
     return this.bankService.updateBank(data);
   }
 
-  @GrpcMethod('InsurerService', 'ListInsurerBank')
-  async listBanks(data: { page: number; limit: number }) {
+  @GrpcMethod('InsurerService', 'ListInsurerBanks')
+  async listBanks(data: { page: number; limit: number; filters?: Record<string, string>; }) {
     const page = data.page || 1;
     const limit = data.limit || 10;
 
-    const { items, totalItems } = await this.bankService.listBanks(page, limit);
+    const filterMap = data.filters || {};
+    const servicePayload = {
+      page,
+      limit,
+      searchTerm: filterMap.searchTerm,
+      sortBy: filterMap.sortBy,
+      sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',
+      active: filterMap.active !== undefined ? filterMap.active === 'true' : undefined,
+      dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
+      createdBy: filterMap.createdBy,
+      updatedBy: filterMap.updatedBy,
+    };
+
+    const { items, totalItems } = await this.bankService.listBanks(servicePayload);
     const totalPages = Math.ceil(totalItems / limit);
 
     return { items, totalItems, totalPages, currentPage: page };
   }
 
   @GrpcMethod('InsurerService', 'DeleteInsurerBank')
-  async deleteBank(data: { id: string }) {
-    await this.bankService.deleteBank(data.id);
-    return {};
+  async deleteBank(data: { ids: string[] }) {
+    return this.bankService.deleteBank(data.ids);
   }
 }

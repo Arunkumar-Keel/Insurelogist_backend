@@ -1,19 +1,17 @@
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { Controller, Get, Post, Put, Delete, Param, Body, Query, UseInterceptors, UploadedFile } from '@nestjs/common';
+import { Controller, Get, Post, Put, Body, Query, Param } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { InsuranceKeyValueCatService } from './insur-key-value-cat.service';
 import { PaginationDto } from '../../master-management/dtos/pagination.dto';
 import { CreateInsurerKeyValueCategoryDto, UpdateInsurerKeyValueCategoryDto } from '../dtos/insurer-key-value-category.dto';
 import { InsurerKeyValueCategory } from '../interfaces/insurer-key-value-category.interface';
 
-
-@ApiTags("Insurer Key Value Category")
-@Controller("reference")
+@ApiTags("Insurer-Key-Value-Category")
+@Controller("reference/motor/insurer/key-value-category")
 export class InsuranceKeyValueCatController {
+  constructor(private readonly keyValueCat: InsuranceKeyValueCatService) {}
 
-  constructor(private readonly keyValueCat: InsuranceKeyValueCatService) { }
-
-  @Post('/motor/insurer/key_value_categ')
+  @Post()
   @ApiOperation({ summary: "Create a new Insurer Key Value Category" })
   @ApiResponse({
     status: 201,
@@ -23,27 +21,25 @@ export class InsuranceKeyValueCatController {
   async createInsCategory(
     @Body() dto: CreateInsurerKeyValueCategoryDto
   ): Promise<BaseResponse<InsurerKeyValueCategory>> {
-    const createdCategory =
-      await this.keyValueCat.createInsKeyvalue(dto);
+    const createdCategory = await this.keyValueCat.createInsKeyvalue(dto);
     return ResponseFactory.created(createdCategory, "Category created successfully");
   }
 
-  @Get("/motor/insurer/key_value_categ/:id")
+  @Get(':id')
   @ApiOperation({ summary: "Get Insurer Key Value Category by ID" })
   @ApiResponse({
     status: 200,
     description: "Category retrieved successfully",
-    type: BaseResponse<CreateInsurerKeyValueCategoryDto>,
+    type: BaseResponse<InsurerKeyValueCategory>,
   })
   async getCategoryById(
-    @Param("iplIdFormat") iplIdFormat: string
+    @Param("id") id: string
   ): Promise<BaseResponse<InsurerKeyValueCategory>> {
-    const category =
-      await this.keyValueCat.findByIdInskeyValue(iplIdFormat);
+    const category = await this.keyValueCat.findByIdInskeyValue(id);
     return ResponseFactory.success(category, "Category retrieved successfully");
   }
 
-  @Put("/motor/insurer/key_value_categ/:id")
+  @Put(':id')
   @ApiOperation({ summary: "Update Insurer Key Value Category by ID" })
   @ApiResponse({
     status: 200,
@@ -51,15 +47,14 @@ export class InsuranceKeyValueCatController {
     type: BaseResponse<UpdateInsurerKeyValueCategoryDto>,
   })
   async updateCategory(
-    @Param("iplIdFormat") iplIdFormat: string,
+    @Param("id") id: string,
     @Body() dto: UpdateInsurerKeyValueCategoryDto
   ): Promise<BaseResponse<InsurerKeyValueCategory>> {
-    const updatedCategory =
-      await this.keyValueCat.updateInsKeyValue({ ...dto, iplIdFormat });
+    const updatedCategory = await this.keyValueCat.updateInsKeyValue({ ...dto, id });
     return ResponseFactory.success(updatedCategory, "Category updated successfully");
   }
 
-  @Get('/motor/insurer/key_value_categ/list')
+  @Get()
   @ApiOperation({
     summary: "List all Insurer Key Value Categories with pagination",
   })
@@ -71,9 +66,9 @@ export class InsuranceKeyValueCatController {
   async listCategories(
     @Query() query: PaginationDto
   ): Promise<BaseResponse<any>> {
-    const { page = 1, limit = 10 } = query;
+    const { page = 1, limit = 10, ...filters } = query;
     const { items, total, currentPage, totalPages } =
-      await this.keyValueCat.listInsurerKeyValue({ page, limit });
+      await this.keyValueCat.listInsurerKeyValue({ page, limit, ...filters });
 
     return ResponseFactory.success(
       { items, total, page: currentPage, limit, totalPages },
@@ -81,19 +76,17 @@ export class InsuranceKeyValueCatController {
     );
   }
 
-  @Delete("/motor/insurer/key_value_categ/:id")
-  @ApiOperation({ summary: "Delete Insurer Key Value Category by ID" })
+  @Post('delete')
+  @ApiOperation({ summary: "Delete one or more Insurer Key Value Categories" })
   @ApiResponse({
     status: 200,
-    description: "Category deleted successfully",
+    description: "Category(ies) deleted successfully",
     type: BaseResponse<null>,
   })
-
-  async deleteCategory(@Param("iplIdFormat") iplIdFormat: string): Promise<BaseResponse<null>> {
-    await this.keyValueCat.deleteInsKeyValue(iplIdFormat);
-    return ResponseFactory.success(null, "Category deleted successfully");
+  async deleteCategory(
+    @Body('ids') ids: string[]
+  ): Promise<BaseResponse<null>> {
+    await this.keyValueCat.deleteInsKeyValue(ids);
+    return ResponseFactory.success(null, "Category(ies) deleted successfully");
   }
-
 }
-
-

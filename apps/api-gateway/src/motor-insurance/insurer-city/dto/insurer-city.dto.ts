@@ -1,43 +1,100 @@
 import { ApiProperty, PartialType } from "@nestjs/swagger";
+import { ArrayNotEmpty, IsArray, IsBoolean, IsNotEmpty, IsNumber, IsOptional, IsString, MaxLength } from "class-validator";
 import { Transform, Type } from "class-transformer";
-import { ArrayNotEmpty, IsArray, IsBoolean, IsNotEmpty, IsNumber, IsOptional, IsString } from "class-validator";
 
 /**
  * DTO for creating InsurerCity
  */
 export class CreateInsurerCityDto {
-  @ApiProperty({ example: "INS001", description: "IPL Insurer ID " })
+  @ApiProperty({ example: "uuid-insurer-id", description: "Global Insurer ID" })
   @IsString()
   @IsNotEmpty()
-  iplInsurerId: string;
+  @MaxLength(100)
+  gInsurerId: string;
 
-  @ApiProperty({ example: "C0001", description: "IPL City ID (unique identifier for city)" })
+  @ApiProperty({ example: "uuid-city-id", description: "Global City ID (unique identifier for city)" })
   @IsString()
   @IsNotEmpty()
-  iplCityId: string;
+  @MaxLength(100)
+  gCityId: string;
 
-  @ApiProperty({ example: "ICD0001", description: "Insurer District ID this city belongs to" })
+  @ApiProperty({ example: "CHN001", description: "Insurer City Code" })
   @IsString()
   @IsNotEmpty()
-  insurerDistrictId: string;
-
-  @ApiProperty({ example: "D0001", description: "District ID (reference to district table)" })
-  @IsString()
-  @IsNotEmpty()
-  districtId: string;
-
-  @ApiProperty({ example: "IC0001", description: "Insurer City ID (system-generated)" })
-  @IsString()
-  @IsOptional()
-  insurerCityId?: string;
+  @MaxLength(100)
+  code: string;
 
   @ApiProperty({ example: "Chennai", description: "Name of the city" })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(255)
   name: string;
 
-  
+  @ApiProperty({ example: "uuid-district-id", description: "Insurer District ID this city belongs to" })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  iDistrictId: string;
+
+  @ApiProperty({ example: true, description: "Whether the city is active", required: false })
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+
+  @ApiProperty({ example: "user-uuid", description: "User ID who created the record", required: false })
+  @IsOptional()
+  @IsString()
+  createdBy?: string;
 }
+
+/**
+ * DTO for updating InsurerCity
+ */
+export class UpdateInsurerCityDto {
+  @ApiProperty({ example: "uuid-insurer-id", description: "Global Insurer ID", required: false })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  gInsurerId?: string;
+
+  @ApiProperty({ example: "uuid-city-id", description: "Global City ID", required: false })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  gCityId?: string;
+
+  @ApiProperty({ example: "CHN001", description: "Insurer City Code", required: false })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  code?: string;
+
+  @ApiProperty({ example: "Chennai", description: "Name of the city", required: false })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  name?: string;
+
+  @ApiProperty({ example: "uuid-district-id", description: "Insurer District ID", required: false })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  iDistrictId?: string;
+
+  @ApiProperty({ example: true, description: "Whether the city is active", required: false })
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+
+  @ApiProperty({ example: "user-uuid", description: "User ID who updated the record", required: false })
+  @IsOptional()
+  @IsString()
+  updatedBy?: string;
+}
+
+/**
+ * DTO for deleting InsurerCity (bulk delete)
+ */
 export class DeleteCityDto {
   @ApiProperty({
     description: 'Array of City IDs to delete',
@@ -50,10 +107,6 @@ export class DeleteCityDto {
   @IsNotEmpty({ each: true })
   ids: string[];
 }
-/**
- * DTO for updating InsurerCity
- */
-export class UpdateInsurerCityDto extends PartialType(CreateInsurerCityDto) {}
 
 /**
  * DTO for listing InsurerCity with pagination
@@ -71,31 +124,14 @@ export class ListInsurerCityDto {
     @IsNumber()
     limit?: number = 0;
     @ApiProperty({
-      example: 'uuid-or-id-of-country',
-      description: 'Filter by Country ID',
+      example: 'Abc383838@3reeddsx',
+      description: 'Filter by insurer ID',
       required: false,
     })
     @IsOptional()
     @IsString()
-    countryId?: string;
-  
-    @ApiProperty({
-      example: 'uuid-or-id-of-state',
-      description: 'Filter by State ID',
-      required: false,
-    })
-    @IsOptional()
-    @IsString()
-    stateId?: string;
-  
-    @ApiProperty({
-      example: 'uuid-or-id-of-district',
-      description: 'Filter by District ID',
-      required: false,
-    })
-    @IsOptional()
-    @IsString()
-    districtId?: string;
+    gInsurerId?: string;
+
     @ApiProperty({ example: 'createdAt', description: 'Sort by field', required: false })
     @IsOptional()
     @IsString()

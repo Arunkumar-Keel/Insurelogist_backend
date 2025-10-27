@@ -3,7 +3,7 @@ import { CreateAddonsDto, SearchAddonsDto, UpdateAddonsDto } from '../dtos/addon
 import { firstValueFrom, Observable } from 'rxjs';
 import { GeneralAddonsValue } from './interface/general-addons.interface';
 import type { ClientGrpc } from '@nestjs/microservices';
-import { DeleteAddonDto } from './dto/general-addon.dto';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface IMasterManagementServiceGrpc {
 
@@ -58,7 +58,6 @@ export class GeneralAddonsService {
 
   const res: any = await firstValueFrom(this.grpcService.listGeneralAddons(grpcPayload));
 
-  // Safe fallback if gRPC response structure varies
   const total = res?.total ?? res?.totalItems ?? 0;
 
   return {
@@ -76,7 +75,7 @@ export class GeneralAddonsService {
     return await firstValueFrom(this.grpcService.updateGeneralAddons(dto));
   }
 
-  async deleteGeneralAddons(dto: DeleteAddonDto) {
+  async deleteGeneralAddons(dto: DeleteDto) {
     return await firstValueFrom(
       this.grpcService.deleteGeneralAddons({ ids: dto.ids})
     );

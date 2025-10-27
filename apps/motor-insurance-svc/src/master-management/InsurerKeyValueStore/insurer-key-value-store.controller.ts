@@ -1,6 +1,9 @@
 import { Controller } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
-import { CreateInsurerKeyValueStoreDto, UpdateInsurerKeyValueStoreDto } from '../model/dtos/insurer-key-value-store.dto';
+import {
+  CreateInsurerKeyValueStoreDto,
+  UpdateInsurerKeyValueStoreDto,
+} from '../model/dtos/insurer-key-value-store.dto';
 import { InsuranceKeyValueStoreService } from './insurer-key-value-store.service';
 
 @Controller()
@@ -23,18 +26,46 @@ export class InsuranceKeyValueStoreController {
   }
 
   @GrpcMethod('MotorInsuranceService', 'ListInsurerKeyValueStores')
-  async listStores(data: { page: number; limit: number }) {
-    const page = data.page || 1;
-    const limit = data.limit || 10;
+  async listStores(data: {
+    page?: number;
+    limit?: number;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    searchTerm?: string;
+    gInsurerId?: string;
+    categoryId?: string;
+    parent?: boolean;
+    dropdown?: boolean;
+    active?: boolean;
+    deleted?: boolean;
+    createdBy?: string;
+    updatedBy?: string;
+  }) {
+    const page = data.page && data.page > 0 ? data.page : 1;
+    const limit = data.limit && data.limit > 0 ? data.limit : 10;
 
-    const { items, totalItems } = await this.storeService.listStores(page, limit);
-    const totalPages = Math.ceil(totalItems / limit);
+    const result = await this.storeService.listStores(
+      page,
+      limit,
+      data,
+      data.sortBy || 'createdAt',
+      data.sortOrder || 'desc',
+      data.searchTerm,
+      data.dropdown || false,
+      data.parent || false,
+    );
 
-    return { items, totalItems, totalPages, currentPage: page };
+    return {
+      items: result.items,
+      totalItems: result.total,
+      totalPages: result.totalPages,
+      currentPage: result.currentPage,
+      limit: result.limit,
+    };
   }
 
   @GrpcMethod('MotorInsuranceService', 'DeleteInsurerKeyValueStore')
-  async deleteStore(data: { id: string }) {
-    return this.storeService.deleteStore(data.id);
+  async bulkDelete(data: { ids: string[] }) {
+    return this.storeService.bulkDeleteStores(data.ids);
   }
 }

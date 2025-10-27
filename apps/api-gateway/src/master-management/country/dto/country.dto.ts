@@ -27,7 +27,7 @@ export class CreateGeneralCountryDto {
   })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 
 }
 
@@ -65,7 +65,7 @@ export class UpdateGeneralCountryDto {
   })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 }
 
 export class ListGeneralCountryDto {
@@ -91,7 +91,7 @@ export class ListGeneralCountryDto {
     return undefined;
   })
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
   @ApiPropertyOptional({ example: "asc", description: "Sort order" })
   @IsOptional()
   @IsIn(["asc", "desc"])
@@ -113,18 +113,7 @@ export class ListGeneralCountryDto {
   @IsBoolean()
   dropdown?: boolean;
 }
-export class DeleteCountriesDto {
-  @ApiProperty({
-    description: 'Array of country IDs to delete',
-    example: ['uuid-1', 'uuid-2', 'uuid-3'],
-    type: [String],
-  })
-  @IsArray()
-  @ArrayNotEmpty()
-  @IsString({ each: true })
-  @IsNotEmpty({ each: true })
-  ids: string[];
-}
+
 
 export class SearchGeneralCountryDto {
   @ApiProperty({ example: 'Ins', description: 'Search term for category name' })

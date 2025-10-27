@@ -1,3 +1,4 @@
+import { PaginationDto } from '@app/shared/dtos/pagination.dto';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import { IsString, IsOptional, IsInt, IsBoolean, IsArray, ArrayNotEmpty, IsNotEmpty } from 'class-validator';
@@ -26,7 +27,7 @@ export class CreateGeneralKeyValueStoreDto {
   @ApiProperty({ example: true, description: 'Whether this key is active', required: false })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 }
 export class UpdateGeneralKeyValueStoreDto {
   @ApiProperty({ example: 'uuid-cat-001', description: 'ID of the category', required: false })
@@ -54,53 +55,24 @@ export class UpdateGeneralKeyValueStoreDto {
   @ApiProperty({ example: false, description: 'Whether the key is active', required: false })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 }
-export class ListGeneralKeyValueStoreDto {
-  @ApiProperty({ example: 1, required: false })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  page: number = 0;
-
-  @ApiProperty({ example: 10, required: false })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  limit: number = 0;
-
+export class ListGeneralKeyValueStoreDto  extends PaginationDto{
  
-  @ApiProperty({ example: 'uuid-category-id', required: false })
+ 
+  @ApiProperty({  required: false })
   @IsOptional()
   @IsString()
   categoryId?: string;
- @ApiProperty({ example: 'uuid-arentKeyId', required: false})
+ @ApiProperty({  required: false})
   @IsOptional()
   @IsString()
   parentKeyId?: string ;
-  @ApiProperty({ example: 'createdAt', description: 'Sort by field', required: false })
-    @IsOptional()
-    @IsString()
-    sortBy?: string = "createdAt";
-  
-    @ApiProperty({ example: 'desc', description: 'Sort order', required: false })
-    @IsOptional()
-    @IsString()
-    sortOrder?: 'asc' | 'desc' = 'desc';
-  
-    @ApiProperty({ example: 'search text', description: 'Search term', required: false })
-    @IsOptional()
-    @IsString()
-    searchTerm?: string;
-    @ApiProperty({ example: true, description: 'Filter by active status', required: false })
-    @IsOptional()
-    @Transform(({ value }) => value === 'true' || value === true)
-    active?: boolean;
-     @ApiProperty({ example: false, description: "Dropdown flag",required: false })
+      @ApiProperty({ example: false, description: "parent",required: false })
      @IsOptional()
      @Transform(({ value }) => value === "true" || value === true)
      @IsBoolean()
-     dropdown?: boolean;
+     parent?: boolean;
 }
 
 export class SearchGeneralKeyValueStoreDto {

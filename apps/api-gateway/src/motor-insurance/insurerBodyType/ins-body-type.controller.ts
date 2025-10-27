@@ -1,6 +1,6 @@
 import {
   BaseResponse,
-  ResponseFactory
+  ResponseFactory,
 } from '@app/shared';
 import {
   Controller,
@@ -10,19 +10,23 @@ import {
   Delete,
   Param,
   Body,
-  Query
+  Query,
 } from '@nestjs/common';
 import {
   ApiOperation,
   ApiResponse,
-  ApiTags
+  ApiTags,
 } from '@nestjs/swagger';
 import { PaginationDto } from '../../master-management/dtos/pagination.dto';
 import { InsVehBodyTypeService } from './ins-body-type.service';
-import { CreateInsVehBodyTypeDto, UpdateInsVehBodyTypeDto } from '../dtos/insurer-body-type.dto';
+import {
+  CreateInsVehBodyTypeDto,
+  DeleteInsVehBodyTypeDto,
+  UpdateInsVehBodyTypeDto,
+} from '../dtos/insurer-body-type.dto';
 import { VehicleBodyTypeInterface } from '../interfaces/insurer-vech-body-type.interface';
 
-@ApiTags("Insurer-Vehicle-Body-Type")
+@ApiTags('Insurer-Vehicle-Body-Type')
 @Controller('reference/motor/insurer/body-type')
 export class InsVehBodyTypeController {
   constructor(private readonly insVehBodytypeService: InsVehBodyTypeService) {}
@@ -48,18 +52,16 @@ export class InsVehBodyTypeController {
     description: 'Insurer Vehicle body type retrieved successfully',
     type: BaseResponse<VehicleBodyTypeInterface>,
   })
-  async getById(
-    @Param('id') id: string,
-  ): Promise<BaseResponse<VehicleBodyTypeInterface>> {
-    const BodyType = await this.insVehBodytypeService.findById(id);
-    return ResponseFactory.success(BodyType, 'Insurer Vehicle body type retrieved successfully');
+  async getById(@Param('id') id: string): Promise<BaseResponse<VehicleBodyTypeInterface>> {
+    const bodyType = await this.insVehBodytypeService.findById(id);
+    return ResponseFactory.success(bodyType, 'Insurer Vehicle body type retrieved successfully');
   }
 
   @Put(':id')
   @ApiOperation({ summary: 'Update Insurer Vehicle body type by ID' })
   @ApiResponse({
     status: 200,
-    description: 'Insurer vehivle body type updated successfully',
+    description: 'Insurer Vehicle body type updated successfully',
     type: BaseResponse<UpdateInsVehBodyTypeDto>,
   })
   async update(
@@ -77,12 +79,10 @@ export class InsVehBodyTypeController {
     description: 'Insurer Vehicle body type list retrieved successfully',
     type: BaseResponse,
   })
-  async list(
-    @Query() query: PaginationDto,
-  ): Promise<BaseResponse<any>> {
-    const { page = 1, limit = 10 } = query;
+  async list(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
+    const { page = 1, limit = 10, ...filters } = query;
     const { items, total, currentPage, totalPages } =
-      await this.insVehBodytypeService.list({ page, limit });
+      await this.insVehBodytypeService.list({ page, limit, ...filters });
 
     return ResponseFactory.success(
       { items, total, page: currentPage, limit, totalPages },
@@ -90,17 +90,15 @@ export class InsVehBodyTypeController {
     );
   }
 
-  @Delete(':id')
-  @ApiOperation({ summary: 'Delete Insurer Vehicle body type by ID' })
+   @Post('delete')
+  @ApiOperation({ summary: 'Delete one or more Insurer Vehicle body types' })
   @ApiResponse({
     status: 200,
-    description: 'Insurer Vehicle body type deleted successfully',
+    description: 'Insurer Vehicle body type(s) deleted successfully',
     type: BaseResponse<null>,
   })
-  async delete(
-    @Param('id') id: string,
-  ): Promise<BaseResponse<null>> {
-    await this.insVehBodytypeService.delete(id);
-    return ResponseFactory.success(null, 'Insurer Vehicle body type deleted successfully');
+  async delete(@Body() body: DeleteInsVehBodyTypeDto): Promise<BaseResponse<null>> {
+    await this.insVehBodytypeService.delete(body.ids);
+    return ResponseFactory.success(null, 'Insurer Vehicle body type(s) deleted successfully');
   }
 }

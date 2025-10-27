@@ -1,10 +1,12 @@
-export interface InsurerBankInterface  {
+export interface InsurerBankInterface {
   id: string;
-  iplInsurerId: string;
-  iplBankId?: string;
-  insurerBankId: string;
+  gInsurerId: string;
+  gBankId: string;
+  code: string;
   name: string;
-  active: boolean;
-  deleted: boolean;
-
+  isActive: boolean;
+  isDeleted: boolean;
+  createdBy?: string;
+  updatedBy?: string;
+  deletedBy?: string;
 }

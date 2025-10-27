@@ -9,7 +9,8 @@ export class InsVehBodytypeController {
 
   @GrpcMethod('MotorInsuranceService', 'CreateInsVehBodyType')
   async createBodyType(data: CreateInsurerVehBodyTypeDto) {
-    return this.bodyTypeService.createVehicleBodyType(data);
+    const created = await this.bodyTypeService.createVehicleBodyType(data);
+    return { bodyType: created };
   }
 
   @GrpcMethod('MotorInsuranceService', 'GetInsVehBodyType')
@@ -22,20 +23,35 @@ export class InsVehBodytypeController {
     return this.bodyTypeService.updateVehicleBodyType(data);
   }
 
-  @GrpcMethod('MotorInsuranceService', 'ListInsVehBodyType')
-  async listBodyType(data: { page: number; limit: number }) {
+  @GrpcMethod('MotorInsuranceService', 'ListInsVehBodyTypes')
+  async listBodyType(data: { page: number; limit: number; filters?: Record<string, string>;  }) {
     const page = data.page || 1;
     const limit = data.limit || 10;
 
-    const { items, totalItems } = await this.bodyTypeService.listVehicleBodyType(page, limit);
+     const filterMap = data.filters || {};
+      const servicePayload = {
+      page,
+      limit,
+      searchTerm: filterMap.searchTerm,
+      sortBy: filterMap.sortBy,
+      sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',
+      active: filterMap.active !== undefined ? filterMap.active === 'true' : undefined,
+      deleted: filterMap.deleted ? filterMap.deleted === 'true' : false,
+      dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
+      createdBy: filterMap.createdBy,
+      updatedBy: filterMap.updatedBy,
+    };
+
+
+    const { items, totalItems } = await this.bodyTypeService.listVehicleBodyType(servicePayload);
     const totalPages = Math.ceil(totalItems / limit);
 
     return { items, totalItems, totalPages, currentPage: page };
   }
 
   @GrpcMethod('MotorInsuranceService', 'DeleteInsVehBodyType')
-  async deleteBodyType(data: { id: string }) {
-    await this.bodyTypeService.deleteVehicleBodyType(data.id);
+  async deleteBodyType(data: { ids: string[] }) {
+    await this.bodyTypeService.deleteVehicleBodyType(data.ids);
     return {};
   }
 }

@@ -1,364 +1,371 @@
 import { Injectable } from '@nestjs/common';
-import { CreateGeneralKeyValueStoreDto, SearchGeneralKeyValueStoreDto, UpdateGeneralKeyValueStoreDto } from './dto/general-key-value-store.dto';
+import { CreateGeneralKeyValueStoreDto, UpdateGeneralKeyValueStoreDto } from './dto/general-key-value-store.dto';
 import { RpcException } from '@nestjs/microservices';
-import { Status } from '@grpc/grpc-js/build/src/constants';
-import { generateIplId } from '@app/shared/utils/iplIdGenerator';
 import { status } from '@grpc/grpc-js';
 import { PrismaService } from '../../prisma/prisma.service';
-import { buildQueryOptions } from '@app/shared/utils/query-utils';
+import { RepositoryService } from '@app/shared/repositories/prisma.respository';
+import { GeneralKeyValueCategory } from '../general-key-value-category/interface/general-key-value-category.interface';
+import { ResponseFactory } from '@app/shared';
+import { GeneralKeyValueStore } from './interface/general-key-value-store.interface';
+import { ResponseMessages } from '@app/shared/utils/response-messages';
 
 @Injectable()
 export class GeneralKeyValueStoreService {
-  constructor(
-    private readonly prisma: PrismaService
-  ) { }
+ private readonly repo: RepositoryService;
+   constructor(private readonly prisma: PrismaService) {
+     this.repo = new RepositoryService(prisma);
+   }
 
 async createGeneralKeyValueStore(dto: CreateGeneralKeyValueStoreDto) {
-  try {
-    const category = await this.prisma.generalKeyValueCategory.findFirst({
-      where: { id: dto.categoryId, deleted: false },
-    });
-
-    if (!category) {
-      throw new RpcException({
-        code: Status.NOT_FOUND,
-        message: `Category with ID ${dto.categoryId} not found`,
-      });
-    }
-
-    if (dto.parentKeyId) {
-      const parentKey = await this.prisma.generalKeyValueStore.findFirst({
-        where: { id: dto.parentKeyId, deleted: false, active: true },
-      });
-      if (!parentKey) {
-        throw new RpcException({
-          code: Status.NOT_FOUND,
-          message: `Parent key with ID ${dto.parentKeyId} does not exist or is inactive`,
-        });
-      }
-    }
-
-    const iplId = await generateIplId({
-      prefixSource: dto.keyName,
-      model: this.prisma.generalKeyValueStore,
-      fieldName: 'iplId',
-    });
-
-    return await this.prisma.generalKeyValueStore.create({
-      data: {
-        categoryId: dto.categoryId,
-        keyName: dto.keyName,
-        iplId,
-        parentKeyId: dto.parentKeyId ?? null,
-        sortOrder: dto.sortOrder ?? 0,
-        active: dto.active ?? true,
-      },
-    });
-  } catch (err: any) {
-    if (err.code === 'P2002') {
-      throw new RpcException({
-        code: status.ALREADY_EXISTS,
-        message: `Key name "${dto.keyName}" already exists in this category`,
-      });
-    }
-    if (err.code === 'P2003') {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Category with ID ${dto.categoryId} does not exist`,
-      });
-    }
-    throw new RpcException({
-      code: status.INTERNAL,
-      message: err.message || 'Internal server error',
-    });
+  const category = await this.repo.findFirst<GeneralKeyValueCategory>(
+    'generalKeyValueCategory',
+    { id: dto.categoryId, isDeleted: false }
+  );
+  if (!category) {
+    return ResponseFactory.notFound(ResponseMessages.CATEGORY.NOT_FOUND);
   }
+  const existingKey = await this.repo.findFirst<GeneralKeyValueStore>(
+    'generalKeyValueStore',
+    { categoryId: dto.categoryId, keyName: dto.keyName, isDeleted: false }
+  );
+  if (existingKey) {
+    return ResponseFactory.conflict(ResponseMessages.KEY_VALUE.ALREADY_EXISTS);
+  }
+
+  // Validate parent key if provided
+  if (dto.parentKeyId) {
+    const parentKey = await this.repo.findFirst<GeneralKeyValueStore>(
+      'generalKeyValueStore',
+      { id: dto.parentKeyId, isDeleted: false, isActive: true }
+    );
+    if (!parentKey) {
+      return ResponseFactory.notFound(
+        `Parent key with ID ${dto.parentKeyId} does not exist or is inactive`
+      );
+    }
+  }
+  const newStore = await this.repo.create<GeneralKeyValueStore, Partial<GeneralKeyValueStore>>(
+    'generalKeyValueStore',
+    {
+      categoryId: dto.categoryId,
+      keyName: dto.keyName,
+      parentKeyId: dto.parentKeyId ?? null,
+      sortOrder: dto.sortOrder ?? 0,
+      isActive: dto.isActive ?? true,
+    }
+  );
+
+  return newStore;
 }
 
 
+
   
-  async getGeneralKeyValueStore(id: string) {
-    const store = await this.prisma.generalKeyValueStore.findUnique({
-      where: { id, deleted: false },
-      include: { category: true }, 
+ async getGeneralKeyValueStore(id: string) {
+  const store = await this.repo.findFirst<GeneralKeyValueStore>(
+    'generalKeyValueStore',
+    { id, isDeleted: false }
+  );
+
+  if (!store) {
+    throw new RpcException({
+      code: status.NOT_FOUND,
+      message: ResponseMessages.KEY_VALUE.NOT_FOUND,
     });
-
-    if (!store) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `KeyValue Store with ID ${id} not found`,
-      });
-    }
-
-    return {
-      id: store.id,
-      categoryId: store.categoryId,
-      keyName: store.keyName,
-      iplId: store.iplId,
-      parentKeyId: store.parentKeyId,
-      sortOrder: store.sortOrder,
-      active: store.active,
-      category: store.category
-        ? { id: store.category.id, categoryName: store.category.categoryName }
-        : null,
-    };
   }
+
+  const category = await this.repo.findFirst<GeneralKeyValueCategory>(
+    'generalKeyValueCategory',
+    { id: store.categoryId, isDeleted: false }
+  );
+  return {
+    id: store.id,
+    categoryId: store.categoryId,
+    keyName: store.keyName,
+    parentKeyId: store.parentKeyId ,
+    sortOrder: store.sortOrder,
+    isActive: store.isActive,
+    createdAt: store.createdAt?.toISOString() ?? '',
+    updatedAt: store.updatedAt?.toISOString() ?? '',
+    category: category
+      ? {
+          id: category.id,
+          categoryName: category.categoryName,
+          description: category.description ?? '',
+        }
+      : null,
+    parent: null, 
+    keyValues: [], 
+  };
+}
+
+
 
 async listGeneralKeyValueStoreAll(
   page: number,
   limit: number,
   filters: Record<string, any> = {},
-  sortBy: string = "createdAt",
-  sortOrder: "asc" | "desc" = "desc",
+  sortBy: string = 'createdAt',
+  sortOrder: 'asc' | 'desc' = 'desc',
   searchTerm?: string,
-  dropdown: boolean = false
-): Promise<{
-  items: any[];
-  total: number;
-  currentPage: number;
-  totalPages: number;
-  limit: number;
-}> {
+  dropdown: boolean = false,
+  parent?: boolean,
+) {
   const parsedPage = page && page > 0 ? Number(page) : 1;
   const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
-  const { parentKeyId, ...otherFilters } = filters;
 
-  const { where, orderBy, take, skip, select } = buildQueryOptions({
-    entityName: "keyValueStore",
-    filters: otherFilters,
-    sortBy,
-    sortOrder,
-    searchTerm,
-    page: parsedPage,
-    limit: parsedLimit,
-    dropdown,
-  });
+  const { parentKeyId, categoryId, keyName, isActive, isDeleted, createdBy, updatedBy } = filters;
 
-  if (parentKeyId !== undefined) {
-    where.parentKeyId = parentKeyId;
-  }
+  let items: any[] = [];
+  let total = 0;
 
-  let items: any[];
-  let total: number;
+  // ===============================
+  // Parent category fetch
+  // ===============================
+  if (parent) {
+    const parentWhere: any = {
+      isActive: true,
+      isDeleted: false,
+      ...(categoryId ? { id: categoryId } : {}),
+    };
 
-  if (dropdown) {
-    items = await this.prisma.generalKeyValueStore.findMany({
-      where,
-      orderBy,
-      take,
-      skip,
-      select,
-    });
-    total = items.length;
-  } else {
-    [items, total] = await this.prisma.$transaction([
-      this.prisma.generalKeyValueStore.findMany({
-        where,
-        orderBy,
-        take,
-        skip,
-        include: {
-          category: {
-            select: { id: true, categoryName: true },
-          },
-          parent: { // 👈 Include parent data
-            select: {
-              id: true,
-              keyName: true,
-              iplId: true,
+    if (dropdown) {
+      items = await this.repo.findAll<GeneralKeyValueCategory>('generalKeyValueCategory', {
+        where: parentWhere,
+        orderBy: { categoryName: sortOrder },
+      });
+      total = items.length;
+    } else {
+      const paginated = await this.repo.findAllPaginated<GeneralKeyValueCategory>(
+        'generalKeyValueCategory',
+        {
+          where: parentWhere,
+          skip: (parsedPage - 1) * parsedLimit,
+          take: parsedLimit,
+          orderBy: { categoryName: sortOrder },
+          include: {
+            keyValues: {
+              where: { isActive: true, isDeleted: false },
+              orderBy: { sortOrder: 'asc' },
             },
           },
         },
-      }),
-      this.prisma.generalKeyValueStore.count({ where }),
-    ]);
-  }
+      );
 
-  const responseItems = items.map((store) => {
-    if (dropdown) return store;
+      items = paginated.data;
+      total = paginated.total;
+    }
+
+    const responseItems = items.map((category) => ({
+      id: category.id,
+      categoryName: category.categoryName,
+      description: category.description,
+      isActive: category.isActive,
+      createdBy: category.createdBy,
+      updatedBy: category.updatedBy,
+      createdAt: category.createdAt,
+      updatedAt: category.updatedAt,
+      keyValues:
+        category.keyValues?.map((kv: any) => ({
+          id: kv.id,
+          keyName: kv.keyName,
+        })) ?? [],
+    }));
 
     return {
-      id: store.id,
-      categoryId: store.categoryId,
-      keyName: store.keyName,
-      iplId: store.iplId,
-      parentKeyId: store.parentKeyId,
-      sortOrder: store.sortOrder,
-      active: store.active,
-      createdBy: store.createdBy,
-      updatedBy: store.updatedBy,
-      createdAt: store.createdAt,
-      updatedAt: store.updatedAt,
-      category: store.category
-        ? { id: store.category.id, categoryName: store.category.categoryName }
-        : null,
-      parent: store.parent
-        ? {
-            id: store.parent.id,
-            keyName: store.parent.keyName,
-            iplId: store.parent.iplId,
-          }
-        : null,
+      items: responseItems,
+      total,
+      currentPage: parsedPage,
+      totalPages: Math.ceil(total / parsedLimit),
+      limit: parsedLimit,
     };
-  });
+  }
 
-  const totalPages = Math.ceil(total / parsedLimit);
+  // ===============================
+  // Normal key-value fetch
+  // ===============================
+  const where: any = {
+    ...(isActive == null ? {} : { isActive }),
+    ...(isDeleted == null ? {} : { isDeleted }),
+    ...(categoryId ? { categoryId } : {}),
+    ...(parentKeyId ? { parentKeyId } : {}),
+    ...(keyName ? { keyName } : {}),
+    ...(createdBy ? { createdBy } : {}),
+    ...(updatedBy ? { updatedBy } : {}),
+  };
+
+  if (searchTerm) {
+    where.OR = [
+      { keyName: { contains: searchTerm, mode: 'insensitive' } },
+      { category: { categoryName: { contains: searchTerm, mode: 'insensitive' } } },
+    ];
+  }
+
+  if (dropdown) {
+    items = await this.repo.findWithFilters<GeneralKeyValueStore>('generalKeyValueStore', where);
+    total = items.length;
+  } else {
+    const paginated = await this.repo.findAllPaginated<GeneralKeyValueStore>('generalKeyValueStore', {
+      where,
+      skip: (parsedPage - 1) * parsedLimit,
+      take: parsedLimit,
+      orderBy: { [sortBy]: sortOrder },
+      include: {
+        category: { select: { id: true, categoryName: true } },
+        parent: { select: { id: true, keyName: true } },
+      },
+    });
+
+    items = paginated.data;
+    total = paginated.total;
+  }
+
+  const responseItems = items.map((store) => ({
+    id: store.id,
+    categoryId: store.categoryId,
+    keyName: store.keyName,
+    parentKeyId: store.parentKeyId,
+    sortOrder: store.sortOrder,
+    isActive: store.isActive,
+    createdBy: store.createdBy,
+    updatedBy: store.updatedBy,
+    createdAt: store.createdAt,
+    updatedAt: store.updatedAt,
+    category: store.category
+      ? { id: store.category.id, categoryName: store.category.categoryName }
+      : null,
+    parent: store.parent
+      ? { id: store.parent.id, keyName: store.parent.keyName }
+      : null,
+  }));
 
   return {
     items: responseItems,
     total,
     currentPage: parsedPage,
-    totalPages,
+    totalPages: Math.ceil(total / parsedLimit),
     limit: parsedLimit,
   };
 }
 
 
+ async updateGeneralKeyValueStore(id: string, dto: UpdateGeneralKeyValueStoreDto) {
+  const existing = await this.repo.findFirst<GeneralKeyValueStore>('generalKeyValueStore', {
+    id,
+    isDeleted: false,
+  });
 
+  if (!existing) {
+    return ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND);
+  }
 
+  if (
+    (dto.keyName && dto.keyName !== existing.keyName) ||
+    (dto.categoryId && dto.categoryId !== existing.categoryId)
+  ) {
+    const duplicate = await this.repo.findFirst<GeneralKeyValueStore>('generalKeyValueStore', {
+      keyName: dto.keyName ?? existing.keyName,
+      categoryId: dto.categoryId ?? existing.categoryId,
+      isDeleted: false,
+    });
 
-  async updateGeneralKeyValueStore(id: string, dto: UpdateGeneralKeyValueStoreDto) {
-    try {
-      const existing = await this.prisma.generalKeyValueStore.findUnique({
-        where: { id, deleted: false },
-      });
-
-      if (!existing) {
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `KeyValue Store with ID ${id} not found`,
-        });
-      }
-
-      // Check for duplicates if keyName or categoryId is being updated
-      if ((dto.keyName && dto.keyName !== existing.keyName) ||
-        (dto.categoryId && dto.categoryId !== existing.categoryId)) {
-        const duplicate = await this.prisma.generalKeyValueStore.findFirst({
-          where: {
-            keyName: dto.keyName ?? existing.keyName,
-            categoryId: dto.categoryId ?? existing.categoryId,
-            deleted: false,
-            NOT: { id },
-          },
-        });
-        if (duplicate) {
-          throw new RpcException({
-            code: status.ALREADY_EXISTS,
-            message: `Key name "${dto.keyName}" already exists in this category`,
-          });
-        }
-      }
-
-      return await this.prisma.generalKeyValueStore.update({
-        where: { id },
-        data: {
-          categoryId: dto.categoryId ?? existing.categoryId,
-          keyName: dto.keyName ?? existing.keyName,
-          parentKeyId: dto.parentKeyId ?? existing.parentKeyId,
-          sortOrder: dto.sortOrder ?? existing.sortOrder,
-          active: dto.active ?? existing.active,
-        },
-      });
-    } catch (err: any) {
-      if (err instanceof RpcException) throw err;
-
-      // Handle unique constraint violation on update
-      if (err.code === 'P2002') {
-        throw new RpcException({
-          code: status.ALREADY_EXISTS,
-          message: `Key name "${dto.keyName}" already exists in this category`,
-        });
-      }
-
-      throw new RpcException({
-        code: status.INTERNAL,
-        message: err.message || 'Internal server error',
-      });
+    if (duplicate) {
+      return ResponseFactory.conflict(ResponseMessages.KEY_VALUE.ALREADY_EXISTS);
     }
   }
+  const updated = await this.repo.update<GeneralKeyValueStore, Partial<GeneralKeyValueStore>>(
+    'generalKeyValueStore',
+    { id },
+    {
+      categoryId: dto.categoryId ?? existing.categoryId,
+      keyName: dto.keyName ?? existing.keyName,
+      parentKeyId: dto.parentKeyId ?? existing.parentKeyId,
+      sortOrder: dto.sortOrder ?? existing.sortOrder,
+      isActive: dto.isActive ?? existing.isActive,
+      updatedAt: new Date(),
+    }
+  );
 
-  async deleteGeneralKeyValueStore(ids: string[] | string) {
-    // Convert single string to array
-  const idArray = Array.isArray(ids) ? ids : [ids];
-
-  const existing = await this.prisma.generalKeyValueStore.findMany({
-    where: { 
-      id: { in: idArray },
-      deleted: false 
-    },
-  });
-
-  const foundIds = existing.map(keystore => keystore.id);
-  const notFoundIds = idArray.filter(id => !foundIds.includes(id));
-
-  if (notFoundIds.length > 0) {
-    throw new RpcException({
-      code: status.NOT_FOUND,
-      message: `General Key Value Store with IDs ${notFoundIds.join(', ')} not found or already deleted`,
-    });
-  }
-
-  // Soft delete instead of hard delete
-  await this.prisma.generalKeyValueStore.updateMany({
-    where: { 
-      id: { in: foundIds } 
-    },
-    data: { 
-      deleted: true,
-      updatedAt: new Date() 
-    },
-  });
-
-  return { 
-    message: `Deleted successfully`,
-    deletedCount: foundIds.length 
-  };
+  return updated;
 }
 
-  async GeneralkeyValueStoreSearch(dto: SearchGeneralKeyValueStoreDto) {
-    const { page = 1, limit = 10, search } = dto;
-    const skip = (page - 1) * limit;
-    const where: any = { deleted: false };
 
-    if (search && search.trim() !== '') {
-      const term = search.trim();
-      where.OR = [
-        { keyName: { contains: term, mode: 'insensitive' } },
-        { iplId: { contains: term, mode: 'insensitive' } },
-        { categoryId: { contains: term, mode: 'insensitive' } },
-      ];
-    }
+ async deleteGeneralKeyValueStore(ids: string[] | string) {
+  const idArray = Array.isArray(ids)
+    ? ids.filter(Boolean)
+    : ids.split(',').map(id => id.trim()).filter(Boolean);
 
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.generalKeyValueStore.findMany({
-        skip,
-        take: limit,
-        where,
-        orderBy: { createdAt: 'desc' },
-        include: { category: true }, 
-      }),
-      this.prisma.generalKeyValueStore.count({ where }),
-    ]);
+  const existing = await this.repo.findAll<GeneralKeyValueStore>('generalKeyValueStore', {
+    where: { id: { in: idArray }, isDeleted: false },
+  });
 
-    // Format response
-    const responseItems = items.map((store) => ({
-      id: store.id,
-      categoryId: store.categoryId,
-      keyName: store.keyName,
-      iplId: store.iplId,
-      parentKeyId: store.parentKeyId,
-      sortOrder: store.sortOrder,
-      active: store.active,
-      category: store.category
-        ? { id: store.category.id, categoryName: store.category.categoryName }
-        : null,
-    }));
-
-    return { 
-      items: responseItems, 
-      total, 
-      page, 
-      limit,
-      totalPages: Math.ceil(total / limit)
-    };
+  const foundIds = existing.map(kv => kv.id);
+  const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+  if (notFoundIds.length > 0) {
+    ResponseFactory.notFound(
+      `General Key Value Store with IDs ${notFoundIds.join(', ')} not found or already deleted`
+    );
   }
+  await Promise.all(
+    foundIds.map(id => {
+      console.log('Soft deleting General Key Value Store ID:', id);
+      return this.repo.update<GeneralKeyValueStore, Partial<GeneralKeyValueStore>>(
+        'generalKeyValueStore',
+        { id },
+        { isDeleted: true, updatedAt: new Date() }
+      );
+    })
+  );
+
+  
+}
+
+
+//   async GeneralkeyValueStoreSearch(dto: SearchGeneralKeyValueStoreDto) {
+//     const { page = 1, limit = 10, search } = dto;
+//     const skip = (page - 1) * limit;
+//     const where: any = { deleted: false };
+
+//     if (search && search.trim() !== '') {
+//       const term = search.trim();
+//       where.OR = [
+//         { keyName: { contains: term, mode: 'insensitive' } },
+//         { iplId: { contains: term, mode: 'insensitive' } },
+//         { categoryId: { contains: term, mode: 'insensitive' } },
+//       ];
+//     }
+
+//     const [items, total] = await this.prisma.$transaction([
+//       this.prisma.generalKeyValueStore.findMany({
+//         skip,
+//         take: limit,
+//         where,
+//         orderBy: { createdAt: 'desc' },
+//         include: { category: true }, 
+//       }),
+//       this.prisma.generalKeyValueStore.count({ where }),
+//     ]);
+
+//     // Format response
+//     const responseItems = items.map((store) => ({
+//       id: store.id,
+//       categoryId: store.categoryId,
+//       keyName: store.keyName,
+//       iplId: store.iplId,
+//       parentKeyId: store.parentKeyId,
+//       sortOrder: store.sortOrder,
+//       active: store.active,
+//       category: store.category
+//         ? { id: store.category.id, categoryName: store.category.categoryName }
+//         : null,
+//     }));
+
+//     return { 
+//       items: responseItems, 
+//       total, 
+//       page, 
+//       limit,
+//       totalPages: Math.ceil(total / limit)
+//     };
+//   }
 }

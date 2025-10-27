@@ -1,234 +1,223 @@
 import { Injectable } from '@nestjs/common';
-import { generateIplId } from '@app/shared/utils/iplIdGenerator';
 import { CreateGeneralDiscountDto, UpdateGeneralDiscountDto } from './dto/general-discount.dto';
-import { RpcException } from '@nestjs/microservices';
-import { status } from '@grpc/grpc-js';
 import { PrismaService } from '../../prisma/prisma.service';
-import { buildQueryOptions } from '@app/shared/utils/query-utils';
+import { RepositoryService } from '@app/shared/repositories/prisma.respository';
+import { ResponseFactory } from '@app/shared';
+import { GeneralKeyValueStore } from '../general-key-value-store/interface/general-key-value-store.interface';
+import { GeneralDiscount, GeneralProductDiscountMap } from './interface/general-discount.interface';
+import { ResponseMessages } from '@app/shared/utils/response-messages';
 
 @Injectable()
 export class GeneralDiscountService {
-  constructor(
-    private readonly prisma: PrismaService
-  ) { }
-
-  async createGeneralDiscount(dto: CreateGeneralDiscountDto) {
-    try {
-      const iplDiscountId = await generateIplId({
-        prefixSource: dto.name,
-        model: this.prisma.generalDiscount,
-        fieldName: 'iplDiscountId',
-      });
-
-      const iplProductId = await generateIplId({
-        prefixSource: dto.name,
-        model: this.prisma.generalProductDiscountMap,
-        fieldName: 'iplProductId',
-      });
-
-      return await this.prisma.$transaction(async (tx) => {
-        // Step 1: create discount
-        const discount = await tx.generalDiscount.create({
-          data: {
-            iplDiscountId,
-            name: dto.name,
-            description: dto.description,
-            maxLimit: dto.maxLimit,
-            autoApply: dto.autoApply,
-            mandatory: dto.mandatory,
-            active: dto.active ?? true,
-          },
-        });
-
-        // Step 2: create mapping only if productId is provided
-        if (dto.productId) {
-          await tx.generalProductDiscountMap.create({
-            data: {
-              productId: dto.productId,
-              iplProductId,
-              discountId: discount.id,
-              policyTypeId: dto.policyTypeId,
-              iplPolicyTypeId: dto.iplPolicyTypeId,
-            },
-          });
+   private readonly repo: RepositoryService;
+    
+        constructor(private readonly prisma: PrismaService) {
+            this.repo = new RepositoryService(prisma);
         }
 
-        return discount;
-      });
-    } catch (error: any) {
-      // Handle unique constraint violations
-      if (error.code === 'P2002') {
-        throw new RpcException({
-          code: status.ALREADY_EXISTS,
-          message: `Discount with name "${dto.name}" already exists`,
-        });
-      }
+ async createGeneralDiscount(dto: CreateGeneralDiscountDto) {
+  const existingDiscount = await this.repo.findFirst<GeneralDiscount>(
+    'generalDiscount',
+    { name: dto.name, isDeleted: false },
+  );
 
-      // Handle foreign key constraint violations
-      if (error.code === 'P2003') {
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `Referenced product or policy type does not exist`,
-        });
-      }
+  if (existingDiscount) {
+    return ResponseFactory.conflict(
+ResponseMessages.GENERAL_DISCOUNT.ALREADY_EXISTS    );
+  }
 
-      throw new RpcException({
-        code: status.INTERNAL,
-        message: error.message || 'Internal server error',
-      });
+  let product: GeneralKeyValueStore | null = null;
+  let policyType: GeneralKeyValueStore | null = null;
+
+  if (dto.productId) {
+    [product, policyType] = await Promise.all([
+      this.repo.findFirst<GeneralKeyValueStore>('generalKeyValueStore', {
+        id: dto.productId,
+        isDeleted: false,
+      }),
+      this.repo.findFirst<GeneralKeyValueStore>('generalKeyValueStore', {
+        id: dto.policyTypeId,
+        isDeleted: false,
+      }),
+    ]);
+
+    if (!product) {
+      return ResponseFactory.notFound(
+ResponseMessages.GENERAL_DISCOUNT.PRODUCT_NOT_FOUND      );
+    }
+
+    if (!policyType) {
+      return ResponseFactory.notFound(
+ResponseMessages.GENERAL_DISCOUNT.POLICY_NOTFOUND      );
     }
   }
+
+  const discount = await this.repo.create<GeneralDiscount, Partial<GeneralDiscount>>(
+    'generalDiscount',
+    {
+      name: dto.name,
+      description: dto.description,
+      maxLimit: dto.maxLimit,
+      autoApply: dto.autoApply ?? false,
+      mandatory: dto.mandatory ?? false,
+      isActive: dto.isActive ?? true,
+    }
+  );
+
+  if (product && policyType) {
+    await this.repo.create<GeneralProductDiscountMap, Partial<GeneralProductDiscountMap>>(
+      'generalProductDiscountMap',
+      {
+        productId: product.id,
+        discountId: discount.id,
+        policyTypeId: policyType.id,
+      }
+    );
+  }
+
+  return discount;
+}
+
+
 
  
 
-  async getGeneralDiscount(id: string) {
-    const discount = await this.prisma.generalDiscount.findUnique({
-      where: { id, deleted: false },
-    });
-    
-    if (!discount) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Discount with ID ${id} not found`,
-      });
-    }
-    
-    return discount;
-  }
-
-async listGeneralDiscounts(
-  page: number,
-  limit: number,
-  filters: Record<string, any> = {},
-  sortBy: string = "name",
-  sortOrder: "asc" | "desc" = "asc",
-  searchTerm?: string,
-  dropdown: boolean = false
-) {
-  const parsedPage = page && page > 0 ? Number(page) : 1;
-  const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
-
-  // Build base query options without productId and policyTypeId
-  const { where: baseWhere, orderBy, take, skip, select } = buildQueryOptions({
-    entityName: "discount",
-    filters: { ...filters }, // Create a copy to avoid mutating original
-    sortBy,
-    sortOrder,
-    searchTerm,
-    page: parsedPage,
-    limit: dropdown ? 50 : parsedLimit,
-    dropdown,
+ async getGeneralDiscount(id: string) {
+  const discount = await this.repo.findFirst<GeneralDiscount>('generalDiscount', {
+    id,
+    isDeleted: false,
   });
 
-  // Remove productId and policyTypeId from baseWhere as they don't exist on GeneralDiscount
-  const { productId, policyTypeId, ...cleanBaseWhere } = baseWhere as any;
+  if (!discount) {
+    return ResponseFactory.notFound(ResponseMessages.GENERAL_DISCOUNT.NOT_FOUND);
+  }
 
-  // Create the final where condition with relationship filtering
-  const where: any = {
-    ...cleanBaseWhere,
+  let product: GeneralKeyValueStore | null = null;
+  let policyType: GeneralKeyValueStore | null = null;
+
+  const mapping = await this.repo.findFirst<GeneralProductDiscountMap>(
+    'generalProductDiscountMap',
+    { discountId: discount.id, isDeleted: false }
+  );
+
+  if (mapping) {
+    if (mapping.productId) {
+      product = await this.repo.findFirst<GeneralKeyValueStore>(
+        'generalKeyValueStore',
+        { id: mapping.productId, isDeleted: false }
+      );
+    }
+
+    if (mapping.policyTypeId) {
+      policyType = await this.repo.findFirst<GeneralKeyValueStore>(
+        'generalKeyValueStore',
+        { id: mapping.policyTypeId, isDeleted: false }
+      );
+    }
+  }
+
+  return {
+    ...discount,
+    product: product
+      ? {
+          id: product.id,
+          keyName: product.keyName,
+          categoryId: product.categoryId ?? null,
+        }
+      : null,
+    policyType: policyType
+      ? {
+          id: policyType.id,
+          keyName: policyType.keyName,
+        }
+      : null,
   };
+}
 
-  // Handle relationship filtering through productMappings
-  if (filters.productId || filters.policyTypeId) {
-    where.productMappings = {
-      some: {
-        ...(filters.productId && { productId: filters.productId }),
-        ...(filters.policyTypeId && { policyTypeId: filters.policyTypeId }),
+
+
+async listGeneralDiscounts({
+  page = 1,
+  limit = 10,
+  filters = {},
+  sortBy = "name",
+  sortOrder = "asc",
+  searchTerm,
+  dropdown = false,
+}: {
+  page?: number;
+  limit?: number;
+  filters?: Record<string, any>;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  searchTerm?: string;
+  dropdown?: boolean;
+}) {
+  const parsedPage = Number(page) > 0 ? Number(page) : 1;
+  const parsedLimit = Number(limit) > 0 ? Number(limit) : 10;
+  const skip = (parsedPage - 1) * parsedLimit;
+
+  const { productId, policyTypeId, ...cleanFilters } = filters;
+  if (!dropdown) cleanFilters.isDeleted = false;
+
+  const total = await this.repo.count("generalDiscount", cleanFilters);
+  let discounts = await this.repo.findAll<GeneralDiscount>("generalDiscount", {
+    where: cleanFilters,
+    orderBy: { [sortBy]: sortOrder },
+    skip: dropdown ? 0 : skip,
+    take: dropdown ? undefined : parsedLimit,
+  });
+
+  if (discounts.length === 0) {
+    return { items: [], total: 0, currentPage: parsedPage, totalPages: 0, limit: parsedLimit };
+  }
+
+  const discountIds = discounts.map(d => d.id);
+
+  let mappings: GeneralProductDiscountMap[] = await this.repo.findAll<GeneralProductDiscountMap>(
+    "generalProductDiscountMap",
+    {
+      where: {
+        discountId: { in: discountIds },
+        ...(productId && { productId }),
+        ...(policyTypeId && { policyTypeId }),
       },
-    };
+    }
+  );
+
+  if (productId || policyTypeId) {
+    const validDiscountIds = mappings.map(m => m.discountId);
+    discounts = discounts.filter(d => validDiscountIds.includes(d.id));
   }
 
-  let discounts: any[];
-  let total: number;
+  const productIds = mappings.map(m => m.productId).filter(Boolean);
+  const policyTypeIds = mappings.map(m => m.policyTypeId).filter(Boolean);
 
-  if (dropdown) {
-    discounts = await this.prisma.generalDiscount.findMany({
-      where,
-      orderBy,
-      take,
-      skip,
-      select, 
-    });
-    total = discounts.length;
-  } else {
-    [discounts, total] = await this.prisma.$transaction([
-      this.prisma.generalDiscount.findMany({
-        where,
-        orderBy,
-        take,
-        skip,
-        include: {
-          productMappings: {
-            include: {
-              product: {
-                select: {
-                  id: true,
-                  keyName: true,
-                  categoryId: true,
-                  category: {
-                    select: {
-                      id: true,
-                      categoryName: true,
-                      description: true,
-                      iplIdFormat: true,
-                      active: true,
-                      keyValues: true,
-                    },
-                  },
-                },
-              },
-              policyType: { select: { id: true, keyName: true } },
-            },
-          },
-        },
-      }),
-      this.prisma.generalDiscount.count({ where }),
-    ]);
-  }
+  const products = productIds.length
+    ? await this.repo.findAll<GeneralKeyValueStore>("generalKeyValueStore", {
+        where: { id: { in: productIds }, isDeleted: false },
+      })
+    : [];
 
-  const items = discounts.map((discount) => {
-    if (dropdown) return discount;
+  const policyTypes = policyTypeIds.length
+    ? await this.repo.findAll<GeneralKeyValueStore>("generalKeyValueStore", {
+        where: { id: { in: policyTypeIds }, isDeleted: false },
+      })
+    : [];
 
-    const mapping = discount.productMappings?.[0];
+  const items = discounts.map(discount => {
+    const mapping = mappings.find(m => m.discountId === discount.id);
+    const product = mapping ? products.find(p => p.id === mapping.productId) : null;
+    const policyType = mapping ? policyTypes.find(p => p.id === mapping.policyTypeId) : null;
+
     return {
-      id: discount.id,
-      iplDiscountId: discount.iplDiscountId,
-      name: discount.name,
-      description: discount.description,
-      maxLimit: discount.maxLimit,
-      autoApply: discount.autoApply,
-      mandatory: discount.mandatory,
-      active: discount.active,
-      createdBy: discount.createdBy,
-      updatedBy: discount.updatedBy,
-      createdAt: discount.createdAt,
-      updatedAt: discount.updatedAt,
+      ...discount,
       productId: mapping?.productId ?? null,
       policyTypeId: mapping?.policyTypeId ?? null,
-      iplPolicyTypeId: mapping?.iplPolicyTypeId ?? null,
-      product: mapping?.product
-        ? {
-            id: mapping.product.id,
-            keyName: mapping.product.keyName,
-            categoryId: mapping.product.categoryId,
-            category: mapping.product.category
-              ? {
-                  id: mapping.product.category.id,
-                  categoryName: mapping.product.category.categoryName,
-                  description: mapping.product.category.description,
-                  iplIdFormat: mapping.product.category.iplIdFormat,
-                  active: mapping.product.category.active,
-                  keyValues: mapping.product.category.keyValues,
-                }
-              : null,
-          }
+      product: product
+        ? { id: product.id, keyName: product.keyName, categoryId: product.categoryId ?? null }
         : null,
-      policyType: mapping?.policyType
-        ? {
-            id: mapping.policyType.id,
-            keyName: mapping.policyType.keyName,
-          }
-        : null,
+      policyType: policyType ? { id: policyType.id, keyName: policyType.keyName } : null,
     };
   });
 
@@ -242,94 +231,122 @@ async listGeneralDiscounts(
 }
 
 
-  async updateGeneralDiscount(id: string, dto: UpdateGeneralDiscountDto) {
-    const existing = await this.prisma.generalDiscount.findUnique({ 
-      where: { id, deleted: false } 
-    });
 
-    if (!existing) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Discount with ID ${id} not found`,
-      });
-    }
 
-    // Check for duplicate name if it's being updated
-    if (dto.name && dto.name !== existing.name) {
-      const duplicate = await this.prisma.generalDiscount.findFirst({
-        where: {
-          name: dto.name,
-          deleted: false,
-          NOT: { id },
-        },
-      });
 
-      if (duplicate) {
-        throw new RpcException({
-          code: status.ALREADY_EXISTS,
-          message: `Discount with name "${dto.name}" already exists`,
-        });
-      }
-    }
-
-    return this.prisma.generalDiscount.update({
-      where: { id },
-      data: {
-        name: dto.name ?? existing.name,
-        description: dto.description ?? existing.description,
-        maxLimit: dto.maxLimit ?? existing.maxLimit,
-        autoApply: dto.autoApply ?? existing.autoApply,
-        mandatory: dto.mandatory ?? existing.mandatory,
-        active: dto.active ?? existing.active,
-        updatedAt: new Date(),
-      },
-    });
-  }
-
- async deleteGeneralDiscount(ids: string[] | string) {
-  const idArray = Array.isArray(ids) ? ids : [ids];
-
-  const existing = await this.prisma.generalDiscount.findMany({
-    where: {
-      id: { in: idArray },
-      deleted: false,
-    },
+async updateGeneralDiscount(id: string, dto: UpdateGeneralDiscountDto) {
+  const existing = await this.repo.findFirst<GeneralDiscount>('generalDiscount', {
+    id,
+    isDeleted: false,
   });
 
-  const foundIds = existing.map(discount => discount.id);
+  if (!existing) {
+    return ResponseFactory.notFound(ResponseMessages.GENERAL_DISCOUNT.NOT_FOUND);
+  }
+
+  if (dto.name && dto.name !== existing.name) {
+    const allWithName = await this.repo.findAll<GeneralDiscount>('generalDiscount', {
+      where: { name: dto.name, isDeleted: false },
+    });
+    const duplicate = allWithName.find(d => d.id !== id);
+    if (duplicate) {
+      return ResponseFactory.conflict(ResponseMessages.GENERAL_DISCOUNT.ALREADY_EXISTS);
+    }
+  }
+
+  const updatedDiscount = await this.repo.update<GeneralDiscount, Partial<GeneralDiscount>>(
+    'generalDiscount',
+    { id },
+    {
+      name: dto.name ?? existing.name,
+      description: dto.description ?? existing.description,
+      maxLimit: dto.maxLimit ?? existing.maxLimit,
+      autoApply: dto.autoApply ?? existing.autoApply,
+      mandatory: dto.mandatory ?? existing.mandatory,
+      isActive: dto.isActive ?? existing.isActive,
+      updatedAt: new Date(),
+    }
+  );
+
+  if (dto.productId || dto.policyTypeId) {
+    const mapping = await this.repo.findFirst<GeneralProductDiscountMap>(
+      'generalProductDiscountMap',
+      { discountId: id }
+    );
+
+    if (!mapping) {
+      return ResponseFactory.notFound(ResponseMessages.GENERAL_DISCOUNT.NOT_FOUND);
+    }
+
+    const dataToUpdate: Partial<GeneralProductDiscountMap> = {};
+
+    if (dto.productId) {
+      const product = await this.repo.findFirst<GeneralKeyValueStore>(
+        'generalKeyValueStore',
+        { id: dto.productId, isDeleted: false }
+      );
+      if (!product) return ResponseFactory.notFound(ResponseMessages.GENERAL_DISCOUNT.PRODUCT_NOT_FOUND);
+      dataToUpdate.productId = product.id;
+    }
+
+    if (dto.policyTypeId) {
+      const policyType = await this.repo.findFirst<GeneralKeyValueStore>(
+        'generalKeyValueStore',
+        { id: dto.policyTypeId, isDeleted: false }
+      );
+      if (!policyType) return ResponseFactory.notFound(ResponseMessages.GENERAL_DISCOUNT.POLICY_NOTFOUND);
+      dataToUpdate.policyTypeId = policyType.id;
+    }
+
+    await this.repo.update<GeneralProductDiscountMap, Partial<GeneralProductDiscountMap>>(
+      'generalProductDiscountMap',
+      { id: mapping.id },
+      dataToUpdate
+    );
+  }
+
+  return updatedDiscount;
+}
+
+async deleteGeneralDiscount(ids: string[] | string) {
+  const idArray = Array.isArray(ids) ? ids.filter(Boolean) : [ids].filter(Boolean);
+
+  const existing = await this.repo.findAll<GeneralDiscount>(
+    'generalDiscount',
+    { where: { id: { in: idArray }, isDeleted: false } }
+  );
+
+  if (!existing.length) {
+    return ResponseFactory.notFound('No active discounts found for the given IDs.');
+  }
+
+  const foundIds = existing.map(d => d.id);
   const notFoundIds = idArray.filter(id => !foundIds.includes(id));
 
   if (notFoundIds.length > 0) {
-    throw new RpcException({
-      code: status.NOT_FOUND,
-      message: `Discount with IDs ${notFoundIds.join(', ')} not found or already deleted`,
-    });
+    return ResponseFactory.notFound(
+      `Discounts with IDs ${notFoundIds.join(', ')} not found or already deleted.`
+    );
   }
 
-  // Transaction: mark discounts as deleted & remove mappings
-  const result = await this.prisma.$transaction(async (tx) => {
-    // Soft delete discounts
-    const discountUpdate = await tx.generalDiscount.updateMany({
-      where: { id: { in: foundIds } },
-      data: { deleted: true },
-    });
+  const mappings = await this.repo.findAll<GeneralProductDiscountMap>(
+    'generalProductDiscountMap',
+    { where: { discountId: { in: foundIds } } }
+  );
 
-    // Remove associated product mappings
-    const mappingDelete = await tx.generalProductDiscountMap.deleteMany({
-      where: { discountId: { in: foundIds } },
-    });
+  await this.repo.updateMany(
+    'generalDiscount',
+    { id: { in: foundIds } },
+    { isDeleted: true, isActive: false, updatedAt: new Date() }
+  );
 
-    return {
-      discountsDeleted: discountUpdate.count,
-      mappingsDeleted: mappingDelete.count,
-    };
-  });
+  if (mappings.length > 0) {
+    const mappingIds = mappings.map(m => m.id);
+    await this.repo.deleteMany('generalProductDiscountMap', { id: { in: mappingIds } });
+  }
 
-  return {
-    message: `Deleted successfully`,
-    deletedDiscounts: result.discountsDeleted,
-    deletedMappings: result.mappingsDeleted,
-  };
+  
 }
+
 
 }

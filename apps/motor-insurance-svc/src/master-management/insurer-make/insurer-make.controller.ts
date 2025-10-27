@@ -7,24 +7,36 @@ import { CreateInsurerMakeDto, UpdateInsurerMakeDto } from '../model/dtos/insure
 export class InsurerMakeController {
   constructor(private readonly insurerMakeService: InsurerMakeService) {}
 
-  @GrpcMethod('MotorInsuranceService', 'CreateInsMake')
+  @GrpcMethod('MotorInsuranceService', 'CreateInsurerMake')
   async createInsurerMake(data: CreateInsurerMakeDto) {
     const created = await this.insurerMakeService.createMake(data);
     return { insurerMake: created };
   }
 
-  @GrpcMethod('MotorInsuranceService', 'GetInsMake')
+  @GrpcMethod('MotorInsuranceService', 'GetInsurerMake')
   async getInsurerMake({ id }: { id: string }) {
     const insurerMake = await this.insurerMakeService.getMake(id);
     return { insurerMake };
   }
 
-  @GrpcMethod('MotorInsuranceService', 'ListInsMake')
-  async listInsurerMakes(data: { page: number; limit: number }) {
+  @GrpcMethod('MotorInsuranceService', 'ListInsurerMakes')
+  async listInsurerMakes(data: { page: number; limit: number ; filters?: Record<string, string>;  }) {
     const page = data.page || 1;
     const limit = data.limit || 10;
-
-    const { items, totalItems } = await this.insurerMakeService.listMakes(page, limit);
+        const filterMap = data.filters || {};
+      const servicePayload = {
+      page,
+      limit,
+      searchTerm: filterMap.searchTerm,
+      sortBy: filterMap.sortBy,
+      sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',
+      active: filterMap.active !== undefined ? filterMap.active === 'true' : undefined,
+      deleted: filterMap.deleted ? filterMap.deleted === 'true' : false,
+      dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
+      createdBy: filterMap.createdBy,
+      updatedBy: filterMap.updatedBy,
+    };
+    const { items, totalItems } = await this.insurerMakeService.listMakes(servicePayload);
     const totalPages = Math.ceil(totalItems / limit);
 
     return {
@@ -35,14 +47,14 @@ export class InsurerMakeController {
     };
   }
 
-  @GrpcMethod('MotorInsuranceService', 'UpdateInsMake')
+  @GrpcMethod('MotorInsuranceService', 'UpdateInsurerMake')
   async updateInsurerMake(data: { id: string } & UpdateInsurerMakeDto) {
     const { id, ...dto } = data;
     return this.insurerMakeService.updateMake(id, dto);
   }
 
-  @GrpcMethod('MotorInsuranceService', 'DeleteInsMake')
-  async deleteInsurerMake(data: { id: string }) {
+  @GrpcMethod('MotorInsuranceService', 'DeleteInsurerMake')
+  async deleteInsurerMake(data: { id: string[] }) {
     await this.insurerMakeService.deleteMake(data.id);
     return {};
   }

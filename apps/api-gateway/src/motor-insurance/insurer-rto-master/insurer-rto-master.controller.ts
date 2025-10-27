@@ -2,40 +2,38 @@ import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/
 import { InsurerRtoMasterService } from './insurer-rto-master.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { RtoMaster } from './interface/insurer-rto-master.interface';
-import { CreateInsurerRtoDto, PaginationDto, UpdateInsurerRtoDto } from './dto/insurer-rto-master.dto';
+import { InsurerRtoValueInterface } from './interface/insurer-rto-master.interface';
+import { CreateInsurerRtoDto, IRtoPaginationFilters, UpdateInsurerRtoDto } from './dto/insurer-rto-master.dto';
 
 @Controller('insurer-rto-master')
 export class InsurerRtoMasterController {
   constructor(private readonly insurerRtoMasterService: InsurerRtoMasterService) {}
 
-  //  Create Insurer RTO
   @Post()
-  @ApiOperation({ summary: 'Create an insurer RTO' })
+  @ApiOperation({ summary: 'Create Insurer RTO' })
   @ApiResponse({
     status: 201,
     description: 'Insurer RTO created successfully',
-    type: BaseResponse<RtoMaster>,
+    type: BaseResponse<InsurerRtoValueInterface>,
   })
   async createInsurerRto(
     @Body() dto: CreateInsurerRtoDto,
-  ): Promise<BaseResponse<RtoMaster>> {
+  ): Promise<BaseResponse<InsurerRtoValueInterface>> {
     const rto = await this.insurerRtoMasterService.createRto(dto);
     return ResponseFactory.created(rto, 'Insurer RTO created successfully');
   }
 
-  // List all Insurer RTOs (with pagination)
   @Get()
-  @ApiOperation({ summary: 'List insurer RTOs with pagination' })
+  @ApiOperation({ summary: 'List insurer RTOs (paginated)' })
   @ApiResponse({
     status: 200,
-    description: 'Insurer RTOs retrieved successfully',
-    type: BaseResponse<{ items: RtoMaster[]; total: number; page: number; limit: number; totalPages: number }>,
+    description: 'List of insurer RTOs retrieved successfully',
+    type: BaseResponse<{ items: InsurerRtoValueInterface[]; total: number; page: number; limit: number; totalPages: number }>,
   })
-  async listInsurerRto(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
-    const { page = 1, limit = 10 } = query;
+  async listInsurerRto(@Query() query: IRtoPaginationFilters): Promise<BaseResponse<any>> {
+    const { page = 1, limit = 10 , ...filters} = query;
     const { items, total, currentPage, totalPages } =
-      await this.insurerRtoMasterService.listRto({ page, limit });
+      await this.insurerRtoMasterService.listRto({ page, limit , ...filters});
 
     return ResponseFactory.success(
       { items, total, page: currentPage, limit, totalPages },
@@ -43,45 +41,44 @@ export class InsurerRtoMasterController {
     );
   }
 
-  //  Get Insurer RTO by ID
   @Get(':id')
-  @ApiOperation({ summary: 'Get an insurer RTO by ID' })
+  @ApiOperation({ summary: 'Get Insurer RTO by ID' })
   @ApiResponse({
     status: 200,
     description: 'Insurer RTO retrieved successfully',
-    type: BaseResponse<RtoMaster>,
+    type: BaseResponse<InsurerRtoValueInterface>,
   })
-  async getInsurerRto(@Param('id') id: string): Promise<BaseResponse<RtoMaster>> {
+  async getInsurerRto(@Param('id') id: string): Promise<BaseResponse<InsurerRtoValueInterface>> {
     const rto = await this.insurerRtoMasterService.getRto(id);
     return ResponseFactory.success(rto, 'Insurer RTO retrieved successfully');
   }
 
-  //  Update Insurer RTO
   @Put(':id')
-  @ApiOperation({ summary: 'Update an insurer RTO by ID' })
+  @ApiOperation({ summary: 'Update Insurer RTO by ID' })
   @ApiResponse({
     status: 200,
     description: 'Insurer RTO updated successfully',
-    type: BaseResponse<RtoMaster>,
+    type: BaseResponse<InsurerRtoValueInterface>,
   })
   async updateInsurerRto(
     @Param('id') id: string,
     @Body() dto: UpdateInsurerRtoDto,
-  ): Promise<BaseResponse<RtoMaster>> {
+  ): Promise<BaseResponse<InsurerRtoValueInterface>> {
     const updated = await this.insurerRtoMasterService.updateRto({ ...dto, id });
     return ResponseFactory.success(updated, 'Insurer RTO updated successfully');
   }
 
-  //  Delete Insurer RTO
-  @Delete(':id')
-  @ApiOperation({ summary: 'Delete an insurer RTO by ID' })
+  @Delete()
+  @ApiOperation({ summary: 'Bulk delete Insurer RTOs' })
   @ApiResponse({
     status: 200,
-    description: 'Insurer RTO deleted successfully',
+    description: 'Insurer RTOs deleted successfully',
     type: BaseResponse<null>,
   })
-  async deleteInsurerRto(@Param('id') id: string): Promise<BaseResponse<null>> {
-    await this.insurerRtoMasterService.deleteRto(id);
-    return ResponseFactory.success(null, 'Insurer RTO deleted successfully');
+  async deleteInsurerRtos(
+    @Body('ids') ids: string[],
+  ): Promise<BaseResponse<null>> {
+    await this.insurerRtoMasterService.bulkDeleteRto(ids);
+    return ResponseFactory.success(null, 'Insurer RTOs deleted successfully');
   }
 }

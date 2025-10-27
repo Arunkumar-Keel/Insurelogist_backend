@@ -1,17 +1,18 @@
 export class CreateInsurerModelDto {
-  iplInsurerId: string;
-  iplModelId: string;
-  insurerModelId: string;
+  gInsurerId: string;
+  mModelId: string;
+  code: string;
   name: string;
-  insurerMakeId : string;
-  active?: boolean;
+  iMakeId: string;
+  isActive?: boolean;
+  createdBy?: string;
 }
 
 export class UpdateInsurerModelDto {
-  iplInsurerId: string;
-  iplModelId: string;
-  insurerModelId: string;
+  gInsurerId?: string;
+  mModelId?: string;
+  code?: string;
   name?: string;
-  insurerMakeId? :string;
-  active?: boolean;
+  iMakeId?: string;
+  isActive?: boolean;
 }

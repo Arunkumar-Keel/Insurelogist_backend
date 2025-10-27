@@ -1,12 +1,9 @@
 import { firstValueFrom, Observable } from 'rxjs';
-import { CreateBranchRequestDto, CreateBranchWithAddressDto, UpdateBranchWithAddressDto } from "../dtos/branch-address-map.dto";
-import { BranchWithAddress } from "../interfaces/branch-address-map.interface";
 import { Inject } from "@nestjs/common";
 import type { ClientGrpc } from '@nestjs/microservices';
-import { CreateBodyStyleDto, UpdateBodyStyleDto } from '../dtos/motor-body-style.dto';
-import { VehicleBodyStyle } from '../interfaces/motor-body-style';
 import { CreateGeneralBankDto, UpdateGeneralBankDto } from '../dtos/general-bank.dto';
 import { GeneralBankInterface } from '../interfaces/general-bank.interface';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 
 
@@ -21,7 +18,7 @@ interface GeneralBankGrpc {
   }>;
 
   updateGeneralBank(data: { id: string } & UpdateGeneralBankDto): Observable<GeneralBankInterface>;
-  deleteGeneralBank(data: { id: string }): Observable<{}>;
+  deleteGeneralBank(data: { ids: string[] }): Observable<{}>;
 
 }
 
@@ -71,8 +68,8 @@ export class GeneralBankService {
       totalPages: res.totalPages || 1,
     };
   }
-  async deleteGeneralBank(id: string) {
-    return await firstValueFrom(this.grpcService.deleteGeneralBank({id }));
+  async deleteGeneralBank(dto:DeleteDto) {
+    return await firstValueFrom(this.grpcService.deleteGeneralBank({ids: dto.ids }));
   }
 
   

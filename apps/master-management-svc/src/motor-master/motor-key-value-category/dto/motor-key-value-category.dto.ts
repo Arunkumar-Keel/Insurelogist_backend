@@ -1,18 +1,24 @@
 import { PartialType } from "@nestjs/swagger";
-import { IsBoolean, IsString, IsNotEmpty } from "class-validator";
 
 export class CreateKeyValueCategoryDto {
-  @IsString()
-  @IsNotEmpty({ message: 'category Name is required' })
   categoryName: string;
-  @IsString()
-  @IsNotEmpty()
-  iplIdFormat:string;
-  @IsString()
-  @IsNotEmpty({ message: 'description is required' })
   description: string;
-
-  @IsBoolean()
-  active: boolean;
+  parentCategoryId:string;
+  isActive: boolean;
 }
 export class UpdateKeyValueCategoryDto extends PartialType(CreateKeyValueCategoryDto) {}
+
+export class ListCategoryValueDto {
+  page?: number;
+  limit?: number;
+  categoryName?: string;
+  isActive?: boolean;
+  isDeleted?: boolean;
+  createdBy?: string;
+  updatedBy?: string;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  searchTerm?: string;
+  dropdown?: boolean;
+  parentCategoryId?: string; 
+}

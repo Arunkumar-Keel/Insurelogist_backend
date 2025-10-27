@@ -1,212 +1,170 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { CreateGeneralCoveragesDto, SearchGeneralCoverageDto, UpdateCoveragedto } from './dto/general-coverage.dto';
-import { generateIplId } from '@app/shared/utils/iplIdGenerator';
-import { RpcException } from '@nestjs/microservices';
-import { status } from '@grpc/grpc-js';
-import { AuditLogUtil } from '../../auditlog/auditlog';
-import { buildQueryOptions } from '@app/shared/utils/query-utils';
+import { CreateGeneralCoveragesDto, UpdateCoveragedto } from './dto/general-coverage.dto';
+import { buildQueryOptions, DROPDOWN_FIELDS } from '@app/shared/utils/query-utils';
+import { RepositoryService } from '@app/shared/repositories/prisma.respository';
+import { ResponseFactory } from '@app/shared';
+import { GeneralKeyValueStore } from '../general-key-value-store/interface/general-key-value-store.interface';
+import { GeneralCoverage, GeneralProductCoverageMap } from './interface/general-coverage.interface';
+import { ResponseMessages } from '@app/shared/utils/response-messages';
+import { GeneralKeyValueCategory } from '../general-key-value-category/interface/general-key-value-category.interface';
 
 @Injectable()
 export class GeneralCoverageService {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly auditLogUtil: AuditLogUtil,
-  ) { }
+   private readonly repo: RepositoryService;
+  
+      constructor(private readonly prisma: PrismaService) {
+          this.repo = new RepositoryService(prisma);
+      }
 
-  async createGeneralCoverage(dto: CreateGeneralCoveragesDto) {
-  try {
-    const iplCoverageId = await generateIplId({
-      prefixSource: dto.name,
-      model: this.prisma.generalCoverage,
-      fieldName: 'iplCoverageId',
-    });
+ async createGeneralCoverage(dto: CreateGeneralCoveragesDto) {
+    const existingCoverage = await this.repo.findFirst<GeneralCoverage>(
+      'generalCoverage',
+      { name: dto.name, isDeleted: false },
+    );
+
+    if (existingCoverage) {
+      return ResponseFactory.conflict(ResponseMessages.GENERAL_COVERAGE.ALREADY_EXISTS);
+    }
 
     const [coverageType, product, policyType] = await Promise.all([
-      this.prisma.generalKeyValueStore.findFirst({
-        where: { keyName: dto.coverageTypeKey, deleted: false },
+      this.repo.findFirst<GeneralKeyValueStore>('generalKeyValueStore', {
+        keyName: dto.coverageTypeKey,
+        isDeleted: false,
       }),
-      this.prisma.generalKeyValueStore.findFirst({
-        where: { keyName: dto.productKey, deleted: false },
+      this.repo.findFirst<GeneralKeyValueStore>('generalKeyValueStore', {
+        keyName: dto.productKey,
+        isDeleted: false,
       }),
-      this.prisma.generalKeyValueStore.findFirst({
-        where: { keyName: dto.policyTypeKey, deleted: false },
+      this.repo.findFirst<GeneralKeyValueStore>('generalKeyValueStore', {
+        keyName: dto.policyTypeKey,
+        isDeleted: false,
       }),
     ]);
 
-    if (!coverageType) throw new RpcException({
-      code: status.NOT_FOUND,
-      message: `CoverageType not found for key "${dto.coverageTypeKey}"`,
-    });
-
-    if (!product) throw new RpcException({
-      code: status.NOT_FOUND,
-      message: `Product not found for key "${dto.productKey}"`,
-    });
-
-    if (!policyType) throw new RpcException({
-      code: status.NOT_FOUND,
-      message: `PolicyType not found for key "${dto.policyTypeKey}"`,
-    });
-
-    // Generate IPL Product ID
-    const iplProductId = await generateIplId({
-      prefixSource: 'CP',
-      model: this.prisma.generalProductCoverageMap,
-      fieldName: 'iplProductId',
-    });
-
-    // Transaction for atomic operations
-    const coverage = await this.prisma.$transaction(async (tx) => {
-      const coverage = await tx.generalCoverage.create({
-        data: {
-          iplCoverageId,
-          name: dto.name,
-          description: dto.description,
-          autoApply: dto.autoApply ?? false,
-          mandatory: dto.mandatory ?? false,
-          iplCoverageTypeId: coverageType.iplId ?? '',
-          coverageTypeId: coverageType.id,
-          active: dto.active ?? true,
-        },
-      });
-
-      await tx.generalProductCoverageMap.create({
-        data: {
-          iplProductId,
-          productId: product.id,
-          coverageId: coverage.id,
-          policyTypeId: policyType.id,
-          iplPolicyTypeId: policyType.iplId ?? '',
-        },
-      });
-
-      return coverage;
-    });
-
-    // Audit log (optional)
-    await this.auditLogUtil.log({
-      userId: 'system',
-      action: 'CREATE',
-      entity: 'GeneralCoverage',
-      ip: 'unknown',
-    });
-
-    return coverage;
-  } catch (error: any) {
-    if (error.code === 'P2002') {
-      throw new RpcException({
-        code: status.ALREADY_EXISTS,
-        message: `Coverage with name "${dto.name}" already exists`,
-      });
+    if (!coverageType) {
+      return ResponseFactory.notFound(
+ResponseMessages.GENERAL_COVERAGE.CATEGORY_FOUND      );
     }
 
-    throw new RpcException({
-      code: status.INTERNAL,
-      message: error.message || 'Internal server error',
-    });
-  }
-}
+    if (!product) {
+      return ResponseFactory.notFound(
+ResponseMessages.GENERAL_COVERAGE.PRODUCT_NOT_FOUND      );
+    }
 
+    if (!policyType) {
+      return ResponseFactory.notFound(
+     ResponseMessages.GENERAL_COVERAGE.POLICY_NOTFOUND      );
+ 
+    }
 
-  async listGeneralCoverageAll() {
-    const coverages = await this.prisma.generalCoverage.findMany({
-      where: { deleted: false },
-    });
-
-    // Don't throw error if no coverages found - return empty array
-    return { items: coverages };
-  }
-
-  async getGeneralCoverage(id: string) {
-  const coverage = await this.prisma.generalCoverage.findUnique({
-    where: { id, deleted: false },
-    include: {
-      productMappings: {
-        include: {
-          product: { 
-            select: { 
-              id: true, 
-              keyName: true,
-              categoryId: true,
-              category: {
-                select: {
-                  id: true,
-                  categoryName: true,
-                  description: true,
-                  iplIdFormat: true,
-                  active: true,
-                  keyValues: true,
-                }
-              }
-            } 
-          },
-          policyType: { 
-            select: { 
-              id: true, 
-              keyName: true 
-            } 
-          },
-        },
+    const newCoverage = await this.repo.create<GeneralCoverage, Partial<GeneralCoverage>>(
+      'generalCoverage',
+      {
+        name: dto.name,
+        description: dto.description,
+        autoApply: dto.autoApply ?? false,
+        mandatory: dto.mandatory ?? false,
+        coverageTypeId: coverageType.id,
+        isActive: dto.isActive ?? true,
       },
-    },
-  });
+    );
 
-  if (!coverage) {
-    throw new RpcException({
-      code: status.NOT_FOUND,
-      message: `Coverage with ID ${id} not found`,
-    });
-  }
+    await this.repo.create<GeneralProductCoverageMap, Partial<GeneralProductCoverageMap>>(
+      'generalProductCoverageMap',
+      {
+        productId: product.id,
+        coverageId: newCoverage.id,
+        policyTypeId: policyType.id,
+      },
+    );
+    return newCoverage
 
-  const mapping = coverage.productMappings?.[0];
-  
-  const response = {
-    id: coverage.id,
-    iplCoverageId: coverage.iplCoverageId,
-    name: coverage.name,
-    description: coverage.description,
-    autoApply: coverage.autoApply,
-    mandatory: coverage.mandatory,
-    active: coverage.active,
-    createdBy: coverage.createdBy,
-    updatedBy: coverage.updatedBy,
-    createdAt: coverage.createdAt,
-    updatedAt: coverage.updatedAt,
-    coverageTypeId: coverage.coverageTypeId,
-    iplCoverageTypeId: coverage.iplCoverageTypeId,
-    productId: mapping?.productId || null,
-    policyTypeId: mapping?.policyTypeId || null,
-    iplPolicyTypeId: mapping?.iplPolicyTypeId || null,
-    product: mapping?.product
-      ? {
-          id: mapping.product.id,
-          keyName: mapping.product.keyName,
-          categoryId: mapping.product.categoryId,
-          category: mapping.product.category 
-            ? {
-                id: mapping.product.category.id,
-                categoryName: mapping.product.category.categoryName,
-                description: mapping.product.category.description,
-                iplIdFormat: mapping.product.category.iplIdFormat,
-                active: mapping.product.category.active,
-                keyValues: mapping.product.category.keyValues,
-              }
-            : null
+
+  } 
+
+
+async getGeneralCoverage(id: string) {
+    const coverage = await this.repo.findFirst<GeneralCoverage>(
+        'generalCoverage',
+        { id, isDeleted: false }
+    );
+
+    if (!coverage) {
+       return ResponseFactory.notFound(ResponseMessages.GENERAL_COVERAGE.NOT_FOUND)
+    }
+
+    const mapping = await this.repo.findFirst<GeneralProductCoverageMap>(
+        'generalProductCoverageMap',
+        { coverageId: id, isDeleted: false }
+    );
+    let product: any = null;
+    if (mapping?.productId) {
+        const prod = await this.repo.findFirst<GeneralKeyValueStore>(
+            'generalKeyValueStore',
+            { id: mapping.productId, isDeleted: false }
+        );
+
+        if (prod) {
+          const category = prod.categoryId
+    ? await this.repo.findFirst<GeneralKeyValueCategory>(
+        'generalKeyValueCategory',
+        { id: prod.categoryId, isDeleted: false }
+    )
+    : null;
+
+           product = {
+    id: prod.id,
+    keyName: prod.keyName,
+    categoryId: prod.categoryId || null,
+    category: category
+        ? {
+            id: category.id,
+            categoryName: category.categoryName,
+            description: category.description,
+            active: category.isActive,
         }
-      : null,
-    policyType: mapping?.policyType
-      ? {
-          id: mapping.policyType.id,
-          keyName: mapping.policyType.keyName,
+        : null,
+      };
         }
-      : null,
-  };
+    }
+    let policyType: any = null;
+    if (mapping?.policyTypeId) {
+        const policy = await this.repo.findFirst<GeneralKeyValueStore>(
+            'generalKeyValueStore',
+            { id: mapping.policyTypeId, isDeleted: false }
+        );
 
-  return response;
+        if (policy) {
+            policyType = {
+                id: policy.id,
+                keyName: policy.keyName,
+            };
+        }
+    }
+    const response = {
+        id: coverage.id,
+        name: coverage.name,
+        description: coverage.description,
+        autoApply: coverage.autoApply,
+        mandatory: coverage.mandatory,
+        isActive: coverage.isActive,
+        createdBy: coverage.createdBy,
+        updatedBy: coverage.updatedBy,
+        createdAt: coverage.createdAt.toISOString(),
+        updatedAt: coverage.updatedAt.toISOString(),
+        coverageTypeId: coverage.coverageTypeId,
+        productId: mapping?.productId || null,
+        policyTypeId: mapping?.policyTypeId || null,
+        product,
+        policyType,
+    };
+
+    return response;
 }
 
- async listGeneralCoverage(
+
+async listGeneralCoverage(
   page?: number,
   limit?: number,
   filters: Record<string, any> = {},
@@ -221,98 +179,130 @@ export class GeneralCoverageService {
   totalPages?: number;
   limit?: number;
 }> {
-  // Dropdown mode: return all matching items without pagination
-  if (dropdown) {
-    const { where, orderBy, select } = buildQueryOptions({
-      entityName: "coverage",
-      filters,
-      sortBy,
-      sortOrder,
-      searchTerm,
-      dropdown,
-    });
+  const parsedPage = page && page > 0 ? Number(page) : 1;
+  const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
 
-    const items = await this.prisma.generalCoverage.findMany({
-      where,
-      orderBy,
-      select,
+  const { policyTypeId, productId, categoryId, ...mainFilters } = filters;
+
+  const queryOptions = buildQueryOptions({
+    entityName: "coverage",
+    filters: mainFilters,
+    searchTerm,
+    sortBy,
+    sortOrder,
+    page: parsedPage,
+    limit: parsedLimit,
+    dropdown,
+    deletedField: "isDeleted",
+  });
+
+  const { dropdown: _unused, ...repoQuery } = queryOptions;
+
+  const selectFields = dropdown
+    ? Object.fromEntries((DROPDOWN_FIELDS["coverage"] || []).map((f) => [f, true]))
+    : repoQuery.select ?? {
+        id: true,
+        name: true,
+        description: true,
+        coverageTypeId: true,
+        autoApply: true,
+        mandatory: true,
+        isActive: true,
+        createdBy: true,
+        updatedBy: true,
+        createdAt: true,
+        updatedAt: true,
+      };
+
+  let items: any[] = [];
+  let total = 0;
+
+  if (dropdown) {
+    items = await this.repo.findAll("generalCoverage", {
+      where: repoQuery.where,
+      orderBy: repoQuery.orderBy,
+      select: selectFields,
     });
 
     return {
-      items,
+      items: items.map((i) => {
+        const obj: Record<string, any> = {};
+        Object.keys(selectFields).forEach((key) => (obj[key] = i[key]));
+        return obj;
+      }),
       total: items.length,
-      currentPage: 0,
-      totalPages: 0,
-      limit: 0,
+      currentPage: 1,
+      totalPages: 1,
+      limit: items.length,
     };
   }
 
-  // Normal paginated query
-  const parsedPage = page && page > 0 ? Number(page) : 1;
-  const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
-  const skip = (parsedPage - 1) * parsedLimit;
+  const productMappingFilters: any = {};
+  if (policyTypeId) productMappingFilters.policyTypeId = policyTypeId;
+  if (productId) productMappingFilters.productId = productId;
+  
+  const productInclude: any = {
+    select: {
+      id: true,
+      keyName: true,
+      categoryId: true,
+      category: {
+        select: {
+          id: true,
+          categoryName: true,
+          description: true,
+          isActive: true,
+          keyValues: true,
+        },
+      },
+    },
+  };
 
-  const { where } = buildQueryOptions({
-    entityName: "coverage",
-    filters,
-    sortBy,
-    sortOrder,
-    searchTerm,
-  });
+  if (categoryId) {
+    productInclude.where = {
+      categoryId: categoryId
+    };
+  }
 
-  const [coverages, total] = await Promise.all([
-    this.prisma.generalCoverage.findMany({
-      where,
-      skip,
-      take: parsedLimit,
-      orderBy: { [sortBy]: sortOrder },
+  [items, total] = await this.repo.runInTransaction(async () => [
+    await this.repo.findAll("generalCoverage", {
+      where: repoQuery.where,
+      skip: repoQuery.skip,
+      take: repoQuery.take,
+      orderBy: repoQuery.orderBy,
       include: {
         productMappings: {
+          where: Object.keys(productMappingFilters).length > 0 ? productMappingFilters : undefined,
           include: {
-            product: {
-              select: {
-                id: true,
-                keyName: true,
-                categoryId: true,
-                category: {
-                  select: {
-                    id: true,
-                    categoryName: true,
-                    description: true,
-                    iplIdFormat: true,
-                    active: true,
-                    keyValues: true,
-                  },
-                },
-              },
-            },
+            product: productInclude,
             policyType: { select: { id: true, keyName: true } },
           },
         },
       },
     }),
-    this.prisma.generalCoverage.count({ where }),
+    await this.repo.count("generalCoverage", repoQuery.where),
   ]);
 
-  const items = coverages.map((coverage) => {
-    const mapping = coverage.productMappings?.[0];
+  const filteredItems = items.filter(coverage => 
+    coverage.productMappings && coverage.productMappings.length > 0
+  );
+
+  const responseItems = filteredItems.map((coverage) => {
+    const mapping = coverage.productMappings[0];
     return {
       id: coverage.id,
-      iplCoverageId: coverage.iplCoverageId,
       name: coverage.name,
       description: coverage.description,
       autoApply: coverage.autoApply,
       mandatory: coverage.mandatory,
-      active: coverage.active,
+      active: coverage.isActive,
       createdBy: coverage.createdBy,
       updatedBy: coverage.updatedBy,
       createdAt: coverage.createdAt,
       updatedAt: coverage.updatedAt,
       coverageTypeId: coverage.coverageTypeId,
-      iplCoverageTypeId: coverage.iplCoverageTypeId,
       productId: mapping?.productId ?? null,
       policyTypeId: mapping?.policyTypeId ?? null,
-      iplPolicyTypeId: mapping?.iplPolicyTypeId ?? null,
       product: mapping?.product
         ? {
             id: mapping.product.id,
@@ -323,165 +313,208 @@ export class GeneralCoverageService {
                   id: mapping.product.category.id,
                   categoryName: mapping.product.category.categoryName,
                   description: mapping.product.category.description,
-                  iplIdFormat: mapping.product.category.iplIdFormat,
-                  active: mapping.product.category.active,
+                  isActive: mapping.product.category.isActive,
                   keyValues: mapping.product.category.keyValues,
                 }
               : null,
           }
         : null,
       policyType: mapping?.policyType
-        ? {
-            id: mapping.policyType.id,
-            keyName: mapping.policyType.keyName,
-          }
+        ? { id: mapping.policyType.id, keyName: mapping.policyType.keyName }
         : null,
     };
   });
 
-  const totalPages = Math.ceil(total / parsedLimit);
-
   return {
-    items,
-    total,
+    items: responseItems,
+    total: responseItems.length,
     currentPage: parsedPage,
-    totalPages,
+    totalPages: repoQuery.take ? Math.ceil(responseItems.length / repoQuery.take) : 1,
     limit: parsedLimit,
   };
 }
 
 
 
-  async updateGeneralCoverage(id: string, dto: UpdateCoveragedto) {
-    const existing = await this.prisma.generalCoverage.findUnique({
-      where: { id, deleted: false }
-    });
+ async updateGeneralCoverage(id: string, dto: UpdateCoveragedto) {
+  const existing = await this.repo.findFirst<GeneralCoverage>(
+    'generalCoverage',
+    { id, isDeleted: false }
+  );
 
-    if (!existing) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Coverage with ID ${id} not found`,
-      });
-    }
-
-    // Check for duplicate name if it's being updated
-    if (dto.name && dto.name !== existing.name) {
-      const duplicate = await this.prisma.generalCoverage.findFirst({
-        where: {
-          name: dto.name,
-          deleted: false,
-          NOT: { id },
-        },
-      });
-
-      if (duplicate) {
-        throw new RpcException({
-          code: status.ALREADY_EXISTS,
-          message: `Coverage with name "${dto.name}" already exists`,
-        });
-      }
-    }
-
-    const updatedCoverage = await this.prisma.generalCoverage.update({
-      where: { id },
-      data: {
-        name: dto.name ?? existing.name,
-        description: dto.description ?? existing.description,
-        autoApply: dto.autoApply ?? existing.autoApply,
-        mandatory: dto.mandatory ?? existing.mandatory,
-        active: dto.active ?? existing.active,
-        updatedAt: new Date(),
-      },
-    });
-
-    // Audit log the update
-    await this.auditLogUtil.log({
-      userId:  'system',
-      action: 'UPDATE',
-      entity: 'GeneralCoverage',
-      ip: '123',
-    });
-
-    return updatedCoverage;
+  if (!existing) {
+    return ResponseFactory.notFound(`Coverage with ID ${id} not found`);
   }
 
- async deleteGeneralCoverage(ids: string[] | string) {
-  const idArray = Array.isArray(ids) ? ids : [ids];
+  if (dto.name && dto.name !== existing.name) {
+    const duplicate = await this.repo.findFirst<GeneralCoverage>(
+      'generalCoverage',
+      { name: dto.name, isDeleted: false }
+    );
 
-  const existing = await this.prisma.generalCoverage.findMany({
-    where: { 
-      id: { in: idArray },
-      deleted: false,
-    },
-  });
+    if (duplicate && duplicate.id !== id) {
+      return ResponseFactory.conflict(
+        `Coverage with name "${dto.name}" already exists`
+      );
+    }
+  }
+  const updatedCoverage = await this.repo.update<GeneralCoverage, Partial<GeneralCoverage>>(
+    'generalCoverage',
+    { id },
+    {
+      name: dto.name ?? existing.name,
+      description: dto.description ?? existing.description,
+      autoApply: dto.autoApply ?? existing.autoApply,
+      mandatory: dto.mandatory ?? existing.mandatory,
+      isActive: dto.isActive ?? existing.isActive,
+      updatedAt: new Date(),
+    }
+  );
 
-  const foundIds = existing.map(coverage => coverage.id);
+  const mapping = await this.repo.findFirst<GeneralProductCoverageMap>(
+    'generalProductCoverageMap',
+    { coverageId: id, isDeleted: false }
+  );
+
+  let product: any = null;
+  if (mapping?.productId) {
+    const prod = await this.repo.findFirst<GeneralKeyValueStore>(
+      'generalKeyValueStore',
+      { id: mapping.productId, isDeleted: false }
+    );
+
+    if (prod) {
+      const category = prod.categoryId
+        ? await this.repo.findFirst<GeneralKeyValueCategory>(
+            'generalKeyValueCategory',
+            { id: prod.categoryId, isDeleted: false }
+          )
+        : null;
+
+      product = {
+        id: prod.id,
+        keyName: prod.keyName,
+        categoryId: prod.categoryId || null,
+        category: category
+          ? {
+              id: category.id,
+              categoryName: category.categoryName,
+              description: category.description,
+              active: category.isActive,
+            }
+          : null,
+      };
+    }
+  }
+
+  let policyType: any = null;
+  if (mapping?.policyTypeId) {
+    const policy = await this.repo.findFirst<GeneralKeyValueStore>(
+      'generalKeyValueStore',
+      { id: mapping.policyTypeId, isDeleted: false }
+    );
+
+    if (policy) {
+      policyType = {
+        id: policy.id,
+        keyName: policy.keyName,
+      };
+    }
+  }
+
+  const response = {
+    id: updatedCoverage.id,
+    name: updatedCoverage.name,
+    description: updatedCoverage.description,
+    autoApply: updatedCoverage.autoApply,
+    mandatory: updatedCoverage.mandatory,
+    isActive: updatedCoverage.isActive,
+    createdBy: updatedCoverage.createdBy,
+    updatedBy: updatedCoverage.updatedBy,
+    createdAt: updatedCoverage.createdAt.toISOString(),
+    updatedAt: updatedCoverage.updatedAt.toISOString(),
+    coverageTypeId: updatedCoverage.coverageTypeId,
+    productId: mapping?.productId || null,
+    policyTypeId: mapping?.policyTypeId || null,
+    product,
+    policyType,
+  };
+
+  return response;
+}
+
+
+async deleteGeneralCoverage(ids: string[] | string) {
+  const idArray = Array.isArray(ids) ? ids.filter(Boolean) : [ids].filter(Boolean);
+  const existingCoverages = await this.repo.findAll<GeneralCoverage>(
+    'generalCoverage',
+    { where: { id: { in: idArray }, isDeleted: false } }
+  );
+
+  if (!existingCoverages.length) {
+    return ResponseFactory.notFound('No active coverages found for the given IDs.');
+  }
+
+  const foundIds = existingCoverages.map(cov => cov.id);
   const notFoundIds = idArray.filter(id => !foundIds.includes(id));
 
   if (notFoundIds.length > 0) {
-    throw new RpcException({
-      code: status.NOT_FOUND,
-      message: `Coverage with IDs ${notFoundIds.join(', ')} not found or already deleted`,
-    });
+    return ResponseFactory.notFound(
+      `Coverages with IDs ${notFoundIds.join(', ')} not found or already deleted.`
+    );
+  }
+  const mapped = await this.repo.findAll<GeneralProductCoverageMap>(
+    'generalProductCoverageMap',
+    { where: { coverageId: { in: foundIds } } }
+  );
+
+  if (mapped.length > 0) {
+    const mappedIds = [...new Set(mapped.map(m => m.coverageId))];
+    return ResponseFactory.conflict(
+      `Cannot delete coverages with IDs ${mappedIds.join(', ')} — they are linked to products or policy types.`
+    );
   }
 
-  const result = await this.prisma.$transaction(async (tx) => {
-    const coverageUpdate = await tx.generalCoverage.updateMany({
-      where: { id: { in: foundIds } },
-      data: { deleted: true },
-    });
-
-    const mappingDelete = await tx.generalProductCoverageMap.deleteMany({
-      where: { coverageId: { in: foundIds } },
-    });
-
-    return {
-      coverageDeleted: coverageUpdate.count,
-      mappingDeleted: mappingDelete.count,
-    };
-  });
-
-  
-
-  return {
-    message: `Deleted successfully`,
-    deletedCoverages: result.coverageDeleted,
-    deletedMappings: result.mappingDeleted,
-  };
+  await this.repo.updateMany(
+    'generalCoverage',
+    { id: { in: foundIds } },
+    { isDeleted: true, isActive: false, updatedAt: new Date() }
+  );
 }
 
 
 
-  async GeneralCoverageSearch(dto: SearchGeneralCoverageDto) {
-    const { page = 1, limit = 10, search } = dto;
-    const skip = (page - 1) * limit;
-    const where: any = { deleted: false };
 
-    if (search && search.trim() !== '') {
-      const term = search.trim();
-      where.OR = [
-        { name: { contains: term, mode: 'insensitive' } },
-        { description: { contains: term, mode: 'insensitive' } },
-        { iplCoverageId: { contains: term, mode: 'insensitive' } },
-      ];
-    }
+//   async GeneralCoverageSearch(dto: SearchGeneralCoverageDto) {
+//     const { page = 1, limit = 10, search } = dto;
+//     const skip = (page - 1) * limit;
+//     const where: any = { deleted: false };
 
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.generalCoverage.findMany({
-        skip,
-        take: limit,
-        where,
-        orderBy: { name: 'asc' },
-      }),
-      this.prisma.generalCoverage.count({ where }),
-    ]);
+//     if (search && search.trim() !== '') {
+//       const term = search.trim();
+//       where.OR = [
+//         { name: { contains: term, mode: 'insensitive' } },
+//         { description: { contains: term, mode: 'insensitive' } },
+//         { iplCoverageId: { contains: term, mode: 'insensitive' } },
+//       ];
+//     }
 
-    return {
-      items,
-      total,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit)
-    };
-  }
+//     const [items, total] = await this.prisma.$transaction([
+//       this.prisma.generalCoverage.findMany({
+//         skip,
+//         take: limit,
+//         where,
+//         orderBy: { name: 'asc' },
+//       }),
+//       this.prisma.generalCoverage.count({ where }),
+//     ]);
+
+//     return {
+//       items,
+//       total,
+//       page,
+//       limit,
+//       totalPages: Math.ceil(total / limit)
+//     };
+//   }
 }

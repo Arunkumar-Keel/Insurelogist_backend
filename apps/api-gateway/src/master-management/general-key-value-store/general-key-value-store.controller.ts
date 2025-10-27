@@ -4,6 +4,7 @@ import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { CreateGeneralKeyValueStoreDto, DeleteGeneralKeyValueStoreDto, ListGeneralKeyValueStoreDto, SearchGeneralKeyValueStoreDto, UpdateGeneralKeyValueStoreDto } from './dto/general-key-value-store.dto';
 import { GeneralKeyValueStore } from './interface/general-key-value-store';
+import { ResponseMessages } from '@app/shared/utils/response-messages';
 
 @Controller("reference")
 export class GeneralKeyValueStoreController {
@@ -15,14 +16,14 @@ export class GeneralKeyValueStoreController {
   @ApiOperation({ summary: "Create a new keyValue Store" })
   @ApiResponse({
     status: 201,
-    description: "General Key Value Store created successfully",
+    description: ResponseMessages.KEY_VALUE.CREATE_SUCCESS,
     type: BaseResponse<GeneralKeyValueStore>,
   })
   async createGeneralKeyValueStore(
     @Body() dto: CreateGeneralKeyValueStoreDto
   ): Promise<BaseResponse<GeneralKeyValueStore>> {
     const keyValue = await this.generalKeyValueStoreService.createGeneralKeyValueStore(dto);
-    return ResponseFactory.created(keyValue, "KeyValueStore created successfully");
+    return ResponseFactory.created(keyValue, ResponseMessages.KEY_VALUE.CREATE_SUCCESS);
   }
 
 
@@ -31,14 +32,14 @@ export class GeneralKeyValueStoreController {
   @ApiOperation({ summary: "Get a General Key Value Store by ID" })
   @ApiResponse({
     status: 200,
-    description: "General Key Value Store retrieved successfully",
+    description: ResponseMessages.KEY_VALUE.FETCH_SUCCESS,
     type: BaseResponse<GeneralKeyValueStore>,
   })
   async getGeneralKeyValueStore(
     @Param("id") id: string
   ): Promise<BaseResponse<GeneralKeyValueStore>> {
     const keyValue = await this.generalKeyValueStoreService.getGeneralKeyValueStore(id);
-    return ResponseFactory.success(keyValue, "General Key Value Store retrieved successfully");
+    return ResponseFactory.success(keyValue, ResponseMessages.KEY_VALUE.FETCH_SUCCESS);
   }
 
   // List General KeyValueStore with pagination
@@ -46,40 +47,46 @@ export class GeneralKeyValueStoreController {
   @ApiOperation({ summary: "List General Key Values Store with pagination" })
   @ApiResponse({
     status: 200,
-    description: "General Key Values Store retrieved successfully",
+    description: ResponseMessages.KEY_VALUE.FETCH_SUCCESS,
     type: BaseResponse<{ items: GeneralKeyValueStore[]; total: number }>,
   })
 
 
-  async listGeneralKeyValueStoreAll(@Query() query: ListGeneralKeyValueStoreDto) {
-    const {
-      page,
-      limit,
-      sortBy,
-      sortOrder,
-      dropdown = false,
-      ...filters
-    } = query;
-    if (page === undefined || limit === undefined) {
-      return ResponseFactory.error('Page and limit are required');
-    }
+  async listGeneralKeyValueStoreAll(
+  @Query() query: ListGeneralKeyValueStoreDto,
+) {
+  const {
+    page ,
+    limit ,
+    sortBy,
+    sortOrder,
+    dropdown = false,
+    ...filters
+  } = query;
 
-    const result = await this.generalKeyValueStoreService.listGeneralKeyValueStoreAll({
+  const result = await this.generalKeyValueStoreService.listGeneralKeyValueStoreAll({
+    page: Number(page),
+    limit: Number(limit),
+    filters,
+    sortBy,
+    sortOrder,
+    dropdown,
+  });
 
-      page: Number(page),
-      limit: Number(limit),
-      filters,
-      sortBy,
-      sortOrder,
-      dropdown,
-    });
-    const { items = [], total = 0, currentPage = page, totalPages = Math.ceil(total / limit) } = result;
+  const {
+    items = [],
+    total = 0,
+    currentPage = Number(page),
+  } = result;
 
-    return ResponseFactory.success(
-      { items, total, page: currentPage, limit, totalPages },
-      'General Key Values Store retrieved successfully'
-    );
-  }
+  const totalPages = Math.ceil(total / Number(limit));
+
+  return ResponseFactory.success(
+    { items, total, page: currentPage, limit: Number(limit), totalPages },
+    ResponseMessages.KEY_VALUE.FETCH_SUCCESS
+  );
+}
+
 
 
 
@@ -89,7 +96,7 @@ export class GeneralKeyValueStoreController {
   @ApiOperation({ summary: "Update a General Key Value Store by ID" })
   @ApiResponse({
     status: 200,
-    description: "General Key Value Store updated successfully",
+    description: ResponseMessages.KEY_VALUE.UPDATE_SUCCESS,
     type: BaseResponse<GeneralKeyValueStore>,
   })
   async updateGeneralKeyValueStore(
@@ -97,7 +104,7 @@ export class GeneralKeyValueStoreController {
     @Body() dto: UpdateGeneralKeyValueStoreDto
   ): Promise<BaseResponse<GeneralKeyValueStore>> {
     const updated = await this.generalKeyValueStoreService.updateGeneralKeyValueStore({ ...dto, id });
-    return ResponseFactory.success(updated, "General Key Value Store updated successfully");
+    return ResponseFactory.success(updated, ResponseMessages.KEY_VALUE.UPDATE_SUCCESS);
   }
 
   // Delete General  KeyValueStore
@@ -105,14 +112,14 @@ export class GeneralKeyValueStoreController {
   @ApiOperation({ summary: "Delete a General  Key Value Store by ID" })
   @ApiResponse({
     status: 200,
-    description: "General Key Value Store deleted successfully",
+    description: ResponseMessages.KEY_VALUE.DELETE_SUCCESS,
     type: BaseResponse<null>,
   })
   async deleteGeneralKeyValueStore(
     @Body() dto: DeleteGeneralKeyValueStoreDto
   ): Promise<BaseResponse<null>> {
     await this.generalKeyValueStoreService.deleteGeneralKeyStoreCategory(dto);
-    return ResponseFactory.success(null, "General Key Value Store deleted successfully");
+    return ResponseFactory.success(null, ResponseMessages.KEY_VALUE.DELETE_SUCCESS);
   }
   // KeyValueStore Search
   @Post("general/key-value-store-search")

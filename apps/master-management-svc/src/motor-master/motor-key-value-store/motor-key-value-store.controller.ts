@@ -1,7 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { MotorKeyValueStoreService } from './motor-key-value-store.service';
 import { GrpcMethod } from '@nestjs/microservices';
-import { CreateKeyValueStoreDto, UpdateKeyValueStoreDto } from '../dtos/motor-key-value-store';
+import { CreateKeyValueStoreDto, ListKeyValueStoreDto, UpdateKeyValueStoreDto } from './dto/motor-key-value-store.dto';
 
 @Controller('motor-key-value-store')
 export class MotorKeyValueStoreController {
@@ -9,13 +9,10 @@ export class MotorKeyValueStoreController {
 
   @GrpcMethod('MasterManagementService', 'CreateKeyValueStore')
    async createKeyValueStore(data: CreateKeyValueStoreDto) {
-     return this.motorKeyValueStoreService.createKeyValueStore(data);
+   return this.motorKeyValueStoreService.createKeyValueStore(data);
+     
    }
  
-   @GrpcMethod('MasterManagementService', 'ListKeyValueStore')
-   async listKeyValueStore(_: {}) {
-     return this.motorKeyValueStoreService.listKeyValueStore();
-   }
  
    @GrpcMethod('MasterManagementService', 'GetKeyValueStore')
    async getKeyValueStore({ id }: { id: string }) {
@@ -23,50 +20,21 @@ export class MotorKeyValueStoreController {
      return category;
    }
  @GrpcMethod('MasterManagementService', 'ListKeyValueStorePaginated')
-async listKeyValueStorePaginated(payload: {
-  
-
-  page?: number;
-  limit?: number;
-  categoryId?: string;
-  keyName?:string;
-  active?: boolean;
-  deleted?: boolean;
-  createdBy?: string;
-  updatedBy?: string;
-  sortBy?: string;
-  sortOrder?: 'asc' | 'desc';
-  searchTerm?: string;
-  dropdown?: boolean;
-}): Promise<{
+async listKeyValueStorePaginated(payload: ListKeyValueStoreDto): Promise<{
   items: any[];
   total: number;
   currentPage: number;
   totalPages: number;
 }> {
-  const { 
-    page = 1, 
-    limit = 10, 
-    active, 
-    deleted,
-    categoryId,
-    keyName,
-    createdBy,
-    updatedBy,
+  const {
+    page = 1,
+    limit = 10,
     sortBy = 'createdAt',
     sortOrder = 'desc',
     searchTerm,
-    dropdown = false
-  } = payload; 
-
-  const filters = {
-    active,
-    deleted,
-    categoryId,
-    keyName,
-    createdBy,
-    updatedBy,
-  };
+    dropdown = false,
+    ...filters
+  } = payload;
 
   const result = await this.motorKeyValueStoreService.listKeyValueStorePaginated(
     page,
@@ -75,22 +43,23 @@ async listKeyValueStorePaginated(payload: {
     sortBy,
     sortOrder,
     searchTerm,
-    dropdown
+    dropdown,
+    filters.parent,
   );
-  
-  // Return ALL required fields
+
   return {
-     items: result.items,
-    total: result.total, 
+    items: result.items,
+    total: result.total,
     currentPage: result.currentPage,
     totalPages: result.totalPages,
   };
 }
+
    @GrpcMethod('MasterManagementService', 'UpdateKeyValueStore')
    async updateKeyValueStore(data: { id: string } & UpdateKeyValueStoreDto) {
      const { id, ...dto } = data;
-     return this.motorKeyValueStoreService.updateKeyValueStore(id, dto);
-   }
+    const result = await this.motorKeyValueStoreService.updateKeyValueStore(id, dto);
+    return result;   }
    @GrpcMethod('MasterManagementService', 'DeleteKeyValueStore')
    async deletekeyValueStore(data: {  ids: string[]  }) {
     await  this.motorKeyValueStoreService.deletekeyValueStore(data.ids); return {};

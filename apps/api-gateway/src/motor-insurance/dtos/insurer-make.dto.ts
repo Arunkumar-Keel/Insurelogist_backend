@@ -1,60 +1,102 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsBoolean, IsOptional, IsString } from 'class-validator';
+import { IsString, IsBoolean, IsOptional, IsArray, ArrayNotEmpty } from 'class-validator';
 
+// ---------------------------- CREATE ----------------------------
 export class CreateInsurerMakeDto {
-  @ApiProperty({ example: 'uuid-1234', description: 'Unique ID of the insurer' })
+  @ApiProperty({
+    example: 'uuid-insurer-1234',
+    description: 'Global insurer reference ID (g_insurer_id)',
+  })
   @IsString()
-  iplInsurerId: string;
+  gInsurerId: string;
 
-  @ApiProperty({ example: 'MK00001', description: 'Unique ID of the make' })
+  @ApiProperty({
+    example: 'uuid-make-master-5678',
+    description: 'Reference to master make ID (m_make_id)',
+  })
   @IsString()
-  iplMakeId: string;
+  mMakeId: string;
 
-  @ApiProperty({ example: 'INS-MK-001', description: 'Unique ID of the insurer make' })
+  @ApiProperty({
+    example: 'INS-MK-001',
+    description: 'Unique code for insurer make (code)',
+  })
   @IsString()
-  insurerMakeId: string;
+  code: string;
 
-  @ApiProperty({ example: 'Toyota', description: 'Name of the make' })
+  @ApiProperty({
+    example: 'Toyota',
+    description: 'Name of the make',
+  })
   @IsString()
   name: string;
 
-  @ApiProperty({ example: true, description: 'Whether the make is active', default: true })
+  @ApiProperty({
+    example: true,
+    description: 'Whether the make is active (is_active)',
+    required: false,
+    default: true,
+  })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean = true;
 }
-
-
+// ---------------------------- UPDATE ----------------------------
 export class UpdateInsurerMakeDto {
-  @ApiProperty({ example: 'uuid-1234', description: 'Unique ID of the insurer' })
+  @ApiProperty({
+    example: 'uuid-insurer-1234',
+    description: 'Global insurer reference ID (g_insurer_id)',
+    required: false,
+  })
+  @IsOptional()
   @IsString()
-  iplInsurerId: string;
+  gInsurerId?: string;
 
-  @ApiProperty({ example: 'MK00001', description: 'Unique ID of the make' })
+  @ApiProperty({
+    example: 'uuid-make-master-5678',
+    description: 'Reference to master make ID (m_make_id)',
+    required: false,
+  })
+  @IsOptional()
   @IsString()
-  iplMakeId: string;
+  mMakeId?: string;
 
-  @ApiProperty({ example: 'INS-MK-001', description: 'Unique ID of the insurer make' })
+  @ApiProperty({
+    example: 'INS-MK-001',
+    description: 'Unique code for insurer make (code)',
+    required: false,
+  })
+  @IsOptional()
   @IsString()
-  insurerMakeId: string;
+  code?: string;
 
-  @ApiProperty({ example: 'Toyota Updated', description: 'Updated name of the make', required: false })
+  @ApiProperty({
+    example: 'Toyota Updated',
+    description: 'Updated make name',
+    required: false,
+  })
   @IsOptional()
   @IsString()
   name?: string;
 
-  @ApiProperty({ example: 'USER002', description: 'Updated by user', required: false })
-  @IsOptional()
-  @IsString()
-  updatedBy?: string;
-
-  @ApiProperty({ example: true, description: 'Whether the make is active', required: false })
-  @IsOptional()
-  @IsBoolean()
-  active?: boolean;
-
-  @ApiProperty({ example: false, description: 'Mark as deleted', required: false })
+  @ApiProperty({
+    example: true,
+    description: 'Whether the make is active (is_active)',
+    required: false,
+  })
   @IsOptional()
   @IsBoolean()
-  deleted?: boolean;
+  isActive?: boolean;
+}
+
+export class DeleteInsMakeDto {
+  @ApiProperty({
+    description: 'List of IDs to delete',
+    example: ['id1', 'id2', 'id3'],
+    type: [String],
+  })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  ids: string[];
 }

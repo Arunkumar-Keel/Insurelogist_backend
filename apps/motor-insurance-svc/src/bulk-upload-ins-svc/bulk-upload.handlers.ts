@@ -8,12 +8,12 @@ export async function createInsurerCountry(prisma: PrismaService, validationServ
 
   return prisma.insurerCountry.create({
     data: {
-      iplInsurerId: row.iplInsurerId,
-      iplCountryId: row.iplCountryId,
-      insurerCountryId: row.insurerCountryId,
+      gInsurerId: row.gInsurerId,
+      gCountryId: row.gCountryId,
+      countryCode: row.countryCode,
       name: row.name,
       code: row.code,
-      active: row.active ?? true,
+      isActive: row.isActive ?? true,
     },
   });
 }
@@ -23,14 +23,13 @@ export async function createInsurerState(prisma: PrismaService, row: any) {
 
   return await prisma.insurerState.create({
     data: {
-      iplInsurerId: row.iplInsurerId,
-      iplStateId: row.iplStateId,
-      insurerCountryId: row.insurerCountryId,
-      countryId: row.countryId,
-      insurerStateId: row.insurerStateId,
-      name: row.name,
+      gInsurerId: row.gInsurerId,
+      gStateId: row.gStateId,
       code: row.code,
-      active: row.active ?? true,
+      name: row.name,
+      stateCode: row.stateCode,
+      iCountryId: row.iCountryId,
+      isActive: row.isActive ?? true,
     },
   });
 
@@ -39,14 +38,12 @@ export async function createInsurerState(prisma: PrismaService, row: any) {
 export async function createInsurerDistrict(prisma: PrismaService, row: any) {
   return await prisma.insurerDistrict.create({
     data: {
-      iplInsurerId: row.iplInsurerId,
-      iplDistrictId: row.iplDistrictId,
-      insurerStateId: row.insurerStateId,
-      stateId: row.stateId,
-      insurerDistrictId: row.insurerDistrictId,
+      gInsurerId: row.gInsurerId,
+      gDistrictId: row.gDistrictId,
+      code: row.code,
       name: row.name,
-      active: row.active ?? true,
-
+      iStateId: row.iStateId,
+      isActive: row.isActive ?? true,
     },
   });
 }
@@ -54,13 +51,12 @@ export async function createInsurerDistrict(prisma: PrismaService, row: any) {
 export async function createInsurerCity(prisma: PrismaService, row: any) {
   return await prisma.insurerCity.create({
     data: {
-      iplInsurerId: row.iplInsurerId,
-      iplCityId: row.iplCityId,
-      insurerDistrictId: row.insurerDistrictId,
-      districtId: row.districtId,
-      insurerCityId: row.insurerCityId,
+      gInsurerId: row.gInsurerId,
+      gCityId: row.gCityId,
+      code: row.code,
       name: row.name,
-      active: row.active ?? true,
+      iDistrictId: row.iDistrictId,
+      isActive: row.isActive ?? true,
     },
   });
 }
@@ -68,18 +64,12 @@ export async function createInsurerCity(prisma: PrismaService, row: any) {
 export async function createInsurerPinCode(prisma: PrismaService, row: any) {
   return await prisma.insurerPinCode.create({
     data: {
-      iplInsurerId: row.iplInsurerId,
-      iplPincodeId: row.iplPincodeId,
-      insurerCityId: row.insurerCityId,
-      cityId: row.cityId,
-      insurerDistrictId: row.insurerDistrictId,
-      districtId: row.districtId,
-      insurerStateId: row.insurerStateId,
-      stateId: row.stateId,
-      insurerCountryId: row.insurerCountryId,
-      countryId: row.countryId,
+      gInsurerId: row.gInsurerId,
+      gPincodeId: row.gPincodeId,
+      code: row.code,
       pinCode: row.pinCode,
-      active: row.active ?? true,
+      iCityId: row.iCityId,
+      isActive: row.isActive ?? true,
     },
   });
 }
@@ -88,21 +78,15 @@ export async function createInsurerRTO(prisma: PrismaService, row: any) {
 
   return await prisma.insurerRto.create({
     data: {
-      iplInsurerId: row.iplInsurerId,
-      iplRtoId: row.iplRtoId,
-      insurerRtoId: row.insurerRtoId,
+      gInsurerId: row.gInsurerId,
+      mRtoId: row.mRtoId,
+      code: row.code,
       rtoCode: row.rtoCode,
       rtoName: row.rtoName,
-      rtoRegionId: row.rtoRegionId,
-      insurerZoneId: row.insurerZoneId,
-      insurerRtoRegionId: row.insurerRtoRegionId,
-      rtoZoneId: row.rtoZoneId,
-      insurerCityId: row.insurerCityId,
-      cityId: row.cityId,
-      insurerDistrictId: row.insurerDistrictId,
-      districtId: row.districtId,
-      insurerStateId: row.insurerStateId,
-      stateId: row.stateId,
+      iRtoRegionId: row.iRtoRegionId,
+      iRtoZoneId: row.iRtoZoneId,
+      iCityId: row.iCityId,
+      isActive: row.isActive,
     },
   });
 }
@@ -113,14 +97,42 @@ export async function createInsurerAddon(prisma: PrismaService, validationServic
   await validationService.verifyAddon(row.iplAddonId);
   return prisma.insurerAddon.create({
     data: {
-      iplInsurerId: row.iplInsurerId,
-      iplAddonId: row.iplAddonId,
+      gInsurerId: row.iplInsurerId,
+      gAddonId: row.gAddonId,
       name: row.name,
-      insAddonId: row.insAddonId,
-      active: row.active ?? true,
+      code: row.code,
+      isActive: row.isActive ?? true,
     },
   });
 }
 
+export async function createInsurerDiscount(
+  prisma: PrismaService,
+  row: any
+) {
 
+  const discount = await prisma.insurerDiscount.create({
+    data: {
+      gInsurerId: row.gInsurerId,
+      gDiscountId: row.gDiscountId,
+      name: row.name,
+      code: row.code,
+      isActive: row.isActive ?? true,
+      createdBy :"user0001"
+    },
+  });
+
+  if (row.internalProductId || row.internalPolicyTypeId) {
+    await prisma.insurerDiscountMap.create({
+      data: {
+        iDiscountId: discount.id,
+        gProductId: row.gProductId ?? "", 
+        gPolicyTypeId: row.gPolicyTypeId ?? "",
+        createdBy : row.createdBy ?? "user001"
+      },
+    });
+  }
+
+  return discount;
+}
 

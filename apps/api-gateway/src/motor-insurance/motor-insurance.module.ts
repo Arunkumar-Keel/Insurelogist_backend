@@ -34,6 +34,14 @@ import { InsurerAddonController } from './insurer-addon/insurer-addon.controller
 import { InsurerAddonService } from './insurer-addon/insurer-addon.service';
 import { InsurerCoverageController } from './insurer-coverage/insurer-coverage.controller';
 import { InsurerCoverageService } from './insurer-coverage/insurer-coverage.service';
+import { InsurerDiscountController } from './insurer-discount/insurer-discount.controller';
+import { InsurerDiscountService } from './insurer-discount/insurer-discount.service';
+import { InsVehBodyTypeController } from './insurerBodyType/ins-body-type.controller';
+import { InsVehBodyStyleController } from './InsurerBodyStyle/ins-veh-body-style.controller';
+import { InsVehBodyStyleService } from './InsurerBodyStyle/ins-veh-body-style.service';
+import { InsVehBodyTypeService } from './insurerBodyType/ins-body-type.service';
+import { InsVehBankBranchController } from './InsurerBankBranch/insurer-bank-branch.controller';
+import { InsurerBankBranchService } from './InsurerBankBranch/insurer-bank-branch.service';
 
 @Module({
   imports: [
@@ -75,6 +83,10 @@ import { InsurerCoverageService } from './insurer-coverage/insurer-coverage.serv
     InsVehModelController,
     InsurerAddonController,
     InsurerCoverageController,
+    InsurerDiscountController,
+    InsVehBodyTypeController,
+    InsVehBodyStyleController,
+    InsVehBankBranchController
   ],
   providers: [
     InsurerBankService,
@@ -93,7 +105,10 @@ import { InsurerCoverageService } from './insurer-coverage/insurer-coverage.serv
     InsVehModelService,
     InsurerAddonService,
     InsurerCoverageService,
-    
+    InsurerDiscountService,
+     InsVehBodyStyleService,
+    InsVehBodyTypeService,
+    InsurerBankBranchService
   ]
 })
 export class MotorInsuranceModule {}

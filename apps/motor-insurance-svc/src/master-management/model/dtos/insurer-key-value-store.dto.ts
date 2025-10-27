@@ -1,25 +1,22 @@
 export class CreateInsurerKeyValueStoreDto {
-  iplInsurerId: string;
+  gInsurerId: string;
   categoryId: string;
-  iplId: string;
+  baseKvsId: string;
+  code: string;
   keyName: string;
-  insurerValueId: string;
   parentKeyId?: string;
-  sortOrder?: number;
-  active?: boolean;
-  deleted?: boolean;
+  isActive?: boolean;
+  isDeleted?: boolean;
   createdBy?: string;
-  updatedBy?: string;
 }
 
 export class UpdateInsurerKeyValueStoreDto {
   categoryId?: string;
-  iplId?: string;
+  baseKvsId?: string;
+  code?: string;
   keyName?: string;
-  insurerValueId?: string;
   parentKeyId?: string;
-  sortOrder?: number;
-  active?: boolean;
-  deleted?: boolean;
+  isActive?: boolean;
+  isDeleted?: boolean;
   updatedBy?: string;
 }

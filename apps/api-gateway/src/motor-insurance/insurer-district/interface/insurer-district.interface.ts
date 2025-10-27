@@ -1,15 +1,16 @@
 export interface InsurerDistrictValue {
   id: string;
-  iplInsurerId: string;
-  iplDistrictId: string;
-  insurerStateId: string;
-  stateId: string;
-  insurerDistrictId: string;
+  gInsurerId: string;
+  gDistrictId: string;
+  code: string;
   name: string;
-  active: boolean;
-  deleted: boolean;
+  iStateId: string;
+  isActive?: boolean;
+  isDeleted?: boolean;
   createdBy?: string;
   updatedBy?: string;
+  deletedBy?: string;
   createdAt: Date;
   updatedAt: Date;
+  deletedAt?: Date;
 }

@@ -1,51 +1,52 @@
-import { RpcException } from '@nestjs/microservices';
+import {
+  Catch,
+  ArgumentsHost,
+} from '@nestjs/common';
+import {
+  BaseRpcExceptionFilter,
+  RpcException,
+} from '@nestjs/microservices';
+import { Prisma } from '@prisma/client-motor';
 import { status } from '@grpc/grpc-js';
+import { throwError, Observable } from 'rxjs';
 
-export function handlePrismaError(error: any, entityName = 'Record') {
-  if (!error) {
-    throw new RpcException({ code: status.INTERNAL, message: 'Unknown error occurred' });
-  }
+@Catch(Prisma.PrismaClientKnownRequestError)
+export class PrismaExceptionFilter extends BaseRpcExceptionFilter {
+  catch(
+    exception: Prisma.PrismaClientKnownRequestError,
+    host: ArgumentsHost,
+  ): Observable<any> {
+    let code = status.INTERNAL;
+    let message = 'Internal server error';
 
-  switch (error.code) {
-    case 'P2002':
-      const target = Array.isArray(error.meta?.target)
-        ? (error.meta?.target as string[]).join(', ')
-        : 'field';
-      throw new RpcException({
-        code: status.ALREADY_EXISTS,
-        message: `${entityName} with this ${target} already exists`,
-      });
-
-    case 'P2003':
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Referenced entity does not exist. Please check related foreign keys.`,
-      });
-
-    case 'P2025':
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `${entityName} not found for the requested operation`,
-      });
-
-    default:
-      // Catch validation, Prisma client errors, or others
-      const prismaClientErrors = [
-        'P1000', 'P1001', 'P1002', 'P1010', 'P1011', 'P1012',
-      ];
-
-      if (prismaClientErrors.includes(error.code)) {
-        throw new RpcException({
-          code: status.UNAVAILABLE,
-          message: `Database connection error: ${error.message || error.code}`,
-        });
+    switch (exception.code) {
+      case 'P2002': {
+        const target = Array.isArray(exception.meta?.target)
+          ? (exception.meta?.target as string[]).join(', ')
+          : 'field';
+        code = status.ALREADY_EXISTS;
+        message = `Record with this ${target} already exists`;
+        break;
       }
 
-      throw new RpcException({
-        code: status.INTERNAL,
-        message: error.message || 'Internal server error',
-      });
+      case 'P2003':
+        code = status.NOT_FOUND;
+        message = `Referenced entity does not exist. Please check related foreign keys.`;
+        break;
+
+      case 'P2025':
+        code = status.NOT_FOUND;
+        message = `Record not found for the requested operation.`;
+        break;
+
+      default:
+        code = status.INTERNAL;
+        message = `Unexpected Prisma error (${exception.code}): ${exception.message}`;
+        break;
+    }
+
+    console.error('🔥 Prisma error caught globally:', exception);
+
+    return throwError(() => new RpcException({ code, message }));
   }
 }
-
-

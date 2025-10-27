@@ -1,20 +1,22 @@
+
+
+import { BusinessType } from '@prisma/client-motor';
 export class CreatePreviousInsurerMasterDto {
-  iplInsurerId: string;
-  iplPrevInsId: string;
+  gInsurerId: string;
+  gPrevInsId: string;
+  code: string;
   prevInsurerName: string;
-  prevInsId: string;
-  iplBusinessTypeId: string;
-  active?: boolean;
-  deleted?: boolean;
+  businessType: BusinessType;
+  isActive?: boolean;
   createdBy?: string;
 }
 
 export class UpdatePreviousInsurerMasterDto {
-  iplPrevInsId?: string;
+  gInsurerId?: string;
+  gPrevInsId?: string;
+  code?: string;
   prevInsurerName?: string;
-  prevInsId?: string;
-  iplBusinessTypeId?: string;
-  active?: boolean;
-  deleted?: boolean;
+  businessType?: BusinessType;
+  isActive?: boolean;
   updatedBy?: string;
 }

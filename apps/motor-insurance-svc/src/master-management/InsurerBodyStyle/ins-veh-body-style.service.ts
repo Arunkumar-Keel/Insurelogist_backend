@@ -2,7 +2,6 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateInsurerVehBodyStyleDto, UpdateInsurerVehBodyStyleDto } from '../model/dtos/insurer-bank-style.dto';
 
-
 @Injectable()
 export class InsurerVehicleBodyStyleService {
   constructor(private readonly prisma: PrismaService) {}
@@ -10,36 +9,42 @@ export class InsurerVehicleBodyStyleService {
   async createVehicleBodyStyle(dto: CreateInsurerVehBodyStyleDto) {
     return this.prisma.insurerBodyStyle.create({
       data: {
-        iplInsurerId: dto.iplInsurerId,
-        iplBodyStyleId: dto.iplBodyStyleId,
-        insurerBodyStyleId: dto.insurerBodyStyleId,
+        gInsurerId: dto.gInsurerId,
+        mBodyStyleId: dto.mBodyStyleId,
+        code: dto.code,
         name: dto.name,
-        insurerBodyTypeId : dto.insurerBodyTypeId,
-        bodyTypeId : dto.bodyTypeId,
-        active: dto.active ?? true,
-        deleted: dto.deleted ?? false,
-        createdBy: dto.createdBy,
+        iBodyTypeId: dto.iBodyTypeId,
+        isActive: dto.isActive ?? true,
+        createdBy: 'useroo1',
       },
     });
   }
 
   async getVehicleBodyStyle(id: string) {
-    const BodyType = await this.prisma.insurerBodyStyle.findUnique({
-      where: { id },
+    const bodyStyle = await this.prisma.insurerBodyStyle.findUnique({
+      where: { id, isDeleted: false },
     });
-    if (!BodyType) throw new NotFoundException(`vehicle body style with ID ${id} not found`);
-    return BodyType;
+    if (!bodyStyle) throw new NotFoundException(`Vehicle body style with ID ${id} not found`);
+    return bodyStyle;
   }
 
   async updateVehicleBodyStyle(dto: { id: string } & UpdateInsurerVehBodyStyleDto) {
     const existing = await this.prisma.insurerBodyStyle.findUnique({
-      where: { id: dto.id },
+      where: { id: dto.id, isDeleted: false },
     });
-    if (!existing) throw new NotFoundException(`vehicle body style with ID ${dto.id} not found`);
+    if (!existing) throw new NotFoundException(`Vehicle body style with ID ${dto.id} not found`);
 
     return this.prisma.insurerBodyStyle.update({
       where: { id: dto.id },
-      data: { ...dto, id: undefined },
+      data: {
+        gInsurerId: dto.gInsurerId,
+        mBodyStyleId: dto.mBodyStyleId,
+        code: dto.code,
+        name: dto.name,
+        iBodyTypeId: dto.iBodyTypeId,
+        isActive: dto.isActive,
+        updatedBy: 'useroo2',
+      },
     });
   }
 
@@ -49,68 +54,96 @@ export class InsurerVehicleBodyStyleService {
     searchTerm?: string;
     sortBy?: string;
     sortOrder?: 'asc' | 'desc';
-    active?: boolean;
-    deleted?: boolean;
+    isActive?: boolean;
     dropdown?: boolean;
   }) {
-     const {
+    const {
       page,
       limit,
       searchTerm,
       sortBy = 'createdAt',
       sortOrder = 'desc',
-      active,
+      isActive,
       dropdown = false,
     } = filters;
     const skip = (page - 1) * limit;
 
-    const allowedSortFields = ['name', 'createdAt', 'updatedAt'];
+    const allowedSortFields = ['name', 'code', 'createdAt', 'updatedAt'];
     const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
     const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
-    
 
-        const where: any = { deleted : false };
+    const where: any = { isDeleted: false };
 
-    if (active !== undefined) where.active = active;
-    if (searchTerm) where.name = { contains: searchTerm, mode: 'insensitive' };
+    if (isActive !== undefined) where.isActive = isActive;
+    if (searchTerm) {
+      where.OR = [
+        { name: { contains: searchTerm, mode: 'insensitive' } },
+        { code: { contains: searchTerm, mode: 'insensitive' } },
+      ];
+    }
 
-       const selectFields = dropdown
+    const selectFields = dropdown
       ? {
-        id: true,
-        name: true,
-      }
+          id: true,
+          code: true,
+          name: true,
+        }
       : {
-        id: true,
-        iplInsurerId: true,
-        name: true,
-        iplBodyStyleId: true,
-        insurerBodyStyleId: true,
-        active: true,
-        deleted: true,
-        createdBy: true,
-        updatedBy: true,
-        createdAt: true,
-        updatedAt: true,
-        bodyType: { select: { id: true, name: true } },
-      };
+          id: true,
+          gInsurerId: true,
+          mBodyStyleId: true,
+          code: true,
+          name: true,
+          iBodyTypeId: true,
+          isActive: true,
+          isDeleted: true,
+          createdBy: true,
+          updatedBy: true,
+          createdAt: true,
+          updatedAt: true,
+          bodyType: { select: { id: true, name: true, code: true } },
+        };
 
     const [items, totalItems] = await Promise.all([
       this.prisma.insurerBodyStyle.findMany({
         skip,
         take: limit,
-        where: { deleted: false },
+        where,
+        orderBy: { [orderField]: orderDirection },
+        select: selectFields,
       }),
-      this.prisma.insurerBodyStyle.count({ where: { deleted: false } }),
+      this.prisma.insurerBodyStyle.count({ where }),
     ]);
 
     return { items, totalItems };
   }
 
-  async deleteVehicleBodyStyle(id: string) {
-    const existing = await this.prisma.insurerBodyStyle.findUnique({ where: { id } });
-    if (!existing) throw new NotFoundException(`vehicle body style with ID ${id} not found`);
+  async deleteVehicleBodyStyle(ids: string[]) {
+    // Validate that all IDs exist and are not already deleted
+    const existing = await this.prisma.insurerBodyStyle.findMany({
+      where: { 
+        id: { in: ids },
+        isDeleted: false,
+      },
+      select: { id: true },
+    });
 
-    await this.prisma.insurerBodyStyle.delete({ where: { id } });
+    if (existing.length !== ids.length) {
+      const foundIds = existing.map(item => item.id);
+      const notFoundIds = ids.filter(id => !foundIds.includes(id));
+      throw new NotFoundException(
+        `Vehicle body style(s) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`
+      );
+    }
+
+    await this.prisma.insurerBodyStyle.updateMany({
+      where: { id: { in: ids } },
+      data: { 
+        isDeleted: true,
+        deletedAt: new Date(),
+      },
+    });
+
     return {};
   }
 }
