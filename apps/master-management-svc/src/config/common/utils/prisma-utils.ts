@@ -1,4 +1,7 @@
 import { RpcException } from '@nestjs/microservices';
+import { Logger } from '@nestjs/common';
+
+const logger = new Logger('CheckExistence');
 
 export async function checkExistence<T extends { findUnique: Function }>(
   model: T,
@@ -18,19 +21,17 @@ export async function checkExistence<T extends { findUnique: Function }>(
       });
     }
     
-    console.log(`${entityName} exists`);
+    logger.debug(`${entityName} exists`);
     return exists;
   } catch (error) {
     if (error instanceof RpcException) {
       throw error;
     }
-    
-    console.error(`Error checking ${entityName} existence:`, {
-      error: error.message,
-      stack: error.stack,
-      where,
-      entityName
-    });
+
+     logger.error(
+      `Error checking ${entityName} existence: ${error.message}`,
+      error.stack ? error.stack.split('\n').slice(0, 3).join('\n') : '',
+    );
     
     throw new RpcException({ 
       code: 3, 

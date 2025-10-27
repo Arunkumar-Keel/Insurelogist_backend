@@ -1,22 +1,19 @@
 export class CreateInsurerVehBodyStyleDto {
-    iplInsurerId: string;
-    iplBodyStyleId?: string;
-    insurerBodyStyleId: string;
-    name: string;
-    insurerBodyTypeId: string;
-    bodyTypeId: string;
-    active?: boolean;
-    deleted?: boolean;
-    createdBy?: string;
+  gInsurerId: string;
+  mBodyStyleId: string;
+  code: string;
+  name: string;
+  iBodyTypeId: string;
+  isActive?: boolean;
+  createdBy?: string;
 }
+
 export class UpdateInsurerVehBodyStyleDto {
-    iplInsurerId: string;
-    iplBodyStyleId?: string;
-    insurerBodyStyleId: string;
-    name?: string;
-    insurerBodyTypeId: string;
-    bodyTypeId: string;
-    active?: boolean;
-    deleted?: boolean;
-    updatedBy?: string;
+  gInsurerId?: string;
+  mBodyStyleId?: string;
+  code?: string;
+  name?: string;
+  iBodyTypeId?: string;
+  isActive?: boolean;
+  updatedBy?: string;
 }

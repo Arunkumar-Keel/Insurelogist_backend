@@ -1,11 +1,14 @@
 export interface InsurerKeyValueCategory {
   id: string;
-  iplInsurerId?: string;
+  gInsurerId?: string;
   categoryName: string;
-  iplIdFormat?: string;
   description?: string;
-  active: boolean;
-  deleted: boolean;
+  isActive: boolean;
+  isDeleted: boolean;
   createdBy?: string;
   updatedBy?: string;
+  deletedBy?: string;
+  createdAt: Date;
+  updatedAt: Date;
+  deletedAt?: Date;
 }

@@ -1,8 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { firstValueFrom, Observable } from 'rxjs';
 import { RTOValue } from './interface/general-rto.interface';
-import { CreateRTODto, DeleteRTODto, ListRTODto, SearchGeneralRTODto, UpdateRTODto } from './dto/rto.dto';
+import { CreateRTODto, ListRTODto, SearchGeneralRTODto, UpdateRTODto } from './dto/rto.dto';
 import type { ClientGrpc } from '@nestjs/microservices';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface IMasterManagementServiceGrpc {
   CreateRTO(data: CreateRTODto): Observable<RTOValue>;
@@ -69,7 +70,7 @@ export class RtoService {
      return await firstValueFrom(this.grpcService.UpdateRTO(dto));
    }
  
-   async deleteRTO(dto:DeleteRTODto) {
+   async deleteRTO(dto:DeleteDto) {
      return await firstValueFrom(
        this.grpcService.DeleteRTO({ ids:dto.ids })
      );

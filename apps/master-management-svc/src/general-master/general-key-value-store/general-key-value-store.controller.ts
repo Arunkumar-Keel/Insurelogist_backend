@@ -1,7 +1,7 @@
 import { Controller} from '@nestjs/common';
 import { GeneralKeyValueStoreService } from './general-key-value-store.service';
 import { GrpcMethod } from '@nestjs/microservices';
-import { CreateGeneralKeyValueStoreDto,UpdateGeneralKeyValueStoreDto } from './dto/general-key-value-store.dto';
+import { CreateGeneralKeyValueStoreDto,ListGeneralKeyValueStoreAllDto,UpdateGeneralKeyValueStoreDto } from './dto/general-key-value-store.dto';
 
 @Controller('general-key-value-store')
 export class GeneralKeyValueStoreController {
@@ -19,22 +19,7 @@ export class GeneralKeyValueStoreController {
      return category;
    }
  @GrpcMethod('MasterManagementService', 'ListGeneralKeyValueStoreAll')
-async listGeneralKeyValueStoreAll(payload: {
-  page?: number;
-  limit?: number;
-  categoryId?: string;
-  parentKeyId?:string;
-  parent?:boolean;
-  keyName?:string;
-  active?: boolean;
-  deleted?: boolean;
-  createdBy?: string;
-  updatedBy?: string;
-  sortBy?: string;
-  sortOrder?: 'asc' | 'desc';
-  searchTerm?: string;
-  dropdown?: boolean;
-}): Promise<{
+async listGeneralKeyValueStoreAll(payload:ListGeneralKeyValueStoreAllDto): Promise<{
   items: any[];
   total: number;
   currentPage: number;
@@ -43,7 +28,7 @@ async listGeneralKeyValueStoreAll(payload: {
   const { 
     page = 1, 
     limit = 10, 
-    active, 
+    isActive, 
     deleted,
     categoryId,
     parentKeyId,
@@ -58,7 +43,7 @@ async listGeneralKeyValueStoreAll(payload: {
 
   } = payload; 
   const filters = {
-    active,
+    isActive,
     deleted,
     categoryId,
     parentKeyId,
@@ -97,21 +82,21 @@ async listGeneralKeyValueStoreAll(payload: {
     await  this.generalKeyValueStoreService.deleteGeneralKeyValueStore(data.ids); return {};
    }
  
-   @GrpcMethod('MasterManagementService', 'GeneralKeyValueStoreSearch')
-   async GeneralkeyValueStoreSearch({
-     page,
-     limit,
-     search,
-   }: {
-     page: number;
-     limit: number;
-     search?: string;
-   }) {
-     return this.generalKeyValueStoreService.GeneralkeyValueStoreSearch({
-       page: page || 1,
-       limit: limit || 10,
-       search,
-     });
-   }
+//    @GrpcMethod('MasterManagementService', 'GeneralKeyValueStoreSearch')
+//    async GeneralkeyValueStoreSearch({
+//      page,
+//      limit,
+//      search,
+//    }: {
+//      page: number;
+//      limit: number;
+//      search?: string;
+//    }) {
+//      return this.generalKeyValueStoreService.GeneralkeyValueStoreSearch({
+//        page: page || 1,
+//        limit: limit || 10,
+//        search,
+//      });
+//    }
  
 }

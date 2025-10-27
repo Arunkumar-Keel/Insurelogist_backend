@@ -1,7 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { StateService } from './state.service';
 import { GrpcMethod } from '@nestjs/microservices';
-import { CreateGeneralStateDto, UpdateGeneralStateDto } from './dto/state.dto';
+import { CreateGeneralStateDto, ListGeneralStateDto, UpdateGeneralStateDto } from './dto/state.dto';
 
 @Controller('state')
 export class StateController {
@@ -19,28 +19,10 @@ export class StateController {
     return  state ; 
   }
 
-   @GrpcMethod('MasterManagementService', 'GetStateIplId')
-  async getStateIplId(data: { iplStateId: string }) {
-    return this.stateService.getStateIplId(data.iplStateId);
-  }
+
 
   @GrpcMethod('MasterManagementService', 'ListGeneralState')
-async listState(payload: {
-  page: number;
-  limit: number;
-  countryId?: string;
-  name?: string;
-  code?: string;
-  displayName?: string;
-  active?: boolean;
-  createdBy?: string;
-  updatedBy?: string;
-  deleted?: boolean;
-  sortBy?: string;
-  sortOrder?: "asc" | "desc";
-  searchTerm?: string;
-  dropdown?: boolean;
-}) {
+async listState(payload:ListGeneralStateDto) {
   const {
     page,
     limit,
@@ -48,7 +30,7 @@ async listState(payload: {
     name,
     code,
     displayName,
-    active,
+    isActive,
     createdBy,
     updatedBy,
     deleted,
@@ -66,7 +48,7 @@ async listState(payload: {
       name,
       code,
       displayName,
-      active,
+      isActive,
       createdBy,
       updatedBy,
       deleted,
@@ -93,7 +75,7 @@ async listState(payload: {
   async updateState(data: { id: string } & UpdateGeneralStateDto) {
     const { id, ...dto } = data;
     const state = await this.stateService.updateState(id, dto);
-    return { state }; 
+    return  state ; 
   }
 
  @GrpcMethod('MasterManagementService', 'DeleteGeneralState')
@@ -104,21 +86,21 @@ async deleteState(data: { ids: string[] }) {
 
 
 
-  @GrpcMethod('MasterManagementService', 'StateSearch')
-  async StateSearch({
-    page,
-    limit,
-    search,
-  }: {
-    page: number;
-    limit: number;
-    search?: string;
-  }) {
-    const result = await this.stateService.stateSearch({
-      page: page || 1,
-      limit: limit || 10,
-      search,
-    });
-    return result; 
-  }
+//   @GrpcMethod('MasterManagementService', 'StateSearch')
+//   async StateSearch({
+//     page,
+//     limit,
+//     search,
+//   }: {
+//     page: number;
+//     limit: number;
+//     search?: string;
+//   }) {
+//     const result = await this.stateService.stateSearch({
+//       page: page || 1,
+//       limit: limit || 10,
+//       search,
+//     });
+//     return result; 
+//   }
 }

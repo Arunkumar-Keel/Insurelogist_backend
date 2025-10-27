@@ -1,15 +1,16 @@
 export interface CityValue {
   id: string;
-  iplInsurerId: string;
-  iplCityId: string;
-  insurerDistrictId: string;
-  districtId: string;
-  insurerCityId?: string;
+  gInsurerId: string;
+  gCityId: string;
+  code: string;
   name: string;
-  active: boolean;
-  deleted: boolean;
+  iDistrictId: string;
+  isActive?: boolean;
+  isDeleted?: boolean;
   createdBy?: string;
   updatedBy?: string;
+  deletedBy?: string;
   createdAt: Date;
   updatedAt: Date;
+  deletedAt?: Date;
 }

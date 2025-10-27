@@ -1,0 +1,77 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+  output        = "../../../node_modules/@prisma/audit"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("AUDIT_DATABASE_URL")
+}
+
+model AuditEventType {
+  id          BigInt    @id @default(autoincrement())
+  name        String
+  description String?
+  isActive    Boolean   @default(true) @map("is_active")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
+  createdBy   String?   @map("created_by")
+  updatedBy   String?   @map("updated_by")
+  deletedBy   String?   @map("deleted_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  auditLogs AuditLog[] @relation("AuditEventTypeRelation")
+
+  @@unique([name, isDeleted])
+  @@index([isActive])
+  @@index([isDeleted])
+  @@map("audit_event_type")
+}
+
+enum AuditStatus {
+  PENDING
+  PROCESSED
+  ARCHIVE
+}
+
+enum AuditSeverity {
+  INFO
+  WARN
+  ERROR
+}
+
+model AuditLog {
+  id              BigInt        @id @default(autoincrement())
+  eventTypeId     BigInt        @map("event_type_id") // CREATE, UPDATE, DELETE, LOGIN
+  entityName      String        @map("entity_name") // Policy, Insurer, User
+  entityId        String?       @map("entity_id")
+  actionDesc      String?       @map("action_desc")
+  sourceService   String        @map("source_service") // microservice name
+  severity        AuditSeverity @default(INFO)
+  performedBy     String?       @map("performed_by")
+  performedByName String?       @map("performed_by_name")
+  performedRole   String?       @map("performed_role")
+  performedOrgId  String?       @map("performed_org_id")
+  requestId       String?       @map("request_id") //req per id
+  correlationId   String?       @map("correlation_id") //per workflow id
+  ipAddress       String?       @map("ip_address")
+  userAgent       String?       @map("user_agent")
+  deltaData       Json?         @map("delta_data") // only changed fields 
+  fullBeforeData  Json?         @map("full_before_data")
+  fullAfterData   Json?         @map("full_after_data")
+  metadata        Json?         @map("metadata") // headers, extra context
+  status          AuditStatus   @default(PENDING)
+  createdAt       DateTime      @default(now()) @map("created_at")
+  processedAt     DateTime?     @map("processed_at")
+  archivedAt      DateTime?     @map("archived_at")
+
+  eventType AuditEventType @relation("AuditEventTypeRelation", fields: [eventTypeId], references: [id])
+
+  @@index([entityName, entityId, createdAt])
+  @@index([performedBy, createdAt])
+  @@index([sourceService])
+  @@index([severity])
+  @@map("audit_log")
+}

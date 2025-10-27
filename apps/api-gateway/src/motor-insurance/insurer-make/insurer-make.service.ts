@@ -14,7 +14,7 @@ interface InsMakeGrpc {
     totalPages: number;
   }>;
   UpdateInsMake(data: { id: string } & UpdateInsurerMakeDto): Observable<InsurerMakeInterface>;
-  DeleteInsMake(data: { id: string }): Observable<{}>;
+  DeleteInsMake(data: { ids: string[] }): Observable<{ deleted: number; ids: string[] }>;
 }
 
 @Injectable()
@@ -64,7 +64,7 @@ export class InsMakeService implements OnModuleInit {
     };
   }
 
-  async delete(id: string) {
-    return await firstValueFrom(this.grpcService.DeleteInsMake({ id }));
+ async delete(ids: string[]) {
+    return await firstValueFrom(this.grpcService.DeleteInsMake({ ids }));
   }
 }

@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsBoolean, IsOptional, IsString } from 'class-validator';
+import { ArrayNotEmpty, IsArray, IsBoolean, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
 export class CreateGeneralBankDto {
 
@@ -10,7 +10,7 @@ export class CreateGeneralBankDto {
   @ApiProperty({ example: true, description: 'Whether the bank is active', default: true })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 }
 
 export class UpdateGeneralBankDto {
@@ -22,5 +22,7 @@ export class UpdateGeneralBankDto {
   @ApiProperty({ example: true, description: 'Whether active or not', required: false })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 }
+
+

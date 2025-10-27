@@ -60,20 +60,19 @@ async listCity(@Query() query: ListGeneralCityDto): Promise<BaseResponse<any>> {
     sortBy, 
     sortOrder, 
     dropdown , 
-    active, 
+    isActive, 
     countryId,
     stateId, 
     districtId 
   } = query;
 
-  // Call the service with proper parameters
   const { items, total, currentPage, totalPages, limit: usedLimit } =
     await this.cityService.listCity(
       {
         page: Number(page),
         limit: Number(limit),
         searchTerm,
-        active,
+        isActive,
         countryId,
         stateId,
         districtId,

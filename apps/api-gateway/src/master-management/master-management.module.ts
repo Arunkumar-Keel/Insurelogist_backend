@@ -23,7 +23,6 @@ import { GeneralBankModule } from './general-bank/general-bank.module';
 import { MotorBodyTypeModule } from './motor-body-type/motor-body-type.module';
 import { generalInsurerMasterModule } from './general-insurer/general-insurer.module';
 import { BulkUploadModule } from './bulk-upload/bulk-upload.module';
-
 @Module({
   imports: [
     ClientsModule.registerAsync([

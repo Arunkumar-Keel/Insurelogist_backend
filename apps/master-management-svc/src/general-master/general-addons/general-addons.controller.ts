@@ -1,7 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { GeneralAddonsService } from './general-addons.service';
 import { GrpcMethod } from '@nestjs/microservices';
-import { CreateAddonsDto, UpdateAddonsDto } from './dto/general-addon.dto';
+import { CreateAddonsDto, ListAddonsDto, UpdateAddonsDto } from './dto/general-addon.dto';
 
 @Controller('general-addons')
 export class GeneralAddonsController {
@@ -9,7 +9,8 @@ export class GeneralAddonsController {
 
    @GrpcMethod('MasterManagementService', 'CreateGeneralAddons')
   async createGeneralAddons(data: CreateAddonsDto) {
-    return this.generalAddonsService.createGeneralAddons(data);
+   const addon= await  this.generalAddonsService.createGeneralAddons(data);
+   return {addon}
   }
 
  
@@ -18,39 +19,11 @@ export class GeneralAddonsController {
 async getGeneralAddons({ id }: { id: string }) {
   const addon = await this.generalAddonsService.getGeneralAddons(id);
 
-  return  addon ; 
-}
- @GrpcMethod('MasterManagementService', 'GetAddonIplId')
-async getAddonIplId(data: { iplAddonId: string }) {
-  try {
-    const addon = await this.generalAddonsService.getAddonIplId(data.iplAddonId);
-    return addon;
-  } catch (error) {
-    console.error('Error in GetAddonIplId:', error);
-    throw error;
-  }
+  return  {addon} ; 
 }
 
  @GrpcMethod('MasterManagementService', 'ListGeneralAddons')
-async listGeneralAddons(data: {
-  page?: number; 
-  limit?: number;
-  active?: boolean;
-  productId?: string;
-  policyTypeId?: string;
-  categoryId?:string;
- createdBy?: string;
-  updatedBy?: string;
-  deleted?: boolean;
-  name?: string;
-  description?: string;
-  autoApply?: boolean;
-  mandatory?: boolean;
-searchTerm?: string;
-  sortBy?: string;
-  sortOrder?: 'asc' | 'desc';
-  dropdown?: boolean;
-}): Promise<{
+async listGeneralAddons(data: ListAddonsDto): Promise<{
  items: any[];
   total: number;
   currentPage: number;
@@ -59,7 +32,7 @@ searchTerm?: string;
   const { 
     page = 1, 
     limit = 10, 
-    active, 
+    isActive, 
     productId, 
     createdBy, 
     updatedBy, 
@@ -76,7 +49,7 @@ searchTerm?: string;
     dropdown = false
   } = data; 
  const filters = {
-    active,
+    isActive,
     productId,
     createdBy,
     updatedBy,
@@ -111,27 +84,28 @@ searchTerm?: string;
   @GrpcMethod('MasterManagementService', 'UpdateGeneralAddons')
   async updateGeneralAddons(data: { id: string } & UpdateAddonsDto) {
     const { id, ...dto } = data;
-    return this.generalAddonsService.updateGeneralAddons(id, dto);
+    const addon=await this.generalAddonsService.updateGeneralAddons(id, dto);
+    return {addon}
   }
   @GrpcMethod('MasterManagementService', 'DeleteGeneralAddons')
  async deleteGeneralAddons(data: {ids: string[] }) {
    await  this.generalAddonsService.deleteGeneralAddons(data.ids); return {};
   }
 
-  @GrpcMethod('MasterManagementService', 'SearchGeneralAddons')
-  async GeneralAddonsSearch({
-    page,
-    limit,
-    search,
-  }: {
-    page: number;
-    limit: number;
-    search?: string;
-  }) {
-    return this.generalAddonsService.GeneralAddonsSearch({
-      page: page || 1,
-      limit: limit || 10,
-      search,
-    });
-  }
+//   @GrpcMethod('MasterManagementService', 'SearchGeneralAddons')
+//   async GeneralAddonsSearch({
+//     page,
+//     limit,
+//     search,
+//   }: {
+//     page: number;
+//     limit: number;
+//     search?: string;
+//   }) {
+//     return this.generalAddonsService.GeneralAddonsSearch({
+//       page: page || 1,
+//       limit: limit || 10,
+//       search,
+//     });
+//   }
 }

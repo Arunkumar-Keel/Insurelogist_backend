@@ -1,262 +1,228 @@
 import { Injectable } from '@nestjs/common';
-import { CreateGeneralCountryDto, SearchGeneralCountryDto, UpdateGeneralCountryDto } from './dto/country.dto';
+import { CreateGeneralCountryDto, UpdateGeneralCountryDto } from './dto/country.dto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js';
-import { generateIplId } from '@app/shared/utils/iplIdGenerator';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
+import { RepositoryService } from '@app/shared/repositories/prisma.respository';
+import { ResponseFactory } from '@app/shared';
+import { GeneralCountry } from './interface/country.interface';
+import { ResponseMessages } from '@app/shared/utils/response-messages';
 
 @Injectable()
 export class CountryService {
-  constructor(
-    private readonly prisma: PrismaService
-  ) { }
+    private readonly repo: RepositoryService;
 
-  async createGeneralCountry(dto: CreateGeneralCountryDto) {
-    try {
-      const iplCountryId = await generateIplId({
-        prefixSource: dto.name,
-        model: this.prisma.generalCountry,
-        fieldName: 'iplCountryId',
-      });
-
-      const displayName = dto.code
-        ? `${dto.name} - ${dto.code}`
-        : dto.name;
-
-      return await this.prisma.generalCountry.create({
-        data: {
-          iplCountryId,
-          name: dto.name,
-          code: dto.code,
-          displayName
-        },
-      });
-    } catch (err: any) {
-      if (err.code === 'P2002') {
-        throw new RpcException({
-          code: status.ALREADY_EXISTS,
-          message: `Country with this ${err.meta?.target?.join(', ')} already exists`,
-        });
-      }
-
-      throw new RpcException({
-        code: status.INTERNAL,
-        message: err.message || 'Internal server error',
-      });
-    }
-  }
-
-
-
-  async getCountry(id: string) {
-    const country = await this.prisma.generalCountry.findUnique({
-      where: { id, deleted: false },
-    });
-
-    if (!country) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Country with ID ${id} not found`,
-      });
+    constructor(private readonly prisma: PrismaService) {
+        this.repo = new RepositoryService(prisma);
     }
 
-    return country;
-  }
-  async getCountryIplId(iplCountryId: string) {
-    const country = await this.prisma.generalCountry.findFirst({
-      where: { iplCountryId }
-    });
-    if (!country) throw new RpcException(`Country with IPL ID ${iplCountryId} not found`);
-    return country;
-  }
-  async listCountry(
-    page: number = 1,
-    limit: number = 10,
-    filters: Record<string, any> = {},
-    sortBy: string = "createdAt",
-    sortOrder: "asc" | "desc" = "desc",
-    searchTerm?: string,
-    dropdown: boolean = false
-  ) {
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: "country",
-      filters,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-    });
 
-    const [items, total] = await Promise.all([
-      this.prisma.generalCountry.findMany({ where, orderBy, skip, take, select }),
-      this.prisma.generalCountry.count({ where }),
-    ]);
-
-    const totalPages = take ? Math.ceil(total / take) : 1;
-
-    return {
-      items,
-      total,
-      currentPage: page,
-      totalPages,
-      limit: take,
-      dropdown,
-    };
-  }
-
-
-
-
-
-  async updateCountry(id: string, dto: UpdateGeneralCountryDto) {
-    try {
-      const existing = await this.prisma.generalCountry.findUnique({
-        where: { id, deleted: false },
-      });
-
-      if (!existing) {
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `Country with ID ${id} not found`,
+    async createGeneralCountry(dto: CreateGeneralCountryDto) {
+        const existingCountry = await this.repo.findFirst<GeneralCountry>('generalCountry', {
+            name: dto.name, code: dto.code, isDeleted: false
         });
-      }
 
-      // Check for duplicate code
-      if (dto.code && dto.code !== existing.code) {
-        const duplicate = await this.prisma.generalCountry.findFirst({
-          where: {
-            code: dto.code,
-            deleted: false,
-            NOT: { id },
-          },
-        });
-        if (duplicate) {
-          throw new RpcException({
-            code: status.ALREADY_EXISTS,
-            message: `Country with code "${dto.code}" already exists`,
-          });
+        if (existingCountry) {
+            return ResponseFactory.conflict(
+                ResponseMessages.GENERAL_COUNTRY.ALREADY_EXISTS);
         }
-      }
 
-      // Check for duplicate name
-      if (dto.name && dto.name !== existing.name) {
-        const duplicate = await this.prisma.generalCountry.findFirst({
-          where: {
-            name: dto.name,
-            deleted: false,
-            NOT: { id },
-          },
+        const displayName = dto.code ? `${dto.name} - ${dto.code}` : dto.name;
+
+        const newCountry = await this.repo.create<GeneralCountry, Partial<GeneralCountry>>(
+            'generalCountry',
+            {
+                name: dto.name,
+                code: dto.code ?? '',
+                displayName,
+                isActive: dto.isActive ?? true,
+            }
+        );
+
+        return newCountry;
+    }
+
+
+
+    async getCountry(id: string) {
+        const country = await this.repo.findFirst<GeneralCountry>('generalCountry', {
+            id,
+            isDeleted: false,
         });
-        if (duplicate) {
-          throw new RpcException({
-            code: status.ALREADY_EXISTS,
-            message: `Country with name "${dto.name}" already exists`,
-          });
+
+        if (!country) {
+            return ResponseFactory.notFound(ResponseMessages.GENERAL_COUNTRY.NOT_FOUND);
         }
-      }
-
-      // determine final name and code
-      const finalName = dto.name ?? existing.name;
-      const finalCode = dto.code ?? existing.code;
-
-      // always regenerate displayName
-      const displayName = finalCode ? `${finalName} - ${finalCode}` : finalName;
-
-      return await this.prisma.generalCountry.update({
-        where: { id },
-        data: {
-          name: finalName,
-          code: finalCode,
-          displayName,
-          active: dto.active ?? existing.active,
-        },
-      });
-    } catch (err: any) {
-      if (err instanceof RpcException) throw err;
-
-      throw new RpcException({
-        code: status.INTERNAL,
-        message: err.message || 'Internal server error',
-      });
-    }
-  }
-
-
-  async deleteCountry(ids: string[]) {
-    const idArray = Array.isArray(ids) ? ids : [ids];
-    const validIds = idArray.filter(id => id && id.trim() !== '');
-
-    if (validIds.length === 0) {
-      throw new RpcException({
-        code: status.INVALID_ARGUMENT,
-        message: 'No valid IDs provided for deletion',
-      });
-    } const existingCountries = await this.prisma.generalCountry.findMany({
-      where: {
-        id: { in: validIds },
-        deleted: false
-      },
-    });
-
-    const foundIds = existingCountries.map(country => country.id);
-    const notFoundIds = validIds.filter(id => !foundIds.includes(id));
-
-    if (notFoundIds.length > 0) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Countries with IDs ${notFoundIds.join(', ')} not found or already deleted`,
-      });
+        return country;
     }
 
-    // Soft delete all countries
-    await this.prisma.generalCountry.updateMany({
-      where: {
-        id: { in: foundIds }
-      },
-      data: {
-        deleted: true,
-        updatedAt: new Date()
-      },
-    });
 
 
-  }
+    async listCountry(
+        page: number = 1,
+        limit: number = 10,
+        filters: Record<string, any> = {},
+        sortBy: string = "createdAt",
+        sortOrder: "asc" | "desc" = "desc",
+        searchTerm?: string,
+        dropdown: boolean = false
+    ) {
+        const queryOptions = buildQueryOptions({
+            entityName: "country",
+            filters,
+            searchTerm,
+            sortBy,
+            sortOrder,
+            page,
+            limit,
+            dropdown,
+            deletedField: "isDeleted",
+        });
+        const { dropdown: _unused, ...repoQuery } = queryOptions;
 
-  async countrySearch(dto: SearchGeneralCountryDto) {
-    const { page = 1, limit = 10, search } = dto;
-    const skip = (page - 1) * limit;
+        const selectFields = repoQuery.select && Object.keys(repoQuery.select).length > 0
+            ? repoQuery.select
+            : { id: true, name: true, displayName: true, isActive: true, createdAt: true, updatedAt: true };
+        const [items, total] = await this.repo.runInTransaction(async () => [
+            await this.repo.findAll<GeneralCountry>("generalCountry", {
+                where: repoQuery.where,
+                skip: repoQuery.skip,
+                take: repoQuery.take,
+                orderBy: repoQuery.orderBy,
+                select: selectFields,
+            }),
+            await this.repo.count<GeneralCountry>("generalCountry", repoQuery.where),
+        ]);
 
-    const where: any = { deleted: false };
+        const totalPages = Math.ceil(total / limit);
 
-    if (search && search.trim() !== '') {
-      const term = search.trim();
-
-      where.OR = [
-        { name: { contains: term, mode: 'insensitive' } },
-        { code: { contains: term, mode: 'insensitive' } },
-        { displayName: { contains: term, mode: 'insensitive' } },
-      ];
+        return {
+            items,
+            total,
+            currentPage: page,
+            totalPages,
+            limit,
+            dropdown,
+        };
     }
 
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.generalCountry.findMany({
-        skip,
-        take: limit,
-        where,
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.generalCountry.count({ where }),
-    ]);
 
-    return {
-      items,
-      total,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit)
-    };
-  }
+    async updateCountry(id: string, dto: UpdateGeneralCountryDto) {
+        const existing = await this.repo.findFirst<GeneralCountry>('generalCountry', {
+            id,
+            isDeleted: false,
+        });
+
+        if (!existing) {
+            return ResponseFactory.notFound(ResponseMessages.GENERAL_COUNTRY.NOT_FOUND);
+        }
+
+        if (
+            (dto.name && dto.name !== existing.name) ||
+            (dto.code && dto.code !== existing.code)
+        ) {
+            const duplicate = await this.repo.findFirst<GeneralCountry>('generalCountry', {
+                name: dto.name ?? existing.name,
+                code: dto.code ?? existing.code,
+                isDeleted: false,
+            });
+
+            if (duplicate) {
+                return ResponseFactory.conflict(ResponseMessages.GENERAL_COUNTRY.ALREADY_EXISTS);
+            }
+        }
+
+        const finalName = dto.name ?? existing.name;
+        const finalCode = dto.code ?? existing.code;
+        const displayName = finalCode ? `${finalName} - ${finalCode}` : finalName;
+
+        const updated = await this.repo.update<GeneralCountry, Partial<GeneralCountry>>(
+            'generalCountry',
+            { id },
+            {
+                name: finalName,
+                code: finalCode,
+                displayName,
+                isActive: dto.isActive ?? existing.isActive,
+            }
+        );
+        return updated
+    }
+
+
+    async deleteCountry(ids: string[]) {
+        const idArray = Array.isArray(ids) ? ids : [ids];
+        const validIds = idArray.filter(id => id && id.trim() !== '');
+
+        if (validIds.length === 0) {
+            throw new RpcException({
+                code: status.INVALID_ARGUMENT,
+                message: 'No valid IDs provided for deletion',
+            });
+        } const existingCountries = await this.prisma.generalCountry.findMany({
+            where: {
+                id: { in: validIds },
+                isDeleted: false
+            },
+        });
+
+        const foundIds = existingCountries.map(country => country.id);
+        const notFoundIds = validIds.filter(id => !foundIds.includes(id));
+
+        if (notFoundIds.length > 0) {
+            throw new RpcException({
+                code: status.NOT_FOUND,
+                message: `Countries with IDs ${notFoundIds.join(', ')} not found or already deleted`,
+            });
+        }
+
+        // Soft delete all countries
+        await this.prisma.generalCountry.updateMany({
+            where: {
+                id: { in: foundIds }
+            },
+            data: {
+                isDeleted: true,
+                updatedAt: new Date()
+            },
+        });
+
+
+    }
+
+    //   async countrySearch(dto: SearchGeneralCountryDto) {
+    //     const { page = 1, limit = 10, search } = dto;
+    //     const skip = (page - 1) * limit;
+
+    //     const where: any = { deleted: false };
+
+    //     if (search && search.trim() !== '') {
+    //       const term = search.trim();
+
+    //       where.OR = [
+    //         { name: { contains: term, mode: 'insensitive' } },
+    //         { code: { contains: term, mode: 'insensitive' } },
+    //         { displayName: { contains: term, mode: 'insensitive' } },
+    //       ];
+    //     }
+
+    //     const [items, total] = await this.prisma.$transaction([
+    //       this.prisma.generalCountry.findMany({
+    //         skip,
+    //         take: limit,
+    //         where,
+    //         orderBy: { createdAt: 'desc' },
+    //       }),
+    //       this.prisma.generalCountry.count({ where }),
+    //     ]);
+
+    //     return {
+    //       items,
+    //       total,
+    //       page,
+    //       limit,
+    //       totalPages: Math.ceil(total / limit)
+    //     };
+    //   }
 }

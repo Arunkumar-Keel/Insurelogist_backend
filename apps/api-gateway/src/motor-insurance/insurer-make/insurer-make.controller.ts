@@ -7,7 +7,6 @@ import {
   Get,
   Post,
   Put,
-  Delete,
   Param,
   Body,
   Query
@@ -19,7 +18,7 @@ import {
 } from '@nestjs/swagger';
 import { PaginationDto } from '../../master-management/dtos/pagination.dto';
 import { InsurerMakeInterface } from '../interfaces/insurer-make.interface';
-import { CreateInsurerMakeDto, UpdateInsurerMakeDto } from '../dtos/insurer-make.dto';
+import { CreateInsurerMakeDto, DeleteInsMakeDto, UpdateInsurerMakeDto } from '../dtos/insurer-make.dto';
 import { InsMakeService } from './insurer-make.service';
 
 @ApiTags("Insurer-Vehicle-Make")
@@ -90,17 +89,17 @@ export class InsMakeController {
     );
   }
 
-  @Delete(':id')
-  @ApiOperation({ summary: 'Delete Insurer vehicle make by ID' })
+ @Post('delete')
+  @ApiOperation({ summary: 'Delete Insurer vehicle make by one or more ids' })
   @ApiResponse({
     status: 200,
     description: 'Insurer vehicle make deleted successfully',
     type: BaseResponse<null>,
   })
   async delete(
-    @Param('id') id: string,
+    @Body() body: DeleteInsMakeDto,
   ): Promise<BaseResponse<null>> {
-    await this.insMakeService.delete(id);
+    await this.insMakeService.delete(body.ids);
     return ResponseFactory.success(null, 'Insurer vehicle make deleted successfully');
   }
 }

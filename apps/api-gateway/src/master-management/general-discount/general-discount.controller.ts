@@ -1,9 +1,11 @@
-import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
 import { GeneralDiscountService } from './general-discount.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateGeneralDiscountDto, DeleteDiscountDto, ListDiscountDto, UpdateGeneralDiscountDto } from './dto/general-discount.dto';
+import { CreateGeneralDiscountDto, ListDiscountDto, UpdateGeneralDiscountDto } from './dto/general-discount.dto';
 import { DiscountValue } from './interface/general-discount.interface';
+import { ResponseMessages } from '@app/shared/utils/response-messages';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 @Controller("reference")
 export class GeneralDiscountController {
@@ -14,14 +16,14 @@ export class GeneralDiscountController {
   @ApiOperation({ summary: "Create a  discount" })
   @ApiResponse({
     status: 201,
-    description: "General discount created successfully",
+    description: ResponseMessages.GENERAL_DISCOUNT.CREATE_SUCCESS,
     type: BaseResponse<DiscountValue>,
   })
   async CreateGeneralDiscount(
     @Body() dto: CreateGeneralDiscountDto
   ): Promise<BaseResponse<DiscountValue>> {
     const discount = await this.generalDiscountService.CreateGeneralDiscount(dto);
-    return ResponseFactory.created(discount, "General Discount created successfully");
+    return ResponseFactory.created(discount, ResponseMessages.GENERAL_DISCOUNT.CREATE_SUCCESS);
   }
 
 
@@ -31,14 +33,14 @@ export class GeneralDiscountController {
   @ApiOperation({ summary: "Get a General discount by ID" })
   @ApiResponse({
     status: 200,
-    description: "General Discount retrieved successfully",
+    description: ResponseMessages.GENERAL_DISCOUNT.FETCH_SUCCESS,
     type: BaseResponse<DiscountValue>,
   })
   async GetGeneralDiscount(
     @Param("id") id: string
   ): Promise<BaseResponse<DiscountValue>> {
     const discount = await this.generalDiscountService.GetGeneralDiscount(id);
-    return ResponseFactory.success(discount, "General Discount  Master successfully");
+    return ResponseFactory.success(discount, ResponseMessages.GENERAL_DISCOUNT.FETCH_SUCCESS);
   }
 
   // List General Discount with pagination
@@ -46,7 +48,7 @@ export class GeneralDiscountController {
   @ApiOperation({ summary: "General Discount with pagination" })
   @ApiResponse({
     status: 200,
-    description: "General Discount retrieved successfully",
+    description: ResponseMessages.GENERAL_DISCOUNT.FETCH_SUCCESS,
     type: BaseResponse<{ items: DiscountValue[]; total: number }>,
   })
 
@@ -68,11 +70,14 @@ const {
     sortOrder,
     dropdown,
   });
-    const { items = [], total = 0, currentPage = page, totalPages = Math.ceil(total / limit) } = result;
 
+ const { items = [], total = 0, currentPage = Number(page) } = result;
+
+  const parsedLimit = Number(limit) || 10;
+  const totalPages = Math.ceil(total / parsedLimit);
     return ResponseFactory.success(
-      { items, total, page: currentPage, limit, totalPages },
-      "General Discount retrieved successfully"
+      { items, total, page: currentPage, limit:parsedLimit, totalPages },
+      ResponseMessages.GENERAL_DISCOUNT.FETCH_SUCCESS
     );
   }
 
@@ -81,7 +86,7 @@ const {
   @ApiOperation({ summary: "Update a Discount by ID" })
   @ApiResponse({
     status: 200,
-    description: "Discount updated successfully",
+    description: ResponseMessages.GENERAL_DISCOUNT.UPDATE_SUCCESS,
     type: BaseResponse<DiscountValue>,
   })
   async updateGeneralDiscount(
@@ -89,7 +94,7 @@ const {
     @Body() dto: UpdateGeneralDiscountDto
   ): Promise<BaseResponse<DiscountValue>> {
     const updated = await this.generalDiscountService.updateGeneralDiscount({ ...dto, id });
-    return ResponseFactory.success(updated, "Discount  updated successfully");
+    return ResponseFactory.success(updated, ResponseMessages.GENERAL_DISCOUNT.UPDATE_SUCCESS);
   }
 
   // Delete General  Discount
@@ -97,14 +102,14 @@ const {
   @ApiOperation({ summary: "Delete a Discount  by ID" })
   @ApiResponse({
     status: 200,
-    description: "General Discount  deleted successfully",
+    description: ResponseMessages.GENERAL_DISCOUNT.DELETE_SUCCESS,
     type: BaseResponse<null>,
   })
   async deleteGeneralDiscount(
-     @Body() dto: DeleteDiscountDto
+     @Body() dto: DeleteDto
   ): Promise<BaseResponse<null>> {
     await this.generalDiscountService.deleteGeneralDiscount(dto);
-    return ResponseFactory.success(null, "Deleted successfully");
+    return ResponseFactory.success(null, ResponseMessages.GENERAL_DISCOUNT.DELETE_SUCCESS);
   }
 
 

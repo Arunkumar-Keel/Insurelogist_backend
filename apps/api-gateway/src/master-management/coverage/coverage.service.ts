@@ -1,9 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CreateGeneralCoveragesDto, DeleteCoverageDto, SearchGeneralCoverageDto, UpdateCoveragedto } from './dto/coverage.dto';
+import { CreateGeneralCoveragesDto, SearchGeneralCoverageDto, UpdateCoveragedto } from './dto/coverage.dto';
 import { firstValueFrom, Observable } from 'rxjs';
 import { CoverageValue } from '../interfaces/coverage.interface';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { ListGeneralCoverageParams } from './interface/general-coverage.interface';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface IMasterManagementServiceGrpc {
 
@@ -82,7 +83,7 @@ export class CoverageService {
        return await firstValueFrom(this.grpcService.UpdateGeneralCoverage(dto));
      }
    
-    async deleteGeneralCoverage(dto: DeleteCoverageDto) {
+    async deleteGeneralCoverage(dto: DeleteDto) {
   await firstValueFrom(
     this.grpcService.DeleteGeneralCoverage({ ids: dto.ids })
   );

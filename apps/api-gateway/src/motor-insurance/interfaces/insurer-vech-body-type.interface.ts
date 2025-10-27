@@ -1,10 +1,12 @@
 export interface VehicleBodyTypeInterface {
-  iplInsurerId: string;
-  iplBodyTypeId: string;
-  insurerBodyTypeId: string;
+  id: string;
+  gInsurerId: string;
+  mBodyTypeId: string;
+  code: string;
   name: string;
-  active?: boolean;
-  deleted?: boolean;
-  createdBy: string;
+  isActive: boolean;
+  isDeleted: boolean;
+  createdBy?: string;
   updatedBy?: string;
+  deletedBy?: string;
 }

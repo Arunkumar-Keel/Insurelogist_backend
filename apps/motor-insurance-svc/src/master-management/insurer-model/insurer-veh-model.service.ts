@@ -1,24 +1,24 @@
 import { Injectable } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { PrismaService } from '../../prisma/prisma.service';
-import { CreateInsurerMakeDto, UpdateInsurerMakeDto } from '../model/dtos/insurer-make.dto';
+import { CreateInsurerModelDto, UpdateInsurerModelDto } from '../model/dtos/insurer-veh-model.dto';
 
 @Injectable()
 export class InsurerModelService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async createModel(dto: CreateInsurerMakeDto) {
+  async createModel(dto: CreateInsurerModelDto) {
     try {
-      return await this.prisma.insurerMake.create({ data: dto });
+      return await this.prisma.insurerModel.create({ data: dto });
     } catch (error) {
       throw new RpcException(error.message);
     }
   }
 
   async getModel(id: string) {
-    const make = await this.prisma.insurerMake.findUnique({ where: { id: id } });
-    if (!make) throw new RpcException(`Insurer Make with ID ${id} not found`);
-    return make;
+    const model = await this.prisma.insurerModel.findUnique({ where: { id } });
+    if (!model) throw new RpcException(`Insurer Model with ID ${id} not found`);
+    return model;
   }
 
   async listModel(filters: {
@@ -31,76 +31,95 @@ export class InsurerModelService {
     deleted?: boolean;
     dropdown?: boolean;
   }) {
-     const {
+    const {
       page,
       limit,
       searchTerm,
       sortBy = 'createdAt',
       sortOrder = 'desc',
       active,
+      deleted = false,
       dropdown = false,
     } = filters;
     const skip = (page - 1) * limit;
   
-     const allowedSortFields = ['name', 'createdAt', 'updatedAt'];
+    const allowedSortFields = ['name', 'createdAt', 'updatedAt'];
     const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
     const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc'; 
-        const where: any = { deleted : false};
+    
+    const where: any = { isDeleted: deleted };
   
-          if (active !== undefined) where.active = active;
+    if (active !== undefined) where.isActive = active;
     if (searchTerm) where.name = { contains: searchTerm, mode: 'insensitive' };
 
-        const selectFields = dropdown
+    const selectFields = dropdown
       ? {
-        id: true,
-        iplInsurerId : true,
-        iplModelId : true,
-        insurerModelId : true,
-        insurerMakeId : true,
-        name: true,
-      }
+          id: true,
+          gInsurerId: true,
+          mModelId: true,
+          code: true,
+          iMakeId: true,
+          name: true,
+        }
       : {
-        id: true,
-        iplInsurerId: true,
-        iplModelId: true,
-        insurerModelId : true,
-        insurerMakeId : true,
-        name : true,
-        active: true,
-        deleted: true,
-        createdBy: true,
-        updatedBy: true,
-        createdAt: true,
-        updatedAt: true,
-      };
+          id: true,
+          gInsurerId: true,
+          mModelId: true,
+          code: true,
+          iMakeId: true,
+          name: true,
+          isActive: true,
+          isDeleted: true,
+          createdBy: true,
+          updatedBy: true,
+          deletedBy: true,
+          createdAt: true,
+          updatedAt: true,
+        };
 
     const [items, totalItems] = await Promise.all([
-      this.prisma.insurerMake.findMany({ skip, take: limit, where , orderBy : {[orderField] : orderDirection}, select : selectFields }),
-      this.prisma.insurerMake.count({where}),
+      this.prisma.insurerModel.findMany({ 
+        skip, 
+        take: limit, 
+        where, 
+        orderBy: { [orderField]: orderDirection }, 
+        select: selectFields 
+      }),
+      this.prisma.insurerModel.count({ where: { isDeleted: false } }),
     ]);
 
     return { items, totalItems };
   }
 
-  async updateModel(id: string, dto: UpdateInsurerMakeDto) {
-    const existing = await this.prisma.insurerMake.findUnique({ where: { id: id } });
-    if (!existing) throw new RpcException(`Insurer Make with ID ${id} not found`);
+  async updateModel(id: string, dto: UpdateInsurerModelDto) {
+    const existing = await this.prisma.insurerModel.findUnique({ where: { id } });
+    if (!existing) throw new RpcException(`Insurer Model with ID ${id} not found`);
 
-    return this.prisma.insurerMake.update({
-      where: { id: id },
+    return this.prisma.insurerModel.update({
+      where: { id },
       data: dto,
     });
   }
 
-  async deleteModel(id: string) {
-    const existing = await this.prisma.insurerMake.findUnique({ where: { id: id } });
-    if (!existing) throw new RpcException(`Insurer Make with ID ${id} not found`);
-
-    await this.prisma.insurerMake.update({
-      where: { id: id },
-      data: { deleted: true },
+  async deleteModel(ids: string[]) {
+    const existing = await this.prisma.insurerModel.findMany({
+      where: { id: { in: ids } },
+      select: { id: true },
     });
 
-    return {};
+    if (existing.length !== ids.length) {
+      const foundIds = existing.map(item => item.id);
+      const notFound = ids.filter(id => !foundIds.includes(id));
+      throw new RpcException(
+        `Insurer Model(s) with ID(s) ${notFound.join(', ')} not found`
+      );
+    }
+
+    const result = await this.prisma.insurerModel.updateMany({
+      where: { id: { in: ids } },
+      data: { isDeleted: true },
+    });
+
+    return { deleted: result.count, ids };
   }
 }

@@ -1,6 +1,6 @@
 import { Controller } from '@nestjs/common';
 import { PincodeService } from './pincode.service';
-import { CreateGeneralPincodeDto, UpdateGeneralPincodeDto } from './dto/pincode.dto';
+import { CreateGeneralPincodeDto, ListGeneralPincodeDto, UpdateGeneralPincodeDto } from './dto/pincode.dto';
 import { GrpcMethod } from '@nestjs/microservices';
 
 @Controller('pincode')
@@ -15,35 +15,11 @@ export class PincodeController {
   @GrpcMethod('MasterManagementService', 'GetGeneralPincode')
   async getPincode({ id }: { id: string }) {
     const pincode = await this.pincodeService.getPincode(id);
-
-    if (!pincode) {
-      return { items: [], total: 0 };
-    }
-
-    return {
-      items: [pincode],
-      total: 1,
-    };
+     return pincode;
   }
 
   @GrpcMethod('MasterManagementService', 'ListGeneralPincode')
- async listPincode(payload: {
-  page: number;
-  limit: number;
-  countryId?: string;
-  stateId?: string;
-  districtId?: string;
-  cityId?:string
-  code?: string;
-  active?: boolean;
-  createdBy?: string;
-  updatedBy?: string;
-  deleted?: boolean;
-  sortBy?: string;
-  sortOrder?: "asc" | "desc";
-  searchTerm?: string;
-  dropdown?: boolean;
-}) {
+ async listPincode(payload: ListGeneralPincodeDto) {
   const {
     page ,
     limit,
@@ -51,17 +27,16 @@ export class PincodeController {
     stateId,
     districtId,
     cityId,
-    active,
+    isActive,
     createdBy,
     updatedBy,
-    deleted,
+    isDeleted,
     sortBy = "createdAt",
     sortOrder = "desc",
     searchTerm,
     dropdown = false,
   } = payload;
-
-  // Call the service
+console.log(payload,"jjnmm ")
   const result = await this.pincodeService.listPincode(
     page,
     limit,
@@ -70,10 +45,10 @@ export class PincodeController {
       stateId,
       districtId,
       cityId,
-      active,
+      isActive,
       createdBy,
       updatedBy,
-      deleted,
+      isDeleted,
     },
     sortBy,
     sortOrder,
@@ -107,22 +82,22 @@ export class PincodeController {
    await this.pincodeService.deletePincode(data.ids); return {};
   }
 
-  @GrpcMethod('MasterManagementService', 'PincodeSearch')
-  async PincodeSearch({
-    page,
-    limit,
-    search,
-  }: {
-    page: number;
-    limit: number;
-    search?: string;
-  }) {
-    return this.pincodeService.pincodeSearch({
-      page: page || 1,
-      limit: limit || 10,
-      search,
-    });
-  }
+//   @GrpcMethod('MasterManagementService', 'PincodeSearch')
+//   async PincodeSearch({
+//     page,
+//     limit,
+//     search,
+//   }: {
+//     page: number;
+//     limit: number;
+//     search?: string;
+//   }) {
+//     return this.pincodeService.pincodeSearch({
+//       page: page || 1,
+//       limit: limit || 10,
+//       search,
+//     });
+//   }
 
 
 }

@@ -45,7 +45,6 @@ export class InsurerRegistryService implements OnModuleInit {
     this.grpcService = this.client.getService<InsurerRegistryGrpc>('ApiEngineService');
   }
 
-  // 🔹 Create
   async createInsurerRegistry(dto: CreateInsurerRegistryDto) {
     return await firstValueFrom(this.grpcService.createInsurerRegistry(dto));
   }
@@ -65,8 +64,8 @@ export class InsurerRegistryService implements OnModuleInit {
       filtersMap.environment = String(pagination.environment);
     if (pagination.integrationStatus !== undefined)
       filtersMap.integrationStatus = String(pagination.integrationStatus);
-    if (pagination.active !== undefined)
-      filtersMap.active = String(pagination.active);
+    if (pagination.isActive !== undefined)
+      filtersMap.isActive = String(pagination.isActive);
     if (pagination.deleted !== undefined)
       filtersMap.deleted = String(pagination.deleted);
 

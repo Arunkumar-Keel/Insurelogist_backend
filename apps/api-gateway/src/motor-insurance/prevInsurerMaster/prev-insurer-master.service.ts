@@ -26,7 +26,7 @@ interface MotorInsPrevInsGrpc {
     data: { id: string } & UpdateInsurerPreviousInsurerDto,
   ): Observable<InsurerPreviousInsurer>;
 
-  deleteInsurerPreviousInsurer(data: { id: string }): Observable<{}>;
+  deleteInsurerPreviousInsurer(data: { ids: string[] }): Observable<{ deleted: number; ids: string[]}>;
 }
 
 @Injectable()
@@ -58,9 +58,24 @@ export class InsurerPreviousInsurerService implements OnModuleInit {
     );
   }
 
-  async list(pagination: { page: number; limit: number }) {
+  async list(pagination: any) {
+   const filtersMap: Record<string, string> = {};
+  if (pagination.searchTerm) filtersMap.searchTerm = pagination.searchTerm;
+  if (pagination.sortBy) filtersMap.sortBy = pagination.sortBy;
+  if (pagination.sortOrder) filtersMap.sortOrder = pagination.sortOrder;
+  if (pagination.active !== undefined) filtersMap.active = String(pagination.active);
+  if (pagination.deleted !== undefined) filtersMap.deleted = String(pagination.deleted);
+  if (pagination.dropdown !== undefined) filtersMap.dropdown = String(pagination.dropdown);
+  if (pagination.createdBy) filtersMap.createdBy = pagination.createdBy;
+  if (pagination.updatedBy) filtersMap.updatedBy = pagination.updatedBy;
+
+      const grpcPayload = {
+    page: pagination.page || 1,
+    limit: pagination.limit || 10,
+    filters: filtersMap,
+  };
     const res = await firstValueFrom(
-      this.grpcService.listInsurerPreviousInsurer(pagination),
+      this.grpcService.listInsurerPreviousInsurer(grpcPayload),
     );
     return {
       items: res.items || [],
@@ -70,9 +85,9 @@ export class InsurerPreviousInsurerService implements OnModuleInit {
     };
   }
 
-  async delete(id: string) {
+  async delete(ids: string[]) {
     return await firstValueFrom(
-      this.grpcService.deleteInsurerPreviousInsurer({ id }),
+      this.grpcService.deleteInsurerPreviousInsurer({ ids }),
     );
   }
 }

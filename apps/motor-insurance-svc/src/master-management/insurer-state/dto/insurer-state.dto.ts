@@ -4,24 +4,18 @@ import { IsInt, IsOptional, IsString, Min } from "class-validator";
 
 // Create DTO
 export class CreateInsurerStateDto {
-  iplInsurerId:string;
-  countryId: string;
-  iplStateId: string;
-  insurerStateId: string;
-  insurerCountryId: string;
-  name: string;
+  gInsurerId: string;
+  gStateId: string;
+  iCountryId: string;
   code: string;
-  active?: boolean;
-
-  
- 
+  name: string;
+  stateCode: string;
+  isActive?: boolean;
+  createdBy?: string;
 }
 
 // Update DTO
 export class UpdateInsurerStateDto extends PartialType(CreateInsurerStateDto) {
- 
-  @IsOptional()
-  @IsString()
   updatedBy?: string;
 }
 

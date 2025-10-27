@@ -3,6 +3,7 @@ import { CreateBranchRequestDto, CreateBranchWithAddressDto, ListInsurerBankBran
 import { BranchWithAddress } from "../interfaces/branch-address-map.interface";
 import { Inject } from "@nestjs/common";
 import type { ClientGrpc } from '@nestjs/microservices';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface generalBankBranchGrpc {
   createBranch(data: CreateBranchRequestDto): Observable<BranchWithAddress>;
@@ -14,7 +15,7 @@ interface generalBankBranchGrpc {
     totalPages: number;
   }>;
   UpdateBranch(data: UpdateBranchWithAddressDto): Observable<BranchWithAddress>;
-  DeleteBranch(data: { id: string }): Observable<{}>;
+  DeleteBranch(data: { ids: string[] }): Observable<{}>;
 }
 
 export class GeneralBankBranchService {
@@ -37,12 +38,13 @@ export class GeneralBankBranchService {
     return await firstValueFrom(this.grpcService.getBranch({ id }));
   }
 
-async updateBranch(dto: UpdateBranchWithAddressDto) {
+async updateBranch(id: string,dto: UpdateBranchWithAddressDto) {
 
   const grpcPayload = {
     branchWithAddress: {
-      branch: dto.branch,
+     branch: { ...dto.branch, id },
       address: dto.address,
+      contacts: dto.contacts,
     },
   };
 
@@ -56,16 +58,12 @@ async updateBranch(dto: UpdateBranchWithAddressDto) {
      if (pagination.searchTerm) filtersMap.searchTerm = pagination.searchTerm;
   if (pagination.sortBy) filtersMap.sortBy = pagination.sortBy;
   if (pagination.sortOrder) filtersMap.sortOrder = pagination.sortOrder;
-  if (pagination.active !== undefined) filtersMap.active = String(pagination.active);
+  if (pagination.isActive !== undefined) filtersMap.active = String(pagination.isActive);
   if (pagination.deleted !== undefined) filtersMap.deleted = String(pagination.deleted);
 
   if (pagination.bankId) filtersMap.bankId = pagination.bankId;
-  if (pagination.entityTypeId) filtersMap.entityTypeId = pagination.entityTypeId;
-  if (pagination.pinCodeId) filtersMap.pinCodeId = pagination.pinCodeId;
+  if (pagination.pinCodeId) filtersMap.pincodeId = pagination.pinCodeId;
   if (pagination.cityId) filtersMap.cityId = pagination.cityId;
-  if (pagination.districtId) filtersMap.districtId = pagination.districtId;
-  if (pagination.stateId) filtersMap.stateId = pagination.stateId;
-  if (pagination.countryId) filtersMap.countryId = pagination.countryId;
 
   if (pagination.dropdown !== undefined) filtersMap.dropdown = String(pagination.dropdown);
   if (pagination.createdBy) filtersMap.createdBy = pagination.createdBy;
@@ -86,7 +84,7 @@ async updateBranch(dto: UpdateBranchWithAddressDto) {
     };
   }
 
-  async deleteBranch(id: string) {
-    return await firstValueFrom(this.grpcService.DeleteBranch({ id }));
+  async deleteBranch(dto:DeleteDto) {
+    return await firstValueFrom(this.grpcService.DeleteBranch({ ids: dto.ids}));
   }
 }

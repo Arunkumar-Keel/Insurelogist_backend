@@ -7,10 +7,9 @@ import {
   Get,
   Post,
   Put,
-  Delete,
-  Param,
   Body,
-  Query
+  Query,
+  Param
 } from '@nestjs/common';
 import {
   ApiOperation,
@@ -20,10 +19,12 @@ import {
 import { PaginationDto } from '../../master-management/dtos/pagination.dto';
 import {
   CreateInsurerFinancerDto,
+  DeleteInsFinancerDto,
   UpdateInsurerFinancerDto
 } from '../dtos/insurer-financer.dto';
 import { InsurerFinancer } from '../interfaces/insurer-financer.interface';
 import { InsurerFinancerService } from './insurer-financer.service';
+import { bool } from 'joi/lib';
 
 @ApiTags("Insurer-Financer")
 @Controller('reference/motor/insurer/financer')
@@ -83,7 +84,7 @@ export class InsurerFinancerController {
   async list(
     @Query() query: PaginationDto,
   ): Promise<BaseResponse<any>> {
-    const { page = 1, limit = 10 , ...filters} = query;
+    const { page = 1, limit = 10, ...filters } = query;
     const { items, total, currentPage, totalPages } =
       await this.financerService.list({ page, limit, ...filters });
 
@@ -93,17 +94,17 @@ export class InsurerFinancerController {
     );
   }
 
-  @Delete(':id')
-  @ApiOperation({ summary: 'Delete Insurer Financer by ID' })
+  @Post('delete')
+  @ApiOperation({ summary: 'Delete one or more Insurer Financers' })
   @ApiResponse({
     status: 200,
-    description: 'Insurer Financer deleted successfully',
+    description: 'Insurer Financer(s) deleted successfully',
     type: BaseResponse<null>,
   })
   async delete(
-    @Param('id') id: string,
+    @Body() body: DeleteInsFinancerDto,
   ): Promise<BaseResponse<null>> {
-    await this.financerService.delete(id);
-    return ResponseFactory.success(null, 'Insurer Financer deleted successfully');
+    await this.financerService.delete(body.ids);
+    return ResponseFactory.success(null, 'Insurer Financer(s) deleted successfully');
   }
 }

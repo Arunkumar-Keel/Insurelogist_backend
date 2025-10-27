@@ -4,6 +4,7 @@ import {
   CreatePreviousInsurerMasterDto,
   UpdatePreviousInsurerMasterDto,
 } from '../model/dtos/prev-insurer-master.dto';
+import { RpcException } from '@nestjs/microservices';
 
 @Injectable()
 export class InsurerPreviousInsurerService {
@@ -12,13 +13,12 @@ export class InsurerPreviousInsurerService {
   async createPreviousInsurer(dto: CreatePreviousInsurerMasterDto) {
     return this.prisma.insurerPreviousInsurer.create({
       data: {
-        iplInsurerId: dto.iplInsurerId,
-        iplPrevInsId: dto.iplPrevInsId,
+        gInsurerId: dto.gInsurerId,
+        gPrevInsId: dto.gPrevInsId,
+        code: dto.code,
         prevInsurerName: dto.prevInsurerName,
-        prevInsId: dto.prevInsId,
-        iplBusinessTypeId: dto.iplBusinessTypeId,
-        active: dto.active ?? true,
-        deleted: dto.deleted ?? false,
+        businessType: dto.businessType,
+        isActive: dto.isActive ?? true,
         createdBy: dto.createdBy,
       },
     });
@@ -46,28 +46,102 @@ export class InsurerPreviousInsurerService {
     });
   }
 
-  async listPreviousInsurers(page: number, limit: number) {
+  async listPreviousInsurers(filters: {
+    page: number;
+    limit: number;
+    searchTerm?: string;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    active?: boolean;
+    deleted?: boolean;
+    dropdown?: boolean;
+  }) {
+    const {
+      page,
+      limit,
+      searchTerm,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      active,
+      deleted = false,
+      dropdown = false,
+    } = filters;
     const skip = (page - 1) * limit;
+    const allowedSortFields = ['createdAt', 'updatedAt'];
+    const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
+    const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
+
+    const where: any = {};
+
+    if (active !== undefined) where.isActive = active;
+    if (searchTerm) {
+      where.OR = [
+        { prevInsurerName: { contains: searchTerm, mode: 'insensitive' } },
+        { code: { contains: searchTerm, mode: 'insensitive' } },
+        { businessType: { contains: searchTerm, mode: 'insensitive' } },
+      ];
+    }
+
+    const selectFields = dropdown
+      ? {
+          id: true,
+          gInsurerId: true,
+          gPrevInsId: true,
+          code: true,
+          prevInsurerName: true,
+          businessType: true,
+        }
+      : {
+          id: true,
+          gInsurerId: true,
+          gPrevInsId: true,
+          code: true,
+          prevInsurerName: true,
+          businessType: true,
+          isActive: true,
+          createdBy: true,
+          updatedBy: true,
+          deletedBy: true,
+          createdAt: true,
+          updatedAt: true,
+        };
+
     const [items, totalItems] = await Promise.all([
       this.prisma.insurerPreviousInsurer.findMany({
         skip,
         take: limit,
-        where: { deleted: false },
+        where,
+        orderBy: { [orderField]: orderDirection },
+        select: selectFields,
       }),
-      this.prisma.insurerPreviousInsurer.count({ where: { deleted: false } }),
+      this.prisma.insurerPreviousInsurer.count({ where }),
     ]);
 
     return { items, totalItems };
   }
 
-  async deletePreviousInsurer(id: string) {
-    const existing = await this.prisma.insurerPreviousInsurer.findUnique({
-      where: { id },
-    });
-    if (!existing)
-      throw new NotFoundException(`Previous Insurer with ID ${id} not found`);
+  async deletePreviousInsurer(ids: string[]) {
+      if (!ids || ids.length === 0) {
+    throw new RpcException('No IDs provided for deletion');
+  }
+  const existingRecords = await this.prisma.insurerPreviousInsurer.findMany({
+    where: { id: { in: ids } },
+    select: { id: true },
+  });
+   if (existingRecords.length !== ids.length) {
+    const foundIds = existingRecords.map((record) => record.id);
+    const missingIds = ids.filter((id) => !foundIds.includes(id));
+    throw new NotFoundException(
+      `Previous Insurers with IDs ${missingIds.join(', ')} not found`
+    );
+  }
 
-    await this.prisma.insurerPreviousInsurer.delete({ where: { id } });
-    return {};
+    await this.prisma.insurerPreviousInsurer.updateMany({
+    where: { id: { in: ids } },
+      data: {
+        isDeleted: true,
+      },
+    });
+    return { message: 'Previous Insurer deleted successfully' };
   }
 }

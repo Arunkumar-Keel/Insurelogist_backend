@@ -14,7 +14,7 @@ interface InsVehModelGrpc {
     totalPages: number;
   }>;
   UpdateInsVehModel(data: { id: string } & UpdateInsurerModelDto): Observable<InsurerVehModelInterface>;
-  DeleteInsVehModel(data: { id: string }): Observable<{}>;
+  DeleteInsVehModel(data: { ids: string[] }): Observable<{ deleted: number; ids: string[] }>;
 }
 
 @Injectable()
@@ -64,7 +64,7 @@ export class InsVehModelService implements OnModuleInit {
     };
   }
 
-  async delete(id: string) {
-    return await firstValueFrom(this.grpcService.DeleteInsVehModel({ id }));
+  async delete(ids: string[]) {
+    return await firstValueFrom(this.grpcService.DeleteInsVehModel({ ids }));
   }
 }

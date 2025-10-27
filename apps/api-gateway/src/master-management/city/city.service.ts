@@ -38,15 +38,13 @@ export class CityService {
      return await firstValueFrom(this.grpcService.getGeneralCity({ id }));
    }
 
-    async getCityIplId(iplCityId: string) {
-    return await firstValueFrom(this.grpcService.GetCityIplId({ iplCityId }));
-  }
+    
  async listCity(
   pagination: {
     page: number;
     limit: number;
     searchTerm?: string;
-    active?: boolean;
+    isActive?: boolean;
     countryId?: string;
     stateId?: string;
     districtId?: string;

@@ -1,19 +1,17 @@
 export class CreateInsurerFinancerDto {
-    iplInsurerId: string;
-    iplFinancerId?: string;
-    insurerFinancerId: string;
-    name: string;
-    active?: boolean;
-    deleted?: boolean;
-    createdBy?: string;
+  gInsurerId: string;
+  gFinancerId: string;
+  code: string;
+  name: string;
+  isActive?: boolean;
+  createdBy?: string;
 }
 
 export class UpdateInsurerFinancerDto {
-    iplInsurerId: string;
-    iplFinancerId?: string;
-    insurerFinancerId: string;
-    name?: string;
-    active?: boolean;
-    deleted?: boolean;
-    updatedBy?: string;
+  gInsurerId?: string;
+  gFinancerId?: string;
+  code?: string;
+  name?: string;
+  isActive?: boolean;
+  updatedBy?: string;
 }

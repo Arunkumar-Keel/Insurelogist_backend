@@ -7,7 +7,7 @@ export class CreateGeneralDiscountDto {
   maxLimit?: number;
   autoApply: boolean;
   mandatory: boolean;
-  active: boolean;
+  isActive: boolean;
   productId: string;
   policyTypeId: string;
   iplPolicyTypeId: string;
@@ -23,7 +23,7 @@ export class ListDiscountDto {
   limit: number = 10;
   name?: string;
   description?: string;
-  active?: boolean;
+  isActive?: boolean;
   mandatory?: boolean;
   autoApply?: boolean;
  

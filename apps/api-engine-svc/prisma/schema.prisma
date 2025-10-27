@@ -10,11 +10,11 @@ datasource db {
 }
 
 model ApiEngineKeyValueCategory {
-  id           String    @id @default(cuid())
+  id           String    @id @default(uuid())
   categoryName String    @unique @map("category_name")
   description  String?   @map("description")
-  active       Boolean   @default(true)
-  deleted      Boolean   @default(false)
+  isActive     Boolean   @default(true) @map("is_active")
+  isDeleted    Boolean   @default(false) @map("is_deleted")
   createdBy    String?   @map("created_by")
   updatedBy    String?   @map("updated_by")
   deletedBy    String?   @map("deleted_by")
@@ -22,21 +22,21 @@ model ApiEngineKeyValueCategory {
   updatedAt    DateTime  @updatedAt @map("updated_at")
   deletedAt    DateTime? @map("deleted_at")
 
-  keyValues ApiEngineKeyValueStore[] @relation("ApiEngineCategoryKeyValues")
-
+  keyValues       ApiEngineKeyValueStore[]    @relation("ApiEngineCategoryKeyValues")
   parentRelations ApiEngineCategoryRelation[] @relation("ApiEngineParentCategory")
   childRelations  ApiEngineCategoryRelation[] @relation("ApiEngineChildCategory")
 
-  @@index([active, deleted], name: "idx_akvc_is_active_deleted")
+  @@unique([categoryName, isDeleted])
+  @@index([isActive, isDeleted])
   @@map("api_engine_key_value_category")
 }
 
 model ApiEngineCategoryRelation {
-  id               String    @id @default(cuid())
+  id               String    @id @default(uuid())
   childCategoryId  String    @map("child_category_id")
   parentCategoryId String    @map("parent_category_id")
-  active           Boolean   @default(true)
-  deleted          Boolean   @default(false)
+  isActive         Boolean   @default(true) @map("is_active")
+  isDeleted        Boolean   @default(false) @map("is_deleted")
   createdBy        String?   @map("created_by")
   updatedBy        String?   @map("updated_by")
   deletedBy        String?   @map("deleted_by")
@@ -47,22 +47,19 @@ model ApiEngineCategoryRelation {
   childCategory  ApiEngineKeyValueCategory @relation("ApiEngineChildCategory", fields: [childCategoryId], references: [id])
   parentCategory ApiEngineKeyValueCategory @relation("ApiEngineParentCategory", fields: [parentCategoryId], references: [id])
 
-  @@unique([childCategoryId, parentCategoryId])
-  @@index([childCategoryId], name: "idx_api_cat_relation_child")
-  @@index([parentCategoryId], name: "idx_api_cat_relation_parent")
-  @@index([active, deleted], name: "idx_akvcrel_is_active_deleted")
+  @@unique([childCategoryId, parentCategoryId, isDeleted])
+  @@index([isActive, isDeleted])
   @@map("api_engine_category_relation")
 }
 
 model ApiEngineKeyValueStore {
-  id          String    @id @default(cuid())
+  id          String    @id @default(uuid())
   categoryId  String    @map("category_id")
   keyName     String    @map("key_name")
   parentKeyId String?   @map("parent_key_id")
   metadata    Json?
-  sortOrder   Int       @default(0) @map("sort_order")
-  active      Boolean   @default(true)
-  deleted     Boolean   @default(false)
+  isActive    Boolean   @default(true) @map("is_active")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
   createdBy   String?   @map("created_by")
   updatedBy   String?   @map("updated_by")
   deletedBy   String?   @map("deleted_by")
@@ -72,22 +69,21 @@ model ApiEngineKeyValueStore {
 
   category                   ApiEngineKeyValueCategory @relation(fields: [categoryId], references: [id], name: "ApiEngineCategoryKeyValues")
   parent                     ApiEngineKeyValueStore?   @relation("ParentChild", fields: [parentKeyId], references: [id])
-  children                   ApiEngineKeyValueStore[]  @relation("ParentChild")  
+  children                   ApiEngineKeyValueStore[]  @relation("ParentChild")
   dataTypes                  FieldDictionary[]         @relation("DataTypeRef")
   widgetTypes                FieldDictionary[]         @relation("WidgetTypeRef")
   fieldCategories            FieldDictionary[]         @relation("FieldCategoryRef")
   fieldApiOperationTypes     FieldMapping[]            @relation("FieldApiOperationRef")
-  formBluePrintApiCategories FormBlueprint[]           @relation("FormBluePrintApiOperationsRef")
-  formBindingsEnv            FormBinding[]             @relation("FormBindingEnvironment")
+  formBluePrintApiCategories FormBlueprint[]           @relation("FormBluePrintApiOperationsRef")  
   schemaApiCategories        Schema[]                  @relation("SchemaApiOperationsRef")
   environmentSchemaBindings  SchemaBinding[]           @relation("EnvironmentSchemaBindings")
   apiEndpointsEnvironment    ApiEndpoint[]             @relation("EnvironmentToEndpoints")
   apiRegistries              ApiRegistry[]             @relation("ApiRegApiOperationTypeRef")
 
-  @@unique([categoryId, keyName], name: "uq_api_kvs_category_key")
-  @@index([categoryId, parentKeyId, sortOrder], name: "idx_api_kvs_hierarchy")
-  @@index([categoryId, sortOrder], name: "idx_kvs_api_category_order")
-  @@index([active, deleted], name: "idx_api_kvs_is_active_deleted")
+  @@unique([categoryId, keyName, isDeleted])
+  @@index([categoryId, parentKeyId])
+  @@index([categoryId])
+  @@index([isActive, isDeleted])
   @@map("api_engine_key_value_store")
 }
 
@@ -106,38 +102,66 @@ enum Environment {
 }
 
 model InsurerRegistry {
-  id                String            @id @default(cuid())
-  gInsurerId        String            @map("g_insurer_id") //from base master data
-  environment       Environment       @map("environment")
-  integrationStatus IntegrationStatus @default(pending) @map("integration_status")
-  lastCheckedAt     DateTime?         @map("last_checked_at")
-  notes             String?           @map("notes")
-  onboardedAt       DateTime?         @map("onboarded_at")
-  active            Boolean           @default(true)
-  deleted           Boolean           @default(false)
-  createdBy         String?           @map("created_by")
-  updatedBy         String?           @map("updated_by")
-  deletedBy         String?           @map("deleted_by")
-  createdAt         DateTime          @default(now()) @map("created_at")
-  updatedAt         DateTime          @updatedAt @map("updated_at")
-  deletedAt         DateTime?         @map("deleted_at")
+  id            String    @id @default(uuid())
+  gInsurerId    String    @map("g_insurer_id") //from base master data
+  lastCheckedAt DateTime? @map("last_checked_at")
+  isActive      Boolean   @default(true) @map("is_active")
+  isDeleted     Boolean   @default(false) @map("is_deleted")
+  createdBy     String?   @map("created_by")
+  updatedBy     String?   @map("updated_by")
+  deletedBy     String?   @map("deleted_by")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
 
-   
-  fieldMappings  FieldMapping[]       @relation("InsurerRegistryFieldMappings")
-  formOverlays   FormOverlay[]        @relation("InsurerRegistryFormOverlay")
-  formBindings   FormBinding[]        @relation("InsurerRegistryFormBinding")
-  schemaOverlays SchemaOverlay[]      @relation("InsurerRegistrySchemaOverlay")
-  apiRegistries  ApiRegistry[]        @relation("InsurerRegistryForApiReg")
-  workflows      WorkflowDictionary[] @relation("InsurerRegistryWorkFlowDict")
+  fieldMappings          FieldMapping[]           @relation("InsurerRegistryFieldMappings")
+  formOverlays           FormOverlay[]            @relation("InsurerRegistryFormOverlay")
+  formBindings           FormBinding[]            @relation("InsurerRegistryFormBinding")
+  schemaOverlays         SchemaOverlay[]          @relation("InsurerRegistrySchemaOverlay")
+  apiRegistries          ApiRegistry[]            @relation("InsurerRegistryForApiReg")
+  workflows              WorkflowDictionary[]     @relation("InsurerRegistryWorkFlowDict")
+  InsurerProductRegistry InsurerProductRegistry[]
 
-  @@unique([gInsurerId, environment])
+  @@unique([gInsurerId, isDeleted])
   @@index([gInsurerId])
-  @@index([environment])
-  @@index([active, deleted])
+  @@index([isActive, isDeleted])
   @@map("insurer_registry")
 }
 
-enum TransformCategory {
+model InsurerProductRegistry {
+  id                 String            @id @default(uuid())
+  iRegistryId        String            @map("i_registry_id")
+  gLobId             String            @map("g_lob_id") // LOB from KV - Life or general
+  gProductId         String?           @map("g_product_id") // Product - Motor, Health..etc
+  gSubProductId      String?           @map("g_sub_product_id") // Sub-Product  - TW, FW..etc
+  gVehicleCategoryId String?           @map("g_vehicle_category_id") // Vehicle Category
+  environment        Environment       @map("environment")
+  integrationStatus  IntegrationStatus @default(pending) @map("integration_status")
+  onboardedAt        DateTime?         @map("onboarded_at")
+  notes              String?           @map("notes")
+  isActive           Boolean           @default(true) @map("is_active")
+  isDeleted          Boolean           @default(false) @map("is_deleted")
+  createdBy          String?           @map("created_by")
+  updatedBy          String?           @map("updated_by")
+  deletedBy          String?           @map("deleted_by")
+  createdAt          DateTime          @default(now()) @map("created_at")
+  updatedAt          DateTime          @updatedAt @map("updated_at")
+  deletedAt          DateTime?         @map("deleted_at")
+
+  insurerRegistry InsurerRegistry @relation(fields: [iRegistryId], references: [id])
+
+  @@unique([iRegistryId, gLobId, gProductId, gSubProductId, gVehicleCategoryId, environment, isDeleted])
+  @@index([iRegistryId])
+  @@index([gLobId])
+  @@index([gProductId])
+  @@index([gSubProductId])
+  @@index([gVehicleCategoryId])
+  @@index([environment])
+  @@index([isActive, isDeleted])
+  @@map("insurer_product_registry")
+}
+
+enum TransformFnCategory {
   string
   date
   numeric
@@ -148,44 +172,45 @@ enum TransformCategory {
 }
 
 model transformFnDictionary {
-  id           String             @id @default(cuid())
-  code         String             @unique //"to_upper", "date_fmt"
+  id           String              @id @default(uuid())
+  code         String //"to_upper", "date_fmt"
   name         String
   description  String?
-  categoryId   TransformCategory? @map("category_id")
-  sampleInput  Json? // for documentation
-  sampleOutput Json?
-  configSchema Json? // keys are expected in mapping_config
-  active       Boolean            @default(true)
-  deleted      Boolean            @default(false)
-  createdBy    String?            @map("created_by")
-  updatedBy    String?            @map("updated_by")
-  deletedBy    String?            @map("deleted_by")
-  createdAt    DateTime           @default(now()) @map("created_at")
-  updatedAt    DateTime           @updatedAt @map("updated_at")
-  deletedAt    DateTime?          @map("deleted_at")
+  categoryId   TransformFnCategory @map("category_id")
+  sampleInput  Json?               @map("sample_input")
+  sampleOutput Json?               @map("sample_output")
+  configSchema Json?               @map("config_schema")
+  isActive     Boolean             @default(true) @map("is_active")
+  isDeleted    Boolean             @default(false) @map("is_deleted")
+  createdBy    String?             @map("created_by")
+  updatedBy    String?             @map("updated_by")
+  deletedBy    String?             @map("deleted_by")
+  createdAt    DateTime            @default(now()) @map("created_at")
+  updatedAt    DateTime            @updatedAt @map("updated_at")
+  deletedAt    DateTime?           @map("deleted_at")
 
   fieldMappings FieldMapping[]
 
-  @@index([categoryId], name: "idx_transform_fn_category")
-  @@index([active, deleted], name: "idx_trnsfn_dict_is_active_deleted")
+  @@unique([code, isDeleted])
+  @@index([categoryId])
+  @@index([isActive, isDeleted])
   @@map("transform_fn_dictionary")
 }
 
 model FieldDictionary {
-  id              String    @id @default(cuid())
+  id              String    @id @default(uuid())
   name            String // canonical key (customer.first_name)
   label           String // UI label
-  dataTypeId      String    @map("data_type_id") // string, number, boolean, date, object, array, enum
+  dataTypeId      String    @map("data_type_id") //  kvtable - for metadatas
   constraints     Json? // validation rules: pattern, min/max, enum values
   widgetTypeId    String?   @map("widget_type_id") // text, select, date, checkbox
   widgetOptions   Json?     @map("widget_options") // dropdown options, placeholders
-  fieldCategoryId String?   @map("field_category_id") // personal, vehicle, policy
+  fieldCategoryId String    @map("field_category_id") // personal, vehicle, policy
   isRequired      Boolean   @default(false) @map("is_required")
-  lobId           String    @map("lob_id") // motor, health, life, global
+  gProductId      String    @map("g_product_id")
   description     String?
-  active          Boolean   @default(true)
-  deleted         Boolean   @default(false)
+  isActive        Boolean   @default(true) @map("is_active")
+  isDeleted       Boolean   @default(false) @map("is_deleted")
   createdBy       String?   @map("created_by")
   updatedBy       String?   @map("updated_by")
   deletedBy       String?   @map("deleted_by")
@@ -198,12 +223,12 @@ model FieldDictionary {
   widgetType    ApiEngineKeyValueStore? @relation("WidgetTypeRef", fields: [widgetTypeId], references: [id])
   fieldCategory ApiEngineKeyValueStore? @relation("FieldCategoryRef", fields: [fieldCategoryId], references: [id])
 
-  @@unique([name, lobId, fieldCategoryId], name: "uq_field_name_lob_category")
-  @@index([lobId], name: "idx_field_lob")
-  @@index([fieldCategoryId], name: "idx_field_category")
-  @@index([dataTypeId], name: "idx_field_data_type")
-  @@index([widgetTypeId], name: "idx_field_widget_type")
-  @@index([active, deleted], name: "idx_field_dict_is_active_deleted")
+  @@unique([gProductId, name, fieldCategoryId, isDeleted])
+  @@index([gProductId])
+  @@index([fieldCategoryId])
+  @@index([dataTypeId])
+  @@index([widgetTypeId])
+  @@index([isActive, isDeleted])
   @@map("field_dictionary")
 }
 
@@ -214,17 +239,17 @@ enum DataDirection {
 }
 
 model FieldMapping {
-  id                String        @id @default(cuid())
+  id                String        @id @default(uuid())
   fieldId           String        @map("field_id")
-  insurerRegId      String        @map("insurer_reg_id")
-  apiCategoryId     String?       @map("api_category_id")
+  iRegistryId       String        @map("i_registry_id")
+  apiCategoryId     String        @map("api_category_id") //quote_req, proposal_resp
   externalFieldPath String        @map("external_field_path") // dot notation path
   dataDirection     DataDirection @map("data_direction")
   transformFnId     String?       @map("transform_fn") // date_fmt, to_upper, custom
   mappingConfig     Json?         @map("mapping_config") // enum maps, transforms
   version           String        @default("0.1")
-  active            Boolean       @default(true)
-  deleted           Boolean       @default(false)
+  isActive          Boolean       @default(true) @map("is_active")
+  isDeleted         Boolean       @default(false) @map("is_deleted")
   createdBy         String?       @map("created_by")
   updatedBy         String?       @map("updated_by")
   deletedBy         String?       @map("deleted_by")
@@ -233,30 +258,30 @@ model FieldMapping {
   deletedAt         DateTime?     @map("deleted_at")
 
   fieldDictionary FieldDictionary         @relation("FieldMappingsRef", fields: [fieldId], references: [id])
-  insurerRegistry InsurerRegistry         @relation("InsurerRegistryFieldMappings", fields: [insurerRegId], references: [id])
+  insurerRegistry InsurerRegistry         @relation("InsurerRegistryFieldMappings", fields: [iRegistryId], references: [id])
   apiCategory     ApiEngineKeyValueStore? @relation("FieldApiOperationRef", fields: [apiCategoryId], references: [id])
   transformFns    transformFnDictionary?  @relation(fields: [transformFnId], references: [id])
 
-  @@unique([fieldId, insurerRegId, apiCategoryId, version, dataDirection])
-  @@index([fieldId], name: "idx_field_mapping_field")
-  @@index([insurerRegId], name: "idx_field_mapping_insurer")
-  @@index([apiCategoryId], name: "idx_field_mapping_api_operation")
-  @@index([transformFnId], name: "idx_field_mapping_transform_fn")
-  @@index([dataDirection], name: "idx_field_mapping_direction")
-  @@index([fieldId, active, deleted], name: "idx_field_map_field_active_deleted")
+  @@unique([fieldId, iRegistryId, apiCategoryId, version, dataDirection, isDeleted])
+  @@index([fieldId])
+  @@index([iRegistryId])
+  @@index([apiCategoryId])
+  @@index([transformFnId])
+  @@index([dataDirection])
+  @@index([isActive, isDeleted])
   @@map("field_mappings")
 }
 
 model FormBlueprint {
-  id            String    @id @default(cuid())
-  lobId         String    @map("lob_id") // motor, health, life, global
-  apiCategoryId String?   @map("api_category_id") //e.g. quote, proposal, payment (optional, NULL means all)
+  id            String    @id @default(uuid())
+  gProductId    String    @map("g_product_id")
+  apiCategoryId String    @map("api_category_id")
   version       String
   jsonSchema    Json      @map("json_schema") // canonical JSON Schema
   effectiveFrom DateTime  @map("effective_from")
   effectiveTo   DateTime? @map("effective_to")
-  active        Boolean   @default(true)
-  deleted       Boolean   @default(false)
+  isActive      Boolean   @default(true) @map("is_active")
+  isDeleted     Boolean   @default(false) @map("is_deleted")
   createdBy     String?   @map("created_by")
   updatedBy     String?   @map("updated_by")
   deletedBy     String?   @map("deleted_by")
@@ -269,18 +294,20 @@ model FormBlueprint {
   formOverlays  FormOverlay[]
   formTemplates FormTemplate[]
 
-  @@unique([lobId, apiCategoryId, version])
-  @@index([active, deleted], name: "idx_form_blueprint_active_deleted")
+  @@unique([gProductId, apiCategoryId, version, isDeleted])
+  @@index([gProductId])
+  @@index([apiCategoryId])
+  @@index([isActive, isDeleted])
   @@map("form_blueprints")
 }
 
 model FormUiSchema {
-  id          String    @id @default(cuid())
+  id          String    @id @default(uuid())
   blueprintId String    @map("blueprint_id")
   version     String
   uiSchema    Json      @map("ui_schema") // Formly/JSONForms layout config
-  active      Boolean   @default(true)
-  deleted     Boolean   @default(false)
+  isActive    Boolean   @default(true) @map("is_active")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
   createdBy   String?   @map("created_by")
   updatedBy   String?   @map("updated_by")
   deletedBy   String?   @map("deleted_by")
@@ -291,9 +318,9 @@ model FormUiSchema {
   formBlueprint FormBlueprint  @relation(fields: [blueprintId], references: [id])
   formTemplates FormTemplate[]
 
-  @@unique([blueprintId, version])
-  @@index([blueprintId, active, deleted], name: "idx_form_ui_schema_blueprint_active_deleted")
-  @@index([active, deleted], name: "idx_form_ui_schema_status")
+  @@unique([blueprintId, version, isDeleted])
+  @@index([blueprintId])
+  @@index([isActive, isDeleted])
   @@map("form_ui_schemas")
 }
 
@@ -304,15 +331,15 @@ enum OverlayType {
 }
 
 model FormOverlay {
-  id              String      @id @default(cuid())
+  id              String      @id @default(uuid())
   blueprintId     String      @map("blueprint_id")
-  insurerRegId    String      @map("insurer_reg_id")
+  iRegistryId     String      @map("i_registry_id")
   overlaySchema   Json        @map("overlay_schema") // JSON Schema delta/patch
   overlayUiSchema Json?       @map("overlay_ui_schema") // UI schema delta
   apiVersion      String      @map("api_version")
   overlayType     OverlayType @map("overlay_type")
-  active          Boolean     @default(true)
-  deleted         Boolean     @default(false)
+  isActive        Boolean     @default(true) @map("is_active")
+  isDeleted       Boolean     @default(false) @map("is_deleted")
   createdBy       String?     @map("created_by")
   updatedBy       String?     @map("updated_by")
   deletedBy       String?     @map("deleted_by")
@@ -321,24 +348,24 @@ model FormOverlay {
   deletedAt       DateTime?   @map("deleted_at")
 
   formBlueprint   FormBlueprint   @relation(fields: [blueprintId], references: [id])
-  insurerRegistry InsurerRegistry @relation("InsurerRegistryFormOverlay", fields: [insurerRegId], references: [id])
+  insurerRegistry InsurerRegistry @relation("InsurerRegistryFormOverlay", fields: [iRegistryId], references: [id])
 
-  @@unique([blueprintId, insurerRegId, apiVersion])
-  @@index([blueprintId, insurerRegId, active, deleted], name: "idx_form_overlay_blueprint_insurer_active")
-  @@index([active, deleted], name: "idx_form_overlay_active_deleted")
+  @@unique([blueprintId, iRegistryId, apiVersion, isDeleted])
+  @@index([blueprintId])
+  @@index([iRegistryId])
+  @@index([isActive, isDeleted])
   @@map("form_overlays")
 }
 
-// Form Sections - Reusable field groups
 model FormSection {
-  id           String    @id @default(cuid())
-  name         String // vehicle_details, customer_info
-  displayLabel String?   @map("display_label")
+  id           String    @id @default(uuid())
+  name         String
+  displayLabel String    @map("display_label")
   description  String?
   fieldKeys    String[]  @map("field_keys") // ordered field names
-  lobId        String    @map("lob_id") // motor, health, life, global
-  active       Boolean   @default(true)
-  deleted      Boolean   @default(false)
+  gProductId   String    @map("g_product_id")
+  isActive     Boolean   @default(true) @map("is_active")
+  isDeleted    Boolean   @default(false) @map("is_deleted")
   createdBy    String?   @map("created_by")
   updatedBy    String?   @map("updated_by")
   deletedBy    String?   @map("deleted_by")
@@ -346,25 +373,24 @@ model FormSection {
   updatedAt    DateTime  @updatedAt @map("updated_at")
   deletedAt    DateTime? @map("deleted_at")
 
-  @@unique([name, lobId])
-  @@index([lobId, active, deleted], name: "idx_form_sections_lob_status")
-  @@index([active, deleted], name: "idx_form_sections_status")
+  @@unique([name, gProductId, isDeleted])
+  @@index([gProductId])
+  @@index([isActive, isDeleted])
   @@map("form_sections")
 }
 
-// Form Template - Complete form definition
 model FormTemplate {
-  id               String    @id @default(cuid())
+  id               String    @id @default(uuid())
   blueprintId      String    @map("blueprint_id")
   uiSchemaId       String    @map("ui_schema_id")
+  sectionIds       String[]  @map("section_ids") // ordered section UUIDs
   name             String // motorQuoteFormV2
   displayLabel     String    @map("display_label")
-  sectionIds       String[]  @map("section_ids") // ordered section UUIDs
   validationRules  Json?     @map("validation_rules") // cross-field validations
   conditionalLogic Json?     @map("conditional_logic") // show/hide/branch logic
   version          String
-  active           Boolean   @default(true)
-  deleted          Boolean   @default(false)
+  isActive         Boolean   @default(true) @map("is_active")
+  isDeleted        Boolean   @default(false) @map("is_deleted")
   createdBy        String?   @map("created_by")
   updatedBy        String?   @map("updated_by")
   deletedBy        String?   @map("deleted_by")
@@ -376,36 +402,37 @@ model FormTemplate {
   formUiSchema  FormUiSchema  @relation(fields: [uiSchemaId], references: [id])
   formBindings  FormBinding[]
 
-  @@unique([blueprintId, name, version])
-  @@index([blueprintId, active, deleted], name: "idx_form_template_blueprint_status")
-  @@index([active, deleted], name: "idx_form_template_status")
+  @@unique([blueprintId, name, version, isDeleted])
+  @@index([blueprintId])
+  @@index([uiSchemaId])
+  @@index([isActive, isDeleted])
   @@map("form_templates")
 }
 
-// Form Bindings - Runtime associations
 model FormBinding {
-  id             String    @id @default(cuid())
-  templateId     String    @map("template_id")
-  workflowStepId String?   @map("workflow_step_id")
-  insurerRegId   String    @map("insurer_reg_id")
-  environmentId  String?   @map("environment_id")
-  bindingKey     String    @map("binding_key")
-  active         Boolean   @default(true)
-  deleted        Boolean   @default(false)
-  createdBy      String?   @map("created_by")
-  updatedBy      String?   @map("updated_by")
-  deletedBy      String?   @map("deleted_by")
-  createdAt      DateTime  @default(now()) @map("created_at")
-  updatedAt      DateTime  @updatedAt @map("updated_at")
-  deletedAt      DateTime? @map("deleted_at")
+  id             String      @id @default(uuid())
+  templateId     String      @map("template_id")
+  workflowStepId String     @map("workflow_step_id")
+  iRegistryId    String      @map("i_registry_id")
+  environment    Environment @map("environment")
+  bindingKey     String      @map("binding_key")
+  isActive       Boolean     @default(true) @map("is_active")
+  isDeleted      Boolean     @default(false) @map("is_deleted")
+  createdBy      String?     @map("created_by")
+  updatedBy      String?     @map("updated_by")
+  deletedBy      String?     @map("deleted_by")
+  createdAt      DateTime    @default(now()) @map("created_at")
+  updatedAt      DateTime    @updatedAt @map("updated_at")
+  deletedAt      DateTime?   @map("deleted_at")
 
   formTemplate    FormTemplate            @relation(fields: [templateId], references: [id])
-  insurerRegistry InsurerRegistry         @relation("InsurerRegistryFormBinding", fields: [insurerRegId], references: [id])
-  environment     ApiEngineKeyValueStore? @relation("FormBindingEnvironment", fields: [environmentId], references: [id])
+  insurerRegistry InsurerRegistry         @relation("InsurerRegistryFormBinding", fields: [iRegistryId], references: [id])  
 
-  @@unique([templateId, bindingKey, insurerRegId, environmentId])
-  @@index([templateId, insurerRegId, environmentId, active, deleted], name: "idx_form_binding_template_insurer_env_status")
-  @@index([active, deleted], name: "idx_form_binding_status")
+  @@unique([templateId, bindingKey, iRegistryId, environment, isDeleted])  
+  @@index([templateId])
+  @@index([iRegistryId])
+  @@index([workflowStepId])
+  @@index([isActive, isDeleted])
   @@map("form_bindings")
 }
 
@@ -423,7 +450,7 @@ enum SchemaType {
 }
 
 model Schema {
-  id                String            @id @default(cuid())
+  id                String            @id @default(uuid())
   name              String //"motor_quote_request"
   lobId             String            @map("lob_id") // motor, health, life, global
   apiCategoryId     String?           @map("api_category_id") // quote, proposal, payment (optional, NULL means all)
@@ -433,8 +460,8 @@ model Schema {
   compatibilityMode CompatibilityMode @default(backward) @map("compatibility_mode") // backward, forward, full, none
   effectiveFrom     DateTime          @map("effective_from")
   effectiveTo       DateTime?         @map("effective_to")
-  active            Boolean           @default(true)
-  deleted           Boolean           @default(false)
+  isActive          Boolean           @default(true) @map("is_active")
+  isDeleted         Boolean           @default(false) @map("is_deleted")
   createdBy         String?           @map("created_by")
   updatedBy         String?           @map("updated_by")
   deletedBy         String?           @map("deleted_by")
@@ -453,12 +480,11 @@ model Schema {
 
   @@unique([name, lobId, apiCategoryId, schemaType, version], map: "uq_schemas_name_lob_operation_type_version")
   @@index([lobId, apiCategoryId], name: "idx_schemas_lob_operation")
-  @@index([active, deleted, effectiveFrom], name: "idx_schemas_status_effective")
   @@map("schemas")
 }
 
 model SchemaVersion {
-  id                       String    @id @default(cuid())
+  id                       String    @id @default(uuid())
   schemaId                 String    @map("schema_id")
   parentVersionId          String?   @map("parent_version_id") //prev link
   version                  String
@@ -466,8 +492,8 @@ model SchemaVersion {
   breakingChanges          String[]  @map("breaking_changes") //list of breaking changes from parent
   migrationScript          String?   @map("migration_script")
   productionReady          Boolean   @default(false) @map("is_production_ready")
-  active                   Boolean   @default(true)
-  deleted                  Boolean   @default(false)
+  isActive                 Boolean   @default(true) @map("is_active")
+  isDeleted                Boolean   @default(false) @map("is_deleted")
   createdBy                String?   @map("created_by")
   updatedBy                String?   @map("updated_by")
   deletedBy                String?   @map("deleted_by")
@@ -486,7 +512,7 @@ model SchemaVersion {
 
 //Schema modifications per insurer (delta/patch approach)
 model SchemaOverlay {
-  id            String      @id @default(cuid())
+  id            String      @id @default(uuid())
   baseSchemaId  String      @map("base_schema_id")
   insurerRegId  String      @map("insurer_reg_id")
   overlayName   String      @map("overlay_name")
@@ -496,8 +522,8 @@ model SchemaOverlay {
   priority      Int         @default(0) //layering multiple overlays
   effectiveFrom DateTime    @map("effective_from")
   effectiveTo   DateTime?   @map("effective_to")
-  active        Boolean     @default(true)
-  deleted       Boolean     @default(false)
+  isActive      Boolean     @default(true) @map("is_active")
+  isDeleted     Boolean     @default(false) @map("is_deleted")
   createdBy     String?     @map("created_by")
   updatedBy     String?     @map("updated_by")
   deletedBy     String?     @map("deleted_by")
@@ -510,7 +536,6 @@ model SchemaOverlay {
 
   @@unique([baseSchemaId, insurerRegId, overlayName, apiVersion])
   @@index([insurerRegId], name: "idx_schema_overlays_insurer_id")
-  @@index([active, deleted, effectiveFrom], name: "idx_schema_overlays_status_effective")
   @@map("schema_overlays")
 }
 
@@ -522,14 +547,14 @@ enum DependencyType {
 }
 
 model SchemaDependency {
-  id                String         @id @default(cuid())
+  id                String         @id @default(uuid())
   schemaId          String         @map("schema_id")
   dependsOnSchemaId String         @map("depends_on_schema_id")
   dependencyType    DependencyType @map("dependency_type")
   versionConstraint String?        @map("version_constraint")
   isRequired        Boolean        @default(true) @map("is_required")
-  active            Boolean        @default(true)
-  deleted           Boolean        @default(false)
+  isActive          Boolean        @default(true) @map("is_active")
+  isDeleted         Boolean        @default(false) @map("is_deleted")
   createdBy         String?        @map("created_by")
   updatedBy         String?        @map("updated_by")
   deletedBy         String?        @map("deleted_by")
@@ -558,15 +583,15 @@ enum BindingTargetType {
 }
 
 model SchemaBinding {
-  id                String            @id @default(cuid())
+  id                String            @id @default(uuid())
   schemaId          String            @map("schema_id")
   bindingContext    BindingContext    @map("binding_context")
   bindingTargetId   String            @map("binding_target_id") // ID of the consuming entity
   bindingTargetType BindingTargetType @map("binding_target_type") //api_operation, form_blueprint, workflow
   environmentId     String            @map("environment_id")
   versionPinned     String?           @map("version_pinned")
-  active            Boolean           @default(true)
-  deleted           Boolean           @default(false)
+  isActive          Boolean           @default(true) @map("is_active")
+  isDeleted         Boolean           @default(false) @map("is_deleted")
   createdBy         String?           @map("created_by")
   updatedBy         String?           @map("updated_by")
   deletedBy         String?           @map("deleted_by")
@@ -597,15 +622,15 @@ enum ValidationStatus {
 
 // Store validation results and performance metrics
 model SchemaValidation {
-  id                 String           @id @default(cuid())
+  id                 String           @id @default(uuid())
   schemaId           String           @map("schema_id")
   validationType     ValidationType   @map("validation_type") // syntax, compatibility, performance
   validationStatus   ValidationStatus @map("validation_status") // passed, failed, warning
   validationResults  Json             @map("validation_results") // detailed results, errors, warnings
   testDataSample     Json?            @map("test_data_sample") // sample data used for validation
   performanceMetrics Json?            @map("performance_metricts") // validation time, memory usage
-  active             Boolean          @default(true)
-  deleted            Boolean          @default(false)
+  isActive           Boolean          @default(true) @map("is_active")
+  isDeleted          Boolean          @default(false) @map("is_deleted")
   createdBy          String?          @map("created_by")
   updatedBy          String?          @map("updated_by")
   deletedBy          String?          @map("deleted_by")
@@ -628,7 +653,7 @@ enum ChangeType {
 
 // Immutable audit log of all schema changes
 model SchemaChangelog {
-  id             String     @id @default(cuid())
+  id             String     @id @default(uuid())
   schemaId       String     @map("schema_id")
   changeType     ChangeType @map("change_type") // created, updated, deprecated, deleted
   oldVersion     String?    @map("old_version") // previous version
@@ -636,13 +661,11 @@ model SchemaChangelog {
   changesSummary Json       @map("changes_summary") // detailed diff of what changed
   changeReason   String?    @map("change_reason") // reason for change
   impactAnalysis Json?      @map("impact_analysis") // affected APIs, forms, workflows
-  changedBy      String     @map("changed_by") // who changed  
-  active         Boolean    @default(true)
-  deleted        Boolean    @default(false)
+  isActive       Boolean    @default(true) @map("is_active")
+  isDeleted      Boolean    @default(false) @map("is_deleted")
   createdBy      String?    @map("created_by")
   updatedBy      String?    @map("updated_by")
   deletedBy      String?    @map("deleted_by")
-  changedAt      DateTime   @default(now()) @map("changed_at")
   createdAt      DateTime   @default(now()) @map("created_at")
   updatedAt      DateTime   @updatedAt @map("updated_at")
   deletedAt      DateTime?  @map("deleted_at")
@@ -667,7 +690,7 @@ enum ApiStatus {
 }
 
 model ApiRegistry {
-  id            String      @id @default(cuid())
+  id            String      @id @default(uuid())
   insurerRegId  String      @map("insurer_reg_id")
   name          String
   code          String
@@ -676,8 +699,8 @@ model ApiRegistry {
   description   String? // optional description
   protocol      ApiProtocol
   status        ApiStatus   @default(active) // active, inactive, deprecated
-  active        Boolean     @default(true)
-  deleted       Boolean     @default(false)
+  isActive      Boolean     @default(true) @map("is_active")
+  isDeleted     Boolean     @default(false) @map("is_deleted")
   createdBy     String?     @map("created_by")
   updatedBy     String?     @map("updated_by")
   deletedBy     String?     @map("deleted_by")
@@ -692,7 +715,6 @@ model ApiRegistry {
 
   @@unique([insurerRegId, code, protocol], map: "uq_api_registry_insurer_code_protocol_category")
   @@index([insurerRegId], name: "idx_api_registry_insurer")
-  @@index([active, deleted], name: "idx_api_registry_status")
   @@map("api_registry")
 }
 
@@ -705,7 +727,7 @@ enum AuthType {
 }
 
 model ApiEndpoint {
-  id                    String      @id @default(cuid())
+  id                    String      @id @default(uuid())
   apiRegistryId         String      @map("api_registry_id")
   environmentId         String      @map("environment_id")
   endpointUrl           String      @map("endpoint_url")
@@ -720,8 +742,8 @@ model ApiEndpoint {
   timeoutMs             Int?        @default(15000) @map("timeout_ms")
   rateLimitConfig       Json?       @map("rate_limit_config")
   retryPolicy           Json?       @map("retry_policy")
-  active                Boolean     @default(true)
-  deleted               Boolean     @default(false)
+  isActive              Boolean     @default(true) @map("is_active")
+  isDeleted             Boolean     @default(false) @map("is_deleted")
   createdBy             String?     @map("created_by")
   updatedBy             String?     @map("updated_by")
   deletedBy             String?     @map("deleted_by")
@@ -734,7 +756,6 @@ model ApiEndpoint {
 
   @@unique([apiRegistryId, environmentId, protocol], map: "uq_api_endpoints_registry_env_protocol")
   @@index([environmentId], name: "idx_api_endpoints_environment")
-  @@index([active, deleted], name: "idx_api_endpoints_status")
   @@map("api_endpoints")
 }
 
@@ -754,7 +775,7 @@ enum HttpMethod {
 }
 
 model ApiOperation {
-  id                   String                @id @default(cuid())
+  id                   String                @id @default(uuid())
   apiRegistryId        String                @map("api_registry_id")
   operationCode        String                @map("operation_code")
   protocol             ApiProtocol
@@ -768,8 +789,8 @@ model ApiOperation {
   headersConfig        Json?                 @map("headers_config")
   payloadExample       Json?                 @map("payload_example")
   version              String                @default("1.0")
-  active               Boolean               @default(true)
-  deleted              Boolean               @default(false)
+  isActive             Boolean               @default(true) @map("is_active")
+  isDeleted            Boolean               @default(false) @map("is_deleted")
   createdBy            String?               @map("created_by")
   updatedBy            String?               @map("updated_by")
   deletedBy            String?               @map("deleted_by")
@@ -781,12 +802,11 @@ model ApiOperation {
 
   @@unique([apiRegistryId, operationCode, protocol, version], map: "uq_api_operations_registry_code_protocol_version")
   @@index([operationCode], name: "idx_api_operations_code")
-  @@index([active, deleted], name: "idx_api_operations_status")
   @@map("api_operations")
 }
 
 model WorkflowDictionary {
-  id            String    @id @default(cuid())
+  id            String    @id @default(uuid())
   code          String
   name          String
   lobId         String    @map("lob_id")
@@ -797,8 +817,8 @@ model WorkflowDictionary {
   status        String?   @default("active")
   effectiveFrom DateTime? @map("effective_from")
   effectiveTo   DateTime? @map("effective_to")
-  active        Boolean   @default(true)
-  deleted       Boolean   @default(false)
+  isActive      Boolean   @default(true) @map("is_active")
+  isDeleted     Boolean   @default(false) @map("is_deleted")
   createdBy     String?   @map("created_by")
   updatedBy     String?   @map("updated_by")
   deletedBy     String?   @map("deleted_by")
@@ -811,7 +831,6 @@ model WorkflowDictionary {
   instances       WorkflowInstance[]
 
   @@unique([code, lobId, insurerRegId, version], map: "uq_workflow_definitions_code_product_insurer_version")
-  @@index([active, deleted], name: "idx_workflow_definitions_status")
   @@map("workflow_dictionary")
 }
 
@@ -824,7 +843,7 @@ enum StepType {
 }
 
 model WorkflowStep {
-  id                   String    @id @default(cuid())
+  id                   String    @id @default(uuid())
   workflowDictionaryId String    @map("workflow_dictionary_id")
   stepCode             String    @map("step_code")
   stepName             String    @map("step_name")
@@ -834,8 +853,8 @@ model WorkflowStep {
   isOptional           Boolean   @default(false) @map("is_optional")
   config               Json?
   schemaId             String?   @map("schema_id")
-  active               Boolean   @default(true)
-  deleted              Boolean   @default(false)
+  isActive             Boolean   @default(true) @map("is_active")
+  isDeleted            Boolean   @default(false) @map("is_deleted")
   createdBy            String?   @map("created_by")
   updatedBy            String?   @map("updated_by")
   deletedBy            String?   @map("deleted_by")
@@ -851,18 +870,17 @@ model WorkflowStep {
   stepInstances      WorkflowStepInstance[]
 
   @@unique([workflowDictionaryId, stepCode], map: "uq_workflow_steps_definition_code")
-  @@index([active, deleted], name: "idx_workflow_steps_status")
   @@map("workflow_steps")
 }
 
 model WorkflowStepDependency {
-  id                  String    @id @default(cuid())
+  id                  String    @id @default(uuid())
   stepId              String    @map("step_id")
   dependsOnStepId     String    @map("depends_on_step_id")
   dependencyType      String    @map("dependency_type") // prerequisite, conditional, parallel_join
   conditionExpression String?   @map("condition_expression") //ex: conditional(status===approved)
-  active              Boolean   @default(true)
-  deleted             Boolean   @default(false)
+  isActive            Boolean   @default(true) @map("is_active")
+  isDeleted           Boolean   @default(false) @map("is_deleted")
   createdBy           String?   @map("created_by")
   updatedBy           String?   @map("updated_by")
   deletedBy           String?   @map("deleted_by")
@@ -874,7 +892,6 @@ model WorkflowStepDependency {
   dependsOnStep WorkflowStep @relation("DependentToDependencies", fields: [dependsOnStepId], references: [id], onDelete: Cascade)
 
   @@unique([stepId, dependsOnStepId, dependencyType], map: "uq_workflow_step_dependencies_combination")
-  @@index([active, deleted], name: "idx_workflow_step_dependencies_status")
   @@map("workflow_step_dependencies")
 }
 
@@ -886,14 +903,14 @@ enum BindingType {
 }
 
 model WorkflowBinding {
-  id             String      @id @default(cuid())
+  id             String      @id @default(uuid())
   workflowStepId String      @map("workflow_step_id")
   bindingType    BindingType @map("binding_type")
   bindingId      String      @map("binding_id")
   bindingConfig  Json?       @map("binding_config")
   environment    String?     @map("environment")
-  active         Boolean     @default(true)
-  deleted        Boolean     @default(false)
+  isActive       Boolean     @default(true) @map("is_active")
+  isDeleted      Boolean     @default(false) @map("is_deleted")
   createdBy      String?     @map("created_by")
   updatedBy      String?     @map("updated_by")
   deletedBy      String?     @map("deleted_by")
@@ -904,19 +921,18 @@ model WorkflowBinding {
   workflowStep WorkflowStep @relation(fields: [workflowStepId], references: [id], onDelete: Cascade)
 
   @@unique([workflowStepId, bindingType, bindingId, environment], map: "uq_workflow_bindings_step_type_id_env")
-  @@index([active, deleted], name: "idx_workflow_bindings_status")
   @@map("workflow_bindings")
 }
 
 model WorkflowStepFieldMapping {
-  id             String        @id @default(cuid())
+  id             String        @id @default(uuid())
   workflowStepId String        @map("workflow_step_id")
   fieldId        String        @map("field_id")
   externalField  String?       @map("external_field")
   direction      DataDirection @map("direction") // request, response
   mappingConfig  Json?         @map("mapping_config")
-  active         Boolean       @default(true)
-  deleted        Boolean       @default(false)
+  isActive       Boolean       @default(true) @map("is_active")
+  isDeleted      Boolean       @default(false) @map("is_deleted")
   createdBy      String?       @map("created_by")
   updatedBy      String?       @map("updated_by")
   deletedBy      String?       @map("deleted_by")
@@ -927,7 +943,6 @@ model WorkflowStepFieldMapping {
   workflowStep WorkflowStep @relation(fields: [workflowStepId], references: [id], onDelete: Cascade)
 
   @@unique([workflowStepId, fieldId, direction], map: "uq_workflow_step_field_mappings_step_field_direction")
-  @@index([active, deleted], name: "idx_workflow_step_field_mappings_status")
   @@map("workflow_step_field_mappings")
 }
 
@@ -940,7 +955,7 @@ enum EntityType {
 }
 
 model WorkflowInstance {
-  id                   String      @id @default(cuid())
+  id                   String      @id @default(uuid())
   workflowDictionaryId String      @map("workflow_dictionary_id")
   instanceKey          String?     @map("instance_key") //quote_id, proposal_id
   insurerRegId         String?     @map("insurer_reg_id")
@@ -952,8 +967,8 @@ model WorkflowInstance {
   completedAt          DateTime?   @map("completed_at")
   errorMessage         String?     @map("error_message")
   contextData          Json?       @map("context_data")
-  active               Boolean     @default(true)
-  deleted              Boolean     @default(false)
+  isActive             Boolean     @default(true) @map("is_active")
+  isDeleted            Boolean     @default(false) @map("is_deleted")
   createdBy            String?     @map("created_by")
   updatedBy            String?     @map("updated_by")
   deletedBy            String?     @map("deleted_by")
@@ -964,12 +979,11 @@ model WorkflowInstance {
   workflowDefinition WorkflowDictionary     @relation(fields: [workflowDictionaryId], references: [id])
   stepInstances      WorkflowStepInstance[]
 
-  @@index([active, deleted], name: "idx_workflow_instances_status")
   @@map("workflow_instances")
 }
 
 model WorkflowStepInstance {
-  id                 String    @id @default(cuid())
+  id                 String    @id @default(uuid())
   workflowInstanceId String    @map("workflow_instance_id")
   stepId             String    @map("step_id")
   status             String    @default("pending")
@@ -979,8 +993,8 @@ model WorkflowStepInstance {
   retryCount         Int       @default(0) @map("retry_count")
   startedAt          DateTime? @map("started_at")
   completedAt        DateTime? @map("completed_at")
-  active             Boolean   @default(true)
-  deleted            Boolean   @default(false)
+  isActive           Boolean   @default(true) @map("is_active")
+  isDeleted          Boolean   @default(false) @map("is_deleted")
   createdBy          String?   @map("created_by")
   updatedBy          String?   @map("updated_by")
   deletedBy          String?   @map("deleted_by")
@@ -991,6 +1005,5 @@ model WorkflowStepInstance {
   workflowInstance WorkflowInstance @relation(fields: [workflowInstanceId], references: [id])
   step             WorkflowStep     @relation(fields: [stepId], references: [id])
 
-  @@index([active, deleted], name: "idx_workflow_step_instances_status")
   @@map("workflow_step_instances")
 }

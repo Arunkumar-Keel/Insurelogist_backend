@@ -1,20 +1,21 @@
 import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import { firstValueFrom, Observable } from 'rxjs';
 import type { ClientGrpc } from '@nestjs/microservices';
-import { InsurerKeyValueStore } from '../interfaces/insurer-key-value-store.interface';
+import { InsurerKeyValueStoreInterface } from '../interfaces/insurer-key-value-store.interface';
 import { CreateInsurerKeyValueStoreDto, UpdateInsurerKeyValueStoreDto } from '../dtos/insurer-key-value-store.dto';
+import { InsurerkeyvaluestoreList } from './insur-key-store.dto';
 
 interface MotorInsKeyValueStore {
-  CreateInsurerKeyValueStore(data: CreateInsurerKeyValueStoreDto): Observable<InsurerKeyValueStore>;
-  GetInsurerKeyValueStore(data: { id: string }): Observable<InsurerKeyValueStore>;
-  ListInsurerKeyValueStores(data: { page: number; limit: number }): Observable<{
-    items: InsurerKeyValueStore[];
+  CreateInsurerKeyValueStore(data: CreateInsurerKeyValueStoreDto): Observable<InsurerKeyValueStoreInterface>;
+  GetInsurerKeyValueStore(data: { id: string }): Observable<InsurerKeyValueStoreInterface>;
+  ListInsurerKeyValueStores(data: any): Observable<{
+    items: InsurerKeyValueStoreInterface[];
     totalItems: number;
     currentPage: number;
     totalPages: number;
   }>;
-  UpdateInsurerKeyValueStore(data: { id: string } & UpdateInsurerKeyValueStoreDto): Observable<InsurerKeyValueStore>;
-  DeleteInsurerKeyValueStore(data: { id: string }): Observable<{}>;
+  UpdateInsurerKeyValueStore(data: { id: string } & UpdateInsurerKeyValueStoreDto): Observable<InsurerKeyValueStoreInterface>;
+  DeleteInsurerKeyValueStore(data: { ids: string[] }): Observable<{}>;
 }
 
 @Injectable()
@@ -35,22 +36,54 @@ export class InsuranceKeyValueStoreService implements OnModuleInit {
     return await firstValueFrom(this.grpcService.GetInsurerKeyValueStore({ id }));
   }
 
- async update(dto: UpdateInsurerKeyValueStoreDto & { id: string }) {
+  async update(dto: UpdateInsurerKeyValueStoreDto & { id: string }) {
     return await firstValueFrom(this.grpcService.UpdateInsurerKeyValueStore(dto));
   }
 
- async list(pagination: { page: number; limit: number }) {
-  const res = await firstValueFrom(this.grpcService.ListInsurerKeyValueStores(pagination));
-  return {
-    items: res.items || [],
-    total: res.totalItems || 0,
-    currentPage: res.currentPage || pagination.page,
-    totalPages: res.totalPages || 1,
-  };
-}
+  async list(query: InsurerkeyvaluestoreList) {
+    const {
+      page = 1,
+      limit = 10,
+      sortBy,
+      sortOrder,
+      searchTerm,
+      gInsurerId,
+      categoryId,
+      parent,
+      dropdown,
+      isActive,
+      deleted,
+      createdBy,
+      updatedBy
+    } = query;
 
-  async delete(id: string) {
-    return await firstValueFrom(this.grpcService.DeleteInsurerKeyValueStore({ id }));
+    const payload = {
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+      searchTerm,
+      gInsurerId,
+      categoryId,
+      parent,
+      dropdown,
+      isActive,
+      deleted,
+      createdBy,
+      updatedBy
+    };
+
+    const res = await firstValueFrom(this.grpcService.ListInsurerKeyValueStores(payload));
+    return {
+      items: res.items || [],
+      total: res.totalItems || 0,
+      currentPage: res.currentPage || page,
+      totalPages: res.totalPages || 1,
+    };
   }
+
+async bulkDelete(ids: string[]) {
+  return await firstValueFrom(this.grpcService.DeleteInsurerKeyValueStore({ ids }));
+}
 
 }

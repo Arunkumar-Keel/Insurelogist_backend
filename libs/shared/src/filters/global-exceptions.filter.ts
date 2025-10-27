@@ -10,6 +10,7 @@ import { Response, Request } from 'express';
 import { ResponseFactory } from '../factories/response.factory';
 import { ErrorDetail } from '../interfaces/error-detail.interface';
 import { RequestIdUtil } from '../utils/request-id.util';
+import { RpcException } from '@nestjs/microservices';
 
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
@@ -27,30 +28,34 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     let message = 'Internal server error';
     let errors: ErrorDetail[] = [];
 
-    if (exception instanceof HttpException) {
+    if (exception instanceof RpcException) {
+      const rpcError = exception.getError();
+      
+      // Check if it's already a formatted ResponseFactory error
+      if (this.isResponseFactoryError(rpcError)) {
+        const factoryResponse = rpcError as any;
+        status = factoryResponse.statusCode || HttpStatus.INTERNAL_SERVER_ERROR;
+        message = factoryResponse.message || 'Internal server error';
+        errors = factoryResponse.errors || [];
+      } else {
+        // Handle generic RpcException
+        status = this.extractRpcExceptionStatus(rpcError);
+        message = this.extractRpcExceptionMessage(rpcError);
+        errors = this.extractRpcExceptionErrors(rpcError);
+      }
+    }
+    // Handle HttpException
+    else if (exception instanceof HttpException) {
       status = exception.getStatus();
       message = exception.message;
       errors = this.extractErrorDetails(exception.getResponse());
-    } else if (exception instanceof Error) {
-      // normalize gRPC style message if present
-      const rawMessage = exception.message;
-      const match = rawMessage.match(/^(\d+)\s+([A-Z_]+):\s+(.+)$/);
-
-      if (match) {
-        const grpcCode = parseInt(match[1], 10);
-        message = match[3];
-        status = this.mapGrpcCodeToHttp(grpcCode);
-        errors = [{
-          code: status.toString(),
-          message
-        }];
-      } else {
-        message = rawMessage;
-        errors = [{
-          code: 'INTERNAL_ERROR',
-          message
-        }];
-      }
+    } 
+    // Handle generic Error
+    else if (exception instanceof Error) {
+      const errorInfo = this.parseErrorMessage(exception.message);
+      status = errorInfo.status;
+      message = errorInfo.message;
+      errors = errorInfo.errors;
     }
 
     this.logger.error(
@@ -59,10 +64,94 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       `RequestId: ${requestId}`
     );
 
-    const errorResponse = ResponseFactory.error(message, errors, status);
+    // Use the non-throwing method to create error response
+    const errorResponse = ResponseFactory.createErrorResponse(message, errors, status);
     errorResponse.setRequestId(requestId);
 
     response.status(status).json(errorResponse);
+  }
+
+  private isResponseFactoryError(error: any): boolean {
+    return error && 
+           typeof error === 'object' && 
+           'success' in error && 
+           'message' in error && 
+           'statusCode' in error &&
+           'meta' in error;
+  }
+
+  private extractRpcExceptionStatus(rpcError: any): number {
+    if (typeof rpcError === 'object' && rpcError !== null) {
+      // Handle gRPC style errors
+      if (rpcError.code) {
+        return this.mapGrpcCodeToHttp(rpcError.code);
+      }
+      // Handle status in error object
+      if (rpcError.status) {
+        return rpcError.status;
+      }
+      // Handle statusCode in error object
+      if (rpcError.statusCode) {
+        return rpcError.statusCode;
+      }
+    }
+    return HttpStatus.INTERNAL_SERVER_ERROR;
+  }
+
+  private extractRpcExceptionMessage(rpcError: any): string {
+    if (typeof rpcError === 'string') {
+      return rpcError;
+    }
+    if (typeof rpcError === 'object' && rpcError !== null) {
+      return rpcError.message || rpcError.details || 'RPC error occurred';
+    }
+    return 'RPC error occurred';
+  }
+
+  private extractRpcExceptionErrors(rpcError: any): ErrorDetail[] {
+    if (typeof rpcError === 'object' && rpcError !== null) {
+      // If errors array is already present
+      if (Array.isArray(rpcError.errors)) {
+        return rpcError.errors;
+      }
+      // If it's a validation error with details
+      if (rpcError.details) {
+        return [{
+          code: rpcError.code || 'RPC_ERROR',
+          message: rpcError.details
+        }];
+      }
+    }
+    return [];
+  }
+
+  private parseErrorMessage(errorMessage: string): { status: number; message: string; errors: ErrorDetail[] } {
+    // Normalize gRPC style message if present
+    const match = errorMessage.match(/^(\d+)\s+([A-Z_]+):\s+(.+)$/);
+
+    if (match) {
+      const grpcCode = parseInt(match[1], 10);
+      const message = match[3];
+      const status = this.mapGrpcCodeToHttp(grpcCode);
+      
+      return {
+        status,
+        message,
+        errors: [{
+          code: status.toString(),
+          message
+        }]
+      };
+    }
+
+    return {
+      status: HttpStatus.INTERNAL_SERVER_ERROR,
+      message: errorMessage,
+      errors: [{
+        code: 'INTERNAL_ERROR',
+        message: errorMessage
+      }]
+    };
   }
 
   private extractErrorDetails(response: any): ErrorDetail[] {
@@ -78,7 +167,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     }
 
     if (typeof response?.message === 'string') {
-      // handle gRPC string here as well
+      // Handle gRPC string here as well
       const match = response.message.match(/^(\d+)\s+([A-Z_]+):\s+(.+)$/);
       if (match) {
         return [{

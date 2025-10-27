@@ -1,0 +1,186 @@
+export const ResponseMessages = {
+  CATEGORY: {
+    CREATE_SUCCESS: 'Key Value Category created successfully.',
+    UPDATE_SUCCESS: 'Key Value Category updated successfully.',
+    DELETE_SUCCESS: 'Category deleted successfully.',
+    FETCH_SUCCESS: 'Key Value Category retrieved successfully.',
+    NOT_FOUND: 'Key Value Category not found.',
+    FETCH_FAILED: 'Failed to fetch Key Value Category.',
+    ALREADY_EXISTS: 'Key Value Category already exists.',
+    PARENT_NOT_FOUND: 'Parent category not found.',
+    SELF_PARENT: 'A category cannot be its own parent.',
+    CIRCULAR_RELATION: 'Circular relationship detected. Parent cannot be a descendant of this category.',
+  },
+
+  KEY_VALUE: {
+    CREATE_SUCCESS: 'Key value store created successfully.',
+    UPDATE_SUCCESS: 'Key value store updated successfully.',
+    DELETE_SUCCESS: 'Key value store deleted successfully.',
+    NOT_FOUND: 'Key Value store not found.',
+    FETCH_SUCCESS: 'Key Value store retrieved successfully.',
+    ALREADY_EXISTS: 'Key Name already exists.',
+
+
+  },
+  MODEL: {
+    CREATE_SUCCESS: 'Model created successfully.',
+    UPDATE_SUCCESS: 'Model updated successfully.',
+    ALREADY_EXISTS: 'Model already exists for this make.',
+    NOT_FOUND: 'Model not found.',
+    FETCH_SUCCESS: 'Model retrieved successfully.',
+    DELETE_SUCCESS: 'Model deleted successfully.',
+
+  },
+  MAKE: {
+    NOT_FOUND: 'Make not found.',
+    FETCH_SUCCESS: 'Make retrieved successfully.',
+    DELETE_SUCCESS: 'Make deleted successfully.',
+
+  },
+  VARIANT: {
+    CREATE_SUCCESS: 'Variant created successfully.',
+    UPDATE_SUCCESS: 'Variant updated successfully.',
+    ALREADY_EXISTS: 'Variant already exists for this make.',
+    NOT_FOUND: 'Variant not found.',
+    FETCH_SUCCESS: 'Variant retrieved successfully.',
+    DELETE_SUCCESS: 'Variant deleted successfully.',
+
+
+
+  },
+  FUEL_TYPE: {
+    NOT_FOUND: 'Fuel Type not found.',
+
+  },
+
+  BODY_TYPE: {
+    CREATE_SUCCESS: 'Body Type created successfully.',
+    UPDATE_SUCCESS: 'Body Type updated successfully.',
+    ALREADY_EXISTS: 'Body Type already exists.',
+    NOT_FOUND: 'Body Type not found.',
+    FETCH_SUCCESS: 'Body Type retrieved successfully.',
+    DELETE_SUCCESS: 'Body Type deleted successfully.',
+
+  },
+
+  GENERAL_COUNTRY: {
+    CREATE_SUCCESS: 'General Country created successfully.',
+    UPDATE_SUCCESS: 'General Country updated successfully.',
+    DELETE_SUCCESS: 'General Country deleted successfully.',
+    NOT_FOUND: 'General Country not found.',
+    FETCH_SUCCESS: 'General Country retrieved successfully.',
+    ALREADY_EXISTS: 'Country with this name or code already exists.',
+
+
+  },
+
+  GENERAL_STATE: {
+    CREATE_SUCCESS: 'General State created successfully.',
+    UPDATE_SUCCESS: 'General State updated successfully.',
+    DELETE_SUCCESS: 'General State deleted successfully.',
+    NOT_FOUND: 'General State not found.',
+    FETCH_SUCCESS: 'General State retrieved successfully.',
+    ALREADY_EXISTS: 'State with this name or code already exists.',
+
+
+  },
+  GENERAL_CITY: {
+    CREATE_SUCCESS: 'General City created successfully.',
+    UPDATE_SUCCESS: 'General City updated successfully.',
+    DELETE_SUCCESS: 'General City deleted successfully.',
+    NOT_FOUND: 'General City not found.',
+    FETCH_SUCCESS: 'General City retrieved successfully.',
+    ALREADY_EXISTS: 'City with this name already exists.',
+
+
+  },
+  GENERAL_PINCODE: {
+    CREATE_SUCCESS: 'General Pincode created successfully.',
+    UPDATE_SUCCESS: 'General Pincode updated successfully.',
+    DELETE_SUCCESS: 'General Pincode deleted successfully.',
+    NOT_FOUND: 'General Pincode not found.',
+    FETCH_SUCCESS: 'GeneralPincode retrieved successfully.',
+    ALREADY_EXISTS: 'Pincode with this code already exists.',
+
+
+  },
+  GENERAL_DISTRICT: {
+    CREATE_SUCCESS: 'General district created successfully.',
+    UPDATE_SUCCESS: 'General district updated successfully.',
+    DELETE_SUCCESS: 'General district deleted successfully.',
+    NOT_FOUND: 'General district not found.',
+    FETCH_SUCCESS: 'General district retrieved successfully.',
+    ALREADY_EXISTS: 'District with this name already exists in the selected state',
+
+
+  },
+  GENERAL_COVERAGE: {
+    CREATE_SUCCESS: 'General Coverage created successfully.',
+    UPDATE_SUCCESS: 'General Coverage updated successfully.',
+    DELETE_SUCCESS: 'General Coverage deleted successfully.',
+    NOT_FOUND: 'General Coverage not found.',
+    FETCH_SUCCESS: 'General Coverage retrieved successfully.',
+    ALREADY_EXISTS: 'Coverage with this name already exists.',
+    CATEGORY_FOUND: 'CoverageType not found',
+    PRODUCT_NOT_FOUND: 'Product not found',
+    POLICY_NOTFOUND: 'PolicyType not found',
+
+  },
+  GENERAL_ADDON: {
+    CREATE_SUCCESS: 'General Addon created successfully.',
+    UPDATE_SUCCESS: 'General Addon updated successfully.',
+    DELETE_SUCCESS: 'General Addon deleted successfully.',
+    NOT_FOUND: 'General Addon not found.',
+    FETCH_SUCCESS: 'General Addon retrieved successfully.',
+    ALREADY_EXISTS: 'Addon with this name already exists',
+    CATEGORY_NOT_FOUND: 'CoverageType not found',
+    PRODUCT_NOT_FOUND: 'Product not found',
+    POLICY_NOTFOUND: 'PolicyType not found',
+  },
+
+  GENERAL_DISCOUNT: {
+    CREATE_SUCCESS: 'General Discount created successfully.',
+    UPDATE_SUCCESS: 'General Discount updated successfully.',
+    DELETE_SUCCESS: 'General Discount deleted successfully.',
+    NOT_FOUND: 'General Discount not found.',
+    FETCH_SUCCESS: 'General Discount retrieved successfully.',
+    ALREADY_EXISTS: 'Discount with this name already exists',
+    CATEGORY_NOT_FOUND: 'CoverageType not found',
+    PRODUCT_NOT_FOUND: 'Product not found',
+    POLICY_NOTFOUND: 'PolicyType not found',
+  },
+   MOTOR_RTO: {
+    CREATE_SUCCESS: 'Motor RTO created successfully.',
+    UPDATE_SUCCESS: 'Motor RTO updated successfully.',
+    DELETE_SUCCESS: 'Motor RTO deleted successfully.',
+    NOT_FOUND: 'Motor RTO not found.',
+    FETCH_SUCCESS: 'Motor RTO retrieved successfully.',
+    ALREADY_EXISTS: 'RTO with this name already exists in the selected state',
+    RTO_NOT_FOUND:'Referenced RTO Region or Zone not found',
+
+  },
+   GENERALFINANCERLISTMASTER: {
+    CREATE_SUCCESS: 'General Financer List Master created successfully.',
+    UPDATE_SUCCESS: 'General Financer List Master updated successfully.',
+    DELETE_SUCCESS: 'General Financer List Master deleted successfully.',
+    NOT_FOUND: 'General Financer List Master not found.',
+    FETCH_SUCCESS: 'General Financer List Master retrieved successfully.',
+    ALREADY_EXISTS: 'General Financer List Master with this name already exists',
+
+  },
+   GENERALBANK: {
+    CREATE_SUCCESS: 'General Bank created successfully.',
+    UPDATE_SUCCESS: 'General Bank updated successfully.',
+    DELETE_SUCCESS: 'General Bank deleted successfully.',
+    NOT_FOUND: 'General Bank not found.',
+    FETCH_SUCCESS: 'General Bank retrieved successfully.',
+    ALREADY_EXISTS: 'General Bank with this name already exists',
+
+  },
+  GENERIC: {
+    OPERATION_SUCCESS: 'Operation successful.',
+    OPERATION_FAILED: 'Operation failed.',
+    INVALID_REQUEST: 'Invalid request.',
+    UNAUTHORIZED: 'Unauthorized access.',
+  },
+};

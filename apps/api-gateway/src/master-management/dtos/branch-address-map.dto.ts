@@ -1,7 +1,7 @@
 import { PaginationDto } from '@app/shared/dtos/pagination.dto';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsOptional, IsString, IsUUID, IsNumber } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, IsUUID, IsNumber, IsEnum } from 'class-validator';
 import { ValidateNested } from 'class-validator';
 
 
@@ -23,10 +23,18 @@ export class CreateBranchDto {
   @ApiProperty({ example: true, description: 'Whether active', default: true })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 
 }
-
+export enum ContactType {
+  EMAIL = 'email',
+  PHONE = 'phone',
+  MOBILE = 'mobile',
+  FAX = 'fax',
+  WHATSAPP = 'whatsapp',
+  WEBSITE = 'website',
+  OTHER = 'other',
+}
 export class CreateAddressDto {
   @ApiProperty({ example: '123 MG Road', description: 'Primary address line' })
   @IsString()
@@ -50,17 +58,7 @@ export class CreateAddressDto {
   @IsUUID()
   cityId: string;
 
-  @ApiProperty({ example: 'd856fdd2-af9c-4dfb-a32c-3824b80e5ee5', description: 'District ID' })
-  @IsUUID()
-  districtId: string;
-
-  @ApiProperty({ example: '1d080919-8693-481f-a457-1df30a14d6f1', description: 'State ID' })
-  @IsUUID()
-  stateId: string;
-
-  @ApiProperty({ example: '1ff4b8f3-075b-43d4-b24b-b7faf757e3fd', description: 'Country ID' })
-  @IsUUID()
-  countryId: string;
+  
 
   @ApiProperty({ example: 12.9716, description: 'Latitude', required: false })
   @IsOptional()
@@ -87,7 +85,13 @@ export class CreateBranchWithAddressDto {
   @ValidateNested()
   @Type(() => CreateAddressDto)
   address: CreateAddressDto;
+
+  @ApiPropertyOptional({ type: () => [CreateContactDto], description: 'Optional contacts for the branch' })
+  @ValidateNested({ each: true })
+  @Type(() => CreateContactDto)
+  contacts?: CreateContactDto[];
 }
+
 export class CreateBranchRequestDto {
   @ValidateNested()
   @Type(() => CreateBranchWithAddressDto)
@@ -102,9 +106,7 @@ export class CreateBranchRequestDto {
 
 
 export class UpdateBranchDto {
-  @ApiProperty({ example: 'uuid-1234', description: 'Branch ID', required: true })
-  @IsUUID()
-  id: string;
+ 
 
   @ApiProperty({ example: 'Updated Branch Name', description: 'Updated name', required: false })
   @IsOptional()
@@ -119,7 +121,7 @@ export class UpdateBranchDto {
   @ApiProperty({ example: true, description: 'Whether active', required: false })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 }
 
 export class UpdateAddressDto {
@@ -140,24 +142,16 @@ export class UpdateAddressDto {
 
 
   @ApiProperty({ example: 'pincode-uuidd290f1ee-6c54-4b01-90e6-d701748f0851', description: 'Pin code ID' })
+  @IsOptional()
   @IsUUID()
   pinCodeId: string;
 
   @ApiProperty({ example: 'city-uuid', description: 'City ID' })
+  @IsOptional()
   @IsUUID()
   cityId: string;
 
-  @ApiProperty({ example: 'district-uuid', description: 'District ID' })
-  @IsUUID()
-  districtId: string;
-
-  @ApiProperty({ example: '1d080919-8693-481f-a457-1df30a14d6f1', description: 'State ID' })
-  @IsUUID()
-  stateId: string;
-
-  @ApiProperty({ example: '2ed33418-6041-4d37-877d-3be64927719a', description: 'Country ID' })
-  @IsUUID()
-  countryId: string;
+ 
 
   @ApiProperty({ example: 12.9716, description: 'Latitude', required: false })
   @IsOptional()
@@ -169,7 +163,55 @@ export class UpdateAddressDto {
   @IsNumber()
   longitude?: number;
 }
+export class CreateContactDto {
+  @ApiProperty({ example: 'user@example.com', description: 'Contact value (phone, email, etc.)' })
+  @IsString()
+  value: string;
+ 
+ @ApiProperty({ enum: ContactType, example: ContactType.EMAIL, description: 'Type of contact' })
+  @IsEnum(ContactType) 
+  contactType: ContactType;
 
+  @ApiPropertyOptional({ example: true, description: 'Whether this is the primary contact', default: false })
+  @IsOptional()
+  @IsBoolean()
+  primary?: boolean = false;
+
+  @ApiPropertyOptional({ example: true, description: 'Whether contact is active', default: true })
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean = true;
+}
+
+
+export class UpdateContactDto {
+ 
+
+  @ApiPropertyOptional({ example: 'user@example.com', description: 'Updated contact value (email, phone, etc.)' })
+  @IsOptional()
+  @IsString()
+  value?: string;
+
+  @ApiPropertyOptional({ enum: ContactType, example: ContactType.EMAIL, description: 'Updated contact type' })
+  @IsOptional()
+  @IsEnum(ContactType)
+  contactType?: ContactType;
+
+  @ApiPropertyOptional({ example: true, description: 'Whether this is the primary contact', default: false })
+  @IsOptional()
+  @IsBoolean()
+  primary?: boolean;
+
+  @ApiPropertyOptional({ example: true, description: 'Whether contact is active', default: true })
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+
+  @ApiPropertyOptional({ example: false, description: 'Mark true to delete this contact logically', default: false })
+  @IsOptional()
+  @IsBoolean()
+  isDeleted?: boolean;
+}
 export class UpdateBranchWithAddressDto {
   @ApiProperty({ type: () => UpdateBranchDto })
   @ValidateNested()
@@ -180,43 +222,32 @@ export class UpdateBranchWithAddressDto {
   @ValidateNested()
   @Type(() => UpdateAddressDto)
   address: UpdateAddressDto;
+
+  @ApiPropertyOptional({ type: () => [UpdateContactDto], description: 'Optional contacts to update' })
+  @ValidateNested({ each: true })
+  @Type(() => UpdateContactDto)
+  contacts?: UpdateContactDto[];
 }
 
 
+
 export class ListInsurerBankBranchDto extends PaginationDto {
-  @ApiPropertyOptional({ example: 'b7a02953-1aa8-44a6-8269-73a01169e92c', description: 'Filter by Bank ID associated with branch' })
+  @ApiPropertyOptional({ description: 'Filter by Bank ID associated with branch' })
   @IsOptional()
   @IsString()
   bankId?: string;
 
-  @ApiPropertyOptional({ example: '1', description: 'Filter by Entity Type ID (from GeneralAddressMapping)' })
-  @IsOptional()
-  @IsString()
-  entityTypeId?: string;
 
-  @ApiPropertyOptional({ example: '0ec08aa8-4e4a-4db9-b229-100ba2f3f4d6', description: 'Filter by Pin Code ID (Filter by City ID from Address)' })
+  @ApiPropertyOptional({ description: 'Filter by Pin Code ID (Filter by City ID from Address)' })
   @IsOptional()
   @IsString()
   pinCodeId?: string;
 
-  @ApiPropertyOptional({ example: 'e31f1624-8357-4c35-b166-a5792031105f', description: 'Filter by City ID from Address' })
+  @ApiPropertyOptional({ description: 'Filter by City ID from Address' })
   @IsOptional()
   @IsString()
   cityId?: string;
 
-  @ApiPropertyOptional({ example: 'd856fdd2-af9c-4dfb-a32c-3824b80e5ee5', description: 'Filter by District ID from Address' })
-  @IsOptional()
-  @IsString()
-  districtId?: string;
-
-  @ApiPropertyOptional({ example: '1d080919-8693-481f-a457-1df30a14d6f1', description: 'Filter by State ID from Address' })
-  @IsOptional()
-  @IsString()
-  stateId?: string;
-
-  @ApiPropertyOptional({ example: '2ed33418-6041-4d37-877d-3be64927719a', description: 'Filter by Country ID from Address' })
-  @IsOptional()
-  @IsString()
-  countryId?: string;
+  
 
 }

@@ -1,69 +1,68 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsBoolean, IsOptional, IsString } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ArrayNotEmpty, IsArray, IsBoolean, IsOptional, IsString } from 'class-validator';
 
 export class CreateInsVehBodyTypeDto {
-    @ApiProperty({ example: 'uuid-1234', description: 'Unique ID of the insurer' })
-    @IsString()
-    iplInsurerId: string;
+  @ApiProperty({ example: 'uuid-insurer-1234', description: 'Global insurer reference ID (g_insurer_id)' })
+  @IsString()
+  gInsurerId: string;
 
-    @ApiProperty({ example: "BT00001", description: 'Unique ID of the body type' })
-    @IsString()
-    iplBodyTypeId: string;
+  @ApiProperty({ example: 'uuid-bodytype-master-1234', description: 'Reference to master body type ID (m_body_type_id)' })
+  @IsString()
+  mBodyTypeId: string;
 
-    @ApiProperty({ example: "BT00001", description: 'Unique ID of the insurer body type' })
-    @IsString()
-    insurerBodyTypeId: string;
+  @ApiProperty({ example: 'BT0001', description: 'Unique code for insurer body type' })
+  @IsString()
+  code: string;
 
-    @ApiProperty({ example: 'ABC', description: 'Name of the body type' })
-    @IsString()
-    name: string;
+  @ApiProperty({ example: 'Sedan', description: 'Name of the body type' })
+  @IsString()
+  name: string;
 
-    @ApiProperty({ example: true, description: 'Whether the body type is active', default: true })
-    @IsOptional()
-    @IsBoolean()
-    active?: boolean;
-
-    @ApiProperty({ example: false, description: 'Whether the body type is deleted', default: false })
-    @IsOptional()
-    @IsBoolean()
-    deleted?: boolean;
-
-    @ApiProperty({ example: 'USER001', description: 'Created by user', required: false })
-    @IsString()
-    createdBy: string;
+  @ApiPropertyOptional({ example: true, description: 'Whether active', default: true })
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean = true;
 }
 
 export class UpdateInsVehBodyTypeDto {
+  @ApiProperty({ example: 'uuid-bodytype-1234', description: 'Primary ID of the body type' })
+  @IsString()
+  id: string;
 
-    @ApiProperty({ example: 'uuid-1234', description: 'Unique ID of the insurer' })
-    @IsString()
-    iplInsurerId: string;
+  @ApiPropertyOptional({ example: 'uuid-insurer-1234', description: 'Updated insurer reference ID (g_insurer_id)' })
+  @IsOptional()
+  @IsString()
+  gInsurerId?: string;
 
-    @ApiProperty({ example: "BT00001", description: 'Unique ID of the body type' })
-    @IsString()
-    iplBodyTypeId: string;
+  @ApiPropertyOptional({ example: 'uuid-bodytype-master-1234', description: 'Updated master body type ID (m_body_type_id)' })
+  @IsOptional()
+  @IsString()
+  mBodyTypeId?: string;
 
-    @ApiProperty({ example: "BT00001", description: 'Unique ID of the insurer body type' })
-    @IsString()
-    insurerBodyTypeId: string;
+  @ApiPropertyOptional({ example: 'BT0001', description: 'Updated unique code for insurer body type' })
+  @IsOptional()
+  @IsString()
+  code?: string;
 
-    @ApiProperty({ example: 'SUV Updated', description: 'Updated name of the body type', required: false })
-    @IsOptional()
-    @IsString()
-    name?: string;
+  @ApiPropertyOptional({ example: 'Sedan Premium', description: 'Updated name' })
+  @IsOptional()
+  @IsString()
+  name?: string;
 
-    @ApiProperty({ example: 'user123', description: 'Updated by user', required: false })
-    @IsOptional()
-    @IsString()
-    updatedBy?: string;
+  @ApiPropertyOptional({ example: true, description: 'Updated active status' })
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+}
 
-    @ApiProperty({ example: true, description: 'Whether active or not', required: false })
-    @IsOptional()
-    @IsBoolean()
-    active?: boolean;
-
-    @ApiProperty({ example: false, description: 'Mark as deleted', required: false })
-    @IsOptional()
-    @IsBoolean()
-    deleted?: boolean;
+export class DeleteInsVehBodyTypeDto {
+   @ApiProperty({
+    description: 'List of IDs to delete',
+    example: ['id1', 'id2', 'id3'],
+    type: [String],
+  })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  ids: string[];
 }
