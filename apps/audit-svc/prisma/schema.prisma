@@ -45,7 +45,7 @@ enum AuditSeverity {
 model AuditLog {
   id              BigInt        @id @default(autoincrement())
   eventTypeId     BigInt        @map("event_type_id") // CREATE, UPDATE, DELETE, LOGIN
-  entityName      String        @map("entity_name") // Policy, Insurer, User
+  entityTypeId    String?       @map("entity_type_id")
   entityId        String?       @map("entity_id")
   actionDesc      String?       @map("action_desc")
   sourceService   String        @map("source_service") // microservice name
@@ -69,7 +69,7 @@ model AuditLog {
 
   eventType AuditEventType @relation("AuditEventTypeRelation", fields: [eventTypeId], references: [id])
 
-  @@index([entityName, entityId, createdAt])
+  @@index([entityTypeId, entityId, createdAt])
   @@index([performedBy, createdAt])
   @@index([sourceService])
   @@index([severity])
