@@ -21,6 +21,15 @@
         "tsConfigPath": "apps/api-gateway/tsconfig.app.json"
       }
     },
+    "audit-svc": {
+      "type": "application",
+      "root": "apps/audit-svc",
+      "entryFile": "main",
+      "sourceRoot": "apps/audit-svc/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/audit-svc/tsconfig.app.json"
+      }
+    },
     "config": {
       "type": "library",
       "root": "libs/config",
