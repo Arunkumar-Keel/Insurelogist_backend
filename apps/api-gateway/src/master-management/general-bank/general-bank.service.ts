@@ -53,8 +53,8 @@ export class GeneralBankService {
   if (pagination.createdBy) filtersMap.createdBy = pagination.createdBy;
   if (pagination.updatedBy) filtersMap.updatedBy = pagination.updatedBy;
       const grpcPayload = {
-    page: pagination.page || 1,
-    limit: pagination.limit || 10,
+    page: pagination.page || 0,
+    limit: pagination.limit || 0,
     filters: filtersMap,
   };
     const res = await firstValueFrom(

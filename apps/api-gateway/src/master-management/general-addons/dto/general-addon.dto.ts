@@ -51,14 +51,14 @@ export class ListAddonsDto extends PaginationDto{
   @IsBoolean()
   mandatory?: boolean;
 
-  @ApiProperty({ example: 'uuid-of-product', required: false, description: 'Filter by product ID' })
+  @ApiProperty({ required: false, description: 'Filter by product ID' })
   @IsOptional()
   @IsUUID()
   productId?: string;
 
   
 
-  @ApiProperty({ example: 'uuid-of-policy-type', required: false, description: 'Filter by policy type ID' })
+  @ApiProperty({ required: false, description: 'Filter by policy type ID' })
   @IsOptional()
   @IsUUID()
   policyTypeId?: string;

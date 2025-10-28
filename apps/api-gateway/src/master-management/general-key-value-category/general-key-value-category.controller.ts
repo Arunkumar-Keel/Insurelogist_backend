@@ -40,7 +40,7 @@ export class GeneralKeyValueCategoryController {
     return ResponseFactory.success(category, "General Key Value Category  retrieved successfully");
   }
 
-  @Get("general/general-key-value-category")
+  @Get("general/key-value-category")
   @ApiOperation({ summary: "List General key Values Category with filters, pagination and sort" })
   @ApiResponse({
     status: 200,
