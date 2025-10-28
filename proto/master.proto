@@ -183,7 +183,7 @@ message VehicleBodyStyle {
   string name = 3; 
   string iplBodyTypeId = 4; 
   string motorBodyTypeId =5;
-  bool active = 6;
+  bool isActive = 6;
   bool deleted = 7;
   string createdBy = 8;
   string updatedBy = 9;
@@ -466,10 +466,9 @@ message DeleteCategoryKeyValueRequest {
 message CreateKeyValueStoreRequest {
   string categoryId = 1;
   string keyName = 2;
-  string iplId = 3;
-  string parentKeyId = 4;
-  int32 sortOrder = 5;
-  bool active = 6;
+  string parentKeyId = 3;
+  int32 sortOrder = 4;
+  bool isActive = 5;
 }
 
 message KeyValueCategory {
@@ -484,7 +483,7 @@ message CreateKeyValueStoreResponse {
   string keyName = 3;
   string parentKeyId = 4;
   int32 sortOrder = 5;
-  bool active = 6;
+  bool isActive = 6;
   bool deleted = 7;                    
   string createdBy = 8;                
   string updatedBy = 9;               
@@ -503,7 +502,7 @@ message UpdateKeyValueStoreRequest {
   string iplId = 4;
   string parentKeyId = 5;
   int32 sortOrder = 6;
-  bool active = 7;
+  bool isActive = 7;
 }
 
 message GetKeyValueStoreRequest {
@@ -552,7 +551,7 @@ message ListGeneralCountryRequest{int32 page = 1;int32 limit = 2;  string name =
 message GetGeneralCountryRequest {string id = 1;}
 message GeneralCountryResponse { string id = 1;  string name = 2; string code = 3; string displayName = 4;bool isActive = 5;string createdAt=6;string updatedAt=7;}
 message ListGeneralCountryResponse { repeated CountryValue items = 1; int32 total = 2;int32 page = 3;int32 limit = 4;}
-message UpdateGeneralCountryRequest {string id = 1;string name = 2;string code = 3;string displayName = 4;bool active = 5;}
+message UpdateGeneralCountryRequest {string id = 1;string name = 2;string code = 3;string displayName = 4;bool isActive = 5;}
 message DeleteGeneralCountryRequest   {repeated string ids = 1;}
 
 message GeneralCountryRequest { int32 page = 1;int32 limit = 2;string search = 3;}
@@ -647,7 +646,7 @@ message ListGeneralCityRequest {
   bool dropdown = 11;
 }
 message SearchGeneralCityRequest {int32 page = 1;int32 limit = 2;string search = 3;}
-message CityValue {string id = 1;string districtId = 2;string name = 3;string displayName = 4;bool active = 5;bool deleted = 6;string iplCityId=7;string iplDistrictId=8;DistrictValue district = 9;string createdAt = 10;string updatedAt = 11;}
+message CityValue {string id = 1;string districtId = 2;string name = 3;string displayName = 4;bool isActive = 5;bool deleted = 6;string iplCityId=7;string iplDistrictId=8;DistrictValue district = 9;string createdAt = 10;string updatedAt = 11;}
 message ListGeneralCityResponse {repeated CityValue items = 1;int32 total = 2;}
 message GeneralCityResponse {string id = 1;string districtId = 2;string name = 3;string displayName = 4;bool isActive = 5; bool isDeleted = 6;DistrictValue district = 7;string createdAt = 8;string updatedAt = 9;}
 
@@ -729,7 +728,7 @@ message ListGeneralKeyValueCategoryRequest {
   string parentCategoryId=13;
 }
 message GeneralKeyValueCategoryList {repeated CreateGeneralKeyValueCategoryResponse items = 1;int32 total = 2;int32 page = 3;int32 limit = 4;}
-message UpdateGeneralKeyValueCategoryRequest {string id = 1;string categoryName = 2;string description = 3;string keyValues = 4;string iplIdFormat = 5;bool active = 6;string parentId=7;}
+message UpdateGeneralKeyValueCategoryRequest {string id = 1;string categoryName = 2;string description = 3;string keyValues = 4;string iplIdFormat = 5;bool isActive = 6;string parentId=7;}
 message DeleteGeneralKeyValueCategoryRequest {string ids = 1;}
 
 message CreateGeneralKeyValueStoreRequest {string categoryId = 1;string keyName = 2;string parentKeyId = 3;int32 sortOrder = 4;bool isActive = 5;}
@@ -1050,7 +1049,7 @@ message GeneralAddons {
   bool autoApply = 4;
   bool mandatory = 5;
   int32 sortOrder = 6;
-  bool active = 7;
+  bool isActive = 7;
   string createdBy = 8;
   string updatedBy = 9;
   string createdAt = 10;

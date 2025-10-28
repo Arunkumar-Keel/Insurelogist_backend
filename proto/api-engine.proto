@@ -3,7 +3,7 @@ syntax = "proto3";
 package api_engine;
 
 import "google/protobuf/timestamp.proto";
-
+import "google/protobuf/struct.proto";
 service ApiEngineService {
   rpc CreateInsurerRegistry(CreateInsurerRegistryRequest) returns (CreateInsurerRegistryResponse);
   rpc GetInsurerRegistry(GetInsurerRegistryRequest) returns (GetInsurerRegistryResponse);
@@ -16,6 +16,12 @@ service ApiEngineService {
   rpc ListApiEngineKeyValueCategory(ListApiEngineKeyValueCategoryRequest) returns (ApiEngineKeyValueCategoryList);
   rpc UpdateApiEngineKeyValueCategory (UpdateApiEngineKeyValueCategoryRequest) returns (CreateKeyValueCategoryResponse);
   rpc DeleteApiEngineKeyValueCategory (DeleteApiEngineKeyValueCategoryRequest) returns (Empty);
+
+  rpc createApiEngineKeyValueStore(CreateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
+  rpc GetApiEngineKeyValueStore(GetApiEngineKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
+  rpc ListApiEngineKeyValueStore(ListApiEngineKeyValueStoreRequest) returns (ApiEngineKeyValueStoreList); 
+  rpc UpdateApiEngineKeyValueStore(UpdateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
+  rpc DeleteApiEngineKeyValueStore(DeleteKeyValueStoreRequest) returns (Empty);
 }
 
 //-------------------Insurer-registry -----------------------
@@ -213,3 +219,68 @@ message UpdateApiEngineKeyValueCategoryRequest {
 }
 
 message DeleteApiEngineKeyValueCategoryRequest {string ids = 1;}
+
+message ListPaginationRequest {
+  int32 page = 1;  
+  int32 limit = 2; 
+  map<string, string> filters = 3;
+}
+
+message CreateKeyValueStoreRequest {
+  string categoryId = 1;
+  string keyName = 2;
+  string parentKeyId = 3;
+  string metadata = 4;
+  bool active = 5;
+}
+
+message CreateKeyValueStoreResponse {
+  string id = 1;
+  string categoryId = 2;
+  string keyName = 3;
+  string parentKeyId = 4;
+  string metadata = 5;
+  bool isActive = 6;
+  bool isDeleted = 7;                    
+  string createdBy = 8;                
+  string updatedBy = 9;               
+  string createdAt = 10;               
+  string updatedAt = 11;               
+  KeyValueCategory category = 12;
+  ParentKeyValue parent = 13;                    
+  repeated CreateKeyValueStoreResponse keyValues = 14;
+  
+}
+
+message KeyValueCategory {
+  string id = 1;
+  string categoryName = 2;
+  string description = 3;
+}
+message ParentKeyValue {
+  string id = 1;
+  string keyName = 2;
+}
+message GetApiEngineKeyValueStoreRequest {string id = 1;}
+
+message ListApiEngineKeyValueStoreRequest {int32 page = 1;int32 limit = 2; string categoryId = 3;string keyName = 4;bool isActive = 5;string createdBy = 6;string updatedBy = 7;bool deleted = 8;string sortBy=9;string sortOrder=10;bool dropdown=11;string parentKeyId=12;string searchTerm=13;bool parent=14;}
+message ApiEngineKeyValueStoreList {
+  repeated CreateKeyValueStoreResponse items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+
+message UpdateKeyValueStoreRequest {
+  string id = 1;
+  string categoryId = 2;
+  string keyName = 3;
+  string parentKeyId = 4;
+  bool isActive = 5;
+  string metadata = 6;
+
+}
+
+message DeleteKeyValueStoreRequest {
+  string ids = 1;
+}

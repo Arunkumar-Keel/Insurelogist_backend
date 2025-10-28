@@ -1,0 +1,97 @@
+import { PaginationDto } from "@app/shared/dtos/pagination.dto";
+import { PartialType } from "@nestjs/mapped-types";
+import { Transform } from "class-transformer";
+import { Prisma } from "@prisma/client-api-engine";
+import { IsOptional, IsBoolean, IsString } from "class-validator";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger/dist";
+
+export class CreateApiEngineKeyValueStoreDto {
+    @IsString()
+    categoryId: string;
+
+    @IsString()
+    keyName: string;
+
+    @IsOptional()
+    @IsString()
+    parentKeyId?: string | null;
+
+    @ApiProperty({ example: { label: "Motor Insurance", code: "MOT" }, required: false })
+    @IsOptional()
+    @Transform(({ value }) => {
+        if (typeof value === "string") {
+            try {
+                return JSON.parse(value);
+            } catch {
+                return value;
+            }
+        }
+        return value;
+    })
+    metadata?: Prisma.JsonValue;
+    @IsOptional()
+    @IsBoolean()
+    isActive?: boolean;
+}
+
+export class UpdateApiEngineKeyValueStoreDto {
+  @IsOptional()
+  @IsString()
+  @ApiProperty({ example: "2d9167cd-fa52-48b1-b90c-4bfad41adb93", required: false })
+  categoryId?: string;
+
+  @IsOptional()
+  @IsString()
+  @ApiProperty({ example: "InsuranceType", required: false })
+  keyName?: string;
+
+  @IsOptional()
+  @IsString()
+  @ApiProperty({ example: "b7a8f123-d4e3-4ab8-a0c7-7f8b0a9c12df", required: false, nullable: true })
+  parentKeyId?: string | null;
+
+  @ApiProperty({
+    example: { label: "Motor Insurance", code: "MOT" },
+    required: false,
+    description: "Optional JSON metadata for this key",
+  })
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (typeof value === "string") {
+      try {
+        return JSON.parse(value);
+      } catch {
+        return value;
+      }
+    }
+    return value;
+  })
+  metadata?: Prisma.JsonValue;
+
+  @IsOptional()
+  @IsBoolean()
+  @ApiProperty({ example: true, required: false })
+  isActive?: boolean;
+}
+
+export class ListApiEngineKeyValueStoreDto extends PaginationDto {
+    @ApiPropertyOptional({required: false })
+    @IsOptional()
+    @IsString()
+    categoryId?: string;
+
+    @ApiPropertyOptional({required: false })
+    @IsOptional()
+
+    @IsString()
+    parentKeyId?: string;
+
+    @ApiPropertyOptional({required: false })
+    @IsOptional()
+
+    @IsBoolean()
+    @Transform(({ value }) => value === "true" || value === true)
+    parent?: boolean;
+
+  
+}
