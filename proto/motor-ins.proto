@@ -1287,6 +1287,8 @@ message InsurerPreviousInsurer {
   string createdAt = 9;
   string updatedAt = 10;
   string deletedAt = 11;
+  string gInsurerName = 12;
+  string gPrevInsurerName = 13;
 }
 message InsurerPreviousInsurerResponse { InsurerPreviousInsurer prevInsurer = 1; }
 message ListInsurerPreviousInsurerResponse {
