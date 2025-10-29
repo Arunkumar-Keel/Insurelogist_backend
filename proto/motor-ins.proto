@@ -673,6 +673,8 @@ message InsBank {
   string createdAt = 8;
   string updatedAt = 9;
   string deletedAt = 10;
+  string gInsurerName = 11;
+  string gBankName = 12;
 }
 message InsBankResponse { InsBank bank = 1; }
 message InsBankListResponse {

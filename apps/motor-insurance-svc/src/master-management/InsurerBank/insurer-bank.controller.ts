@@ -41,6 +41,8 @@ export class InsurerBankController {
       dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
       createdBy: filterMap.createdBy,
       updatedBy: filterMap.updatedBy,
+       gInsurerId : filterMap.gInsurerId,
+       gBankId : filterMap.gBankId,
     };
 
     const { items, totalItems } = await this.bankService.listBanks(servicePayload);

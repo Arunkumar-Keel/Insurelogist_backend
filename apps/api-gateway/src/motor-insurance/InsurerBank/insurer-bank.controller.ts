@@ -17,9 +17,8 @@ import {
   ApiResponse,
   ApiTags
 } from '@nestjs/swagger';
-import { PaginationDto } from '../../master-management/dtos/pagination.dto';
 import { InsurerBankService } from './insurer-bank.service';
-import { CreateInsurerBankDto, DeleteInsBankDto, UpdateInsurerBankDto } from '../dtos/insurer-bank.dto';
+import { CreateInsurerBankDto, DeleteInsBankDto, InsurerBankListDto, UpdateInsurerBankDto } from '../dtos/insurer-bank.dto';
 import { InsurerBankInterface } from '../interfaces/insurer-bank.interface';
 
 @ApiTags("Insurer-Bank")
@@ -78,7 +77,7 @@ export class InsurerBankController {
     type: BaseResponse,
   })
   async list(
-    @Query() query: PaginationDto,
+    @Query() query: InsurerBankListDto,
   ): Promise<BaseResponse<any>> {
     const { page = 1, limit = 10, ...filters } = query;
     const { items, total, currentPage, totalPages } =
