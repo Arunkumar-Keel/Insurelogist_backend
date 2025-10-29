@@ -7,14 +7,14 @@ import { InsurerRtoValueInterface } from './interface/insurer-rto-master.interfa
 interface IMotorInsuranceServiceGrpc {
   CreateInsurerRto(data: CreateInsurerRtoDto): Observable<InsurerRtoValueInterface>;
   GetInsurerRto(data: { id: string }): Observable<InsurerRtoValueInterface>;
-  ListInsurerRto(data: { page: number; limit: number ;   filters: Record<string, string>;}): Observable<{
+  ListInsurerRtos(data: { page: number; limit: number ;   filters: Record<string, string>;}): Observable<{
     items: InsurerRtoValueInterface[];
     totalItems: number;
     currentPage: number;
     totalPages: number;
   }>;
   UpdateInsurerRto(data: { id: string } & UpdateInsurerRtoDto): Observable<InsurerRtoValueInterface>;
-  DeleteInsurerRtoBulk(data: { ids: string[] }): Observable<{}>;
+  DeleteInsurerRto(data: { ids: string[] }): Observable<{}>;
 }
 
 @Injectable()
@@ -56,7 +56,7 @@ export class InsurerRtoMasterService implements OnModuleInit {
     filters: filtersMap,
   };
     const res = await firstValueFrom(
-      this.grpcService.ListInsurerRto(grpcPayload),
+      this.grpcService.ListInsurerRtos(grpcPayload),
     );
 
     return {
@@ -72,6 +72,6 @@ export class InsurerRtoMasterService implements OnModuleInit {
   }
 
   async bulkDeleteRto(ids: string[]) {
-    return await firstValueFrom(this.grpcService.DeleteInsurerRtoBulk({ ids }));
+    return await firstValueFrom(this.grpcService.DeleteInsurerRto({ ids }));
   }
 }

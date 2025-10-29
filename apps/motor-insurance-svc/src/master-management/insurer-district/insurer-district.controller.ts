@@ -15,8 +15,8 @@ export class InsurerDistrictController {
 
   @GrpcMethod('MotorInsuranceService', 'GetInsurerDistrict')
   async getDistrict({ id }: { id: string }) {
-    const district = await this.insurerDistrictService.getDistrict(id);
-    return { district };
+    const getById = await this.insurerDistrictService.getDistrict(id);
+    return { district :  getById};
   }
 
   @GrpcMethod('MotorInsuranceService', 'ListInsurerDistricts')
@@ -68,7 +68,8 @@ export class InsurerDistrictController {
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerDistrict')
   async updateDistrict(data: { id: string } & UpdateInsurerDistrictDto) {
     const { id, ...dto } = data;
-    return this.insurerDistrictService.updateDistrict(id, dto);
+    const update = await this.insurerDistrictService.updateDistrict(id, dto);
+    return {district : update}
   }
 
   @GrpcMethod('MotorInsuranceService', 'DeleteInsurerDistrict')

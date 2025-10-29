@@ -1,3 +1,4 @@
+import { PaginationDto } from "@app/shared/dtos/pagination.dto";
 import { ApiProperty, ApiPropertyOptional, PartialType } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
 import {
@@ -60,57 +61,13 @@ export class CreateInsurerCoverageDto {
 
 export class UpdateInsurerCoverageDto extends PartialType(CreateInsurerCoverageDto) {}
 
+export class ListInsurerCoverageDto extends PaginationDto {
 
-export class ListInsurerCoverageDto {
-  @ApiPropertyOptional({ example: 1, description: "Page number for pagination" })
-  @IsOptional()
-  @IsNumber()
-  page?: number = 0;
-
-  @ApiPropertyOptional({ example: 10, description: "Number of items per page" })
-  @IsOptional()
-  @IsNumber()
-  limit?: number = 0;
-
-  @ApiPropertyOptional({ example: "createdAt", description: "Field to sort by" })
-  @IsOptional()
-  @IsString()
-  sortBy?: string = "createdAt";
-
-  @ApiPropertyOptional({ example: "asc", description: "Sort order (asc or desc)" })
-  @IsOptional()
-  @IsIn(["asc", "desc"])
-  sortOrder?: "asc" | "desc" = "desc";
-
-  @ApiPropertyOptional({ example: "fire", description: "Search term for filtering coverages" })
-  @IsOptional()
-  @IsString()
-  searchTerm?: string;
-
-  @ApiPropertyOptional({ example: true, description: "If true, only active coverages will be listed" })
-  @IsOptional()
-  @IsBoolean()
-  isActive?: boolean;
-
-  @ApiPropertyOptional({ example: false, description: "If true, deleted records will be included" })
-  @IsOptional()
-  @IsBoolean()
-  isDeleted?: boolean;
-
-  @ApiPropertyOptional({ example: "uuid-of-insurer", description: "Filter by Insurer ID" })
+  @ApiPropertyOptional({  description: "Filter by Insurer ID" })
   @IsOptional()
   @IsUUID()
   gInsurerId?: string;
 
-  @ApiPropertyOptional({ example: "uuid-of-coverage-type", description: "Filter by Coverage Type ID" })
-  @IsOptional()
-  @IsUUID()
-  gCoverageTypeId?: string;
-
-  @ApiPropertyOptional({ example: false, description: "If true, return for dropdown use (id, name only)" })
-  @IsOptional()
-  @IsBoolean()
-  dropdown?: boolean;
 }
 
 export class DeleteInsurerCoverageDto {

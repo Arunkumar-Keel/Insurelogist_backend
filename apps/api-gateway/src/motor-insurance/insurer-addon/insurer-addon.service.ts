@@ -17,7 +17,7 @@ interface IMotorInsuranceServiceGrpc {
     data: { id: string } & UpdateInsurerAddonsDto,
   ): Observable<InsurerAddonsValue>;
 
-  GetInsurerAddons(data: { id: string }): Observable<InsurerAddonsValue>;
+  GetInsurerAddon(data: { id: string }): Observable<InsurerAddonsValue>;
 
   ListInsurerAddons(data: {
     page: number;
@@ -30,14 +30,14 @@ interface IMotorInsuranceServiceGrpc {
     totalPages: number;
   }>;
 
-  DeleteInsurerAddons(data: { ids: string[] }): Observable<{}>;
+  DeleteInsurerAddon(data: { ids: string[] }): Observable<{}>;
 }
 
 @Injectable()
 export class InsurerAddonService {
   private grpcService: IMotorInsuranceServiceGrpc;
 
-  constructor(@Inject('MOTOR_INSURANCE') private readonly client: ClientGrpc) {}
+  constructor(@Inject('MOTOR_INSURANCE') private readonly client: ClientGrpc) { }
 
   onModuleInit() {
     this.grpcService =
@@ -53,40 +53,44 @@ export class InsurerAddonService {
   }
 
   async getInsurerAddons(id: string) {
-    return await firstValueFrom(this.grpcService.GetInsurerAddons({ id }));
+    return await firstValueFrom(this.grpcService.GetInsurerAddon({ id }));
   }
 
-  async listInsurerAddons(params: {
-    page: number;
-    limit: number;
-    filters?: Record<string, any>;
-    sortBy?: string;
-    sortOrder?: 'asc' | 'desc';
-    searchTerm?: string;
-    dropdown?: boolean;
-  }) {
-    const { page, limit, filters = {}, ...rest } = params;
+  async listInsurerAddons(pagination: any) {
 
-    const grpcPayload: any = { page, limit, ...filters, ...rest };
+    const filtersMap: Record<string, string> = {};
+    if (pagination.searchTerm) filtersMap.searchTerm = pagination.searchTerm;
+    if (pagination.sortBy) filtersMap.sortBy = pagination.sortBy;
+    if (pagination.sortOrder) filtersMap.sortOrder = pagination.sortOrder;
+    if (pagination.active !== undefined) filtersMap.active = String(pagination.active);
+    if (pagination.deleted !== undefined) filtersMap.deleted = String(pagination.deleted);
+    if (pagination.dropdown !== undefined) filtersMap.dropdown = String(pagination.dropdown);
+    if (pagination.createdBy) filtersMap.createdBy = pagination.createdBy;
+    if (pagination.updatedBy) filtersMap.updatedBy = pagination.updatedBy;
+    if (pagination.gInsurerId) filtersMap.gInsurerId = pagination.gInsurerId;
+    if (pagination.gAddonId) filtersMap.gAddonId = pagination.gAddonId;
+
+
+    const grpcPayload = {
+      page: pagination.page || 1,
+      limit: pagination.limit || 10,
+      filters: filtersMap,
+    };
 
     const res: any = await firstValueFrom(
       this.grpcService.ListInsurerAddons(grpcPayload),
     );
-
-    const total = res?.totalItems ?? res?.total ?? 0;
-
     return {
-      items: res?.items ?? [],
-      total,
-      currentPage: res?.currentPage ?? page,
-      totalPages: res?.totalPages ?? Math.ceil(total / limit),
-      limit,
+      items: res.items || [],
+      total: res.totalItems || 0,
+      currentPage: res.currentPage || pagination.page,
+      totalPages: res.totalPages || 1,
     };
   }
 
   async deleteInsurerAddons(dto: DeleteInsurerAddonDto) {
     return await firstValueFrom(
-      this.grpcService.DeleteInsurerAddons({ ids: dto.ids }),
+      this.grpcService.DeleteInsurerAddon({ ids: dto.ids }),
     );
   }
 }

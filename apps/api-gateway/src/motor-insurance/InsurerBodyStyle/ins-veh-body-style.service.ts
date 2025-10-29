@@ -7,7 +7,7 @@ import { VehicleBodyStyleInterface } from '../interfaces/insuer-veh-body-style.i
 interface InsVehBodyStyleGrpc {
   createInsVehBodyStyle(data: CreateInsVehBodyStyleDto): Observable<VehicleBodyStyleInterface>;
   getInsVehBodyStyle(data: { id: string }): Observable<VehicleBodyStyleInterface>;
-  listInsVehBodyStyle(data: { page: number; limit: number;   filters: Record<string, string>;
+  ListInsVehBodyStyles(data: { page: number; limit: number;   filters: Record<string, string>;
  }): Observable<{
     items: VehicleBodyStyleInterface[];
     totalItems: number;
@@ -58,7 +58,7 @@ export class InsVehBodyStyleService implements OnModuleInit {
     filters: filtersMap,
   };
 
-    const res = await firstValueFrom(this.grpcService.listInsVehBodyStyle(grpcPayload));
+    const res = await firstValueFrom(this.grpcService.ListInsVehBodyStyles(grpcPayload));
     return {
       items: res.items || [],
       total: res.totalItems || 0,

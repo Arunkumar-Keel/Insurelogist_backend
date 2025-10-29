@@ -18,7 +18,7 @@ import {
   ApiTags
 } from '@nestjs/swagger';
 import { InsVehModelService } from './vehicle-model.service';
-import { CreateInsurerModelDto, DeleteInsModelDto, UpdateInsurerModelDto } from '../dtos/insurer-vehicle-model';
+import { CreateInsurerModelDto, DeleteInsModelDto, InsurervehicleModelListDto, UpdateInsurerModelDto } from '../dtos/insurer-vehicle-model';
 import { InsurerVehModelInterface } from '../interfaces/insurer-vehicle-model.interface';
 import { PaginationDto } from '../dtos/pagination.dto';
 
@@ -78,7 +78,7 @@ export class InsVehModelController {
     type: BaseResponse,
   })
   async list(
-    @Query() query: PaginationDto,
+    @Query() query: InsurervehicleModelListDto,
   ): Promise<BaseResponse<any>> {
     const { page = 1, limit = 10, ...filters } = query;
     const { items, total, currentPage, totalPages } =

@@ -1,15 +1,190 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateInsurerModelDto, UpdateInsurerModelDto } from '../model/dtos/insurer-veh-model.dto';
+import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
+import { status } from '@grpc/grpc-js/build/src';
 
 @Injectable()
 export class InsurerModelService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(InsurerModelService.name);
+  private readonly MAX_BATCH_SIZE = 50;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly grpcValidator: DynamicGrpcValidationService,
+  ) {}
+
+  private async fetchInsurersInBatch(ids: string[]): Promise<Map<string, any>> {
+    if (ids.length === 0) return new Map();
+
+    const uniqueIds = [...new Set(ids)];
+    const insurerMap = new Map<string, any>();
+
+    const batches = this.chunkArray(uniqueIds, this.MAX_BATCH_SIZE);
+
+    for (const batch of batches) {
+      const results = await Promise.allSettled(
+        batch.map(id =>
+          this.grpcValidator.verify(
+            'masters',
+            'GetInsurer',
+            { id },
+            'insurer master',
+            { returnData: true }
+          )
+        )
+      );
+
+      results.forEach((result, index) => {
+        const id = batch[index];
+        if (result.status === 'fulfilled' && result.value) {
+          insurerMap.set(id, result.value);
+        } else {
+          this.logger.warn(`Failed to fetch insurer ${id}`);
+          insurerMap.set(id, null);
+        }
+      });
+    }
+
+    return insurerMap;
+  }
+
+  private async fetchModelsInBatch(ids: string[]): Promise<Map<string, any>> {
+    if (ids.length === 0) return new Map();
+
+    const uniqueIds = [...new Set(ids)];
+    const modelMap = new Map<string, any>();
+
+    const batches = this.chunkArray(uniqueIds, this.MAX_BATCH_SIZE);
+
+    for (const batch of batches) {
+      const results = await Promise.allSettled(
+        batch.map(id =>
+          this.grpcValidator.verify(
+            'masters',
+            'GetModel',
+            { id },
+            'motor model',
+            { returnData: true }
+          )
+        )
+      );
+
+      results.forEach((result, index) => {
+        const id = batch[index];
+        if (result.status === 'fulfilled' && result.value) {
+          modelMap.set(id, result.value);
+        } else {
+          this.logger.warn(`Failed to fetch model ${id}`);
+          modelMap.set(id, null);
+        }
+      });
+    }
+
+    return modelMap;
+  }
+
+  private async fetchInsurerMakesInBatch(ids: string[]): Promise<Map<string, any>> {
+    if (ids.length === 0) return new Map();
+
+    const uniqueIds = [...new Set(ids)];
+    const makes = await this.prisma.insurerMake.findMany({
+      where: { id: { in: uniqueIds } },
+      select: { id: true, name: true }
+    });
+
+    return new Map(makes.map(make => [make.id, make]));
+  }
+
+  // ============================================================================
+  // ENRICHMENT HELPER
+  // ============================================================================
+
+  private async enrichItemsWithNames(items: any[]): Promise<any[]> {
+    if (items.length === 0) return [];
+
+    const insurerIds = [...new Set(items.map(i => i.gInsurerId).filter(Boolean))];
+    const modelIds = [...new Set(items.map(i => i.mModelId).filter(Boolean))];
+    const makeIds = [...new Set(items.map(i => i.iMakeId).filter(Boolean))];
+
+    const [insurerMap, modelMap, makeMap] = await Promise.all([
+      this.fetchInsurersInBatch(insurerIds),
+      this.fetchModelsInBatch(modelIds),
+      this.fetchInsurerMakesInBatch(makeIds),
+    ]);
+
+    return items.map(item => ({
+      ...item,
+      gInsurerName: insurerMap.get(item.gInsurerId)?.companyName || null,
+      mModelName: modelMap.get(item.mModelId)?.name || null,
+      iMakeName: makeMap.get(item.iMakeId)?.name || null,
+    }));
+  }
+
+  // ============================================================================
+  // VALIDATION HELPERS
+  // ============================================================================
+
+  private async validateRelatedEntities(dto: CreateInsurerModelDto | UpdateInsurerModelDto) {
+    const [insurer, motorModel, insurerMake] = await Promise.all([
+      this.grpcValidator.verify(
+        'masters',
+        'GetInsurer',
+        { id: dto.gInsurerId },
+        'insurer master',
+        { returnData: true }
+      ),
+      this.grpcValidator.verify(
+        'masters',
+        'GetModel',
+        { id: dto.mModelId },
+        'motor model',
+        { returnData: true }
+      ),
+      this.prisma.insurerMake.findFirst({
+        where: { id: dto.iMakeId },
+      }),
+    ]);
+
+    if (!insurerMake) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `Insurer make does not exist`,
+      });
+    }
+
+    return { insurer, motorModel, insurerMake };
+  }
+
+  // ============================================================================
+  // UTILITY FUNCTIONS
+  // ============================================================================
+
+  private chunkArray<T>(array: T[], size: number): T[][] {
+    const chunks: T[][] = [];
+    for (let i = 0; i < array.length; i += size) {
+      chunks.push(array.slice(i, i + size));
+    }
+    return chunks;
+  }
+
+  // ============================================================================
+  // CRUD OPERATIONS
+  // ============================================================================
 
   async createModel(dto: CreateInsurerModelDto) {
     try {
-      return await this.prisma.insurerModel.create({ data: dto });
+      const { insurer, motorModel, insurerMake } = await this.validateRelatedEntities(dto);
+
+      const created = await this.prisma.insurerModel.create({ data: dto });
+
+      return {
+        ...created,
+        gInsurerName: insurer.companyName || null,
+        mModelName: motorModel.name || null,
+        iMakeName: insurerMake.name || null,
+      };
     } catch (error) {
       throw new RpcException(error.message);
     }
@@ -18,7 +193,9 @@ export class InsurerModelService {
   async getModel(id: string) {
     const model = await this.prisma.insurerModel.findUnique({ where: { id } });
     if (!model) throw new RpcException(`Insurer Model with ID ${id} not found`);
-    return model;
+
+    const [enrichedModel] = await this.enrichItemsWithNames([model]);
+    return enrichedModel;
   }
 
   async listModel(filters: {
@@ -27,9 +204,10 @@ export class InsurerModelService {
     searchTerm?: string;
     sortBy?: string;
     sortOrder?: 'asc' | 'desc';
-    active?: boolean;
-    deleted?: boolean;
+    isActive?: boolean;
+    isDeleted?: boolean;
     dropdown?: boolean;
+    gInsurerId?: string;
   }) {
     const {
       page,
@@ -37,68 +215,58 @@ export class InsurerModelService {
       searchTerm,
       sortBy = 'createdAt',
       sortOrder = 'desc',
-      active,
-      deleted = false,
+      isActive,
+      isDeleted = false,
       dropdown = false,
+      gInsurerId,
     } = filters;
+
     const skip = (page - 1) * limit;
-  
     const allowedSortFields = ['name', 'createdAt', 'updatedAt'];
     const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
-    const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc'; 
-    
-    const where: any = { isDeleted: deleted };
-  
-    if (active !== undefined) where.isActive = active;
-    if (searchTerm) where.name = { contains: searchTerm, mode: 'insensitive' };
+    const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
 
-    const selectFields = dropdown
-      ? {
-          id: true,
-          gInsurerId: true,
-          mModelId: true,
-          code: true,
-          iMakeId: true,
-          name: true,
-        }
-      : {
-          id: true,
-          gInsurerId: true,
-          mModelId: true,
-          code: true,
-          iMakeId: true,
-          name: true,
-          isActive: true,
-          isDeleted: true,
-          createdBy: true,
-          updatedBy: true,
-          deletedBy: true,
-          createdAt: true,
-          updatedAt: true,
-        };
+    const where: any = { isDeleted };
+    if (isActive !== undefined) where.isActive = isActive;
+    if (searchTerm) where.name = { contains: searchTerm, mode: 'insensitive' };
+    if (gInsurerId) where.gInsurerId = gInsurerId;
 
     const [items, totalItems] = await Promise.all([
-      this.prisma.insurerModel.findMany({ 
-        skip, 
-        take: limit, 
-        where, 
-        orderBy: { [orderField]: orderDirection }, 
-        select: selectFields 
+      this.prisma.insurerModel.findMany({
+        skip,
+        take: limit,
+        where,
+        orderBy: { [orderField]: orderDirection },
       }),
-      this.prisma.insurerModel.count({ where: { isDeleted: false } }),
+      this.prisma.insurerModel.count({ where }),
     ]);
 
-    return { items, totalItems };
+    const enrichedItems = await this.enrichItemsWithNames(items);
+
+    return { items: enrichedItems, totalItems };
   }
 
   async updateModel(id: string, dto: UpdateInsurerModelDto) {
     const existing = await this.prisma.insurerModel.findUnique({ where: { id } });
     if (!existing) throw new RpcException(`Insurer Model with ID ${id} not found`);
 
-    return this.prisma.insurerModel.update({
-      where: { id },
-      data: dto,
-    });
+    try {
+      const { insurer, motorModel, insurerMake } = await this.validateRelatedEntities(dto);
+
+      const updated = await this.prisma.insurerModel.update({
+        where: { id },
+        data: dto,
+      });
+
+      return {
+        ...updated,
+        gInsurerName: insurer?.companyName || null,
+        mModelName: motorModel?.name || null,
+        iMakeName: insurerMake?.name || null,
+      };
+    } catch (error) {
+      throw new RpcException(error.message);
+    }
   }
 
   async deleteModel(ids: string[]) {
@@ -108,11 +276,9 @@ export class InsurerModelService {
     });
 
     if (existing.length !== ids.length) {
-      const foundIds = existing.map(item => item.id);
-      const notFound = ids.filter(id => !foundIds.includes(id));
-      throw new RpcException(
-        `Insurer Model(s) with ID(s) ${notFound.join(', ')} not found`
-      );
+      const foundIds = existing.map((item) => item.id);
+      const notFound = ids.filter((id) => !foundIds.includes(id));
+      throw new RpcException(`Insurer Model(s) with ID(s) ${notFound.join(', ')} not found`);
     }
 
     const result = await this.prisma.insurerModel.updateMany({
@@ -121,5 +287,37 @@ export class InsurerModelService {
     });
 
     return { deleted: result.count, ids };
+  }
+
+  // ============================================================================
+  // BULK OPERATIONS
+  // ============================================================================
+
+  async bulkCreateModels(dtos: CreateInsurerModelDto[]) {
+    const results = {
+      success: [] as any[],
+      failed: [] as { dto: CreateInsurerModelDto; error: string }[],
+    };
+
+    const batches = this.chunkArray(dtos, 10);
+
+    for (const batch of batches) {
+      const batchResults = await Promise.allSettled(
+        batch.map(dto => this.createModel(dto))
+      );
+
+      batchResults.forEach((result, index) => {
+        if (result.status === 'fulfilled') {
+          results.success.push(result.value);
+        } else {
+          results.failed.push({
+            dto: batch[index],
+            error: result.reason.message || 'Unknown error',
+          });
+        }
+      });
+    }
+
+    return results;
   }
 }

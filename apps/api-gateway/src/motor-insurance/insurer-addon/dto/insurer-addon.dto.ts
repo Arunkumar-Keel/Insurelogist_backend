@@ -1,5 +1,5 @@
 import { PaginationDto } from '@app/shared/dtos/pagination.dto';
-import { ApiProperty, PartialType } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import { IsString, IsOptional, IsBoolean, IsInt, MaxLength, Min, IsUUID, IsArray, ArrayNotEmpty, IsNotEmpty } from 'class-validator';
 
@@ -76,7 +76,18 @@ export class ListInsurerAddonsDto extends PaginationDto {
   @IsOptional()
   @IsString()
   name?: string;
-  
+
+  @ApiPropertyOptional({
+    description: 'filter by general insurer',
+  })
+  @IsOptional()
+  gInsurerId?: string;
+
+  @ApiPropertyOptional({
+    description: 'filter by general addon',
+  })
+  @IsOptional()
+  gAddonId?: string;
 }
 export class DeleteInsurerAddonDto {
   @ApiProperty({

@@ -7,7 +7,7 @@ import { CreateInsurerFinancerDto, UpdateInsurerFinancerDto } from '../dtos/insu
 interface MotorInsFinancerGrpc {
   CreateInsFinancer(data: CreateInsurerFinancerDto): Observable<InsurerFinancer>;
   GetInsFinancer(data: { id: string }): Observable<InsurerFinancer>;
-  ListInsFinancer(data: { page: number; limit: number, filters: Record<string, string>; }): Observable<{
+  ListInsFinancers(data: { page: number; limit: number, filters: Record<string, string>; }): Observable<{
     items: InsurerFinancer[];
     totalItems: number;
     currentPage: number;
@@ -55,7 +55,7 @@ export class InsurerFinancerService implements OnModuleInit {
       filters: filtersMap,
     };
     
-    const res = await firstValueFrom(this.grpcService.ListInsFinancer(grpcPayload));
+    const res = await firstValueFrom(this.grpcService.ListInsFinancers(grpcPayload));
 
     return {
       items: res.items || [],

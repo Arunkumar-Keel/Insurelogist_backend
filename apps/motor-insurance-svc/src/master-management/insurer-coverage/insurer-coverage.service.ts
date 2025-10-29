@@ -2,24 +2,21 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js/build/src';
-import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import {
   CreateInsurerCoverageDto,
   UpdateInsurerCoverageDto,
 } from './dto/insurer-coverage.dto';
-import { InsurerValidationService } from '@app/shared/validation';
+import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 
 @Injectable()
 export class InsurerCoverageService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly insurerValidationService: InsurerValidationService,
+    private readonly grpcValidator: DynamicGrpcValidationService,
   ) {}
 
   async createInsurerCoverage(dto: CreateInsurerCoverageDto) {
     try {
-      await this.insurerValidationService.verifyInsurer(dto.gInsurerId);
-
       const existing = await this.prisma.insurerCoverage.findFirst({
         where: {
           isDeleted: false,
@@ -36,7 +33,33 @@ export class InsurerCoverageService {
         });
       }
 
-      return await this.prisma.insurerCoverage.create({
+      const insurer = await this.grpcValidator.verify(
+        'masters',
+        'GetInsurer',
+        { id: dto.gInsurerId },
+        'insurer master',
+        { returnData: true }
+      );
+
+      const coverage = await this.grpcValidator.verify(
+        'masters',
+        'GetGeneralCoverage',
+        { id: dto.gCoverageId },
+        'general coverage',
+        { returnData: true }
+      );
+
+      if (dto.gCoverageTypeId) {
+        await this.grpcValidator.verify(
+          'masters',
+          'GetCoverageType',
+          { id: dto.gCoverageTypeId },
+          'coverage type',
+          { returnData: true }
+        );
+      }
+
+      const create = await this.prisma.insurerCoverage.create({
         data: {
           gInsurerId: dto.gInsurerId,
           gCoverageId: dto.gCoverageId,
@@ -46,6 +69,12 @@ export class InsurerCoverageService {
           isActive: dto.isActive ?? true,
         },
       });
+
+      return {
+        ...create,
+        gInsurerName: insurer.companyName || null,
+        gCoverageName: coverage.name || null,
+      };
     } catch (error: any) {
       throw new RpcException({
         code: status.INTERNAL,
@@ -66,7 +95,7 @@ export class InsurerCoverageService {
       });
     }
 
-    return coverage;
+    return this.enrichWithNames(coverage);
   }
 
   async listInsurerCoverage(
@@ -80,13 +109,21 @@ export class InsurerCoverageService {
   ) {
     const skip = (page - 1) * limit;
 
-    const { where } = buildQueryOptions({
-      entityName: 'insurercoverage',
-      filters,
-      sortBy,
-      sortOrder,
-      searchTerm,
-    });
+    const where: Record<string, any> = { isDeleted: false };
+
+    if (filters.gInsurerId) where.gInsurerId = filters.gInsurerId;
+    if (filters.gCoverageTypeId) where.gCoverageTypeId = filters.gCoverageTypeId;
+    if (filters.isActive !== undefined) where.isActive = filters.isActive;
+    if (filters.deleted !== undefined) where.isDeleted = filters.deleted;
+    if (filters.createdBy) where.createdBy = filters.createdBy;
+    if (filters.updatedBy) where.updatedBy = filters.updatedBy;
+
+    if (searchTerm && searchTerm.trim()) {
+      where.OR = [
+        { name: { contains: searchTerm, mode: 'insensitive' } },
+        { description: { contains: searchTerm, mode: 'insensitive' } },
+      ];
+    }
 
     if (dropdown) {
       const items = await this.prisma.insurerCoverage.findMany({
@@ -94,7 +131,13 @@ export class InsurerCoverageService {
         orderBy: { [sortBy]: sortOrder },
         select: { id: true, name: true },
       });
-      return { items, total: items.length, currentPage: 0, totalPages: 0 };
+
+      return {
+        items,
+        total: items.length,
+        currentPage: 0,
+        totalPages: 0,
+      };
     }
 
     const [items, total] = await Promise.all([
@@ -107,8 +150,12 @@ export class InsurerCoverageService {
       this.prisma.insurerCoverage.count({ where }),
     ]);
 
+    const enrichedItems = await Promise.all(
+      items.map((item) => this.enrichWithNames(item))
+    );
+
     return {
-      items,
+      items: enrichedItems,
       total,
       currentPage: page,
       totalPages: Math.ceil(total / limit),
@@ -123,6 +170,36 @@ export class InsurerCoverageService {
         code: status.NOT_FOUND,
         message: `Coverage with ID ${id} not found`,
       });
+    }
+
+    if (dto.gInsurerId) {
+      await this.grpcValidator.verify(
+        'masters',
+        'GetInsurer',
+        { id: dto.gInsurerId },
+        'insurer master',
+        { returnData: true }
+      );
+    }
+
+    if (dto.gCoverageId) {
+      await this.grpcValidator.verify(
+        'masters',
+        'GetGeneralCoverage',
+        { id: dto.gCoverageId },
+        'general coverage',
+        { returnData: true }
+      );
+    }
+
+    if (dto.gCoverageTypeId) {
+      await this.grpcValidator.verify(
+        'masters',
+        'GetCoverageType',
+        { id: dto.gCoverageTypeId },
+        'coverage type',
+        { returnData: true }
+      );
     }
 
     if (dto.name && dto.name !== existing.name) {
@@ -142,15 +219,20 @@ export class InsurerCoverageService {
       }
     }
 
-    return this.prisma.insurerCoverage.update({
+    const updated = await this.prisma.insurerCoverage.update({
       where: { id },
       data: {
+        gInsurerId: dto.gInsurerId ?? existing.gInsurerId,
+        gCoverageId: dto.gCoverageId ?? existing.gCoverageId,
+        gCoverageTypeId: dto.gCoverageTypeId ?? existing.gCoverageTypeId,
         name: dto.name ?? existing.name,
         code: dto.code ?? existing.code,
         isActive: dto.isActive ?? existing.isActive,
         updatedAt: new Date(),
       },
     });
+
+    return this.enrichWithNames(updated);
   }
 
   async deleteInsurerCoverage(ids: string[] | string) {
@@ -176,5 +258,38 @@ export class InsurerCoverageService {
     });
 
     return { message: 'Deleted successfully', deletedIds: foundIds };
+  }
+
+  private async enrichWithNames(coverage: any) {
+    try {
+      const [insurer, generalCoverage] = await Promise.all([
+        this.grpcValidator.verify(
+          'masters',
+          'GetInsurer',
+          { id: coverage.gInsurerId },
+          'insurer master',
+          { returnData: true }
+        ).catch(() => null),
+        this.grpcValidator.verify(
+          'masters',
+          'GetGeneralCoverage',
+          { id: coverage.gCoverageId },
+          'general coverage',
+          { returnData: true }
+        ).catch(() => null),
+      ]);
+
+      return {
+        ...coverage,
+        gInsurerName: insurer?.companyName || null,
+        gCoverageName: generalCoverage?.name || null,
+      };
+    } catch (error) {
+      return {
+        ...coverage,
+        gInsurerName: null,
+        gCoverageName: null,
+      };
+    }
   }
 }

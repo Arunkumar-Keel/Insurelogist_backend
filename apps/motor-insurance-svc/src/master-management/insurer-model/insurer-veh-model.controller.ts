@@ -9,12 +9,15 @@ export class InsurerVehicleModelController {
 
   @GrpcMethod('MotorInsuranceService', 'CreateInsurerModel')
   async createInsurerModel(data: CreateInsurerModelDto ) {
-    return await this.insurerModelService.createModel(data);
+    const create = await this.insurerModelService.createModel(data);
+    return {model : create}
   }
 
   @GrpcMethod('MotorInsuranceService', 'GetInsurerModel')
   async getInsurerModel({ id }: { id: string }) {
-    return await this.insurerModelService.getModel(id);
+    const getById = await this.insurerModelService.getModel(id);
+    return {model : getById}
+
   }
 
   @GrpcMethod('MotorInsuranceService', 'ListInsurerModels')
@@ -32,6 +35,7 @@ export class InsurerVehicleModelController {
       active: filterMap.active !== undefined ? filterMap.active === 'true' : undefined,
       deleted: filterMap.deleted ? filterMap.deleted === 'true' : false,
       dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
+      gInsurerId : filterMap.gInsurerId,
       createdBy: filterMap.createdBy,
       updatedBy: filterMap.updatedBy,
     };
@@ -50,7 +54,8 @@ export class InsurerVehicleModelController {
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerModel')
   async updateInsurerModel(data: { id: string } & UpdateInsurerModelDto ) {
     const { id, ...dto } = data;
-    return this.insurerModelService.updateModel(id, dto);
+    const update = await this.insurerModelService.updateModel(id, dto);
+    return {model: update}
   }
 
   @GrpcMethod('MotorInsuranceService', 'DeleteInsurerModel')

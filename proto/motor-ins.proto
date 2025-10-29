@@ -204,6 +204,7 @@ message InsKeyValCatResponse {
   string createdAt = 9;
   string updatedAt = 10;
   string deletedAt = 11;
+  string gInsurerName = 12;
 }
 message InsKeyValCatListResponse {
   repeated InsKeyValCatResponse items = 1;
@@ -254,6 +255,9 @@ message InsKeyValStoreResponse {
   string createdAt = 12;
   string updatedAt = 13;
   string deletedAt = 14;
+  string gInsurerName = 15;
+  string iKeyValueCategory = 16;
+  string iStoreParentKey = 17;
 }
 message InsKeyValStoreListResponse {
   repeated InsKeyValStoreResponse items = 1;
@@ -359,6 +363,8 @@ message InsurerCountry {
   string createdAt = 9;
   string updatedAt = 10;
   string deletedAt = 11;
+  string gInsurerName = 12;
+  string gCountryName = 13;
 }
 message InsurerCountryResponse { InsurerCountry country = 1; }
 message ListInsurerCountryResponse {
@@ -413,6 +419,8 @@ message InsurerState {
   string updatedAt = 11;
   string deletedAt = 12;
   InsurerCountry country = 13;
+   string gInsurerName = 14;
+   string gStateName = 15;
 }
 message InsurerStateResponse { InsurerState state = 1; }
 message ListInsurerStateResponse {
@@ -462,6 +470,8 @@ message InsurerDistrict {
   string updatedAt = 10;
   string deletedAt = 11;
   InsurerState state = 12;
+  string gInsurerName = 13;
+  string gDistrictName = 14;
 }
 message InsurerDistrictResponse { InsurerDistrict district = 1; }
 message ListInsurerDistrictResponse {
@@ -512,6 +522,8 @@ message InsurerCity {
   string updatedAt = 10;
   string deletedAt = 11;
   InsurerDistrict district = 12;
+  string gInsurerName = 13;
+  string gCityName = 14;
 }
 message InsurerCityResponse { InsurerCity city = 1; }
 message ListInsurerCityResponse {
@@ -561,6 +573,8 @@ message InsurerPinCode {
   string updatedAt = 10;
   string deletedAt = 11;
   InsurerCity city = 12;
+  string gInsurerName = 13;
+  string gPincode = 14;
 }
 message InsurerPinCodeResponse { InsurerPinCode pincode = 1; }
 message ListInsurerPinCodeResponse {
@@ -618,6 +632,11 @@ message InsurerRto {
   InsurerCity city = 15;
   InsKeyValStore rtoRegion = 16;
   InsKeyValStore rtoZone = 17;
+  string gInsurerName = 18;
+  string gRtoName = 19;
+  string iRtoRegionName = 20;
+  string iRtoZoneName = 21;
+  string iCityName = 22;
 }
 message InsurerRtoResponse { InsurerRto rto = 1; }
 message ListInsurerRtoResponse {
@@ -770,6 +789,8 @@ message InsMake {
   string createdAt = 8;
   string updatedAt = 9;
   string deletedAt = 10;
+  string gInsurerName = 11;
+  string gVehicleMake = 12;
 }
 message InsMakeResponse { InsMake make = 1; }
 message InsMakeListResponse {
@@ -810,6 +831,9 @@ message InsModel {
   string updatedAt = 10;
   string deletedAt = 11;
   InsMake make = 12;
+  string gInsurerName = 13;
+  string mModelName = 14;
+  string iMakeName = 15;
 }
 message InsModelResponse { InsModel model = 1; }
 message InsModelListResponse {
@@ -912,9 +936,10 @@ message InsVehBodyType {
   bool isActive = 6;
   bool isDeleted = 7;
   string createdAt = 8;
-  string insurerName = 9;
-  string updatedAt = 10;
-  string deletedAt = 11;
+  string generalInsurerName = 9;
+  string motorBodyTypeName = 10;
+  string updatedAt = 11;
+  string deletedAt = 12;
 }
 message InsVehBodyTypeResponse { InsVehBodyType bodyType = 1; }
 message InsVehBodyTypeListResponse {
@@ -954,7 +979,7 @@ message InsVehBodyStyle {
   string createdAt = 9;
   string updatedAt = 10;
   string deletedAt = 11;
-  InsVehBodyType bodyType = 12;
+  InsVehBodyType insurerBodyType = 12;
 }
 message InsVehBodyStyleResponse { InsVehBodyStyle bodyStyle = 1; }
 message InsVehBodyStyleListResponse {
@@ -993,6 +1018,8 @@ message InsurerAddon {
   string createdAt = 8;
   string updatedAt = 9;
   string deletedAt = 10;
+  string gInsurerName = 11;
+  string gAddonName = 12;
 }
 message InsurerAddonResponse { InsurerAddon addon = 1; }
 message ListInsurerAddonsRequest {
@@ -1048,6 +1075,9 @@ message Coverage {
   string createdAt = 9;
   string updatedAt = 10;
   string deletedAt = 11;
+  string gInsurerName = 12;
+  string gCoverageName = 13;
+  string gCoverageTypeName = 14;
 }
 message CreateInsurerCoverageResponse { Coverage coverage = 1; }
 message GetInsurerCoverageResponse { Coverage coverage = 1; }
@@ -1258,7 +1288,7 @@ message InsurerPreviousInsurer {
 }
 message InsurerPreviousInsurerResponse { InsurerPreviousInsurer prevInsurer = 1; }
 message ListInsurerPreviousInsurerResponse {
-  repeated InsurerPreviousInsurer items = 1;
+  repeated InsurerPreviousInsurer prevInsurers  = 1;
   int32 totalItems = 2;
   int32 totalPages = 3;
   int32 currentPage = 4;

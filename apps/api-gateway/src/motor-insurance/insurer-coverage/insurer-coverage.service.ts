@@ -54,42 +54,41 @@ export class InsurerCoverageService implements OnModuleInit {
   async getInsurerCoverage(id: string) {
     return await firstValueFrom(this.grpcService.GetInsurerCoverage({ id }));
   }
-  async listInsurerCoverage(params: ListInsurerCoverageParams) {
-    const {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy,
-      sortOrder,
-      searchTerm,
-      dropdown,
-    } = params;
+async listInsurerCoverage(params: ListInsurerCoverageParams) {
+  const {
+    page = 1,
+    limit = 10,
+    filters = {},
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+  } = params;
 
-    const grpcPayload: Record<string, any> = {
-      page,
-      limit,
-      ...filters,
-    };
+  const grpcPayload = {
+    page,
+    limit,
+    ...filters,
+    ...(sortBy && { sortBy }),
+    ...(sortOrder && { sortOrder }),
+    ...(searchTerm && { searchTerm }),
+    ...(dropdown !== undefined && { dropdown }),
+  };
 
-    if (sortBy) grpcPayload.sortBy = sortBy;
-    if (sortOrder) grpcPayload.sortOrder = sortOrder;
-    if (searchTerm) grpcPayload.searchTerm = searchTerm;
-    if (dropdown !== undefined) grpcPayload.dropdown = dropdown;
+  const res: any = await firstValueFrom(
+    this.grpcService.ListInsurerCoverage(grpcPayload),
+  );
 
-    const res: any = await firstValueFrom(
-      this.grpcService.ListInsurerCoverage(grpcPayload),
-    );
+  const total = res.total ?? res.totalItems ?? 0;
 
-    const total = res.total ?? res.totalItems ?? 0;
-
-    return {
-      items: res.items ?? [],
-      total,
-      currentPage: res.currentPage ?? page,
-      totalPages: res.totalPages ?? Math.ceil(total / limit),
-      limit,
-    };
-  }
+  return {
+    items: res.items ?? [],
+    total,
+    currentPage: res.currentPage ?? page,
+    totalPages: res.totalPages ?? Math.ceil(total / limit),
+    limit,
+  };
+}
 
   async updateInsurerCoverage(dto: UpdateInsurerCoverageDto & { id: string }) {
     return await firstValueFrom(this.grpcService.UpdateInsurerCoverage(dto));

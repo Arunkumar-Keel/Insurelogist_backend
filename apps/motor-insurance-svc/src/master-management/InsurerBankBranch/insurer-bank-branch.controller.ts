@@ -7,22 +7,27 @@ import { CreateInsurerBankBranchDto, UpdateInsurerBankBranchDto } from '../model
 export class InsurerBankBranchController {
   constructor(private readonly bankService: InsurerBankBranchService) {}
 
-  @GrpcMethod('InsurerService', 'CreateInsurerBankBranch')
+  @GrpcMethod('MotorInsuranceService', 'CreateInsurerBankBranch')
   async createBankBranch(data: CreateInsurerBankBranchDto) {
-    return this.bankService.createBankBranch(data);
+    const create = await this.bankService.createBankBranch(data);
+    console.log('createcreatecreate', create);
+    
+    return {branch : create}
   }
 
-  @GrpcMethod('InsurerService', 'GetInsurerBankBranch')
+  @GrpcMethod('MotorInsuranceService', 'GetInsurerBankBranch')
   async getBankBranch(data: { id: string }) {
-    return this.bankService.getBankBranch(data.id);
+    const getById = await this.bankService.getBankBranch(data.id);
+    return  {branch : getById}
   }
 
-  @GrpcMethod('InsurerService', 'UpdateInsurerBankBranch')
+  @GrpcMethod('MotorInsuranceService', 'UpdateInsurerBankBranch')
   async updateBankBranch(data: { id: string } & UpdateInsurerBankBranchDto) {
-    return this.bankService.updateBankBranch(data);
+    const update = await this.bankService.updateBankBranch(data);
+    return {branch : update}
   }
 
-  @GrpcMethod('InsurerService', 'ListInsurerBankBranches')
+  @GrpcMethod('MotorInsuranceService', 'ListInsurerBankBranches')
   async listBankBranches(data: { page: number; limit: number; filters?: Record<string, string>; }) {
     const page = data.page || 1;
     const limit = data.limit || 10;
@@ -46,7 +51,7 @@ export class InsurerBankBranchController {
     return { items, totalItems, totalPages, currentPage: page };
   }
 
-  @GrpcMethod('InsurerService', 'DeleteInsurerBankBranch')
+  @GrpcMethod('MotorInsuranceService', 'DeleteInsurerBankBranch')
   async deleteBankBranch(data: { ids: string[] }) {
     return this.bankService.deleteBankBranch(data.ids);
   }

@@ -21,12 +21,10 @@ export class InsurerFinancerService {
         },
       });
     } catch (error) {
-      throw new RpcException({
-        code: 'INTERNAL_ERROR',
-        message: `Failed to create financer: ${error.message}`,
-      });
-    }
+      console.log('Prisma error (local log):', error);
+  throw error;
   }
+}
 
   async getFinancer(id: string) {
     const financer = await this.prisma.insurerFinancer.findUnique({

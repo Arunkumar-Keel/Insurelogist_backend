@@ -47,7 +47,8 @@ export class InsurerRtoMasterController {
     };
 
      const { items, totalItems } = await this.insurerRtoMasterService.listRto(servicePayload);
-         const totalPages = Math.ceil(totalItems / limit);
+     const totalPages = Math.ceil(totalItems / limit);
+     
 
  return {
       items,

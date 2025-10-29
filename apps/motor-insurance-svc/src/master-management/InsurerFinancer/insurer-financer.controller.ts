@@ -12,17 +12,20 @@ export class InsurerFinancerController {
 
   @GrpcMethod('MotorInsuranceService', 'CreateInsFinancer')
   async createFinancer(data: CreateInsurerFinancerDto) {
-    return this.financerService.createFinancer(data);
+    const create = await this.financerService.createFinancer(data);
+    return {financer : create}
   }
 
   @GrpcMethod('MotorInsuranceService', 'GetInsFinancer')
   async getFinancer(data: { id: string }) {
-    return this.financerService.getFinancer(data.id);
+   const getByID = await  this.financerService.getFinancer(data.id);
+   return {financer : getByID}
   }
 
   @GrpcMethod('MotorInsuranceService', 'UpdateInsFinancer')
   async updateFinancer(data: { id: string } & UpdateInsurerFinancerDto) {
-    return this.financerService.updateFinancer(data);
+    const update = await this.financerService.updateFinancer(data);
+    return {financer : update}
   }
 
   @GrpcMethod('MotorInsuranceService', 'ListInsFinancers')

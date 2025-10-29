@@ -3,7 +3,7 @@ import { InsurerRtoMasterService } from './insurer-rto-master.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { InsurerRtoValueInterface } from './interface/insurer-rto-master.interface';
-import { CreateInsurerRtoDto, IRtoPaginationFilters, UpdateInsurerRtoDto } from './dto/insurer-rto-master.dto';
+import { CreateInsurerRtoDto, DeleteInsurerDto, IRtoPaginationFilters, UpdateInsurerRtoDto } from './dto/insurer-rto-master.dto';
 
 @Controller('insurer-rto-master')
 export class InsurerRtoMasterController {
@@ -68,7 +68,7 @@ export class InsurerRtoMasterController {
     return ResponseFactory.success(updated, 'Insurer RTO updated successfully');
   }
 
-  @Delete()
+  @Post('delete')
   @ApiOperation({ summary: 'Bulk delete Insurer RTOs' })
   @ApiResponse({
     status: 200,
@@ -76,9 +76,9 @@ export class InsurerRtoMasterController {
     type: BaseResponse<null>,
   })
   async deleteInsurerRtos(
-    @Body('ids') ids: string[],
+    @Body() dto: DeleteInsurerDto,
   ): Promise<BaseResponse<null>> {
-    await this.insurerRtoMasterService.bulkDeleteRto(ids);
+    await this.insurerRtoMasterService.bulkDeleteRto(dto.ids);
     return ResponseFactory.success(null, 'Insurer RTOs deleted successfully');
   }
 }

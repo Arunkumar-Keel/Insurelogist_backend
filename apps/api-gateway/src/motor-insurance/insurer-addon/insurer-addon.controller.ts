@@ -88,10 +88,10 @@ export class InsurerAddonController {
       dropdown,
     });
 
-    const { items, total, currentPage, totalPages, limit: limitNum } = result;
+    const { items, total, currentPage, totalPages} = result;
 
     return ResponseFactory.success(
-      { items, total, page: currentPage, limit: limitNum, totalPages },
+      { items, total, page: currentPage, limit: limit, totalPages },
       'Insurer Addons retrieved successfully',
     );
   }

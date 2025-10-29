@@ -124,7 +124,6 @@ export class ListInsurerCityDto {
     @IsNumber()
     limit?: number = 0;
     @ApiProperty({
-      example: 'Abc383838@3reeddsx',
       description: 'Filter by insurer ID',
       required: false,
     })
@@ -132,25 +131,25 @@ export class ListInsurerCityDto {
     @IsString()
     gInsurerId?: string;
 
-    @ApiProperty({ example: 'createdAt', description: 'Sort by field', required: false })
+    @ApiProperty({  description: 'Sort by field', required: false })
     @IsOptional()
     @IsString()
     sortBy?: string = "createdAt";
   
-    @ApiProperty({ example: 'desc', description: 'Sort order', required: false })
+    @ApiProperty({  description: 'Sort order', required: false })
     @IsOptional()
     @IsString()
     sortOrder?: 'asc' | 'desc' = 'desc';
   
-    @ApiProperty({ example: 'search text', description: 'Search term', required: false })
+    @ApiProperty({  description: 'Search term', required: false })
     @IsOptional()
     @IsString()
     searchTerm?: string;
-    @ApiProperty({ example: true, description: 'Filter by active status', required: false })
+    @ApiProperty({description: 'Filter by active status', required: false })
     @IsOptional()
     @Transform(({ value }) => value === 'true' || value === true)
     active?: boolean;
-   @ApiProperty({ example: false, description: "Dropdown flag",required: false})
+   @ApiProperty({  description: "Dropdown flag",required: false})
       @IsOptional()
       @Transform(({ value }) => value === "true" || value === true)
       @IsBoolean()
