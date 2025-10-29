@@ -48,7 +48,7 @@ export class MotorBodyStyleController {
     type: BaseResponse,
   })
   async listBodyStyles(@Query() query: BodyStyleListDto): Promise<BaseResponse<any>> {
-    const { page = 1, limit = 10, ...filters } = query;
+    const { page, limit , ...filters } = query;
 
     const { items, total, currentPage, totalPages } = await this.vehicleService.listBodyStyle({
       page,

@@ -315,8 +315,8 @@ async listBranch(filters: {
   dropdown?: boolean;
 }) {
   const {
-    page = 1,
-    limit = 10,
+    page ,
+    limit ,
     searchTerm,
     sortBy,
     sortOrder,

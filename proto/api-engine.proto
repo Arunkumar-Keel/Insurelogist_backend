@@ -10,6 +10,12 @@ service ApiEngineService {
   rpc UpdateInsurerRegistry(UpdateInsurerRegistryRequest) returns (UpdateInsurerRegistryResponse);
   rpc DeleteInsurerRegistry(DeleteInsurerRegistryRequest) returns (DeleteInsurerRegistryResponse);
   rpc ListInsurerRegistries(ListInsurerRegistriesRequest) returns (ListInsurerRegistriesResponse);
+
+  rpc CreateApiEngineKeyValueCategory(CreateKeyValueCategoryRequest) returns (CreateKeyValueCategoryResponse);
+  rpc GetApiEngineKeyValueCategory (GetApiEngineKeyValueCategoryRequest) returns (CreateKeyValueCategoryResponse);
+  rpc ListApiEngineKeyValueCategory(ListApiEngineKeyValueCategoryRequest) returns (ApiEngineKeyValueCategoryList);
+  rpc UpdateApiEngineKeyValueCategory (UpdateApiEngineKeyValueCategoryRequest) returns (CreateKeyValueCategoryResponse);
+  rpc DeleteApiEngineKeyValueCategory (DeleteApiEngineKeyValueCategoryRequest) returns (Empty);
 }
 
 //-------------------Insurer-registry -----------------------
@@ -60,6 +66,7 @@ message CreateInsurerRegistryRequest {
 message CreateInsurerRegistryResponse {
   InsurerRegistry insurer_registry = 1;
 }
+message Empty {}
 
 message GetInsurerRegistryRequest {
   string id = 1;
@@ -114,3 +121,95 @@ message ListInsurerRegistriesResponse {
   int32 page = 3;
   int32 page_size = 4;
 }
+
+message CreateKeyValueCategoryRequest {
+  string categoryName = 1;
+  string description = 2;
+  bool isActive = 3;
+  string parentCategoryId =4;
+}message GetApiEngineKeyValueCategoryRequest {string id = 1;}
+
+
+message CreateKeyValueCategoryResponse {
+  string id = 1;
+  string categoryName = 2;
+  string description = 3;
+  bool isActive = 4;
+  bool isDeleted = 5;
+  string createdBy = 6;
+  string updatedBy = 7;
+  string createdAt = 8;
+  string updatedAt = 9;
+  CategoryParent parentCategory = 10;
+    
+
+}
+message CategoryParent {
+  string id = 1;
+  string categoryName = 2;
+}
+message GetKeyValueCategoryRequest {
+  string id = 1;
+}
+
+message ListKeyValueCategoryRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  string categoryName = 3;
+  bool isActive = 4;
+  bool isDeleted = 5;
+  string createdBy = 6;
+  string updatedBy = 7;
+  string sortBy = 8;
+  string sortOrder = 9;
+  string searchTerm = 10;
+  bool dropdown = 11;
+  string parentCategoryId = 12;
+}
+
+
+message CategoryKeyList { 
+  repeated CreateKeyValueCategoryResponse items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+
+message UpdateKeyValueCategoryRequest {
+  string id = 1;
+  string categoryName = 2;
+  string description = 3;
+  string parentCategoryId = 4;
+  bool isActive = 5;
+}
+
+message DeleteKeyValueCategoryRequest { 
+  string ids = 1; 
+}
+
+message ListApiEngineKeyValueCategoryRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  string categoryName = 3;
+  bool isActive = 4;
+  string keyValues = 5;
+  string createdBy = 6;
+  string updatedBy = 7;
+  bool deleted = 8;
+  bool dropdown = 9;
+  string searchTerm = 10;
+  string sortBy = 11;
+  string sortOrder = 12;
+  string parentCategoryId=13;
+}
+
+message ApiEngineKeyValueCategoryList {repeated CreateKeyValueCategoryResponse items = 1;int32 total = 2;int32 page = 3;int32 limit = 4;}
+message UpdateApiEngineKeyValueCategoryRequest {
+  string id = 1;
+  string categoryName = 2;
+  string description = 3;
+  string parentCategoryId = 4;
+  bool isActive = 5;
+}
+
+message DeleteApiEngineKeyValueCategoryRequest {string ids = 1;}
