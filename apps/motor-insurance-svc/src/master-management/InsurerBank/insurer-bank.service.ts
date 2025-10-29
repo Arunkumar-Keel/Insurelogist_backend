@@ -2,13 +2,34 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateInsurerBankDto, UpdateInsurerBankDto } from '../model/dtos/insurer-bank.dto';
 import { RpcException } from '@nestjs/microservices';
+import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 
 @Injectable()
 export class InsurerBankService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly grpcValidator: DynamicGrpcValidationService,
+  ) {}
 
   async createBank(dto: CreateInsurerBankDto) {
-    return this.prisma.insurerBank.create({
+    const [insurer, bank] = await Promise.all([
+      this.grpcValidator.verify(
+        'masters',
+        'GetInsurer',
+        { id: dto.gInsurerId },
+        'insurer master',
+        { returnData: true },
+      ),
+      this.grpcValidator.verify(
+        'masters',
+        'GetGeneralBank',
+        { id: dto.gBankId },
+        'General Bank',
+        { returnData: true },
+      ),
+    ]);
+
+    const create = await this.prisma.insurerBank.create({
       data: {
         gInsurerId: dto.gInsurerId,
         gBankId: dto.gBankId,
@@ -18,6 +39,12 @@ export class InsurerBankService {
         createdBy: dto.createdBy,
       },
     });
+
+    return {
+      ...create,
+      gInsurerName: insurer?.companyName || null,
+      gBankName: bank?.name || null,
+    };
   }
 
   async getBank(id: string) {
@@ -25,7 +52,17 @@ export class InsurerBankService {
       where: { id, isDeleted: false },
     });
     if (!bank) throw new NotFoundException(`Bank with ID ${id} not found`);
-    return bank;
+
+    const [insurer, generalBank] = await Promise.all([
+      this.grpcValidator.verify('masters', 'GetInsurer', { id: bank.gInsurerId }, 'insurer master', { returnData: true }),
+      this.grpcValidator.verify('masters', 'GetGeneralBank', { id: bank.gBankId }, 'General Bank', { returnData: true }),
+    ]);
+
+    return {
+      ...bank,
+      gInsurerName: insurer?.companyName || null,
+      gBankName: generalBank?.name || null,
+    };
   }
 
   async updateBank(dto: { id: string } & UpdateInsurerBankDto) {
@@ -34,7 +71,24 @@ export class InsurerBankService {
     });
     if (!existing) throw new NotFoundException(`Bank with ID ${dto.id} not found`);
 
-    return this.prisma.insurerBank.update({
+    const [insurer, bank] = await Promise.all([
+      this.grpcValidator.verify(
+        'masters',
+        'GetInsurer',
+        { id: dto.gInsurerId },
+        'insurer master',
+        { returnData: true },
+      ),
+      this.grpcValidator.verify(
+        'masters',
+        'GetGeneralBank',
+        { id: dto.gBankId },
+        'General Bank',
+        { returnData: true },
+      ),
+    ]);
+
+    const updated = await this.prisma.insurerBank.update({
       where: { id: dto.id },
       data: {
         gInsurerId: dto.gInsurerId,
@@ -45,16 +99,27 @@ export class InsurerBankService {
         updatedBy: dto.updatedBy,
       },
     });
+
+    return {
+      ...updated,
+      gInsurerName: insurer?.companyName || null,
+      gBankName: bank?.name || null,
+    };
   }
 
+  // ------------------- LIST -------------------
   async listBanks(filters: {
     page: number;
     limit: number;
     searchTerm?: string;
     sortBy?: string;
     sortOrder?: 'asc' | 'desc';
-    active?: boolean;
+    isActive?: boolean;
     dropdown?: boolean;
+    createdBy?: string;
+    updatedBy?: string;
+    gInsurerId?: string;
+    gBankId?: string;
   }) {
     const {
       page,
@@ -62,8 +127,12 @@ export class InsurerBankService {
       searchTerm,
       sortBy = 'createdAt',
       sortOrder = 'desc',
-      active,
+      isActive,
       dropdown = false,
+      createdBy,
+      updatedBy,
+      gInsurerId,
+      gBankId,
     } = filters;
 
     const skip = (page - 1) * limit;
@@ -72,8 +141,11 @@ export class InsurerBankService {
     const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
 
     const where: any = { isDeleted: false };
-
-    if (active !== undefined) where.isActive = active;
+    if (createdBy) where.createdBy = createdBy;
+    if (updatedBy) where.updatedBy = updatedBy;
+    if (gInsurerId) where.gInsurerId = gInsurerId;
+    if (gBankId) where.gBankId = gBankId;
+    if (isActive !== undefined) where.isActive = isActive;
     if (searchTerm) {
       where.OR = [
         { name: { contains: searchTerm, mode: 'insensitive' } },
@@ -114,7 +186,21 @@ export class InsurerBankService {
       this.prisma.insurerBank.count({ where }),
     ]);
 
-    return { items, totalItems };
+    const enhancedItems = await Promise.all(
+      items.map(async (item) => {
+        const [insurer, bank] = await Promise.all([
+          this.grpcValidator.verify('masters', 'GetInsurer', { id: item.gInsurerId }, 'insurer master', { returnData: true }),
+          this.grpcValidator.verify('masters', 'GetGeneralBank', { id: item.gBankId }, 'General Bank', { returnData: true }),
+        ]);
+        return {
+          ...item,
+          gInsurerName: insurer?.companyName || null,
+          gBankName: bank?.name || null,
+        };
+      }),
+    );
+
+    return { items: enhancedItems, totalItems };
   }
 
   async deleteBank(ids: string[]) {
@@ -127,11 +213,9 @@ export class InsurerBankService {
     });
 
     if (existing.length !== ids.length) {
-      const foundIds = existing.map(item => item.id);
-      const notFoundIds = ids.filter(id => !foundIds.includes(id));
-      throw new RpcException(
-        `Bank(s) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`
-      );
+      const foundIds = existing.map((item) => item.id);
+      const notFoundIds = ids.filter((id) => !foundIds.includes(id));
+      throw new RpcException(`Bank(s) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`);
     }
 
     await this.prisma.insurerBank.updateMany({

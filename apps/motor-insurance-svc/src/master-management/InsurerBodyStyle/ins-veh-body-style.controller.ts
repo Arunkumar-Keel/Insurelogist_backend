@@ -36,17 +36,20 @@ export class InsVehBodyStyleController {
     const limit = data.limit || 10;
     const filterMap = data.filters || {};
 
-        const servicePayload = {
+    const servicePayload = {
       page,
       limit,
       searchTerm: filterMap.searchTerm,
       sortBy: filterMap.sortBy,
       sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',
-      active: filterMap.active !== undefined ? filterMap.active === 'true' : undefined,
-      deleted: filterMap.deleted ? filterMap.deleted === 'true' : false,
+      isActive: filterMap.isActive !== undefined ? filterMap.isActive === 'true' : undefined,
+      isDeleted: filterMap.isDeleted ? filterMap.isDeleted === 'true' : false,
       dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
       createdBy: filterMap.createdBy,
       updatedBy: filterMap.updatedBy,
+      gInsurerId : filterMap.gInsurerId,
+      mBodyStyleId : filterMap.mBodyStyleId,
+      iBodyTypeId : filterMap.iBodyTypeId
     };
 
     const { items, totalItems } = await this.bodyStyleService.listVehicleBodyStyle(servicePayload);

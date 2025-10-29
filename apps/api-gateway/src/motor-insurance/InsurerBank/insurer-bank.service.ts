@@ -40,20 +40,20 @@ export class InsurerBankService implements OnModuleInit {
   }
 
   async list(pagination: any) {
-    const filtersMap: Record<string, string> = {};
-    if (pagination.searchTerm) filtersMap.searchTerm = pagination.searchTerm;
-    if (pagination.sortBy) filtersMap.sortBy = pagination.sortBy;
-    if (pagination.sortOrder) filtersMap.sortOrder = pagination.sortOrder;
-    if (pagination.active !== undefined) filtersMap.active = String(pagination.active);
-    if (pagination.dropdown !== undefined) filtersMap.dropdown = String(pagination.dropdown);
-    if (pagination.createdBy) filtersMap.createdBy = pagination.createdBy;
-    if (pagination.updatedBy) filtersMap.updatedBy = pagination.updatedBy;
 
-    const grpcPayload = {
-      page: pagination.page || 1,
-      limit: pagination.limit || 10,
-      filters: filtersMap,
-    };
+      const { page, limit, ...rest } = pagination;
+
+    const filtersMap: Record<string, string> = {};
+  for (const [key, value] of Object.entries(rest)) {
+    if (value !== undefined && value !== null) {
+      filtersMap[key] = String(value);
+    }
+  }
+   const grpcPayload = {
+    page,
+    limit,
+    filters: filtersMap,
+  };
     
     const res = await firstValueFrom(
       this.grpcService.ListInsurerBanks(grpcPayload)

@@ -673,6 +673,8 @@ message InsBank {
   string createdAt = 8;
   string updatedAt = 9;
   string deletedAt = 10;
+  string gInsurerName = 11;
+  string gBankName = 12;
 }
 message InsBankResponse { InsBank bank = 1; }
 message InsBankListResponse {
@@ -982,6 +984,8 @@ message InsVehBodyStyle {
   string updatedAt = 10;
   string deletedAt = 11;
   InsVehBodyType insurerBodyType = 12;
+  string gInsurerName = 13;
+  string mBodyStleName = 14;
 }
 message InsVehBodyStyleResponse { InsVehBodyStyle bodyStyle = 1; }
 message InsVehBodyStyleListResponse {

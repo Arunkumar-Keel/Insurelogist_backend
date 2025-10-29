@@ -85,7 +85,8 @@ service MasterManagementService  {
   rpc DeleteGeneralDistrict(DeleteGeneralDistrictRequest) returns (Empty);
   rpc DistrictSearch(GeneralDistrictRequest) returns (ListGeneralDistrictResponse);
 
-  rpc CreateGeneralBank(CreatGeneralBankRequest) returns (GeneralBank);  rpc GetGeneralBank(GetGeneralBankRequest) returns (GeneralBank);
+  rpc CreateGeneralBank(CreatGeneralBankRequest) returns (GeneralBank);  
+  rpc GetGeneralBank(GetGeneralBankRequest) returns (GeneralBank);
   rpc ListGeneralBank(ListPaginationRequest) returns (GeneralBankListResponse);
   rpc UpdateGeneralBank(UpdateGeneralBankRequest) returns (GeneralBank);
   rpc DeleteGeneralBank(DeleteGeneralBankRequest) returns (Empty);
