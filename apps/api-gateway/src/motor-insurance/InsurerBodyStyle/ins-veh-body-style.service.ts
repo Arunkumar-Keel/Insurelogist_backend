@@ -40,32 +40,34 @@ export class InsVehBodyStyleService implements OnModuleInit {
     return await firstValueFrom(this.grpcService.updateInsVehBodyStyle(dto));
   }
 
-  async list(pagination: any) {
-      const filtersMap: Record<string, string> = {};
-    
-  if (pagination.searchTerm) filtersMap.searchTerm = pagination.searchTerm;
-  if (pagination.sortBy) filtersMap.sortBy = pagination.sortBy;
-  if (pagination.sortOrder) filtersMap.sortOrder = pagination.sortOrder;
-  if (pagination.active !== undefined) filtersMap.active = String(pagination.active);
-  if (pagination.deleted !== undefined) filtersMap.deleted = String(pagination.deleted);
-  if (pagination.dropdown !== undefined) filtersMap.dropdown = String(pagination.dropdown);
-  if (pagination.createdBy) filtersMap.createdBy = pagination.createdBy;
-  if (pagination.updatedBy) filtersMap.updatedBy = pagination.updatedBy;
+ async list(pagination: any) {
+  const { page, limit, ...rest } = pagination;
 
-   const grpcPayload = {
-    page: pagination.page || 1,
-    limit: pagination.limit || 10,
+  const filtersMap: Record<string, string> = {};
+
+  for (const [key, value] of Object.entries(rest)) {
+    if (value !== undefined && value !== null) {
+      filtersMap[key] = String(value);
+    }
+  }
+  const grpcPayload = {
+    page,
+    limit,
     filters: filtersMap,
   };
 
-    const res = await firstValueFrom(this.grpcService.ListInsVehBodyStyles(grpcPayload));
-    return {
-      items: res.items || [],
-      total: res.totalItems || 0,
-      currentPage: res.currentPage || pagination.page,
-      totalPages: res.totalPages || 1,
-    };
-  }
+  const res = await firstValueFrom(
+    this.grpcService.ListInsVehBodyStyles(grpcPayload)
+  );
+
+  return {
+    items: res.items || [],
+    total: res.totalItems || 0,
+    currentPage: res.currentPage || page,
+    totalPages: res.totalPages || 1,
+  };
+}
+
 
   async delete(ids: string[]) {
     return await firstValueFrom(this.grpcService.deleteInsVehBodyStyle({ ids }));

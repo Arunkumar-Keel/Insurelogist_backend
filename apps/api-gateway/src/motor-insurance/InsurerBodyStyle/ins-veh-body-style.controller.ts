@@ -18,7 +18,7 @@ import {
 } from '@nestjs/swagger';
 import { PaginationDto } from '../../master-management/dtos/pagination.dto';
 import { InsVehBodyStyleService } from './ins-veh-body-style.service';
-import { CreateInsVehBodyStyleDto, DeleteInsVehBodyStyleDto, UpdateInsVehBodyStyleDto } from '../dtos/insurer-body-style.dto';
+import { CreateInsVehBodyStyleDto, DeleteInsVehBodyStyleDto, insurerBodyStyleList, UpdateInsVehBodyStyleDto } from '../dtos/insurer-body-style.dto';
 import { VehicleBodyStyleInterface } from '../interfaces/insuer-veh-body-style.interface';
 
 @ApiTags("Insurer-Vehicle-Body-style")
@@ -77,7 +77,7 @@ export class InsVehBodyStyleController {
     type: BaseResponse,
   })
   async list(
-    @Query() query: PaginationDto,
+    @Query() query: insurerBodyStyleList,
   ): Promise<BaseResponse<any>> {
     const { page = 1, limit = 10, ...filters } = query;
     const { items, total, currentPage, totalPages } =

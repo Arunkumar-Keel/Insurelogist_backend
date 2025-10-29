@@ -1,3 +1,4 @@
+import { PaginationDto } from '@app/shared/dtos/pagination.dto';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ArrayNotEmpty, IsArray, IsBoolean, IsOptional, IsString } from 'class-validator';
 
@@ -63,6 +64,23 @@ export class UpdateInsVehBodyStyleDto {
   @IsBoolean()
   isActive?: boolean;
 
+}
+
+export class insurerBodyStyleList extends PaginationDto {
+  @ApiPropertyOptional({  description: ' filter by insurer Id ' })
+  @IsOptional()
+  @IsString()
+  gInsurerId?: string;
+
+@ApiPropertyOptional({ description: 'filter by motor body style id' })
+  @IsOptional()
+  @IsString()
+  mBodyStyleId?: string;
+
+  @ApiPropertyOptional({description :'filter by insurer body type id'})
+   @IsOptional()
+  @IsString()
+  iBodyTypeId?: string;
 }
 
 export class DeleteInsVehBodyStyleDto {

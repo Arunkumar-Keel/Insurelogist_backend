@@ -1,13 +1,59 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateInsurerVehBodyStyleDto, UpdateInsurerVehBodyStyleDto } from '../model/dtos/insurer-bank-style.dto';
+import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 
 @Injectable()
 export class InsurerVehicleBodyStyleService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly grpcValidator: DynamicGrpcValidationService,
+  ) {}
+
+  private async enrichBodyStyleData(bodyStyle: any) {
+    const [insurer, mBodyStyle] = await Promise.all([
+      this.grpcValidator.verify(
+        'masters',
+        'GetInsurer',
+        { id: bodyStyle.gInsurerId },
+        'insurer master',
+        { returnData: true }
+      ).catch(() => null),
+      this.grpcValidator.verify(
+        'masters',
+        'GetBodyStyle',
+        { id: bodyStyle.mBodyStyleId },
+        'motor body style',
+        { returnData: true }
+      ).catch(() => null),
+    ]);
+
+    return {
+      ...bodyStyle,
+      gInsurerName: insurer?.companyName ?? null,
+      mBodyStleName: mBodyStyle?.name ?? null,
+    };
+  }
 
   async createVehicleBodyStyle(dto: CreateInsurerVehBodyStyleDto) {
-    return this.prisma.insurerBodyStyle.create({
+    const [insurer, isMBodyStyleExists] = await Promise.all([
+      this.grpcValidator.verify(
+        'masters',
+        'GetInsurer',
+        { id: dto.gInsurerId },
+        'insurer master',
+        { returnData: true }
+      ),
+      this.grpcValidator.verify(
+        'masters',
+        'GetBodyStyle',
+        { id: dto.mBodyStyleId },
+        'motor body style',
+        { returnData: true }
+      ),
+    ]);
+
+    const create = await this.prisma.insurerBodyStyle.create({
       data: {
         gInsurerId: dto.gInsurerId,
         mBodyStyleId: dto.mBodyStyleId,
@@ -15,26 +61,57 @@ export class InsurerVehicleBodyStyleService {
         name: dto.name,
         iBodyTypeId: dto.iBodyTypeId,
         isActive: dto.isActive ?? true,
-        createdBy: 'useroo1',
+        createdBy: 'user001',
       },
     });
+
+    return {
+      ...create,
+      gInsurerName: insurer.companyName || null,
+      mBodyStleName: isMBodyStyleExists.name || null,
+    };
   }
 
   async getVehicleBodyStyle(id: string) {
     const bodyStyle = await this.prisma.insurerBodyStyle.findUnique({
       where: { id, isDeleted: false },
     });
-    if (!bodyStyle) throw new NotFoundException(`Vehicle body style with ID ${id} not found`);
-    return bodyStyle;
+    if (!bodyStyle) {
+      throw new NotFoundException(`Vehicle body style with ID ${id} not found`);
+    }
+    
+    return this.enrichBodyStyleData(bodyStyle);
   }
 
   async updateVehicleBodyStyle(dto: { id: string } & UpdateInsurerVehBodyStyleDto) {
     const existing = await this.prisma.insurerBodyStyle.findUnique({
       where: { id: dto.id, isDeleted: false },
     });
-    if (!existing) throw new NotFoundException(`Vehicle body style with ID ${dto.id} not found`);
+    if (!existing) {
+      throw new NotFoundException(`Vehicle body style with ID ${dto.id} not found`);
+    }
 
-    return this.prisma.insurerBodyStyle.update({
+    if (dto.gInsurerId) {
+      await this.grpcValidator.verify(
+        'masters',
+        'GetInsurer',
+        { id: dto.gInsurerId },
+        'insurer master',
+        { returnData: true }
+      );
+    }
+
+    if (dto.mBodyStyleId) {
+      await this.grpcValidator.verify(
+        'masters',
+        'GetBodyStyle',
+        { id: dto.mBodyStyleId },
+        'motor body style',
+        { returnData: true }
+      );
+    }
+
+    const updated = await this.prisma.insurerBodyStyle.update({
       where: { id: dto.id },
       data: {
         gInsurerId: dto.gInsurerId,
@@ -44,8 +121,11 @@ export class InsurerVehicleBodyStyleService {
         iBodyTypeId: dto.iBodyTypeId,
         isActive: dto.isActive,
         updatedBy: 'useroo2',
+        updatedAt: new Date(),
       },
     });
+
+    return this.enrichBodyStyleData(updated);
   }
 
   async listVehicleBodyStyle(filters: {
@@ -56,6 +136,11 @@ export class InsurerVehicleBodyStyleService {
     sortOrder?: 'asc' | 'desc';
     isActive?: boolean;
     dropdown?: boolean;
+    createdBy?: string;
+    updatedBy?: string;
+    gInsurerId?: string;
+    mBodyStyleId?: string;
+    iBodyTypeId?: string;
   }) {
     const {
       page,
@@ -65,6 +150,11 @@ export class InsurerVehicleBodyStyleService {
       sortOrder = 'desc',
       isActive,
       dropdown = false,
+      createdBy,
+      updatedBy,
+      gInsurerId,
+      mBodyStyleId,
+      iBodyTypeId,
     } = filters;
     const skip = (page - 1) * limit;
 
@@ -74,6 +164,11 @@ export class InsurerVehicleBodyStyleService {
 
     const where: any = { isDeleted: false };
 
+    if (createdBy) where.createdBy = createdBy;
+    if (updatedBy) where.updatedBy = updatedBy;
+    if (gInsurerId) where.gInsurerId = gInsurerId;
+    if (mBodyStyleId) where.mBodyStyleId = mBodyStyleId;
+    if (iBodyTypeId) where.iBodyTypeId = iBodyTypeId;
     if (isActive !== undefined) where.isActive = isActive;
     if (searchTerm) {
       where.OR = [
@@ -85,6 +180,8 @@ export class InsurerVehicleBodyStyleService {
     const selectFields = dropdown
       ? {
           id: true,
+          gInsurerId: true,
+          mBodyStyleId: true,
           code: true,
           name: true,
         }
@@ -115,13 +212,16 @@ export class InsurerVehicleBodyStyleService {
       this.prisma.insurerBodyStyle.count({ where }),
     ]);
 
-    return { items, totalItems };
+    const enrichedItems = await Promise.all(
+      items.map(item => this.enrichBodyStyleData(item))
+    );
+
+    return { items: enrichedItems, totalItems };
   }
 
   async deleteVehicleBodyStyle(ids: string[]) {
-    // Validate that all IDs exist and are not already deleted
     const existing = await this.prisma.insurerBodyStyle.findMany({
-      where: { 
+      where: {
         id: { in: ids },
         isDeleted: false,
       },
@@ -138,9 +238,10 @@ export class InsurerVehicleBodyStyleService {
 
     await this.prisma.insurerBodyStyle.updateMany({
       where: { id: { in: ids } },
-      data: { 
+      data: {
         isDeleted: true,
         deletedAt: new Date(),
+        deletedBy: 'user001',
       },
     });
 
