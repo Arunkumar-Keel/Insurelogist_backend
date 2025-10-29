@@ -19,7 +19,6 @@ export class InsurerVehicleBodyTypeService {
         'insurer master',
         { returnData: true }        
       );
-console.log('isInsurerExitsisInsurerExits', isInsurerExits);
 
      const isMotorBodyTypeExists = await this.grpcValidator.verify(
         'masters',
@@ -28,7 +27,6 @@ console.log('isInsurerExitsisInsurerExits', isInsurerExits);
        'base motor body style',
         { returnData: true }        
       )
-      console.log('isMotorBodyTypeExistsisMotorBodyTypeExists', isMotorBodyTypeExists);
       
       
     const bodyType = await this.prisma.insurerBodyType.create({
