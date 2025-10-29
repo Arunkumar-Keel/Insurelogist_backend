@@ -10,8 +10,6 @@ export class InsurerBankBranchController {
   @GrpcMethod('MotorInsuranceService', 'CreateInsurerBankBranch')
   async createBankBranch(data: CreateInsurerBankBranchDto) {
     const create = await this.bankService.createBankBranch(data);
-    console.log('createcreatecreate', create);
-    
     return {branch : create}
   }
 
