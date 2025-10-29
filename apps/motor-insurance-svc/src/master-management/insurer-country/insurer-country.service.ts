@@ -24,7 +24,7 @@ export class InsurerCountryService {
 
   async createCountry(dto: CreateInsurerCountryDto) {
     try {
-    const insurer =   await this.grpcValidator.verify(
+    const insurer = await this.grpcValidator.verify(
         'masters',
         'GetInsurer',
         { id: dto.gInsurerId },
