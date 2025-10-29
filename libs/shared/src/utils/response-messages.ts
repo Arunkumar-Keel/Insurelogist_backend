@@ -177,6 +177,18 @@ export const ResponseMessages = {
     ALREADY_EXISTS: 'General Bank with this name already exists',
 
   },
+   INSURER_ADDON: {
+    CREATE_SUCCESS: 'Insurer Addon created successfully.',
+    UPDATE_SUCCESS: 'Insurer Addon updated successfully.',
+    DELETE_SUCCESS: 'Insurer Addon deleted successfully.',
+    NOT_FOUND: 'Insurer Addon not found.',
+    FETCH_SUCCESS: 'Insurer Addon retrieved successfully.',
+    ALREADY_EXISTS: 'Addon with this name already exists',
+    CATEGORY_NOT_FOUND: 'CoverageType not found',
+    PRODUCT_NOT_FOUND: 'Product not found',
+    POLICY_NOTFOUND: 'PolicyType not found',
+  },
+
   GENERIC: {
     OPERATION_SUCCESS: 'Operation successful.',
     OPERATION_FAILED: 'Operation failed.',

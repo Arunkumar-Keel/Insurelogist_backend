@@ -9,7 +9,6 @@ export class AuditSvcController {
 
   @MessagePattern('create_audit_log')
   async handleCreateAuditLog(@Payload() dto: CreateAuditLogDto) {
-    console.log('📥 Received audit log message:', dto);
     return await this.auditSvcService.createAuditLog(dto);
   }
 }

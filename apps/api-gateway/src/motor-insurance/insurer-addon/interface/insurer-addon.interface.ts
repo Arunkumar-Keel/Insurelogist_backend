@@ -4,6 +4,8 @@ export interface InsurerAddonsValue {
   gAddonId: string;
   name: string;
   code: string;
+  gPolicyTypeId:string;
+  gProductId:string;
   isActive?: boolean;
   isDeleted?: boolean;
   createdBy?: string;

@@ -113,7 +113,7 @@ export const DROPDOWN_FIELDS: Record<string, string[]> = {
 motorbodystyle:["id","name"],
 motorvariant:["id","name"],
 generalbankbranch:["id","name"],
-insurerAddon : ["id", "name"]
+insurerAddon : ["id", "name","gInsurerId"]
 };
 
 //  Sortable fields configuration

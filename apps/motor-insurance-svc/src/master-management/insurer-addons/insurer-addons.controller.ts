@@ -9,8 +9,8 @@ export class InsurerAddonsController {
 
   @GrpcMethod('MotorInsuranceService', 'CreateInsurerAddon')
   async CreateInsurerAddon(data: CreateAddonsDto) {
-    const create =  await this.insurerAddonsService.CreateInsurerAddon(data);
-    return {addon : create}
+    const addon =  await this.insurerAddonsService.CreateInsurerAddon(data);
+    return {addon}
   }
 
   @GrpcMethod('MotorInsuranceService', 'GetInsurerAddon')
@@ -26,36 +26,42 @@ export class InsurerAddonsController {
     return {addon : update}
   }
 
-  @GrpcMethod('MotorInsuranceService', 'ListInsurerAddons')
-  async listInsurerModels(data: { page: number; limit: number; filters?: Record<string, string>; }) {
-    const page = data.page || 1;
-    const limit = data.limit || 10;
-    const filterMap = data.filters || {};
+@GrpcMethod('MotorInsuranceService', 'ListInsurerAddons')
+async listInsurerAddons(data: {
+  page?: number;
+  limit?: number;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  searchTerm?: string;
+  dropdown?: boolean;
+  active?: boolean;
+  deleted?: boolean;
+  gInsurerId?: string;
+  gAddonId?: string;
+  gProductId?:string;
+  gPolicyTypeId?:string;
+}) {
+  
+  const filters: Record<string, any> = {};
 
-    const servicePayload = {
-      page,
-      limit,
-      searchTerm: filterMap.searchTerm,
-      sortBy: filterMap.sortBy,
-      sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',
-      active: filterMap.active !== undefined ? filterMap.active === 'true' : undefined,
-      deleted: filterMap.deleted ? filterMap.deleted === 'true' : false,
-      dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
-      gInsurerId: filterMap.gInsurerId,
-      gAddonId: filterMap.gAddonId,
-      createdBy: filterMap.createdBy,
-      updatedBy: filterMap.updatedBy,
-    };
-    const { items, totalItems } = await this.insurerAddonsService.listInsurerAddons(servicePayload);
-    const totalPages = Math.ceil(totalItems / limit);
+  if (data.active !== undefined) filters.isActive = data.active;
+  if (data.deleted !== undefined) filters.isDeleted = data.deleted;
+  if (data.gInsurerId) filters.gInsurerId = data.gInsurerId;
+  if (data.gAddonId) filters.gAddonId = data.gAddonId;
+  if (data.gProductId) filters.gProductId = data.gProductId;
+  if (data.gPolicyTypeId) filters.gPolicyTypeId = data.gPolicyTypeId;
+  return this.insurerAddonsService.listInsurerAddons({
+    page: data.page,
+    limit: data.limit,
+    sortBy: data.sortBy,
+    sortOrder: data.sortOrder,
+    searchTerm: data.searchTerm,
+    dropdown: data.dropdown,
+    filters,
+  });
+}
 
-    return {
-      items,
-      totalItems,
-      totalPages,
-      currentPage: page,
-    };
-  }
+
 
   @GrpcMethod('MotorInsuranceService', 'DeleteInsurerAddon')
   async deleteInsurerAddons(data: { ids: string[] }) {

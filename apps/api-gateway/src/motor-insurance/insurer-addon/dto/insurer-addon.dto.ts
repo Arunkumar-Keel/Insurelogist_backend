@@ -29,10 +29,16 @@ export class CreateInsurerAddonsDto {
   @IsBoolean()
   isActive?: boolean;
 
-  @ApiProperty({ example: 'user-uuid', description: 'User ID who created the record', required: false })
-  @IsOptional()
+  @ApiProperty({ example: 'uuid-product-id', description: 'Insurer unique ID' })
   @IsString()
-  createdBy?: string;
+  @MaxLength(100)
+  gProductId: string;
+
+  @ApiProperty({ example: 'uuid-policy-id', description: 'Insurer unique ID' })
+  @IsString()
+  @MaxLength(100)
+  gPolicyTypeId: string;
+
 }
 
 export class UpdateInsurerAddonsDto {
@@ -65,10 +71,17 @@ export class UpdateInsurerAddonsDto {
   @IsBoolean()
   isActive?: boolean;
 
-  @ApiProperty({ example: 'user-uuid', description: 'User ID who updated the record', required: false })
+  @ApiProperty({ example: 'uuid-product-id', description: 'Insurer unique ID' })
   @IsOptional()
   @IsString()
-  updatedBy?: string;
+  @MaxLength(100)
+  gProductId: string;
+
+  @ApiProperty({ example: 'uuid-policy-id', description: 'Insurer unique ID' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  gPolicyTypeId: string;
 }
 
 export class ListInsurerAddonsDto extends PaginationDto {
@@ -88,6 +101,17 @@ export class ListInsurerAddonsDto extends PaginationDto {
   })
   @IsOptional()
   gAddonId?: string;
+
+  @ApiPropertyOptional({
+    description: 'filter by general product',
+  })
+  @IsOptional()
+   gProductId?: string;
+    @ApiPropertyOptional({
+    description: 'filter by general policy',
+  })
+  @IsOptional()
+   gPolicyTypeId?: string;
 }
 export class DeleteInsurerAddonDto {
   @ApiProperty({
