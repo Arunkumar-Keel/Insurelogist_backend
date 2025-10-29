@@ -43,7 +43,7 @@ export class InsurerStateController {
     } = query;
     
     const filters: Record<string, any> = {};
-    if (isActive !== undefined) filters.active = isActive;
+    if (isActive !== undefined) filters.isActive = isActive;
     if (iCountryId) filters.iCountryId = iCountryId;
 
     const { items, total, currentPage, totalPages, limit: usedLimit } = await this.insurerStateService.listInsurerState(

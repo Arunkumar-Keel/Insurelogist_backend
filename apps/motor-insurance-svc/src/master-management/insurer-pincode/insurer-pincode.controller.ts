@@ -9,12 +9,14 @@ export class InsurerPincodeController {
 
   @GrpcMethod('MotorInsuranceService', 'CreateInsurerPincode')
   async createInsurerPincode(data: CreateInsurerPincodeDto) {
-    return this.insurerPincodeService.createInsurerPincode(data);
+   const create = await  this.insurerPincodeService.createInsurerPincode(data);
+   return {pincode : create}
   }
 
   @GrpcMethod('MotorInsuranceService', 'GetInsurerPincode')
   async getPincode({ id }: { id: string }) {
-    return this.insurerPincodeService.getPincode(id);
+    const getById = await this.insurerPincodeService.getPincode(id);
+    return {pincode : getById}
   }
 
   @GrpcMethod('MotorInsuranceService', 'ListInsurerPincodes')
@@ -68,7 +70,8 @@ export class InsurerPincodeController {
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerPincode')
   async updatePincode(data: { id: string } & UpdateInsurerPincodeDto) {
     const { id, ...dto } = data;
-    return this.insurerPincodeService.updatePincode(id, dto);
+    const update = await this.insurerPincodeService.updatePincode(id, dto);
+    return {pincode : update}
   }
 
   @GrpcMethod('MotorInsuranceService', 'DeleteInsurerPincode')

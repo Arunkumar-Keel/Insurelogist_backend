@@ -25,9 +25,6 @@ export class CreateInsVehBodyTypeDto {
 }
 
 export class UpdateInsVehBodyTypeDto {
-  @ApiProperty({ example: 'uuid-bodytype-1234', description: 'Primary ID of the body type' })
-  @IsString()
-  id: string;
 
   @ApiPropertyOptional({ example: 'uuid-insurer-1234', description: 'Updated insurer reference ID (g_insurer_id)' })
   @IsOptional()

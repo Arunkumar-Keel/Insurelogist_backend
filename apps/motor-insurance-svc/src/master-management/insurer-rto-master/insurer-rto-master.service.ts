@@ -3,19 +3,57 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js/build/src';
 import { CreateInsurerRtoDto, UpdateInsurerRtoDto } from './dto/insurer-rto-master.dto';
+import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 
 @Injectable()
 export class InsurerRtoMasterService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly grpcValidator: DynamicGrpcValidationService,
+  ) {}
+
+  private async fetchExternalNames(gInsurerId: string, mRtoId: string) {
+    const [insurer, rto] = await Promise.all([
+      this.grpcValidator.verify('masters', 'GetInsurer', { id: gInsurerId }, 'insurer master', { returnData: true }),
+      this.grpcValidator.verify('masters', 'GetRTO', { id: mRtoId }, 'motor rto', { returnData: true }),
+    ]);
+    return {
+      gInsurerName: insurer?.companyName || null,
+      gRtoName: rto?.name || null,
+    };
+  }
+
+  private async fetchInternalNames(iRtoRegionId: string, iRtoZoneId: string, iCityId: string) {
+    const [region, zone, city] = await Promise.all([
+      iRtoRegionId
+        ? this.prisma.insurerKeyValueStore.findUnique({ where: { id: iRtoRegionId }, select: { keyName: true } })
+        : null,
+      iRtoZoneId
+        ? this.prisma.insurerKeyValueStore.findUnique({ where: { id: iRtoZoneId }, select: { keyName: true } })
+        : null,
+      iCityId
+        ? this.prisma.insurerCity.findUnique({ where: { id: iCityId }, select: { name: true } })
+        : null,
+    ]);
+    return {
+      iRtoRegionName: region?.keyName || null,
+      iRtoZoneName: zone?.keyName || null,
+      iCityName: city?.name || null,
+    };
+  }
+
+  private async enrichRto(item: any) {
+    const [external, internal] = await Promise.all([
+      this.fetchExternalNames(item.gInsurerId, item.mRtoId),
+      this.fetchInternalNames(item.iRtoRegionId, item.iRtoZoneId, item.iCityId),
+    ]);
+    return { ...item, ...external, ...internal };
+  }
 
   async createRto(dto: CreateInsurerRtoDto) {
     try {
       const existing = await this.prisma.insurerRto.findFirst({
-        where: {
-          rtoCode: dto.rtoCode,
-          iCityId: dto.iCityId,
-          isDeleted: false,
-        },
+        where: { rtoCode: dto.rtoCode, iCityId: dto.iCityId, isDeleted: false },
       });
 
       if (existing) {
@@ -25,26 +63,19 @@ export class InsurerRtoMasterService {
         });
       }
 
-      return await this.prisma.insurerRto.create({
+      const created = await this.prisma.insurerRto.create({
         data: {
-          gInsurerId: dto.gInsurerId,
-          mRtoId: dto.mRtoId,
-          code: dto.code,
-          rtoCode: dto.rtoCode,
-          rtoName: dto.rtoName,
-          iRtoRegionId: dto.iRtoRegionId,
-          iRtoZoneId: dto.iRtoZoneId,
-          iCityId: dto.iCityId,
+          ...dto,
           isActive: dto.isActive ?? true,
-          createdBy: dto.createdBy,
           createdAt: dto.createdAt ?? new Date(),
           updatedAt: dto.updatedAt ?? new Date(),
         },
       });
+
+      return await this.enrichRto(created);
     } catch (err: any) {
-      if (err instanceof RpcException) throw err;
       throw new RpcException({
-        code: status.INTERNAL,
+        code: err.code || status.INTERNAL,
         message: err.message || 'Internal server error',
       });
     }
@@ -52,28 +83,18 @@ export class InsurerRtoMasterService {
 
   async getRto(id: string) {
     const rto = await this.prisma.insurerRto.findUnique({ where: { id } });
-    if (!rto) throw new NotFoundException(`RTO with ID ${id} not found`);
-    return rto;
+    if (!rto) {
+      throw new RpcException({ code: status.NOT_FOUND, message: `RTO with ID ${id} not found` });
+    }
+    return await this.enrichRto(rto);
   }
 
-  async listRto(filters: {
-    page: number;
-    limit: number;
-    searchTerm?: string;
-    sortBy?: string;
-    sortOrder?: 'asc' | 'desc';
-    isActive?: boolean;
-    deleted?: boolean;
-    iCityId?: string,
-    iRtoRegionId?: string,
-    iRtoZoneId?: string,
-    dropdown?: boolean;
-  }) {
+  async listRto(filters: any) {
     const {
       page = 1,
       limit = 10,
-      sortBy = 'rtoName',
-      sortOrder = 'asc',
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
       searchTerm,
       iCityId,
       iRtoRegionId,
@@ -84,18 +105,11 @@ export class InsurerRtoMasterService {
 
     const skip = (page - 1) * limit;
 
-    const allowedSortFields = ['createdAt', 'updatedAt'];
-    const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
-    const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
-
     const where: any = { isDeleted: false };
-
     if (isActive !== undefined) where.isActive = isActive;
-    if (searchTerm) where.name = { contains: searchTerm, mode: 'insensitive' };
     if (iCityId) where.iCityId = iCityId;
     if (iRtoRegionId) where.iRtoRegionId = iRtoRegionId;
     if (iRtoZoneId) where.iRtoZoneId = iRtoZoneId;
-
 
     if (searchTerm) {
       where.OR = [
@@ -105,44 +119,24 @@ export class InsurerRtoMasterService {
     }
 
     const selectFields = dropdown
-      ? {
-        id: true,
-        rtoName: true,
-        rtoCode: true,
-      }
-      : {
-        id: true,
-        gInsurerId: true,
-        mRtoId: true,
-        code: true,
-        rtoCode: true,
-        rtoName: true,
-        iRtoRegionId: true,
-        iRtoZoneId: true,
-        iCityId: true,
-        isActive: true,
-        isDeleted: true,
-        createdBy: true,
-        updatedBy: true,
-        deletedBy: true,
-        createdAt: true,
-        updatedAt: true,
-        deletedAt: true,
-      };
+      ? { id: true, rtoName: true, rtoCode: true }
+      : undefined;
 
     const [items, totalItems] = await Promise.all([
       this.prisma.insurerRto.findMany({
         skip,
         take: limit,
         where,
-        orderBy: { [orderField]: orderDirection },
+        orderBy: { [sortBy]: sortOrder },
         select: selectFields,
       }),
       this.prisma.insurerRto.count({ where }),
     ]);
 
+    const enrichedItems = await Promise.all(items.map((item) => this.enrichRto(item)));
+
     return {
-      items,
+      items: enrichedItems,
       totalItems,
       totalPages: Math.ceil(totalItems / limit),
       currentPage: page,
@@ -152,35 +146,25 @@ export class InsurerRtoMasterService {
   async updateRto(id: string, dto: UpdateInsurerRtoDto) {
     const existing = await this.prisma.insurerRto.findUnique({ where: { id } });
     if (!existing)
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `RTO with ID ${id} not found`,
-      });
+      throw new RpcException({ code: status.NOT_FOUND, message: `RTO with ID ${id} not found` });
 
-    return this.prisma.insurerRto.update({
+    const updated = await this.prisma.insurerRto.update({
       where: { id },
-      data: {
-        ...dto,
-        updatedAt: new Date(),
-      },
+      data: { ...dto, updatedAt: new Date() },
     });
+
+    return await this.enrichRto(updated);
   }
 
   async deleteRtos(ids: string[], deletedBy?: string) {
-    if (!ids?.length) {
-      throw new RpcException({
-        code: status.INVALID_ARGUMENT,
-        message: 'No IDs provided for deletion',
-      });
-    }
+    console.log('idsssssssssss', ids);
+    
+    if (!ids?.length)
+      throw new RpcException({ code: status.INVALID_ARGUMENT, message: 'No IDs provided for deletion' });
 
     const result = await this.prisma.insurerRto.updateMany({
       where: { id: { in: ids } },
-      data: {
-        isDeleted: true,
-        deletedBy,
-        deletedAt: new Date(),
-      },
+      data: { isDeleted: true, deletedBy, deletedAt: new Date() },
     });
 
     return { count: result.count };

@@ -10,17 +10,23 @@ export class InsVehBodytypeController {
   @GrpcMethod('MotorInsuranceService', 'CreateInsVehBodyType')
   async createBodyType(data: CreateInsurerVehBodyTypeDto) {
     const created = await this.bodyTypeService.createVehicleBodyType(data);
+    console.log('createdcreated', created);
+
     return { bodyType: created };
   }
 
   @GrpcMethod('MotorInsuranceService', 'GetInsVehBodyType')
   async getBodyType(data: { id: string }) {
-    return this.bodyTypeService.getVehicleBodyType(data.id);
+    const fetched = await this.bodyTypeService.getVehicleBodyType(data.id);
+    return {bodyType : fetched}
+
   }
 
   @GrpcMethod('MotorInsuranceService', 'UpdateInsVehBodyType')
   async updateBodyType(data: { id: string } & UpdateInsurerVehBodyTypeDto) {
-    return this.bodyTypeService.updateVehicleBodyType(data);
+    const updated = await this.bodyTypeService.updateVehicleBodyType(data);
+    console.log('updatedupdatedupdated', updated);
+    return {bodyType : updated}
   }
 
   @GrpcMethod('MotorInsuranceService', 'ListInsVehBodyTypes')
@@ -41,7 +47,6 @@ export class InsVehBodytypeController {
       createdBy: filterMap.createdBy,
       updatedBy: filterMap.updatedBy,
     };
-
 
     const { items, totalItems } = await this.bodyTypeService.listVehicleBodyType(servicePayload);
     const totalPages = Math.ceil(totalItems / limit);

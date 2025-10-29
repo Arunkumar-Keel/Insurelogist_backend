@@ -3,19 +3,85 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { CreateInsurerCityDto, UpdateInsurerCityDto } from './dto/insurer-city.dto';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js/build/src';
-import { InsurerValidationService } from '@app/shared/validation';
+import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 
 @Injectable()
 export class InsurerCityService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly insurerValidationService: InsurerValidationService,
-  ) {}
+    private readonly grpcValidator: DynamicGrpcValidationService,
+  ) { }
+
+
+    private async enrichInsurerCityWithNames(city: any) {
+      console.log('citycitycitycitycitycity', city);
+      
+    try {
+      const [insurer, generalCity] = await Promise.all([
+        this.grpcValidator.verify(
+          'masters',
+          'GetInsurer',
+          { id: city.gInsurerId },
+          'insurer master',
+          { returnData: true }
+        ).catch(() => null),
+        this.grpcValidator.verify(
+          'masters',
+          'GetGeneralCity',
+          { id: city.gCityId },
+          'general city',
+          { returnData: true }
+        ).catch(() => null),
+      ]);
+
+      return {
+        ...city,
+        gInsurerName: insurer?.companyName || null,
+        gCityName: generalCity?.name  || null,
+      };
+    } catch (error) {
+      console.error('Error enriching district data:', error);
+      return {
+        ...city,
+        gInsurerName: null,
+        gCityName: null,
+      };
+    }
+  }
 
   async createCity(dto: CreateInsurerCityDto) {
     try {
-      await this.insurerValidationService.verifyInsurer(dto.gInsurerId);
-      await this.insurerValidationService.verifyCity(dto.gCityId);
+      const GInsurerExists = await this.grpcValidator.verify(
+        'masters',
+        'GetInsurer',
+        { id: dto.gInsurerId },
+        'insurer master',
+        { returnData: true }
+      );
+      console.log('insurerrr', GInsurerExists);
+
+      const gCityExists = await this.grpcValidator.verify(
+        'masters',
+        'GetGeneralCity',
+        { id: dto.gCityId },
+        'general city',
+        { returnData: true }
+      );
+      console.log('gCityExists', gCityExists);
+
+      const isInsurerDistrictIdExists = await this.prisma.insurerDistrict.findUnique({
+        where: {
+          id: dto.iDistrictId,
+          isDeleted: false,
+        },
+      });
+
+      if (!isInsurerDistrictIdExists) {
+        throw new RpcException({
+          code: status.NOT_FOUND,
+          message: `insurer district do not exists`,
+        });
+      }
 
       const created = await this.prisma.insurerCity.create({
         data: {
@@ -29,7 +95,12 @@ export class InsurerCityService {
         },
       });
 
-      return created;
+      return {
+        ...created,
+        gInsurerName : GInsurerExists?.companyName || null,
+        gCityName : gCityExists?.name || null
+        
+      };
     } catch (error: any) {
       if (error.code === 'P2002') {
         throw new RpcException({
@@ -75,7 +146,7 @@ export class InsurerCityService {
       });
     }
 
-    return city;
+    return await this.enrichInsurerCityWithNames(city);
   }
 
   async listCity(
@@ -94,7 +165,7 @@ export class InsurerCityService {
     const skip = (page - 1) * limit;
 
     const where: any = {
-      deleted: false,
+      isDeleted: false,
       ...(filters.gInsurerId && { gInsurerId: filters.gInsurerId }),
       ...(filters.iDistrictId && { iDistrictId: filters.iDistrictId }),
       ...(filters.active !== undefined && { isActive: filters.active }),
@@ -129,13 +200,11 @@ export class InsurerCityService {
         orderBy: { [sortBy]: sortOrder },
         include,
       });
-
+         const enrichedItems = await Promise.all(
+      items.map(item => this.enrichInsurerCityWithNames(item))
+    );
       return {
-        items: items.map(i => ({
-          id: i.id,
-          name: i.name,
-          code: i.code,
-        })),
+        items: enrichedItems,
         totalItems: items.length,
         currentPage: 1,
         totalPages: 1,
@@ -193,11 +262,11 @@ export class InsurerCityService {
       where: { id },
       data: {
         ...dto,
-        updatedBy: dto.updatedBy,
+        updatedBy: 'user001',
       },
     });
 
-    return updated;
+    return await this.enrichInsurerCityWithNames(updated);
   }
 
   async deleteCity(ids: string[] | string) {

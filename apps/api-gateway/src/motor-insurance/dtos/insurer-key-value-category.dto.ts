@@ -1,4 +1,5 @@
-import { ApiProperty, PartialType } from "@nestjs/swagger";
+import { PaginationDto } from "@app/shared/dtos/pagination.dto";
+import { ApiProperty, ApiPropertyOptional, PartialType } from "@nestjs/swagger";
 import { IsString, IsBoolean, IsOptional, IsArray, ArrayNotEmpty } from "class-validator";
 
 // ---------------------------- CREATE ----------------------------
@@ -84,4 +85,24 @@ export class DeleteInsKeyValyeCategDto {
   @ArrayNotEmpty()
   @IsString({ each: true })
   ids: string[];
+}
+
+export class DeleteInskeyValueCateg {
+   @ApiProperty({
+    description: 'List of IDs to delete',
+    example: ['id1', 'id2', 'id3'],
+    type: [String],
+  })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  ids: string[];
+}
+
+export class InsurerKeyValueCatListDto extends PaginationDto {
+   @ApiPropertyOptional({ 
+        description: 'filter by general insurer',
+      })
+      @IsOptional()
+      gInsurerId?: string;
 }

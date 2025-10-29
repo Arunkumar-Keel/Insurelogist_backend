@@ -11,7 +11,7 @@ import { firstValueFrom, Observable } from 'rxjs';
 interface IMotorInsuranceServiceGrpc {
   CreateInsurerCity(data: CreateInsurerCityDto): Observable<CityValue>;
   GetInsurerCity(data: { id: string }): Observable<CityValue>;
-  ListInsurerCity(data: {
+  ListInsurerCities(data: {
     page: number;
     limit: number;
     searchTerm?: string;
@@ -84,7 +84,7 @@ export class InsurerCityService {
     };
 
     const res: any = await firstValueFrom(
-      this.grpcService.ListInsurerCity(payload),
+      this.grpcService.ListInsurerCities(payload),
     );
 
     const total = res.total ?? res.totalItems ?? res.items?.length ?? 0;

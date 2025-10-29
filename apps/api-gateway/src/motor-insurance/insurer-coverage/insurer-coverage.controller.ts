@@ -51,12 +51,13 @@ async listInsurerCoverage(
   @Query() query: ListInsurerCoverageDto,
 ): Promise<BaseResponse<any>> {
   const {
-    page = 1,       
+    page = 1,
     limit = 10,
     sortBy,
     sortOrder,
     dropdown = false,
-    ...filters
+    searchTerm,
+    ...filters 
   } = query;
 
   const result = await this.insurerCoverageService.listInsurerCoverage({
@@ -65,6 +66,7 @@ async listInsurerCoverage(
     filters,
     sortBy,
     sortOrder,
+    searchTerm,
     dropdown,
   });
 
@@ -72,7 +74,7 @@ async listInsurerCoverage(
     items = [],
     total = 0,
     currentPage = page,
-    totalPages = Math.ceil(total / Number(limit)), // ✅ Safe now
+    totalPages = Math.ceil(total / Number(limit)),
   } = result;
 
   return ResponseFactory.success(

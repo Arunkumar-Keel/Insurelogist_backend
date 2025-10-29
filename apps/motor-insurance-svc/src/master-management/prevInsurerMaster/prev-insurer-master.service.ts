@@ -5,6 +5,7 @@ import {
   UpdatePreviousInsurerMasterDto,
 } from '../model/dtos/prev-insurer-master.dto';
 import { RpcException } from '@nestjs/microservices';
+import { BusinessType } from '../../../../../libs/shared/src/enums/business-type.enum';
 
 @Injectable()
 export class InsurerPreviousInsurerService {
@@ -29,7 +30,7 @@ export class InsurerPreviousInsurerService {
       where: { id },
     });
     if (!insurer)
-      throw new NotFoundException(`Previous Insurer with ID ${id} not found`);
+      throw new RpcException(`Previous Insurer with ID ${id} not found`);
     return insurer;
   }
 
@@ -38,7 +39,7 @@ export class InsurerPreviousInsurerService {
       where: { id: dto.id },
     });
     if (!existing)
-      throw new NotFoundException(`Previous Insurer with ID ${dto.id} not found`);
+      throw new RpcException(`Previous Insurer with ID ${dto.id} not found`);
 
     return this.prisma.insurerPreviousInsurer.update({
       where: { id: dto.id },
@@ -55,6 +56,7 @@ export class InsurerPreviousInsurerService {
     active?: boolean;
     deleted?: boolean;
     dropdown?: boolean;
+    businessType?: BusinessType;
   }) {
     const {
       page,
@@ -65,6 +67,7 @@ export class InsurerPreviousInsurerService {
       active,
       deleted = false,
       dropdown = false,
+      businessType,
     } = filters;
     const skip = (page - 1) * limit;
     const allowedSortFields = ['createdAt', 'updatedAt'];
@@ -74,11 +77,13 @@ export class InsurerPreviousInsurerService {
     const where: any = {};
 
     if (active !== undefined) where.isActive = active;
+    if (deleted !== undefined) where.isDeleted = deleted;
+    if (businessType) where.businessType = businessType;
+    
     if (searchTerm) {
       where.OR = [
         { prevInsurerName: { contains: searchTerm, mode: 'insensitive' } },
         { code: { contains: searchTerm, mode: 'insensitive' } },
-        { businessType: { contains: searchTerm, mode: 'insensitive' } },
       ];
     }
 
@@ -99,11 +104,13 @@ export class InsurerPreviousInsurerService {
           prevInsurerName: true,
           businessType: true,
           isActive: true,
+          isDeleted: true,      
           createdBy: true,
           updatedBy: true,
           deletedBy: true,
           createdAt: true,
           updatedAt: true,
+          deletedAt: true,        
         };
 
     const [items, totalItems] = await Promise.all([
@@ -121,27 +128,31 @@ export class InsurerPreviousInsurerService {
   }
 
   async deletePreviousInsurer(ids: string[]) {
-      if (!ids || ids.length === 0) {
-    throw new RpcException('No IDs provided for deletion');
-  }
-  const existingRecords = await this.prisma.insurerPreviousInsurer.findMany({
-    where: { id: { in: ids } },
-    select: { id: true },
-  });
-   if (existingRecords.length !== ids.length) {
-    const foundIds = existingRecords.map((record) => record.id);
-    const missingIds = ids.filter((id) => !foundIds.includes(id));
-    throw new NotFoundException(
-      `Previous Insurers with IDs ${missingIds.join(', ')} not found`
-    );
-  }
+    if (!ids || ids.length === 0) {
+      throw new RpcException('No IDs provided for deletion');
+    }
+    
+    const existingRecords = await this.prisma.insurerPreviousInsurer.findMany({
+      where: { id: { in: ids } },
+      select: { id: true },
+    });
+    
+    if (existingRecords.length !== ids.length) {
+      const foundIds = existingRecords.map((record) => record.id);
+      const missingIds = ids.filter((id) => !foundIds.includes(id));
+      throw new RpcException(
+        `Previous Insurers with IDs ${missingIds.join(', ')} not found`
+      );
+    }
 
     await this.prisma.insurerPreviousInsurer.updateMany({
-    where: { id: { in: ids } },
+      where: { id: { in: ids } },
       data: {
         isDeleted: true,
+        deletedAt: new Date(),  
       },
     });
+    
     return { message: 'Previous Insurer deleted successfully' };
   }
 }

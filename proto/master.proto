@@ -1162,6 +1162,8 @@ message GeneralCoverage {
   string policyTypeId = 14;         
   Product product = 15;
   PolicyType policyType = 16;
+  string gInsurerName = 17;
+  string gInsurerCoverageName = 18;
 }
 
 message GeneralCoverageListResponse {

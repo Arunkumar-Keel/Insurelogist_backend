@@ -7,7 +7,7 @@ import type { ClientGrpc } from '@nestjs/microservices';
 interface IMotorInsuranceServiceGrpc {
   CreateInsurerState(data: CreateInsurerStateDto): Observable<InsurerStateValue>;
   GetInsurerState(data: { id: string }): Observable<InsurerStateValue>;
-  ListInsurerState(data: {
+  ListInsurerStates(data: {
     page: number;
     limit: number;
     searchTerm?: string;
@@ -31,7 +31,7 @@ interface IMotorInsuranceServiceGrpc {
 export class InsurerStateService {
   private grpcService: IMotorInsuranceServiceGrpc;
 
-  constructor(@Inject('MOTOR_INSURANCE') private readonly client: ClientGrpc) {}
+  constructor(@Inject('MOTOR_INSURANCE') private readonly client: ClientGrpc) { }
 
   onModuleInit() {
     this.grpcService = this.client.getService<IMotorInsuranceServiceGrpc>('MotorInsuranceService');
@@ -50,7 +50,7 @@ export class InsurerStateService {
       page: number;
       limit: number;
       searchTerm?: string;
-      active?: boolean;
+      isActive?: boolean;
       iCountryId?: string;
     },
     sortBy: string = 'createdAt',
@@ -73,7 +73,7 @@ export class InsurerStateService {
       dropdown,
     };
 
-    const res: any = await firstValueFrom(this.grpcService.ListInsurerState(payload));
+    const res: any = await firstValueFrom(this.grpcService.ListInsurerStates(payload));
 
     const total = res.total ?? res.totalItems ?? res.items?.length ?? 0;
 

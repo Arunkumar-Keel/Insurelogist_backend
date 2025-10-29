@@ -5,9 +5,9 @@ import { CreateInsurerBankDto, UpdateInsurerBankDto } from '../dtos/insurer-bank
 import { InsurerBankInterface } from '../interfaces/insurer-bank.interface';
 
 interface MotorInsBankGrpc {
-  createInsurerBank(data: CreateInsurerBankDto): Observable<InsurerBankInterface>;
+  CreateInsurerBank(data: CreateInsurerBankDto): Observable<InsurerBankInterface>;
   getInsurerBank(data: { id: string }): Observable<InsurerBankInterface>;
-  listInsurerBank(data: { page: number; limit: number, filters: Record<string, string>; }): Observable<{
+  ListInsurerBanks(data: { page: number; limit: number, filters: Record<string, string>; }): Observable<{
     items: InsurerBankInterface[];
     totalItems: number;
     currentPage: number;
@@ -28,7 +28,7 @@ export class InsurerBankService implements OnModuleInit {
   }
 
   async createBank(dto: CreateInsurerBankDto) {
-    return await firstValueFrom(this.grpcService.createInsurerBank(dto));
+    return await firstValueFrom(this.grpcService.CreateInsurerBank(dto));
   }
 
   async findById(id: string) {
@@ -56,7 +56,7 @@ export class InsurerBankService implements OnModuleInit {
     };
     
     const res = await firstValueFrom(
-      this.grpcService.listInsurerBank(grpcPayload)
+      this.grpcService.ListInsurerBanks(grpcPayload)
     );
     
     return {

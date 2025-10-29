@@ -4,20 +4,70 @@ import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js/build/src';
 import { CreateInsurerPincodeDto, UpdateInsurerPincodeDto } from './dto/insurer-pincode.dto';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
-import { InsurerValidationService } from '@app/shared/validation';
+import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 
 @Injectable()
 export class InsurerPincodeService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly insurerValidationService: InsurerValidationService,
-  ) {}
+    private readonly grpcValidator: DynamicGrpcValidationService,
+  ) { }
+
+
+    private async enrichPincodeWithNames(pincode: any) {
+    try {
+      const [insurer, generalPincode] = await Promise.all([
+        this.grpcValidator.verify(
+          'masters',
+          'GetInsurer',
+          { id: pincode.gInsurerId },
+          'insurer master',
+          { returnData: true }
+        ).catch(() => null),
+        this.grpcValidator.verify(
+          'masters',
+          'GetGeneralPincode',
+          { id: pincode.gDistrictId },
+          'general picode',
+          { returnData: true }
+        ).catch(() => null),
+      ]);
+
+      return {
+        ...pincode,
+        gInsurerName: insurer?.companyName || insurer?.insurerName || null,
+        gPincode: generalPincode?.pinCode || generalPincode?.districtName || null,
+      };
+    } catch (error) {
+      console.error('Error enriching district data:', error);
+      return {
+        ...pincode,
+        gInsurerName: null,
+        gDistrictName: null,
+      };
+    }
+  }
 
   async createInsurerPincode(dto: CreateInsurerPincodeDto) {
     try {
-      await this.insurerValidationService.verifyInsurer(dto.gInsurerId);
+      const gInsurerExists = await this.grpcValidator.verify(
+        'masters',
+        'GetInsurer',
+        { id: dto.gInsurerId },
+        'insurer master',
+        { returnData: true }
+      );
 
-      return await this.prisma.insurerPinCode.create({
+      const gPincodeExists = await this.grpcValidator.verify(
+        'masters',
+        'GetGeneralPincode',
+        { id: dto.gPincodeId },
+        'general pin code',
+        { returnData: true }
+      );
+
+
+      const createInsurerPincode = await this.prisma.insurerPinCode.create({
         data: {
           gInsurerId: dto.gInsurerId,
           gPincodeId: dto.gPincodeId,
@@ -28,6 +78,12 @@ export class InsurerPincodeService {
           isDeleted: dto.isDeleted ?? false,
         },
       });
+      return {
+        ...createInsurerPincode,
+        gInsurerName: gInsurerExists?.companyName || null,
+        gPincode: gPincodeExists?.pincode || null,
+
+      }
     } catch (error: any) {
       if (error.code === 'P2002') {
         throw new RpcException({
@@ -63,7 +119,7 @@ export class InsurerPincodeService {
       });
     }
 
-    return pincode;
+    return await this.enrichPincodeWithNames(pincode) ;
   }
 
   async listPincode(
@@ -110,9 +166,11 @@ export class InsurerPincodeService {
         this.prisma.insurerPinCode.count({ where }),
       ]);
     }
-
+    const enrichedItems = await Promise.all(
+      items.map(item => this.enrichPincodeWithNames(item))
+    );
     return {
-      items,
+      items : enrichedItems,
       total,
       currentPage: page,
       totalPages: Math.ceil(total / limit),
@@ -121,6 +179,23 @@ export class InsurerPincodeService {
   }
 
   async updatePincode(id: string, dto: UpdateInsurerPincodeDto) {
+
+    if (dto.gInsurerId) {
+      await this.grpcValidator.verify(
+        'masters',
+        'GetInsurer',
+        { id: dto.gInsurerId },
+        'insurer master',
+      );
+    }
+    if (dto.gPincodeId) {
+      await this.grpcValidator.verify(
+        'masters',
+        'GetGeneralPincode',
+        { id: dto.gPincodeId },
+        'general pin code',
+      );
+    }
     const existing = await this.prisma.insurerPinCode.findUnique({ where: { id } });
 
     if (!existing || existing.isDeleted) {
@@ -142,10 +217,11 @@ export class InsurerPincodeService {
       }
     }
 
-    return this.prisma.insurerPinCode.update({
+    const updateInsurerPincode = await this.prisma.insurerPinCode.update({
       where: { id },
       data: dto,
     });
+    return await this.enrichPincodeWithNames(updateInsurerPincode)
   }
 
   async deletePincode(ids: string[] | string) {

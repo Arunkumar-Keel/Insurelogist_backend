@@ -3,20 +3,38 @@ import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js/build/src';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateAddonsDto, UpdateAddonsDto } from './dto/insurer-addon.dto';
-import { InsurerValidationService } from '@app/shared/validation';
+import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 
 @Injectable()
 export class InsurerAddonsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly insurerValidationService: InsurerValidationService,
+    private readonly grpcValidator: DynamicGrpcValidationService,
   ) {}
 
+  // ✅ CREATE
   async CreateInsurerAddon(dto: CreateAddonsDto) {
     try {
-      await this.insurerValidationService.verifyInsurer(dto.gInsurerId);
-      await this.insurerValidationService.verifyAddon(dto.gAddonId);
+      // --- Validate insurer ---
+      const insurer = await this.grpcValidator.verify(
+        'masters',
+        'GetInsurer',
+        { id: dto.gInsurerId },
+        'insurer master',
+        { returnData: true },
+      );
 
+      // --- Validate general addon ---
+      const generalAddon = await this.grpcValidator.verify(
+        'masters',
+        'GetGeneralAddons',
+        { id: dto.gAddonId },
+        'general addons',
+        { returnData: true },
+      );
+     console.log('generalAddongeneralAddon', generalAddon);
+     
+      // --- Check duplicates ---
       const existing = await this.prisma.insurerAddon.findFirst({
         where: {
           isDeleted: false,
@@ -31,7 +49,14 @@ export class InsurerAddonsService {
         });
       }
 
-      return await this.prisma.insurerAddon.create({ data: dto });
+      // --- Create record ---
+      const created = await this.prisma.insurerAddon.create({ data: dto });
+
+      return {
+        ...created,
+        gInsurerName: insurer?.companyName || null,
+        gAddonName: generalAddon?.name || null,
+      };
     } catch (error) {
       throw new RpcException({
         code: status.INTERNAL,
@@ -40,7 +65,8 @@ export class InsurerAddonsService {
     }
   }
 
-  async getInsurerAddons(id: string) {
+  // ✅ GET BY ID
+  async getInsurerAddon(id: string) {
     try {
       const addon = await this.prisma.insurerAddon.findUnique({ where: { id } });
       if (!addon) {
@@ -50,21 +76,38 @@ export class InsurerAddonsService {
         });
       }
 
-      const [insurerDetails, addonDetails] = await Promise.all([
-        this.insurerValidationService.verifyInsurer(addon.gInsurerId),
-        this.insurerValidationService.verifyAddon(addon.gAddonId),
+      const [insurer, generalAddon] = await Promise.all([
+        this.grpcValidator.verify(
+          'masters',
+          'GetInsurer',
+          { id: addon.gInsurerId },
+          'insurer master',
+          { returnData: true },
+        ),
+        this.grpcValidator.verify(
+          'masters',
+          'GetGeneralAddons',
+          { id: addon.gAddonId },
+          'general addons',
+          { returnData: true },
+        ),
       ]);
 
-      return { ...addon, insurerDetails, addonDetails };
+      return {
+        ...addon,
+        gInsurerName: insurer?.companyName || null,
+        gAddonName: generalAddon?.name || null,
+      };
     } catch (error) {
       throw new RpcException({
         code: status.INTERNAL,
-        message: error.message || 'Failed to fetch insurer addon details.',
+        message: error.message || 'Failed to fetch insurer addon.',
       });
     }
   }
 
-  async updateInsurerAddons(id: string, dto: UpdateAddonsDto) {
+  // ✅ UPDATE
+  async updateInsurerAddon(id: string, dto: UpdateAddonsDto) {
     try {
       const existing = await this.prisma.insurerAddon.findUnique({ where: { id } });
       if (!existing) {
@@ -74,9 +117,30 @@ export class InsurerAddonsService {
         });
       }
 
-      if (dto.gInsurerId) await this.insurerValidationService.verifyInsurer(dto.gInsurerId);
-      if (dto.gAddonId) await this.insurerValidationService.verifyAddon(dto.gAddonId);
+      let insurer : any = null;
+      let generalAddon : any = null;
 
+      if (dto.gInsurerId) {
+        insurer = await this.grpcValidator.verify(
+          'masters',
+          'GetInsurer',
+          { id: dto.gInsurerId },
+          'insurer master',
+          { returnData: true },
+        );
+      }
+
+      if (dto.gAddonId) {
+        generalAddon = await this.grpcValidator.verify(
+          'masters',
+          'GetGeneralAddons',
+          { id: dto.gAddonId },
+          'general addons',
+          { returnData: true },
+        );
+      }
+
+      // --- Prevent duplicate name/code ---
       if (dto.name || dto.code) {
         const duplicate = await this.prisma.insurerAddon.findFirst({
           where: {
@@ -97,10 +161,16 @@ export class InsurerAddonsService {
         }
       }
 
-      return await this.prisma.insurerAddon.update({
+      const updated = await this.prisma.insurerAddon.update({
         where: { id },
         data: { ...dto, updatedAt: new Date() },
       });
+
+      return {
+        ...updated,
+        gInsurerName: insurer?.companyName || null,
+        gAddonName: generalAddon?.name || null,
+      };
     } catch (error) {
       throw new RpcException({
         code: status.INTERNAL,
@@ -109,73 +179,131 @@ export class InsurerAddonsService {
     }
   }
 
-  async listInsurerAddons({
-    page = 1,
-    limit = 10,
-    searchTerm,
-    sortBy = 'createdAt',
-    sortOrder = 'desc',
-    active,
-    deleted = false,
-    gInsurerId,
-    gAddonId,
-  }: {
+  // ✅ LIST
+  async listInsurerAddons(payload: {
     page?: number;
     limit?: number;
     searchTerm?: string;
     sortBy?: string;
     sortOrder?: 'asc' | 'desc';
-    active?: boolean;
-    deleted?: boolean;
+    isActive?: boolean;
+    isDeleted?: boolean;
     gInsurerId?: string;
     gAddonId?: string;
+    dropdown?: boolean;
+    createdBy?: string;
+    updatedBy?: string;
   }) {
+    const {
+      page = 1,
+      limit = 10,
+      searchTerm,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      isActive,
+      isDeleted = false,
+      gInsurerId,
+      gAddonId,
+      dropdown = false,
+      createdBy,
+      updatedBy,
+    } = payload;
+
     const skip = (page - 1) * limit;
-    const where: any = {
-      deleted,
-      ...(active !== undefined && { active }),
-      ...(gInsurerId && { gInsurerId }),
-      ...(gAddonId && { gAddonId }),
-      ...(searchTerm && {
-        OR: [
-          { name: { contains: searchTerm, mode: 'insensitive' } },
-          { code: { contains: searchTerm, mode: 'insensitive' } },
-        ],
-      }),
-    };
+
+    const where: any = { isDeleted };
+    if (isActive !== undefined) where.isActive = isActive;
+    if (gInsurerId) where.gInsurerId = gInsurerId;
+    if (gAddonId) where.gAddonId = gAddonId;
+    if (createdBy) where.createdBy = createdBy;
+    if (updatedBy) where.updatedBy = updatedBy;
+
+    if (searchTerm) {
+      where.OR = [
+        { name: { contains: searchTerm, mode: 'insensitive' } },
+        { code: { contains: searchTerm, mode: 'insensitive' } },
+      ];
+    }
+
+    const allowedSortFields = ['name', 'createdAt', 'updatedAt'];
+    const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
+    const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
+
+    const selectFields = dropdown
+      ? {
+          id: true,
+          gInsurerId: true,
+          gAddonId: true,
+          name: true,
+          code: true,
+          isActive: true,
+        }
+      : {
+          id: true,
+          gInsurerId: true,
+          gAddonId: true,
+          name: true,
+          code: true,
+          isActive: true,
+          isDeleted: true,
+          createdBy: true,
+          updatedBy: true,
+          createdAt: true,
+          updatedAt: true,
+        };
 
     const [items, totalItems] = await Promise.all([
       this.prisma.insurerAddon.findMany({
         where,
         skip,
         take: limit,
-        orderBy: { [sortBy]: sortOrder },
+        orderBy: { [orderField]: orderDirection },
+        select: selectFields,
       }),
       this.prisma.insurerAddon.count({ where }),
     ]);
 
-    const enhancedItems = await Promise.all(
+    // --- Enrich response with gRPC data ---
+    const enriched = await Promise.all(
       items.map(async (item) => {
         try {
-          const [insurerDetails, addonDetails] = await Promise.all([
-            this.insurerValidationService.verifyInsurer(item.gInsurerId),
-            this.insurerValidationService.verifyAddon(item.gAddonId),
+          const [insurer, addon] = await Promise.all([
+            this.grpcValidator.verify(
+              'masters',
+              'GetInsurer',
+              { id: item.gInsurerId },
+              'insurer master',
+              { returnData: true },
+            ),
+            this.grpcValidator.verify(
+              'masters',
+              'GetGeneralAddons',
+              { id: item.gAddonId },
+              'general addons',
+              { returnData: true },
+            ),
           ]);
-          return { ...item, insurerDetails, addonDetails };
+
+          return {
+            ...item,
+            gInsurerName: insurer?.companyName || null,
+            gAddonName: addon?.name || null,
+          };
         } catch {
-          return { ...item, insurerDetails: null, addonDetails: null };
+          return { ...item, gInsurerName: null, gAddonName: null };
         }
       }),
     );
 
     return {
-      items: enhancedItems,
+      items: enriched,
       totalItems,
       totalPages: Math.ceil(totalItems / limit),
       currentPage: page,
     };
   }
 
+  // ✅ DELETE
   async deleteInsurerAddons(ids: string[] | string) {
     const idArray = Array.isArray(ids) ? ids : [ids];
 
@@ -197,5 +325,7 @@ export class InsurerAddonsService {
       where: { id: { in: foundIds } },
       data: { isDeleted: true },
     });
+
+    return { deletedCount: foundIds.length };
   }
 }

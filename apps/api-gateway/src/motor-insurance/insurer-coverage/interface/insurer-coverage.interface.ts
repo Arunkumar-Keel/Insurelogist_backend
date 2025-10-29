@@ -11,7 +11,7 @@ export interface InsurerCoverageValue {
   updatedBy?: string;
   deletedBy?: string;
   createdAt: Date;
-  updatedAt: Date;
+  updatedAt: Date
   deletedAt?: Date;
 }
 

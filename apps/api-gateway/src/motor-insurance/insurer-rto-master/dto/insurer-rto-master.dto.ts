@@ -1,7 +1,7 @@
 import { PaginationDto } from '@app/shared/dtos/pagination.dto';
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsInt, IsOptional, IsString, Min } from 'class-validator';
+import { ArrayNotEmpty, IsArray, IsBoolean, IsInt, IsNotEmpty, IsOptional, IsString, Min } from 'class-validator';
 
 export class InsurerRtoDto {
   @ApiProperty({ example: 'uuid-insurer-id', description: 'Global insurer ID' })
@@ -69,18 +69,31 @@ export class CreateInsurerRtoDto extends InsurerRtoDto {}
 export class UpdateInsurerRtoDto extends PartialType(CreateInsurerRtoDto) {}
 
 export class IRtoPaginationFilters extends PaginationDto{
-  @ApiPropertyOptional({ example: 'uuid-city-id', description: 'Filter by City ID' })
+  @ApiPropertyOptional({  description: 'Filter by insurer City ID' })
   @IsOptional()
   @IsString()
   iCityId?: string;
 
-  @ApiPropertyOptional({ example: 'uuid-region-id', description: 'Filter by RTO Region ID' })
+  @ApiPropertyOptional({  description: 'Filter by RTO Region ID' })
   @IsOptional()
   @IsString()
   iRtoRegionId?: string;
 
-  @ApiPropertyOptional({ example: 'uuid-zone-id', description: 'Filter by RTO Zone ID' })
+  @ApiPropertyOptional({ description: 'Filter by RTO Zone ID' })
   @IsOptional()
   @IsString()
   iRtoZoneId?: string;
+}
+
+export class DeleteInsurerDto {
+  @ApiProperty({
+    description: 'Array of rto IDs to delete',
+    example: ['uuid-1', 'uuid-2', 'uuid-3'],
+    type: [String],
+  })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  ids: string[];
 }

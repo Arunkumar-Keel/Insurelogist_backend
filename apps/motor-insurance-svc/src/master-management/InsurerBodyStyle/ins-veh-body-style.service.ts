@@ -101,7 +101,7 @@ export class InsurerVehicleBodyStyleService {
           updatedBy: true,
           createdAt: true,
           updatedAt: true,
-          bodyType: { select: { id: true, name: true, code: true } },
+          insurerBodyType: { select: { id: true, name: true, code: true } },
         };
 
     const [items, totalItems] = await Promise.all([

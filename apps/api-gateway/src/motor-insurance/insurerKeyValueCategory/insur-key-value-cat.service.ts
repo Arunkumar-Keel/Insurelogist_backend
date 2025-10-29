@@ -5,15 +5,15 @@ import { CreateInsurerKeyValueCategoryDto, UpdateInsurerKeyValueCategoryDto } fr
 import { InsurerKeyValueCategory } from '../interfaces/insurer-key-value-category.interface';
 
 interface insurKeyValCat {
-  createInsurerKeyValueCategory(
+  CreateInsurerKeyValueCategory(
     data: CreateInsurerKeyValueCategoryDto
   ): Observable<InsurerKeyValueCategory>;
 
-  getInsurerKeyValueCategory(
+  GetInsurerKeyValueCategory(
     data: { id: string }
   ): Observable<InsurerKeyValueCategory>;
 
-  listInsurerKeyValueCategories(
+  ListInsurerKeyValueCategories(
     data: { page: number; limit: number; filters?: Record<string, string> }
   ): Observable<{
     items: InsurerKeyValueCategory[];
@@ -22,11 +22,11 @@ interface insurKeyValCat {
     totalPages: number;
   }>;
 
-  updateInsurerKeyValueCategory(
+  UpdateInsurerKeyValueCategory(
     data: { id: string } & UpdateInsurerKeyValueCategoryDto
   ): Observable<InsurerKeyValueCategory>;
 
-  deleteInsurerKeyValueCategory(
+  DeleteInsurerKeyValueCategory(
     data: { ids: string[] }
   ): Observable<{ deleted: number; ids: string[] }>;
 }
@@ -42,15 +42,15 @@ export class InsuranceKeyValueCatService implements OnModuleInit {
   }
 
   async createInsKeyvalue(dto: CreateInsurerKeyValueCategoryDto) {
-    return await firstValueFrom(this.grpcService.createInsurerKeyValueCategory(dto));
+    return await firstValueFrom(this.grpcService.CreateInsurerKeyValueCategory(dto));
   }
 
   async findByIdInskeyValue(id: string) {
-    return await firstValueFrom(this.grpcService.getInsurerKeyValueCategory({ id }));
+    return await firstValueFrom(this.grpcService.GetInsurerKeyValueCategory({ id }));
   }
 
   async updateInsKeyValue(dto: UpdateInsurerKeyValueCategoryDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.updateInsurerKeyValueCategory(dto));
+    return await firstValueFrom(this.grpcService.UpdateInsurerKeyValueCategory(dto));
   }
 
   async listInsurerKeyValue(pagination: any) {
@@ -58,8 +58,9 @@ export class InsuranceKeyValueCatService implements OnModuleInit {
     if (pagination.searchTerm) filtersMap.searchTerm = pagination.searchTerm;
     if (pagination.sortBy) filtersMap.sortBy = pagination.sortBy;
     if (pagination.sortOrder) filtersMap.sortOrder = pagination.sortOrder;
-    if (pagination.active !== undefined) filtersMap.active = String(pagination.active);
+    if (pagination.isActive !== undefined) filtersMap.isActive = String(pagination.isActive);
     if (pagination.dropdown !== undefined) filtersMap.dropdown = String(pagination.dropdown);
+      if (pagination.gInsurerId) filtersMap.gInsurerId = pagination.gInsurerId;
 
     const grpcPayload = {
       page: pagination.page || 1,
@@ -67,7 +68,7 @@ export class InsuranceKeyValueCatService implements OnModuleInit {
       filters: filtersMap,
     };
 
-    const res = await firstValueFrom(this.grpcService.listInsurerKeyValueCategories(grpcPayload));
+    const res = await firstValueFrom(this.grpcService.ListInsurerKeyValueCategories(grpcPayload));
     return {
       items: res.items || [],
       total: res.totalItems || 0,
@@ -77,6 +78,6 @@ export class InsuranceKeyValueCatService implements OnModuleInit {
   }
 
   async deleteInsKeyValue(ids: string[]) {
-    return await firstValueFrom(this.grpcService.deleteInsurerKeyValueCategory({ ids }));
+    return await firstValueFrom(this.grpcService.DeleteInsurerKeyValueCategory({ ids }));
   }
 }

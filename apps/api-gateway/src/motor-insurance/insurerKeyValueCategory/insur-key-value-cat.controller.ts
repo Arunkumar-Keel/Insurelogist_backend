@@ -3,7 +3,7 @@ import { Controller, Get, Post, Put, Body, Query, Param } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { InsuranceKeyValueCatService } from './insur-key-value-cat.service';
 import { PaginationDto } from '../../master-management/dtos/pagination.dto';
-import { CreateInsurerKeyValueCategoryDto, UpdateInsurerKeyValueCategoryDto } from '../dtos/insurer-key-value-category.dto';
+import { CreateInsurerKeyValueCategoryDto, DeleteInskeyValueCateg, InsurerKeyValueCatListDto, UpdateInsurerKeyValueCategoryDto } from '../dtos/insurer-key-value-category.dto';
 import { InsurerKeyValueCategory } from '../interfaces/insurer-key-value-category.interface';
 
 @ApiTags("Insurer-Key-Value-Category")
@@ -64,7 +64,7 @@ export class InsuranceKeyValueCatController {
     type: BaseResponse,
   })
   async listCategories(
-    @Query() query: PaginationDto
+    @Query() query: InsurerKeyValueCatListDto
   ): Promise<BaseResponse<any>> {
     const { page = 1, limit = 10, ...filters } = query;
     const { items, total, currentPage, totalPages } =
@@ -84,9 +84,9 @@ export class InsuranceKeyValueCatController {
     type: BaseResponse<null>,
   })
   async deleteCategory(
-    @Body('ids') ids: string[]
+    @Body() body: DeleteInskeyValueCateg
   ): Promise<BaseResponse<null>> {
-    await this.keyValueCat.deleteInsKeyValue(ids);
-    return ResponseFactory.success(null, "Category(ies) deleted successfully");
+    await this.keyValueCat.deleteInsKeyValue(body.ids);
+    return ResponseFactory.success(null, "Category(ids) deleted successfully");
   }
 }
