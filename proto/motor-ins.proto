@@ -752,6 +752,8 @@ message InsFinancer {
   string createdAt = 8;
   string updatedAt = 9;
   string deletedAt = 10;
+  string gInsurerName = 11;
+  string gFinancerName = 12;
 }
 message InsFinancerResponse { InsFinancer financer = 1; }
 message InsFinancerListResponse {

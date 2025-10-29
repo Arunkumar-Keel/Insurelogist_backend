@@ -39,31 +39,42 @@ export class InsurerFinancerService implements OnModuleInit {
     return await firstValueFrom(this.grpcService.UpdateInsFinancer(dto));
   }
 
-  async list(pagination: any) {
-    const filtersMap: Record<string, string> = {};
-    if (pagination.searchTerm) filtersMap.searchTerm = pagination.searchTerm;
-    if (pagination.sortBy) filtersMap.sortBy = pagination.sortBy;
-    if (pagination.sortOrder) filtersMap.sortOrder = pagination.sortOrder;
-    if (pagination.active !== undefined) filtersMap.active = String(pagination.active);
-    if (pagination.dropdown !== undefined) filtersMap.dropdown = String(pagination.dropdown);
-    if (pagination.createdBy) filtersMap.createdBy = pagination.createdBy;
-    if (pagination.updatedBy) filtersMap.updatedBy = pagination.updatedBy;
+async list(pagination: any) {
+  const filterableFields = [
+    'searchTerm',
+    'sortBy',
+    'sortOrder',
+    'active',
+    'dropdown',
+    'createdBy',
+    'updatedBy',
+    'gInsurerId',
+    'gFinancerId'
+  ];
 
-    const grpcPayload = {
-      page: pagination.page || 1,
-      limit: pagination.limit || 10,
-      filters: filtersMap,
-    };
-    
-    const res = await firstValueFrom(this.grpcService.ListInsFinancers(grpcPayload));
+  const filters = filterableFields.reduce((acc, field) => {
+    const value = pagination[field];
+    if (value !== undefined && value !== null && value !== '') {
+      acc[field] = typeof value === 'boolean' ? String(value) : value;
+    }
+    return acc;
+  }, {} as Record<string, string>);
 
-    return {
-      items: res.items || [],
-      total: res.totalItems || 0,
-      currentPage: res.currentPage || pagination.page,
-      totalPages: res.totalPages || 1,
-    };
-  }
+  const grpcPayload = {
+    page: pagination.page || 1,
+    limit: pagination.limit || 10,
+    filters,
+  };
+  
+  const res = await firstValueFrom(this.grpcService.ListInsFinancers(grpcPayload));
+
+  return {
+    items: res.items || [],
+    total: res.totalItems || 0,
+    currentPage: res.currentPage || pagination.page || 1,
+    totalPages: res.totalPages || 1,
+  };
+}
 
   async delete(ids: string[]) {
     return await firstValueFrom(this.grpcService.DeleteInsFinancer({ ids }));
