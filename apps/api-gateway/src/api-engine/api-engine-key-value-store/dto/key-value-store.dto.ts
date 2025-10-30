@@ -1,5 +1,4 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
-import { PartialType } from "@nestjs/mapped-types";
 import { Transform } from "class-transformer";
 import { Prisma } from "@prisma/client-api-engine";
 import { IsOptional, IsBoolean, IsString } from "class-validator";

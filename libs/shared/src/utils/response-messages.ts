@@ -188,7 +188,19 @@ export const ResponseMessages = {
     PRODUCT_NOT_FOUND: 'Product not found',
     POLICY_NOTFOUND: 'PolicyType not found',
   },
-
+FIELD_DICTIONARY: {
+    CREATE_SUCCESS: 'Field Dictionary created successfully.',
+    UPDATE_SUCCESS: 'Field Dictionary updated successfully.',
+    DELETE_SUCCESS: 'Field Dictionary deleted successfully.',
+    FETCH_SUCCESS: 'Field Dictionary retrieved successfully.',
+    NOT_FOUND: 'Field Dictionary not found.',
+    ALREADY_EXISTS: 'Field Dictionary with this name already exists.',
+    CATEGORY_NOT_FOUND: 'Field Category not found.',
+    PRODUCT_NOT_FOUND: 'Product not found.',
+    DATA_TYPE_NOT_FOUND: 'Data type not found.',
+    WIDGET_TYPE_NOT_FOUND: 'Widget type not found.',
+    VALIDATION_FAILED: 'Invalid data or constraints provided for Field Dictionary.',
+  },
   GENERIC: {
     OPERATION_SUCCESS: 'Operation successful.',
     OPERATION_FAILED: 'Operation failed.',
