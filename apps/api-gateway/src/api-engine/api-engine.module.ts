@@ -5,6 +5,7 @@ import { join } from 'path';
 import { InsurerRegistryModule } from './insurer-registry/insurer-registery.module';
 import { ApiengineKeyValueCategoryModule } from './apiengine-key-value-category/apiengine-key-value-category.module';
 import { ApiEngineKeyValueStoreModule } from './api-engine-key-value-store/api-engine-key-value-store.module';
+import { FieldDictionaryModule } from './field-dictionary/field-dictionary.module';
 
 @Module({
   imports: [
@@ -30,7 +31,8 @@ import { ApiEngineKeyValueStoreModule } from './api-engine-key-value-store/api-e
     ]),
     InsurerRegistryModule,
     ApiengineKeyValueCategoryModule,
-    ApiEngineKeyValueStoreModule
+    ApiEngineKeyValueStoreModule,
+    FieldDictionaryModule,
   ],
   exports: [
     ClientsModule,            

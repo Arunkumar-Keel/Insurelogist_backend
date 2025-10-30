@@ -16,7 +16,6 @@ export class GeneralInsurerController {
   @GrpcMethod('MasterManagementService', 'GetInsurer')
 
   async getInsurerMaster(data: { id: string }) {
-
     return this.generalInsurerService.getInsurerMaster(data.id);
   }
   

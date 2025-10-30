@@ -1,11 +1,11 @@
 import { Prisma } from "@prisma/client-api-engine";
 
 export interface ApiEngineKeyValueStore {
-  id: string;  
+  id: string;
   categoryId: string;
   keyName: string;
   parentKeyId?: string | null;
- metadata: Prisma.JsonValue;
-  active: boolean;
-  parent:boolean;
+  metadata: Prisma.JsonValue;
+  isActive: boolean;
+  parent: boolean;
 }
