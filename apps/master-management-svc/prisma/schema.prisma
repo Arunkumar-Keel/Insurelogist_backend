@@ -334,7 +334,7 @@ model GeneralInsurer {
   companyName String    @map("company_name")
   companyCode String?   @map("company_code")
   companyType String?   @map("company_type")
-  websiteUrl  String    @map("website_url")
+  websiteUrl  String?    @map("website_url")
   sortOrder   Int       @default(0) @map("sort_order")
   isActive    Boolean   @default(true) @map("is_active")
   isDeleted   Boolean   @default(false) @map("is_deleted")
