@@ -113,7 +113,8 @@ export const DROPDOWN_FIELDS: Record<string, string[]> = {
 motorbodystyle:["id","name"],
 motorvariant:["id","name"],
 generalbankbranch:["id","name"],
-insurerAddon : ["id", "name","gInsurerId"]
+insurerAddon : ["id", "name","gInsurerId"],
+generalinsurer: ["id", "companyName"],
 };
 
 //  Sortable fields configuration
@@ -145,7 +146,8 @@ export const SORTABLE_FIELDS: Record<string, string[]> = {
   motorbodystyle:["createdAt", "updatedAt","name"],
   motorvariant:["createdAt", "updatedAt","name"],
   generalbankbranch:["createdAt", "updatedAt","name"],
-   insurerAddon : ["createdAt", "updatedAt","name"]
+   insurerAddon : ["createdAt", "updatedAt","name"],
+    generalinsurer: ["createdAt", "updatedAt", "companyName"],
 };
 
 // Searchable fields configuration
@@ -177,5 +179,6 @@ export const SEARCHABLE_FIELDS: Record<string, string[]> = {
   motorbodystyle:["name"],
   motorvariant:["name"],
   generalbankbranch:["name"],
-  insurerAddon : ["name" , "code"]
+  insurerAddon : ["name" , "code"],
+  generalinsurer: [ "companyName"],
 };

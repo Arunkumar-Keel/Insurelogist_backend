@@ -22,6 +22,10 @@ service ApiEngineService {
   rpc ListApiEngineKeyValueStore(ListApiEngineKeyValueStoreRequest) returns (ApiEngineKeyValueStoreList); 
   rpc UpdateApiEngineKeyValueStore(UpdateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
   rpc DeleteApiEngineKeyValueStore(DeleteKeyValueStoreRequest) returns (Empty);
+
+  rpc CreateFieldDictionary(CreateFieldDictionaryRequest) returns (FieldDictionary);
+  rpc GetFieldDictionary(GetApiEngineKeyValueStoreRequest) returns (FieldDictionary);
+
 }
 
 //-------------------Insurer-registry -----------------------
@@ -283,4 +287,37 @@ message UpdateKeyValueStoreRequest {
 
 message DeleteKeyValueStoreRequest {
   string ids = 1;
+}
+
+
+message FieldDictionary {
+  string id = 1;
+  string name = 2;
+  string label = 3;
+  string dataTypeId = 4;
+  string constraints = 5;
+  string widgetTypeId = 6;
+  string widgetOptions = 7;
+  string fieldCategoryId = 8;
+  bool isRequired = 9;
+  string gProductId = 10;
+  string description = 11;
+  bool isActive = 12;
+  string createdAt = 13;
+  string updatedAt = 14;
+}
+
+// Create DTO
+message CreateFieldDictionaryRequest {
+  string name = 1;
+  string label = 2;
+  string dataTypeId = 3;
+  string constraints = 4;
+  string widgetTypeId = 5;
+  string widgetOptions = 6;
+  string fieldCategoryId = 7;
+  bool isRequired = 8;
+  string gProductId = 9;
+  string description = 10;
+  bool isActive = 11;
 }

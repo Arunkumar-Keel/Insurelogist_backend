@@ -2,7 +2,6 @@ import { Controller } from '@nestjs/common';
 import { ApiEngineKeyValueStoreService } from './api-engine-key-value-store.service';
 import { GrpcMethod } from '@nestjs/microservices';
 import { ListApiEngineKeyValueStoreDto, UpdateApiEngineKeyValueStoreDto } from './dto/key-value-store.dto';
-import { Prisma } from '@prisma/client-api-engine';
 
 @Controller('api-engine-key-value-store')
 export class ApiEngineKeyValueStoreController {
