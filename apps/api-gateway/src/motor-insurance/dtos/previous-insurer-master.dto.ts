@@ -1,5 +1,7 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { ArrayNotEmpty, IsArray, IsBoolean, IsOptional, IsString } from 'class-validator';
+import { PaginationDto } from '@app/shared/dtos/pagination.dto';
+import { BusinessType } from '@app/shared/enums/business-type.enum';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ArrayNotEmpty, IsArray, IsBoolean, IsEnum, IsOptional, IsString } from 'class-validator';
 
 // ---------------------------- CREATE ----------------------------
 export class CreateInsurerPreviousInsurerDto {
@@ -32,11 +34,15 @@ export class CreateInsurerPreviousInsurerDto {
   prevInsurerName: string;
 
   @ApiProperty({
-    example: 'MOTOR',
+    example: 'tp',
     description: 'Business type associated (business_type)',
+    enum: BusinessType,
+    enumName: 'BusinessType',
   })
-  @IsString()
-  businessType: string;
+  @IsEnum(BusinessType, {
+    message: 'businessType must be either "tp" or "rollover"',
+  })
+  businessType: BusinessType;
 
   @ApiProperty({
     example: true,
@@ -88,13 +94,17 @@ export class UpdateInsurerPreviousInsurerDto {
   prevInsurerName?: string;
 
   @ApiProperty({
-    example: 'HEALTH',
+    example: 'rollover',
     description: 'Updated business type (business_type)',
+    enum: BusinessType,
+    enumName: 'BusinessType',
     required: false,
   })
   @IsOptional()
-  @IsString()
-  businessType?: string;
+  @IsEnum(BusinessType, {
+    message: 'businessType must be either "tp" or "rollover"',
+  })
+  businessType?: BusinessType;
 
   @ApiProperty({
     example: true,
@@ -115,4 +125,19 @@ export class DeleteprevInsMasterDto {
   @ArrayNotEmpty()
   @IsString({ each: true })
   ids: string[];
+}
+
+export class PrevInsurerListDto extends PaginationDto {
+  @ApiPropertyOptional({ 
+    description: 'Business type filter',
+    enum: BusinessType,
+    enumName: 'BusinessType',
+    example: 'tp'
+  })
+  @IsOptional()
+  @IsEnum(BusinessType, {
+    message: 'businessType must be either "tp" or "rollover"',
+  })
+  businessType?: BusinessType;
+
 }

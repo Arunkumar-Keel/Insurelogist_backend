@@ -26,7 +26,7 @@ export class CreateGeneralCoveragesDto {
   @ApiProperty({ example: true, description: 'Whether the addon is active', required: false })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 }
 
 export class UpdateAddonsDto extends PartialType(CreateGeneralCoveragesDto) {}

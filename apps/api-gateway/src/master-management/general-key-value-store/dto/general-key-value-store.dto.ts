@@ -1,7 +1,7 @@
 import { PaginationDto } from '@app/shared/dtos/pagination.dto';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsString, IsOptional, IsInt, IsBoolean, IsArray, ArrayNotEmpty, IsNotEmpty } from 'class-validator';
+import { IsString, IsOptional, IsInt, IsBoolean } from 'class-validator';
 
 export class CreateGeneralKeyValueStoreDto {
   @ApiProperty({ example: 'a468d401-3796-4805-8be6-f00920a41905-cat-001', description: 'ID of the category this key belongs to' })
@@ -11,8 +11,6 @@ export class CreateGeneralKeyValueStoreDto {
   @ApiProperty({ example: 'InsuranceType', description: 'Name of the key' })
   @IsString()
   keyName: string;
-
-  
 
   @ApiProperty({ example: null, description: 'Parent key ID if nested', required: false, nullable: true })
   @IsOptional()
@@ -40,7 +38,6 @@ export class UpdateGeneralKeyValueStoreDto {
   @IsString()
   keyName?: string;
 
-  
 
   @ApiProperty({ example: 'uuid-parent-002', description: 'Updated parent key ID', required: false, nullable: true })
   @IsOptional()
@@ -57,22 +54,24 @@ export class UpdateGeneralKeyValueStoreDto {
   @IsBoolean()
   isActive?: boolean;
 }
-export class ListGeneralKeyValueStoreDto  extends PaginationDto{
- 
- 
-  @ApiProperty({  required: false })
+export class ListGeneralKeyValueStoreDto extends PaginationDto {
+
+
+  @ApiProperty({ required: false })
   @IsOptional()
   @IsString()
   categoryId?: string;
- @ApiProperty({  required: false})
+
+  @ApiProperty({ required: false })
   @IsOptional()
   @IsString()
-  parentKeyId?: string ;
-      @ApiProperty({ example: false, description: "parent",required: false })
-     @IsOptional()
-     @Transform(({ value }) => value === "true" || value === true)
-     @IsBoolean()
-     parent?: boolean;
+  parentKeyId?: string;
+
+  @ApiProperty({ example: false, description: "parent", required: false })
+  @IsOptional()
+  @Transform(({ value }) => value === "true" || value === true)
+  @IsBoolean()
+  parent?: boolean;
 }
 
 export class SearchGeneralKeyValueStoreDto {
@@ -92,16 +91,4 @@ export class SearchGeneralKeyValueStoreDto {
   @Type(() => Number)
   @IsInt()
   limit?: number = 0;
-}
-export class DeleteGeneralKeyValueStoreDto {
-  @ApiProperty({
-    description: 'Array of General Key Value Store IDs to delete',
-    example: ['uuid-1', 'uuid-2', 'uuid-3'],
-    type: [String],
-  })
-  @IsArray()
-  @ArrayNotEmpty()
-  @IsString({ each: true })
-  @IsNotEmpty({ each: true })
-  ids: string[];
 }

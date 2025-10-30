@@ -5,8 +5,8 @@ export interface CityValue {
   iplDistrictId:string;    
   name: string;           
   displayName?: string;   
-  active: boolean;        
-  deleted: boolean;      
+  isActive: boolean;        
+  isDeleted: boolean;      
   createdBy?: string;     
   updatedBy?: string;     
   createdAt: Date;        

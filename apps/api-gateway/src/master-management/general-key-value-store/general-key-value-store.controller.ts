@@ -2,9 +2,10 @@ import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
 import { GeneralKeyValueStoreService } from './general-key-value-store.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateGeneralKeyValueStoreDto, DeleteGeneralKeyValueStoreDto, ListGeneralKeyValueStoreDto, SearchGeneralKeyValueStoreDto, UpdateGeneralKeyValueStoreDto } from './dto/general-key-value-store.dto';
+import { CreateGeneralKeyValueStoreDto, ListGeneralKeyValueStoreDto, SearchGeneralKeyValueStoreDto, UpdateGeneralKeyValueStoreDto } from './dto/general-key-value-store.dto';
 import { GeneralKeyValueStore } from './interface/general-key-value-store';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 @Controller("reference")
 export class GeneralKeyValueStoreController {
@@ -116,7 +117,7 @@ export class GeneralKeyValueStoreController {
     type: BaseResponse<null>,
   })
   async deleteGeneralKeyValueStore(
-    @Body() dto: DeleteGeneralKeyValueStoreDto
+    @Body() dto: DeleteDto
   ): Promise<BaseResponse<null>> {
     await this.generalKeyValueStoreService.deleteGeneralKeyStoreCategory(dto);
     return ResponseFactory.success(null, ResponseMessages.KEY_VALUE.DELETE_SUCCESS);

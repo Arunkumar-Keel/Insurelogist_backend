@@ -5,6 +5,7 @@ import { BaseResponse, ResponseFactory } from '@app/shared';
 import {
   CreateInsurerDistrictDto,
   DeleteInsurerDistrictDto,
+  InsurerDistrictListDto,
   UpdateInsurerDistrictDto,
 } from './dto/insurer-district.dto';
 import { InsurerDistrictValue } from './interface/insurer-district.interface';
@@ -40,7 +41,7 @@ export class InsurerDistrictController {
       totalPages: number;
     }>,
   })
-  async listInsurerDistrict(@Query() query: any): Promise<BaseResponse<any>> {
+  async listInsurerDistrict(@Query() query: InsurerDistrictListDto): Promise<BaseResponse<any>> {
     const {
       page,
       limit,
@@ -48,8 +49,7 @@ export class InsurerDistrictController {
       sortOrder = 'desc',
       searchTerm,
       dropdown = false,
-      countryId,
-      stateId,
+      iStateId,
     } = query;
 
     const { items, total, currentPage, totalPages, limit: usedLimit } =
@@ -57,8 +57,7 @@ export class InsurerDistrictController {
         {
           page: Number(page),
           limit: Number(limit),
-          countryId,
-          stateId,
+          stateId : iStateId,
         },
         sortBy,
         sortOrder,

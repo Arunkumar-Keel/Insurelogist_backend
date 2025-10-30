@@ -1,4 +1,5 @@
-import { ApiProperty, PartialType } from "@nestjs/swagger";
+import { PaginationDto } from "@app/shared/dtos/pagination.dto";
+import { ApiProperty, ApiPropertyOptional, PartialType } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
 import {
   ArrayNotEmpty,
@@ -107,4 +108,11 @@ export class DeleteInsurerDistrictDto {
   @IsString({ each: true })
   @IsNotEmpty({ each: true })
   ids: string[];
+}
+
+export class InsurerDistrictListDto extends PaginationDto {
+@ApiPropertyOptional({description : "filter data by insurer state ID"})
+@IsOptional()
+@IsString()
+iStateId : string
 }

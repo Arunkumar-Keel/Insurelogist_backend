@@ -19,7 +19,7 @@ import {
 } from '@nestjs/swagger';
 import { PaginationDto } from '../../master-management/dtos/pagination.dto';
 
-import { CreateInsurerPreviousInsurerDto, DeleteprevInsMasterDto, UpdateInsurerPreviousInsurerDto } from '../dtos/previous-insurer-master.dto';
+import { CreateInsurerPreviousInsurerDto, DeleteprevInsMasterDto, PrevInsurerListDto, UpdateInsurerPreviousInsurerDto } from '../dtos/previous-insurer-master.dto';
 import { InsurerPreviousInsurer } from '../interfaces/prev-insurer-master.interface';
 import { InsurerPreviousInsurerService } from './prev-insurer-master.service';
 
@@ -92,7 +92,7 @@ export class InsurerPreviousInsurerController {
     type: BaseResponse,
   })
   async list(
-    @Query() query: PaginationDto,
+    @Query() query: PrevInsurerListDto,
   ): Promise<BaseResponse<any>> {
     const { page = 1, limit = 10, ...filters } = query;
     const { items, total, currentPage, totalPages } =

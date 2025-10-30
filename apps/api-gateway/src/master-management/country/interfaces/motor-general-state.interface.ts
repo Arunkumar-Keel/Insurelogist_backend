@@ -6,8 +6,8 @@ export interface StateValue {
   iplCountryId: string;     
   code?: string;           
   displayName?: string;    
-  active: boolean;
-  deleted: boolean;
+  isActive: boolean;
+  isDeleted: boolean;
   createdBy?: string;      
   updatedBy?: string;       
   createdAt?: Date;        

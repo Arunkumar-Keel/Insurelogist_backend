@@ -6,6 +6,8 @@ export class CreateAddonsDto {
   name: string;
   code : string;
   active?: boolean;
+  gProductId:string;
+  gPolicyTypeId: string;
   createdBy?: string;
   updatedBy?: string;
 }
@@ -18,6 +20,8 @@ export class ListAddonsDto {
   name?: string;
   active?: boolean;
   sortOrder?: 'asc' | 'desc';
+  gProductId?:string;
+  gPolicyTypeId?: string;
 }
 
 export class SearchAddonsDto {

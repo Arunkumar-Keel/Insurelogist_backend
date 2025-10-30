@@ -11,7 +11,7 @@ import type { ClientGrpc } from '@nestjs/microservices';
 interface IMotorInsuranceServiceGrpc {
   CreateInsurerDistrict(data: CreateInsurerDistrictDto): Observable<InsurerDistrictValue>;
   GetInsurerDistrict(data: { id: string }): Observable<InsurerDistrictValue>;
-  ListInsurerDistrict(data: {
+  ListInsurerDistricts(data: {
     page: number;
     limit: number;
     sortBy?: string;
@@ -80,7 +80,7 @@ export class InsurerDistrictService implements OnModuleInit {
       dropdown,
     };
 
-    const res = await firstValueFrom(this.grpcService.ListInsurerDistrict(payload));
+    const res = await firstValueFrom(this.grpcService.ListInsurerDistricts(payload));
     const total = res?.total ?? res?.items?.length ?? 0;
     const effectiveLimit = parsedLimit === 0 ? total : parsedLimit;
     const effectivePage = parsedPage === 0 ? 1 : parsedPage;

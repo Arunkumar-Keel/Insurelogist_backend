@@ -1,3 +1,4 @@
+import { PaginationDto } from '@app/shared/dtos/pagination.dto';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ArrayNotEmpty, IsArray, IsBoolean, IsOptional, IsString } from 'class-validator';
 
@@ -33,12 +34,12 @@ export class UpdateInsurerBankDto {
   @IsString()
   id: string;
 
-  @ApiPropertyOptional({ example: 'uuid-insurer-1234', description: 'Updated global insurer ID (g_insurer_id)' })
+  @ApiPropertyOptional({ example: 'uuid-insurer-1234', description: 'Updated general insurer ID' })
   @IsOptional()
   @IsString()
   gInsurerId?: string;
 
-  @ApiPropertyOptional({ example: 'uuid-bank-1234', description: 'Updated global bank ID (g_bank_id)' })
+  @ApiPropertyOptional({ example: 'uuid-bank-1234', description: 'Updated general bank ID (g_bank_id)' })
   @IsOptional()
   @IsString()
   gBankId?: string;
@@ -57,6 +58,18 @@ export class UpdateInsurerBankDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+}
+
+export class InsurerBankListDto  extends PaginationDto{
+  @ApiPropertyOptional({  description: 'filter by general insurer ID ' })
+  @IsOptional()
+  @IsString()
+  gInsurerId?: string;
+
+  @ApiPropertyOptional({ description: 'filter by general bank ID' })
+  @IsOptional()
+  @IsString()
+  gBankId?: string;
 }
 
 export class DeleteInsBankDto {

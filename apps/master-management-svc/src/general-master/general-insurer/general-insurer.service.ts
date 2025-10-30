@@ -29,7 +29,7 @@ export class GeneralInsurerService {
     companyType: dto.companyType,
     websiteUrl: dto.websiteUrl,
     sortOrder: dto.sortOrder ?? 0,
-    isActive: dto.active ?? true,
+    isActive: dto.isActive ?? true,
     isDeleted: dto.deleted ?? false,
     createdBy: dto.createdBy,
   });
@@ -70,7 +70,7 @@ export class GeneralInsurerService {
       companyType: dto.companyType ?? existing.companyType,
       websiteUrl: dto.websiteUrl ?? existing.websiteUrl,
       sortOrder: dto.sortOrder ?? existing.sortOrder,
-      isActive: dto.active ?? existing.isActive,
+      isActive: dto.isActive ?? existing.isActive,
       isDeleted: dto.deleted ?? existing.isDeleted,
       updatedBy: dto.updatedBy,
       updatedAt: new Date(),

@@ -20,6 +20,7 @@ import { PaginationDto } from '../../master-management/dtos/pagination.dto';
 import {
   CreateInsurerFinancerDto,
   DeleteInsFinancerDto,
+  InsurerFinancerListDto,
   UpdateInsurerFinancerDto
 } from '../dtos/insurer-financer.dto';
 import { InsurerFinancer } from '../interfaces/insurer-financer.interface';
@@ -82,7 +83,7 @@ export class InsurerFinancerController {
     type: BaseResponse,
   })
   async list(
-    @Query() query: PaginationDto,
+    @Query() query: InsurerFinancerListDto,
   ): Promise<BaseResponse<any>> {
     const { page = 1, limit = 10, ...filters } = query;
     const { items, total, currentPage, totalPages } =

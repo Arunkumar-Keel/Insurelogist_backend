@@ -54,7 +54,7 @@ export class CreateRTODto {
   @ApiProperty({ example: true, description: "Whether the RTO is active", required: false })
   @IsOptional()
   @IsBoolean()
-  active?: boolean = true;
+  isActive?: boolean = true;
 }
 
 export class UpdateRTODto {

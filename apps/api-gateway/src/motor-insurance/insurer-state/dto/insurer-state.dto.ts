@@ -87,7 +87,7 @@ export class DeleteInsurerStateDto {
 }
 
 export class insurerStateListDto extends PaginationDto{
-@ApiPropertyOptional({example : "filter data by country ID"})
+@ApiPropertyOptional({description : "filter data by country ID"})
 @IsOptional()
 @IsString()
 iCountryId : string

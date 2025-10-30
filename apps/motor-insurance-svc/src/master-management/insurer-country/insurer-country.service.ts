@@ -6,25 +6,43 @@ import {
   CreateInsurerCountryDto,
   UpdateInsurerCountryDto,
 } from './dto/insurer-country.dto';
-import { InsurerValidationService } from '@app/shared/validation';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
+import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 
 @Injectable()
 export class InsurerCountryService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly insurerValidationService: InsurerValidationService,
+    private readonly grpcValidator: DynamicGrpcValidationService,
   ) {}
+      
+  
 
   onModuleInit() {}
 
 
   async createCountry(dto: CreateInsurerCountryDto) {
     try {
-      await this.insurerValidationService.verifyInsurer(dto.gInsurerId);
-      await this.insurerValidationService.verifyCountry(dto.gCountryId);
-
-      return await this.prisma.insurerCountry.create({
+    const insurer = await this.grpcValidator.verify(
+        'masters',
+        'GetInsurer',
+        { id: dto.gInsurerId },
+        'insurer master',
+        { returnData: true }        
+      );
+      console.log('insurerrr', insurer);
+      
+      
+      const country = await this.grpcValidator.verify(
+        'masters',
+        'GetGeneralCountry',
+        { id: dto.gCountryId },
+        'general country',
+        { returnData: true }        
+      );
+      console.log('countrycountry', country);
+      
+      const created =  await this.prisma.insurerCountry.create({
         data: {
           gInsurerId: dto.gInsurerId,
           gCountryId: dto.gCountryId,
@@ -36,12 +54,28 @@ export class InsurerCountryService {
           createdBy: dto.createdBy ?? null,
         },
       });
+       return {
+      id: created.id,
+      gInsurerId: created.gInsurerId,
+      gCountryId: created.gCountryId,
+      code: created.code,
+      name: created.name,
+      countryCode: created.countryCode,
+      isActive: created.isActive,
+      isDeleted: created.isDeleted,
+      createdBy: created.createdBy,
+      createdAt: created.createdAt,
+      updatedAt: created.updatedAt,
+      gInsurerName: insurer.companyName,
+      gCountryName: country.name,
+    };
     } catch (err: any) {
       if (err.code === 'P2002') {
         throw new RpcException({
           code: status.ALREADY_EXISTS,
           message: `Country with this ${err.meta?.target?.join(', ')} already exists`,
         });
+
       }
 
       throw new RpcException({

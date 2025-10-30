@@ -16,7 +16,6 @@ export class insurerMastserController {
   // ------------------- Insurer Master -------------------
   @Post("general/insurer-master")
   @ApiOperation({ summary: "Create a new Insurer master" })
-  @ApiTags('General Insurer')
   @ApiResponse({
     status: 201,
     description: "Insurer master created successfully",
@@ -34,7 +33,6 @@ export class insurerMastserController {
 
   @Get("general/insurer-master/:id")
   @ApiOperation({ summary: "Get a insurer master by ID" })
-  @ApiTags('General Insurer')
   @ApiResponse({
     status: 200,
     description: "Insurer master retrieved successfully",
@@ -53,7 +51,6 @@ export class insurerMastserController {
 
   @Put("general/insurer-master/:id")
   @ApiOperation({ summary: "Update a insurer master by ID" })
-  @ApiTags('General Insurer')
   @ApiResponse({
     status: 200,
     description: "Insurer master updated successfully",
@@ -75,7 +72,6 @@ export class insurerMastserController {
 
   @Get("general/insurer-master")
   @ApiOperation({ summary: "List all insurer master data with pagination" })
-  @ApiTags('General Insurer')
   @ApiResponse({
     status: 200,
     description: "insurer master data retrieved successfully",
@@ -96,7 +92,6 @@ export class insurerMastserController {
 
   @Post("general/insurer-master-delete")
   @ApiOperation({ summary: "Delete a insurer master by ID" })
-  @ApiTags('General Insurer')
   @ApiResponse({
     status: 200,
     description: "insurer master deleted successfully",

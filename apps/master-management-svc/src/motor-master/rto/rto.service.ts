@@ -19,7 +19,8 @@ export class RtoService {
     { id: dto.cityId, isDeleted: false },
     { name: true }
   );
-
+  console.log('testttttttttt', dto);
+  
   if (!city) {
     return ResponseFactory.notFound(ResponseMessages.MOTOR_RTO.NOT_FOUND);
   }

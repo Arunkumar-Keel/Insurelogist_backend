@@ -32,8 +32,8 @@ export class GeneralBankBranchController {
 
  @GrpcMethod('MasterManagementService', 'ListBranches')
 async listBranch(data: { page: number; limit: number; filters?: Record<string, string> }) {
-  const page = data.page || 1;
-  const limit = data.limit || 10;
+  const page = data.page || 0;
+  const limit = data.limit || 0;
   const filterMap = data.filters || {};
 
   const servicePayload = {
