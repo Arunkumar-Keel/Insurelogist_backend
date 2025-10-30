@@ -39,7 +39,7 @@ export class CreateGeneralCountryDto {
   })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 }
 
 export class UpdateGeneralCountryDto {
@@ -81,7 +81,7 @@ export class UpdateGeneralCountryDto {
   })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 }
 
 export class ListGeneralCountryDto {

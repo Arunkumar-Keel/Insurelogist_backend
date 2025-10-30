@@ -25,7 +25,7 @@ export class CreateKeyValueStoreDto {
   @ApiProperty({ example: true, description: 'Whether this key is active', required: false })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 }
 export class UpdateKeyValueStoreDto {
   @ApiProperty({ example: 'uuid-cat-001', description: 'ID of the category', required: false })
@@ -53,7 +53,7 @@ export class UpdateKeyValueStoreDto {
   @ApiProperty({ example: false, description: 'Whether the key is active', required: false })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 }
 export class ListKeyValueStoreDto extends PaginationDto{
  

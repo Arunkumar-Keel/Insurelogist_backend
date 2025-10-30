@@ -23,7 +23,7 @@ export class CreateAddonsDto {
   @ApiProperty({ example: true, description: 'Whether the addon is active' })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 }
 
 export class UpdateAddonsDto extends PartialType(CreateAddonsDto) {}
@@ -51,7 +51,7 @@ export class ListAddonsDto {
   @ApiProperty({ example: true, required: false, description: 'Filter by active status' })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 
   @ApiProperty({ example: 'asc', required: false, enum: ['asc', 'desc'], description: 'Sort by created date' })
   @IsOptional()

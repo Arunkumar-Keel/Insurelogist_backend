@@ -14,7 +14,7 @@ export class CreateBodyStyleDto {
   @ApiProperty({ example: true, description: 'Whether the body style is active', default: true })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 }
 
 export class UpdateBodyStyleDto {

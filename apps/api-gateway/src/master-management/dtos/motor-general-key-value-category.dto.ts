@@ -16,7 +16,7 @@ export class CreateGeneralKeyValueCategoryDto {
   @ApiProperty({ example: true, description: 'Whether the category is active or not', required: false })
   @IsBoolean()
   @IsOptional()
-  active?: boolean;
+  isActive?: boolean;
 }
 export class ListGeneralKeyValueCategoryFilterDto {
   @ApiProperty({ example: 1, description: 'Page number', required: false })
@@ -64,7 +64,7 @@ export class ListGeneralKeyValueCategoryFilterDto {
   @ApiProperty({ example: true, description: 'Filter by active status', required: false })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 
   @ApiProperty({ example: 'user1', description: 'Filter by createdBy', required: false })
   @IsOptional()
@@ -96,5 +96,5 @@ export class UpdateGeneralKeyValueCategoryDto {
   @ApiProperty({ example: true, description: 'Whether the category is active', required: false })
   @IsBoolean()
   @IsOptional()
-  active?: boolean;
+  isActive?: boolean;
 }
