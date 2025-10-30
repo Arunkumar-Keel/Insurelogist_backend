@@ -7,6 +7,6 @@ import { GrpcModule } from '../../../../../libs/grpc/grpc-module';
 @Module({
   imports:[GrpcModule],
   controllers: [InsurerAddonsController],
-  providers: [InsurerAddonsService,PrismaService],
+  providers: [InsurerAddonsService,PrismaService,],
 })
 export class InsurerAddonsModule {}
