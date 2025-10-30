@@ -26,7 +26,7 @@ export class CreateGeneralKeyValueStoreDto {
   @ApiProperty({ example: true, description: 'Whether this key is active', required: false })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 }
 export class UpdateGeneralKeyValueStoreDto {
   @ApiProperty({ example: 'uuid-cat-001', description: 'ID of the category', required: false })
@@ -54,7 +54,7 @@ export class UpdateGeneralKeyValueStoreDto {
   @ApiProperty({ example: false, description: 'Whether the key is active', required: false })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 }
 export class ListGeneralKeyValueStoreDto {
   @ApiProperty({ example: 1, required: false })

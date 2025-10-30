@@ -33,7 +33,7 @@ export class UpdateGeneralCityDto {
   @ApiProperty({ example: true, description: "Whether the city is active", required: false })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 }
 
 export class ListGeneralCityDto {
@@ -55,7 +55,7 @@ export class ListGeneralCityDto {
   @ApiProperty({ example: true, description: "Filter by active status", required: false })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 }
 
 export class SearchGeneralCityDto {

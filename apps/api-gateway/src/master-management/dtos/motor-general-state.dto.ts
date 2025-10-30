@@ -44,7 +44,7 @@ export class CreateGeneralStateDto {
   })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 }
 
 // Update DTO extends Create DTO with PartialType
@@ -79,7 +79,7 @@ export class ListGeneralStateDto {
   @ApiProperty({ example: true, description: 'Filter by active status', required: false })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 }
 
 // Search DTOs
