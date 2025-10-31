@@ -307,12 +307,12 @@ export class ApiEngineKeyValueStoreService {
     const notFoundIds = idArray.filter(id => !foundIds.includes(id));
     if (notFoundIds.length > 0) {
       ResponseFactory.notFound(
-        `General Key Value Store with IDs ${notFoundIds.join(', ')} not found or already deleted`
+        `Key Value Store with IDs ${notFoundIds.join(', ')} not found or already deleted`
       );
     }
     await Promise.all(
       foundIds.map(id => {
-        console.log('Soft deleting General Key Value Store ID:', id);
+        console.log('Soft deleting  Key Value Store ID:', id);
         return this.repo.update<ApiEngineKeyValueStore, Partial<ApiEngineKeyValueStore>>(
           'apiEngineKeyValueStore',
           { id },
