@@ -77,8 +77,6 @@ export class MmvService {
         isActive: dto.isActive ?? existingMake.isActive,
       }
     );
-
-
     return updatedMake;
   }
 

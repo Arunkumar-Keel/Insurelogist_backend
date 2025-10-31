@@ -79,6 +79,7 @@ export class InsurerDistrictService implements OnModuleInit {
       searchTerm,
       dropdown,
     };
+    
 
     const res = await firstValueFrom(this.grpcService.ListInsurerDistricts(payload));
     const total = res?.total ?? res?.items?.length ?? 0;
