@@ -149,17 +149,17 @@ export const ResponseMessages = {
     PRODUCT_NOT_FOUND: 'Product not found',
     POLICY_NOTFOUND: 'PolicyType not found',
   },
-   MOTOR_RTO: {
+  MOTOR_RTO: {
     CREATE_SUCCESS: 'Motor RTO created successfully.',
     UPDATE_SUCCESS: 'Motor RTO updated successfully.',
     DELETE_SUCCESS: 'Motor RTO deleted successfully.',
     NOT_FOUND: 'Motor RTO not found.',
     FETCH_SUCCESS: 'Motor RTO retrieved successfully.',
     ALREADY_EXISTS: 'RTO with this name already exists in the selected state',
-    RTO_NOT_FOUND:'Referenced RTO Region or Zone not found',
+    RTO_NOT_FOUND: 'Referenced RTO Region or Zone not found',
 
   },
-   GENERALFINANCERLISTMASTER: {
+  GENERALFINANCERLISTMASTER: {
     CREATE_SUCCESS: 'General Financer List Master created successfully.',
     UPDATE_SUCCESS: 'General Financer List Master updated successfully.',
     DELETE_SUCCESS: 'General Financer List Master deleted successfully.',
@@ -168,7 +168,7 @@ export const ResponseMessages = {
     ALREADY_EXISTS: 'General Financer List Master with this name already exists',
 
   },
-   GENERALBANK: {
+  GENERALBANK: {
     CREATE_SUCCESS: 'General Bank created successfully.',
     UPDATE_SUCCESS: 'General Bank updated successfully.',
     DELETE_SUCCESS: 'General Bank deleted successfully.',
@@ -177,7 +177,7 @@ export const ResponseMessages = {
     ALREADY_EXISTS: 'General Bank with this name already exists',
 
   },
-   INSURER_ADDON: {
+  INSURER_ADDON: {
     CREATE_SUCCESS: 'Insurer Addon created successfully.',
     UPDATE_SUCCESS: 'Insurer Addon updated successfully.',
     DELETE_SUCCESS: 'Insurer Addon deleted successfully.',
@@ -188,7 +188,7 @@ export const ResponseMessages = {
     PRODUCT_NOT_FOUND: 'Product not found',
     POLICY_NOTFOUND: 'PolicyType not found',
   },
-FIELD_DICTIONARY: {
+  FIELD_DICTIONARY: {
     CREATE_SUCCESS: 'Field Dictionary created successfully.',
     UPDATE_SUCCESS: 'Field Dictionary updated successfully.',
     DELETE_SUCCESS: 'Field Dictionary deleted successfully.',
@@ -200,6 +200,23 @@ FIELD_DICTIONARY: {
     DATA_TYPE_NOT_FOUND: 'Data type not found.',
     WIDGET_TYPE_NOT_FOUND: 'Widget type not found.',
     VALIDATION_FAILED: 'Invalid data or constraints provided for Field Dictionary.',
+
+  },
+  FIELD_MAPPING: {
+    CREATED_SUCCESS: "Field mapping created successfully.",
+    FETCH_SUCCESS: "Field mapping retrieved successfully.",
+    UPDATED_SUCCESS: "Field mapping updated successfully.",
+    DELETED_SUCCESS: "Field mapping deleted successfully.",
+    NOT_FOUND: "Field mapping not found.",
+    ALREADY_EXISTS: "Field mapping already exists for the given combination.",
+    FETCH_ALL_SUCCESS: "Field mappings fetched successfully.",
+    VALIDATION_FAILED: "Field mapping validation failed.",
+    INTERNAL_ERROR: "An unexpected error occurred while processing field mapping.",
+    DUPLICATE_ENTRY: 'Field mapping already exists with the same configuration.',
+    FIELD_NOT_FOUND: 'Referenced Field Dictionary not found.',
+    REGISTRY_NOT_FOUND: 'Referenced Insurer Registry not found.',
+    API_CATEGORY_NOT_FOUND: 'Referenced API Category not found.',
+    TRANSFORM_FN_NOT_FOUND: 'Referenced Transform Function not found.',
   },
   GENERIC: {
     OPERATION_SUCCESS: 'Operation successful.',

@@ -1,0 +1,132 @@
+import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
+import { FieldmappingService } from './fieldmapping.service';
+import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
+import { ResponseMessages } from '@app/shared/utils/response-messages';
+import { BaseResponse, ResponseFactory } from '@app/shared';
+import { FieldMapping } from './interface/fieldmapping.interface';
+import { CreateFieldMappingDto, ListFieldMappingDto, UpdateFieldMappingDto } from './dto/fieldmapping.dto';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
+
+@Controller('reference')
+export class FieldmappingController {
+  constructor(private readonly fieldmappingService: FieldmappingService) { }
+
+  @Post("api-engine/field-mapping")
+  @ApiOperation({ summary: "Create a new field mapping" })
+  @ApiResponse({
+    status: 201,
+    description: ResponseMessages.FIELD_MAPPING.CREATED_SUCCESS,
+    type: BaseResponse<FieldMapping>,
+  })
+  async createFieldMapping(
+    @Body() dto: CreateFieldMappingDto
+  ): Promise<BaseResponse<FieldMapping>> {
+    const field = await this.fieldmappingService.createFieldMapping(dto);
+    const parsedResponse = {
+      ...field,
+      mappingConfig:
+        typeof field.mappingConfig === "string" ? JSON.parse(field.mappingConfig) : field.mappingConfig,
+
+    };
+    return ResponseFactory.created(parsedResponse, ResponseMessages.FIELD_MAPPING.CREATED_SUCCESS);
+  }
+
+
+  @Get("api-engine/field-mapping/:id")
+  @ApiOperation({ summary: "Get a field mapping by ID" })
+  @ApiResponse({
+    status: 200,
+    description: ResponseMessages.FIELD_MAPPING.FETCH_SUCCESS,
+    type: BaseResponse<FieldMapping>,
+  })
+  async getFieldMapping(
+    @Param("id") id: string
+  ): Promise<BaseResponse<FieldMapping>> {
+    const keyValue = await this.fieldmappingService.getFieldMapping(id) as any;
+    return ResponseFactory.success({
+      ...keyValue,
+      mappingConfig: keyValue.mappingConfig ? JSON.parse(keyValue.mappingConfig) : {},
+    }, ResponseMessages.FIELD_MAPPING.FETCH_SUCCESS);
+  }
+  @Put("api-engine/field-mapping/:id")
+  @ApiOperation({ summary: "Update a field mapping by ID" })
+  @ApiResponse({
+    status: 200,
+    description: ResponseMessages.FIELD_MAPPING.UPDATED_SUCCESS,
+    type: BaseResponse<FieldMapping>,
+  })
+  async updateFieldMapping(
+    @Param("id") id: string,
+    @Body() dto: UpdateFieldMappingDto
+  ): Promise<BaseResponse<FieldMapping>> {
+    const field = await this.fieldmappingService.updateFieldMapping({ ...dto, id });
+    const parseConfig = (config: any) => {
+      try {
+        if (typeof config === 'string') {
+          const first = JSON.parse(config);
+          return typeof first === 'string' ? JSON.parse(first) : first;
+        }
+        return config;
+      } catch {
+        return config;
+      }
+    };
+
+    const parsedResponse = {
+      ...field,
+      mappingConfig: parseConfig(field.mappingConfig),
+    };
+    return ResponseFactory.success(parsedResponse, ResponseMessages.FIELD_MAPPING.UPDATED_SUCCESS);
+  }
+
+  @Post("api-engine/field-mapping-delete")
+  @ApiOperation({ summary: "Delete a field mapping by ID" })
+  @ApiResponse({
+    status: 200,
+    description: ResponseMessages.FIELD_MAPPING.DELETED_SUCCESS,
+    type: BaseResponse<null>,
+  })
+  async deleteFieldMapping(@Body() dto: DeleteDto
+  ): Promise<BaseResponse<null>> {
+    await this.fieldmappingService.deleteFieldMapping(dto);
+
+    return ResponseFactory.success(null, ResponseMessages.FIELD_MAPPING.DELETED_SUCCESS);
+  }
+
+  @Get("api-engine/field-mapping")
+  @ApiOperation({ summary: "List field-mapping with filters, pagination and sort" })
+  @ApiResponse({
+    status: 200,
+    description: ResponseMessages.FIELD_MAPPING.FETCH_SUCCESS,
+    type: BaseResponse<{ items: FieldMapping[]; total: number }>,
+  })
+  async listFieldMapping(
+    @Query() query: ListFieldMappingDto
+  ): Promise<BaseResponse<any>> {
+    const {
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+      dropdown = false,
+      ...filters
+    } = query;
+
+    const result = await this.fieldmappingService.listFieldMapping({
+      page: Number(page),
+      limit: Number(limit),
+      filters,
+      sortBy,
+      sortOrder,
+      dropdown,
+    });
+
+    const { items = [], total = 0, currentPage = page, limit: responseLimit = limit, totalPages = 0 } = result;
+    return ResponseFactory.success(
+      { items, total, page: currentPage, limit: responseLimit, totalPages },
+
+      ResponseMessages.FIELD_MAPPING.FETCH_SUCCESS
+    );
+  }
+
+}

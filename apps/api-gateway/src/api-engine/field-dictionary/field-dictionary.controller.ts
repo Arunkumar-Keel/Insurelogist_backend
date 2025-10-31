@@ -58,7 +58,7 @@ export class FieldDictionaryController {
      description: ResponseMessages.FIELD_DICTIONARY.UPDATE_SUCCESS,
      type: BaseResponse<FieldDictionary>,
    })
-   async updateApiEngineKeyValueStore(
+   async updateFieldDictionary(
      @Param("id") id: string,
      @Body() dto: UpdateFieldDictionaryDto
    ): Promise<BaseResponse<FieldDictionary>> {
@@ -97,7 +97,7 @@ export class FieldDictionaryController {
            description: ResponseMessages.FIELD_DICTIONARY.FETCH_SUCCESS,
            type: BaseResponse<{ items: FieldDictionaryDto[]; total: number }>,
          })
-         async listApiEngineKeyValueCategory(
+         async listFieldDictionary(
            @Query() query: ListFieldDictionaryDto
          ): Promise<BaseResponse<any>> {
            const {

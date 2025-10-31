@@ -14,6 +14,7 @@ export class ListKeyValueStoreDto {
   page?: number;
   limit?: number;
   categoryId?: string;
+  code?:string;
   parentKeyId?: string;
   keyName?: string;
   isActive?: boolean;
