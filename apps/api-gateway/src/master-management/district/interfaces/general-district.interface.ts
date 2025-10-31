@@ -5,8 +5,8 @@ export interface GeneralDistrict {
   stateId: string;
   name: string;
   displayName: string;
-  active: boolean;
-  deleted: boolean;
+  isActive: boolean;
+  isDeleted: boolean;
   
 
 }

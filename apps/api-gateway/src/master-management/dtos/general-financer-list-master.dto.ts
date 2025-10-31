@@ -16,12 +16,9 @@ export class CreateGeneralFinancerListDto {
   @ApiProperty({ example: true, description: 'Whether the financer is active' })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 
-  @ApiProperty({ example: 'system-user', description: 'Creator ID' })
-  @IsOptional()
-  @IsString()
-  createdBy?: string;
+ 
 }
 export class UpdateGeneralFinancerListDto extends PartialType(CreateGeneralFinancerListDto) {}
 
@@ -48,7 +45,7 @@ export class ListGeneralFinancerListDto {
   @ApiProperty({ example: true, required: false, description: 'Filter by active status' })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 
   @ApiProperty({ example: 'asc', required: false, enum: ['asc', 'desc'], description: 'Sort by created date' })
   @IsOptional()

@@ -14,10 +14,10 @@ interface IMasterManagementServiceGrpc {
     name?: string;
     code?: string;
     displayName?: string;
-    active?: boolean;
+    isActive?: boolean;
     createdBy?: string;
     updatedBy?: string;
-    deleted?: boolean;
+    isDeleted?: boolean;
     sortBy?: string;
     sortOrder?: string;
     searchTerm?: string;

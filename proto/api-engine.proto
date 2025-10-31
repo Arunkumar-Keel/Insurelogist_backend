@@ -3,7 +3,7 @@ syntax = "proto3";
 package api_engine;
 
 import "google/protobuf/timestamp.proto";
-
+import "google/protobuf/struct.proto";
 service ApiEngineService {
   rpc CreateInsurerRegistry(CreateInsurerRegistryRequest) returns (CreateInsurerRegistryResponse);
   rpc GetInsurerRegistry(GetInsurerRegistryRequest) returns (GetInsurerRegistryResponse);
@@ -12,10 +12,25 @@ service ApiEngineService {
   rpc ListInsurerRegistries(ListInsurerRegistriesRequest) returns (ListInsurerRegistriesResponse);
 
   rpc CreateApiEngineKeyValueCategory(CreateKeyValueCategoryRequest) returns (CreateKeyValueCategoryResponse);
-  rpc GetApiEngineKeyValueCategory (GetApiEngineKeyValueCategoryRequest) returns (CreateKeyValueCategoryResponse);
+  rpc GetApiEngineKeyValueCategory (GetRequest) returns (CreateKeyValueCategoryResponse);
   rpc ListApiEngineKeyValueCategory(ListApiEngineKeyValueCategoryRequest) returns (ApiEngineKeyValueCategoryList);
   rpc UpdateApiEngineKeyValueCategory (UpdateApiEngineKeyValueCategoryRequest) returns (CreateKeyValueCategoryResponse);
-  rpc DeleteApiEngineKeyValueCategory (DeleteApiEngineKeyValueCategoryRequest) returns (Empty);
+  rpc DeleteApiEngineKeyValueCategory (DeleteRequest) returns (Empty);
+
+  rpc createApiEngineKeyValueStore(CreateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
+  rpc GetApiEngineKeyValueStore(GetRequest) returns (CreateKeyValueStoreResponse);
+  rpc ListApiEngineKeyValueStore(ListApiEngineKeyValueStoreRequest) returns (ApiEngineKeyValueStoreList); 
+  rpc UpdateApiEngineKeyValueStore(UpdateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
+  rpc DeleteApiEngineKeyValueStore(DeleteRequest) returns (Empty);
+
+  rpc CreateFieldDictionary(CreateFieldDictionaryRequest) returns (FieldDictionary);
+  rpc GetFieldDictionary(GetRequest) returns (FieldDictionary);
+  rpc UpdateFieldDictionary(UpdateFieldDictionaryRequest) returns (FieldDictionary);
+  rpc DeleteFieldDictionary(DeleteRequest) returns (Empty);
+  rpc ListFieldDictionary(ListFieldDictionaryRequest) returns (FieldDictionaryList); 
+
+
+
 }
 
 //-------------------Insurer-registry -----------------------
@@ -212,4 +227,149 @@ message UpdateApiEngineKeyValueCategoryRequest {
   bool isActive = 5;
 }
 
-message DeleteApiEngineKeyValueCategoryRequest {string ids = 1;}
+
+message ListPaginationRequest {
+  int32 page = 1;  
+  int32 limit = 2; 
+  map<string, string> filters = 3;
+}
+
+message CreateKeyValueStoreRequest {
+  string categoryId = 1;
+  string keyName = 2;
+  string parentKeyId = 3;
+  string metadata = 4;
+  bool active = 5;
+}
+
+message CreateKeyValueStoreResponse {
+  string id = 1;
+  string categoryId = 2;
+  string keyName = 3;
+  string parentKeyId = 4;
+  string metadata = 5;
+  bool isActive = 6;
+  bool isDeleted = 7;                    
+  string createdBy = 8;                
+  string updatedBy = 9;               
+  string createdAt = 10;               
+  string updatedAt = 11;               
+  KeyValueCategory category = 12;
+  ParentKeyValue parent = 13;                    
+  repeated CreateKeyValueStoreResponse keyValues = 14;
+  
+}
+
+message KeyValueCategory {
+  string id = 1;
+  string categoryName = 2;
+  string description = 3;
+}
+message ParentKeyValue {
+  string id = 1;
+  string keyName = 2;
+}
+message GetRequest {string id = 1;}
+
+message ListApiEngineKeyValueStoreRequest {int32 page = 1;int32 limit = 2; string categoryId = 3;string keyName = 4;bool isActive = 5;string createdBy = 6;string updatedBy = 7;bool deleted = 8;string sortBy=9;string sortOrder=10;bool dropdown=11;string parentKeyId=12;string searchTerm=13;bool parent=14;}
+message ApiEngineKeyValueStoreList {
+  repeated CreateKeyValueStoreResponse items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+
+message UpdateKeyValueStoreRequest {
+  string id = 1;
+  string categoryId = 2;
+  string keyName = 3;
+  string parentKeyId = 4;
+  bool isActive = 5;
+  string metadata = 6;
+
+}
+
+message DeleteRequest {
+  string ids = 1;
+}
+
+
+message FieldDictionary {
+  string id = 1;
+  string name = 2;
+  string label = 3;
+  string dataTypeId = 4;
+  string constraints = 5;
+  string widgetTypeId = 6;
+  string widgetOptions = 7;
+  string fieldCategoryId = 8;
+  bool isRequired = 9;
+  string gProductId = 10;
+  string description = 11;
+  bool isActive = 12;
+  string createdAt = 13;
+  string updatedAt = 14;
+  widgetType widgetType=15;
+  fieldCategory fieldCategory=16;
+  dataType dataType=17;
+  product product=18;
+  
+  
+}
+
+message widgetType {
+  string id = 1;
+  string keyName = 2;
+  string categoryId = 3;
+}
+message product {
+  string id = 1;
+  string keyName = 2;
+}
+message fieldCategory {
+  string id = 1;
+  string keyName = 2;
+  string categoryId = 3;
+}
+message dataType {
+  string id = 1;
+  string keyName = 2;
+  string categoryId = 3;
+}
+// Create DTO
+message CreateFieldDictionaryRequest {
+  string name = 1;
+  string label = 2;
+  string dataTypeId = 3;
+  string constraints = 4;
+  string widgetTypeId = 5;
+  string widgetOptions = 6;
+  string fieldCategoryId = 7;
+  bool isRequired = 8;
+  string gProductId = 9;
+  string description = 10;
+  bool isActive = 11;
+}
+
+message UpdateFieldDictionaryRequest {
+  string id=1;
+  string name = 2;
+  string label = 3;
+  string dataTypeId = 4;
+  string constraints = 5;
+  string widgetTypeId = 6;
+  string widgetOptions = 7;
+  string fieldCategoryId = 8;
+  bool isRequired = 9;
+  string gProductId = 10;
+  string description = 11;
+  bool isActive = 12;
+}
+
+message ListFieldDictionaryRequest {int32 page = 1;int32 limit = 2; bool isActive = 3;string createdBy = 4;string updatedBy = 5;bool isDeleted = 6;string sortBy=7;string sortOrder=8;bool dropdown=9;string searchTerm=10;string fieldCategoryId=11;string gProductId=12;string widgetTypeId=13;string dataTypeId=14;}
+message FieldDictionaryList {
+  repeated FieldDictionary items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}

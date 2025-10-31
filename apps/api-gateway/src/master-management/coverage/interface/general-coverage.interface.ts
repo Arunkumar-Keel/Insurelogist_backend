@@ -6,8 +6,8 @@ export interface CoverageValue {
   description:string;
   autoApply:boolean;
   mandatory:boolean;
-  active:boolean;
-  deleted:boolean;
+  isActive:boolean;
+  isDeleted:boolean;
 }
 
 export interface ListGeneralCoverageParams {

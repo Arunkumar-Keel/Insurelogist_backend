@@ -5,6 +5,8 @@ import { AppConfigModule } from '@app/config';
 import { PrismaService } from './prisma-service/prisma.service';
 import { GrpcModule } from '../../../libs/grpc/grpc-module';
 import { ApiEngineKeyValueCategoryModule } from './api-engine-key-value-category/api-engine-key-value-category.module';
+import { ApiEngineKeyValueStoreModule } from './api-engine-key-value-store/api-engine-key-value-store.module';
+import { FieldDictionaryModule } from './field-dictionary/field-dictionary.module';
 
 @Module({
   imports: [
@@ -12,6 +14,8 @@ import { ApiEngineKeyValueCategoryModule } from './api-engine-key-value-category
     GrpcModule,
     // InsurerRegistryModule,
     ApiEngineKeyValueCategoryModule,
+    ApiEngineKeyValueStoreModule,
+    FieldDictionaryModule,
   ],
   providers: [PrismaService],  
   

@@ -4,6 +4,8 @@ import { ClientsModule, Transport } from '@nestjs/microservices';
 import { join } from 'path';
 import { InsurerRegistryModule } from './insurer-registry/insurer-registery.module';
 import { ApiengineKeyValueCategoryModule } from './apiengine-key-value-category/apiengine-key-value-category.module';
+import { ApiEngineKeyValueStoreModule } from './api-engine-key-value-store/api-engine-key-value-store.module';
+import { FieldDictionaryModule } from './field-dictionary/field-dictionary.module';
 
 @Module({
   imports: [
@@ -28,7 +30,9 @@ import { ApiengineKeyValueCategoryModule } from './apiengine-key-value-category/
       },
     ]),
     InsurerRegistryModule,
-    ApiengineKeyValueCategoryModule
+    ApiengineKeyValueCategoryModule,
+    ApiEngineKeyValueStoreModule,
+    FieldDictionaryModule,
   ],
   exports: [
     ClientsModule,            

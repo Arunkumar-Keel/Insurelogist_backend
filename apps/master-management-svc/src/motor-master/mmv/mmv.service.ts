@@ -389,17 +389,16 @@ export class MmvService {
 
   const where: Record<string, any> = { isDeleted: false };
 
-  // Existing filters
+  // --- Filters ---
   if (filters.isActive === true || filters.isActive === 'true') where.isActive = true;
   else if (filters.isActive === false || filters.isActive === 'false') where.isActive = false;
 
   if (filters.createdBy) where.createdBy = filters.createdBy;
   if (filters.updatedBy) where.updatedBy = filters.updatedBy;
-
-  // New filters for motorCategoryId and motorMakeId
   if (filters.motorCategoryId) where.motorCategoryId = filters.motorCategoryId;
   if (filters.motorMakeId) where.motorMakeId = filters.motorMakeId;
 
+  // --- Query Options ---
   const queryOptions = buildQueryOptions({
     entityName: 'motorModel',
     filters: where,
@@ -414,29 +413,40 @@ export class MmvService {
 
   const { dropdown: _unused, ...repoQuery } = queryOptions;
 
-  let selectSafe: Record<string, boolean> | undefined;
+  // --- Select Fields ---
+  let selectSafe: Record<string, any> | undefined;
 
   if (dropdown) {
-    if (repoQuery.select && Object.keys(repoQuery.select).length > 0) {
-      selectSafe = repoQuery.select;
-    } else {
-      selectSafe = { id: true, name: true };
-    }
+    // Minimal fields for dropdown
+    selectSafe = { id: true, name: true };
   } else {
-    selectSafe = undefined;
+    // Include associations when not in dropdown mode
+    selectSafe = {
+      id: true,
+      name: true,
+      isActive: true,
+      motorMakeId: true,
+      motorCategoryId: true,
+      createdBy: true,
+      updatedBy: true,
+      createdAt: true,
+      updatedAt: true,
+      make: { select: { id: true, name: true } },
+      motorCategory: { select: { id: true, keyName: true } },
+    };
   }
 
+  // --- Fetch Data ---
   const [items, totalItems] = await this.repo.runInTransaction(async () => [
-    await this.repo.findAll<MotorModel>('motorModel', {
+    await this.repo.findAll('motorModel', {
       where: repoQuery.where,
       skip: repoQuery.skip,
       take: repoQuery.take,
       orderBy: repoQuery.orderBy,
       select: selectSafe,
     }),
-    await this.repo.count<MotorModel>('motorModel', repoQuery.where),
+    await this.repo.count('motorModel', repoQuery.where),
   ]);
-
   const totalPages = limit > 0 ? Math.ceil(totalItems / limit) : 1;
 
   return {
@@ -447,6 +457,7 @@ export class MmvService {
     limit,
   };
 }
+
 
 
 
@@ -542,7 +553,7 @@ let bodyStyle: any = null;
     launchYear: dto.launchYear,
     motorCategoryId: dto.motorCategoryId, 
     motorModelId: motorModel.id,
-    normalizedMmv: dto.normalizedMmv ?? "",
+    normalizedMmv: dto.normalizedMmv ,
     fuelTypeId: dto.fuelTypeId,
     bodyTypeId: dto.bodyTypeId,
     bodyStyleId:dto.bodyStyleId,

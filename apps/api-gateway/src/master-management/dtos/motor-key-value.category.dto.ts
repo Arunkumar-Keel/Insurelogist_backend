@@ -15,7 +15,7 @@ export class CreateKeyValueCategoryDto {
   @ApiProperty({ example: true, description: 'ID format for the category' })
   @IsBoolean()
   @IsOptional()
-  active?: boolean;
+  isActive?: boolean;
 
   
 }
@@ -66,7 +66,7 @@ export class ListCategoryFilterDto {
   @ApiProperty({ example: true, description: 'Filter by active status', required: false })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 
   @ApiProperty({ example: 'user1', description: 'Filter by createdBy', required: false })
   @IsOptional()
@@ -99,5 +99,5 @@ export class UpdateKeyValueCategoryDto {
   @ApiProperty({ example: true, description: 'Whether the category is active', required: false })
   @IsBoolean()
   @IsOptional()
-  active?: boolean;
+  isActive?: boolean;
 }

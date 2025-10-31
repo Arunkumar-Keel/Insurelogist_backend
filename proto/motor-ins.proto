@@ -130,13 +130,7 @@ service MotorInsuranceService {
   rpc UpdateInsurerDiscount(UpdateInsurerDiscountRequest) returns (InsurerDiscountResponse);
   rpc DeleteInsurerDiscount(DeleteInsurerDiscountRequest) returns (DeleteInsurerDiscountResponse);
 
-  // Mapping tables
-  rpc CreateInsurerAddonMap(CreateInsurerAddonMapRequest) returns (InsurerAddonMapResponse);
-  rpc GetInsurerAddonMap(GetInsurerAddonMapRequest) returns (InsurerAddonMapResponse);
-  rpc ListInsurerAddonMaps(ListPaginationRequest) returns (ListInsurerAddonMapResponse);
-  rpc UpdateInsurerAddonMap(UpdateInsurerAddonMapRequest) returns (InsurerAddonMapResponse);
-  rpc DeleteInsurerAddonMap(DeleteInsurerAddonMapRequest) returns (Empty);
-
+  
   rpc CreateInsurerCoverageMap(CreateInsurerCoverageMapRequest) returns (InsurerCoverageMapResponse);
   rpc GetInsurerCoverageMap(GetInsurerCoverageMapRequest) returns (InsurerCoverageMapResponse);
   rpc ListInsurerCoverageMaps(ListPaginationRequest) returns (ListInsurerCoverageMapResponse);
@@ -1005,6 +999,8 @@ message CreateInsurerAddonRequest {
   string code = 3;
   string name = 4;
   bool isActive = 5;
+  string gPolicyTypeId=6;
+  string gProductId=7;
 }
 message UpdateInsurerAddonRequest {
   string id = 1;
@@ -1012,6 +1008,8 @@ message UpdateInsurerAddonRequest {
   string code = 3;
   string name = 4;
   bool isActive = 5;
+  string gPolicyTypeId=6;
+  string gProductId=7;
 }
 message GetInsurerAddonRequest { string id = 1; }
 message DeleteInsurerAddonsRequest { repeated string ids = 1; }
@@ -1029,6 +1027,10 @@ message InsurerAddon {
   string deletedAt = 10;
   string gInsurerName = 11;
   string gAddonName = 12;
+  string gProductId = 13;
+  string gProductName = 14;
+  string gPolicyTypeId = 15;
+  string gPolicyTypeName = 16;
 }
 message InsurerAddonResponse { InsurerAddon addon = 1; }
 message ListInsurerAddonsRequest {
@@ -1038,6 +1040,9 @@ message ListInsurerAddonsRequest {
   string gInsurerId = 4;
   bool isActive = 5;
   bool dropdown = 6;
+  string gAddonId=7;
+   string gProductId=8;
+  string gPolicyTypeId=9;
 }
 message ListInsurerAddonsResponse {
   repeated InsurerAddon items = 1;
@@ -1160,39 +1165,8 @@ message DeleteInsurerDiscountResponse {
 }
 
 
-// Mapping tables: AddonMap, CoverageMap, DiscountMap
-message CreateInsurerAddonMapRequest {
-  string gProductId = 1;
-  string gPolicyTypeId = 2;
-  string iAddonId = 3;
-  bool isActive = 4;
-}
-message UpdateInsurerAddonMapRequest {
-  string id = 1;
-  string gProductId = 2;
-  string gPolicyTypeId = 3;
-  string iAddonId = 4;
-  bool isActive = 5;
-}
-message GetInsurerAddonMapRequest { string id = 1; }
-message DeleteInsurerAddonMapRequest {repeated string ids = 1; }
-message InsurerAddonMapResponse {
-  string id = 1;
-  string gProductId = 2;
-  string gPolicyTypeId = 3;
-  string iAddonId = 4;
-  bool isActive = 5;
-  bool isDeleted = 6;
-  string createdAt = 7;
-  string updatedAt = 8;
-  string deletedAt = 9;
-}
-message ListInsurerAddonMapResponse {
-  repeated InsurerAddonMapResponse items = 1;
-  int32 totalItems = 2;
-  int32 totalPages = 3;
-  int32 currentPage = 4;
-}
+
+
 
 message CreateInsurerCoverageMapRequest {
   string gProductId = 1;
