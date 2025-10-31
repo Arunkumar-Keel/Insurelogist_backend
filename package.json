@@ -27,7 +27,11 @@
     "test:e2e": "jest --config ./apps/Insurologist/test/jest-e2e.json",
     "docker:build": "docker compose build --no-cache ",
     "docker:up": "docker compose up",
-    "docker:down": "docker compose down "
+    "docker:down": "docker compose down ",
+
+    "seed:master": "ts-node apps/master-management-svc/src/database/seed.main.ts",
+    "seed:insurer": "ts-node apps/motor-insurance-svc/src/database/seed.main.ts",
+    "seed:all": "npm run seed:general && npm run seed:motor && npm run seed:insurer"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.899.0",

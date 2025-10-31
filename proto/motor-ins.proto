@@ -149,7 +149,7 @@ service MotorInsuranceService {
   rpc ListInsurerPreviousInsurers(ListPaginationRequest) returns (ListInsurerPreviousInsurerResponse);
   rpc UpdateInsurerPreviousInsurer(UpdateInsurerPreviousInsurerRequest) returns (InsurerPreviousInsurerResponse);
   rpc DeleteInsurerPreviousInsurer(DeleteInsurerPreviousInsurerRequest) returns (Empty);
-
+   
   // Bulk upload
   rpc BulkUploadInsurer(BulkUploadRequest) returns (BulkUploadResponse);
 
@@ -895,10 +895,13 @@ message InsVariant {
   string createdAt = 17;
   string updatedAt = 18;
   string deletedAt = 19;
-  InsModel model = 20;
-  InsKeyValStore fuelType = 21;
-  InsKeyValStore bodyType = 22;
-  InsKeyValStore bodyStyle = 23;
+  string iModelName = 20;
+  string iFuelTypeName = 21;
+  string iBodyTypeName = 22;
+  string  iBodyStyleName = 23;
+  string gInsurerName = 24;
+  string mVariantName = 25;
+  
 }
 message InsVariantResponse { InsVariant variant = 1; }
 message InsVariantListResponse {

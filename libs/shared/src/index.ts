@@ -16,3 +16,5 @@ export * from './utils/request-id.util';
 export * from './utils/service-info.util';
 
 // export * from '../../config/src/config/validation-schema';
+
+export * from './database';
