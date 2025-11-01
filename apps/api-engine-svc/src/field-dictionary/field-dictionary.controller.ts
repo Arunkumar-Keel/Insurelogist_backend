@@ -65,7 +65,7 @@ async updateFieldDictionary(data: { id: string } & UpdateFieldDictionaryDto) {
 }
 
  @GrpcMethod('ApiEngineService', 'DeleteFieldDictionary')
-  async deleteApiEngineKeyValueStore(data: { ids: string[] }) {
+  async deleteFieldDictionary(data: { ids: string[] }) {
     await this.fieldDictionaryService.deleteFieldDictionary(data.ids); return {};
   }
 
@@ -104,7 +104,6 @@ async listFieldDictionary(payload: ListFieldDictionaryDto): Promise<{
     updatedBy,
   };
 
-  // ✅ FIX: Pass as single object
   const result = await this.fieldDictionaryService.listFieldDictionary({
     page,
     limit,
@@ -118,7 +117,7 @@ async listFieldDictionary(payload: ListFieldDictionaryDto): Promise<{
   return {
     items: result.items,
     total: result.total,
-    currentPage: result.page, // ✅ service returns `page`, not `currentPage`
+    currentPage: result.page, 
     totalPages: result.totalPages,
   };
 }

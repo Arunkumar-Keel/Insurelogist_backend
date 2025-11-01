@@ -4,7 +4,6 @@ import { PrismaService } from '../prisma-service/prisma.service';
 import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { FieldDictionaryDto, UpdateFieldDictionaryDto } from './dto/field-dictionary.dto';
-import { FieldDictionary } from './interface/field-dictionary.interface';
 import { DynamicGrpcValidationService } from '../../../../libs/grpc/dynamic-grpc-validation.service';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
@@ -202,8 +201,10 @@ async updateFieldDictionary(id: string, dto: UpdateFieldDictionaryDto) {
     isActive: dto.isActive ?? existing.isActive,
   });
 
-  const field = await this.prisma.fieldDictionary.findFirst({
-    where: { id: updated.id },
+  const field = await this.repo.findFirst<any>('fieldDictionary', {
+    id: updated.id,
+    isDeleted: false,
+  }, {
     include: {
       dataType: true,
       widgetType: true,
@@ -216,8 +217,9 @@ async updateFieldDictionary(id: string, dto: UpdateFieldDictionaryDto) {
     product,
   };
 
-  return result
+  return  result;
 }
+
 
 async deleteFieldDictionary(ids: string[] | string) {
   const idArray = Array.isArray(ids)

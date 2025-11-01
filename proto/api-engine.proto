@@ -29,6 +29,11 @@ service ApiEngineService {
   rpc DeleteFieldDictionary(DeleteRequest) returns (Empty);
   rpc ListFieldDictionary(ListFieldDictionaryRequest) returns (FieldDictionaryList); 
 
+  rpc CreateFieldMapping(CreateFieldMappingRequest) returns (FieldMappingResponse);
+  rpc GetFieldMapping(GetRequest) returns (FieldMappingResponse);
+  rpc UpdateFieldMapping(UpdateFieldMappingRequest) returns (FieldMappingResponse);
+  rpc DeleteFieldMapping(DeleteRequest) returns (Empty);
+  rpc ListFieldMapping(ListFieldMappingRequest) returns(FieldMappingList);
 
 
 }
@@ -71,11 +76,10 @@ message InsurerRegistry {
 
 //request and response
 message CreateInsurerRegistryRequest {
-  string g_insurer_id = 1;
-  Environment environment = 2;
-  IntegrationStatus integration_status = 3;
-  string notes = 4;
-   bool active = 5;
+  string gInsurerId = 1;
+  string lastCheckedAt = 2;
+  string onboardedAt = 3;
+  bool isActive = 4;
 }
 
 message CreateInsurerRegistryResponse {
@@ -336,7 +340,6 @@ message dataType {
   string keyName = 2;
   string categoryId = 3;
 }
-// Create DTO
 message CreateFieldDictionaryRequest {
   string name = 1;
   string label = 2;
@@ -372,4 +375,67 @@ message FieldDictionaryList {
   int32 total = 2;
   int32 page = 3;
   int32 limit = 4;
+}
+message ListFieldMappingRequest {int32 page = 1;int32 limit = 2; bool isActive = 3;string createdBy = 4;string updatedBy = 5;bool isDeleted = 6;string sortBy=7;string sortOrder=8;bool dropdown=9;string searchTerm=10;string fieldId=11;string iRegistryId=12;string transformFnId=13;string apiCategoryId=14;}
+message FieldMappingList {
+  repeated FieldMappingResponse items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+message CreateFieldMappingRequest {
+  string fieldId = 1;
+  string iRegistryId = 2;
+  string apiCategoryId = 3;
+  string externalFieldPath = 4;
+  string dataDirection = 5;
+  string transformFnId = 6;
+  string mappingConfig = 7;
+  string version = 8;
+  bool isActive = 9;
+}
+message UpdateFieldMappingRequest {
+  string id=1;
+  string fieldId = 2;
+  string iRegistryId = 3;
+  string apiCategoryId = 4;
+  string externalFieldPath = 5;
+  string dataDirection = 6;
+  string transformFnId = 7;
+  string mappingConfig = 8;
+  string version = 9;
+  bool isActive = 10;
+}
+message FieldMappingResponse {
+  string id = 1;
+  string fieldId = 2;
+  string iRegistryId = 3;
+  string apiCategoryId = 4;
+  string externalFieldPath = 5;
+  string dataDirection = 6;
+  string transformFnId = 7;
+  string mappingConfig = 8;
+  bool version = 9;
+  bool isActive = 10;
+  string createdAt = 11;
+  string updatedAt = 12;
+  fieldDictionary fieldDictionary=13;
+  insurerRegistry insurerRegistry=14;
+  apiCategory apiCategory=15;
+  
+}
+message fieldDictionary{
+  string id =1;
+  string name=2;
+  string label=3;
+}
+
+message insurerRegistry{
+  string id =1;
+  string gInsurerId=2;
+}
+
+message apiCategory{
+  string id=1;
+  string keyName=2;
 }

@@ -46,7 +46,6 @@ async listKeyValueStorePaginated(payload: ListKeyValueStoreDto): Promise<{
     dropdown,
     filters.parent,
   );
-
   return {
     items: result.items,
     total: result.total,

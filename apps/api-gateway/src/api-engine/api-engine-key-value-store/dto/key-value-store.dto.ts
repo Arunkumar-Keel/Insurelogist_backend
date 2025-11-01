@@ -5,12 +5,15 @@ import { IsOptional, IsBoolean, IsString } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger/dist";
 
 export class CreateApiEngineKeyValueStoreDto {
+    @ApiProperty({example: "2d9167cd-fa52-48b1-b90c-4bfad41adb93", })
     @IsString()
     categoryId: string;
 
+    @ApiProperty({example: "InsuranceType", })
     @IsString()
     keyName: string;
 
+    @ApiProperty({example: "b7a8f123-d4e3-4ab8-a0c7-7f8b0a9c12df", })
     @IsOptional()
     @IsString()
     parentKeyId?: string | null;
@@ -54,6 +57,8 @@ export class UpdateApiEngineKeyValueStoreDto {
     required: false,
     description: "Optional JSON metadata for this key",
   })
+
+  @ApiProperty({ example: true, required: false })
   @IsOptional()
   @Transform(({ value }) => {
     if (typeof value === "string") {

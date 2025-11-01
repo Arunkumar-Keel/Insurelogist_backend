@@ -98,8 +98,8 @@ export const DROPDOWN_FIELDS: Record<string, string[]> = {
   keyvaluecategory: ["id", "categoryName"],
   keyvaluestore: ["id", "keyName",],
   rto: ["id", "displayName", "rtoCode", ],
-  motorkeyvaluecategory: ["id", "categoryName"],
-  motorkeyvaluestore: ["id", "keyName", ],
+  motorkeyvaluecategory: ["id", "categoryName",],
+  motorkeyvaluestore: ["id", "keyName","parentKeyId" ],
   insurerstate: ["id", "name", "code"],
   insurercountry: ["id", "name", ],
   insurerdistrict: ["id", "name", "stateId"],
@@ -116,6 +116,7 @@ generalbankbranch:["id","name"],
 insurerAddon : ["id", "name","gInsurerId"],
 generalinsurer: ["id", "companyName"],
 fielddictionary:["id","name","label"],
+fieldmapping:["id","fieldId","iRegistryId","apiCategoryId",]
 };
 
 //  Sortable fields configuration
@@ -150,6 +151,7 @@ export const SORTABLE_FIELDS: Record<string, string[]> = {
    insurerAddon : ["createdAt", "updatedAt","name"],
     generalinsurer: ["createdAt", "updatedAt", "companyName"],
     fielddictionary:["createdAt", "updatedAt","label"],
+    fieldmapping:["createdAt","updatedAt"],
 
 };
 
@@ -185,5 +187,6 @@ export const SEARCHABLE_FIELDS: Record<string, string[]> = {
   insurerAddon : ["name" , "code"],
   generalinsurer: [ "companyName"],
   fielddictionary:["name","label"],
+  fieldmapping:["fieldId", "iRegistryId", "apiCategoryId"]
 
 };
