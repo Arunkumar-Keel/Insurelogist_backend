@@ -4,6 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 
 interface MotorKeyValueCategoryData {
   categoryName: string;
+  code: string;
   description?: string;
   isActive?: boolean;
   createdBy?: string;
@@ -21,30 +22,35 @@ export class KvCategoryMotorSeeder extends BaseSeeder<MotorKeyValueCategoryData>
     return [
       {
         categoryName: 'Vehicle',
+        code: 'VL',
         description: 'Contains motor vehicle-related configurations',
         isActive: true,
         createdBy: 'system',
       },
       {
         categoryName: 'Policy',
+        code: 'PY',
         description: 'Contains policy-related categories and references',
         isActive: true,
         createdBy: 'system',
       },
       {
         categoryName: 'Claim',
+        code: 'CL',
         description: 'Contains claim-related information categories',
         isActive: true,
         createdBy: 'system',
       },
       {
         categoryName: 'Document',
+        code: 'DT',
         description: 'Contains document types related to motor processes',
         isActive: true,
         createdBy: 'system',
       },
       {
         categoryName: 'Miscellaneous',
+        code: 'ML',
         description: 'General category for other key-value data',
         isActive: true,
         createdBy: 'system',
@@ -72,6 +78,7 @@ export class KvCategoryMotorSeeder extends BaseSeeder<MotorKeyValueCategoryData>
     await this.prisma.motorKeyValueCategory.create({
       data: {
         categoryName: item.categoryName,
+        code: item.code,
         description: item.description,
         isActive: item.isActive ?? true,
         createdBy: item.createdBy ?? 'system',

@@ -66,6 +66,10 @@ export class ListGeneralKeyValueStoreDto extends PaginationDto {
   @IsOptional()
   @IsString()
   parentKeyId?: string;
+   @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  code?: string;
 
   @ApiProperty({ example: false, description: "parent", required: false })
   @IsOptional()

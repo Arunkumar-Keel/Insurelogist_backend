@@ -40,6 +40,7 @@ async listGeneralKeyValueStoreAll(payload:ListGeneralKeyValueStoreAllDto): Promi
     searchTerm,
     dropdown = false,
     parent,
+    code,
 
   } = payload; 
   const filters = {
@@ -48,6 +49,7 @@ async listGeneralKeyValueStoreAll(payload:ListGeneralKeyValueStoreAllDto): Promi
     categoryId,
     parentKeyId,
     keyName,
+    code,
     createdBy,
     updatedBy,
   };
