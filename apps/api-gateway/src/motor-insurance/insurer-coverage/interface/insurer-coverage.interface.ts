@@ -30,7 +30,6 @@ export interface ListInsurerCoverageParams {
   gCoverageId?: string; 
   gProductId? : string;
   gPolicyTypeId? : string;
-  iCoverageId? : string;
   isActive?: boolean;
   isDeleted?: boolean;
 }

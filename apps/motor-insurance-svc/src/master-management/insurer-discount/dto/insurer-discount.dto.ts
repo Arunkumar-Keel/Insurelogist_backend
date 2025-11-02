@@ -5,6 +5,8 @@ export class CreateInsurerDiscountDto {
   code: string;
   gInsurerId: string;
   gDiscountId: string;
+  gProductId : string;
+  gPolicyTypeId : string;
   isActive?: boolean = true;
   createdBy?: string;
 }
