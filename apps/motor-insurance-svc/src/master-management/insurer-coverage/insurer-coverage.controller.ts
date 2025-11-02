@@ -30,6 +30,9 @@ async listInsurerCoverage(data: {
   deleted?: boolean; 
   gInsurerId?: string;
   gCoverageTypeId?: string;
+    gProductId?: string;
+  gPolicyTypeId?: string;
+  iCoverageId?: string;
   createdBy?: string;   
   updatedBy?: string; 
   searchTerm?: string;

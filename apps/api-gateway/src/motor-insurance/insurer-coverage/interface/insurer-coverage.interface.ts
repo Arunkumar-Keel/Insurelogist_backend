@@ -5,6 +5,8 @@ export interface InsurerCoverageValue {
   gCoverageTypeId: string;
   name: string;
   code: string;
+  gProductId : string;
+  gPolicyTypeId : string;
   isActive: boolean;
   isDeleted: boolean;
   createdBy?: string;
@@ -25,7 +27,10 @@ export interface ListInsurerCoverageParams {
   dropdown?: boolean;
   gInsurerId?: string;
   gCoverageTypeId?: string;
-  gCoverageId?: string;
+  gCoverageId?: string; 
+  gProductId? : string;
+  gPolicyTypeId? : string;
+  iCoverageId? : string;
   isActive?: boolean;
   isDeleted?: boolean;
 }
