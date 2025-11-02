@@ -17,17 +17,17 @@ import {
 } from "class-validator";
 
 export class CreateInsurerCoverageDto {
-  @ApiProperty({ example: "uuid-of-insurer", description: "Insurer Global ID (g_insurer_id)" })
+  @ApiProperty({ example: " c1134688-9032-40e2-bc0e-c5f04fb3b984", description: "Insurer Global ID (g_insurer_id)" })
   @IsString()
   @IsNotEmpty()
   gInsurerId: string;
 
-  @ApiProperty({ example: "uuid-of-coverage", description: "Coverage Global ID (g_coverage_id)" })
+  @ApiProperty({ example: " c1134688-9032-40e2-bc0e-c5f04fb3b984", description: "Coverage Global ID (g_coverage_id)" })
   @IsString()
   @IsNotEmpty()
   gCoverageId: string;
 
-  @ApiProperty({ example: "uuid-of-coverage-type", description: "Coverage Type Global ID (g_coverage_type_id)" })
+  @ApiProperty({ example: " c1134688-9032-40e2-bc0e-c5f04fb3b984", description: "Coverage Type Global ID (g_coverage_type_id)" })
   @IsString()
   @IsNotEmpty()
   gCoverageTypeId: string;
@@ -41,6 +41,15 @@ export class CreateInsurerCoverageDto {
   @IsString()
   @MaxLength(100)
   code: string;
+
+  @ApiProperty({example : ' c1134688-9032-40e2-bc0e-c5f04fb3b984', description : 'general product id'})
+  @IsString()
+  gProductId : string;
+
+  @ApiProperty({example : ' c1134688-9032-40e2-bc0e-c5f04fb3b984', description : 'general policy Type id'})
+   @IsString()
+  gPolicyTypeId : string;
+
 
   @ApiPropertyOptional({ example: true, description: "Whether the coverage is active" })
   @IsOptional()
@@ -67,6 +76,17 @@ export class ListInsurerCoverageDto extends PaginationDto {
   @IsOptional()
   @IsUUID()
   gInsurerId?: string;
+
+  @ApiProperty({example : ' c1134688-9032-40e2-bc0e-c5f04fb3b984', description : 'general product id'})
+  @IsOptional()
+  @IsString()
+  gProductId : string;
+
+  @ApiProperty({example : ' c1134688-9032-40e2-bc0e-c5f04fb3b984', description : 'general policy Type id'})
+  @IsOptional()
+   @IsString()
+  gPolicyTypeId : string;
+
 
 }
 

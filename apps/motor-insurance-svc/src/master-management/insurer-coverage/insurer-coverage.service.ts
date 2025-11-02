@@ -59,23 +59,59 @@ export class InsurerCoverageService {
         );
       }
 
-      const create = await this.prisma.insurerCoverage.create({
-        data: {
-          gInsurerId: dto.gInsurerId,
-          gCoverageId: dto.gCoverageId,
-          gCoverageTypeId: dto.gCoverageTypeId,
-          name: dto.name,
-          code: dto.code,
-          isActive: dto.isActive ?? true,
-        },
+      await this.grpcValidator.verify(
+        'masters',
+        'GetProduct',
+        { id: dto.gProductId },
+        'product',
+        { returnData: true }
+      );
+
+      await this.grpcValidator.verify(
+        'masters',
+        'GetPolicyType',
+        { id: dto.gPolicyTypeId },
+        'policy type',
+        { returnData: true }
+      );
+
+      const result = await this.prisma.$transaction(async (tx) => {
+        const create = await tx.insurerCoverage.create({
+          data: {
+            gInsurerId: dto.gInsurerId,
+            gCoverageId: dto.gCoverageId,
+            gCoverageTypeId: dto.gCoverageTypeId,
+            name: dto.name,
+            code: dto.code,
+            isActive: dto.isActive ?? true,
+          },
+        });
+
+        await tx.insurerCoverageMap.create({
+          data: {
+            gProductId: dto.gProductId,
+            gPolicyTypeId: dto.gPolicyTypeId,
+            iCoverageId: create.id,
+            isActive: true,
+          },
+        });
+
+        return create;
       });
 
       return {
-        ...create,
+        ...result,
         gInsurerName: insurer.companyName || null,
         gCoverageName: coverage.name || null,
       };
     } catch (error: any) {
+      if (error.code === 'P2002') {
+        throw new RpcException({
+          code: status.ALREADY_EXISTS,
+          message: 'This coverage mapping already exists for the given product and policy type.',
+        });
+      }
+
       throw new RpcException({
         code: status.INTERNAL,
         message: error.message || 'Failed to create insurer coverage',
@@ -202,6 +238,26 @@ export class InsurerCoverageService {
       );
     }
 
+    if (dto.gProductId) {
+      await this.grpcValidator.verify(
+        'masters',
+        'GetProduct',
+        { id: dto.gProductId },
+        'product',
+        { returnData: true }
+      );
+    }
+
+    if (dto.gPolicyTypeId) {
+      await this.grpcValidator.verify(
+        'masters',
+        'GetPolicyType',
+        { id: dto.gPolicyTypeId },
+        'policy type',
+        { returnData: true }
+      );
+    }
+
     if (dto.name && dto.name !== existing.name) {
       const duplicate = await this.prisma.insurerCoverage.findFirst({
         where: {
@@ -219,20 +275,67 @@ export class InsurerCoverageService {
       }
     }
 
-    const updated = await this.prisma.insurerCoverage.update({
-      where: { id },
-      data: {
-        gInsurerId: dto.gInsurerId ?? existing.gInsurerId,
-        gCoverageId: dto.gCoverageId ?? existing.gCoverageId,
-        gCoverageTypeId: dto.gCoverageTypeId ?? existing.gCoverageTypeId,
-        name: dto.name ?? existing.name,
-        code: dto.code ?? existing.code,
-        isActive: dto.isActive ?? existing.isActive,
-        updatedAt: new Date(),
-      },
-    });
+    try {
+      const result = await this.prisma.$transaction(async (tx) => {
+        const updated = await tx.insurerCoverage.update({
+          where: { id },
+          data: {
+            gInsurerId: dto.gInsurerId ?? existing.gInsurerId,
+            gCoverageId: dto.gCoverageId ?? existing.gCoverageId,
+            gCoverageTypeId: dto.gCoverageTypeId ?? existing.gCoverageTypeId,
+            name: dto.name ?? existing.name,
+            code: dto.code ?? existing.code,
+            isActive: dto.isActive ?? existing.isActive,
+            updatedAt: new Date(),
+          },
+        });
 
-    return this.enrichWithNames(updated);
+        if (dto.gProductId || dto.gPolicyTypeId) {
+          const existingMap = await tx.insurerCoverageMap.findFirst({
+            where: {
+              iCoverageId: id,
+              isDeleted: false,
+            },
+          });
+
+          if (existingMap) {
+            await tx.insurerCoverageMap.update({
+              where: { id: existingMap.id },
+              data: {
+                gProductId: dto.gProductId ?? existingMap.gProductId,
+                gPolicyTypeId: dto.gPolicyTypeId ?? existingMap.gPolicyTypeId,
+                updatedAt: new Date(),
+              },
+            });
+          } else if (dto.gProductId && dto.gPolicyTypeId) {
+            await tx.insurerCoverageMap.create({
+              data: {
+                gProductId: dto.gProductId,
+                gPolicyTypeId: dto.gPolicyTypeId,
+                iCoverageId: id,
+                isActive: true,
+              },
+            });
+          }
+        }
+
+        return updated;
+      });
+
+      return this.enrichWithNames(result);
+    } catch (error: any) {
+      if (error.code === 'P2002') {
+        throw new RpcException({
+          code: status.ALREADY_EXISTS,
+          message: 'This coverage mapping already exists for the given product and policy type.',
+        });
+      }
+
+      throw new RpcException({
+        code: status.INTERNAL,
+        message: error.message || 'Failed to update insurer coverage',
+      });
+    }
   }
 
   async deleteInsurerCoverage(ids: string[] | string) {
@@ -252,9 +355,25 @@ export class InsurerCoverageService {
       });
     }
 
-    await this.prisma.insurerCoverage.updateMany({
-      where: { id: { in: foundIds } },
-      data: { isDeleted: true },
+    await this.prisma.$transaction(async (tx) => {
+      await tx.insurerCoverage.updateMany({
+        where: { id: { in: foundIds } },
+        data: { 
+          isDeleted: true,
+          deletedAt: new Date(),
+        },
+      });
+
+      await tx.insurerCoverageMap.updateMany({
+        where: { 
+          iCoverageId: { in: foundIds },
+          isDeleted: false,
+        },
+        data: { 
+          isDeleted: true,
+          deletedAt: new Date(),
+        },
+      });
     });
 
     return { message: 'Deleted successfully', deletedIds: foundIds };

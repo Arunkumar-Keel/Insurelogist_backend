@@ -2,14 +2,35 @@ import { Injectable } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateInsurerBankBranchDto, UpdateInsurerBankBranchDto } from '../model/dtos/insurer-bank-branch.dto';
+import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 
 @Injectable()
 export class InsurerBankBranchService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly grpcValidator: DynamicGrpcValidationService,
+  ) {}
 
   async createBankBranch(dto: CreateInsurerBankBranchDto) {
     try {
-      return await this.prisma.insurerBankBranch.create({
+      const [gInsurer, gBranch] = await Promise.all([
+        this.grpcValidator.verify(
+          'masters',
+          'GetInsurer',
+          { id: dto.gInsurerId },
+          'insurer master',
+          { returnData: true },
+        ),
+        this.grpcValidator.verify(
+          'masters',
+          'GetBranch',
+          { id: dto.gBankBranchId },
+          'General Bank Branch',
+          { returnData: true },
+        ),
+      ]);
+
+      const create = await this.prisma.insurerBankBranch.create({
         data: {
           gInsurerId: dto.gInsurerId,
           gBankBranchId: dto.gBankBranchId,
@@ -22,6 +43,12 @@ export class InsurerBankBranchService {
           createdBy: dto.createdBy,
         },
       });
+
+      return {
+        ...create,
+        gInsurerName: gInsurer.companyName || null,
+        gBankBranchName: gBranch.name || null,
+      };
     } catch (error) {
       throw new RpcException({
         code: 'INTERNAL_ERROR',
@@ -34,22 +61,22 @@ export class InsurerBankBranchService {
     const bankBranch = await this.prisma.insurerBankBranch.findUnique({
       where: { id, isDeleted: false },
     });
-    
+
     if (!bankBranch) {
       throw new RpcException({
         code: 'NOT_FOUND',
         message: `Bank Branch with ID ${id} not found`,
       });
     }
-    
-    return bankBranch;
+
+    return this.enrichWithNames(bankBranch);
   }
 
   async updateBankBranch(dto: { id: string } & UpdateInsurerBankBranchDto) {
     const existing = await this.prisma.insurerBankBranch.findUnique({
       where: { id: dto.id, isDeleted: false },
     });
-    
+
     if (!existing) {
       throw new RpcException({
         code: 'NOT_FOUND',
@@ -58,19 +85,43 @@ export class InsurerBankBranchService {
     }
 
     try {
-      return await this.prisma.insurerBankBranch.update({
+      // Validate if fields are being updated
+      if (dto.gInsurerId) {
+        await this.grpcValidator.verify(
+          'masters',
+          'GetInsurer',
+          { id: dto.gInsurerId },
+          'insurer master',
+          { returnData: true },
+        );
+      }
+
+      if (dto.gBankBranchId) {
+        await this.grpcValidator.verify(
+          'masters',
+          'GetBranch',
+          { id: dto.gBankBranchId },
+          'General Bank Branch',
+          { returnData: true },
+        );
+      }
+
+      const updated = await this.prisma.insurerBankBranch.update({
         where: { id: dto.id },
         data: {
-          gInsurerId: dto.gInsurerId,
-          gBankBranchId: dto.gBankBranchId,
-          code: dto.code,
-          name: dto.name,
-          branchCode: dto.branchCode,
-          iBankId: dto.iBankId,
-          isActive: dto.isActive,
+          gInsurerId: dto.gInsurerId ?? existing.gInsurerId,
+          gBankBranchId: dto.gBankBranchId ?? existing.gBankBranchId,
+          code: dto.code ?? existing.code,
+          name: dto.name ?? existing.name,
+          branchCode: dto.branchCode ?? existing.branchCode,
+          iBankId: dto.iBankId ?? existing.iBankId,
+          isActive: dto.isActive ?? existing.isActive,
           updatedBy: dto.updatedBy,
+          updatedAt: new Date(),
         },
       });
+
+      return this.enrichWithNames(updated);
     } catch (error) {
       throw new RpcException({
         code: 'INTERNAL_ERROR',
@@ -99,7 +150,7 @@ export class InsurerBankBranchService {
         dropdown = false,
       } = filters;
       const skip = (page - 1) * limit;
-      
+
       const allowedSortFields = ['name', 'code', 'branchCode', 'createdAt', 'updatedAt'];
       const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
       const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
@@ -152,7 +203,12 @@ export class InsurerBankBranchService {
         this.prisma.insurerBankBranch.count({ where }),
       ]);
 
-      return { items, totalItems };
+      // Enrich items with names if not dropdown
+      const enrichedItems = dropdown
+        ? items
+        : await Promise.all(items.map((item) => this.enrichWithNames(item)));
+
+      return { items: enrichedItems, totalItems };
     } catch (error) {
       throw new RpcException({
         code: 'INTERNAL_ERROR',
@@ -171,8 +227,8 @@ export class InsurerBankBranchService {
     });
 
     if (existing.length !== ids.length) {
-      const foundIds = existing.map(item => item.id);
-      const notFoundIds = ids.filter(id => !foundIds.includes(id));
+      const foundIds = existing.map((item) => item.id);
+      const notFoundIds = ids.filter((id) => !foundIds.includes(id));
       throw new RpcException({
         code: 'NOT_FOUND',
         message: `Bank Branch(es) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`,
@@ -194,6 +250,43 @@ export class InsurerBankBranchService {
         code: 'INTERNAL_ERROR',
         message: `Failed to delete bank branches: ${error.message}`,
       });
+    }
+  }
+
+  private async enrichWithNames(bankBranch: any) {
+    try {
+      const [gInsurer, gBranch] = await Promise.all([
+        this.grpcValidator
+          .verify(
+            'masters',
+            'GetInsurer',
+            { id: bankBranch.gInsurerId },
+            'insurer master',
+            { returnData: true },
+          )
+          .catch(() => null),
+        this.grpcValidator
+          .verify(
+            'masters',
+            'GetBranch',
+            { id: bankBranch.gBankBranchId },
+            'General Bank Branch',
+            { returnData: true },
+          )
+          .catch(() => null),
+      ]);
+
+      return {
+        ...bankBranch,
+        gInsurerName: gInsurer?.companyName || null,
+        gBankBranchName: gBranch?.name || null,
+      };
+    } catch (error) {
+      return {
+        ...bankBranch,
+        gInsurerName: null,
+        gBankBranchName: null,
+      };
     }
   }
 }

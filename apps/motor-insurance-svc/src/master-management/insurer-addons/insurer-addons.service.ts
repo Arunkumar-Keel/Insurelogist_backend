@@ -40,7 +40,7 @@ export class InsurerAddonsService {
       { returnData: true },
     );
 
-    if (generalAddon.gInsurerId && generalAddon.gInsurerId !== dto.gInsurerId) {
+    if (generalAddon.gInsurerId !== dto.gInsurerId) {
       return ResponseFactory.badRequest(
         `Addon does not belong to the selected insurer. Expected insurerId ${generalAddon.gInsurerId}, received ${dto.gInsurerId}`
       );
@@ -151,7 +151,8 @@ export class InsurerAddonsService {
           ? this.grpcValidator.verify('masters', 'GetGeneralKeyValueStore', { id: mapping.gPolicyTypeId }, 'general policy type', { returnData: true })
           : null,
       ]);
-
+  console.log('producttttttt', product);
+  
       return {
         ...addon,
         gInsurerName: insurer?.companyName || null,
@@ -450,7 +451,7 @@ console.log(filters,"kmknnk")
       Promise.all(gPolicyTypeIds.map(id =>
         this.grpcValidator.verify('masters', 'getGeneralKeyValueStore', { id }, 'general policy type', { returnData: true }).catch(() => null)
       )),
-    ]);
+    ]);    
 
     // --- Map data with master info ---
     const mappedItems = addons.map(addon => {
@@ -459,7 +460,7 @@ console.log(filters,"kmknnk")
       const addonMaster = addonsMaster.find(a => a && a.id === addon.gAddonId);
       const product = products.find(p => p && p.id === mapEntry?.gProductId);
       const policyType = policyTypes.find(pt => pt && pt.id === mapEntry?.gPolicyTypeId);
-
+        
       return {
         ...addon,
         gInsurerName: insurer?.companyName ?? null,
@@ -489,12 +490,6 @@ console.log(filters,"kmknnk")
     });
   }
 }
-
-
-
-
-
-
 
  async deleteInsurerAddons(ids: string[] | string) {
   const idArray = Array.isArray(ids) ? ids : [ids];

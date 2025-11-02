@@ -29,11 +29,8 @@ export class InsurerDiscountService {
 
         async CreateInsurerDiscount(dto: CreateInsurerDiscountDto) {
             return await firstValueFrom(this.grpcService.CreateInsurerDiscount(dto));
-        
           }
           
-         
-        
           async GetInsurerDiscount(id: string) {
             return await firstValueFrom(this.grpcService.GetInsurerDiscount({ id }));
           }
