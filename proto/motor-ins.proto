@@ -712,6 +712,9 @@ message InsBankBranch {
   string updatedAt = 11;
   string deletedAt = 12;
   InsBank bank = 13;
+  string gInsurerName = 14;
+  string gBankBranchName = 15;
+  string iBankName = 16;
 }
 message InsBankBranchResponse { InsBankBranch branch = 1; }
 message InsBankBranchListResponse {
