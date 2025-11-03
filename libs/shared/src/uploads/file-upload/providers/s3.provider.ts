@@ -1,6 +1,7 @@
 import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
+import { FileStorageProvider, FileUploadResult } from '@app/shared/interfaces/file-upload.interface';
 
-export class S3Provider {
+export class S3Provider implements FileStorageProvider {
   private s3: S3Client;
 
   constructor(
@@ -11,14 +12,11 @@ export class S3Provider {
   ) {
     this.s3 = new S3Client({
       region,
-      credentials: {
-        accessKeyId,
-        secretAccessKey,
-      },
+      credentials: { accessKeyId, secretAccessKey },
     });
   }
 
-  async upload(file: Buffer, filename: string, mimetype: string) {
+  async upload(file: Buffer, filename: string, mimetype: string): Promise<FileUploadResult> {
     const key = `uploads/${Date.now()}-${filename}`;
     await this.s3.send(
       new PutObjectCommand({
@@ -37,12 +35,7 @@ export class S3Provider {
     };
   }
 
-  async delete(key: string) {
-    await this.s3.send(
-      new DeleteObjectCommand({
-        Bucket: this.bucket,
-        Key: key,
-      }),
-    );
+  async delete(key: string): Promise<void> {
+    await this.s3.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
   }
 }
