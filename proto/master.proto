@@ -708,7 +708,7 @@ message ListRTOResponse {
   int32 page = 3;
   int32 limit = 4;
 }
-message RTOResponse {string id = 1;string cityId = 2;string displayName = 3;bool isActive = 4;bool isDeleted = 5;CityValue city = 6;DistrictValue district = 7;StateValue state = 8;KeyValueStoreValue rtoRegion = 9;KeyValueStoreValue rtoZone = 10;string name=11;string createAt=12;string updatedAt=13;}
+message RTOResponse {string id = 1;string cityId = 2;string displayName = 3;bool isActive = 4;bool isDeleted = 5;CityValue city = 6;DistrictValue district = 7;StateValue state = 8;KeyValueStoreValue rtoRegion = 9;KeyValueStoreValue rtoZone = 10;string name=11;string createAt=12;string updatedAt=13;string rtocode=14;}
 message KeyValueStoreValue {string id = 1;string keyName = 2;string displayName = 3;}
 
 message CreateGeneralKeyValueCategoryRequest {string categoryName = 1;string description = 2;bool isActive = 4;string parentCategoryId=5;string code=6;}

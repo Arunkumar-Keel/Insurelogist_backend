@@ -35,6 +35,7 @@ service ApiEngineService {
   rpc DeleteFieldMapping(DeleteRequest) returns (Empty);
   rpc ListFieldMapping(ListFieldMappingRequest) returns(FieldMappingList);
 
+  rpc CreateSchema(CreateSchemaRequest) returns (SchemaResponse);
 
 }
 
@@ -438,4 +439,36 @@ message insurerRegistry{
 message apiCategory{
   string id=1;
   string keyName=2;
+}
+
+
+message CreateSchemaRequest {
+  string name = 1;
+  string lobId = 2;
+  string apiCategoryId = 3;
+  string schemaType = 4;
+  string version = 5;
+  string jsonSchema = 6;
+  string compatibilityMode = 7;
+  string effectiveFrom = 8;
+  string effectiveTo=9;
+  bool isActive = 10;
+}
+
+message SchemaResponse {
+  string id = 1;
+  string name =2;
+  string lobId = 3;
+  string apiCategoryId = 4;
+  string schemaType = 5;
+  string version = 6;
+  string jsonSchema = 7;
+  string compatibilityMode = 8;
+  string effectiveFrom = 9;
+  bool effectiveTo = 10;
+  bool isActive = 11;
+  string createdAt = 12;
+  string updatedAt = 13;
+ 
+  
 }
