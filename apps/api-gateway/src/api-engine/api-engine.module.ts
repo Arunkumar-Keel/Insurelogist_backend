@@ -7,6 +7,7 @@ import { ApiengineKeyValueCategoryModule } from './apiengine-key-value-category/
 import { ApiEngineKeyValueStoreModule } from './api-engine-key-value-store/api-engine-key-value-store.module';
 import { FieldDictionaryModule } from './field-dictionary/field-dictionary.module';
 import { FieldmappingModule } from './fieldmapping/fieldmapping.module';
+import { SchemaModule } from './schema/schema.module';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { FieldmappingModule } from './fieldmapping/fieldmapping.module';
     ApiEngineKeyValueStoreModule,
     FieldDictionaryModule,
     FieldmappingModule,
+    SchemaModule,
   ],
   exports: [
     ClientsModule,            

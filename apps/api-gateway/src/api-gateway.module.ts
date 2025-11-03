@@ -4,13 +4,15 @@ import { AppConfigModule } from '@app/config';
 import { MotorInsuranceModule } from './motor-insurance/motor-insurance.module';
 import { ApiGatewayController } from './api-gateway.controller';
 import { ApiEngineModule } from './api-engine/api-engine.module';
+import { SchemaModule } from './api-engine/schema/schema.module';
 
 @Module({
   imports: [
     AppConfigModule,
     MasterManagementModule,
     MotorInsuranceModule,
-    ApiEngineModule
+    ApiEngineModule,
+    SchemaModule
   ],
   controllers: [ApiGatewayController],  
 })

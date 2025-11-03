@@ -1,14 +1,8 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
 import { Transform } from "class-transformer";
-import { Prisma } from "@prisma/client-api-engine";
+import { Prisma ,DataDirection} from "@prisma/client-api-engine";
 import { IsOptional, IsBoolean, IsString, IsEnum } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger/dist";
-
-export enum DataDirection {
-    REQUEST = "request",
-    RESPONSE = "response",
-    BOTH = "both",
-}
 
 export class CreateFieldMappingDto {
     @ApiProperty({
@@ -65,7 +59,7 @@ export class CreateFieldMappingDto {
     externalFieldPath?: string;
 
     @ApiProperty({
-        example: DataDirection.REQUEST,
+        example: DataDirection.request,
         enum: DataDirection,
         description: "Specifies the direction of data mapping (request, response, both)",
     })
@@ -157,7 +151,7 @@ export class UpdateFieldMappingDto {
     externalFieldPath?: string;
 
     @ApiPropertyOptional({
-        example: DataDirection.REQUEST,
+        example: DataDirection,
         enum: DataDirection,
         description: "Specifies the direction of data mapping (request, response, both)",
     })
