@@ -6,13 +6,13 @@ import { InsurerRegistryInterface } from '../interface/insurer-registry.interfac
 import { CreateInsurerRegistryDto, DeleteInsurerRegistryDto, ListInsurerRegistryDto, UpdateInsurerRegistryDto } from '../dtos/insurer-rigistry.dto';
 
 interface InsurerRegistryGrpc {
-  createInsurerRegistry(
+  CreateInsurerRegistry(
     data: CreateInsurerRegistryDto,
   ): Observable<InsurerRegistryInterface>;
 
-  getInsurerRegistry(data: { id: string }): Observable<InsurerRegistryInterface>;
+  GetInsurerRegistry(data: { id: string }): Observable<InsurerRegistryInterface>;
 
-  listInsurerRegistries(data: {
+  ListInsurerRegistries(data: {
     page: number;
     limit: number;
     filters: Record<string, string>;
@@ -23,11 +23,11 @@ interface InsurerRegistryGrpc {
     totalPages: number;
   }>;
 
-  updateInsurerRegistry(
+  UpdateInsurerRegistry(
     data: UpdateInsurerRegistryDto & { id: string },
   ): Observable<InsurerRegistryInterface>;
 
-  deleteInsurerRegistries(
+  DeleteInsurerRegistry(
     data: DeleteInsurerRegistryDto,
   ): Observable<{
     success: boolean;
@@ -46,15 +46,15 @@ export class InsurerRegistryService implements OnModuleInit {
   }
 
   async createInsurerRegistry(dto: CreateInsurerRegistryDto) {
-    return await firstValueFrom(this.grpcService.createInsurerRegistry(dto));
+    return await firstValueFrom(this.grpcService.CreateInsurerRegistry(dto));
   }
 
   async getInsurerRegistry(id: string) {
-    return await firstValueFrom(this.grpcService.getInsurerRegistry({ id }));
+    return await firstValueFrom(this.grpcService.GetInsurerRegistry({ id }));
   }
 
   async updateInsurerRegistry(dto: UpdateInsurerRegistryDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.updateInsurerRegistry(dto));
+    return await firstValueFrom(this.grpcService.UpdateInsurerRegistry(dto));
   }
 
   async listInsurerRegistries(pagination: ListInsurerRegistryDto) {
@@ -72,7 +72,7 @@ export class InsurerRegistryService implements OnModuleInit {
     };
 
     const res = await firstValueFrom(
-      this.grpcService.listInsurerRegistries(grpcPayload),
+      this.grpcService.ListInsurerRegistries(grpcPayload),
     );
 
     return {
@@ -84,6 +84,6 @@ export class InsurerRegistryService implements OnModuleInit {
   }
 
   async deleteInsurerRegistries(dto: DeleteInsurerRegistryDto) {
-    return await firstValueFrom(this.grpcService.deleteInsurerRegistries(dto));
+    return await firstValueFrom(this.grpcService.DeleteInsurerRegistry(dto));
   }
 }

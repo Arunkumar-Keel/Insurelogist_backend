@@ -1,5 +1,4 @@
 
-import { Prisma, IntegrationStatus, Environment } from '@prisma/client-api-engine';
 
 export class CreateInsurerRegistryDto {
   gInsurerId: string;

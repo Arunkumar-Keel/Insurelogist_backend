@@ -2,7 +2,6 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsEnum, IsOptional, IsString } from 'class-validator';
 import { PaginationDto } from '@app/shared/dtos/pagination.dto';
 import { IsDateStringOrTimestamp } from '@app/shared/validation/date.validator';
-import { Environment, IntegrationStatus } from '@app/shared/enums/insurer-registry.enum';
 
 export class CreateInsurerRegistryDto {
   @ApiProperty({
