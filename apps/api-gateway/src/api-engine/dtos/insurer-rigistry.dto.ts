@@ -12,31 +12,6 @@ export class CreateInsurerRegistryDto {
   @IsString()
   gInsurerId: string;
 
-  @ApiProperty({
-    example: Environment.DEV,
-    enum: Environment,
-    description: 'Environment type (DEV, PROD, or UAT)',
-  })
-  @IsEnum(Environment)
-  environment: Environment;
-
-  @ApiPropertyOptional({
-    example: IntegrationStatus.PENDING,
-    enum: IntegrationStatus,
-    description: 'Integration status of the insurer',
-    default: IntegrationStatus.PENDING,
-  })
-  @IsOptional()
-  @IsEnum(IntegrationStatus)
-  integrationStatus?: IntegrationStatus;
-
-  @ApiPropertyOptional({
-    example: 'Initial setup pending with integration team.',
-    description: 'Additional notes or comments',
-  })
-  @IsOptional()
-  @IsString()
-  notes?: string;
 
   @ApiPropertyOptional({
     example: true,
@@ -45,7 +20,7 @@ export class CreateInsurerRegistryDto {
   })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 }
 
 export class UpdateInsurerRegistryDto {
@@ -56,30 +31,12 @@ export class UpdateInsurerRegistryDto {
   @IsString()
   id: string;
 
-  @ApiPropertyOptional({
-    example: IntegrationStatus.CONFIGURED,
-    enum: IntegrationStatus,
-    description: 'Updated integration status',
+  @ApiProperty({
+    example: 'ec4628ee-27ba-4263-9c50-5500382a6dbd',
+    description: 'Reference ID of insurer from base master data',
   })
-  @IsOptional()
-  @IsEnum(IntegrationStatus)
-  integrationStatus?: IntegrationStatus;
-
-  @ApiPropertyOptional({
-    example: 'Integration successful and validated.',
-    description: 'Updated notes or comments',
-  })
-  @IsOptional()
   @IsString()
-  notes?: string;
-
-  @ApiPropertyOptional({
-    example: '2025-10-15T10:00:00Z',
-    description: 'Timestamp when onboarding completed',
-  })
-  @IsOptional()
-  @IsDateStringOrTimestamp()
-  onboardedAt?: Date;
+  gInsurerId: string;
 
   @ApiPropertyOptional({
     example: true,
@@ -87,15 +44,7 @@ export class UpdateInsurerRegistryDto {
   })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
-
-  @ApiPropertyOptional({
-    example: 'john.doe',
-    description: 'Username or ID of the user who last updated the record',
-  })
-  @IsOptional()
-  @IsString()
-  updatedBy?: string;
+  isActive?: boolean;
 
   @ApiPropertyOptional({
     example: '2025-10-15T12:30:00Z',
@@ -123,21 +72,11 @@ export class DeleteInsurerRegistryDto {
 }
 
 export class ListInsurerRegistryDto extends PaginationDto {
-  @ApiPropertyOptional({
-    example: Environment.PROD,
-    enum: Environment,
-    description: 'Filter by environment (DEV, PROD, UAT)',
-  })
-  @IsOptional()
-  @IsEnum(Environment)
-  environment?: Environment;
 
   @ApiPropertyOptional({
-    example: IntegrationStatus.CONFIGURED,
-    enum: IntegrationStatus,
-    description: 'Filter by integration status',
+    description: 'Filter by general insurer'
   })
   @IsOptional()
-  @IsEnum(IntegrationStatus)
-  integrationStatus?: IntegrationStatus;
+  @IsString()
+  gInsurerId?: string;
 }
