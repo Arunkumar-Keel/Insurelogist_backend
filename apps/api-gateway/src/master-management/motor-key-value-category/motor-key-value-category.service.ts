@@ -35,7 +35,6 @@ export class MotorKeyValueCategoryService {
 
   }
 
-
   async getCategoryKeyValue(id: string) {
     return await firstValueFrom(this.grpcService.getCategoryKeyValue({ id }));
   }

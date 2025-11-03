@@ -1,12 +1,19 @@
 import { PaginationDto } from '@app/shared/dtos/pagination.dto';
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsBoolean, IsNotEmpty, IsOptional } from 'class-validator';
+import { IsString, IsBoolean, IsNotEmpty, IsOptional, Matches } from 'class-validator';
 
 export class CreateKeyValueCategoryDto {
   @ApiProperty({ example: 'InsuranceType', description: 'Name of the category' })
   @IsString()
   @IsNotEmpty({ message: 'categoryName is required' })
   categoryName: string;
+  @ApiProperty({ example: 'IT', description: 'code of the category' })
+  @IsString()
+  @IsNotEmpty({ message: 'code is required' })
+   @Matches(/^[A-Z_]+$/, {
+    message: 'code must contain only uppercase letters (A-Z) and underscores (_)',
+  })
+  code: string;
   @ApiProperty({ example: 'Parent Id', description: 'ParentId', required: false })
   @IsString()
   @IsOptional()
@@ -44,7 +51,13 @@ export class UpdateKeyValueCategoryDto {
   @IsString()
   @IsOptional()
   description?: string;
-
+  @ApiProperty({ example: 'IT', description: 'code of the category' })
+  @IsString()
+  @IsOptional()
+  @Matches(/^[A-Z_]+$/, {
+    message: 'code must contain only uppercase letters (A-Z) and underscores (_)',
+  })
+  code: string;
 
   @ApiProperty({ example: true, description: 'Whether the category is active', required: false })
   @IsBoolean()

@@ -35,6 +35,7 @@ export class MotorKeyValueCategoryService {
       'motorKeyValueCategory',
       {
         categoryName: dto.categoryName,
+        code:dto.code,
         description: dto.description,
         isActive: dto.isActive ?? true,
       }
@@ -143,6 +144,7 @@ export class MotorKeyValueCategoryService {
       id: category.id,
       categoryName: category.categoryName,
       description: category.description,
+      code:category.code,
       isActive: category.isActive,
       isDeleted: category.isDeleted,
       createdAt: category.createdAt?.toISOString?.() || '',
@@ -394,6 +396,7 @@ export class MotorKeyValueCategoryService {
       { id },
       {
         categoryName: dto.categoryName ?? existingCategory.categoryName,
+        code:dto.code??existingCategory.code,
         description: dto.description ?? existingCategory.description,
         isActive: typeof dto.isActive === 'boolean' ? dto.isActive : existingCategory.isActive,
         updatedAt: new Date(),

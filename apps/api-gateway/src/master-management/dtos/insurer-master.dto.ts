@@ -20,8 +20,9 @@ export class CreateInsurerDto {
   
 
   @ApiProperty({ example: 'https://www.abcinsurance.com', description: 'Website URL of the insurer' })
+  @IsOptional()
   @IsUrl()
-  websiteUrl: string;
+  websiteUrl?: string;
 
   @ApiProperty({ example: 1, description: 'Sorting order of the insurer in lists', default: 0 })
   @IsOptional()

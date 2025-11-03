@@ -25,9 +25,10 @@ export class SearchGeneralKeyValueStoreDto {
 }
 
 export class ListGeneralKeyValueStoreAllDto {
- page?: number = 1;
-  limit?: number = 10;
+ page?: number ;
+  limit?: number ;
   categoryId?: string;
+  code?:string;
   parentKeyId?: string;
  keyName?: string;
  createdBy?: string;
