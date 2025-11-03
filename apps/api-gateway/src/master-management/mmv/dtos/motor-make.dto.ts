@@ -5,6 +5,7 @@ export class CreateMakeDto {
   @ApiProperty({ example: "TATA", description: "Name of the vehicle make" })
   @IsString({ message: "Name must be a string" })
   name: string;
+
    @ApiProperty({
     example: "https://logo.url",
     description: "Make logo",
@@ -13,6 +14,7 @@ export class CreateMakeDto {
   @IsOptional()
   @IsString({ message: "Logo must be a string" })
   logo?: string;
+  
   @ApiProperty({
     example: true,
     description: "Whether the make is active",
