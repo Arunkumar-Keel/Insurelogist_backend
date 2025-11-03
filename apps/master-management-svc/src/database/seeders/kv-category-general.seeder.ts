@@ -4,6 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 
 interface GeneralKeyValueCategoryData {
   categoryName: string;
+  code:string;
   description?: string;
   isActive?: boolean;
   createdBy?: string;
@@ -22,30 +23,35 @@ export class KvCategoryGeneralSeeder extends BaseSeeder<GeneralKeyValueCategoryD
     return [
       {
         categoryName: 'Location',
+        code:'LO',
         description: 'Contains country, state, and city data',
         isActive: true,
         createdBy: 'system',
       },
       {
         categoryName: 'Financial',
+         code:'FN',
         description: 'Contains currency and financial-related data',
         isActive: true,
         createdBy: 'system',
       },
       {
         categoryName: 'System',
+        code:'SM',
         description: 'Contains general system-level configurations like languages',
         isActive: true,
         createdBy: 'system',
       },
       {
         categoryName: 'Document',
+        code:'DT',
         description: 'Stores document types and related references',
         isActive: true,
         createdBy: 'system',
       },
       {
         categoryName: 'User',
+        code:'UR',
         description: 'Contains user-related attributes like gender, status, etc.',
         isActive: true,
         createdBy: 'system',
@@ -73,6 +79,7 @@ export class KvCategoryGeneralSeeder extends BaseSeeder<GeneralKeyValueCategoryD
     await this.prisma.generalKeyValueCategory.create({
       data: {
         categoryName: item.categoryName,
+        code:item.code,
         description: item.description,
         isActive: item.isActive ?? true,
         createdBy: item.createdBy ?? 'system',
