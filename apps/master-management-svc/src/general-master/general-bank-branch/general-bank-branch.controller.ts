@@ -42,7 +42,7 @@ async listBranch(data: { page: number; limit: number; filters?: Record<string, s
     searchTerm: filterMap.searchTerm,
     sortBy: filterMap.sortBy,
     sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',
-    active: filterMap.active !== undefined ? filterMap.active === 'true' : undefined,
+    isActive: filterMap.isActive !== undefined ? filterMap.isActive === 'true' : undefined,
     deleted: filterMap.deleted ? filterMap.deleted === 'true' : false,
     bankId: filterMap.bankId,
     entityTypeId: filterMap.entityTypeId,

@@ -7,7 +7,7 @@ import { SchemaBase } from './interface/schema.interface';
 import { CreateSchemaDto, ListSchemaDto, UpdateSchemaDto } from './dto/schema.dto';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
-@Controller('schema')
+@Controller('reference')
 export class SchemaController {
   constructor(private readonly schemaService: SchemaService) { }
   @Post("api-engine/schema")
