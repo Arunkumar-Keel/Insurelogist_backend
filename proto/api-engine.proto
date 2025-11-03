@@ -36,6 +36,10 @@ service ApiEngineService {
   rpc ListFieldMapping(ListFieldMappingRequest) returns(FieldMappingList);
 
   rpc CreateSchema(CreateSchemaRequest) returns (SchemaResponse);
+  rpc GetSchema(GetRequest) returns (SchemaResponse);
+  rpc UpdateSchema(UpdateSchemaRequest) returns(SchemaResponse);
+  rpc DeleteSchema(DeleteRequest) returns (Empty);
+  rpc ListSchema(ListSchemaRequest) returns(SchemaList);
 
 }
 
@@ -454,7 +458,26 @@ message CreateSchemaRequest {
   string effectiveTo=9;
   bool isActive = 10;
 }
-
+message UpdateSchemaRequest {
+  string id=1;
+  string name = 2;
+  string lobId = 3;
+  string apiCategoryId = 4;
+  string schemaType = 5;
+  string version = 6;
+  string jsonSchema = 7;
+  string compatibilityMode = 8;
+  string effectiveFrom = 9;
+  string effectiveTo=10;
+  bool isActive = 11;
+}
+message ListSchemaRequest {int32 page = 1;int32 limit = 2; bool isActive = 3;string createdBy = 4;string updatedBy = 5;bool isDeleted = 6;string sortBy=7;string sortOrder=8;bool dropdown=9;string searchTerm=10;string apiCategoryId=11;}
+message SchemaList {
+  repeated SchemaResponse items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
 message SchemaResponse {
   string id = 1;
   string name =2;
@@ -469,6 +492,8 @@ message SchemaResponse {
   bool isActive = 11;
   string createdAt = 12;
   string updatedAt = 13;
+  apiCategory apiCategory=14;
+
  
   
 }

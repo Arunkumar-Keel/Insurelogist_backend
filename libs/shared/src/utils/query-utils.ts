@@ -119,6 +119,8 @@ export const DROPDOWN_FIELDS: Record<string, string[]> = {
   fieldmapping: ["id", "fieldId", "iRegistryId", "apiCategoryId",],
   generalkeyvaluecategory: ["id", "categoryName",],
   generalkeyvaluestore: ["id", "keyName", "parentKeyId"],
+  schema: ["id", "name"],
+
 };
 
 //  Sortable fields configuration
@@ -156,6 +158,7 @@ export const SORTABLE_FIELDS: Record<string, string[]> = {
   fieldmapping: ["createdAt", "updatedAt"],
   generalkeyvaluecategory: ["createdAt", "updatedAt", "categoryName"],
   generalkeyvaluestore: ["createdAt", "updatedAt", "keyName",],
+  schema: ["createdAt", "updatedAt", "name"],
 
 };
 
@@ -194,5 +197,7 @@ export const SEARCHABLE_FIELDS: Record<string, string[]> = {
   fieldmapping: ["fieldId", "iRegistryId", "apiCategoryId"],
   generalkeyvaluecategory: ["categoryName", "description"],
   generalkeyvaluestore: ["keyName",],
+  schema: ["name", "lobId"],
+
 
 };

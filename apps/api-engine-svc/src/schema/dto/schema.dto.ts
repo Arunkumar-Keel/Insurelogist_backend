@@ -1,4 +1,5 @@
 
+import { PaginationDto } from "@app/shared/dtos/pagination.dto";
 import { Prisma ,SchemaType,CompatibilityMode} from "@prisma/client-api-engine";
 
 
@@ -18,7 +19,7 @@ export class CreateSchemaDto {
 }
 
 export class UpdateSchemaDto {
-  
+  id:string;
   name: string;
   lobId: string;
   apiCategoryId?: string;
@@ -29,5 +30,10 @@ export class UpdateSchemaDto {
   effectiveFrom: string;
   effectiveTo?: string;
   isActive?: boolean ;
+
+}
+
+export class ListSchemaDto extends PaginationDto {
+    apiCategoryId?: string;
 
 }

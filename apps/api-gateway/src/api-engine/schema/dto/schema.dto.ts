@@ -9,6 +9,7 @@ import {
 } from 'class-validator';
 import { Prisma } from "@prisma/client-api-engine";
 import { Type } from 'class-transformer';
+import { PaginationDto } from '@app/shared/dtos/pagination.dto';
 
 export enum SchemaType {
   REQUEST = 'request',
@@ -51,8 +52,8 @@ export class CreateSchemaDto {
     example: {
       type: 'object',
       properties: {
-        vehicleNumber: { type: 'string' },
-        insuredName: { type: 'string' },
+        vehicleNumber: { type: 'TN10AB1234' },
+        insuredName: { type: 'Arun' },
       },
       required: ['vehicleNumber', 'insuredName'],
     },
@@ -118,8 +119,8 @@ export class UpdateSchemaDto {
     example: {
       type: 'object',
       properties: {
-        vehicleNumber: { type: 'string' },
-        insuredName: { type: 'string' },
+        vehicleNumber: { type: 'TN10AB1234' },
+        insuredName: { type: 'Arun' },
       },
       required: ['vehicleNumber', 'insuredName'],
     },
@@ -152,5 +153,16 @@ export class UpdateSchemaDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean ;
+
+}
+
+export class ListSchemaDto extends PaginationDto{
+ 
+  @ApiProperty({  description: 'apiCategoryId', required: false })
+  @IsString()
+  @IsOptional()
+  apiCategoryId?: string;
+ 
+ 
 
 }
