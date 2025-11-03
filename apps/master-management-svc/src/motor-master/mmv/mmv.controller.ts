@@ -10,11 +10,19 @@ import { CreateVariantDto, ListVariantsDto, UpdateVariantDto } from "./dtos/moto
 export class MmvController {
   constructor(private readonly vehicleService: MmvService) {}
 
-  @GrpcMethod("MasterManagementService", "CreateMake")
-  async createMake(data: CreateMakeDto) {
-    const make = await this.vehicleService.createMake(data);      
-    return make;
-  }
+@GrpcMethod("MasterManagementService", "CreateMake")
+async createMake(data: CreateMakeDto) {
+  const make = (await this.vehicleService.createMake(data)) as any;
+
+  return {
+    id: make.id,
+    name: make.name,
+    logo: make.logo ?? '',
+    isActive: make.isActive,
+    createdAt: make.createdAt.toISOString(),
+    updatedAt: make.updatedAt.toISOString(),
+  };
+}
 
   @GrpcMethod("MasterManagementService", "GetMake")
   async getMake(data: { id: string }) {

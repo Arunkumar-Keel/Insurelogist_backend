@@ -60,10 +60,6 @@ export class InsurerRegistryService implements OnModuleInit {
   async listInsurerRegistries(pagination: ListInsurerRegistryDto) {
     const filtersMap: Record<string, string> = {};
 
-    if (pagination.environment !== undefined)
-      filtersMap.environment = String(pagination.environment);
-    if (pagination.integrationStatus !== undefined)
-      filtersMap.integrationStatus = String(pagination.integrationStatus);
     if (pagination.isActive !== undefined)
       filtersMap.isActive = String(pagination.isActive);
     if (pagination.deleted !== undefined)

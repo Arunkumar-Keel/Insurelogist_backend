@@ -4,19 +4,14 @@ import { Prisma, IntegrationStatus, Environment } from '@prisma/client-api-engin
 export class CreateInsurerRegistryDto {
   gInsurerId: string;
   lastCheckedAt?: string;
-  onboardedAt?: string;
   isActive?: boolean;
   createdBy?: string;
 }
 
 export class UpdateInsurerRegistryDto {
   gInsurerId?: string;
-  environment?: Environment;
-  integrationStatus?: IntegrationStatus;
   lastCheckedAt?: string;
-  notes?: string;
-  onboardedAt?: string;
-  active?: boolean;
-  deleted?: boolean;
+  isActive?: boolean;
+  isDeleted?: boolean;
   updatedBy?: string;
 }

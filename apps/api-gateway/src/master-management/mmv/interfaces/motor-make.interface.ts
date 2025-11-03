@@ -2,7 +2,7 @@ export interface VehicleMake {
   id: string;
   name: string;
   logo?: string;
-  active: boolean;
+  isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -17,3 +17,11 @@ export interface Listmakes {
   dropdown?: boolean;
 }
 
+export interface MakeResponse {
+  id: string;
+  name: string;
+  logo: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}

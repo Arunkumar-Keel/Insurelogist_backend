@@ -1,14 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Observable, firstValueFrom } from "rxjs";
 import type { ClientGrpc } from "@nestjs/microservices";
-import { CreateMakeDto, UpdateMakeDto } from "./dtos/motor-make.dto";
+import { CreateMakeDto, MakeResponseDto, UpdateMakeDto } from "./dtos/motor-make.dto";
 import { CreateModelDto, UpdateModelDto } from "./dtos/motor-model.dto";
 import { CreateVariantDto, ListVariantsDto, UpdateVariantDto } from "./dtos/motor-variant.dto";
 import { ParseVehicleResponseDto } from "./dtos/motor-mmv.dto";
-import { Listmakes, VehicleMake } from './interfaces/motor-make.interface';
+import { Listmakes, MakeResponse, VehicleMake } from './interfaces/motor-make.interface';
 import { VehicleModel } from './interfaces/motor-model.interface';
 import { VehicleVariant } from './interfaces/motor-variant.interface';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
+import { FileUploadService } from '@app/shared/uploads/file-upload/file-upload.service';
 
 interface IMMVServiceGrpc {
       CreateMake(data: CreateMakeDto): Observable<VehicleMake>;
@@ -47,9 +48,9 @@ interface IMMVServiceGrpc {
 @Injectable()
 export class MmvService {
   private grpcService: IMMVServiceGrpc;
-
   constructor(
-    @Inject("MASTER_MANAGEMENT") private readonly client: ClientGrpc
+    @Inject("MASTER_MANAGEMENT") private readonly client: ClientGrpc,
+     private readonly fileUploadService: FileUploadService,
   ) {}
 
   onModuleInit() {
@@ -58,10 +59,40 @@ export class MmvService {
     );
   }
 
-  async createMake(dto: CreateMakeDto) {
-    const make = await firstValueFrom(this.grpcService.CreateMake(dto));  
-    return make;
+async createMake(dto: CreateMakeDto, file?: Express.Multer.File): Promise<MakeResponseDto> {
+  try {
+    let uploadedLogoUrl: string | null = null;
+
+    if (file) {
+      const uploadResult = await this.fileUploadService.uploadFile(file);
+      uploadedLogoUrl = uploadResult.url;
+    }
+
+    const payload = { ...dto, logo: uploadedLogoUrl };
+
+    // gRPC returns VehicleMake
+    const make = await firstValueFrom(
+      this.grpcService.CreateMake(payload)
+    ) as VehicleMake;
+
+    if (!make) throw new Error('GRPC service returned undefined');
+
+    // ✅ convert and map to MakeResponseDto
+    const response: MakeResponseDto = {
+      id: make.id,
+      name: make.name,
+      logo: make.logo,
+      isActive: make.isActive,
+      createdAt: make.createdAt,
+      updatedAt:  make.updatedAt,
+    };
+
+    return response;
+  } catch (error) {
+    console.error('Error creating make:', error);
+    throw error;
   }
+}
 
   async getMake(id: string) {
     return await firstValueFrom(this.grpcService.getMake({ id }));

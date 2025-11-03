@@ -43,8 +43,6 @@ export class InsurerRegistryController {
       sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',
       active: filterMap.active ? filterMap.active === 'true' : undefined,
       deleted: filterMap.deleted ? filterMap.deleted === 'true' : false,
-      environment: filterMap.environment ? Number(filterMap.environment) : undefined,
-      integrationStatus: filterMap.integrationStatus ? Number(filterMap.integrationStatus) : undefined,
       gInsurerId: filterMap.gInsurerId,
       createdBy: filterMap.createdBy,
       updatedBy: filterMap.updatedBy,
