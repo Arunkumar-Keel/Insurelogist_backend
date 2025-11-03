@@ -113,9 +113,13 @@ async listFieldDictionary(payload: ListFieldDictionaryDto): Promise<{
     searchTerm,
     dropdown,
   });
-
+ const items = result.items.map((item) => ({
+    ...item,
+    constraints: JSON.stringify(item.constraints ?? {}),
+    widgetOptions: JSON.stringify(item.widgetOptions ?? {}),
+  }));
   return {
-    items: result.items,
+    items: items,
     total: result.total,
     currentPage: result.page, 
     totalPages: result.totalPages,
