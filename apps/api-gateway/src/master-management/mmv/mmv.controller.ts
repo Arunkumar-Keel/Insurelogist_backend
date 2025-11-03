@@ -6,8 +6,11 @@ import {
   Param,
   Body,
   Query,
+  UseInterceptors,
+  UploadedFile,
 } from "@nestjs/common";
 import {
+  ApiConsumes,
   ApiOperation,
   ApiProperty,
   ApiResponse,
@@ -22,6 +25,7 @@ import { DeleteDto, PaginationDto } from "@app/shared/dtos/pagination.dto";
 import { VehicleModel } from "./interfaces/motor-model.interface";
 import { ResponseMessages } from "@app/shared/utils/response-messages";
 import { VehicleVariant } from "./interfaces/motor-variant.interface";
+import { FileInterceptor } from "@nestjs/platform-express";
 
 export class BaseMakeResponse extends BaseResponse<MakeResponseDto> {
   @ApiProperty({ type: MakeResponseDto })
@@ -34,17 +38,24 @@ export class MmvController {
 
   @Post("/make")
   @ApiOperation({ summary: "Create a new make" })
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('logo'))
   @ApiResponse({
     status: 201,
     description: "Make created successfully",
     type: BaseMakeResponse,
-  })
+  }) 
   async createMake(
-    @Body() dto: CreateMakeDto
+     @UploadedFile() file: Express.Multer.File,
+    @Body() dto: CreateMakeDto,
   ): Promise<BaseResponse<MakeResponseDto>> {
-    const make = await this.mmvService.createMake(dto);
-    return ResponseFactory.created(make, "Make created successfully");
+    const make = await this.mmvService.createMake(dto, file);    
+  if (!make) {
+    throw new Error("Failed to create make: response is undefined");
   }
+
+  return ResponseFactory.created(make, "Make created successfully");  
+}
 
   @Get("/make/:id")
   @ApiOperation({ summary: "Get a make by ID" })
