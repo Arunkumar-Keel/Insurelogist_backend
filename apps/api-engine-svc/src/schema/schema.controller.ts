@@ -1,7 +1,6 @@
 import { Controller } from '@nestjs/common';
 import { SchemaService } from './schema.service';
 import { GrpcMethod } from '@nestjs/microservices';
-import { PaginationDto } from '@app/shared/dtos/pagination.dto';
 import { ListSchemaDto, UpdateSchemaDto } from './dto/schema.dto';
 
 @Controller('schema')
