@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ClientsModule, Transport } from '@nestjs/microservices';
-import { AuditHelper } from './audit-helper';
+import { AuditPublisher } from './audit-publisher';
 
 @Module({
   imports: [
@@ -16,7 +16,7 @@ import { AuditHelper } from './audit-helper';
       },
     ]),
   ],
-  providers: [AuditHelper],
-  exports: [AuditHelper, ClientsModule],
+  providers: [AuditPublisher],
+  exports: [AuditPublisher, ClientsModule],
 })
 export class AuditModule {}

@@ -437,6 +437,7 @@ model InsurerKeyValueCategory {
   id           String    @id @default(uuid())
   gInsurerId   String?   @map("g_insurer_id")
   categoryName String    @map("category_name")
+  code         String    @map("code")
   description  String?   @map("description")
   isActive     Boolean   @default(true) @map("is_active")
   isDeleted    Boolean   @default(false) @map("is_deleted")

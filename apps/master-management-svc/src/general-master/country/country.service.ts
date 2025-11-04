@@ -8,14 +8,14 @@ import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { ResponseFactory } from '@app/shared';
 import { GeneralCountry } from './interface/country.interface';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
-import { AuditHelper } from '@app/shared/audit-log/audit-helper';
+import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 
-import { AuditSeverity, AuditStatus } from '@prisma/audit';
+// import { AuditSeverity, AuditStatus } from '@prisma/audit';
 @Injectable()
 export class CountryService {
     private readonly repo: RepositoryService;
     constructor(private readonly prisma: PrismaService,
-        private readonly auditHelper: AuditHelper) {
+        private readonly auditHelper: AuditPublisher) {
         this.repo = new RepositoryService(prisma);
     }
 
@@ -49,8 +49,8 @@ export class CountryService {
                 performedByName: 'system',
                 //   performedRole: user.role,
                 //   performedOrgId: user.orgId,
-                severity: AuditSeverity.INFO,
-                status: AuditStatus.PROCESSED,
+                severity: "INFO",
+                status: "PROCESSED",
                 fullAfterData: newCountry,
                 sourceService: 'master-service',
 
@@ -61,8 +61,8 @@ export class CountryService {
         catch (error) {
             await this.auditHelper.log({
                 actionDesc: 'CREATE',
-                severity: AuditSeverity.ERROR,
-                status: AuditStatus.PENDING,
+                severity: "ERROR",
+                status: "PENDING",
                 metadata: { error: error.message, stack: error.stack },
             });
 
