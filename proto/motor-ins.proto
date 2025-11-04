@@ -12,7 +12,7 @@ service MotorInsuranceService {
 
   rpc CreateInsurerKeyValueStore(CreateInsKeyValStoreRequest) returns (InsKeyValStoreResponse);
   rpc GetInsurerKeyValueStore(GetInsKeyValStoreRequest) returns (InsKeyValStoreResponse);
-  rpc ListInsurerKeyValueStores(ListPaginationRequest) returns (InsKeyValStoreListResponse);
+  rpc ListInsurerKeyValueStores(ListKeyValueStoreRequest) returns (InsKeyValStoreListResponse);
   rpc UpdateInsurerKeyValueStore(UpdateInsKeyValStoreRequest) returns (InsKeyValStoreResponse);
   rpc DeleteInsurerKeyValueStore(DeleteInsKeyValStoreRequest) returns (Empty);
 
@@ -174,6 +174,7 @@ message CreateInsKeyValCatRequest {
   bool isDeleted = 5;
   string createdBy = 6;
   string code=7;
+  string parentCategoryId=8;
 }
 message GetInsKeyValCatRequest { string id = 1; }
 message UpdateInsKeyValCatRequest {
@@ -200,12 +201,33 @@ message InsKeyValCatResponse {
   string updatedAt = 10;
   string deletedAt = 11;
   string gInsurerName = 12;
+  
 }
+
+
 message InsKeyValCatListResponse {
   repeated InsKeyValCatResponse items = 1;
   int32 totalItems = 2;
   int32 totalPages = 3;
   int32 currentPage = 4;
+}
+message ListKeyValueStoreRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  string categoryId = 3;
+  string keyName = 4;
+  bool isActive = 5;
+  string createdBy = 6;
+  string updatedBy = 7;
+  bool isDeleted = 8;
+  bool dropdown = 9;                  
+  string sortBy = 10;                  
+  string sortOrder = 11;               
+  string searchTerm = 12;  
+  bool parent =13;  
+  string parentKeyId=14;
+  string code=15;
+  string gInsurerId=16;          
 }
 
 // Key value store
@@ -253,6 +275,21 @@ message InsKeyValStoreResponse {
   string gInsurerName = 15;
   string iKeyValueCategory = 16;
   string iStoreParentKey = 17;
+  KeyValueCategory category = 18;
+  ParentKeyValue parent = 19;
+  repeated InsKeyValStoreResponse keyValues = 20;
+  string categoryName=21;
+}
+message KeyValueCategory {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  string categoryName=4;
+  string code =5;
+}
+message ParentKeyValue {
+  string id = 1;
+  string keyName = 2;
 }
 message InsKeyValStoreListResponse {
   repeated InsKeyValStoreResponse items = 1;

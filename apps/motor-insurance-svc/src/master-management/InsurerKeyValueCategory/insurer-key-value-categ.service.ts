@@ -17,6 +17,7 @@ export class InsurerKeyValueCategoryService {
 
   async createCategory(dto: CreateInsurerKeyValueCategoryDto) {
     try {
+
       const insurer = await this.grpcValidator
         .verify(
           'masters',
@@ -78,7 +79,6 @@ export class InsurerKeyValueCategoryService {
                 'Circular relationship detected. Parent cannot be a descendant of this category.',
             });
           }
-
           await tx.insurerCategoryRelation.create({
             data: {
               childCategoryId: category.id,

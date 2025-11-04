@@ -34,6 +34,8 @@ export class InsuranceKeyValueStoreController {
     searchTerm?: string;
     gInsurerId?: string;
     categoryId?: string;
+    code?:string;
+    parentKeyId?:string;
     parent?: boolean;
     dropdown?: boolean;
     active?: boolean;
