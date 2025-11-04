@@ -1,4 +1,3 @@
-import { AuditSeverity, AuditStatus } from '@prisma/audit';
 
 export class CreateAuditLogDto {
   eventTypeId: bigint;
@@ -6,7 +5,7 @@ export class CreateAuditLogDto {
   entityTypeId?:string;    
   actionDesc?: string;
   sourceService: string;
-  severity?: AuditSeverity = AuditSeverity.INFO;
+  severity?: string;
   performedBy?: string;
   performedByName?: string;
   performedRole?: string;
@@ -19,5 +18,5 @@ export class CreateAuditLogDto {
   fullBeforeData?: any;
   fullAfterData?: any;
   metadata?: any;
-  status?: AuditStatus = AuditStatus.PENDING;
+  status?: string;
 }
