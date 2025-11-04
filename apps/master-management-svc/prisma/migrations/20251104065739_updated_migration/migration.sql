@@ -187,6 +187,7 @@ CREATE TABLE "general_bank_branch" (
 CREATE TABLE "general_key_value_category" (
     "id" TEXT NOT NULL,
     "category_name" TEXT NOT NULL,
+    "code" TEXT NOT NULL,
     "description" TEXT,
     "is_active" BOOLEAN NOT NULL DEFAULT true,
     "is_deleted" BOOLEAN NOT NULL DEFAULT false,
@@ -242,7 +243,7 @@ CREATE TABLE "general_insurer" (
     "company_name" TEXT NOT NULL,
     "company_code" TEXT,
     "company_type" TEXT,
-    "website_url" TEXT NOT NULL,
+    "website_url" TEXT,
     "sort_order" INTEGER NOT NULL DEFAULT 0,
     "is_active" BOOLEAN NOT NULL DEFAULT true,
     "is_deleted" BOOLEAN NOT NULL DEFAULT false,
@@ -527,6 +528,7 @@ CREATE TABLE "motor_body_style" (
 CREATE TABLE "motor_key_value_category" (
     "id" TEXT NOT NULL,
     "category_name" TEXT NOT NULL,
+    "code" TEXT NOT NULL,
     "description" TEXT,
     "is_active" BOOLEAN NOT NULL DEFAULT true,
     "is_deleted" BOOLEAN NOT NULL DEFAULT false,

@@ -120,13 +120,9 @@ export const MASTER_BULK_UPLOAD_CONFIG: BulkUploadConfig = {
  'general-bank-branch-address': {
     table: 'generalBankBranch',
     requiredFields: [
-      'branch.iplBankId',
       'branch.name',
       'address.addressLine1',
       'address.cityId',
-      'address.districtId',
-      'address.stateId',
-      'address.countryId',
     ],
     handler: 'createBranchWithAddress',
   },

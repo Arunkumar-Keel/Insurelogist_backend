@@ -1,11 +1,10 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { CreateAuditLogDto } from './dtos/audit-log.dto';
-import { AuditSeverity, AuditStatus } from '@prisma/audit';
 
 @Injectable()
-export class AuditHelper {
-  private readonly logger = new Logger(AuditHelper.name);
+export class AuditPublisher {
+  private readonly logger = new Logger(AuditPublisher.name);
 
   constructor(
     @Inject('AUDIT_SERVICE') private readonly auditClient: ClientProxy,
@@ -18,7 +17,7 @@ export class AuditHelper {
         entityId: data.entityId,
         actionDesc: data.actionDesc ?? 'UNKNOWN',
         sourceService: data.sourceService ?? 'master-service',
-        severity: data.severity ?? AuditSeverity.INFO,
+        severity: data.severity ?? "INFO",
         performedBy: data.performedBy ?? 'system',
         performedByName: data.performedByName ?? 'System User',
         performedRole: data.performedRole ?? 'system',
@@ -31,7 +30,7 @@ export class AuditHelper {
         correlationId: data.correlationId ?? undefined,
         ipAddress: data.ipAddress ?? undefined,
         userAgent: data.userAgent ?? undefined,
-        status: data.status ?? AuditStatus.PENDING,
+        status: data.status ??"PENDING",
       };
 
       this.logger.debug(`Emitting audit log: ${JSON.stringify(payload)}`);

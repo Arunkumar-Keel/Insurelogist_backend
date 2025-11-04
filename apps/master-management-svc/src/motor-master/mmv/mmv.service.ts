@@ -672,7 +672,7 @@ let bodyStyle: any = null;
         ? { id: variant.motorCategory.id, keyName: variant.motorCategory.keyName }
         : null,
       fuelType: variant.fuelType
-        ? { id: variant.fuelType.id, name: variant.fuelType.name }
+        ? { id: variant.fuelType.id, name: variant.fuelType.keyName }
         : null,
       bodyType: variant.bodyType
         ? { id: variant.bodyType.id, name: variant.bodyType.name }
@@ -910,7 +910,7 @@ async listVariants(payload: {
         motorCategory: v.motorCategory
           ? { id: v.motorCategory.id, keyName: v.motorCategory.keyName }
           : null,
-        fuelType: v.fuelType ? { id: v.fuelType.id, name: v.fuelType.name } : null,
+        fuelType: v.fuelType ? { id: v.fuelType.id, name: v.fuelType.keyName } : null,
         bodyType: v.bodyType ? { id: v.bodyType.id, name: v.bodyType.name } : null,
         bodyStyle: v.bodyStyle ? { id: v.bodyStyle.id, name: v.bodyStyle.name } : null,
       }));
