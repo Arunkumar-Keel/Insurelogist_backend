@@ -24,9 +24,9 @@ export class ApiEngineKeyValueStoreController {
   const keyValue = await this.apiEngineKeyValueStoreService.createApiEngineKeyValueStore(dto);
   const parsedResponse = {
     ...keyValue,
-    metadata: typeof keyValue.metadata === 'string'
-      ? JSON.parse(keyValue.metadata)
-      : keyValue.metadata,
+    // metadata: typeof keyValue.metadata === 'string'
+    //   ? JSON.parse(keyValue.metadata)
+    //   : keyValue.metadata,
   };
 
   return ResponseFactory.created(parsedResponse, ResponseMessages.KEY_VALUE.CREATE_SUCCESS);

@@ -5,6 +5,7 @@ import { BaseSeeder } from '../../../../../libs/shared/src/database/seeders/base
 interface InsurerKeyValueCategoryData {
   gInsurerId?: string | null;
   categoryName: string;
+  code:string;
   description?: string | null;
   createdBy?: string;
   isActive?: boolean;
@@ -27,30 +28,35 @@ export class KvCategoryInsurerSeeder extends BaseSeeder<InsurerKeyValueCategoryD
       {
         gInsurerId: null,
         categoryName: 'Location',
+        code:'LO',
         description: 'Contains country, state, and city data',
         createdBy: 'system',
       },
       {
         gInsurerId: null,
         categoryName: 'Financial',
+        code:'FN',
         description: 'Contains financial-related attributes',
         createdBy: 'system',
       },
       {
         gInsurerId: null,
         categoryName: 'System',
+        code:'SY',
         description: 'Contains system configuration-related key values',
         createdBy: 'system',
       },
       {
         gInsurerId: null,
         categoryName: 'Document',
+        code:'DM',
         description: 'Stores document types and related references',
         createdBy: 'system',
       },
       {
         gInsurerId: null,
         categoryName: 'User',
+        code:'UR',
         description: 'Contains user-related attributes like gender, status, etc.',
         createdBy: 'system',
       },
@@ -79,6 +85,7 @@ export class KvCategoryInsurerSeeder extends BaseSeeder<InsurerKeyValueCategoryD
       data: {
         gInsurerId: item.gInsurerId ?? null,
         categoryName: item.categoryName,
+        code:item.code,
         description: item.description ?? null,
         isActive: item.isActive ?? true,
         isDeleted: item.isDeleted ?? false,

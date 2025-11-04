@@ -42,17 +42,17 @@ export class ApiEngineKeyValueStoreService {
         );
       }
     }
-    const parsedMetadata =
-      typeof dto.metadata === 'string'
-        ? JSON.parse(dto.metadata)
-        : dto.metadata;
+console.log(JSON.stringify(dto.metadata, null, 2), "nknknknk");    // const parsedMetadata =
+    //   typeof dto.metadata === 'string'
+    //     ? JSON.parse(dto.metadata)
+    //     : dto.metadata;
     const newStore = await this.repo.create<ApiEngineKeyValueStore, Partial<ApiEngineKeyValueStore>>(
       'apiEngineKeyValueStore',
       {
         categoryId: dto.categoryId,
         keyName: dto.keyName,
         parentKeyId: dto.parentKeyId ?? null,
-        metadata: parsedMetadata,
+        metadata: dto.metadata,
         isActive: dto.isActive ?? true,
       }
     );
