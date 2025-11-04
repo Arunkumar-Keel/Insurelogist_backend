@@ -13,7 +13,10 @@ export class CreateInsurerKeyValueCategoryDto {
   @IsOptional()
   @IsString()
   gInsurerId?: string;
-
+ @ApiProperty({ example: 'Parent Id', description: 'ParentId', required: false })
+  @IsString()
+  @IsOptional()
+  parentCategoryId?: string;
   @ApiProperty({
     example: "Policy Category",
     description: "Unique category name (category_name)",
