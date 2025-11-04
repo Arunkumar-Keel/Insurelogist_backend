@@ -34,7 +34,7 @@ interface IMMVServiceGrpc {
       deleteModel(data: { ids: string[]  }): Observable<{}>;
     
       createVariant(data: CreateVariantDto): Observable<VehicleVariant>;
-      getVariant(data: { iplVariantId: string }): Observable<VehicleVariant>;
+      getVariant(data: { id: string }): Observable<VehicleVariant>;
       listVariants(data: { page: number; limit: number }): Observable<{
            items: Listmakes[];
               total: number;
@@ -320,8 +320,8 @@ async createMake(dto: CreateMakeDto, file?: Express.Multer.File): Promise<MakeRe
     return await firstValueFrom(this.grpcService.createVariant(dto));
   }
 
-  async getVariant(iplVariantId: string) {
-    return await firstValueFrom(this.grpcService.getVariant({ iplVariantId }));
+  async getVariant(id: string) {
+    return await firstValueFrom(this.grpcService.getVariant({ id }));
   }
 
   async updateVariant(dto: UpdateVariantDto & { id: string }) {
