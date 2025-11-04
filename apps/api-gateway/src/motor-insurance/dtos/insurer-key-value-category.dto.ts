@@ -20,6 +20,12 @@ export class CreateInsurerKeyValueCategoryDto {
   })
   @IsString()
   categoryName: string;
+ @ApiProperty({
+    example: "IN",
+    description: "Unique category code (code)",
+  })
+  @IsString()
+  code: string;
 
   @ApiProperty({
     example: "Stores policy-related key values",

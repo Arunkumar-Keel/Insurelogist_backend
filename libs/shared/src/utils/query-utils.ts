@@ -120,6 +120,8 @@ export const DROPDOWN_FIELDS: Record<string, string[]> = {
   generalkeyvaluecategory: ["id", "categoryName",],
   generalkeyvaluestore: ["id", "keyName", "parentKeyId"],
   schema: ["id", "name"],
+   insurerkeyvaluecategory: ["id", "categoryName",],
+  insurerkeyvaluestore: ["id", "keyName", "parentKeyId"],
 
 };
 
@@ -159,6 +161,7 @@ export const SORTABLE_FIELDS: Record<string, string[]> = {
   generalkeyvaluecategory: ["createdAt", "updatedAt", "categoryName"],
   generalkeyvaluestore: ["createdAt", "updatedAt", "keyName",],
   schema: ["createdAt", "updatedAt", "name"],
+  insurerkeyvaluecategory:["createdAt", "updatedAt", "categoryName"],
 
 };
 
