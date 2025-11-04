@@ -1,6 +1,7 @@
 export class CreateInsurerKeyValueCategoryDto {
   gInsurerId?: string;
   categoryName: string;
+  code:string;
   description?: string;
   parentCategoryId?: string;
   isActive?: boolean;
