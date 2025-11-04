@@ -11,8 +11,7 @@ services:
       - "3000:3000"
     volumes:
       - ./apps/api-gateway:/usr/src/ipl/apps/api-gateway
-      - ./libs:/usr/src/ipl/libs
-      - /usr/src/ipl/node_modules
+      - ./libs:/usr/src/ipl/libs      
     env_file:
       - ./.env.development
       - ./apps/api-gateway/.env      
@@ -33,8 +32,7 @@ services:
       - "50052:50052"
     volumes:
       - ./apps/master-management-svc:/usr/src/ipl/apps/master-management-svc
-      - ./libs:/usr/src/ipl/libs
-      - /usr/src/ipl/node_modules
+      - ./libs:/usr/src/ipl/libs      
     env_file:
       - ./.env.development
       - ./apps/master-management-svc/.env
@@ -53,8 +51,7 @@ services:
       - "50053:50053"
     volumes:
       - ./apps/motor-insurance-svc:/usr/src/ipl/apps/motor-insurance-svc
-      - ./libs:/usr/src/ipl/libs
-      - /usr/src/ipl/node_modules
+      - ./libs:/usr/src/ipl/libs      
     env_file:
       - ./.env.development
       - ./apps/motor-insurance-svc/.env
