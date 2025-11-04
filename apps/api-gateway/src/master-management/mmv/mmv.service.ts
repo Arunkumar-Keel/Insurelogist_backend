@@ -70,8 +70,8 @@ async createMake(dto: CreateMakeDto, file?: Express.Multer.File): Promise<MakeRe
       
       uploadResult = await this.fileUploadService.uploadFile(
         file,
-        'makes',       
-        'logos',        
+        'master-management',       
+        'make',        
          true,         
       );
 
