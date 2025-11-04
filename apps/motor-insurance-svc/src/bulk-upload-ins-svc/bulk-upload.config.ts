@@ -106,7 +106,7 @@ export const BULK_UPLOAD_CONFIG: BulkUploadConfig = {
 },
 'insurer-addon': {
   table: 'insurerAddon',
-  requiredFields: ['iplInsurerId', 'iplAddonId', 'name', 'insAddonId'],
+  requiredFields: ['insurerAddon.gInsurerId', 'insurerAddon.gAddonId', 'insurerAddon.name', 'insurerAddon.code', 'insurerAddon.gProductId', 'insurerAddon.gPolicyTypeId'],
   handler: 'createInsurerAddons',
 },
 'insurer-coverage': {
