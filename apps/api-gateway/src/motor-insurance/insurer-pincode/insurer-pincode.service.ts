@@ -8,15 +8,15 @@ import type { ClientGrpc } from '@nestjs/microservices';
 interface IMotorInsuranceServiceGrpc {
 
   createInsurerPincode(data: CreateInsurerPincodeDto): Observable<InsurerPincodeValue>;
-  listInsurerPincode(ata: { page: number; limit: number }): Observable<{
+  ListInsurerPincodes(ata: { page: number; limit: number }): Observable<{
     items: InsurerPincodeValue[];
     totalItems: number;
     currentPage: number;
     totalPages: number;
   }>;
-  getInsurerPincode(data: { id: string }): Observable<InsurerPincodeValue>;
-  updateInsurerPincode(data: { id: string } & UpdateInsurerPincodeDto): Observable<InsurerPincodeValue>;
-  deleteInsurerPincode(data: { ids: string[] }): Observable<{}>;
+  GetInsurerPincode(data: { id: string }): Observable<InsurerPincodeValue>;
+  UpdateInsurerPincode(data: { id: string } & UpdateInsurerPincodeDto): Observable<InsurerPincodeValue>;
+  DeleteInsurerPincode(data: { ids: string[] }): Observable<{}>;
   listPincodeAll(data: {}): Observable<{ items: InsurerPincodeValue[] }>;
 }
 @Injectable()
@@ -35,7 +35,7 @@ export class InsurerPincodeService {
 
 
   async getPincode(id: string) {
-    return await firstValueFrom(this.grpcService.getInsurerPincode({ id }));
+    return await firstValueFrom(this.grpcService.GetInsurerPincode({ id }));
   }
   async listPincode(pagination: {
     page: number; limit: number;
@@ -67,7 +67,7 @@ export class InsurerPincodeService {
       sortOrder,
       dropdown,
     };
-    const res: any = await firstValueFrom(this.grpcService.listInsurerPincode(payload));
+    const res: any = await firstValueFrom(this.grpcService.ListInsurerPincodes(payload));
 
     const total = res.total ?? res.totalItems ?? res.items?.length ?? 0;
     return {
@@ -80,12 +80,12 @@ export class InsurerPincodeService {
   }
 
   async updatePincode(dto: UpdateInsurerPincodeDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.updateInsurerPincode(dto));
+    return await firstValueFrom(this.grpcService.UpdateInsurerPincode(dto));
   }
 
   async deletePincode(dto: DeletePincodeDto) {
     return await firstValueFrom(
-      this.grpcService.deleteInsurerPincode({ ids: dto.ids })
+      this.grpcService.DeleteInsurerPincode({ ids: dto.ids })
     );
   }
 

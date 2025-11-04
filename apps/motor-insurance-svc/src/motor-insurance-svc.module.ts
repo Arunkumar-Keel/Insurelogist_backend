@@ -22,6 +22,7 @@ import { InsurerAddonsModule } from './master-management/insurer-addons/insurer-
 import { InsurerCoverageModule } from './master-management/insurer-coverage/insurer-coverage.module';
 import { InsurerDiscountModule } from './master-management/insurer-discount/insurer-discount.module';
 import { GrpcModule } from '../../../libs/grpc/grpc-module';
+import { InsurerVehicleVariantModule } from './master-management/insurer-vechicle-variant/insurer-vehicle-module';
 
 @Module({
   imports: [AppConfigModule, GrpcModule, InsurerBankBranchModule, InsVehBodyTypeModule, InsVehBodyStyleModule, InsurerFinancerModule, InsurerBankModule, MotorInsurerKeyValueCatModule,
@@ -33,6 +34,7 @@ import { GrpcModule } from '../../../libs/grpc/grpc-module';
     InsurerAddonsModule,
     InsurerCoverageModule,
     InsurerDiscountModule,
+    InsurerVehicleVariantModule
   ],
   providers: [PrismaService],
 })

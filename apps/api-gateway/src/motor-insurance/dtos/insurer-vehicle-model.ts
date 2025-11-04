@@ -1,4 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { PaginationDto } from '@app/shared/dtos/pagination.dto';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsString, IsBoolean, IsOptional, IsArray, ArrayNotEmpty } from 'class-validator';
 
 // ---------------------------- CREATE ----------------------------
@@ -152,4 +153,12 @@ export class DeleteInsModelDto {
   @ArrayNotEmpty()
   @IsString({ each: true })
   ids: string[];
+}
+
+export class InsurervehicleModelListDto extends PaginationDto{
+    @ApiPropertyOptional({ 
+      description: 'filter by general insurer',
+    })
+    @IsOptional()
+    gInsurerId?: string;
 }

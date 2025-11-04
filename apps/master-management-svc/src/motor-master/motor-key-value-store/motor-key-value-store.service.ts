@@ -2,10 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateKeyValueStoreDto, SearchKeyValueStoreDto, UpdateKeyValueStoreDto } from './dto/motor-key-value-store.dto';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { MotorKeyValueCategory } from '../motor-key-value-category/interface/motor-key-value-category.interface';
+import { MotorCategoryRelation, MotorKeyValueCategory } from '../motor-key-value-category/interface/motor-key-value-category.interface';
 import { MotorKeyValueStore } from './interface/motor-key-value-store.interface';
 import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
+import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
 export class MotorKeyValueStoreService {
@@ -21,14 +22,23 @@ export class MotorKeyValueStoreService {
     { id: dto.categoryId, isDeleted: false }
   );
   if (!category) ResponseFactory.notFound(`Category with ID ${dto.categoryId} not found`);
-
+if (dto.parentKeyId) {
+    const parent = await this.repo.findFirst<MotorKeyValueStore>(
+      'motorKeyValueStore',
+      { id: dto.parentKeyId, isDeleted: false }
+    );
+    if (!parent) {
+      return ResponseFactory.notFound(`Parent key with ID ${dto.parentKeyId} not found`);
+    }
+  
   const existingKey = await this.repo.findFirst<MotorKeyValueStore>(
     'motorKeyValueStore',
     { categoryId: dto.categoryId, keyName: dto.keyName, isDeleted: false }
   );
+  
   if (existingKey)
     ResponseFactory.conflict(`Key '${dto.keyName}' already exists in this category`);
-
+}
   const newStore = await this.repo.create<MotorKeyValueStore, Partial<MotorKeyValueStore>>(
     'motorKeyValueStore',
     {
@@ -84,74 +94,108 @@ export class MotorKeyValueStoreService {
 
 
 
-  async listKeyValueStorePaginated(
-    page: number,
-    limit: number,
-    filters: Record<string, any> = {},
-    sortBy: string = 'createdAt',
-    sortOrder: 'asc' | 'desc' = 'desc',
-    searchTerm?: string,
-    dropdown: boolean = false,
-    parent?: boolean,
-  ) {
-    const parsedPage = page && page > 0 ? Number(page) : 1;
-    const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
+async listKeyValueStorePaginated(
+  page: number,
+  limit: number,
+  filters: Record<string, any> = {},
+  sortBy: string = 'createdAt',
+  sortOrder: 'asc' | 'desc' = 'desc',
+  searchTerm?: string,
+  dropdown: boolean = false,
+  parent?: boolean,
+) {
+  const parsedPage = page && page > 0 ? Number(page) : 1;
+  const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
 
-    const { parentKeyId, categoryId, keyName, isActive, isDeleted, createdBy, updatedBy } = filters;
+  const {
+    parentKeyId,
+    categoryId,
+    code,
+    keyName,
+    isActive,
+    isDeleted,
+    createdBy,
+    updatedBy,
+  } = filters;
 
-    let items: any[] = [];
-    let total = 0;
+  let items: any[] = [];
+  let total = 0;
 
-    // ===============================
-    // Parent category fetch
-    // ===============================
-    if (parent) {
-      const parentWhere: any = {
-        isActive: true,
-        isDeleted: false,
-        ...(categoryId ? { id: categoryId } : {}),
+  //   Parent mode (fetch direct related data only)
+  if (parent) {
+    if (!parentKeyId) {
+      return {
+        items: [],
+        total: 0,
+        currentPage: parsedPage,
+        totalPages: 0,
+        limit: parsedLimit,
       };
+    }
 
-      if (dropdown) {
-        items = await this.repo.findAll<MotorKeyValueCategory>('motorKeyValueCategory', {
-          where: parentWhere,
-          orderBy: { categoryName: sortOrder },
-        });
-        total = items.length;
-      } else {
-        const paginated = await this.repo.findAllPaginated<MotorKeyValueCategory>('motorKeyValueCategory', {
-          where: parentWhere,
-          skip: (parsedPage - 1) * parsedLimit,
-          take: parsedLimit,
-          orderBy: { categoryName: sortOrder },
-          include: {
-            keyValues: {
-              where: { isActive: true, isDeleted: false },
-              orderBy: { sortOrder: 'asc' },
-            },
-          },
-        });
+    //  Get the parent key-value row
+    const parentKeyValue = await this.repo.findFirst<MotorKeyValueStore>(
+      'motorKeyValueStore',
+      { id: parentKeyId, isDeleted: false },
+    );
 
-        items = paginated.data;
-        total = paginated.total;
-      }
-      const responseItems = items.map((category) => ({
-        id: category.id,
-        categoryName: category.categoryName,
-        description: category.description,
-        isActive: category.isActive,
-        createdBy: category.createdBy,
-        updatedBy: category.updatedBy,
-        createdAt: category.createdAt,
-        updatedAt: category.updatedAt,
-        keyValues: category.keyValues?.map((kv: any) => ({
-          id: kv.id,
-          keyName: kv.keyName,
-        })) ?? [],
-      }));
+    if (!parentKeyValue) {
+      return {
+        items: [],
+        total: 0,
+        currentPage: parsedPage,
+        totalPages: 0,
+        limit: parsedLimit,
+      };
+    }
+
+    //  Get the parent categoryId
+    const parentCategoryId = parentKeyValue.categoryId;
+
+    //  Get direct child categories from relation table
+    const relations = await this.repo.findAll<MotorCategoryRelation>(
+      'motorCategoryRelation',
+      {
+        where: { parentCategoryId: parentCategoryId, isActive: true },
+        select: { childCategoryId: true },
+      },
+    );
+
+    const childCategoryIds = relations.map((r) => r.childCategoryId);
+
+    if (childCategoryIds.length === 0) {
+      return {
+        items: [],
+        total: 0,
+        currentPage: parsedPage,
+        totalPages: 0,
+        limit: parsedLimit,
+      };
+    }
+
+    //  Fetch categories (direct children only)
+    const parentWhere: any = {
+      id: { in: childCategoryIds },
+      isActive: true,
+      isDeleted: false,
+    };
+
+    if (dropdown) {
+      const { select } = buildQueryOptions({
+        entityName: 'motorKeyValueCategory',
+        dropdown: true,
+      });
+
+      const items = await this.repo.findAll('motorKeyValueCategory', {
+        where: parentWhere,
+        select,
+        orderBy: { categoryName: sortOrder },
+      });
+
+      const total = items.length;
 
       return {
-        items: responseItems,
+        items,
         total,
         currentPage: parsedPage,
         totalPages: Math.ceil(total / parsedLimit),
@@ -159,70 +203,144 @@ export class MotorKeyValueStoreService {
       };
     }
 
-    // ===============================
-    // Normal key-value fetch
-    // ===============================
-    const where: any = {
-      ...(isActive == null ? {} : { isActive }),
-      ...(isDeleted == null ? {} : { isDeleted }),
-      ...(categoryId ? { categoryId } : {}),
-      ...(parentKeyId ? { parentKeyId } : {}),
-      ...(keyName ? { keyName } : {}),
-      ...(createdBy ? { createdBy } : {}),
-      ...(updatedBy ? { updatedBy } : {}),
+    //  Paginated category + key-value data
+    const paginated = await this.repo.findAllPaginated<MotorKeyValueCategory>(
+      'motorKeyValueCategory',
+      {
+        where: parentWhere,
+        skip: (parsedPage - 1) * parsedLimit,
+        take: parsedLimit,
+        orderBy: { categoryName: sortOrder },
+        include: {
+          keyValues: {
+            where: {
+              isActive: true,
+              isDeleted: false,
+              parentKeyId: parentKeyId, 
+            },
+            orderBy: { sortOrder: 'asc' },
+          },
+        },
+      },
+    );
+
+    const responseItems = paginated.data.map((category: any) => ({
+      id: category.id,
+      categoryName: category.categoryName,
+      code: category.code,
+      isActive: category.isActive,
+      createdBy: category.createdBy,
+      updatedBy: category.updatedBy,
+      createdAt: category.createdAt,
+      updatedAt: category.updatedAt,
+      keyValues:
+        category.keyValues?.map((kv: any) => ({
+          id: kv.id,
+          keyName: kv.keyName,
+          parentKeyId: kv.parentKeyId,
+          categoryId: kv.categoryId,
+        })) ?? [],
+    }));
+
+    return {
+      items: responseItems,
+      total: paginated.total,
+      currentPage: parsedPage,
+      totalPages: Math.ceil(paginated.total / parsedLimit),
+      limit: parsedLimit,
     };
-    if (searchTerm) {
-      where.OR = [
-        { keyName: { contains: searchTerm, mode: 'insensitive' } },
-        { category: { categoryName: { contains: searchTerm, mode: 'insensitive' } } },
-      ];
-    }
-    if (dropdown) {
-      items = await this.repo.findWithFilters<MotorKeyValueStore>('motorKeyValueStore', where);
-      total = items.length;
-    } else {
-      const paginated = await this.repo.findAllPaginated<MotorKeyValueStore>('motorKeyValueStore', {
+  }
+
+  // Normal key-value store listing
+  const where: any = {
+    ...(isActive === undefined ? {} : { isActive }),
+    ...(isDeleted === undefined ? { isDeleted: false } : { isDeleted }),
+    ...(categoryId ? { categoryId } : {}),
+    ...(code ? { category: { code } } : {}),
+    ...(parentKeyId ? { parentKeyId } : {}),
+    ...(keyName ? { keyName } : {}),
+    ...(createdBy ? { createdBy } : {}),
+    ...(updatedBy ? { updatedBy } : {}),
+  };
+
+  // Search filter
+  if (searchTerm) {
+    where.OR = [
+      { keyName: { contains: searchTerm, mode: 'insensitive' } },
+      {
+        category: {
+          categoryName: { contains: searchTerm, mode: 'insensitive' },
+        },
+      },
+    ];
+  }
+
+  // Dropdown mode
+  if (dropdown) {
+    const { select } = buildQueryOptions({
+      entityName: 'motorKeyValueStore',
+      dropdown: true,
+    });
+
+    items = await this.repo.findAll('motorKeyValueStore', {
+      where,
+      select,
+      orderBy: { [sortBy]: sortOrder },
+    });
+    total = items.length;
+  } else {
+    const paginated = await this.repo.findAllPaginated<MotorKeyValueStore>(
+      'motorKeyValueStore',
+      {
         where,
         skip: (parsedPage - 1) * parsedLimit,
         take: parsedLimit,
         orderBy: { [sortBy]: sortOrder },
         include: {
-          category: { select: { id: true, categoryName: true } },
-          parent: { select: { id: true, keyName: true, } },
+          category: { select: { id: true, categoryName: true, code: true } },
+          parent: { select: { id: true, keyName: true } },
         },
-      });
+      },
+    );
 
-      items = paginated.data;
-      total = paginated.total;
-    }
-
-    const responseItems = items.map((store) => ({
-      id: store.id,
-      categoryId: store.categoryId,
-      keyName: store.keyName,
-      parentKeyId: store.parentKeyId,
-      sortOrder: store.sortOrder,
-      isActive: store.isActive,
-      createdBy: store.createdBy,
-      updatedBy: store.updatedBy,
-      createdAt: store.createdAt,
-      updatedAt: store.updatedAt,
-      category: store.category
-        ? { id: store.category.id, categoryName: store.category.categoryName }
-        : null,
-      parent: store.parent
-        ? { id: store.parent.id, keyName: store.parent.keyName, }
-        : null,
-    }));
-
-    return {
-      items: responseItems,
-      total,
-      currentPage: parsedPage,
-      totalPages: Math.ceil(total / parsedLimit),
-      limit: parsedLimit,
-    };
+    items = paginated.data;
+    total = paginated.total;
   }
+
+  const responseItems = items.map((store) => ({
+    id: store.id,
+    categoryId: store.categoryId,
+    keyName: store.keyName,
+    parentKeyId: store.parentKeyId,
+    sortOrder: store.sortOrder,
+    isActive: store.isActive,
+    createdBy: store.createdBy,
+    updatedBy: store.updatedBy,
+    createdAt: store.createdAt,
+    updatedAt: store.updatedAt,
+    category: store.category
+      ? {
+          id: store.category.id,
+          categoryName: store.category.categoryName,
+          code: store.category.code,
+        }
+      : null,
+    parent: store.parent
+      ? { id: store.parent.id, keyName: store.parent.keyName }
+      : null,
+  }));
+
+  return {
+    items: responseItems,
+    total,
+    currentPage: parsedPage,
+    totalPages: Math.ceil(total / parsedLimit),
+    limit: parsedLimit,
+  };
+}
+
+
+
 
 
   async updateKeyValueStore(id: string, dto: UpdateKeyValueStoreDto) {

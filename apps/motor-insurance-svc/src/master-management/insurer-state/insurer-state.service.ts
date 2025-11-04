@@ -3,22 +3,61 @@ import { CreateInsurerStateDto, UpdateInsurerStateDto } from './dto/insurer-stat
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js/build/src';
 import { PrismaService } from '../../prisma/prisma.service';
-import { InsurerValidationService } from '@app/shared/validation';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
+import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 
 @Injectable()
 export class InsurerStateService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly insurerValidationService: InsurerValidationService, 
+    private readonly grpcValidator: DynamicGrpcValidationService,
   ) {}
 
   onModuleInit() {
-  } 
+  }
+
+  private async fetchExternalNames(gInsurerId: string, gStateId: string) {
+    const [insurer, state] = await Promise.all([
+      this.grpcValidator.verify(
+        'masters',
+        'GetInsurer',
+        { id: gInsurerId },
+        'insurer master',
+        { returnData: true }
+      ),
+      this.grpcValidator.verify(
+        'masters',
+        'GetGeneralState',
+        { id: gStateId },
+        'general state',
+        { returnData: true }
+      ),
+    ]);
+
+    return {
+      gInsurerName: insurer?.companyName || null,
+      gStateName: state?.name || null,
+    };
+  }
 
   async createState(dto: CreateInsurerStateDto) {
-    await this.insurerValidationService.verifyInsurer(dto.gInsurerId);
-    await this.insurerValidationService.verifyState(dto.gStateId);
+    const insurer = await this.grpcValidator.verify(
+      'masters',
+      'GetInsurer',
+      { id: dto.gInsurerId },
+      'insurer master',
+      { returnData: true }
+    );
+    console.log('insurerrr', insurer);
+
+    const state = await this.grpcValidator.verify(
+      'masters',
+      'GetGeneralState',
+      { id: dto.gStateId },
+      'general state',
+      { returnData: true }
+    );
+    console.log('countrycountry', state);
 
     const countryExists = await this.prisma.insurerCountry.findUnique({
       where: { id: dto.iCountryId },
@@ -46,7 +85,7 @@ export class InsurerStateService implements OnModuleInit {
       });
     }
 
-    return await this.prisma.insurerState.create({
+    const created = await this.prisma.insurerState.create({
       data: {
         gInsurerId: dto.gInsurerId,
         gStateId: dto.gStateId,
@@ -55,21 +94,46 @@ export class InsurerStateService implements OnModuleInit {
         code: dto.code,
         stateCode: dto.stateCode,
         isActive: dto.isActive ?? true,
-        createdBy: dto.createdBy,
+        createdBy: 'user001',
       },
       include: { country: true },
     });
+
+    return {
+      id: created.id,
+      gInsurerId: created.gInsurerId,
+      gStateId: created.gStateId,
+      iCountryId: created.iCountryId,
+      name: created.name,
+      code: created.code,
+      stateCode: created.stateCode,
+      isActive: created.isActive ?? true,
+      createdBy: created.createdBy,
+      gInsurerName: insurer.companyName,
+      gStateName: state.name,
+    };
   }
 
   async getState(id: string) {
     const state = await this.prisma.insurerState.findUnique({
       where: { id },
       include: {
-        country: true, 
+        country: true,
       },
     });
+
     if (!state) throw new NotFoundException(`State with ID ${id} not found`);
-    return state;
+
+    const { gInsurerName, gStateName } = await this.fetchExternalNames(
+      state.gInsurerId,
+      state.gStateId
+    );
+
+    return {
+      ...state,
+      gInsurerName,
+      gStateName,
+    };
   }
 
   async listStates(
@@ -85,13 +149,20 @@ export class InsurerStateService implements OnModuleInit {
     const parsedPage = page && page > 0 ? Number(page) : 1;
     const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
 
+    // Map 'active' to 'isActive' if it exists in filters
+    const normalizedFilters = { ...filters };
+    if ('active' in normalizedFilters) {
+      normalizedFilters.isActive = normalizedFilters.active;
+      delete normalizedFilters.active;
+    }
+
     const allFilters = {
-      ...filters,
-      iCountryId, 
+      ...normalizedFilters,
+      iCountryId,
     };
 
     const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: 'insurerState', 
+      entityName: 'insurerState',
       filters: allFilters,
       sortBy,
       sortOrder,
@@ -135,13 +206,21 @@ export class InsurerStateService implements OnModuleInit {
       ]);
     }
 
-    const responseItems = items.map((state) => {
+    // Fetch external names for all items in parallel
+    const externalNamesPromises = items.map(state =>
+      this.fetchExternalNames(state.gInsurerId, state.gStateId)
+    );
+    const externalNames = await Promise.all(externalNamesPromises);
+
+    const responseItems = items.map((state, index) => {
       if (dropdown) {
         return {
           id: state.id,
           name: state.name,
           code: state.code,
           iCountryId: state.iCountryId,
+          gInsurerName: externalNames[index].gInsurerName,
+          gStateName: externalNames[index].gStateName,
           country: state.country ? {
             id: state.country.id,
             name: state.country.name,
@@ -164,6 +243,8 @@ export class InsurerStateService implements OnModuleInit {
           createdAt: state.createdAt,
           updatedAt: state.updatedAt,
           deletedAt: state.deletedAt,
+          gInsurerName: externalNames[index].gInsurerName,
+          gStateName: externalNames[index].gStateName,
           country: state.country ? {
             id: state.country.id,
             name: state.country.name,
@@ -182,9 +263,10 @@ export class InsurerStateService implements OnModuleInit {
   }
 
   async updateState(id: string, dto: UpdateInsurerStateDto) {
-    const existing = await this.prisma.insurerState.findUnique({ 
-      where: { id, isDeleted: false } 
+    const existing = await this.prisma.insurerState.findUnique({
+      where: { id, isDeleted: false }
     });
+
     if (!existing) {
       throw new RpcException({
         code: status.NOT_FOUND,
@@ -192,6 +274,40 @@ export class InsurerStateService implements OnModuleInit {
       });
     }
 
+    if (dto.gInsurerId) {
+      await this.grpcValidator.verify(
+        'masters',
+        'GetInsurer',
+        { id: dto.gInsurerId },
+        'insurer master',
+        { returnData: true }
+      );
+    }
+
+    if (dto.gStateId) {
+      await this.grpcValidator.verify(
+        'masters',
+        'GetGeneralState',
+        { id: dto.gStateId },
+        'general state',
+        { returnData: true }
+      );
+    }
+
+    if (dto.iCountryId) {
+      const countryExists = await this.prisma.insurerCountry.findUnique({
+        where: { id: dto.iCountryId },
+      });
+
+      if (!countryExists) {
+        throw new RpcException({
+          code: status.NOT_FOUND,
+          message: `Country with ID ${dto.iCountryId} does not exist`,
+        });
+      }
+    }
+
+    // Check for duplicates
     if (dto.name || dto.code) {
       const duplicate = await this.prisma.insurerState.findFirst({
         where: {
@@ -214,7 +330,7 @@ export class InsurerStateService implements OnModuleInit {
       }
     }
 
-    return this.prisma.insurerState.update({
+    const updated = await this.prisma.insurerState.update({
       where: { id },
       data: {
         ...(dto.gInsurerId && { gInsurerId: dto.gInsurerId }),
@@ -230,13 +346,25 @@ export class InsurerStateService implements OnModuleInit {
         country: true,
       },
     });
+
+    // Fetch names for response (use updated values or existing ones)
+    const { gInsurerName, gStateName } = await this.fetchExternalNames(
+      updated.gInsurerId,
+      updated.gStateId
+    );
+
+    return {
+      ...updated,
+      gInsurerName,
+      gStateName,
+    };
   }
 
   async deleteState(ids: string[] | string) {
     const idArray = Array.isArray(ids) ? ids : [ids];
 
     const existing = await this.prisma.insurerState.findMany({
-      where: { 
+      where: {
         id: { in: idArray },
         isDeleted: false,
       },
@@ -258,7 +386,6 @@ export class InsurerStateService implements OnModuleInit {
     });
   }
 
-  // Get states by country
   async getStatesByCountry(iCountryId: string, page = 1, limit = 10) {
     return this.listStates(page, limit, iCountryId);
   }

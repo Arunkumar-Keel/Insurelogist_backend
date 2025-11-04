@@ -67,34 +67,35 @@ export class InsurerAddonController {
     description: 'List of Insurer Addons retrieved successfully',
     type: BaseResponse<{ items: InsurerAddonsValue[]; total: number }>,
   })
-  async listInsurerAddons(
-    @Query() query: ListInsurerAddonsDto,
-  ): Promise<BaseResponse<any>> {
-    const {
-      page = 1,
-      limit = 10,
-      sortBy,
-      sortOrder,
-      dropdown = false,
-      ...filters
-    } = query;
+ async listInsurerAddons(
+  @Query() query: ListInsurerAddonsDto,
+): Promise<BaseResponse<any>> {
+  const {
+    page ,
+    limit ,
+    sortBy,
+    sortOrder,
+    dropdown = false,
+    ...filters
+  } = query;
 
-    const result = await this.insurerAddonService.listInsurerAddons({
-      page: Number(page),
-      limit: Number(limit),
-      filters,
-      sortBy,
-      sortOrder,
-      dropdown,
-    });
+  const result = await this.insurerAddonService.listInsurerAddons({
+    page: Number(page),
+    limit: Number(limit),
+    sortBy,
+    sortOrder,
+    dropdown,
+    ...filters, 
+  });
 
-    const { items, total, currentPage, totalPages, limit: limitNum } = result;
+  const { items, total, currentPage, totalPages } = result;
 
-    return ResponseFactory.success(
-      { items, total, page: currentPage, limit: limitNum, totalPages },
-      'Insurer Addons retrieved successfully',
-    );
-  }
+  return ResponseFactory.success(
+    { items, total, page: currentPage, limit, totalPages },
+    'Insurer Addons retrieved successfully',
+  );
+}
+
 
   @Post('insurer/addons-delete')
   @ApiOperation({ summary: 'Delete Insurer Addons by IDs' })

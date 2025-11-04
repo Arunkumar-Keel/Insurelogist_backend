@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CreateAddonsDto, SearchAddonsDto, UpdateAddonsDto } from '../dtos/addons.dto';
+import { CreateAddonsDto, SearchAddonsDto, UpdateAddonsDto } from './dto/general-addon.dto';
 import { firstValueFrom, Observable } from 'rxjs';
 import { GeneralAddonsValue } from './interface/general-addons.interface';
 import type { ClientGrpc } from '@nestjs/microservices';

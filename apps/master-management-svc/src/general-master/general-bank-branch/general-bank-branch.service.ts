@@ -306,7 +306,7 @@ async listBranch(filters: {
   searchTerm?: string;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
-  active?: boolean;
+  isActive?: boolean;
   deleted?: boolean;
   bankId?: string;
   entityTypeId?: string;
@@ -315,12 +315,12 @@ async listBranch(filters: {
   dropdown?: boolean;
 }) {
   const {
-    page = 1,
-    limit = 10,
+    page ,
+    limit ,
     searchTerm,
     sortBy,
     sortOrder,
-    active,
+    isActive,
     bankId,
     entityTypeId,
     pincodeId,
@@ -332,7 +332,7 @@ async listBranch(filters: {
     entityName: "generalbankbranch", 
     filters: {
       ...(bankId ? { bankId } : {}),
-      ...(active !== undefined ? { isActive: active } : {}),
+      ...(isActive !== undefined ? { isActive: isActive } : {}),
     },
     searchTerm,
     sortBy,

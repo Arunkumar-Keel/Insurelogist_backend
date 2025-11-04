@@ -2,10 +2,10 @@ import { Module } from '@nestjs/common';
 import { InsurerCoverageService } from './insurer-coverage.service';
 import { InsurerCoverageController } from './insurer-coverage.controller';
 import { PrismaService } from '../../prisma/prisma.service';
-import { ValidationModule } from '@app/shared/validation';
+import { GrpcModule } from '../../../../../libs/grpc/grpc-module';
 
 @Module({
-  imports:[ValidationModule],
+  imports:[GrpcModule],
   controllers: [InsurerCoverageController],
   providers: [InsurerCoverageService,PrismaService],
 })

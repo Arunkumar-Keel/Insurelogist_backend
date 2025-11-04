@@ -1,3 +1,4 @@
+import { PaginationDto } from "@app/shared/dtos/pagination.dto";
 import { ApiProperty, ApiPropertyOptional, PartialType } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
 import {
@@ -16,17 +17,17 @@ import {
 } from "class-validator";
 
 export class CreateInsurerCoverageDto {
-  @ApiProperty({ example: "uuid-of-insurer", description: "Insurer Global ID (g_insurer_id)" })
+  @ApiProperty({ example: " c1134688-9032-40e2-bc0e-c5f04fb3b984", description: "Insurer Global ID (g_insurer_id)" })
   @IsString()
   @IsNotEmpty()
   gInsurerId: string;
 
-  @ApiProperty({ example: "uuid-of-coverage", description: "Coverage Global ID (g_coverage_id)" })
+  @ApiProperty({ example: " c1134688-9032-40e2-bc0e-c5f04fb3b984", description: "Coverage Global ID (g_coverage_id)" })
   @IsString()
   @IsNotEmpty()
   gCoverageId: string;
 
-  @ApiProperty({ example: "uuid-of-coverage-type", description: "Coverage Type Global ID (g_coverage_type_id)" })
+  @ApiProperty({ example: " c1134688-9032-40e2-bc0e-c5f04fb3b984", description: "Coverage Type Global ID (g_coverage_type_id)" })
   @IsString()
   @IsNotEmpty()
   gCoverageTypeId: string;
@@ -40,6 +41,15 @@ export class CreateInsurerCoverageDto {
   @IsString()
   @MaxLength(100)
   code: string;
+
+  @ApiProperty({example : ' c1134688-9032-40e2-bc0e-c5f04fb3b984', description : 'general product id'})
+  @IsString()
+  gProductId : string;
+
+  @ApiProperty({example : ' c1134688-9032-40e2-bc0e-c5f04fb3b984', description : 'general policy Type id'})
+   @IsString()
+  gPolicyTypeId : string;
+
 
   @ApiPropertyOptional({ example: true, description: "Whether the coverage is active" })
   @IsOptional()
@@ -60,57 +70,24 @@ export class CreateInsurerCoverageDto {
 
 export class UpdateInsurerCoverageDto extends PartialType(CreateInsurerCoverageDto) {}
 
+export class ListInsurerCoverageDto extends PaginationDto {
 
-export class ListInsurerCoverageDto {
-  @ApiPropertyOptional({ example: 1, description: "Page number for pagination" })
-  @IsOptional()
-  @IsNumber()
-  page?: number = 0;
-
-  @ApiPropertyOptional({ example: 10, description: "Number of items per page" })
-  @IsOptional()
-  @IsNumber()
-  limit?: number = 0;
-
-  @ApiPropertyOptional({ example: "createdAt", description: "Field to sort by" })
-  @IsOptional()
-  @IsString()
-  sortBy?: string = "createdAt";
-
-  @ApiPropertyOptional({ example: "asc", description: "Sort order (asc or desc)" })
-  @IsOptional()
-  @IsIn(["asc", "desc"])
-  sortOrder?: "asc" | "desc" = "desc";
-
-  @ApiPropertyOptional({ example: "fire", description: "Search term for filtering coverages" })
-  @IsOptional()
-  @IsString()
-  searchTerm?: string;
-
-  @ApiPropertyOptional({ example: true, description: "If true, only active coverages will be listed" })
-  @IsOptional()
-  @IsBoolean()
-  isActive?: boolean;
-
-  @ApiPropertyOptional({ example: false, description: "If true, deleted records will be included" })
-  @IsOptional()
-  @IsBoolean()
-  isDeleted?: boolean;
-
-  @ApiPropertyOptional({ example: "uuid-of-insurer", description: "Filter by Insurer ID" })
+  @ApiPropertyOptional({  description: "Filter by Insurer ID" })
   @IsOptional()
   @IsUUID()
   gInsurerId?: string;
 
-  @ApiPropertyOptional({ example: "uuid-of-coverage-type", description: "Filter by Coverage Type ID" })
+  @ApiProperty({example : ' c1134688-9032-40e2-bc0e-c5f04fb3b984', description : 'general product id'})
   @IsOptional()
-  @IsUUID()
-  gCoverageTypeId?: string;
+  @IsString()
+  gProductId : string;
 
-  @ApiPropertyOptional({ example: false, description: "If true, return for dropdown use (id, name only)" })
+  @ApiProperty({example : ' c1134688-9032-40e2-bc0e-c5f04fb3b984', description : 'general policy Type id'})
   @IsOptional()
-  @IsBoolean()
-  dropdown?: boolean;
+   @IsString()
+  gPolicyTypeId : string;
+
+
 }
 
 export class DeleteInsurerCoverageDto {

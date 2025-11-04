@@ -2,7 +2,6 @@ import { Injectable, BadRequestException, NotFoundException } from '@nestjs/comm
 import { RpcException } from '@nestjs/microservices';
 import { CreateInsurerRegistryDto, UpdateInsurerRegistryDto } from '../dtos/insurer-registry.dto';
 import * as grpc from '@grpc/grpc-js';
-import { Prisma, IntegrationStatus, Environment } from '@prisma/client-api-engine';
 import { PrismaService } from '../prisma-service/prisma.service';
 import { DynamicGrpcValidationService } from '../../../../libs/grpc/dynamic-grpc-validation.service';
 
@@ -14,27 +13,8 @@ export class InsurerRegistryService {
   constructor(private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService) { }
 
-      private envMap = {
-    1: Environment.dev,
-    2: Environment.uat,
-    3: Environment.prod,
-  };
-
-  private statusMap = {
-    1: IntegrationStatus.in_progress,
-    2: IntegrationStatus.pending,
-    3: IntegrationStatus.configured,
-    4: IntegrationStatus.failed,
-    5: IntegrationStatus.error,
-  };
-
   async createInsurerRegistry(dto: CreateInsurerRegistryDto) {
-     const environment = this.envMap[dto.environment];
-    const integrationStatus = this.statusMap[dto.integrationStatus];
-
-      if (!environment) throw new RpcException('Invalid environment ID');
-    if (!integrationStatus) throw new RpcException('Invalid status ID');
-
+  
     try {
       if (!dto.gInsurerId) {
         throw new RpcException("Missing required field 'gInsurerId'.");
@@ -50,12 +30,8 @@ export class InsurerRegistryService {
       const registry = await this.prisma.insurerRegistry.create({
         data: {
           gInsurerId: dto.gInsurerId,
-          environment,
-          integrationStatus,
           lastCheckedAt: dto.lastCheckedAt,
-          onboardedAt: dto.onboardedAt,
-          notes: dto.notes,
-          active: dto.active ?? true,
+          isActive: dto.isActive ?? true,
           createdBy: dto.createdBy,
         },
       });
@@ -76,7 +52,7 @@ export class InsurerRegistryService {
       }
 
       const record = await this.prisma.insurerRegistry.findFirst({
-        where: { id, deleted: false },
+        where: { id, isDeleted: false },
       });
 
       if (!record) {
@@ -142,7 +118,7 @@ async listInsurerRegistry(filters: {
   searchTerm?: string;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
-  active?: boolean;
+  isActive?: boolean;
   deleted?: boolean;
   environment?: number;
   integrationStatus?: number;
@@ -154,10 +130,7 @@ async listInsurerRegistry(filters: {
     searchTerm,
     sortBy = 'createdAt',
     sortOrder = 'desc',
-    active,
-    deleted = false,
-    environment,
-    integrationStatus,
+    isActive,
     dropdown = false,
   } = filters;
 
@@ -167,20 +140,16 @@ async listInsurerRegistry(filters: {
   const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
   const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
 
-  const where: any = { deleted };
-  if (active !== undefined) where.active = active;
-  if (environment !== undefined) where.environment = environment;
-  if (integrationStatus !== undefined) where.integrationStatus = integrationStatus;
+  const where: any = { deleted : false};
+  if (isActive !== undefined) where.active = isActive;
   if (searchTerm) where.notes = { contains: searchTerm, mode: 'insensitive' };
 
   const selectFields = dropdown
-    ? { id: true, gInsurerId: true, environment: true }
+    ? { id: true, gInsurerId: true }
     : {
         id: true,
         gInsurerId: true,
-        environment: true,
-        integrationStatus: true,
-        active: true,
+        isActive: true,
         deleted: true,
         createdAt: true,
         updatedAt: true,
@@ -199,7 +168,6 @@ async listInsurerRegistry(filters: {
     this.prisma.insurerRegistry.count({ where }),
   ]);
 
-  // Enrich items with gRPC data safely
   const enrichedItems = await Promise.all(
     items.map(async (item) => {
       let generalInsurer: any = null;
@@ -215,12 +183,10 @@ async listInsurerRegistry(filters: {
         generalInsurer = null;
       }
 
-      // Apply searchTerm filtering safely
       if (
         searchTerm &&
         generalInsurer?.companyName &&
-        !generalInsurer.companyName.toLowerCase().includes(searchTerm.toLowerCase()) &&
-        !item.notes?.toLowerCase().includes(searchTerm.toLowerCase())
+        !generalInsurer.companyName.toLowerCase().includes(searchTerm.toLowerCase()) 
       ) {
         return null;
       }
@@ -228,12 +194,8 @@ async listInsurerRegistry(filters: {
       return {
         id: item.id,
         g_insurer_id: item.gInsurerId,
-        environment: item.environment,
-        integration_status: item.integrationStatus,
         last_checked_at: toGrpcTimestamp(item.updatedAt),
-        notes: item.notes || '',
-        onboarded_at: toGrpcTimestamp(item.onboardedAt),
-        active: item.active,
+        isActive: item.isActive,
         deleted: item.deleted,
         created_at: toGrpcTimestamp(item.createdAt),
         updated_at: toGrpcTimestamp(item.updatedAt),
@@ -241,7 +203,7 @@ async listInsurerRegistry(filters: {
         created_by: (item as any).createdBy || '',
         updated_by: (item as any).updatedBy || '',
         deleted_by: null,
-        generalInsurer, // optional field
+        generalInsurer, 
       };
     })
   );
@@ -266,13 +228,13 @@ async listInsurerRegistry(filters: {
       throw new RpcException(`InsurerRegistry with ID ${id} not found.`);
     }
 
-    if (existing.deleted) {
+    if (existing.isDeleted) {
       throw new RpcException(`InsurerRegistry with ID ${id} is already deleted.`);
     }
 
     await this.prisma.insurerRegistry.update({
       where: { id },
-      data: { deleted: true },
+      data: { isDeleted: true },
     });
 
     return {};

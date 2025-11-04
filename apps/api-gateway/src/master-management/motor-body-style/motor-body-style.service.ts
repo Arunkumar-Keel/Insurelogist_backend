@@ -62,8 +62,8 @@ async listBodyStyle(pagination: BodyStyleListDto) {
   
 
   const grpcPayload = {
-    page: pagination.page || 1,
-    limit: pagination.limit || 10,
+    page: pagination.page || 0,
+    limit: pagination.limit || 0,
     filters: filtersMap,
   };
 

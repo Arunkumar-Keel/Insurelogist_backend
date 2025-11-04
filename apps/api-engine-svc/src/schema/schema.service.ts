@@ -1,0 +1,251 @@
+import { RepositoryService } from '@app/shared/repositories/prisma.respository';
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma-service/prisma.service';
+import { CreateSchemaDto, UpdateSchemaDto } from './dto/schema.dto';
+import { ResponseFactory } from '@app/shared';
+import { ResponseMessages } from '@app/shared/utils/response-messages';
+import { buildQueryOptions } from '@app/shared/utils/query-utils';
+
+@Injectable()
+export class SchemaService {
+  private readonly repo: RepositoryService;
+  constructor(private readonly prisma: PrismaService,
+
+  ) {
+    this.repo = new RepositoryService(prisma);
+  }
+  async createSchema(dto: CreateSchemaDto): Promise<any> {
+    const existing = await this.repo.findFirst('schema', {
+      name: dto.name,
+      version: dto.version,
+      lobId: dto.lobId,
+      apiCategoryId: dto.apiCategoryId ?? null,
+      schemaType: dto.schemaType,
+      isDeleted: false,
+    });
+
+    if (existing) {
+      return ResponseFactory.conflict(ResponseMessages.SCHEMA.ALREADY_EXISTS);
+    }
+    let parsedjsonSchema = {};
+    parsedjsonSchema =
+      typeof dto.jsonSchema === 'string'
+        ? JSON.parse(dto.jsonSchema)
+        : dto.jsonSchema ?? {};
+    const newSchema = await this.repo.create('schema', {
+      name: dto.name,
+      lobId: dto.lobId,
+      apiCategoryId: dto.apiCategoryId ?? null,
+      schemaType: dto.schemaType,
+      version: dto.version,
+      jsonSchema: parsedjsonSchema,
+      compatibilityMode: dto.compatibilityMode ?? 'backward',
+      effectiveFrom: new Date(dto.effectiveFrom),
+      effectiveTo: dto.effectiveTo ? new Date(dto.effectiveTo) : null,
+      isActive: dto.isActive ?? true,
+
+    });
+
+    return newSchema;
+  }
+
+   async getSchema(id: string) {
+    const field = await this.repo.findFirst<any>('schema', {
+      id,
+      isDeleted: false,
+    });
+
+    if (!field) {
+      return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
+    }
+
+   const apiCategory = field.apiCategoryId
+  ? await this.repo.findFirst<any>('apiEngineKeyValueStore', { id: field.apiCategoryId })
+  : null;
+
+    const result = {
+      ...field,
+    
+      apiCategory,
+    };
+    return result
+
+  }
+
+ async updateSchema(id: string, dto: Partial<UpdateSchemaDto>): Promise<any> {
+  const existing = await this.repo.findFirst<any>('schema', { id, isDeleted: false });
+  if (!existing) {
+    return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
+  }
+ if (dto.apiCategoryId) {
+    const apiCategoryExists = await this.repo.findFirst<any>(
+      'apiEngineKeyValueStore',
+      { id: dto.apiCategoryId, isDeleted: false },
+    );
+
+    if (!apiCategoryExists) {
+      return ResponseFactory.notFound(ResponseMessages.CATEGORY.NOT_FOUND);
+    }
+  }
+  const parsedJsonSchema =
+    typeof dto.jsonSchema === 'string'
+      ? JSON.parse(dto.jsonSchema)
+      : dto.jsonSchema ?? existing.jsonSchema;
+
+  const updated = await this.repo.update<any, Partial<UpdateSchemaDto>>(
+    'schema',
+    { id },
+    {
+      name: dto.name ?? existing.name,
+      lobId: dto.lobId ?? existing.lobId,
+      apiCategoryId: dto.apiCategoryId ?? existing.apiCategoryId,
+      schemaType: dto.schemaType ?? existing.schemaType,
+      version: dto.version ?? existing.version,
+      jsonSchema: parsedJsonSchema,
+      compatibilityMode: dto.compatibilityMode ?? existing.compatibilityMode,
+      effectiveFrom: dto.effectiveFrom ? new Date(dto.effectiveFrom) : existing.effectiveFrom,
+      effectiveTo: dto.effectiveTo ? new Date(dto.effectiveTo) : existing.effectiveTo,
+      isActive: dto.isActive ?? existing.isActive,
+    },
+  );
+
+  return updated;
+}
+
+async deleteSchema(ids: string[] | string) {
+  const idArray = Array.isArray(ids)
+    ? ids.filter(Boolean)
+    : ids.split(',').map(id => id.trim()).filter(Boolean);
+
+  const existing = await this.repo.findAll<any>('schema', {
+    where: { id: { in: idArray }, isDeleted: false },
+  });
+
+  const foundIds = existing.map(field => field.id);
+  const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+
+  if (notFoundIds.length > 0) {
+    return ResponseFactory.notFound(
+      `Schema with IDs ${notFoundIds.join(', ')} not found or already deleted.`,
+    );
+  }
+
+  await Promise.all(
+    foundIds.map(id =>
+      this.repo.update('schema', { id }, { isDeleted: true, updatedAt: new Date() }),
+    ),
+  );
+
+ 
+}
+
+async listSchema(pagination: {
+  page?: number;
+  limit?: number;
+  filters?: Record<string, any>;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  searchTerm?: string;
+  dropdown?: boolean;
+}) {
+  const {
+    page = 1,
+    limit = 10,
+    filters = {},
+    sortBy = 'createdAt',
+    sortOrder = 'desc',
+    searchTerm,
+    dropdown = false,
+  } = pagination;
+
+
+  const { where, orderBy, take, skip, select } = buildQueryOptions({
+    entityName: 'schema',
+    filters,
+    searchTerm,
+    sortBy,
+    sortOrder,
+    page,
+    limit,
+    dropdown,
+    deletedField: 'isDeleted',
+  });
+
+  where.isDeleted = false;
+
+  const query: any = { where, orderBy };
+
+  if (dropdown) {
+    query.select = {
+      id: true,
+      name: true,
+      apiCategoryId: true,
+      apiCategory: {
+        select: { id: true, keyName: true }, 
+      },
+    };
+  } else if (select && Object.keys(select).length > 0) {
+    query.select = select;
+  } else {
+    query.include = {
+      apiCategory: true,
+    };
+  }
+
+  if (!dropdown) {
+    if (take) query.take = take;
+    if (skip) query.skip = skip;
+  }
+
+  const [items, total] = await Promise.all([
+    this.repo.findAll<any>('schema', query),
+    this.repo.count<any>('schema', where),
+  ]);
+
+  const parsedItems = items.map((item) => ({
+    ...item,
+    jsonSchema:
+      typeof item.jsonSchema === 'string'
+        ? (() => {
+            try {
+              return JSON.parse(item.jsonSchema);
+            } catch {
+              return item.jsonSchema;
+            }
+          })()
+        : item.jsonSchema,
+  }));
+
+  if (dropdown) {
+    return {
+      items: parsedItems.map((i) => ({
+        id: i.id,
+        name: i.name,
+        apiCategoryId: i.apiCategoryId,
+        apiCategory: i.apiCategory
+          ? { id: i.apiCategory.id, keyName: i.apiCategory.keyName }
+          : null,
+      })),
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
+      limit,
+    };
+  }
+
+  return {
+    items: parsedItems,
+    total,
+    page,
+    totalPages: Math.ceil(total / limit),
+    limit,
+  };
+}
+
+
+
+
+
+}
+
+

@@ -17,13 +17,14 @@ export class DynamicGrpcValidationService implements OnModuleInit {
     @Inject('MASTER_MANAGEMENT_PACKAGE') private readonly masterClient: ClientGrpc,
     @Inject('API_ENGINE_PACKAGE') private readonly apiEngineClient: ClientGrpc,
     @Inject('MOTOR_INSURER_PACKAGE') private readonly motorInsurerClient: ClientGrpc,
+
   ) {
     this.logger.log('DynamicGrpcValidationService constructor initialized');
   }
 
   onModuleInit() {
     this.logger.log('Starting gRPC service registration...');
-    
+
     // Wrap in setTimeout to make it non-blocking
     setTimeout(() => {
       // Register Master Management Service
@@ -105,19 +106,20 @@ export class DynamicGrpcValidationService implements OnModuleInit {
       if (!result) {
         throw new Error('Entity not found');
       }
-
+     
       return options.returnData ? result : undefined;
     } catch (err) {
-      const errorMessage = 
-        options.customErrorMessage || 
+      const errorMessage =
+        options.customErrorMessage ||
         `${entityDisplayName} with ${JSON.stringify(params)} does not exist`;
-
+     
       throw new RpcException({
         code: status.NOT_FOUND,
         message: errorMessage,
       });
     }
   }
+
 
   /**
    * Verify multiple entities in parallel
@@ -137,7 +139,7 @@ export class DynamicGrpcValidationService implements OnModuleInit {
     await Promise.all(
       verifications.map(async (verification) => {
         const { serviceName, methodName, params, entityDisplayName, options, key } = verification;
-        
+
         const result = await this.verify(
           serviceName,
           methodName,
@@ -213,11 +215,11 @@ export class DynamicGrpcValidationService implements OnModuleInit {
    */
   getService(serviceName: string): any {
     const service = this.grpcServices.get(serviceName);
-    
+
     if (!service) {
       throw new Error(`gRPC service '${serviceName}' is not available`);
     }
-    
+
     return service;
   }
 }

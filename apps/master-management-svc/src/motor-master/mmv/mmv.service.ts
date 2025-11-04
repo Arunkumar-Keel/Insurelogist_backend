@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { ConflictException, Injectable, NotFoundException,Logger } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 import { CreateMakeDto, UpdateMakeDto } from "./dtos/motor-make.dto";
 import { CreateModelDto, UpdateModelDto } from "./dtos/motor-model.dto";
@@ -11,12 +11,17 @@ import { ResponseFactory } from "@app/shared";
 import { ResponseMessages } from "@app/shared/utils/response-messages";
 import { MotorMake, MotorModel } from "./interfaces/motor-make.interface";
 import { VehicleVariant } from "./interfaces/motor-variant.interface";
+import { FileUploadService } from "@app/shared/uploads/file-upload/file-upload.service";
 
 @Injectable()
 export class MmvService {
+    private readonly logger = new Logger(MmvService.name);
+
   private readonly repo: RepositoryService;
 
-  constructor(private readonly prisma: PrismaService) {
+  constructor(private readonly prisma: PrismaService,
+    private readonly fileUploadService: FileUploadService,
+  ) {
     this.repo = new RepositoryService(prisma);
   }
 
@@ -24,7 +29,7 @@ export class MmvService {
     try {
       const existingMake = await this.repo.findFirst("motorMake", { name: dto.name, isDeleted: false, });
       if (existingMake) {
-        throw new ConflictException(`Make with name '${dto.name}' already exists`);
+        throw ResponseFactory.conflict(`Make with name '${dto.name}' already exists`);
       }
 
       const make = await this.repo.create("motorMake", {
@@ -55,7 +60,7 @@ export class MmvService {
 
 
 
-  async updateMake(dto: { id: string } & UpdateMakeDto) {
+async updateMake(dto: { id: string } & UpdateMakeDto) {
     const existingMake = await this.repo.findFirst<MotorMake>('motorMake', {
       id: dto.id,
       isDeleted: false,
@@ -68,6 +73,21 @@ export class MmvService {
       });
     }
 
+    // Check if name is being changed and if new name already exists
+    if (dto.name && dto.name !== existingMake.name) {
+      const duplicateMake = await this.repo.findFirst<MotorMake>('motorMake', {
+        name: dto.name,
+        isDeleted: false,
+      });
+
+      if (duplicateMake && duplicateMake.id !== dto.id) {
+        throw new RpcException({
+          code: status.ALREADY_EXISTS,
+          message: `Make with name '${dto.name}' already exists`,
+        });
+      }
+    }
+
     const updatedMake = await this.repo.update<MotorMake, UpdateMakeDto>(
       'motorMake',
       { id: dto.id },
@@ -75,12 +95,15 @@ export class MmvService {
         name: dto.name ?? existingMake.name,
         logo: dto.logo ?? existingMake.logo,
         isActive: dto.isActive ?? existingMake.isActive,
+        updatedAt: new Date(),
       }
     );
 
-
+    this.logger.log(`Make updated in database: ${dto.id}`);
     return updatedMake;
   }
+
+
 
 
   async listMakes(payload: {
@@ -140,11 +163,11 @@ export class MmvService {
   }
 
 
-
-  async deleteMake(ids: string[] | string) {
+ async deleteMake(ids: string[] | string): Promise<{ message: string; deletedIds: string[] }> {
     const idArray = Array.isArray(ids)
       ? ids.filter(Boolean)
       : ids.split(',').map(id => id.trim()).filter(Boolean);
+
     const existingMakes = await this.repo.findAll<MotorMake>('motorMake', {
       where: {
         id: { in: idArray },
@@ -168,12 +191,46 @@ export class MmvService {
         message: `Makes with IDs ${notFoundIds.join(', ')} not found or already deleted.`,
       });
     }
-    for (const id of foundIds) {
-      await this.repo.update<MotorMake, Partial<MotorMake>>(
-        'motorMake',
-        { id },
-        { isDeleted: true, isActive: false, updatedAt: new Date() }
-      );
+
+    // Delete logos and soft delete makes
+    for (const make of existingMakes) {
+      try {
+        if (make.logo) {
+          let logoKey = make.logo;
+          
+          if (logoKey.startsWith('http://') || logoKey.startsWith('https://')) {
+            const url = new URL(logoKey);
+            logoKey = url.pathname.replace(/^\//, '');
+          } else if (logoKey.startsWith('/uploads/')) {
+            logoKey = logoKey.replace('/uploads/', '');
+          }
+
+          this.logger.log(`Deleting logo for make ${make.id}: ${logoKey}`);
+          
+          await this.fileUploadService.deleteFile(logoKey).catch((error) => {
+            this.logger.warn(
+              `Failed to delete logo for make ${make.id}: ${error.message}`
+            );
+          });
+        }
+
+        await this.repo.update<MotorMake, Partial<MotorMake>>(
+          'motorMake',
+          { id: make.id },
+          { 
+            isDeleted: true, 
+            isActive: false, 
+            updatedAt: new Date() 
+          }
+        );
+
+        this.logger.log(`Successfully deleted make: ${make.id}`);
+      } catch (error) {
+        this.logger.error(
+          `Error deleting make ${make.id}: ${error.message}`,
+          error.stack
+        );
+      }
     }
 
     return {
@@ -391,17 +448,16 @@ export class MmvService {
 
   const where: Record<string, any> = { isDeleted: false };
 
-  // Existing filters
+  // --- Filters ---
   if (filters.isActive === true || filters.isActive === 'true') where.isActive = true;
   else if (filters.isActive === false || filters.isActive === 'false') where.isActive = false;
 
   if (filters.createdBy) where.createdBy = filters.createdBy;
   if (filters.updatedBy) where.updatedBy = filters.updatedBy;
-
-  // New filters for motorCategoryId and motorMakeId
   if (filters.motorCategoryId) where.motorCategoryId = filters.motorCategoryId;
   if (filters.motorMakeId) where.motorMakeId = filters.motorMakeId;
 
+  // --- Query Options ---
   const queryOptions = buildQueryOptions({
     entityName: 'motorModel',
     filters: where,
@@ -416,29 +472,40 @@ export class MmvService {
 
   const { dropdown: _unused, ...repoQuery } = queryOptions;
 
-  let selectSafe: Record<string, boolean> | undefined;
+  // --- Select Fields ---
+  let selectSafe: Record<string, any> | undefined;
 
   if (dropdown) {
-    if (repoQuery.select && Object.keys(repoQuery.select).length > 0) {
-      selectSafe = repoQuery.select;
-    } else {
-      selectSafe = { id: true, name: true };
-    }
+    // Minimal fields for dropdown
+    selectSafe = { id: true, name: true };
   } else {
-    selectSafe = undefined;
+    // Include associations when not in dropdown mode
+    selectSafe = {
+      id: true,
+      name: true,
+      isActive: true,
+      motorMakeId: true,
+      motorCategoryId: true,
+      createdBy: true,
+      updatedBy: true,
+      createdAt: true,
+      updatedAt: true,
+      make: { select: { id: true, name: true } },
+      motorCategory: { select: { id: true, keyName: true } },
+    };
   }
 
+  // --- Fetch Data ---
   const [items, totalItems] = await this.repo.runInTransaction(async () => [
-    await this.repo.findAll<MotorModel>('motorModel', {
+    await this.repo.findAll('motorModel', {
       where: repoQuery.where,
       skip: repoQuery.skip,
       take: repoQuery.take,
       orderBy: repoQuery.orderBy,
       select: selectSafe,
     }),
-    await this.repo.count<MotorModel>('motorModel', repoQuery.where),
+    await this.repo.count('motorModel', repoQuery.where),
   ]);
-
   const totalPages = limit > 0 ? Math.ceil(totalItems / limit) : 1;
 
   return {
@@ -449,6 +516,7 @@ export class MmvService {
     limit,
   };
 }
+
 
 
 
@@ -544,7 +612,7 @@ let bodyStyle: any = null;
     launchYear: dto.launchYear,
     motorCategoryId: dto.motorCategoryId, 
     motorModelId: motorModel.id,
-    normalizedMmv: dto.normalizedMmv ?? "",
+    normalizedMmv: dto.normalizedMmv ,
     fuelTypeId: dto.fuelTypeId,
     bodyTypeId: dto.bodyTypeId,
     bodyStyleId:dto.bodyStyleId,
@@ -604,7 +672,7 @@ let bodyStyle: any = null;
         ? { id: variant.motorCategory.id, keyName: variant.motorCategory.keyName }
         : null,
       fuelType: variant.fuelType
-        ? { id: variant.fuelType.id, name: variant.fuelType.name }
+        ? { id: variant.fuelType.id, name: variant.fuelType.keyName }
         : null,
       bodyType: variant.bodyType
         ? { id: variant.bodyType.id, name: variant.bodyType.name }
@@ -842,7 +910,7 @@ async listVariants(payload: {
         motorCategory: v.motorCategory
           ? { id: v.motorCategory.id, keyName: v.motorCategory.keyName }
           : null,
-        fuelType: v.fuelType ? { id: v.fuelType.id, name: v.fuelType.name } : null,
+        fuelType: v.fuelType ? { id: v.fuelType.id, name: v.fuelType.keyName } : null,
         bodyType: v.bodyType ? { id: v.bodyType.id, name: v.bodyType.name } : null,
         bodyStyle: v.bodyStyle ? { id: v.bodyStyle.id, name: v.bodyStyle.name } : null,
       }));

@@ -34,8 +34,9 @@ export class InsurerKeyValueCategoryController {
       searchTerm: filterMap.searchTerm,
       sortBy: filterMap.sortBy,
       sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',
-      active: filterMap.active !== undefined ? filterMap.active === 'true' : undefined,
+      isActive: filterMap.isActive !== undefined ? filterMap.isActive === 'true' : undefined,
       dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
+      gInsurerId: filterMap.gInsurerId
     };
 
     const { items, totalItems } = await this.categoryService.listCategories(servicePayload);

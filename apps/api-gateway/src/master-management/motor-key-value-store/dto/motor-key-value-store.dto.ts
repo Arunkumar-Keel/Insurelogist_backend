@@ -25,7 +25,7 @@ export class CreateKeyValueStoreDto {
   @ApiProperty({ example: true, description: 'Whether this key is active', required: false })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 }
 export class UpdateKeyValueStoreDto {
   @ApiProperty({ example: 'uuid-cat-001', description: 'ID of the category', required: false })
@@ -38,7 +38,7 @@ export class UpdateKeyValueStoreDto {
   @IsString()
   keyName?: string;
 
-  
+
 
   @ApiProperty({ example: 'uuid-parent-002', description: 'Updated parent key ID', required: false, nullable: true })
   @IsOptional()
@@ -53,25 +53,32 @@ export class UpdateKeyValueStoreDto {
   @ApiProperty({ example: false, description: 'Whether the key is active', required: false })
   @IsOptional()
   @IsBoolean()
-  active?: boolean;
+  isActive?: boolean;
 }
-export class ListKeyValueStoreDto extends PaginationDto{
- 
-   @ApiProperty({ description: 'Category Id', required: false })
+export class ListKeyValueStoreDto extends PaginationDto {
+
+  @ApiProperty({ description: 'Category Id', required: false })
   @IsString()
   @IsOptional()
   categoryId?: string;
+  @ApiProperty({ description: 'Code', required: false })
+  @IsString()
+  @IsOptional()
+  code?: string;
 
-  
-   
+  @ApiProperty({ description: 'parent key ID', required: false })
+  @IsOptional()
+  @IsString()
+  parentKeyId?: string;
 
-    @ApiProperty({ example: false, description: "parent",required: false })
-     @IsOptional()
-     @Transform(({ value }) => value === "true" || value === true)
-     @IsBoolean()
-     parent?: boolean;
 
-  
+  @ApiProperty({ example: false, description: "parent", required: false })
+  @IsOptional()
+  @Transform(({ value }) => value === "true" || value === true)
+  @IsBoolean()
+  parent?: boolean;
+
+
 }
 
 export class SearchCategoryDto {

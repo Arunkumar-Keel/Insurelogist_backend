@@ -51,11 +51,15 @@ async listInsurerCoverage(
   @Query() query: ListInsurerCoverageDto,
 ): Promise<BaseResponse<any>> {
   const {
-    page = 1,       
+    page = 1,
     limit = 10,
     sortBy,
     sortOrder,
     dropdown = false,
+    searchTerm,
+    gInsurerId,
+    gProductId,
+    gPolicyTypeId,
     ...filters
   } = query;
 
@@ -65,14 +69,18 @@ async listInsurerCoverage(
     filters,
     sortBy,
     sortOrder,
+    searchTerm,
     dropdown,
+    gInsurerId,
+    gProductId,
+    gPolicyTypeId,
   });
 
   const {
     items = [],
     total = 0,
     currentPage = page,
-    totalPages = Math.ceil(total / Number(limit)), // ✅ Safe now
+    totalPages = Math.ceil(total / Number(limit)),
   } = result;
 
   return ResponseFactory.success(
@@ -80,6 +88,7 @@ async listInsurerCoverage(
     'Coverages list retrieved successfully',
   );
 }
+
 
 
   @Put('insurer/coverage/:id')

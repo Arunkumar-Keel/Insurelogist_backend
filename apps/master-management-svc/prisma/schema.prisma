@@ -13,6 +13,7 @@ model GeneralCountry {
   id          String    @id @default(uuid())
   name        String
   code        String
+  logo        String?
   displayName String    @map("display_name")
   isActive    Boolean   @default(true) @map("is_active")
   isDeleted   Boolean   @default(false) @map("is_deleted")
@@ -209,6 +210,7 @@ model GeneralAddressMapping {
 model GeneralBank {
   id        String    @id @default(uuid())
   name      String
+  logo      String?
   isActive  Boolean   @default(true) @map("is_active")
   isDeleted Boolean   @default(false) @map("is_deleted")
   createdBy String?   @map("created_by")
@@ -252,6 +254,7 @@ model GeneralBankBranch {
 model GeneralKeyValueCategory {
   id           String    @id @default(uuid())
   categoryName String    @map("category_name")
+  code         String    @map("code")
   description  String?   @map("description")
   isActive     Boolean   @default(true) @map("is_active")
   isDeleted    Boolean   @default(false) @map("is_deleted")
@@ -334,7 +337,8 @@ model GeneralInsurer {
   companyName String    @map("company_name")
   companyCode String?   @map("company_code")
   companyType String?   @map("company_type")
-  websiteUrl  String    @map("website_url")
+  logo        String?
+  websiteUrl  String?   @map("website_url")
   sortOrder   Int       @default(0) @map("sort_order")
   isActive    Boolean   @default(true) @map("is_active")
   isDeleted   Boolean   @default(false) @map("is_deleted")
@@ -356,6 +360,7 @@ model GeneralInsurer {
 model GeneralFinancerList {
   id        String    @id @default(uuid())
   name      String    @map("name")
+  logo      String?
   sortOrder Int       @default(0) @map("sort_order")
   isActive  Boolean   @default(true) @map("is_active")
   isDeleted Boolean   @default(false) @map("is_deleted")
@@ -717,6 +722,7 @@ model MotorBodyStyle {
 model MotorKeyValueCategory {
   id           String    @id @default(uuid())
   categoryName String    @map("category_name")
+  code         String    @map("code")
   description  String?   @map("description")
   isActive     Boolean   @default(true) @map("is_active")
   isDeleted    Boolean   @default(false) @map("is_deleted")

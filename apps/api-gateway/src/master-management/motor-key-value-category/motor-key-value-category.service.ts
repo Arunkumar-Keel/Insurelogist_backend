@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CreateKeyValueCategoryDto, UpdateKeyValueCategoryDto } from '../dtos/motor-key-value.category.dto';
+import { CreateKeyValueCategoryDto, UpdateKeyValueCategoryDto } from './dto/motor-key-value-category.dto';
 import { firstValueFrom, Observable } from 'rxjs';
 import { CategorykeyValue } from '../interfaces/motor-category-key-value.interface';
 import type { ClientGrpc } from '@nestjs/microservices';
@@ -34,7 +34,6 @@ export class MotorKeyValueCategoryService {
     return await firstValueFrom(this.grpcService.createKeyValueCategory(dto));
 
   }
-
 
   async getCategoryKeyValue(id: string) {
     return await firstValueFrom(this.grpcService.getCategoryKeyValue({ id }));

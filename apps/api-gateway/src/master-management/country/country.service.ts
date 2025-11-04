@@ -14,10 +14,10 @@ interface IMasterManagementServiceGrpc {
     name?: string;
     code?: string;
     displayName?: string;
-    active?: boolean;
+    isActive?: boolean;
     createdBy?: string;
     updatedBy?: string;
-    deleted?: boolean;
+    isDeleted?: boolean;
     sortBy?: string;
     sortOrder?: string;
     searchTerm?: string;
@@ -118,8 +118,8 @@ export class CountryService {
       items: res.items || [],
       total,
       currentPage: res.currentPage ?? page,
-      limit: limit || 10,
-      totalPages: res.totalPages ?? (limit ? Math.ceil(total / limit) : 1),
+      limit: limit || 0,
+      totalPages: res.totalPages ?? (limit ? Math.ceil(total / limit) : 0),
     };
   }
 

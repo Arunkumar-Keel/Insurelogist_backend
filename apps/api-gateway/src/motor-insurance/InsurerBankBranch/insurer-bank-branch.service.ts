@@ -7,7 +7,7 @@ import { InsBankBranchInterface } from '../interfaces/insurer-bank-branch.interf
 interface MotorInsBankBranchGrpc {
   createInsurerBankBranch(data: CreateInsurerBankBranchDto): Observable<InsBankBranchInterface>;
   getInsurerBankBranch(data: { id: string }): Observable<InsBankBranchInterface>;
-  listInsurerBankBranch(data: { page: number; limit: number, filters: Record<string, string>; }): Observable<{
+  ListInsurerBankBranches(data: { page: number; limit: number, filters: Record<string, string>; }): Observable<{
     items: InsBankBranchInterface[];
     totalItems: number;
     currentPage: number;
@@ -55,7 +55,7 @@ export class InsurerBankBranchService implements OnModuleInit {
       filters: filtersMap,
     };
     
-    const res = await firstValueFrom(this.grpcService.listInsurerBankBranch(grpcPayload));
+    const res = await firstValueFrom(this.grpcService.ListInsurerBankBranches(grpcPayload));
     return {
       items: res.items || [],
       total: res.totalItems || 0,

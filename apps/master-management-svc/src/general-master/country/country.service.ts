@@ -8,42 +8,70 @@ import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { ResponseFactory } from '@app/shared';
 import { GeneralCountry } from './interface/country.interface';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
+// import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 
+// import { AuditSeverity, AuditStatus } from '@prisma/audit';
 @Injectable()
 export class CountryService {
     private readonly repo: RepositoryService;
-
-    constructor(private readonly prisma: PrismaService) {
+    constructor(
+        private readonly prisma: PrismaService,
+        // private readonly auditHelper: AuditPublisher
+    ) {
         this.repo = new RepositoryService(prisma);
     }
 
 
     async createGeneralCountry(dto: CreateGeneralCountryDto) {
-        const existingCountry = await this.repo.findFirst<GeneralCountry>('generalCountry', {
-            name: dto.name, code: dto.code, isDeleted: false
-        });
+        try {
+            const existingCountry = await this.repo.findFirst<GeneralCountry>('generalCountry', {
+                name: dto.name, code: dto.code, isDeleted: false
+            });
 
-        if (existingCountry) {
-            return ResponseFactory.conflict(
-                ResponseMessages.GENERAL_COUNTRY.ALREADY_EXISTS);
+            if (existingCountry) {
+                return ResponseFactory.conflict(
+                    ResponseMessages.GENERAL_COUNTRY.ALREADY_EXISTS);
+            }
+
+            const displayName = dto.code ? `${dto.name} - ${dto.code}` : dto.name;
+
+            const newCountry = await this.repo.create<GeneralCountry, Partial<GeneralCountry>>(
+                'generalCountry',
+                {
+                    name: dto.name,
+                    code: dto.code ?? '',
+                    displayName,
+                    isActive: dto.isActive ?? true,
+                }
+            );
+
+            // await this.auditHelper.log({
+            //     entityId: newCountry.id,
+            //     actionDesc: 'CREATE',
+            //     performedByName: 'system',
+            //     //   performedRole: user.role,
+            //     //   performedOrgId: user.orgId,
+            //     severity: "INFO",
+            //     status: "PROCESSED",
+            //     fullAfterData: newCountry,
+            //     sourceService: 'master-service',
+
+            // });
+
+            return newCountry;
+        }
+        catch (error) {
+            // await this.auditHelper.log({
+            //     actionDesc: 'CREATE',
+            //     severity: "ERROR",
+            //     status: "PENDING",
+            //     metadata: { error: error.message, stack: error.stack },
+            // });
+
+            throw error;
         }
 
-        const displayName = dto.code ? `${dto.name} - ${dto.code}` : dto.name;
-
-        const newCountry = await this.repo.create<GeneralCountry, Partial<GeneralCountry>>(
-            'generalCountry',
-            {
-                name: dto.name,
-                code: dto.code ?? '',
-                displayName,
-                isActive: dto.isActive ?? true,
-            }
-        );
-
-        return newCountry;
     }
-
-
 
     async getCountry(id: string) {
         const country = await this.repo.findFirst<GeneralCountry>('generalCountry', {
@@ -60,8 +88,8 @@ export class CountryService {
 
 
     async listCountry(
-        page: number = 1,
-        limit: number = 10,
+        page: number,
+        limit: number,
         filters: Record<string, any> = {},
         sortBy: string = "createdAt",
         sortOrder: "asc" | "desc" = "desc",

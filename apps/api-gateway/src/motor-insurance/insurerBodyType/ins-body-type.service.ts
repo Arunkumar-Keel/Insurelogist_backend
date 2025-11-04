@@ -7,7 +7,7 @@ import { CreateInsVehBodyTypeDto, UpdateInsVehBodyTypeDto } from '../dtos/insure
 interface InsVehBodyTypeGrpc {
   createInsVehBodyType(data: CreateInsVehBodyTypeDto): Observable<VehicleBodyTypeInterface>;
   getInsVehBodyType(data: { id: string }): Observable<VehicleBodyTypeInterface>;
-  listInsVehBodyType(data: {
+  ListInsVehBodyTypes(data: {
     page: number;
     limit: number;
     filters: Record<string, string>;
@@ -17,7 +17,7 @@ interface InsVehBodyTypeGrpc {
     currentPage: number;
     totalPages: number;
   }>;
-  updateInsVehBodyType(data: { id: string } & UpdateInsVehBodyTypeDto): Observable<VehicleBodyTypeInterface>;
+  UpdateInsVehBodyType(data: { id: string } & UpdateInsVehBodyTypeDto): Observable<VehicleBodyTypeInterface>;
   deleteInsVehBodyType(data: { ids: string[] }): Observable<{}>;
 }
 
@@ -40,7 +40,7 @@ export class InsVehBodyTypeService implements OnModuleInit {
   }
 
   async update(dto: UpdateInsVehBodyTypeDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.updateInsVehBodyType(dto));
+    return await firstValueFrom(this.grpcService.UpdateInsVehBodyType(dto));
   }
 
   async list(pagination: any) {
@@ -61,7 +61,7 @@ export class InsVehBodyTypeService implements OnModuleInit {
       filters,
     };
 
-    const res = await firstValueFrom(this.grpcService.listInsVehBodyType(grpcPayload));
+    const res = await firstValueFrom(this.grpcService.ListInsVehBodyTypes(grpcPayload));
 
     return {
       items: res.items || [],
