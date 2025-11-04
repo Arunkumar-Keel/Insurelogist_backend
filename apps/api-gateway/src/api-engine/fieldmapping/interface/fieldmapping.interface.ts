@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client-api-engine";
+
 
 export enum DataDirection {
   REQUEST = "request",
@@ -10,7 +10,7 @@ export interface FieldMapping {
   fieldId: string;
   iRegistryId: string;
   apiCategoryId: string;
-  mappingConfig?: Prisma.JsonValue;
+  mappingConfig?: Record<string, any>;
   externalFieldPath?: string;
   dataDirection: DataDirection;
   transformFnId?: string;
