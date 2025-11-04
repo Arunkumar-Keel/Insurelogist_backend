@@ -48,7 +48,7 @@ export class MmvController {
     type: BaseMakeResponse,
   }) 
   async createMake(
-     @UploadedFile() file: Express.Multer.File,
+    @UploadedFile() file: Express.Multer.File,
     @Body() dto: CreateMakeDto,
   ): Promise<BaseResponse<MakeResponseDto>> {
     const make = await this.mmvService.createMake(dto, file);    

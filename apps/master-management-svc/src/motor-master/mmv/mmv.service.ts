@@ -29,7 +29,8 @@ export class MmvService {
     try {
       const existingMake = await this.repo.findFirst("motorMake", { name: dto.name, isDeleted: false, });
       if (existingMake) {
-        throw ResponseFactory.conflict(`Make with name '${dto.name}' already exists`);
+        console.log('entered expected block');
+        throw new RpcException(`Make with name '${dto.name}' already exists`);
       }
 
       const make = await this.repo.create("motorMake", {
@@ -41,6 +42,7 @@ export class MmvService {
       return make;
     } catch (error) {
       console.log(error, 'Make');
+        throw error;
     }
   }
 

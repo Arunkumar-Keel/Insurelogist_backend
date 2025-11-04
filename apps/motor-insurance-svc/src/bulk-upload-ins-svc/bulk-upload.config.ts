@@ -1,4 +1,5 @@
 import { BulkUploadConfig } from '@app/shared/interfaces/configs-handler.interface';
+import * as Handlers from './bulk-upload.handlers';
 
 export const BULK_UPLOAD_CONFIG: BulkUploadConfig = {
   'insurer-bank': {
@@ -11,11 +12,10 @@ export const BULK_UPLOAD_CONFIG: BulkUploadConfig = {
   },
   'insurer-country': {
     table: 'insurerCountry',
-    requiredFields: ['iplInsurerId', 'iplCountryId', 'insurerCountryId', 'name', 'code'],
+    requiredFields: ['gInsurerId', 'gCountryId', 'code', 'name', 'countryCode'],
     handler: 'createInsurerCountry',
-
   },
-   'insurer-state': {
+  'insurer-state': {
     table: 'insurerState',
     requiredFields: [
       'iplInsurerId',
@@ -26,35 +26,31 @@ export const BULK_UPLOAD_CONFIG: BulkUploadConfig = {
       'name',
       'code',
     ],
-    handler: 'createInsurerState', 
+    handler: 'createInsurerState',
   },
   'insurer-district': {
     table: 'insurerDistrict',
     requiredFields: [
-      'iplInsurerId',
-      'iplDistrictId',
-      'insurerStateId',
-      'stateId',
-      'insurerDistrictId',
-      'name'
+      'gInsurerId',
+      'gDistrictId',
+      'code',
+      'name',
+      'iStateId',
     ],
-    
     handler: 'createInsurerDistrict',
   },
   'insurer-city': {
     table: 'insurerCity',
     requiredFields: [
-      'iplInsurerId',
-      'iplCityId',
-      'insurerDistrictId',
-      'districtId',
-      'insurerCityId',
+      'gInsurerId',
+      'gCityId',
+      'code',
       'name',
+      'iDistrictId',
     ],
-    
     handler: 'createInsurerCity',
   },
-'insurer-pincode': {
+  'insurer-pincode': {
     table: 'insurerPinCode',
     requiredFields: [
       'iplInsurerId',
@@ -69,7 +65,6 @@ export const BULK_UPLOAD_CONFIG: BulkUploadConfig = {
       'countryId',
       'pinCode',
     ],
-    
     handler: 'createInsurerPinCode',
   },
   'insurer-make': {
@@ -80,56 +75,64 @@ export const BULK_UPLOAD_CONFIG: BulkUploadConfig = {
       'insurerMakeId',
       'name',
     ],
-    
     handler: 'createInsurerPinCode',
   },
   'insurer-rto': {
-  table: 'insurerRto',
-  requiredFields: [
-    'iplInsurerId',
-    'iplRtoId',
-    'insurerRtoId',
-    'rtoCode',
-    'rtoName',
-    'rtoRegionId',
-    'insurerZoneId',
-    'insurerRtoRegionId',
-    'rtoZoneId',
-    'insurerCityId',
-    'cityId',
-    'insurerDistrictId',
-    'districtId',
-    'insurerStateId',
-    'stateId',
-  ],
-  handler: 'createInsurerRTO', 
-},
-'insurer-addon': {
-  table: 'insurerAddon',
-  requiredFields: ['insurerAddon.gInsurerId', 'insurerAddon.gAddonId', 'insurerAddon.name', 'insurerAddon.code', 'insurerAddon.gProductId', 'insurerAddon.gPolicyTypeId'],
-  handler: 'createInsurerAddons',
-},
-'insurer-coverage': {
-  table: 'insurerCoverage',
-  requiredFields: [
-    'iplCoverageId',
-    'iplInsurerId',
-    'name',
-    'insCoverageId',
-    'iplCoverageTypeId',
-  ],
-  handler: 'createInsurerCoverage',
-},
-
- 'insurer-discount': {
-    table: 'insurerDiscount',
+    table: 'insurerRto',
     requiredFields: [
       'iplInsurerId',
-      'iplDiscountId',
-      'name',
-      'insDiscountId',
+      'iplRtoId',
+      'insurerRtoId',
+      'rtoCode',
+      'rtoName',
+      'rtoRegionId',
+      'insurerZoneId',
+      'insurerRtoRegionId',
+      'rtoZoneId',
+      'insurerCityId',
+      'cityId',
+      'insurerDistrictId',
+      'districtId',
+      'insurerStateId',
+      'stateId',
+    ],
+    handler: 'createInsurerRTO',
+  },
+  'insurer-addon': {
+    table: 'insurerAddon',
+    requiredFields: [
+      'insurerAddon.gInsurerId',
+      'insurerAddon.gAddonId',
+      'insurerAddon.name',
+      'insurerAddon.code',
+      'insurerAddonMap.gProductId',
+      'insurerAddonMap.gPolicyTypeId'
+    ],
+    handler: 'createInsurerAddon',
+  },
+  'insurer-coverage': {
+    table: 'insurerCoverage',
+    requiredFields: [
+      'insurerCoverage.gInsurerId',
+      'insurerCoverage.gCoverageId',
+      'insurerCoverage.name',
+      'insurerCoverage.code',
+      'insurerCoverage.gCoverageTypeId',
+      'insurerCoverageMap.gProductId',
+      'insurerCoverageMap.gPolicyTypeId',
+    ],
+    handler: 'createInsurerCoverage',
+  },
+  'insurer-discount': {
+    table: 'insurerDiscount',
+    requiredFields: [
+      'insurerDiscount.gInsurerId',
+      'insurerDiscount.gDiscountId',
+      'insurerDiscount.name',
+      'insurerDiscount.code',
+      'insurerDiscountMap.gProductId',
+      'insurerDiscountMap.gPolicyTypeId'
     ],
     handler: 'createInsurerDiscount',
   },
-
 };
