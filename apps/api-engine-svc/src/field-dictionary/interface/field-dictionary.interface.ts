@@ -1,12 +1,11 @@
-import { Prisma } from "@prisma/client-api-engine";
 
 export class FieldDictionary {
     name: string;
     label: string;
     dataTypeId?: string;
-    constraints?: Prisma.JsonValue;
+    constraints?: Record<string, any>;
     widgetTypeId?: string;
-    widgetOptions?: Prisma.JsonValue;
+    widgetOptions?:Record<string, any>;
     fieldCategoryId?: string;
     isRequired?: boolean;
     gProductId?: string;

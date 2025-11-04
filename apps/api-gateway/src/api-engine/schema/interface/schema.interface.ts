@@ -1,4 +1,3 @@
-import { Prisma } from "@prisma/client-api-engine";
 
 export enum SchemaType {
   REQUEST = 'request',
@@ -20,7 +19,7 @@ export interface SchemaBase {
   apiCategoryId?: string | null;
   schemaType: SchemaType;
   version: string;
-  jsonSchema: Prisma.JsonValue;
+  jsonSchema:Record<string, any>;
   compatibilityMode?: CompatibilityMode;
   effectiveFrom: string | Date;
   effectiveTo?: string | Date | null;

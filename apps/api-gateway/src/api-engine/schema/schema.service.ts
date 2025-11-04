@@ -31,7 +31,6 @@ export class SchemaService {
  async createSchema(dto: CreateSchemaDto) {
       const payload = {
    ...dto,
-   jsonSchema: dto.jsonSchema ? JSON.stringify(dto.jsonSchema) : JSON.stringify({}),
  
  };
      return await firstValueFrom(this.grpcService.createSchema(payload));
@@ -44,7 +43,6 @@ export class SchemaService {
     async updateSchema(dto: UpdateSchemaDto & { id: string }) {
         const payload = {
      ...dto,
-     jsonSchema: dto.jsonSchema ? JSON.stringify(dto.jsonSchema) : JSON.stringify({}),
    };
        return await firstValueFrom(this.grpcService.updateSchema(payload));
      }

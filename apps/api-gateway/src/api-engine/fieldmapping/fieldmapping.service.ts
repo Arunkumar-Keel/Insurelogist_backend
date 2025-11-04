@@ -33,7 +33,6 @@ private grpcService: IApiEngineServiceGrpc;
    async createFieldMapping(dto: CreateFieldMappingDto) {
       const payload = {
    ...dto,
-   mappingConfig: dto.mappingConfig ? JSON.stringify(dto.mappingConfig) : JSON.stringify({}),
  
  };
      return await firstValueFrom(this.grpcService.createFieldMapping(payload));
@@ -46,7 +45,6 @@ private grpcService: IApiEngineServiceGrpc;
     async updateFieldMapping(dto: UpdateFieldMappingDto & { id: string }) {
         const payload = {
      ...dto,
-     mappingConfig: dto.mappingConfig ? JSON.stringify(dto.mappingConfig) : JSON.stringify({}),
    };
        return await firstValueFrom(this.grpcService.updateFieldMapping(payload));
      }

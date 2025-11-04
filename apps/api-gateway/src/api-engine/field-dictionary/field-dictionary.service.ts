@@ -32,8 +32,7 @@ export class FieldDictionaryService {
   async createFieldDictionary(dto: FieldDictionaryDto) {
      const payload = {
   ...dto,
-  constraints: dto.constraints ? JSON.stringify(dto.constraints) : JSON.stringify({}),
-   widgetOptions: dto.widgetOptions ? JSON.stringify(dto.widgetOptions) : JSON.stringify({}),
+ 
 
 };
     return await firstValueFrom(this.grpcService.createFieldDictionary(payload));
@@ -46,7 +45,6 @@ export class FieldDictionaryService {
    async updateFieldDictionary(dto: UpdateFieldDictionaryDto & { id: string }) {
        const payload = {
     ...dto,
-    constraints: dto.constraints ? JSON.stringify(dto.constraints) : JSON.stringify({}),
   };
       return await firstValueFrom(this.grpcService.updateFieldDictionary(payload));
     }

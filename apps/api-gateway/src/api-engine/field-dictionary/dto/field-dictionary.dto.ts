@@ -1,4 +1,3 @@
-import { Prisma } from "@prisma/client-api-engine";
 import { ApiProperty } from "@nestjs/swagger";
 import { IsOptional, IsString, IsBoolean, IsObject } from "class-validator";
 import { Type } from "class-transformer";
@@ -26,7 +25,7 @@ export class FieldDictionaryDto {
   @IsOptional()
   @IsObject()
   @Type(() => Object)
-  constraints?: Prisma.JsonValue;
+  constraints?: Record<string, any>;
 
   @ApiProperty({ example: "uuid-of-widget-type-id" })
   @IsOptional()
@@ -41,7 +40,7 @@ export class FieldDictionaryDto {
   @IsOptional()
   @IsObject()
   @Type(() => Object)
-  widgetOptions?: Prisma.JsonValue;
+  widgetOptions?:Record<string, any>;
 
   @ApiProperty({ example: "uuid-of-field-category" })
   @IsOptional()
@@ -94,7 +93,7 @@ export class UpdateFieldDictionaryDto {
   @IsOptional()
   @IsObject()
   @Type(() => Object)
-  constraints?: Prisma.JsonValue;
+  constraints?: Record<string, any>;
 
   @ApiProperty({ example: "uuid-of-widget-type-id" })
   @IsOptional()
@@ -109,7 +108,7 @@ export class UpdateFieldDictionaryDto {
   @IsOptional()
   @IsObject()
   @Type(() => Object)
-  widgetOptions?: Prisma.JsonValue;
+  widgetOptions?: Record<string, any>;
 
   @ApiProperty({ example: "uuid-of-field-category" })
   @IsOptional()

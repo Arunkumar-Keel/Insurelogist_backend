@@ -7,7 +7,6 @@ import {
   IsDateString,
   IsObject,
 } from 'class-validator';
-import { Prisma } from "@prisma/client-api-engine";
 import { Type } from 'class-transformer';
 import { PaginationDto } from '@app/shared/dtos/pagination.dto';
 
@@ -61,7 +60,7 @@ export class CreateSchemaDto {
   })
   @IsObject()
   @Type(() => Object)
-  jsonSchema: Prisma.JsonValue;
+  jsonSchema:Record<string, any>;
 
   @ApiProperty({
     enum: CompatibilityMode,
@@ -129,7 +128,7 @@ export class UpdateSchemaDto {
   @IsObject()
  @IsOptional()
   @Type(() => Object)
-  jsonSchema: Prisma.JsonValue;
+  jsonSchema: Record<string, any>;
 
   @ApiProperty({
     enum: CompatibilityMode,

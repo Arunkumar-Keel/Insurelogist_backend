@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/common';
 import { CountryService } from './country.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
@@ -18,9 +18,12 @@ export class CountryController {
      type: BaseResponse<CreateGeneralCountryDto>,
    })
    async createGeneralCountry(
-     @Body() dto: CreateGeneralCountryDto
+     @Body() dto: CreateGeneralCountryDto,
+      @Req() req: Request,
    ): Promise<BaseResponse<CountryValue>> {
      const country = await this.countryService.createGeneralCountry(dto);
+    const a= req.headers['x-request-id']?.toString() || crypto.randomUUID();
+    
      return ResponseFactory.created(country, ResponseMessages.GENERAL_COUNTRY.CREATE_SUCCESS);
    }
  

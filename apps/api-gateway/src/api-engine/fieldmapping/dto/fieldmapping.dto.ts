@@ -1,6 +1,5 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
 import { Transform } from "class-transformer";
-import { Prisma ,DataDirection} from "@prisma/client-api-engine";
 import { IsOptional, IsBoolean, IsString, IsEnum } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger/dist";
 
@@ -47,7 +46,7 @@ export class CreateFieldMappingDto {
         }
         return value;
     })
-    mappingConfig?: Prisma.JsonValue;
+    mappingConfig?:Record<string, any>;
 
     @ApiProperty({
         example: "proposalRequest.customer.name",
@@ -59,12 +58,9 @@ export class CreateFieldMappingDto {
     externalFieldPath?: string;
 
     @ApiProperty({
-        example: DataDirection.request,
-        enum: DataDirection,
+        example:"request",
         description: "Specifies the direction of data mapping (request, response, both)",
     })
-    @IsEnum(DataDirection)
-    dataDirection: DataDirection;
 
     @ApiProperty({
         example: "b7e89aaf-812d-4a2f-a64d-d1b2db456bb8",
@@ -139,7 +135,7 @@ export class UpdateFieldMappingDto {
         }
         return value;
     })
-    mappingConfig?: Prisma.JsonValue;
+    mappingConfig?: Record<string, any>;
 
     @ApiPropertyOptional({
         example: "proposalRequest.customer.name",
@@ -151,13 +147,12 @@ export class UpdateFieldMappingDto {
     externalFieldPath?: string;
 
     @ApiPropertyOptional({
-        example: DataDirection,
-        enum: DataDirection,
+        example: "request",
         description: "Specifies the direction of data mapping (request, response, both)",
     })
     @IsOptional()
-    @IsEnum(DataDirection)
-    dataDirection: DataDirection;
+    
+    dataDirection: string;
 
     @ApiPropertyOptional({
         example: "b7e89aaf-812d-4a2f-a64d-d1b2db456bb8",
