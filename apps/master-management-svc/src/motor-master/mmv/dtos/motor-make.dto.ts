@@ -9,6 +9,7 @@ export class UpdateMakeDto {
   name?: string;
   logo?: string;  
   isActive?: boolean;
+  updatedAt : Date;
 }
 
 export class ListMakesDto {
