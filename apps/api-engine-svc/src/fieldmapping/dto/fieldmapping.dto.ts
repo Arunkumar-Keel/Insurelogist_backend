@@ -1,13 +1,6 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
-import { Transform } from "class-transformer";
-import { Prisma } from "@prisma/client-api-engine";
+import { Prisma, DataDirection } from "@prisma/client-api-engine";
 import { PartialType } from "@nestjs/mapped-types";
-
-export enum DataDirection {
-    REQUEST = "request",
-    RESPONSE = "response",
-    BOTH = "both",
-}
 
 export class CreateFieldMappingDto {
     fieldId: string;

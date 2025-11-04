@@ -18,7 +18,7 @@ export class FieldmappingService {
   }
 
 
-  async createFieldMapping(dto: CreateFieldMappingDto) {
+  async createFieldMapping(dto: CreateFieldMappingDto) {    
     const [fieldExists, registryExists, apiCategoryExists, transformFnExists] =
       await Promise.all([
         this.repo.findFirst('fieldDictionary', {

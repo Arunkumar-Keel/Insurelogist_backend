@@ -120,10 +120,17 @@ export class FieldmappingController {
       sortOrder,
       dropdown,
     });
-
+ const parsedItems = result.items.map((item: any) => ({
+      ...item,
+      mappingConfig:
+        typeof item.mappingConfig === 'string'
+          ? JSON.parse(item.mappingConfig)
+          : item.mappingConfig,
+     
+    }));
     const { items = [], total = 0, currentPage = page, limit: responseLimit = limit, totalPages = 0 } = result;
     return ResponseFactory.success(
-      { items, total, page: currentPage, limit: responseLimit, totalPages },
+      { items:parsedItems, total, page: currentPage, limit: responseLimit, totalPages },
 
       ResponseMessages.FIELD_MAPPING.FETCH_SUCCESS
     );
