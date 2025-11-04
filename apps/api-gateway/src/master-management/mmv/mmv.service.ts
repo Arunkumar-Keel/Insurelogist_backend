@@ -1,14 +1,16 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Observable, firstValueFrom } from "rxjs";
-import type { ClientGrpc } from "@nestjs/microservices";
-import { CreateMakeDto, UpdateMakeDto } from "./dtos/motor-make.dto";
+import { RpcException, type ClientGrpc } from "@nestjs/microservices";
+import { CreateMakeDto, MakeResponseDto, UpdateMakeDto } from "./dtos/motor-make.dto";
 import { CreateModelDto, UpdateModelDto } from "./dtos/motor-model.dto";
 import { CreateVariantDto, ListVariantsDto, UpdateVariantDto } from "./dtos/motor-variant.dto";
 import { ParseVehicleResponseDto } from "./dtos/motor-mmv.dto";
-import { Listmakes, VehicleMake } from './interfaces/motor-make.interface';
+import { Listmakes, MakeResponse, VehicleMake } from './interfaces/motor-make.interface';
 import { VehicleModel } from './interfaces/motor-model.interface';
 import { VehicleVariant } from './interfaces/motor-variant.interface';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
+import { FileUploadService } from '@app/shared/uploads/file-upload/file-upload.service';
+import { FileUploadResult } from '@app/shared/interfaces/file-upload.interface';
 
 interface IMMVServiceGrpc {
       CreateMake(data: CreateMakeDto): Observable<VehicleMake>;
@@ -46,10 +48,11 @@ interface IMMVServiceGrpc {
 
 @Injectable()
 export class MmvService {
+    private readonly logger = new Logger(MmvService.name);
   private grpcService: IMMVServiceGrpc;
-
   constructor(
-    @Inject("MASTER_MANAGEMENT") private readonly client: ClientGrpc
+    @Inject("MASTER_MANAGEMENT") private readonly client: ClientGrpc,
+     private readonly fileUploadService: FileUploadService,
   ) {}
 
   onModuleInit() {
@@ -58,18 +61,184 @@ export class MmvService {
     );
   }
 
-  async createMake(dto: CreateMakeDto) {
-    const make = await firstValueFrom(this.grpcService.CreateMake(dto));  
-    return make;
+async createMake(dto: CreateMakeDto, file?: Express.Multer.File): Promise<MakeResponseDto> {
+  let uploadResult: FileUploadResult | null = null; // ✅ Declare OUTSIDE try-catch
+
+  try {
+    if (file) {
+      this.logger.log(`Uploading logo for make: ${dto.name}`);
+      
+      uploadResult = await this.fileUploadService.uploadFile(
+        file,
+        'makes',       
+        'logos',        
+         true,         
+      );
+
+      this.logger.log(`Logo uploaded successfully: ${uploadResult.url}`);
+    }
+
+    const payload: CreateMakeDto = {
+      ...dto,
+      logo: uploadResult?.url || null,
+    };
+
+    this.logger.log(`Creating make via gRPC: ${dto.name}`);
+    
+    const make = await firstValueFrom(
+      this.grpcService.CreateMake(payload),
+    ) as VehicleMake;
+
+    if (!make) {
+      throw new RpcException('GRPC service returned undefined');
+    }
+
+    const response: MakeResponseDto = {
+      id: make.id,
+      name: make.name,
+      logo: make.logo,
+      isActive: make.isActive,
+      createdAt: make.createdAt,
+      updatedAt: make.updatedAt,
+    };
+
+    this.logger.log(`Make created successfully: ${make.id}`);
+    return response;
+
+  } catch (error) {
+    this.logger.error(`Error creating make: ${error.message}`, error.stack);
+
+    if (uploadResult?.key) { 
+      this.logger.warn(`Rolling back file upload: ${uploadResult.key}`);
+      try {
+        await this.fileUploadService.deleteFile(uploadResult.key);
+        this.logger.log('File rollback successful');
+      } catch (deleteError) {
+        this.logger.error(
+          `Failed to delete uploaded file during rollback: ${deleteError.message}`,
+        );
+      }
+    }
+
+    throw error;
   }
+}
 
   async getMake(id: string) {
     return await firstValueFrom(this.grpcService.getMake({ id }));
   }
 
-  async updateMake(dto: UpdateMakeDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.updateMake(dto));
+  async updateMake(
+    id: string,
+    dto: UpdateMakeDto,
+    file?: Express.Multer.File
+  ): Promise<MakeResponseDto> {
+    let uploadResult: FileUploadResult | null = null;
+    let oldLogoKey: string | null = null;
+
+    try {
+      this.logger.log(`Fetching existing make: ${id}`);
+      
+      const existingMake = await firstValueFrom(
+        this.grpcService.getMake({ id })
+      ) as VehicleMake;
+
+      if (!existingMake) {
+        throw new RpcException({
+          message: 'Make not found',
+        });
+      }
+
+      if (file) {
+        this.logger.log(`Uploading new logo for make: ${id}`);
+
+        // Extract old logo key for deletion later
+        if (existingMake.logo) {
+          oldLogoKey = this.extractLogoKey(existingMake.logo);
+        }
+
+        uploadResult = await this.fileUploadService.uploadFile(
+          file,
+          'makes',
+          'logos',
+          true,
+        );
+
+        this.logger.log(`New logo uploaded successfully: ${uploadResult.url}`);
+      }
+
+      // Step 3: Prepare update payload
+      const payload = {
+        id,
+        ...dto,
+        logo: uploadResult?.url || dto.logo || existingMake.logo,
+      };
+
+      // Step 4: Update make via gRPC
+      this.logger.log(`Updating make via gRPC: ${id}`);
+
+      const updatedMake = await firstValueFrom(
+        this.grpcService.updateMake(payload)
+      ) as VehicleMake;
+
+      if (!updatedMake) {
+        throw new Error('GRPC service returned undefined');
+      }
+
+      // Step 5: Delete old logo after successful update
+      if (oldLogoKey && uploadResult) {
+        this.logger.log(`Deleting old logo: ${oldLogoKey}`);
+        await this.fileUploadService.deleteFile(oldLogoKey).catch((error) => {
+          this.logger.warn(`Failed to delete old logo: ${error.message}`);
+        });
+      }
+
+      // Step 6: Return mapped response
+      const response: MakeResponseDto = {
+        id: updatedMake.id,
+        name: updatedMake.name,
+        logo: updatedMake.logo,
+        isActive: updatedMake.isActive,
+        createdAt: updatedMake.createdAt,
+        updatedAt: updatedMake.updatedAt,
+      };
+
+      this.logger.log(`Make updated successfully: ${updatedMake.id}`);
+      return response;
+
+    } catch (error) {
+      this.logger.error(`Error updating make: ${error.message}`, error.stack);
+
+      // Rollback: Delete newly uploaded file if update failed
+      if (uploadResult?.key) {
+        this.logger.warn(`Rolling back new file upload: ${uploadResult.key}`);
+        try {
+          await this.fileUploadService.deleteFile(uploadResult.key);
+          this.logger.log('File rollback successful');
+        } catch (deleteError) {
+          this.logger.error(
+            `Failed to delete uploaded file during rollback: ${deleteError.message}`
+          );
+        }
+      }
+
+      throw error;
+    }
   }
+
+  // Helper method to extract logo key from URL
+  private extractLogoKey(logoUrl: string): string {
+    if (logoUrl.startsWith('http://') || logoUrl.startsWith('https://')) {
+      const url = new URL(logoUrl);
+      return url.pathname.replace(/^\//, '');
+    } else if (logoUrl.startsWith('/uploads/')) {
+      return logoUrl.replace('/uploads/', '');
+    }
+    return logoUrl;
+  }
+
+
+
 
  async listMakes(pagination: Listmakes) {
      const { page, limit, filters = {}, sortBy = "createdAt", sortOrder = "desc", searchTerm, dropdown = false } = pagination;
@@ -224,3 +393,5 @@ export class MmvService {
     return mmvs;
   }
 }
+
+

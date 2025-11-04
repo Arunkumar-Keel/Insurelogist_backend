@@ -1,12 +1,8 @@
 export interface InsurerRegistryInterface {
   id: string;
   gInsurerId: string;
-  environment: number;
-  integrationStatus: number;
   lastCheckedAt?: string;
-  notes?: string;
-  onboardedAt?: string;
-  active: boolean;
+  isActive: boolean;
   deleted: boolean;
   createdBy?: string;
   updatedBy?: string;

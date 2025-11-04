@@ -57,7 +57,10 @@ async listInsurerCoverage(
     sortOrder,
     dropdown = false,
     searchTerm,
-    ...filters 
+    gInsurerId,
+    gProductId,
+    gPolicyTypeId,
+    ...filters
   } = query;
 
   const result = await this.insurerCoverageService.listInsurerCoverage({
@@ -68,6 +71,9 @@ async listInsurerCoverage(
     sortOrder,
     searchTerm,
     dropdown,
+    gInsurerId,
+    gProductId,
+    gPolicyTypeId,
   });
 
   const {
@@ -82,6 +88,7 @@ async listInsurerCoverage(
     'Coverages list retrieved successfully',
   );
 }
+
 
 
   @Put('insurer/coverage/:id')

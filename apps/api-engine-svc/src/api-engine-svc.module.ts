@@ -7,6 +7,8 @@ import { GrpcModule } from '../../../libs/grpc/grpc-module';
 import { ApiEngineKeyValueCategoryModule } from './api-engine-key-value-category/api-engine-key-value-category.module';
 import { ApiEngineKeyValueStoreModule } from './api-engine-key-value-store/api-engine-key-value-store.module';
 import { FieldDictionaryModule } from './field-dictionary/field-dictionary.module';
+import { FieldmappingModule } from './fieldmapping/fieldmapping.module';
+import { SchemaModule } from './schema/schema.module';
 
 @Module({
   imports: [
@@ -16,6 +18,8 @@ import { FieldDictionaryModule } from './field-dictionary/field-dictionary.modul
     ApiEngineKeyValueCategoryModule,
     ApiEngineKeyValueStoreModule,
     FieldDictionaryModule,
+    FieldmappingModule,
+    SchemaModule,
   ],
   providers: [PrismaService],  
   

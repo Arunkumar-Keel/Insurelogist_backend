@@ -1,6 +1,5 @@
 import { PaginationDto } from '@app/shared/dtos/pagination.dto';
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
-import { Transform, Type } from 'class-transformer';
 import { IsString, IsOptional, IsBoolean, IsInt, MaxLength, Min, IsUUID, IsArray, ArrayNotEmpty, IsNotEmpty } from 'class-validator';
 
 export class CreateInsurerAddonsDto {

@@ -1,6 +1,7 @@
 export interface GeneralKeyValueCategory {
   id: string;
   categoryName: string;
+  code:string;
   description?: string;
   isActive: boolean;
   isDeleted?: boolean;

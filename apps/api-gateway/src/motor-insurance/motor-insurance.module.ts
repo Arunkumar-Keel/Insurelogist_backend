@@ -42,6 +42,8 @@ import { InsVehBodyStyleService } from './InsurerBodyStyle/ins-veh-body-style.se
 import { InsVehBodyTypeService } from './insurerBodyType/ins-body-type.service';
 import { InsVehBankBranchController } from './InsurerBankBranch/insurer-bank-branch.controller';
 import { InsurerBankBranchService } from './InsurerBankBranch/insurer-bank-branch.service';
+import { InsurerVariantController } from './insurer-vehicle-variant/insurer-vehicle-variant-controller';
+import { InsurerVariantService } from './insurer-vehicle-variant/insurer-vehicle-variant.service';
 
 @Module({
   imports: [
@@ -86,7 +88,8 @@ import { InsurerBankBranchService } from './InsurerBankBranch/insurer-bank-branc
     InsurerDiscountController,
     InsVehBodyTypeController,
     InsVehBodyStyleController,
-    InsVehBankBranchController
+    InsVehBankBranchController,
+    InsurerVariantController
   ],
   providers: [
     InsurerBankService,
@@ -108,7 +111,8 @@ import { InsurerBankBranchService } from './InsurerBankBranch/insurer-bank-branc
     InsurerDiscountService,
      InsVehBodyStyleService,
     InsVehBodyTypeService,
-    InsurerBankBranchService
+    InsurerBankBranchService,
+    InsurerVariantService
   ]
 })
 export class MotorInsuranceModule {}

@@ -12,65 +12,58 @@ service ApiEngineService {
   rpc ListInsurerRegistries(ListInsurerRegistriesRequest) returns (ListInsurerRegistriesResponse);
 
   rpc CreateApiEngineKeyValueCategory(CreateKeyValueCategoryRequest) returns (CreateKeyValueCategoryResponse);
-  rpc GetApiEngineKeyValueCategory (GetApiEngineKeyValueCategoryRequest) returns (CreateKeyValueCategoryResponse);
+  rpc GetApiEngineKeyValueCategory (GetRequest) returns (CreateKeyValueCategoryResponse);
   rpc ListApiEngineKeyValueCategory(ListApiEngineKeyValueCategoryRequest) returns (ApiEngineKeyValueCategoryList);
   rpc UpdateApiEngineKeyValueCategory (UpdateApiEngineKeyValueCategoryRequest) returns (CreateKeyValueCategoryResponse);
-  rpc DeleteApiEngineKeyValueCategory (DeleteApiEngineKeyValueCategoryRequest) returns (Empty);
+  rpc DeleteApiEngineKeyValueCategory (DeleteRequest) returns (Empty);
 
   rpc createApiEngineKeyValueStore(CreateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
-  rpc GetApiEngineKeyValueStore(GetApiEngineKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
+  rpc GetApiEngineKeyValueStore(GetRequest) returns (CreateKeyValueStoreResponse);
   rpc ListApiEngineKeyValueStore(ListApiEngineKeyValueStoreRequest) returns (ApiEngineKeyValueStoreList); 
   rpc UpdateApiEngineKeyValueStore(UpdateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
-  rpc DeleteApiEngineKeyValueStore(DeleteKeyValueStoreRequest) returns (Empty);
+  rpc DeleteApiEngineKeyValueStore(DeleteRequest) returns (Empty);
 
   rpc CreateFieldDictionary(CreateFieldDictionaryRequest) returns (FieldDictionary);
-  rpc GetFieldDictionary(GetApiEngineKeyValueStoreRequest) returns (FieldDictionary);
+  rpc GetFieldDictionary(GetRequest) returns (FieldDictionary);
+  rpc UpdateFieldDictionary(UpdateFieldDictionaryRequest) returns (FieldDictionary);
+  rpc DeleteFieldDictionary(DeleteRequest) returns (Empty);
+  rpc ListFieldDictionary(ListFieldDictionaryRequest) returns (FieldDictionaryList); 
+
+  rpc CreateFieldMapping(CreateFieldMappingRequest) returns (FieldMappingResponse);
+  rpc GetFieldMapping(GetRequest) returns (FieldMappingResponse);
+  rpc UpdateFieldMapping(UpdateFieldMappingRequest) returns (FieldMappingResponse);
+  rpc DeleteFieldMapping(DeleteRequest) returns (Empty);
+  rpc ListFieldMapping(ListFieldMappingRequest) returns(FieldMappingList);
+
+  rpc CreateSchema(CreateSchemaRequest) returns (SchemaResponse);
+  rpc GetSchema(GetRequest) returns (SchemaResponse);
+  rpc UpdateSchema(UpdateSchemaRequest) returns(SchemaResponse);
+  rpc DeleteSchema(DeleteRequest) returns (Empty);
+  rpc ListSchema(ListSchemaRequest) returns(SchemaList);
 
 }
 
 //-------------------Insurer-registry -----------------------
 
-enum IntegrationStatus {
-  INTEGRATION_STATUS_UNSPECIFIED = 0;
-  IN_PROGRESS = 1;
-  PENDING = 2;
-  CONFIGURED = 3;
-  FAILED = 4;
-  ERROR = 5;
-}
-
-enum Environment {
-  ENVIRONMENT_UNSPECIFIED = 0;
-  DEV = 1;
-  PROD = 2;
-  UAT = 3;
-}
-
 message InsurerRegistry {
   string id = 1;
   string g_insurer_id = 2;
-  Environment environment = 3;
-  IntegrationStatus integration_status = 4;
-  google.protobuf.Timestamp last_checked_at = 5;
-  string notes = 6;
-  google.protobuf.Timestamp onboarded_at = 7;
-  bool active = 8;
-  bool deleted = 9;
-  string created_by = 10;
-  string updated_by = 11;
-  string deleted_by = 12;
-  google.protobuf.Timestamp created_at = 13;
-  google.protobuf.Timestamp updated_at = 14;
-  google.protobuf.Timestamp deleted_at = 15;
+  google.protobuf.Timestamp last_checked_at = 3;
+  bool active = 4;
+  bool deleted = 5;
+  string created_by = 6;
+  string updated_by = 7;
+  string deleted_by = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+  google.protobuf.Timestamp deleted_at = 11;
 }
 
 //request and response
 message CreateInsurerRegistryRequest {
-  string g_insurer_id = 1;
-  Environment environment = 2;
-  IntegrationStatus integration_status = 3;
-  string notes = 4;
-   bool active = 5;
+  string gInsurerId = 1;
+  string lastCheckedAt = 2;
+  bool isActive = 4;
 }
 
 message CreateInsurerRegistryResponse {
@@ -88,17 +81,14 @@ message GetInsurerRegistryResponse {
 
 message GetInsurerRegistryByGInsurerIdRequest {
   string g_insurer_id = 1;
-  Environment environment = 2;
 }
 
 message UpdateInsurerRegistryRequest {
   string id = 1;
-  IntegrationStatus integration_status = 2;
-  string notes = 3;
-  google.protobuf.Timestamp onboarded_at = 4;
-  bool active = 5;
-  string updated_by = 6;
-  google.protobuf.Timestamp last_checked_at = 7;  
+  string g_insurer_id = 2;
+  bool active = 3;
+  string updated_by = 4;
+  google.protobuf.Timestamp last_checked_at = 5;  
 }
 
 message UpdateInsurerRegistryResponse {
@@ -119,10 +109,8 @@ message DeleteInsurerRegistryResponse {
 message ListInsurerRegistriesRequest {
   int32 page = 1;
   int32 page_size = 2;
-  Environment environment = 3;
-  IntegrationStatus integration_status = 4;
-  bool active = 5;
-  bool deleted = 6;
+  bool active = 3;
+  bool deleted = 4;
 }
 
 message ListInsurerRegistriesResponse {
@@ -222,7 +210,6 @@ message UpdateApiEngineKeyValueCategoryRequest {
   bool isActive = 5;
 }
 
-message DeleteApiEngineKeyValueCategoryRequest {string ids = 1;}
 
 message ListPaginationRequest {
   int32 page = 1;  
@@ -265,7 +252,7 @@ message ParentKeyValue {
   string id = 1;
   string keyName = 2;
 }
-message GetApiEngineKeyValueStoreRequest {string id = 1;}
+message GetRequest {string id = 1;}
 
 message ListApiEngineKeyValueStoreRequest {int32 page = 1;int32 limit = 2; string categoryId = 3;string keyName = 4;bool isActive = 5;string createdBy = 6;string updatedBy = 7;bool deleted = 8;string sortBy=9;string sortOrder=10;bool dropdown=11;string parentKeyId=12;string searchTerm=13;bool parent=14;}
 message ApiEngineKeyValueStoreList {
@@ -285,7 +272,7 @@ message UpdateKeyValueStoreRequest {
 
 }
 
-message DeleteKeyValueStoreRequest {
+message DeleteRequest {
   string ids = 1;
 }
 
@@ -305,9 +292,33 @@ message FieldDictionary {
   bool isActive = 12;
   string createdAt = 13;
   string updatedAt = 14;
+  widgetType widgetType=15;
+  fieldCategory fieldCategory=16;
+  dataType dataType=17;
+  product product=18;
+  
+  
 }
 
-// Create DTO
+message widgetType {
+  string id = 1;
+  string keyName = 2;
+  string categoryId = 3;
+}
+message product {
+  string id = 1;
+  string keyName = 2;
+}
+message fieldCategory {
+  string id = 1;
+  string keyName = 2;
+  string categoryId = 3;
+}
+message dataType {
+  string id = 1;
+  string keyName = 2;
+  string categoryId = 3;
+}
 message CreateFieldDictionaryRequest {
   string name = 1;
   string label = 2;
@@ -320,4 +331,143 @@ message CreateFieldDictionaryRequest {
   string gProductId = 9;
   string description = 10;
   bool isActive = 11;
+}
+
+message UpdateFieldDictionaryRequest {
+  string id=1;
+  string name = 2;
+  string label = 3;
+  string dataTypeId = 4;
+  string constraints = 5;
+  string widgetTypeId = 6;
+  string widgetOptions = 7;
+  string fieldCategoryId = 8;
+  bool isRequired = 9;
+  string gProductId = 10;
+  string description = 11;
+  bool isActive = 12;
+}
+
+message ListFieldDictionaryRequest {int32 page = 1;int32 limit = 2; bool isActive = 3;string createdBy = 4;string updatedBy = 5;bool isDeleted = 6;string sortBy=7;string sortOrder=8;bool dropdown=9;string searchTerm=10;string fieldCategoryId=11;string gProductId=12;string widgetTypeId=13;string dataTypeId=14;}
+message FieldDictionaryList {
+  repeated FieldDictionary items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+message ListFieldMappingRequest {int32 page = 1;int32 limit = 2; bool isActive = 3;string createdBy = 4;string updatedBy = 5;bool isDeleted = 6;string sortBy=7;string sortOrder=8;bool dropdown=9;string searchTerm=10;string fieldId=11;string iRegistryId=12;string transformFnId=13;string apiCategoryId=14;}
+message FieldMappingList {
+  repeated FieldMappingResponse items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+message CreateFieldMappingRequest {
+  string fieldId = 1;
+  string iRegistryId = 2;
+  string apiCategoryId = 3;
+  string externalFieldPath = 4;
+  string dataDirection = 5;
+  string transformFnId = 6;
+  string mappingConfig = 7;
+  string version = 8;
+  bool isActive = 9;
+}
+message UpdateFieldMappingRequest {
+  string id=1;
+  string fieldId = 2;
+  string iRegistryId = 3;
+  string apiCategoryId = 4;
+  string externalFieldPath = 5;
+  string dataDirection = 6;
+  string transformFnId = 7;
+  string mappingConfig = 8;
+  string version = 9;
+  bool isActive = 10;
+}
+message FieldMappingResponse {
+  string id = 1;
+  string fieldId = 2;
+  string iRegistryId = 3;
+  string apiCategoryId = 4;
+  string externalFieldPath = 5;
+  string dataDirection = 6;
+  string transformFnId = 7;
+  string mappingConfig = 8;
+  bool version = 9;
+  bool isActive = 10;
+  string createdAt = 11;
+  string updatedAt = 12;
+  fieldDictionary fieldDictionary=13;
+  insurerRegistry insurerRegistry=14;
+  apiCategory apiCategory=15;
+  
+}
+message fieldDictionary{
+  string id =1;
+  string name=2;
+  string label=3;
+}
+
+message insurerRegistry{
+  string id =1;
+  string gInsurerId=2;
+}
+
+message apiCategory{
+  string id=1;
+  string keyName=2;
+}
+
+
+message CreateSchemaRequest {
+  string name = 1;
+  string lobId = 2;
+  string apiCategoryId = 3;
+  string schemaType = 4;
+  string version = 5;
+  string jsonSchema = 6;
+  string compatibilityMode = 7;
+  string effectiveFrom = 8;
+  string effectiveTo=9;
+  bool isActive = 10;
+}
+message UpdateSchemaRequest {
+  string id=1;
+  string name = 2;
+  string lobId = 3;
+  string apiCategoryId = 4;
+  string schemaType = 5;
+  string version = 6;
+  string jsonSchema = 7;
+  string compatibilityMode = 8;
+  string effectiveFrom = 9;
+  string effectiveTo=10;
+  bool isActive = 11;
+}
+message ListSchemaRequest {int32 page = 1;int32 limit = 2; bool isActive = 3;string createdBy = 4;string updatedBy = 5;bool isDeleted = 6;string sortBy=7;string sortOrder=8;bool dropdown=9;string searchTerm=10;string apiCategoryId=11;}
+message SchemaList {
+  repeated SchemaResponse items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+message SchemaResponse {
+  string id = 1;
+  string name =2;
+  string lobId = 3;
+  string apiCategoryId = 4;
+  string schemaType = 5;
+  string version = 6;
+  string jsonSchema = 7;
+  string compatibilityMode = 8;
+  string effectiveFrom = 9;
+  bool effectiveTo = 10;
+  bool isActive = 11;
+  string createdAt = 12;
+  string updatedAt = 13;
+  apiCategory apiCategory=14;
+
+ 
+  
 }

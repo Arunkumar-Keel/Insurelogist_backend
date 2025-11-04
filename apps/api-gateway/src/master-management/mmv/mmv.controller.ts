@@ -6,8 +6,11 @@ import {
   Param,
   Body,
   Query,
+  UseInterceptors,
+  UploadedFile,
 } from "@nestjs/common";
 import {
+  ApiConsumes,
   ApiOperation,
   ApiProperty,
   ApiResponse,
@@ -22,6 +25,9 @@ import { DeleteDto, PaginationDto } from "@app/shared/dtos/pagination.dto";
 import { VehicleModel } from "./interfaces/motor-model.interface";
 import { ResponseMessages } from "@app/shared/utils/response-messages";
 import { VehicleVariant } from "./interfaces/motor-variant.interface";
+import { FileInterceptor } from "@nestjs/platform-express";
+import { FileUploadError } from '@app/shared/interfaces/file-upload.interface';
+import { RpcException } from "@nestjs/microservices";
 
 export class BaseMakeResponse extends BaseResponse<MakeResponseDto> {
   @ApiProperty({ type: MakeResponseDto })
@@ -34,17 +40,24 @@ export class MmvController {
 
   @Post("/make")
   @ApiOperation({ summary: "Create a new make" })
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('logo'))
   @ApiResponse({
     status: 201,
     description: "Make created successfully",
     type: BaseMakeResponse,
-  })
+  }) 
   async createMake(
-    @Body() dto: CreateMakeDto
+     @UploadedFile() file: Express.Multer.File,
+    @Body() dto: CreateMakeDto,
   ): Promise<BaseResponse<MakeResponseDto>> {
-    const make = await this.mmvService.createMake(dto);
-    return ResponseFactory.created(make, "Make created successfully");
+    const make = await this.mmvService.createMake(dto, file);    
+  if (!make) {
+    throw new Error("Failed to create make: response is undefined");
   }
+
+  return ResponseFactory.created(make, "Make created successfully");  
+}
 
   @Get("/make/:id")
   @ApiOperation({ summary: "Get a make by ID" })
@@ -60,24 +73,36 @@ export class MmvController {
     return ResponseFactory.success(make, "Make retrieved successfully");
   }
 
-  @Put("/make/:id")
-  @ApiOperation({ summary: "Update a make by ID" })
-  @ApiResponse({
-    status: 200,
-    description: "Make updated successfully",
-    type: BaseResponse<CreateMakeDto>,
-  })
-  async updateMake(
-    @Param("id") id: string,
-    @Body() dto: UpdateMakeDto
-  ): Promise<BaseResponse<CreateMakeDto>> {
-    const updatedMake = await this.mmvService.updateMake({
-      ...dto,
-      id: id,
-    });
+@Put("/make/:id")
+@ApiOperation({ summary: "Update a make by ID" })
+@ApiConsumes('multipart/form-data')
+@UseInterceptors(FileInterceptor('logo'))
+@ApiResponse({
+  status: 200,
+  description: "Make updated successfully",
+  type: BaseResponse<MakeResponseDto>,
+})
+async updateMake(
+  @Param("id") id: string,
+  @UploadedFile() file: Express.Multer.File,
+  @Body() dto: UpdateMakeDto
+): Promise<BaseResponse<MakeResponseDto>> {
+  try {
+    const updatedMake = await this.mmvService.updateMake(id, dto, file);
 
     return ResponseFactory.success(updatedMake, "Make updated successfully");
+  } catch (error) {
+    if (error instanceof FileUploadError) {
+      throw new RpcException({
+        message: error.message,
+        code: error.code,
+        details: error.details,
+      });
+    }
+    throw error;
   }
+}
+
 
   @Get("/makes")
   @ApiOperation({ summary: "List all makes" })

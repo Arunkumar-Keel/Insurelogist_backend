@@ -6,6 +6,8 @@ import { InsurerRegistryModule } from './insurer-registry/insurer-registery.modu
 import { ApiengineKeyValueCategoryModule } from './apiengine-key-value-category/apiengine-key-value-category.module';
 import { ApiEngineKeyValueStoreModule } from './api-engine-key-value-store/api-engine-key-value-store.module';
 import { FieldDictionaryModule } from './field-dictionary/field-dictionary.module';
+import { FieldmappingModule } from './fieldmapping/fieldmapping.module';
+import { SchemaModule } from './schema/schema.module';
 
 @Module({
   imports: [
@@ -33,6 +35,8 @@ import { FieldDictionaryModule } from './field-dictionary/field-dictionary.modul
     ApiengineKeyValueCategoryModule,
     ApiEngineKeyValueStoreModule,
     FieldDictionaryModule,
+    FieldmappingModule,
+    SchemaModule,
   ],
   exports: [
     ClientsModule,            

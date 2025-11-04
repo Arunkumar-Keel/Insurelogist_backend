@@ -29,6 +29,7 @@ export class GeneralKeyValueCategoryService {
             'generalKeyValueCategory',
             {
                 categoryName: dto.categoryName,
+                code:dto.code,
                 description: dto.description,
                 isActive: dto.isActive ?? true,
             }
@@ -128,6 +129,7 @@ export class GeneralKeyValueCategoryService {
         return {
             id: category.id,
             categoryName: category.categoryName,
+            code:category.code,
             description: category.description,
             isActive: category.isActive,
             isDeleted: category.isDeleted,
@@ -367,6 +369,7 @@ async listGeneralKeyValueCategory(pagination: {
     {
       categoryName: dto.categoryName ?? existing.categoryName,
       description: dto.description ?? existing.description,
+      code:dto.code??existing.code,
       isActive: dto.isActive ?? existing.isActive,
     },
   );

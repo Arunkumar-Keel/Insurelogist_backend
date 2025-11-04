@@ -20,6 +20,15 @@ export class CreateInsurerCoverageDto {
   @MaxLength(50)
   code: string;
 
+  @IsString()
+  gProductId : string;
+
+  @IsString()
+  gPolicyTypeId : string;
+
+  @IsString()
+  iCoverageId : string;
+
   @IsOptional()
   @Transform(({ value }) => value === 'true' || value === true)
   @IsBoolean()

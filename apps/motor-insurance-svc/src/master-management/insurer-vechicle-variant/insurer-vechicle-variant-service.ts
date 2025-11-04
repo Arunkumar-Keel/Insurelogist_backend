@@ -1,0 +1,385 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../../prisma/prisma.service';
+import { CreateInsurerVariantDto, UpdateInsurerVariantDto } from '../model/dtos/insurer-vehicle-variant.dto';
+import { RpcException } from '@nestjs/microservices';
+import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
+
+@Injectable()
+export class InsurerVariantService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly grpcValidator: DynamicGrpcValidationService,
+  ) {}
+
+  async createVariant(dto: CreateInsurerVariantDto) {
+    const [model, fuelType, bodyType, bodyStyle] = await Promise.all([
+      this.prisma.insurerModel.findUnique({
+        where: { id: dto.iModelId, isDeleted: false },
+        select: { id: true, name: true },
+      }),
+      this.prisma.insurerKeyValueStore.findUnique({
+        where: { id: dto.iFuelTypeId, isDeleted: false },
+        select: { id: true, keyName: true },
+      }),
+      dto.iBodyTypeId
+        ? this.prisma.insurerBodyType.findUnique({
+            where: { id: dto.iBodyTypeId, isDeleted: false },
+            select: { id: true, name: true },
+          })
+        : Promise.resolve(null),
+      dto.iBodyStyleId
+        ? this.prisma.insurerBodyStyle.findUnique({
+            where: { id: dto.iBodyStyleId, isDeleted: false },
+            select: { id: true, name: true },
+          })
+        : Promise.resolve(null),
+    ]);
+
+    if (!model) throw new RpcException(`Insurer Model with ID ${dto.iModelId} not found`);
+    if (!fuelType) throw new RpcException(`Fuel Type with ID ${dto.iFuelTypeId} not found`);
+    if (dto.iBodyTypeId && !bodyType) throw new RpcException(`Body Type with ID ${dto.iBodyTypeId} not found`);
+    if (dto.iBodyStyleId && !bodyStyle) throw new RpcException(`Body Style with ID ${dto.iBodyStyleId} not found`);
+
+    const [insurer, masterVariant] = await Promise.all([
+      this.grpcValidator.verify(
+        'masters',
+        'GetInsurer',
+        { id: dto.gInsurerId },
+        'insurer master',
+        { returnData: true },
+      ),
+      this.grpcValidator.verify(
+        'masters',
+        'GetVariant',
+        { id: dto.mVariantId },
+        'motor variant',
+        { returnData: true },
+      ),
+    ]);
+
+    const create = await this.prisma.insurerVariant.create({
+      data: {
+        gInsurerId: dto.gInsurerId,
+        mVariantId: dto.mVariantId,
+        code: dto.code,
+        name: dto.name,
+        iModelId: dto.iModelId,
+        iFuelTypeId: dto.iFuelTypeId,
+        iBodyTypeId: dto.iBodyTypeId,
+        iBodyStyleId: dto.iBodyStyleId,
+        engineCapacity: dto.engineCapacity,
+        seatCapacity: dto.seatCapacity,
+        carryingCapacity: dto.carryingCapacity,
+        wheels: dto.wheels,
+        launchYear: dto.launchYear,
+        isActive: dto.isActive ?? true,
+        createdBy: 'user001',
+      },
+    });
+
+    return {
+      ...create,
+      iModelName: model.name,
+      iFuelTypeName: fuelType.keyName,
+      iBodyTypeName: bodyType?.name || null,
+      iBodyStyleName: bodyStyle?.name || null,
+      gInsurerName: insurer?.companyName || null,
+      mVariantName: masterVariant?.name || null,
+    };
+  }
+
+  async getVariant(id: string) {
+    const variant = await this.prisma.insurerVariant.findUnique({
+      where: { id, isDeleted: false },
+      include: {
+        model: { select: { name: true } },
+        fuelType: { select: { keyName: true } },
+        bodyType: { select: { name: true } },
+        bodyStyle: { select: { name: true } },
+      },
+    });
+    
+    if (!variant) throw new RpcException(`Variant with ID ${id} not found`);
+
+    const [insurer, masterVariant] = await Promise.all([
+      this.grpcValidator.verify(
+        'masters',
+        'GetInsurer',
+        { id: variant.gInsurerId },
+        'insurer master',
+        { returnData: true },
+      ),
+      this.grpcValidator.verify(
+        'masters',
+        'GetVariant',
+        { id: variant.mVariantId },
+        'motor variant',
+        { returnData: true },
+      ),
+    ]);
+
+    return {
+      ...variant,
+      iModelName: variant.model?.name || null,
+      iFuelTypeName: variant.fuelType?.keyName || null,
+      iBodyTypeName: variant.bodyType?.name || null,
+      iBodyStyleName: variant.bodyStyle?.name || null,
+      gInsurerName: insurer?.companyName || null,
+      mVariantName: masterVariant?.name || null,
+    };
+  }
+
+  async updateVariant(dto: { id: string } & UpdateInsurerVariantDto) {
+    const existing = await this.prisma.insurerVariant.findUnique({
+      where: { id: dto.id, isDeleted: false },
+    });
+    if (!existing) throw new RpcException(`Variant with ID ${dto.id} not found`);
+
+    if (dto.iModelId) {
+      const model = await this.prisma.insurerModel.findUnique({
+        where: { id: dto.iModelId, isDeleted: false },
+        select: { id: true, name: true },
+      });
+      if (!model) throw new RpcException(`Insurer Model with ID ${dto.iModelId} not found`);
+    }
+    
+    if (dto.iFuelTypeId) {
+      const fuelType = await this.prisma.insurerKeyValueStore.findUnique({
+        where: { id: dto.iFuelTypeId, isDeleted: false },
+        select: { id: true, keyName: true },
+      });
+      if (!fuelType) throw new RpcException(`Fuel Type with ID ${dto.iFuelTypeId} not found`);
+    }
+    
+    if (dto.iBodyTypeId) {
+      const bodyType = await this.prisma.insurerBodyType.findUnique({
+        where: { id: dto.iBodyTypeId, isDeleted: false },
+        select: { id: true, name: true },
+      });
+      if (!bodyType) throw new RpcException(`Body Type with ID ${dto.iBodyTypeId} not found`);
+    }
+    
+    if (dto.iBodyStyleId) {
+      const bodyStyle = await this.prisma.insurerBodyStyle.findUnique({
+        where: { id: dto.iBodyStyleId, isDeleted: false },
+        select: { id: true, name: true },
+      });
+      if (!bodyStyle) throw new RpcException(`Body Style with ID ${dto.iBodyStyleId} not found`);
+    }
+
+    const updated = await this.prisma.insurerVariant.update({
+      where: { id: dto.id },
+      data: {
+        code: dto.code,
+        name: dto.name,
+        iModelId: dto.iModelId,
+        iFuelTypeId: dto.iFuelTypeId,
+        iBodyTypeId: dto.iBodyTypeId,
+        iBodyStyleId: dto.iBodyStyleId,
+        engineCapacity: dto.engineCapacity,
+        seatCapacity: dto.seatCapacity,
+        carryingCapacity: dto.carryingCapacity,
+        wheels: dto.wheels,
+        launchYear: dto.launchYear,
+        isActive: dto.isActive,
+        updatedBy: 'user002',
+      },
+      include: {
+        model: { select: { name: true } },
+        fuelType: { select: { keyName: true } },
+        bodyType: { select: { name: true } },
+        bodyStyle: { select: { name: true } },
+      },
+    });
+
+    const [insurer, masterVariant] = await Promise.all([
+      this.grpcValidator.verify(
+        'masters',
+        'GetInsurer',
+        { id: updated.gInsurerId },
+        'insurer master',
+        { returnData: true },
+      ),
+      this.grpcValidator.verify(
+        'masters',
+        'GetVariant',
+        { id: updated.mVariantId },
+        'motor variant',
+        { returnData: true },
+      ),
+    ]);
+
+    return {
+      ...updated,
+      iModelName: updated.model?.name || null,
+      iFuelTypeName: updated.fuelType?.keyName || null,
+      iBodyTypeName: updated.bodyType?.name || null,
+      iBodyStyleName: updated.bodyStyle?.name || null,
+      gInsurerName: insurer?.companyName || null,
+      mVariantName: masterVariant?.name || null,
+    };
+  }
+
+async listVariants(filters: {
+    page: number;
+    limit: number;
+    searchTerm?: string;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    isActive?: boolean;
+    dropdown?: boolean;
+    gInsurerId?: string;
+    mVariantId?: string;
+    iModelId?: string;
+    iFuelTypeId?: string;
+    iBodyTypeId?: string;
+    iBodyStyleId?: string;
+    code?: string;
+    name?: string;
+    launchYear?: number;
+    includeDeleted?: boolean;
+    createdBy?: string;
+    updatedBy?: string;
+  }) {
+    const {
+      page,
+      limit,
+      searchTerm,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      isActive,
+      dropdown = false,
+      gInsurerId,
+      mVariantId,
+      iModelId,
+      iFuelTypeId,
+      iBodyTypeId,
+      iBodyStyleId,
+      code,
+      name,
+      launchYear,
+      includeDeleted = false,
+      createdBy,
+      updatedBy,
+    } = filters;
+console.log('isActiveisActive', isActive);
+
+    const skip = (page - 1) * limit;
+    const allowedSortFields = ['name', 'code', 'launchYear', 'createdAt', 'updatedAt'];
+    const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
+    const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
+
+    const where: any = {};
+    if (!includeDeleted) {
+      where.isDeleted = false;
+    }
+    
+    if (createdBy) where.createdBy = createdBy;
+    if (updatedBy) where.updatedBy = updatedBy;
+    if (gInsurerId) where.gInsurerId = gInsurerId;
+    if (mVariantId) where.mVariantId = mVariantId;
+    if (iModelId) where.iModelId = iModelId;
+    if (iFuelTypeId) where.iFuelTypeId = iFuelTypeId;
+    if (iBodyTypeId) where.iBodyTypeId = iBodyTypeId;
+    if (iBodyStyleId) where.iBodyStyleId = iBodyStyleId;
+    if (code) where.code = { contains: code, mode: 'insensitive' };
+    if (name) where.name = { contains: name, mode: 'insensitive' };
+    if (launchYear) where.launchYear = launchYear;
+    if (isActive !== undefined) where.isActive = isActive;
+    if (searchTerm) {
+      where.OR = [
+        { name: { contains: searchTerm, mode: 'insensitive' } },
+        { code: { contains: searchTerm, mode: 'insensitive' } },
+      ];
+    }
+
+    const [items, totalItems] = await Promise.all([
+      this.prisma.insurerVariant.findMany({
+        skip,
+        take: limit,
+        where,
+        orderBy: { [orderField]: orderDirection },
+        include: dropdown
+          ? { model: { select: { name: true } } }
+          : {
+              model: { select: { name: true } },
+              fuelType: { select: { keyName: true } },
+              bodyType: { select: { name: true } },
+              bodyStyle: { select: { name: true } },
+            },
+      }),
+      this.prisma.insurerVariant.count({ where }),
+    ]);
+
+    if (dropdown) {
+      const enhancedItems = items.map((item: any) => ({
+        id: item.id,
+        code: item.code,
+        name: item.name,
+        iModelId: item.iModelId,
+        iModelName: item.model?.name || null,
+      }));
+      return { items: enhancedItems, totalItems };
+    }
+
+    const enhancedItems = await Promise.all(
+      items.map(async (item: any) => {
+        const [insurer, masterVariant] = await Promise.all([
+          this.grpcValidator.verify(
+            'masters',
+            'GetInsurer',
+            { id: item.gInsurerId },
+            'insurer master',
+            { returnData: true },
+          ),
+          this.grpcValidator.verify(
+            'masters',
+            'GetVariant',
+            { id: item.mVariantId },
+            'motor variant',
+            { returnData: true },
+          ),
+        ]);
+
+        return {
+          ...item,
+          iModelName: item.model?.name || null,
+          iFuelTypeName: item.fuelType?.keyName || null,
+          iBodyTypeName: item.bodyType?.name || null,
+          iBodyStyleName: item.bodyStyle?.name || null,
+          gInsurerName: insurer?.companyName || null,
+          mVariantName: masterVariant?.name || null,
+        };
+      }),
+    );
+
+    return { items: enhancedItems, totalItems };
+  }
+
+  async deleteVariant(ids: string[]) {
+    const existing = await this.prisma.insurerVariant.findMany({
+      where: {
+        id: { in: ids },
+        isDeleted: false,
+      },
+      select: { id: true },
+    });
+
+    if (existing.length !== ids.length) {
+      const foundIds = existing.map((item) => item.id);
+      const notFoundIds = ids.filter((id) => !foundIds.includes(id));
+      throw new RpcException(`Variant(s) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`);
+    }
+
+    await this.prisma.insurerVariant.updateMany({
+      where: { id: { in: ids } },
+      data: {
+        isDeleted: true,
+        deletedAt: new Date(),
+        deletedBy: 'user001',
+      },
+    });
+
+    return { deleted: ids.length, ids };
+  }
+}

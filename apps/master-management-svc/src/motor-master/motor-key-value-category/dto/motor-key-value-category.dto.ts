@@ -2,6 +2,7 @@ import { PartialType } from "@nestjs/swagger";
 
 export class CreateKeyValueCategoryDto {
   categoryName: string;
+  code:string;
   description: string;
   parentCategoryId:string;
   isActive: boolean;
