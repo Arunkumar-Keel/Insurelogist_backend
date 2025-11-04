@@ -173,6 +173,7 @@ message CreateInsKeyValCatRequest {
   bool isActive = 4;
   bool isDeleted = 5;
   string createdBy = 6;
+  string code=7;
 }
 message GetInsKeyValCatRequest { string id = 1; }
 message UpdateInsKeyValCatRequest {

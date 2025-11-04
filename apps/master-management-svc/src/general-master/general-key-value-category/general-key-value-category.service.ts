@@ -362,7 +362,6 @@ async listGeneralKeyValueCategory(pagination: {
   );
 }
   }
-
   const updated = await this.repo.update<GeneralKeyValueCategory, Partial<GeneralKeyValueCategory>>(
     'generalKeyValueCategory',
     { id },

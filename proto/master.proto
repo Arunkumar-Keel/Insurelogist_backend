@@ -736,7 +736,7 @@ message ListGeneralKeyValueCategoryRequest {
   string parentCategoryId=13;
 }
 message GeneralKeyValueCategoryList {repeated CreateGeneralKeyValueCategoryResponse items = 1;int32 total = 2;int32 page = 3;int32 limit = 4;}
-message UpdateGeneralKeyValueCategoryRequest {string id = 1;string categoryName = 2;string description = 3;string keyValues = 4;bool isActive = 5;string parentId=6;string code=7;}
+message UpdateGeneralKeyValueCategoryRequest {string id = 1;string categoryName = 2;string description = 3;string keyValues = 4;bool isActive = 5;string parentCategoryId=6;string code=7;}
 message DeleteGeneralKeyValueCategoryRequest {string ids = 1;}
 
 message CreateGeneralKeyValueStoreRequest {string categoryId = 1;string keyName = 2;string parentKeyId = 3;int32 sortOrder = 4;bool isActive = 5;}
