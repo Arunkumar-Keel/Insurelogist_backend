@@ -52,6 +52,15 @@ export class UpdateMakeDto {
   @IsOptional()
   @IsBoolean({ message: "Active must be a boolean value" })
   isActive?: boolean;
+  
+   @ApiProperty({ 
+    type: 'string',
+    format: 'binary',
+    description: 'Logo image file',
+    required: false,
+  })
+  logoFile?: any;
+  
 }
 
 export class MakeResponseDto {
