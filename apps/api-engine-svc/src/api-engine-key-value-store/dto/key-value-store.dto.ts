@@ -1,7 +1,6 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
 import { PartialType } from "@nestjs/mapped-types";
 import { Transform } from "class-transformer";
-import { Prisma } from "@prisma/client-api-engine";
 import { IsOptional } from "class-validator";
 
 export class CreateApiEngineKeyValueStoreDto {
@@ -23,7 +22,7 @@ export class CreateApiEngineKeyValueStoreDto {
         }
         return {};
     })
-    metadata?: Prisma.JsonValue;
+    metadata?: Record<string, any>;
     isActive?: boolean;
 }
 

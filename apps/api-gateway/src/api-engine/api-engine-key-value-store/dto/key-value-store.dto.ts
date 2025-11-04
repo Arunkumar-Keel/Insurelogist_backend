@@ -1,6 +1,5 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
 import { Transform } from "class-transformer";
-import { Prisma } from "@prisma/client-api-engine";
 import { IsOptional, IsBoolean, IsString } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger/dist";
 
@@ -30,7 +29,7 @@ export class CreateApiEngineKeyValueStoreDto {
         }
         return value;
     })
-    metadata?: Prisma.JsonValue;
+    metadata?: Record<string, any>;;
     @IsOptional()
     @IsBoolean()
     isActive?: boolean;
@@ -70,7 +69,7 @@ export class UpdateApiEngineKeyValueStoreDto {
     }
     return value;
   })
-  metadata?: Prisma.JsonValue;
+  metadata?: Record<string, any>;
 
   @IsOptional()
   @IsBoolean()

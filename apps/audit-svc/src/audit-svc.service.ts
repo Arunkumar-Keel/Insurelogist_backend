@@ -22,7 +22,6 @@ export class AuditSvcService {
       const action = dto.actionDesc?.toUpperCase() || 'UNKNOWN';
       let eventTypeId = dto.eventTypeId;
 
-      // Check if event type already exists or needs to be created
       if (!eventTypeId) {
         const eventTypeName = action;
 
@@ -50,7 +49,6 @@ export class AuditSvcService {
         }
       }
 
-      // Check for duplicate audit log if necessary
       const existingLog = await this.repo.findFirst<AuditLog>('auditLog', {
         entityId: dto.entityId,
         entityTypeId: dto.entityTypeId,
@@ -64,7 +62,6 @@ export class AuditSvcService {
         throw new Error('Audit log already exists for this entity and action.');
       }
 
-      // Create new audit log
       const log = await this.repo.create<AuditLog, Partial<AuditLog>>('auditLog', {
         eventTypeId: BigInt(eventTypeId),
         entityId: dto.entityId,
@@ -88,13 +85,13 @@ export class AuditSvcService {
       });
 
       this.logger.info(
-        `✅ Audit log created successfully: action=${action}, entityTypeId=${dto.entityTypeId}`,
+        ` Audit log created successfully: action=${action}, entityTypeId=${dto.entityTypeId}`,
       );
 
       return { message: 'Audit log created successfully', log };
     } catch (error) {
       this.logger.error(
-        `❌ Failed to create audit log: ${error.message}`,
+        ` Failed to create audit log: ${error.message}`,
         { stack: error.stack },
       );
       throw error;

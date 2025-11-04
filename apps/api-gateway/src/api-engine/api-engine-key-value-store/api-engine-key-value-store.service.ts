@@ -31,10 +31,10 @@ export class ApiEngineKeyValueStoreService {
   }
 
   async createApiEngineKeyValueStore(dto: CreateApiEngineKeyValueStoreDto) {
- const payload = {
-  ...dto,
-  metadata: dto.metadata ? JSON.stringify(dto.metadata) : JSON.stringify({}),
-};
+  const payload = {
+    ...dto,
+    metadata: dto.metadata ?? {}, 
+  };
   return await firstValueFrom(this.grpcService.createApiEngineKeyValueStore(payload));
 }
 
@@ -77,7 +77,6 @@ export class ApiEngineKeyValueStoreService {
   async updateApiEngineKeyValueStore(dto: UpdateApiEngineKeyValueStoreDto & { id: string }) {
      const payload = {
   ...dto,
-  metadata: dto.metadata ? JSON.stringify(dto.metadata) : JSON.stringify({}),
 };
     return await firstValueFrom(this.grpcService.updateApiEngineKeyValueStore(payload));
   }
