@@ -551,8 +551,14 @@ message KeyValueStoreSearchRequest {
   int32 limit = 2;
   string search = 3;
 }
-
-message CreateGeneralCountryRequest {string name = 2;string code = 3;string displayName = 4;bool isActive = 5;}
+message RequestMetadata {
+  string requestId = 1;
+  string correlationId = 2;
+  string ipAddress = 3;
+  string userAgent = 4;
+  map<string, string> additional = 5; 
+}
+message CreateGeneralCountryRequest {string name = 2;string code = 3;string displayName = 4;bool isActive = 5;RequestMetadata meta = 6;}
 message ListGeneralCountryRequest{int32 page = 1;int32 limit = 2;  string name = 3;string code = 4;string displayName = 5;bool isActive = 6;string createdBy = 7;string updatedBy = 8;bool isDeleted = 9;string sortBy = 10;string sortOrder = 11;
   string searchTerm = 12;        
   bool dropdown = 13;  }
