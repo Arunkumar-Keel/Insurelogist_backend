@@ -9,7 +9,7 @@ service ApiEngineService {
   rpc GetInsurerRegistry(GetInsurerRegistryRequest) returns (GetInsurerRegistryResponse);
   rpc UpdateInsurerRegistry(UpdateInsurerRegistryRequest) returns (UpdateInsurerRegistryResponse);
   rpc DeleteInsurerRegistry(DeleteInsurerRegistryRequest) returns (DeleteInsurerRegistryResponse);
-  rpc ListInsurerRegistries(ListInsurerRegistriesRequest) returns (ListInsurerRegistriesResponse);
+  rpc ListInsurerRegistries(ListPaginationRequest) returns (ListInsurerRegistriesResponse);
 
   rpc CreateApiEngineKeyValueCategory(CreateKeyValueCategoryRequest) returns (CreateKeyValueCategoryResponse);
   rpc GetApiEngineKeyValueCategory (GetRequest) returns (CreateKeyValueCategoryResponse);
@@ -43,27 +43,46 @@ service ApiEngineService {
 
 }
 
+
+
+
 //-------------------Insurer-registry -----------------------
 
 message InsurerRegistry {
   string id = 1;
-  string g_insurer_id = 2;
-  google.protobuf.Timestamp last_checked_at = 3;
-  bool active = 4;
-  bool deleted = 5;
-  string created_by = 6;
-  string updated_by = 7;
-  string deleted_by = 8;
-  google.protobuf.Timestamp created_at = 9;
-  google.protobuf.Timestamp updated_at = 10;
-  google.protobuf.Timestamp deleted_at = 11;
+  string gInsurerId = 2;
+  string gLobId =3;
+  string gProductId = 4;
+  string gSubProductId = 5;
+  string gVehicleCategoryId = 6;
+  string environment = 7;
+  string integrationStatus = 8;
+  string onboardedAt = 9;
+  string notes = 10;
+  google.protobuf.Timestamp last_checked_at = 11;
+  bool active = 12;
+  bool deleted = 13;
+  string created_by = 14;
+  string updated_by = 15;
+  string deleted_by = 16;
+  google.protobuf.Timestamp created_at = 17;
+  google.protobuf.Timestamp updated_at = 18;
+  google.protobuf.Timestamp deleted_at = 19;
 }
 
 //request and response
 message CreateInsurerRegistryRequest {
   string gInsurerId = 1;
-  string lastCheckedAt = 2;
-  bool isActive = 4;
+   string gLobId =2;
+  string gProductId = 3;
+  string gSubProductId = 4;
+  string gVehicleCategoryId = 5;
+  string environment = 6;
+  string integrationStatus = 7;
+  string onboardedAt = 8;
+  string notes = 9;
+  string lastCheckedAt = 10;
+  bool isActive = 11;
 }
 
 message CreateInsurerRegistryResponse {
@@ -105,14 +124,6 @@ message DeleteInsurerRegistryResponse {
   int32 deleted_count = 2; 
   repeated string failed_ids = 3; 
 }
-
-message ListInsurerRegistriesRequest {
-  int32 page = 1;
-  int32 page_size = 2;
-  bool active = 3;
-  bool deleted = 4;
-}
-
 message ListInsurerRegistriesResponse {
   repeated InsurerRegistry insurer_registries = 1;
   int32 total_count = 2;
@@ -467,7 +478,4 @@ message SchemaResponse {
   string createdAt = 12;
   string updatedAt = 13;
   apiCategory apiCategory=14;
-
- 
-  
 }

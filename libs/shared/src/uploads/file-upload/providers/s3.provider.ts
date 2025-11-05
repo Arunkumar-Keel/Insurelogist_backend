@@ -6,6 +6,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { FileStorageProvider, FileUploadResult, UploadOptions } from '@app/shared/interfaces/file-upload.interface';
 import { createHmac } from 'crypto';
+import { UploadPathConfig } from '@app/shared/config/upload-path.config';
 
 export class S3Provider implements FileStorageProvider {
   private s3: S3Client;
@@ -15,7 +16,7 @@ export class S3Provider implements FileStorageProvider {
     private accessKeyId: string,
     private secretAccessKey: string,
     private region: string,
-    private cdnUrl?: string
+    private pathConfig: UploadPathConfig
   ) {
     this.s3 = new S3Client({
       region,
@@ -29,28 +30,16 @@ export class S3Provider implements FileStorageProvider {
     mimetype: string,
     options?: UploadOptions
   ): Promise<FileUploadResult> {
-    const keyParts: string[] = [];
-    
-    if (options?.module) {
-      keyParts.push(options.module);
-    }
-    
-    if (options?.subDirectory) {
-      keyParts.push(options.subDirectory);
-    }
-    
-    keyParts.push(filename);
-    const key = keyParts.join('/');
+    const module = options?.module || 'default';
+    const storageKey = this.pathConfig.buildStoragePath(module, filename);
 
     const metadata = options?.metadata || {};
-    if (options?.module) {
-      metadata.module = options.module;
-    }
+    metadata.module = module;
 
     await this.s3.send(
       new PutObjectCommand({
         Bucket: this.bucket,
-        Key: key,
+        Key: storageKey,
         Body: file,
         ContentType: mimetype,
         Metadata: metadata,
@@ -58,36 +47,32 @@ export class S3Provider implements FileStorageProvider {
       }),
     );
 
-    const url = this.cdnUrl 
-      ? `${this.cdnUrl}/${key}`
-      : `https://${this.bucket}.s3.${this.region}.amazonaws.com/${key}`;
-
     return {
-      url,
-      key,
+      filename,              // ✅ Store only filename
+      module,                // ✅ Module identifier
+      storageKey,            // Full path for deletion
       size: file.length,
       mimetype,
-      module: options?.module,
-      originalName: filename,
+      originalName: options?.metadata?.originalName || filename,
       uploadedAt: new Date(),
     };
   }
 
-  async delete(key: string): Promise<void> {
+  async delete(storageKey: string): Promise<void> {
     await this.s3.send(
       new DeleteObjectCommand({ 
         Bucket: this.bucket, 
-        Key: key 
+        Key: storageKey 
       })
     );
   }
 
-  async exists(key: string): Promise<boolean> {
+  async exists(storageKey: string): Promise<boolean> {
     try {
       await this.s3.send(
         new HeadObjectCommand({ 
           Bucket: this.bucket, 
-          Key: key 
+          Key: storageKey 
         })
       );
       return true;
@@ -96,8 +81,7 @@ export class S3Provider implements FileStorageProvider {
     }
   }
 
-  // Manual implementation of signed URLs using AWS Signature V4
-  async getSignedUrl(key: string, expiresIn = 3600): Promise<string> {
+  async getSignedUrl(storageKey: string, expiresIn = 3600): Promise<string> {
     const date = new Date();
     const dateStamp = date.toISOString().slice(0, 10).replace(/-/g, '');
     const amzDate = date.toISOString().replace(/[:-]|\.\d{3}/g, '');
@@ -112,7 +96,7 @@ export class S3Provider implements FileStorageProvider {
       'X-Amz-SignedHeaders': 'host',
     });
 
-    const canonicalUri = `/${key}`;
+    const canonicalUri = `/${storageKey}`;
     const canonicalQueryString = params.toString();
     const canonicalHeaders = `host:${this.bucket}.s3.${this.region}.amazonaws.com\n`;
     const signedHeaders = 'host';
@@ -141,9 +125,7 @@ export class S3Provider implements FileStorageProvider {
       stringToSign,
     );
 
-    const signedUrl = `https://${this.bucket}.s3.${this.region}.amazonaws.com${canonicalUri}?${canonicalQueryString}&X-Amz-Signature=${signature}`;
-    
-    return signedUrl;
+    return `https://${this.bucket}.s3.${this.region}.amazonaws.com${canonicalUri}?${canonicalQueryString}&X-Amz-Signature=${signature}`;
   }
 
   private sha256(data: string): string {
