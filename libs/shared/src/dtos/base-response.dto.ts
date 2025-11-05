@@ -7,6 +7,12 @@ export class ResponseMetadata {
   @ApiProperty({ example: 'req-123e4567-e89b-12d3-a456-426614174000' })
   requestId: string;
 
+  @ApiProperty({ example: 'corr-987e6543-b21b-45c7-9f22-123456789abc', required: false })
+  correlationId?: string;
+
+  @ApiProperty({ example: '192.168.1.10', required: false })
+  ip?: string;
+
   @ApiProperty({ example: '2025-09-10T12:00:00.000Z' })
   timestamp: string;
 
@@ -22,14 +28,20 @@ export class ResponseMetadata {
   @ApiProperty({ required: false })
   cache?: CacheMeta;
 
-  constructor() {
-    this.requestId = RequestIdUtil.generate();
+  constructor(partial?: Partial<ResponseMetadata>) {
+    this.requestId = partial?.requestId ?? RequestIdUtil.generate();
+    this.correlationId = partial?.correlationId ?? undefined;
+    this.ip = partial?.ip ?? undefined;
     this.timestamp = new Date().toISOString();
     this.service = ServiceInfoUtil.getServiceName();
     this.version = ServiceInfoUtil.getServiceVersion();
   }
+  setNetworkMetadata(ip?: string, correlationId?: string): this {
+    if (ip) this.ip = ip;
+    if (correlationId) this.correlationId = correlationId;
+    return this;
+  }
 }
-
 export class BaseResponse<T = unknown> {
   @ApiProperty({ example: true })
   success: boolean;
@@ -78,4 +90,6 @@ export class BaseResponse<T = unknown> {
     this.meta.cache = cache;
     return this;
   }
+  
 }
+

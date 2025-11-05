@@ -6,7 +6,7 @@ import { CountryValue } from '../../master-management/country/interfaces/general
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 interface IMasterManagementServiceGrpc {
 
-  createGeneralCountry(data: CreateGeneralCountryDto): Observable<CountryValue>;
+  createGeneralCountry(data: any): Observable<CountryValue>;
   // gRPC service method signature
   listGeneralCountries(data: {
     page: number;
@@ -46,8 +46,8 @@ export class CountryService {
   }
 
 
-  async createGeneralCountry(dto: CreateGeneralCountryDto): Promise<CountryValue> {
-    return await firstValueFrom(this.grpcService.createGeneralCountry(dto));
+  async createGeneralCountry(dto: CreateGeneralCountryDto, meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.createGeneralCountry({ ...dto, meta }));
   }
 
   async getCountry(id: string) {

@@ -1,11 +1,12 @@
 import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/common';
 import { CountryService } from './country.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
-import { BaseResponse, ResponseFactory } from '@app/shared';
+import { BaseResponse, RequestIdUtil, ResponseFactory } from '@app/shared';
 import { CreateGeneralCountryDto, UpdateGeneralCountryDto ,SearchGeneralCountryDto} from '../../master-management/country/dto/country.dto';
 import { CountryValue } from '../../master-management/country/interfaces/general-country.interface';
 import { DeleteDto, PaginationDto } from '@app/shared/dtos/pagination.dto';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
+import type { Request } from 'express';
 @Controller("reference")
 export class CountryController {
   constructor(private readonly countryService: CountryService) {}
@@ -18,14 +19,25 @@ export class CountryController {
      type: BaseResponse<CreateGeneralCountryDto>,
    })
    async createGeneralCountry(
-     @Body() dto: CreateGeneralCountryDto,
-      @Req() req: Request,
-   ): Promise<BaseResponse<CountryValue>> {
-     const country = await this.countryService.createGeneralCountry(dto);
-    const a= req.headers['x-request-id']?.toString() || crypto.randomUUID();
+    @Body() dto: CreateGeneralCountryDto,
+    @Req() req: Request,
+  ): Promise<BaseResponse<CountryValue>> {
+   const meta = {
+    requestId: (req.headers['x-request-id'] as string) || RequestIdUtil.generate(),
+    correlationId: (req.headers['x-correlation-id'] as string) || RequestIdUtil.generate(),
+    ipAddress: (req.headers['x-forwarded-for'] as string) || req.socket?.remoteAddress || req.ip || 'unknown',
+    userAgent: req.headers['user-agent'] as string,
+  };
+    const country = await this.countryService.createGeneralCountry(dto, meta);
+
+    return ResponseFactory.created(
+      country,
+      ResponseMessages.GENERAL_COUNTRY.CREATE_SUCCESS,
+    );
+  }
+     
     
-     return ResponseFactory.created(country, ResponseMessages.GENERAL_COUNTRY.CREATE_SUCCESS);
-   }
+   
  
  
    

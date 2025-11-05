@@ -9,7 +9,7 @@ export class CountryController {
 
   ) { }
   @GrpcMethod('MasterManagementService', 'CreateGeneralCountry')
-  async createGeneralCountry(data: CreateGeneralCountryDto) {
+  async createGeneralCountry(data: CreateGeneralCountryDto & { meta?: any }) {
     const country = await this.countryService.createGeneralCountry(data);
     return country ;
 
