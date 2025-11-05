@@ -42,7 +42,7 @@ export class CityService {
   const data: Partial<GeneralCity> = {
     districtId: dto.districtId,
     name: dto.name,
-    displayName: `${dto.name} - ${district.name}`,
+    displayName: `${dto.name} (${district.name})`,
     isActive: dto.isActive ?? true,
   };
   const newCity = await this.repo.create<GeneralCity, Partial<GeneralCity>>(
@@ -94,7 +94,8 @@ export class CityService {
     isActive: city.isActive,
     createdBy: city.createdBy,
     updatedBy: city.updatedBy,
-    isDeleted: city.isDeleted,
+     createdAt: city.createdAt,
+    updatedAt: city.updatedAt,
     district: district
       ? {
           id: district.id,
@@ -174,37 +175,58 @@ async listCity(
     searchTerm,
   });
 
-  if (filters.countryId) {
-    where.district = {
-      ...(where.district || {}),
-      state: {
-        ...(where.district?.state || {}),
-        countryId: filters.countryId,
-      },
-    };
-    delete where.countryId;
+  // --- FILTERS ---
+  if (filters.countryId || filters.stateId) {
+    where.district = where.district || {};
+    where.district.state = where.district.state || {};
+
+    if (filters.countryId) {
+      where.district.state.countryId = filters.countryId;
+      delete where.countryId;
+    }
+
+    if (filters.stateId) {
+      where.district.state.id = filters.stateId;
+      delete where.stateId;
+    }
   }
-if (filters.stateId) {
-  where.district = {
-    ...(where.district || {}),
-    state: {
-      ...(where.district?.state || {}),
-      id: filters.stateId, 
-    },
-  };
-  delete where.stateId;
-}
+
+  // --- FETCH DATA ---
   const [items, total] = await Promise.all([
     this.repo.findAll<GeneralCity>("generalCity", {
       where,
       orderBy,
       skip,
       take: parsedLimit,
-      include: {
+      select: {
+        id: true,
+        districtId: true,
+        name: true,
+        displayName: true,
+        isActive: true,
+        createdAt: true,
+        updatedAt: true,
         district: {
-          include: {
+          select: {
+            id: true,
+            name: true,
+            displayName: true,
+            stateId: true,
             state: {
-              include: { country: true },
+              select: {
+                id: true,
+                name: true,
+                displayName: true,
+                countryId: true,
+                country: {
+                  select: {
+                    id: true,
+                    name: true,
+                    displayName: true,
+
+                  },
+                },
+              },
             },
           },
         },
@@ -223,6 +245,7 @@ if (filters.stateId) {
     limit: parsedLimit,
   };
 }
+
 
 
 
@@ -257,7 +280,7 @@ if (filters.stateId) {
   if (!district) {
     return ResponseFactory.notFound(ResponseMessages.GENERAL_DISTRICT.NOT_FOUND);
   }
-  const displayName = `${finalName} - ${district.name}`;
+  const displayName = `${finalName} (${district.name})`;
   const updated = await this.repo.update<GeneralCity, Partial<GeneralCity>>(
     'generalCity',
     { id },

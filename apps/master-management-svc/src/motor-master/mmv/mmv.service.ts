@@ -317,7 +317,7 @@ async deleteMake(ids: string[] | string): Promise<{ message: string; deletedIds:
           id: model.make.id,
           name: model.make.name,
         } : null,
-        category: model.motorCategory ? {
+        motorCategory: model.motorCategory ? {
           id: model.motorCategory.id,
           keyName: model.motorCategory.keyName,
         } : null

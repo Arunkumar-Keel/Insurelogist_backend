@@ -144,7 +144,6 @@ async getGeneralAddons(id: string) {
                 id: category.id,
                 categoryName: category.categoryName,
                 description: category.description,
-                isActive: category.isActive,
                 keyValues: category.keyValues,
               }
             : null,
@@ -298,7 +297,6 @@ async listGeneralAddons(
                   id: category.id,
                   categoryName: category.categoryName,
                   description: category.description,
-                  isActive: category.isActive,
                   keyValues: category.keyValues,
                 }
               : null,

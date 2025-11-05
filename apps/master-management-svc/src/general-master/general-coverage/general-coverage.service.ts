@@ -122,7 +122,6 @@ async getGeneralCoverage(id: string) {
             id: category.id,
             categoryName: category.categoryName,
             description: category.description,
-            active: category.isActive,
         }
         : null,
       };
@@ -251,7 +250,6 @@ async listGeneralCoverage(
           id: true,
           categoryName: true,
           description: true,
-          isActive: true,
           keyValues: true,
         },
       },

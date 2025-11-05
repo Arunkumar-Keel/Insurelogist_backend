@@ -68,6 +68,13 @@ export class ListGeneralPincodeDto extends PaginationDto {
   @IsOptional()
   @IsString()
   districtId?: string;
+  @ApiProperty({
+    description: 'Filter by city ID',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  cityId?: string;
 
 }
 

@@ -261,7 +261,7 @@ async listRTO(pagination: {
       displayName: rto.displayName,
       name: rto.name,
       rtoCode: rto.rtoCode,
-      active: rto.isActive,
+      isActive: rto.isActive,
       deleted: rto.isDeleted,
       iplRtoId: rto.iplRtoId,
       iplCityId: rto.iplCityId,

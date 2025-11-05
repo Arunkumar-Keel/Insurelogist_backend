@@ -36,7 +36,6 @@ export class PincodeController {
     searchTerm,
     dropdown = false,
   } = payload;
-console.log(payload,"jjnmm ")
   const result = await this.pincodeService.listPincode(
     page,
     limit,

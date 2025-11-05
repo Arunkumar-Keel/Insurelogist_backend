@@ -91,7 +91,6 @@ return newState
     code: state.code,
     displayName: state.displayName,
     isActive: state.isActive,
-    isDeleted: state.isDeleted,
     createdAt: state.createdAt,
     updatedAt: state.updatedAt,
     country: formattedCountry,
@@ -138,7 +137,6 @@ async listState(
         code: true,
         displayName: true,
         isActive: true,
-        isDeleted: true,
         createdAt: true,
         updatedAt: true,
       };
