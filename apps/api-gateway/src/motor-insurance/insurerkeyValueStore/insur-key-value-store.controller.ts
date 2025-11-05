@@ -3,7 +3,7 @@ import {
   ResponseFactory
 } from '@app/shared';
 import {
-  Controller, Get, Post, Put, Delete, Param, Body, Query
+  Controller, Get, Post, Put, Param, Body, Query
 } from '@nestjs/common';
 import {
   ApiOperation, ApiResponse, ApiTags

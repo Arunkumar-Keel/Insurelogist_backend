@@ -777,6 +777,7 @@ let bodyStyle: any = null;
       ...(dto.motorModelId && { motorModelId: dto.motorModelId }),
       ...(dto.fuelTypeId && { fuelTypeId: dto.fuelTypeId }),
       ...(dto.bodyTypeId && { bodyTypeId: dto.bodyTypeId }),
+      ...(dto.bodyStyleId && { bodyStyleId: dto.bodyStyleId }),
       ...(dto.engineCapacity !== undefined && { engineCapacity: dto.engineCapacity }),
       ...(dto.seatCapacity !== undefined && { seatCapacity: dto.seatCapacity }),
       ...(dto.carryingCapacity !== undefined && { carryingCapacity: dto.carryingCapacity }),

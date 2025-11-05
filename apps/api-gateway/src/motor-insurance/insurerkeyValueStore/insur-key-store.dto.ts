@@ -5,17 +5,25 @@ import { PaginationDto } from "@app/shared/dtos/pagination.dto";
 import { ArrayNotEmpty, IsArray } from 'class-validator';
 
 export class InsurerkeyvaluestoreList extends PaginationDto {
-   @ApiPropertyOptional({ example: 'uuid-insurer-id', description: 'Filter by insurer ID' })
+   @ApiPropertyOptional({  description: 'Filter by insurer ID' })
   @IsOptional()
   @IsString()
   gInsurerId?: string;
 
 
-  @ApiPropertyOptional({ example: 'uuid-category-id', description: 'Filter by category ID' })
+  @ApiPropertyOptional({ description: 'Filter by category ID' })
   @IsOptional()
   @IsString()
   categoryId?: string;
+@ApiPropertyOptional({ description: 'Filter by parentKeyId ' })
+  @IsOptional()
+  @IsString()
+  parentKeyId?: string;
 
+  @ApiPropertyOptional({  description: 'Filter by code' })
+  @IsOptional()
+  @IsString()
+  code?: string;
 
   @ApiPropertyOptional({ example: false, description: 'Include only parent categories' })
   @IsOptional()
