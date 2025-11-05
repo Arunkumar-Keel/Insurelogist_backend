@@ -103,6 +103,7 @@ async createGeneralKeyValueStore(dto: CreateGeneralKeyValueStoreDto) {
 
 
 async listGeneralKeyValueStoreAll(
+  
   page: number,
   limit: number,
   filters: Record<string, any> = {},
@@ -130,132 +131,114 @@ async listGeneralKeyValueStoreAll(
   let total = 0;
 
   
-  //  Parent mode (Fetch only data directly related to the given parentKeyId)
-  if (parent) {
-    if (!parentKeyId) {
-      return {
-        items: [],
-        total: 0,
-        currentPage: parsedPage,
-        totalPages: 0,
-        limit: parsedLimit,
-      };
-    }
-
-    const parentKeyValue = await this.repo.findFirst<GeneralKeyValueStore>(
-      'generalKeyValueStore',
-      { id: parentKeyId, isDeleted: false },
-    );
-
-    if (!parentKeyValue) {
-      return {
-        items: [],
-        total: 0,
-        currentPage: parsedPage,
-        totalPages: 0,
-        limit: parsedLimit,
-      };
-    }
-
-    const parentCategoryId = parentKeyValue.categoryId;
-
-    const relations = await this.repo.findAll<GeneralCategoryRelation>(
-      'generalCategoryRelation',
-      {
-        where: { parentCategoryId, isActive: true },
-        select: { childCategoryId: true },
-      },
-    );
-
-    const childCategoryIds = relations.map((r) => r.childCategoryId);
-
-    if (childCategoryIds.length === 0) {
-      return {
-        items: [],
-        total: 0,
-        currentPage: parsedPage,
-        totalPages: 0,
-        limit: parsedLimit,
-      };
-    }
-
-    // Prepare filter for child categories
-    const parentWhere: any = {
-      id: { in: childCategoryIds },
-      isActive: true,
-      isDeleted: false,
-    };
-
-    //  Dropdown mode for parent flow
-    if (dropdown) {
-      const { select } = buildQueryOptions({
-        entityName: 'generalKeyValueCategory',
-        dropdown: true,
-      });
-
-      items = await this.repo.findAll('generalKeyValueCategory', {
-        where: parentWhere,
-        select,
-        orderBy: { categoryName: sortOrder },
-      });
-      total = items.length;
-
-      return {
-        items,
-        total,
-        currentPage: parsedPage,
-        totalPages: Math.ceil(total / parsedLimit),
-        limit: parsedLimit,
-      };
-    }
-
-    //  Paginated parent flow with keyValues under each category
-    const paginated = await this.repo.findAllPaginated<GeneralKeyValueCategory>(
-      'generalKeyValueCategory',
-      {
-        where: parentWhere,
-        skip: (parsedPage - 1) * parsedLimit,
-        take: parsedLimit,
-        orderBy: { categoryName: sortOrder },
-        include: {
-          keyValues: {
-            where: {
-              isActive: true,
-              isDeleted: false,
-              parentKeyId: parentKeyId, 
-            },
-            orderBy: { sortOrder: 'asc' },
-          },
-        },
-      },
-    );
-
-    const responseItems = paginated.data.map((category: any) => ({
-      id: category.id,
-      categoryName: category.categoryName,
-      code: category.code,
-      isActive: category.isActive,
-      createdBy: category.createdBy,
-      updatedBy: category.updatedBy,
-      createdAt: category.createdAt,
-      updatedAt: category.updatedAt,
-      keyValues:
-        category.keyValues?.map((kv: any) => ({
-          id: kv.id,
-          keyName: kv.keyName,
-          parentKeyId: kv.parentKeyId,
-          categoryId: kv.categoryId,
-        })) ?? [],
-    }));
-
+ if (parent) {
+  if (!categoryId) {
     return {
-      items: responseItems,
-      total: paginated.total,
+      items: [],
+      total: 0,
       currentPage: parsedPage,
-      totalPages: Math.ceil(paginated.total / parsedLimit),
+      totalPages: 0,
       limit: parsedLimit,
     };
   }
+ 
+  //  Find parent category for given categoryId
+  const relation = await this.repo.findFirst<GeneralCategoryRelation>(
+    'generalCategoryRelation',
+    {
+       childCategoryId: categoryId, isActive: true ,
+      // select: { parentCategoryId: true },
+    },
+  );
+ 
+  if (!relation?.parentCategoryId) {
+    return {
+      items: [],
+      total: 0,
+      currentPage: parsedPage,
+      totalPages: 0,
+      limit: parsedLimit,
+    };
+  }
+ 
+  const parentCategoryId = relation.parentCategoryId;
+ 
+  //  Fetch key-value stores for parent category
+  const where: any = {
+    categoryId: parentCategoryId,
+    isActive: true,
+    isDeleted: false,
+  };
+ 
+  //  Dropdown mode
+  if (dropdown) {
+    const { select } = buildQueryOptions({
+      entityName: 'generalKeyValueStore',
+      dropdown: true,
+    });
+ 
+    items = await this.repo.findAll('generalKeyValueStore', {
+      where,
+      select,
+      orderBy: { [sortBy]: sortOrder },
+    });
+ 
+    total = items.length;
+ 
+    return {
+      items,
+      total,
+      currentPage: parsedPage,
+      totalPages: Math.ceil(total / parsedLimit),
+      limit: parsedLimit,
+    };
+  }
+ 
+  //  Paginated mode
+  const paginated = await this.repo.findAllPaginated<GeneralKeyValueStore>(
+    'generalKeyValueStore',
+    {
+      where,
+      skip: (parsedPage - 1) * parsedLimit,
+      take: parsedLimit,
+      orderBy: { [sortBy]: sortOrder },
+      include: {
+        category: { select: { id: true, categoryName: true, code: true } },
+        parent: { select: { id: true, keyName: true } },
+      },
+    },
+  );
+ 
+  const responseItems = paginated.data.map((store: any) => ({
+    id: store.id,
+    keyName: store.keyName,
+    categoryId: store.categoryId,
+    sortOrder: store.sortOrder,
+    isActive: store.isActive,
+    createdBy: store.createdBy,
+    updatedBy: store.updatedBy,
+    createdAt: store.createdAt,
+    updatedAt: store.updatedAt,
+    category: store.category
+      ? {
+          id: store.category.id,
+          categoryName: store.category.categoryName,
+          code: store.category.code,
+        }
+      : null,
+    parent: store.parent
+      ? { id: store.parent.id, keyName: store.parent.keyName }
+      : null,
+  }));
+ 
+  return {
+    items: responseItems,
+    total: paginated.total,
+    currentPage: parsedPage,
+    totalPages: Math.ceil(paginated.total / parsedLimit),
+    limit: parsedLimit,
+  };
+}
 
   //  Normal (non-parent) KeyValueStore listing
   const where: any = {
