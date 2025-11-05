@@ -34,7 +34,7 @@ export class CountryService {
       return ResponseFactory.conflict('Country already exists');
     }
 
-    const displayName = dto.code ? `${dto.name} - ${dto.code}` : dto.name;
+    const displayName = dto.code ? `${dto.name} (${dto.code})` : dto.name;
 
     const newCountry = await this.repo.create<GeneralCountry, Partial<GeneralCountry>>(
   'generalCountry',
@@ -121,7 +121,7 @@ export class CountryService {
 
         const selectFields = repoQuery.select && Object.keys(repoQuery.select).length > 0
             ? repoQuery.select
-            : { id: true, name: true, displayName: true, isActive: true, createdAt: true, updatedAt: true };
+            : { id: true, name: true, code:true,displayName: true, isActive: true, createdAt: true, updatedAt: true };
         const [items, total] = await this.repo.runInTransaction(async () => [
             await this.repo.findAll<GeneralCountry>("generalCountry", {
                 where: repoQuery.where,
@@ -173,7 +173,7 @@ export class CountryService {
 
         const finalName = dto.name ?? existing.name;
         const finalCode = dto.code ?? existing.code;
-        const displayName = finalCode ? `${finalName} - ${finalCode}` : finalName;
+        const displayName = finalCode ? `${finalName} (${finalCode})` : finalName;
 
         const updated = await this.repo.update<GeneralCountry, Partial<GeneralCountry>>(
             'generalCountry',

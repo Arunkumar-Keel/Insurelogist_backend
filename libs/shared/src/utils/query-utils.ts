@@ -87,7 +87,7 @@ export function buildQueryOptions(options: QueryOptions) {
 //  Dropdown fields configuration
 export const DROPDOWN_FIELDS: Record<string, string[]> = {
   country: ["id", "displayName",],
-  state: ["id", "name",],
+  state: ["id", "name","displayName"],
   city: ["id", "name", "displayName"],
   district: ["id", "name", "displayName"],
   pincode: ["id", "pincode", "cityId"],

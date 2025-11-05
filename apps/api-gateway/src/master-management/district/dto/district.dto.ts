@@ -67,23 +67,9 @@ export class UpdateGeneralDistrictDto {
   @IsBoolean()
   isActive?: boolean;
 
-  @ApiProperty({
-    example: false,
-    description: 'Whether the District is deleted',
-    required: false,
-  })
-  @IsOptional()
-  @IsBoolean()
-  deleted?: boolean;
+  
 
-  @ApiProperty({
-    example: 'user-uuid',
-    description: 'ID of the user who updated this record',
-    required: false,
-  })
-  @IsOptional()
-  @IsString()
-  updatedBy?: string;
+  
 }
 
 export class ListGeneralDistrictDto extends PaginationDto {
