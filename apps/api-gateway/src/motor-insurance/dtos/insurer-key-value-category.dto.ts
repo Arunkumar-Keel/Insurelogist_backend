@@ -41,7 +41,7 @@ export class CreateInsurerKeyValueCategoryDto {
 
   @ApiProperty({
     example: true,
-    description: "Whether the category is active (is_active)",
+    description: "Whether the category is active",
     required: false,
     default: true,
   })

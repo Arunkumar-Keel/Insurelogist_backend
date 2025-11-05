@@ -1,11 +1,12 @@
 import { FileStorageProvider, FileUploadResult, UploadOptions } from '@app/shared/interfaces/file-upload.interface';
 import { promises as fs } from 'fs';
 import { join } from 'path';
+import { UploadPathConfig } from '@app/shared/config/upload-path.config';
 
 export class LocalProvider implements FileStorageProvider {
   constructor(
-    private baseUploadDir = join(process.cwd(), 'uploads'),
-    private baseUrl = '/uploads'
+    private baseUploadDir: string,
+    private pathConfig: UploadPathConfig
   ) {}
 
   async upload(
@@ -14,55 +15,35 @@ export class LocalProvider implements FileStorageProvider {
     mimetype: string,
     options?: UploadOptions
   ): Promise<FileUploadResult> {
-    const dirParts = [this.baseUploadDir];
+    const module = options?.module || 'default';
+    const storageKey = this.pathConfig.buildStoragePath(module, filename);
     
-    if (options?.module) {
-      dirParts.push(options.module);
-    }
-    
-    if (options?.subDirectory) {
-      dirParts.push(options.subDirectory);
-    }
+    const filepath = join(this.baseUploadDir, storageKey);
+    const uploadDir = join(filepath, '..');
 
-    const uploadDir = join(...dirParts);
-    const filepath = join(uploadDir, filename);
-
-    // Create directory structure
     await fs.mkdir(uploadDir, { recursive: true });
-    
-    // Write file
     await fs.writeFile(filepath, file);
 
-    // Build URL path
-    const urlParts = [this.baseUrl];
-    if (options?.module) urlParts.push(options.module);
-    if (options?.subDirectory) urlParts.push(options.subDirectory);
-    urlParts.push(filename);
-
-    const relativePath = filepath.replace(this.baseUploadDir, '').replace(/\\/g, '/');
-
     return {
-      url: urlParts.join('/'),
-      key: relativePath,
+      filename,              // ✅ Only filename
+      module,                // ✅ Module identifier
+      storageKey,            // Full path for deletion
       size: file.length,
       mimetype,
-      module: options?.module,
-      originalName: filename,
+      originalName: options?.metadata?.originalName || filename,
       uploadedAt: new Date(),
     };
   }
 
-  async delete(key: string): Promise<void> {
-    const filepath = join(this.baseUploadDir, key);
+  async delete(storageKey: string): Promise<void> {
+    const filepath = join(this.baseUploadDir, storageKey);
     await fs.unlink(filepath).catch(() => null);
-    
-    // Try to remove empty parent directories
     await this.cleanupEmptyDirectories(filepath);
   }
 
-  async exists(key: string): Promise<boolean> {
+  async exists(storageKey: string): Promise<boolean> {
     try {
-      const filepath = join(this.baseUploadDir, key);
+      const filepath = join(this.baseUploadDir, storageKey);
       await fs.access(filepath);
       return true;
     } catch {
@@ -80,8 +61,6 @@ export class LocalProvider implements FileStorageProvider {
         await fs.rmdir(dir);
         await this.cleanupEmptyDirectories(dir);
       }
-    } catch {
-      // Ignore errors
-    }
+    } catch {}
   }
 }

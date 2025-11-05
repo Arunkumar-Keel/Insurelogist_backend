@@ -8,7 +8,9 @@ export class InsurerRegistryController {
   constructor(private readonly insurerRegistryService: InsurerRegistryService) {}
 
  @GrpcMethod('ApiEngineService', 'CreateInsurerRegistry')
-  async createInsurerRegistry(data: CreateInsurerRegistryDto) {
+  async createInsurerRegistry(data: any) {
+    console.log('datadata', data);
+    
     const registry = await this.insurerRegistryService.createInsurerRegistry(data);
     return { insurer_registry: registry }; 
   }
@@ -41,15 +43,16 @@ export class InsurerRegistryController {
       searchTerm: filterMap.searchTerm,
       sortBy: filterMap.sortBy,
       sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',
-      active: filterMap.active ? filterMap.active === 'true' : undefined,
-      deleted: filterMap.deleted ? filterMap.deleted === 'true' : false,
+      isActive: filterMap.isActive ? filterMap.isActive === 'true' : undefined,
+      isDeleted: filterMap.isDeleted ? filterMap.isDeleted === 'true' : false,
       gInsurerId: filterMap.gInsurerId,
       createdBy: filterMap.createdBy,
       updatedBy: filterMap.updatedBy,
     };
 
     const result = await this.insurerRegistryService.listInsurerRegistry(servicePayload);
-
+   console.log('resultresult',result);
+   
   return {
     insurer_registries: result.insurer_registries, 
     total_count: result.total_count,
@@ -59,8 +62,8 @@ export class InsurerRegistryController {
   }
 
  @GrpcMethod('ApiEngineService', 'DeleteInsurerRegistry')
-  async deleteInsurerRegistry(data: { id: string }) {
-    await this.insurerRegistryService.deleteInsurerRegistry(data.id);
+  async deleteInsurerRegistry(data: { ids: string[] }) {
+    await this.insurerRegistryService.deleteInsurerRegistries(data.ids);
     return {
       success: true,
       deleted_count: 1,

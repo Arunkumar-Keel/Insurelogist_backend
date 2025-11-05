@@ -16,7 +16,7 @@ export class FileUploadEngine {
     try {
       this.logger.log(`Uploading file: ${filename} to module: ${options?.module || 'default'}`);
       const result = await this.provider.upload(file, filename, mimetype, options);
-      this.logger.log(`File uploaded successfully: ${result.key}`);
+      this.logger.log(`File uploaded successfully: ${result.storageKey}`);
       return result;
     } catch (error) {
       this.logger.error(`File upload failed: ${error.message}`, error.stack);
@@ -24,12 +24,12 @@ export class FileUploadEngine {
     }
   }
 
-  async delete(key: string): Promise<void> {
+  async delete(storageKey: string): Promise<void> {
     try {
-      this.logger.log(`Deleting file: ${key}`);
+      this.logger.log(`Deleting file: ${storageKey}`);
       if (this.provider.delete) {
-        await this.provider.delete(key);
-        this.logger.log(`File deleted successfully: ${key}`);
+        await this.provider.delete(storageKey);
+        this.logger.log(`File deleted successfully: ${storageKey}`);
       }
     } catch (error) {
       this.logger.error(`File deletion failed: ${error.message}`, error.stack);
@@ -37,16 +37,16 @@ export class FileUploadEngine {
     }
   }
 
-  async exists(key: string): Promise<boolean> {
+  async exists(storageKey: string): Promise<boolean> {
     if (this.provider.exists) {
-      return this.provider.exists(key);
+      return this.provider.exists(storageKey);
     }
     return false;
   }
 
-  async getSignedUrl(key: string, expiresIn?: number): Promise<string | null> {
+  async getSignedUrl(storageKey: string, expiresIn?: number): Promise<string | null> {
     if (this.provider.getSignedUrl) {
-      return this.provider.getSignedUrl(key, expiresIn);
+      return this.provider.getSignedUrl(storageKey, expiresIn);
     }
     return null;
   }
