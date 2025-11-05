@@ -37,27 +37,28 @@ export class BaseMakeResponse extends BaseResponse<MakeResponseDto> {
 @Controller("reference/motor/mmv")
 export class MmvController {
   constructor(private readonly mmvService: MmvService) {}
-
-  @Post("/make")
-  @ApiOperation({ summary: "Create a new make" })
+ @Post('/make')
+  @ApiOperation({ summary: 'Create a new make' })
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(FileInterceptor('logo'))
   @ApiResponse({
     status: 201,
-    description: "Make created successfully",
+    description: 'Make created successfully',
     type: BaseMakeResponse,
-  }) 
+  })
   async createMake(
     @UploadedFile() file: Express.Multer.File,
     @Body() dto: CreateMakeDto,
   ): Promise<BaseResponse<MakeResponseDto>> {
-    const make = await this.mmvService.createMake(dto, file);    
-  if (!make) {
-    throw new Error("Failed to create make: response is undefined");
+    const make = await this.mmvService.createMake(dto, file);
+    
+    if (!make) {
+      throw new Error('Failed to create make: response is undefined');
+    }
+
+    return ResponseFactory.created(make, 'Make created successfully');
   }
 
-  return ResponseFactory.created(make, "Make created successfully");  
-}
 
   @Get("/make/:id")
   @ApiOperation({ summary: "Get a make by ID" })

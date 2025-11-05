@@ -310,3 +310,158 @@ export async function createInsurerDiscount(ctx: HandlerContext, row: any) {
 
   return discount;
 }
+
+export async function createInsurerBank(ctx: HandlerContext, row: any) {
+  await ctx.grpcValidator.verify(
+    'masters',
+    'GetInsurer',
+    { id: row.gInsurerId },
+    'insurer master',
+  );
+  await ctx.grpcValidator.verify(
+    'masters',
+    'GetGeneralBank',
+    { id: row.gBankId },
+    'General bank',
+  );
+  const bank = await ctx.prisma.insurerBank.create({
+    data: {
+      gInsurerId: row.gInsurerId,
+      gBankId: row.gBankId,
+      code: row.code,
+      name: row.name,
+    },
+  })
+  return bank;
+}
+export async function createInsurerBankBranch(ctx: HandlerContext, row: any) {
+  await ctx.grpcValidator.verify(
+    'masters',
+    'GetInsurer',
+    { id: row.gInsurerId },
+    'insurer master',
+  );
+  await ctx.grpcValidator.verify(
+    'masters',
+    'GetBranch',
+    { id: row.gBankBranchId },
+    'General bank branch',
+  );
+  const isIBankIdExists = await ctx.prisma.insurerBank.findUnique({
+  where : {id: row.iBankId}
+  })
+  if(!isIBankIdExists){
+    throw ResponseFactory.notFound(`insurer bank id not found : ${row.iBankId}`)
+  }
+  const bank = await ctx.prisma.insurerBankBranch.create({
+    data: {
+      gInsurerId: row.gInsurerId,
+      gBankBranchId: row.gBankId,
+      code: row.code,
+      name: row.name,
+      branchCode: row.branchCode,
+      iBankId: row.iBankId
+    },
+  })
+  return bank;
+}
+
+export async function createVehBodyStyle(ctx: HandlerContext, row: any) {
+  await ctx.grpcValidator.verify(
+    'masters',
+    'GetInsurer',
+    { id: row.gInsurerId },
+    'insurer master',
+  );
+  await ctx.grpcValidator.verify(
+    'masters',
+    'GetBodyStyle',
+    { id: row.mBodyStyleId },
+    'Motor Body Style',
+  );
+  const isIBodyTypeIdExists = await ctx.prisma.insurerBodyType.findUnique({
+  where : {id: row.iBodyTypeId}
+  })
+  if(!isIBodyTypeIdExists){
+    throw ResponseFactory.notFound(`insurer body type id not found : ${row.iBodyTypeId}`)
+  }
+  const bank = await ctx.prisma.insurerBodyStyle.create({
+    data: {
+      gInsurerId: row.gInsurerId,
+      mBodyStyleId: row.mBodyStyleId,
+      code: row.code,
+      name: row.name,
+      iBodyTypeId: row.iBodyTypeId
+    },
+  })
+  return bank;
+}
+
+export async function createInsurerBodyType(ctx: HandlerContext, row: any) {
+  await ctx.grpcValidator.verify(
+    'masters',
+    'GetInsurer',
+    { id: row.gInsurerId },
+    'insurer master',
+  );
+  await ctx.grpcValidator.verify(
+    'masters',
+    'GetBodyType',
+    { id: row.mBodyTypeId },
+    'Motor Body Type',
+  );
+
+  const bank = await ctx.prisma.insurerBodyType.create({
+    data: {
+      gInsurerId: row.gInsurerId,
+      mBodyTypeId: row.mBodyTypeId,
+      code: row.code,
+      name: row.name,
+    },
+  })
+  return bank;
+}
+
+export async function createInsurerFinancer(ctx: HandlerContext, row: any) {
+  await ctx.grpcValidator.verify(
+    'masters',
+    'GetInsurer',
+    { id: row.gInsurerId },
+    'insurer master',
+  );
+  await ctx.grpcValidator.verify(
+    'masters',
+    'GetGeneralFinancerListMaster',
+    { id: row.gFinancerId },
+    'General Financer',
+  );
+
+  const bank = await ctx.prisma.insurerFinancer.create({
+    data: {
+      gInsurerId: row.gInsurerId,
+      gFinancerId: row.gFinancerId,
+      code: row.code,
+      name: row.name,
+    },
+  })
+  return bank;
+}
+export async function createInsurerPrevInsurer(ctx: HandlerContext, row: any) {
+  await ctx.grpcValidator.verify(
+    'masters',
+    'GetInsurer',
+    { id: row.gInsurerId },
+    'insurer master',
+  );
+
+  const prevInsurerMaster = await ctx.prisma.insurerPreviousInsurer.create({
+    data: {
+      gInsurerId: row.gInsurerId,
+      gPrevInsId: row.gPrevInsId,
+      code: row.code,
+      prevInsurerName: row.prevInsurerName,
+      businessType : row.businessType
+    },
+  })
+  return prevInsurerMaster;
+}

@@ -6,16 +6,19 @@ import { FileUploadResult, UploadOptions, FileUploadError, FileUploadErrorCode }
 import { FileUploadEngine } from './providers/file-upload.engine';
 import { FileValidationService } from '@app/shared/validation/file-validation.service';
 import { uploadConfig } from '@app/shared/config/upload.config';
+import { UploadPathConfig } from '@app/shared/config/upload-path.config';
 
 @Injectable()
 export class FileUploadService {
   private readonly logger = new Logger(FileUploadService.name);
   private engine: FileUploadEngine;
+  private pathConfig: UploadPathConfig;
 
   constructor(
     private configService: ConfigService,
     private validationService: FileValidationService,
   ) {
+    this.pathConfig = new UploadPathConfig(configService);
     this.initializeEngine();
   }
 
@@ -40,22 +43,18 @@ export class FileUploadService {
     const accessKey = this.configService.get<string>('AWS_ACCESS_KEY_ID', '');
     const secretKey = this.configService.get<string>('AWS_SECRET_ACCESS_KEY', '');
     const region = this.configService.get<string>('AWS_REGION', 'us-east-1');
-    const cdnUrl = this.configService.get<string>('AWS_CLOUDFRONT_URL');
 
-    return new S3Provider(bucket, accessKey, secretKey, region, cdnUrl);
+    return new S3Provider(bucket, accessKey, secretKey, region, this.pathConfig);
   }
 
   private createLocalProvider(): LocalProvider {
-    const uploadDir = this.configService.get<string>('UPLOAD_DIR', 'uploads');
-    const baseUrl = this.configService.get<string>('UPLOAD_BASE_URL', '/uploads');
-    
-    return new LocalProvider(uploadDir, baseUrl);
+    const uploadDir = this.configService.get<string>('UPLOAD_BASE_DIR', 'uploads');
+    return new LocalProvider(uploadDir, this.pathConfig);
   }
 
   async uploadFile(
     file: Express.Multer.File,
     module: string = 'default',
-    subDirectory?: string,
     isPublic: boolean = true,
   ): Promise<FileUploadResult> {
     try {
@@ -67,15 +66,12 @@ export class FileUploadService {
 
       const options: UploadOptions = {
         module,
-        subDirectory: subDirectory || config.directory,
         isPublic,
         metadata: {
           originalName: file.originalname,
-          uploadedBy: 'system', // You can pass user info here
         },
       };
 
-      // Upload file
       return await this.engine.upload(
         file.buffer,
         sanitizedFilename,
@@ -96,47 +92,41 @@ export class FileUploadService {
     }
   }
 
-  async uploadMultipleFiles(
-    files: Express.Multer.File[],
-    module: string = 'default',
-    subDirectory?: string,
-    isPublic: boolean = true,
-  ): Promise<FileUploadResult[]> {
-    const uploadPromises = files.map(file => 
-      this.uploadFile(file, module, subDirectory, isPublic)
-    );
-    
-    return Promise.all(uploadPromises);
+  // ✅ Build URL from stored filename (called when fetching data)
+  buildFileUrl(module: string, filename: string): string | null {
+    if (!filename) return null;
+    return this.pathConfig.buildPublicUrl(module, filename);
   }
 
-  async deleteFile(key: string): Promise<void> {
-    const exists = await this.engine.exists(key);
+  // ✅ Get storage key for deletion
+  buildStorageKey(module: string, filename: string): string {
+    return this.pathConfig.buildStoragePath(module, filename);
+  }
+
+  async deleteFile(module: string, filename: string): Promise<void> {
+    if (!filename) return;
+    
+    const storageKey = this.buildStorageKey(module, filename);
+    const exists = await this.engine.exists(storageKey);
     
     if (!exists) {
-      throw new FileUploadError(
-        'File not found',
-        FileUploadErrorCode.FILE_NOT_FOUND,
-        { key }
-      );
+      this.logger.warn(`File not found for deletion: ${storageKey}`);
+      return;
     }
 
-    await this.engine.delete(key);
+    await this.engine.delete(storageKey);
+    this.logger.log(`File deleted: ${storageKey}`);
   }
 
-  async deleteMultipleFiles(keys: string[]): Promise<void> {
-    const deletePromises = keys.map(key => this.deleteFile(key).catch(() => null));
-    await Promise.all(deletePromises);
+  async fileExists(module: string, filename: string): Promise<boolean> {
+    if (!filename) return false;
+    const storageKey = this.buildStorageKey(module, filename);
+    return this.engine.exists(storageKey);
   }
 
-  async fileExists(key: string): Promise<boolean> {
-    return this.engine.exists(key);
-  }
-
-  async getSignedUrl(key: string, expiresIn: number = 3600): Promise<string | null> {
-    return this.engine.getSignedUrl(key, expiresIn);
-  }
-
-  getModuleConfig(module: string) {
-    return uploadConfig[module] || uploadConfig.default;
+  async getSignedUrl(module: string, filename: string, expiresIn: number = 3600): Promise<string | null> {
+    if (!filename) return null;
+    const storageKey = this.buildStorageKey(module, filename);
+    return this.engine.getSignedUrl(storageKey, expiresIn);
   }
 }

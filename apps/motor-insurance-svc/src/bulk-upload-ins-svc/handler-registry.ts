@@ -11,4 +11,10 @@ export const HANDLER_REGISTRY: Record<string, BulkUploadHandler> = {
   createInsurerAddon: Handlers.createInsurerAddon,
   createInsurerCoverage: Handlers.createInsurerCoverage,
   createInsurerDiscount: Handlers.createInsurerDiscount,
+  createInsurerBank : Handlers.createInsurerBank,
+  createInsurerBankBranch : Handlers.createInsurerBankBranch,
+  createVehBodyStyle : Handlers.createVehBodyStyle,
+  createInsurerBodyType : Handlers.createInsurerBodyType,
+  createInsurerFinancer : Handlers.createInsurerFinancer,
+  createInsurerPrevInsurer : Handlers.createInsurerPrevInsurer
 };

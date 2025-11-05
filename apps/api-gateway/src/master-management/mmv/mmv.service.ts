@@ -10,7 +10,6 @@ import { VehicleModel } from './interfaces/motor-model.interface';
 import { VehicleVariant } from './interfaces/motor-variant.interface';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 import { FileUploadService } from '@app/shared/uploads/file-upload/file-upload.service';
-import { FileUploadResult } from '@app/shared/interfaces/file-upload.interface';
 
 interface IMMVServiceGrpc {
       CreateMake(data: CreateMakeDto): Observable<VehicleMake>;
@@ -61,159 +60,63 @@ export class MmvService {
     );
   }
 
-async createMake(dto: CreateMakeDto, file?: Express.Multer.File): Promise<MakeResponseDto> {
-  let uploadResult: FileUploadResult | null = null; // ✅ Declare OUTSIDE try-catch
-
-  try {
-    if (file) {
-      this.logger.log(`Uploading logo for make: ${dto.name}`);
-      
-      uploadResult = await this.fileUploadService.uploadFile(
-        file,
-        'master-management',       
-        'make',        
-         true,         
-      );
-
-      this.logger.log(`Logo uploaded successfully: ${uploadResult.url}`);
-    }
-
-    const payload: CreateMakeDto = {
-      ...dto,
-      logo: uploadResult?.url || null,
-    };
-
-    this.logger.log(`Creating make via gRPC: ${dto.name}`);
-    
-    const make = await firstValueFrom(
-      this.grpcService.CreateMake(payload),
-    ) as VehicleMake;
-
-    if (!make) {
-      throw new RpcException('GRPC service returned undefined');
-    }
-
-    const response: MakeResponseDto = {
-      id: make.id,
-      name: make.name,
-      logo: make.logo,
-      isActive: make.isActive,
-      createdAt: make.createdAt,
-      updatedAt: make.updatedAt,
-    };
-
-    this.logger.log(`Make created successfully: ${make.id}`);
-    return response;
-
-  } catch (error) {
-    this.logger.error(`Error creating make: ${error.message}`, error.stack);
-
-    if (uploadResult?.key) { 
-      this.logger.warn(`Rolling back file upload: ${uploadResult.key}`);
-      try {
-        await this.fileUploadService.deleteFile(uploadResult.key);
-        this.logger.log('File rollback successful');
-      } catch (deleteError) {
-        this.logger.error(
-          `Failed to delete uploaded file during rollback: ${deleteError.message}`,
-        );
-      }
-    }
-
-    throw error;
-  }
-}
-
-  async getMake(id: string) {
-    return await firstValueFrom(this.grpcService.getMake({ id }));
-  }
-
-  async updateMake(
-    id: string,
-    dto: UpdateMakeDto,
-    file?: Express.Multer.File
+ async createMake(
+    dto: CreateMakeDto,
+    file?: Express.Multer.File,
   ): Promise<MakeResponseDto> {
-    let uploadResult: FileUploadResult | null = null;
-    let oldLogoKey: string | null = null;
+    let uploadedFilename: string | undefined = undefined;
 
     try {
-      this.logger.log(`Fetching existing make: ${id}`);
-      
-      const existingMake = await firstValueFrom(
-        this.grpcService.getMake({ id })
-      ) as VehicleMake;
-
-      if (!existingMake) {
-        throw new RpcException({
-          message: 'Make not found',
-        });
-      }
-
+      // ✅ Step 1: Upload file if provided
       if (file) {
-        this.logger.log(`Uploading new logo for make: ${id}`);
+        this.logger.log(`Uploading logo for make: ${dto.name}`);
 
-        // Extract old logo key for deletion later
-        if (existingMake.logo) {
-          oldLogoKey = this.extractLogoKey(existingMake.logo);
-        }
-
-        uploadResult = await this.fileUploadService.uploadFile(
+        const uploadResult = await this.fileUploadService.uploadFile(
           file,
-          'makes',
-          'logos',
+          'make',
           true,
         );
 
-        this.logger.log(`New logo uploaded successfully: ${uploadResult.url}`);
+        uploadedFilename = uploadResult.filename;
+        this.logger.log(`Logo uploaded: ${uploadedFilename}`);
       }
 
-      // Step 3: Prepare update payload
-      const payload = {
-        id,
+      const payload: CreateMakeDto = {
         ...dto,
-        logo: uploadResult?.url || dto.logo || existingMake.logo,
+        logo: uploadedFilename,
       };
 
-      // Step 4: Update make via gRPC
-      this.logger.log(`Updating make via gRPC: ${id}`);
+      this.logger.log(`Creating make via gRPC: ${dto.name}`);
 
-      const updatedMake = await firstValueFrom(
-        this.grpcService.updateMake(payload)
+      const make = await firstValueFrom(
+        this.grpcService.CreateMake(payload)
       ) as VehicleMake;
 
-      if (!updatedMake) {
-        throw new Error('GRPC service returned undefined');
+      if (!make) {
+        throw new RpcException('GRPC service returned undefined');
       }
 
-      // Step 5: Delete old logo after successful update
-      if (oldLogoKey && uploadResult) {
-        this.logger.log(`Deleting old logo: ${oldLogoKey}`);
-        await this.fileUploadService.deleteFile(oldLogoKey).catch((error) => {
-          this.logger.warn(`Failed to delete old logo: ${error.message}`);
-        });
-      }
-
-      // Step 6: Return mapped response
       const response: MakeResponseDto = {
-        id: updatedMake.id,
-        name: updatedMake.name,
-        logo: updatedMake.logo,
-        isActive: updatedMake.isActive,
-        createdAt: updatedMake.createdAt,
-        updatedAt: updatedMake.updatedAt,
+        id: make.id,
+        name: make.name,
+        logo: make.logo 
+          ? this.fileUploadService.buildFileUrl('make', make.logo) ?? undefined
+          : undefined,
+        isActive: make.isActive,
+        createdAt: make.createdAt,
+        updatedAt: make.updatedAt,
       };
 
-      this.logger.log(`Make updated successfully: ${updatedMake.id}`);
+      this.logger.log(`Make created successfully: ${make.id}`);
       return response;
 
     } catch (error) {
-      this.logger.error(`Error updating make: ${error.message}`, error.stack);
+      this.logger.error(`Error creating make: ${error.message}`, error.stack);
 
-      // Rollback: Delete newly uploaded file if update failed
-      if (uploadResult?.key) {
-        this.logger.warn(`Rolling back new file upload: ${uploadResult.key}`);
+      if (uploadedFilename) {
+        this.logger.warn(`Rolling back file upload: ${uploadedFilename}`);
         try {
-          await this.fileUploadService.deleteFile(uploadResult.key);
+          await this.fileUploadService.deleteFile('make', uploadedFilename);
           this.logger.log('File rollback successful');
         } catch (deleteError) {
           this.logger.error(
@@ -226,44 +129,204 @@ async createMake(dto: CreateMakeDto, file?: Express.Multer.File): Promise<MakeRe
     }
   }
 
-  // Helper method to extract logo key from URL
-  private extractLogoKey(logoUrl: string): string {
-    if (logoUrl.startsWith('http://') || logoUrl.startsWith('https://')) {
-      const url = new URL(logoUrl);
-      return url.pathname.replace(/^\//, '');
-    } else if (logoUrl.startsWith('/uploads/')) {
-      return logoUrl.replace('/uploads/', '');
+  /**
+   * Get a single make by ID
+   */
+  async getMake(id: string): Promise<MakeResponseDto> {
+    const make = await firstValueFrom(
+      this.grpcService.getMake({ id })
+    ) as VehicleMake;
+
+    if (!make) {
+      throw new RpcException('Make not found');
     }
-    return logoUrl;
+
+    return {
+      id: make.id,
+      name: make.name,
+      logo: make.logo 
+        ? this.fileUploadService.buildFileUrl('make', make.logo) ?? undefined
+        : undefined,
+      isActive: make.isActive,
+      createdAt: make.createdAt,
+      updatedAt: make.updatedAt,
+    };
   }
 
+  /**
+   * Update an existing make with optional logo
+   */
+  async updateMake(
+    id: string,
+    dto: UpdateMakeDto,
+    file?: Express.Multer.File,
+  ): Promise<MakeResponseDto> {
+    let uploadedFilename: string | undefined = undefined;
+    let oldLogoFilename: string | undefined = undefined;
 
+    try {
+      this.logger.log(`Fetching existing make: ${id}`);
 
+      const existingMake = await firstValueFrom(
+        this.grpcService.getMake({ id })
+      ) as VehicleMake;
 
- async listMakes(pagination: Listmakes) {
-     const { page, limit, filters = {}, sortBy = "createdAt", sortOrder = "desc", searchTerm, dropdown = false } = pagination;
- 
-     const grpcPayload = { page, limit, sortBy, sortOrder, searchTerm, dropdown, ...filters };
- 
-     const res = await firstValueFrom(this.grpcService.listMakes(grpcPayload));
- 
-     const total = res.total ?? 0;
- 
-     return {
-       items: res.items || [],
-       total,
-       page: res.page ?? page,
-       limit,
-       totalPages: limit > 0 ? Math.ceil(total / limit) : 1,
-     };
-   }
- 
+      if (!existingMake) {
+        throw new RpcException('Make not found');
+      }
 
+      if (file) {
+        this.logger.log(`Uploading new logo for make: ${id}`);
 
+        // Store old filename for deletion later
+        oldLogoFilename = existingMake.logo;
 
-  async deleteMake(dto:DeleteDto) {
-    return await firstValueFrom(this.grpcService.deleteMake({ ids: dto.ids}));
+        const uploadResult = await this.fileUploadService.uploadFile(
+          file,
+          'make',
+          true,
+        );
+        uploadedFilename = uploadResult.filename;
+
+        this.logger.log(`New logo uploaded: ${uploadedFilename}`);
+      }
+
+      // ✅ Step 3: Prepare update payload
+      const payload = {
+        id,
+        ...dto,
+        logo: uploadedFilename || dto.logo || existingMake.logo,
+      };
+
+      // ✅ Step 4: Update make via gRPC
+      this.logger.log(`Updating make via gRPC: ${id}`);
+
+      const updatedMake = await firstValueFrom(
+        this.grpcService.updateMake(payload)
+      ) as VehicleMake;
+
+      if (!updatedMake) {
+        throw new RpcException('GRPC service returned undefined');
+      }
+
+      if (oldLogoFilename && uploadedFilename) {
+        this.logger.log(`Deleting old logo: ${oldLogoFilename}`);
+        await this.fileUploadService.deleteFile('make', oldLogoFilename).catch((error) => {
+          this.logger.warn(`Failed to delete old logo: ${error.message}`);
+        });
+      }
+
+      const response: MakeResponseDto = {
+        id: updatedMake.id,
+        name: updatedMake.name,
+        logo: updatedMake.logo 
+          ? this.fileUploadService.buildFileUrl('make', updatedMake.logo) ?? undefined
+          : undefined,
+        isActive: updatedMake.isActive,
+        createdAt: updatedMake.createdAt,
+        updatedAt: updatedMake.updatedAt,
+      };
+
+      this.logger.log(`Make updated successfully: ${updatedMake.id}`);
+      return response;
+
+    } catch (error) {
+      this.logger.error(`Error updating make: ${error.message}`, error.stack);
+
+      // ✅ Rollback: Delete newly uploaded file
+      if (uploadedFilename) {
+        this.logger.warn(`Rolling back new file upload: ${uploadedFilename}`);
+        try {
+          await this.fileUploadService.deleteFile('make', uploadedFilename);
+          this.logger.log('File rollback successful');
+        } catch (deleteError) {
+          this.logger.error(
+            `Failed to delete uploaded file during rollback: ${deleteError.message}`
+          );
+        }
+      }
+
+      throw error;
+    }
   }
+
+  /**
+   * List makes with pagination and filters
+   */
+  async listMakes(pagination: Listmakes){
+    const {
+      page = 1,
+      limit = 10,
+      filters = {},
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      searchTerm,
+      dropdown = false,
+    } = pagination;
+
+    const grpcPayload = { 
+      page, 
+      limit, 
+      sortBy, 
+      sortOrder, 
+      searchTerm, 
+      dropdown, 
+      ...filters 
+    };
+
+    const res = await firstValueFrom(
+      this.grpcService.listMakes(grpcPayload)
+    );
+
+    const total = res.total ?? 0;
+
+    const itemsWithUrls: MakeResponseDto[] = (res.items || []).map((item: any) => ({
+      id: item.id,
+      name: item.name,
+      logo: item.logo 
+        ? this.fileUploadService.buildFileUrl('make', item.logo) ?? undefined
+        : undefined,
+      isActive: item.isActive,
+      createdAt: item.createdAt,
+      updatedAt: item.updatedAt,
+    }));
+
+    return {
+      items: itemsWithUrls,
+      total,
+      page: res.page ?? page,
+      limit,
+      totalPages: limit > 0 ? Math.ceil(total / limit) : 1,
+    };
+  }
+
+  /**
+   * Delete one or more makes
+   */
+  async deleteMake(dto: DeleteDto): Promise<any> {
+    // ✅ Fetch makes to delete their logos
+    for (const id of dto.ids) {
+      try {
+        const make = await firstValueFrom(
+          this.grpcService.getMake({ id })
+        ) as VehicleMake;
+
+        if (make?.logo) {
+          this.logger.log(`Deleting logo for make ${id}: ${make.logo}`);
+          await this.fileUploadService.deleteFile('make', make.logo).catch((error) => {
+            this.logger.warn(`Failed to delete logo: ${error.message}`);
+          });
+        }
+      } catch (error) {
+        this.logger.warn(`Could not fetch make ${id} for logo deletion: ${error.message}`);
+      }
+    }
+
+    return await firstValueFrom(
+      this.grpcService.deleteMake({ ids: dto.ids })
+    );
+  }
+
 
   async createModel(dto: CreateModelDto) {
     return await firstValueFrom(this.grpcService.createModel(dto));

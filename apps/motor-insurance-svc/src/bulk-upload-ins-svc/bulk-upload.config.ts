@@ -3,17 +3,34 @@ import * as Handlers from './bulk-upload.handlers';
 
 export const BULK_UPLOAD_CONFIG: BulkUploadConfig = {
   'insurer-bank': {
-    table: 'motorBodyStyle',
-    requiredFields: ['iplInsurerId', 'iplBankId', 'insurerBankId', 'name'],
+    table: 'InsurerBank',
+    requiredFields: ['gInsurerId', 'gBankId', 'code', 'name'],
+    handler: 'createInsurerBank'
   },
-  'body-types': {
-    table: 'motorBodyType',
-    requiredFields: ['iplBodyTypeId', 'name'],
+   'insurer-bank-branch': {
+    table: 'InsurerBankBranch',
+    requiredFields: ['gInsurerId', 'gBankId', 'code', 'name'],
+    handler: 'createInsurerBankBranch'
+  },
+    'insurer-body-types': {
+    table: 'insurerBodyType',
+    requiredFields: ['gInsurerId', 'mBodyTypeId', 'code', 'name' ],
+    handler : 'createInsurerBodyType'
+  },
+  'insurer-body-style': {
+    table: 'insurerBodyStyle',
+    requiredFields: ['gInsurerId', 'mBodyStyleId', 'code', 'name', 'iBodyTypeId'],
+    handler: 'createInsurerBodyStyle'
   },
   'insurer-country': {
     table: 'insurerCountry',
     requiredFields: ['gInsurerId', 'gCountryId', 'code', 'name', 'countryCode'],
     handler: 'createInsurerCountry',
+  },
+      'insurer-financer': {
+    table: 'insurerFinancer',
+    requiredFields: ['gInsurerId', 'gFinancerId', 'code', 'name' ],
+    handler : 'createInsurerFinancer'
   },
   'insurer-state': {
     table: 'insurerState',
@@ -134,5 +151,16 @@ export const BULK_UPLOAD_CONFIG: BulkUploadConfig = {
       'insurerDiscountMap.gPolicyTypeId'
     ],
     handler: 'createInsurerDiscount',
+  },
+   'insurer-PreviousInsurer': {
+    table: 'InsurerPreviousInsurer',
+    requiredFields: [
+     'gInsurerId',
+     'gPrevInsId',
+     'code',
+     'prevInsurerName',
+     'businessType'
+    ],
+    handler: 'createInsurerPrevInsurer',
   },
 };
