@@ -185,6 +185,8 @@ message UpdateInsKeyValCatRequest {
   bool isActive = 5;
   bool isDeleted = 6;
   string updatedBy = 7;
+  string parentCategoryId=8;
+
 }
 message DeleteInsKeyValCatRequest { repeated string ids = 1; }
 
