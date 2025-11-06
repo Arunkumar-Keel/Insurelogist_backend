@@ -6,6 +6,7 @@ import { ResponseFactory } from '@app/shared';
 import { GeneralKeyValueStore } from '../general-key-value-store/interface/general-key-value-store.interface';
 import { GeneralDiscount, GeneralProductDiscountMap } from './interface/general-discount.interface';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
+import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
 export class GeneralDiscountService {
@@ -137,8 +138,8 @@ ResponseMessages.GENERAL_DISCOUNT.POLICY_NOTFOUND      );
 
 
 async listGeneralDiscounts({
-  page = 1,
-  limit = 10,
+  page ,
+  limit ,
   filters = {},
   sortBy = "name",
   sortOrder = "asc",
@@ -153,23 +154,60 @@ async listGeneralDiscounts({
   searchTerm?: string;
   dropdown?: boolean;
 }) {
-  const parsedPage = Number(page) > 0 ? Number(page) : 1;
-  const parsedLimit = Number(limit) > 0 ? Number(limit) : 10;
-  const skip = (parsedPage - 1) * parsedLimit;
+  const parsedPage = Number(page) > 0 ? Number(page) : 0;
+  const parsedLimit = Number(limit) > 0 ? Number(limit) : 0;
 
-  const { productId, policyTypeId, ...cleanFilters } = filters;
-  if (!dropdown) cleanFilters.isDeleted = false;
+  const { productId, policyTypeId, ...mainFilters } = filters;
 
-  const total = await this.repo.count("generalDiscount", cleanFilters);
-  let discounts = await this.repo.findAll<GeneralDiscount>("generalDiscount", {
-    where: cleanFilters,
-    orderBy: { [sortBy]: sortOrder },
-    skip: dropdown ? 0 : skip,
-    take: dropdown ? undefined : parsedLimit,
+  const queryOptions = buildQueryOptions({
+    entityName: "discount",
+    filters: mainFilters,
+    searchTerm,
+    sortBy,
+    sortOrder,
+    page: parsedPage,
+    limit: parsedLimit,
+    dropdown,
+    deletedField: "isDeleted",
   });
 
-  if (discounts.length === 0) {
-    return { items: [], total: 0, currentPage: parsedPage, totalPages: 0, limit: parsedLimit };
+  const { dropdown: _unused, ...repoQuery } = queryOptions;
+
+ 
+  if (dropdown) {
+    const items = await this.repo.findAll<GeneralDiscount>("generalDiscount", {
+      where: repoQuery.where,
+      orderBy: repoQuery.orderBy,
+      select: repoQuery.select, 
+    });
+
+    return {
+      items,
+      total: items.length,
+      currentPage: 1,
+      totalPages: 1,
+      limit: items.length,
+    };
+  }
+
+  
+  let discounts = await this.repo.findAll<GeneralDiscount>("generalDiscount", {
+    where: repoQuery.where,
+    orderBy: repoQuery.orderBy,
+    skip: repoQuery.skip,
+    take: repoQuery.take,
+  });
+
+  const total = await this.repo.count("generalDiscount", repoQuery.where);
+
+  if (!discounts.length) {
+    return {
+      items: [],
+      total: 0,
+      currentPage: parsedPage,
+      totalPages: Math.ceil(total / parsedLimit),
+      limit: parsedLimit,
+    };
   }
 
   const discountIds = discounts.map(d => d.id);
@@ -224,11 +262,14 @@ async listGeneralDiscounts({
   return {
     items,
     total,
-    currentPage: dropdown ? 0 : parsedPage,
-    totalPages: dropdown ? 0 : Math.ceil(total / parsedLimit),
-    limit: dropdown ? items.length : parsedLimit,
+    currentPage: parsedPage,
+    totalPages: Math.ceil(total / parsedLimit),
+    limit: parsedLimit,
   };
 }
+
+
+
 
 
 
@@ -311,16 +352,16 @@ async updateGeneralDiscount(id: string, dto: UpdateGeneralDiscountDto) {
 async deleteGeneralDiscount(ids: string[] | string) {
   const idArray = Array.isArray(ids) ? ids.filter(Boolean) : [ids].filter(Boolean);
 
-  const existing = await this.repo.findAll<GeneralDiscount>(
+  const existingDiscounts = await this.repo.findAll<GeneralDiscount>(
     'generalDiscount',
     { where: { id: { in: idArray }, isDeleted: false } }
   );
 
-  if (!existing.length) {
+  if (!existingDiscounts.length) {
     return ResponseFactory.notFound('No active discounts found for the given IDs.');
   }
 
-  const foundIds = existing.map(d => d.id);
+  const foundIds = existingDiscounts.map(d => d.id);
   const notFoundIds = idArray.filter(id => !foundIds.includes(id));
 
   if (notFoundIds.length > 0) {
@@ -329,9 +370,10 @@ async deleteGeneralDiscount(ids: string[] | string) {
     );
   }
 
-  const mappings = await this.repo.findAll<GeneralProductDiscountMap>(
+  await this.repo.updateMany(
     'generalProductDiscountMap',
-    { where: { discountId: { in: foundIds } } }
+    { discountId: { in: foundIds } },
+    { isDeleted: true, updatedAt: new Date() }
   );
 
   await this.repo.updateMany(
@@ -340,13 +382,9 @@ async deleteGeneralDiscount(ids: string[] | string) {
     { isDeleted: true, isActive: false, updatedAt: new Date() }
   );
 
-  if (mappings.length > 0) {
-    const mappingIds = mappings.map(m => m.id);
-    await this.repo.deleteMany('generalProductDiscountMap', { id: { in: mappingIds } });
-  }
-
-  
+ 
 }
+
 
 
 }

@@ -30,6 +30,8 @@ export class ListCoveragedto{
   autoApply?: boolean;
   mandatory?: boolean;
   policyTypeId?: string;
+  categoryId?: string;
+  coverageTypeId?: string;
   searchTerm?: string;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';

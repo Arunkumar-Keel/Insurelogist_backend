@@ -85,82 +85,102 @@ ResponseMessages.GENERAL_COVERAGE.PRODUCT_NOT_FOUND      );
 
 
 async getGeneralCoverage(id: string) {
-    const coverage = await this.repo.findFirst<GeneralCoverage>(
-        'generalCoverage',
-        { id, isDeleted: false }
+  const coverage = await this.repo.findFirst<GeneralCoverage>(
+    'generalCoverage',
+    { id, isDeleted: false }
+  );
+
+  if (!coverage) {
+    return ResponseFactory.notFound(ResponseMessages.GENERAL_COVERAGE.NOT_FOUND);
+  }
+
+  const mapping = await this.repo.findFirst<GeneralProductCoverageMap>(
+    'generalProductCoverageMap',
+    { coverageId: id, isDeleted: false }
+  );
+
+  let product: any = null;
+  if (mapping?.productId) {
+    const prod = await this.repo.findFirst<GeneralKeyValueStore>(
+      'generalKeyValueStore',
+      { id: mapping.productId, isDeleted: false }
     );
 
-    if (!coverage) {
-       return ResponseFactory.notFound(ResponseMessages.GENERAL_COVERAGE.NOT_FOUND)
-    }
+    if (prod) {
+      const category = prod.categoryId
+        ? await this.repo.findFirst<GeneralKeyValueCategory>(
+            'generalKeyValueCategory',
+            { id: prod.categoryId, isDeleted: false }
+          )
+        : null;
 
-    const mapping = await this.repo.findFirst<GeneralProductCoverageMap>(
-        'generalProductCoverageMap',
-        { coverageId: id, isDeleted: false }
-    );
-    let product: any = null;
-    if (mapping?.productId) {
-        const prod = await this.repo.findFirst<GeneralKeyValueStore>(
-            'generalKeyValueStore',
-            { id: mapping.productId, isDeleted: false }
-        );
-
-        if (prod) {
-          const category = prod.categoryId
-    ? await this.repo.findFirst<GeneralKeyValueCategory>(
-        'generalKeyValueCategory',
-        { id: prod.categoryId, isDeleted: false }
-    )
-    : null;
-
-           product = {
-    id: prod.id,
-    keyName: prod.keyName,
-    categoryId: prod.categoryId || null,
-    category: category
-        ? {
-            id: category.id,
-            categoryName: category.categoryName,
-            description: category.description,
-        }
-        : null,
+      product = {
+        id: prod.id,
+        keyName: prod.keyName,
+        // categoryId: prod.categoryId || null,
+        // category: category
+        //   ? {
+        //       id: category.id,
+        //       categoryName: category.categoryName,
+        //       description: category.description,
+        //     }
+        //   : null,
       };
-        }
     }
-    let policyType: any = null;
-    if (mapping?.policyTypeId) {
-        const policy = await this.repo.findFirst<GeneralKeyValueStore>(
-            'generalKeyValueStore',
-            { id: mapping.policyTypeId, isDeleted: false }
-        );
+  }
 
-        if (policy) {
-            policyType = {
-                id: policy.id,
-                keyName: policy.keyName,
-            };
-        }
+  let policyType: any = null;
+  if (mapping?.policyTypeId) {
+    const policy = await this.repo.findFirst<GeneralKeyValueStore>(
+      'generalKeyValueStore',
+      { id: mapping.policyTypeId, isDeleted: false }
+    );
+
+    if (policy) {
+      policyType = {
+        id: policy.id,
+        keyName: policy.keyName,
+      };
     }
-    const response = {
-        id: coverage.id,
-        name: coverage.name,
-        description: coverage.description,
-        autoApply: coverage.autoApply,
-        mandatory: coverage.mandatory,
-        isActive: coverage.isActive,
-        createdBy: coverage.createdBy,
-        updatedBy: coverage.updatedBy,
-        createdAt: coverage.createdAt.toISOString(),
-        updatedAt: coverage.updatedAt.toISOString(),
-        coverageTypeId: coverage.coverageTypeId,
-        productId: mapping?.productId || null,
-        policyTypeId: mapping?.policyTypeId || null,
-        product,
-        policyType,
-    };
+  }
 
-    return response;
+  let coverageType: any = null;
+  if (coverage.coverageTypeId) {
+    const covType = await this.repo.findFirst<GeneralKeyValueStore>(
+      'generalKeyValueStore',
+      { id: coverage.coverageTypeId, isDeleted: false }
+    );
+
+    if (covType) {
+      coverageType = {
+        id: covType.id,
+        keyName: covType.keyName,
+      };
+    }
+  }
+
+  const response = {
+    id: coverage.id,
+    name: coverage.name,
+    description: coverage.description,
+    autoApply: coverage.autoApply,
+    mandatory: coverage.mandatory,
+    isActive: coverage.isActive,
+    createdBy: coverage.createdBy,
+    updatedBy: coverage.updatedBy,
+    createdAt: coverage.createdAt.toISOString(),
+    updatedAt: coverage.updatedAt.toISOString(),
+    coverageTypeId: coverage.coverageTypeId,
+    coverageType,         
+    productId: mapping?.productId || null,
+    policyTypeId: mapping?.policyTypeId || null,
+    product,
+    policyType,
+  };
+
+  return response;
 }
+
 
 
 async listGeneralCoverage(
@@ -181,7 +201,7 @@ async listGeneralCoverage(
   const parsedPage = page && page > 0 ? Number(page) : 1;
   const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
 
-  const { policyTypeId, productId, categoryId, ...mainFilters } = filters;
+  const { policyTypeId, productId, categoryId,coverageTypeId, ...mainFilters } = filters;
 
   const queryOptions = buildQueryOptions({
     entityName: "coverage",
@@ -196,7 +216,12 @@ async listGeneralCoverage(
   });
 
   const { dropdown: _unused, ...repoQuery } = queryOptions;
-
+if (coverageTypeId) {
+    repoQuery.where = {
+      ...repoQuery.where,
+      coverageTypeId: coverageTypeId
+    };
+  }
   const selectFields = dropdown
     ? Object.fromEntries((DROPDOWN_FIELDS["coverage"] || []).map((f) => [f, true]))
     : repoQuery.select ?? {
@@ -268,16 +293,17 @@ async listGeneralCoverage(
       skip: repoQuery.skip,
       take: repoQuery.take,
       orderBy: repoQuery.orderBy,
-      include: {
-        productMappings: {
-          where: Object.keys(productMappingFilters).length > 0 ? productMappingFilters : undefined,
-          include: {
-            product: productInclude,
-            policyType: { select: { id: true, keyName: true } },
-          },
+         include: {
+      coverageType: { select: { id: true, keyName: true } }, 
+      productMappings: {
+        where: Object.keys(productMappingFilters).length > 0 ? productMappingFilters : undefined,
+        include: {
+          product: productInclude,
+          policyType: { select: { id: true, keyName: true } },
         },
       },
-    }),
+    },
+  }),
     await this.repo.count("generalCoverage", repoQuery.where),
   ]);
 
@@ -293,28 +319,34 @@ async listGeneralCoverage(
       description: coverage.description,
       autoApply: coverage.autoApply,
       mandatory: coverage.mandatory,
-      active: coverage.isActive,
+      isActive: coverage.isActive,
       createdBy: coverage.createdBy,
       updatedBy: coverage.updatedBy,
       createdAt: coverage.createdAt,
       updatedAt: coverage.updatedAt,
       coverageTypeId: coverage.coverageTypeId,
+      coverageType: coverage.coverageType
+      ? {
+          id: coverage.coverageType.id,
+          keyName: coverage.coverageType.keyName,
+        }
+      : null,
       productId: mapping?.productId ?? null,
       policyTypeId: mapping?.policyTypeId ?? null,
       product: mapping?.product
         ? {
             id: mapping.product.id,
             keyName: mapping.product.keyName,
-            categoryId: mapping.product.categoryId,
-            category: mapping.product.category
-              ? {
-                  id: mapping.product.category.id,
-                  categoryName: mapping.product.category.categoryName,
-                  description: mapping.product.category.description,
-                  isActive: mapping.product.category.isActive,
-                  keyValues: mapping.product.category.keyValues,
-                }
-              : null,
+            // categoryId: mapping.product.categoryId,
+            // category: mapping.product.category
+            //   ? {
+            //       id: mapping.product.category.id,
+            //       categoryName: mapping.product.category.categoryName,
+            //       description: mapping.product.category.description,
+            //       isActive: mapping.product.category.isActive,
+            //       keyValues: mapping.product.category.keyValues,
+            //     }
+            //   : null,
           }
         : null,
       policyType: mapping?.policyType
@@ -322,7 +354,6 @@ async listGeneralCoverage(
         : null,
     };
   });
-
   return {
     items: responseItems,
     total: responseItems.length,
@@ -444,6 +475,8 @@ async listGeneralCoverage(
 
 async deleteGeneralCoverage(ids: string[] | string) {
   const idArray = Array.isArray(ids) ? ids.filter(Boolean) : [ids].filter(Boolean);
+
+  // Fetch active coverages
   const existingCoverages = await this.repo.findAll<GeneralCoverage>(
     'generalCoverage',
     { where: { id: { in: idArray }, isDeleted: false } }
@@ -461,22 +494,24 @@ async deleteGeneralCoverage(ids: string[] | string) {
       `Coverages with IDs ${notFoundIds.join(', ')} not found or already deleted.`
     );
   }
-  const mapped = await this.repo.findAll<GeneralProductCoverageMap>(
+
+  // Delete associated coverage-product mappings
+  await this.repo.updateMany(
     'generalProductCoverageMap',
-    { where: { coverageId: { in: foundIds } } }
+    { coverageId: { in: foundIds } },
+    { isDeleted: true, updatedAt: new Date() }
   );
 
-  if (mapped.length > 0) {
-    const mappedIds = [...new Set(mapped.map(m => m.coverageId))];
-    return ResponseFactory.conflict(
-      `Cannot delete coverages with IDs ${mappedIds.join(', ')} — they are linked to products or policy types.`
-    );
-  }
-
+  // Soft delete the coverages
   await this.repo.updateMany(
     'generalCoverage',
     { id: { in: foundIds } },
     { isDeleted: true, isActive: false, updatedAt: new Date() }
+  );
+
+  return ResponseFactory.success(
+    { deletedCoverages: foundIds.length },
+    'Coverages and their product mappings deleted successfully.'
   );
 }
 
