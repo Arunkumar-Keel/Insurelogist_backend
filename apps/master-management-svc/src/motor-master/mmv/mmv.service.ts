@@ -268,6 +268,7 @@ async deleteMake(ids: string[] | string): Promise<{ message: string; deletedIds:
         name: dto.name,
         motorCategoryId: dto.motorCategoryId,
         motorMakeId: dto.motorMakeId,
+        isActive:dto.isActive??true,
       });
 
       return model;

@@ -236,9 +236,9 @@ message GetMakeRequest { string id = 1; }
 message UpdateMakeRequest { string id = 1; string name = 2; string logo = 3; bool isActive = 4; bool isDeleted = 5; }
 message DeleteMakeRequest { string ids = 1; }
 
-message CreateModelRequest { string name = 1; string motorCategoryId = 2; string motorMakeId = 3; string isActive = 4;}
+message CreateModelRequest { string name = 1; string motorCategoryId = 2; string motorMakeId = 3; bool isActive = 4;}
 message GetModelRequest { string id = 1; }
-message UpdateModelRequest { string id = 1; string name = 2; string motorCategoryId = 3; string motorMakeId = 4; string isActive = 5; bool isDeleted = 6; }
+message UpdateModelRequest { string id = 1; string name = 2; string motorCategoryId = 3; string motorMakeId = 4; bool isActive = 5; bool isDeleted = 6; }
 message DeleteModelRequest { string ids = 1; }
 
 message CreateVariantRequest { string name = 1; string motorCategoryId = 2; string motorModelId = 3; string fuelTypeId = 4; string bodyTypeId = 5; int32 engineCapacity = 6; int32 seatCapacity = 7;  int32 carryingCapacity = 8;  int32 iibCode = 9;  int32 wheels = 10; int32 launchYear = 11; bool isActive = 12; string bodyStyleId=13; string normalizedMmv=14;}
@@ -892,8 +892,24 @@ message Address {
   double longitude = 10;
   string createdBy = 11;
   string updatedBy = 12;
+  PinCode pinCode = 13;
+  City city = 14;
+  EntityType entityType = 15;
+}
+message PinCode {
+  string id = 1;
+  string code = 2;
 }
 
+message City {
+  string id = 1;
+  string name = 2;
+}
+
+message EntityType {
+  string id = 1;
+  string name = 2;
+}
 message BranchWithAddress {
   Branch branch = 1;
    Bank bank = 2;
