@@ -68,6 +68,7 @@ export class PincodeController {
       isActive,
       countryId,
       stateId,
+      cityId,
       districtId,
     } = query;
     const filters: Record<string, any> = {};
@@ -75,6 +76,7 @@ export class PincodeController {
     if (countryId) filters.countryId = countryId;
     if (stateId) filters.stateId = stateId;
     if (districtId) filters.districtId = districtId;
+    if (cityId) filters.cityId = cityId;
 
     const { items, total, currentPage, totalPages, limit: usedLimit } =
       await this.pincodeService.listPincode(
@@ -86,6 +88,7 @@ export class PincodeController {
           countryId,
           stateId,
           districtId,
+          cityId,
         },
         sortBy,
         sortOrder,

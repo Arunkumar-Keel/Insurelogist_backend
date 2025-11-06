@@ -21,6 +21,7 @@ export class InsurerRegistryController {
   ): Promise<BaseResponse<any>> {
     
     const data = await this.insurerRegistryService.createInsurerRegistry(dto);
+    
     return ResponseFactory.created(data, 'Insurer registry created successfully');
   }
 
@@ -73,6 +74,7 @@ export class InsurerRegistryController {
         limit,
         ...filters,
       });
+console.log('itemsitems', items);
 
     return ResponseFactory.success(
       { items, total, page: currentPage, limit, totalPages },

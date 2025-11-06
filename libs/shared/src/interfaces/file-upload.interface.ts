@@ -1,23 +1,23 @@
+// file-upload.interface.ts
 export interface FileUploadResult {
-  url: string;
-  key: string;
+  filename: string;        // ✅ Only filename: "logo-abc123.png"
+  module: string;          // ✅ Module: "make"
+  storageKey: string;      // Full path for deletion: "master-management/make/logo-abc123.png"
   size: number;
   mimetype: string;
-  module?: string;
-  originalName?: string;
-  uploadedAt?: Date;
+  originalName: string;
+  uploadedAt: Date;
 }
 
 export interface FileStorageProvider {
   upload(file: Buffer, filename: string, mimetype: string, options?: UploadOptions): Promise<FileUploadResult>;
-  delete(key: string): Promise<void>;
-  exists?(key: string): Promise<boolean>;
-  getSignedUrl?(key: string, expiresIn?: number): Promise<string>;
+  delete(storageKey: string): Promise<void>;
+  exists(storageKey: string): Promise<boolean>;
+  getSignedUrl?(storageKey: string, expiresIn?: number): Promise<string>;
 }
 
 export interface UploadOptions {
   module?: string;
-  subDirectory?: string;
   isPublic?: boolean;
   metadata?: Record<string, string>;
 }
@@ -33,7 +33,6 @@ export interface ModuleUploadConfig {
   [moduleName: string]: {
     validation: FileValidationConfig;
     directory?: string;
-    storageProvider?: 'local' | 's3' | 'custom';
   };
 }
 

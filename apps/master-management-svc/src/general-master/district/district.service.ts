@@ -44,7 +44,7 @@ export class DistrictService {
       ResponseMessages.GENERAL_DISTRICT.ALREADY_EXISTS,
     );
   }
-  const displayName = `${dto.name} - ${state.name}`;
+  const displayName = `${dto.name} (${state.code})`;
   const newDistrict = await this.repo.create<GeneralDistrict, Partial<GeneralDistrict>>(
     'generalDistrict',
     {
@@ -90,7 +90,6 @@ export class DistrictService {
     name: country.name,
     code: country.code,
     displayName: country.displayName,
-    isActive: country.isActive,
   };
 
   const formattedState = state && {
@@ -99,7 +98,6 @@ export class DistrictService {
     name: state.name,
     code: state.code,
     displayName: state.displayName,
-    isActive: state.isActive,
     country: formattedCountry,
   };
 
@@ -109,7 +107,6 @@ export class DistrictService {
     name: district.name,
     displayName: district.displayName,
     isActive: district.isActive,
-    isDeleted: district.isDeleted,
     createdBy: district.createdBy,
     updatedBy: district.updatedBy,
     createdAt: district.createdAt,
@@ -121,8 +118,8 @@ export class DistrictService {
 
 
 async listDistrict(
-  page: number ,
-  limit: number ,
+  page: number = 1,
+  limit: number = 10,
   filters: Record<string, any> = {},
   sortBy: string = 'createdAt',
   sortOrder: 'asc' | 'desc' = 'desc',
@@ -135,7 +132,8 @@ async listDistrict(
   totalPages: number;
   limit: number;
 }> {
-filters.isDeleted = false;
+  filters.isDeleted = false;
+
   const queryOptions = buildQueryOptions({
     entityName: 'district',
     filters,
@@ -148,15 +146,15 @@ filters.isDeleted = false;
     deletedField: 'deleted',
   });
   const { dropdown: _unused, ...repoQuery } = queryOptions;
+
   const selectFields = dropdown
     ? Object.fromEntries((DROPDOWN_FIELDS['district'] || []).map(f => [f, true]))
-    : repoQuery.select ?? {
+    : {
         id: true,
         stateId: true,
         name: true,
         displayName: true,
         isActive: true,
-        isDeleted: true,
         createdBy: true,
         updatedBy: true,
         createdAt: true,
@@ -171,13 +169,7 @@ filters.isDeleted = false;
     });
 
     return {
-      items: items.map(d => {
-        const obj: Record<string, any> = {};
-        Object.keys(selectFields).forEach(key => {
-          obj[key] = (d as any)[key];
-        });
-        return obj;
-      }),
+      items,
       total: items.length,
       currentPage: 1,
       totalPages: 1,
@@ -199,27 +191,50 @@ filters.isDeleted = false;
   const stateIds = Array.from(new Set(items.map(d => d.stateId).filter(Boolean)));
   const states = await this.repo.findAll<GeneralState>('generalState', {
     where: { id: { in: stateIds }, isDeleted: false },
-    select: Object.fromEntries((DROPDOWN_FIELDS['state'] || []).map(f => [f, true])),
+    select: {
+      id: true,
+      countryId: true,
+      name: true,
+      code: true,
+      displayName: true,
+    },
   });
 
   const countryIds = Array.from(new Set(states.map(s => s.countryId).filter(Boolean)));
   const countries = await this.repo.findAll<GeneralCountry>('generalCountry', {
     where: { id: { in: countryIds }, isDeleted: false },
-    select: Object.fromEntries((DROPDOWN_FIELDS['country'] || []).map(f => [f, true])),
+    select: {
+      id: true,
+      name: true,
+      code: true,
+      displayName: true,
+    },
   });
 
   const mappedItems = items.map(d => {
-    const state = d.stateId ? states.find(s => s.id === d.stateId) ?? null : null;
-    const country = state?.countryId
-      ? countries.find(c => c.id === state.countryId) ?? null
-      : null;
+    const state = states.find(s => s.id === d.stateId) || null;
+    const country = state ? countries.find(c => c.id === state.countryId) || null : null;
 
     return {
-      ...d,
+      id: d.id,
+      name: d.name,
+      displayName: `${state?.name} (${state?.code})`, 
+      isActive: d.isActive,
+      createdBy: d.createdBy,
+      updatedBy: d.updatedBy,
       createdAt: d.createdAt?.toISOString() ?? null,
       updatedAt: d.updatedAt?.toISOString() ?? null,
-      state,
-      country,
+      state: state
+        ? {
+            id: state.id,
+            name: state.name,
+            code: state.code,
+            displayName: state.displayName,
+            country,
+            isActive: state.isActive,
+          }
+        : null,
+      country, 
     };
   });
 
@@ -233,6 +248,7 @@ filters.isDeleted = false;
     limit,
   };
 }
+
 
 
 
@@ -275,7 +291,7 @@ filters.isDeleted = false;
     return ResponseFactory.notFound(ResponseMessages.GENERAL_STATE.NOT_FOUND);
   }
 
-  const displayName = `${finalName} - ${state.name}`;
+  const displayName = `${finalName} (${state.code})`;
 
   const updated = await this.repo.update<GeneralDistrict, Partial<GeneralDistrict>>(
     'generalDistrict',

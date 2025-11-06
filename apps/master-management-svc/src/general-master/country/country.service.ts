@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { CreateGeneralCountryDto, UpdateGeneralCountryDto } from './dto/country.dto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RpcException } from '@nestjs/microservices';
@@ -8,32 +8,43 @@ import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { ResponseFactory } from '@app/shared';
 import { GeneralCountry } from './interface/country.interface';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
-// import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
-
-// import { AuditSeverity, AuditStatus } from '@prisma/audit';
+import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
+// import type { Logger } from 'pino';
 @Injectable()
 export class CountryService {
     private readonly repo: RepositoryService;
     constructor(
         private readonly prisma: PrismaService,
-        // private readonly auditHelper: AuditPublisher
+        private readonly auditHelper: AuditPublisher,
+        // @Inject('LOGGER') private readonly logger: Logger,
     ) {
         this.repo = new RepositoryService(prisma);
     }
 
 
-    async createGeneralCountry(dto: CreateGeneralCountryDto) {
+    async createGeneralCountry(payload: { meta?: any } & CreateGeneralCountryDto) {
+        const { meta, ...dto } = payload;
         try {
             const existingCountry = await this.repo.findFirst<GeneralCountry>('generalCountry', {
-                name: dto.name, code: dto.code, isDeleted: false
+                name: dto.name,
+                code: dto.code,
+                isDeleted: false,
             });
 
             if (existingCountry) {
-                return ResponseFactory.conflict(
-                    ResponseMessages.GENERAL_COUNTRY.ALREADY_EXISTS);
+                // this.logger.warn(
+                //     {
+                //         action: 'CREATE_COUNTRY_DUPLICATE',
+                //         name: dto.name,
+                //         code: dto.code,
+                //         requestId: meta?.requestId,
+                //     },
+                //     'Country already exists',
+                // );
+                return ResponseFactory.conflict('Country already exists');
             }
 
-            const displayName = dto.code ? `${dto.name} - ${dto.code}` : dto.name;
+            const displayName = dto.code ? `${dto.name} (${dto.code})` : dto.name;
 
             const newCountry = await this.repo.create<GeneralCountry, Partial<GeneralCountry>>(
                 'generalCountry',
@@ -42,36 +53,54 @@ export class CountryService {
                     code: dto.code ?? '',
                     displayName,
                     isActive: dto.isActive ?? true,
-                }
+                },
             );
+            // this.logger.info(
+            //     {
+            //         action: 'CREATE_COUNTRY_SUCCESS',
+            //         id: newCountry.id,
+            //         name: newCountry.name,
+            //         code: newCountry.code,
+            //         requestId: meta?.requestId,
+            //     },
+            //     'Country created successfully',
+            // );
 
-            // await this.auditHelper.log({
-            //     entityId: newCountry.id,
-            //     actionDesc: 'CREATE',
-            //     performedByName: 'system',
-            //     //   performedRole: user.role,
-            //     //   performedOrgId: user.orgId,
-            //     severity: "INFO",
-            //     status: "PROCESSED",
-            //     fullAfterData: newCountry,
-            //     sourceService: 'master-service',
-
-            // });
+            // Fire-and-forget audit for success
+            this.auditHelper.log({
+                entityTypeId: 'generalCountry',
+                entityId: newCountry.id,
+                actionDesc: 'CREATE',
+                sourceService: 'master-service',
+                severity: 'INFO',
+                status: 'PROCESSED',
+                fullAfterData: newCountry,
+                requestId: meta?.requestId,
+                correlationId: meta?.correlationId,
+                ipAddress: meta?.ipAddress,
+                userAgent: meta?.userAgent,
+            }).catch(err => console.error('Audit log failed', err));
 
             return newCountry;
-        }
-        catch (error) {
-            // await this.auditHelper.log({
-            //     actionDesc: 'CREATE',
-            //     severity: "ERROR",
-            //     status: "PENDING",
-            //     metadata: { error: error.message, stack: error.stack },
-            // });
+        } catch (error) {
+            this.auditHelper.log({
+                entityTypeId: 'generalCountry',
+                actionDesc: 'CREATE_ERROR',
+                sourceService: 'master-service',
+                severity: 'ERROR',
+                status: 'PENDING',
+                metadata: { error: error.message },
+                requestId: meta?.requestId,
+                correlationId: meta?.correlationId,
+                ipAddress: meta?.ipAddress,
+                userAgent: meta?.userAgent,
+            }).catch(err => console.error('Audit log failed', err));
 
+            // Throw the actual business error for API response
             throw error;
         }
-
     }
+
 
     async getCountry(id: string) {
         const country = await this.repo.findFirst<GeneralCountry>('generalCountry', {
@@ -111,7 +140,7 @@ export class CountryService {
 
         const selectFields = repoQuery.select && Object.keys(repoQuery.select).length > 0
             ? repoQuery.select
-            : { id: true, name: true, displayName: true, isActive: true, createdAt: true, updatedAt: true };
+            : { id: true, name: true, code: true, displayName: true, isActive: true, createdAt: true, updatedAt: true };
         const [items, total] = await this.repo.runInTransaction(async () => [
             await this.repo.findAll<GeneralCountry>("generalCountry", {
                 where: repoQuery.where,
@@ -163,7 +192,7 @@ export class CountryService {
 
         const finalName = dto.name ?? existing.name;
         const finalCode = dto.code ?? existing.code;
-        const displayName = finalCode ? `${finalName} - ${finalCode}` : finalName;
+        const displayName = finalCode ? `${finalName} (${finalCode})` : finalName;
 
         const updated = await this.repo.update<GeneralCountry, Partial<GeneralCountry>>(
             'generalCountry',

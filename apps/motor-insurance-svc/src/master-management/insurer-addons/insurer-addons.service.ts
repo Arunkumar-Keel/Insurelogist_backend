@@ -335,9 +335,6 @@ async updateInsurerAddon(id: string, dto: UpdateAddonsDto) {
   }
 }
 
-
-
-
 async listInsurerAddons({
   page = 1,
   limit = 10,

@@ -182,11 +182,10 @@ message VehicleBodyStyle {
   string name = 2; 
   string motorBodyTypeId =3;
   bool isActive = 4;
-  bool isDeleted = 5;
-  string createdBy = 6;
-  string updatedBy = 7;
-  string createdAt = 8;
-  string updatedAt = 9;
+  string createdBy = 5;
+  string updatedBy = 6;
+  string createdAt = 7;
+  string updatedAt = 8;
   
   VehicleBodyType bodyType = 10;
 }
@@ -197,11 +196,10 @@ message GeneralBank {
   string id = 1;                
   string name = 2;
   bool isActive = 3;
-  bool isDeleted = 4;
-  string createdBy = 5;
-  string updatedBy = 6;
-  string createdAt = 7;         
-  string updatedAt = 8;         
+  string createdBy = 4;
+  string updatedBy = 5;
+  string createdAt = 6;         
+  string updatedAt = 7;        
 }
 
 message VehicleBodyStyleListResponse {  
@@ -551,8 +549,14 @@ message KeyValueStoreSearchRequest {
   int32 limit = 2;
   string search = 3;
 }
-
-message CreateGeneralCountryRequest {string name = 2;string code = 3;string displayName = 4;bool isActive = 5;}
+message RequestMetadata {
+  string requestId = 1;
+  string correlationId = 2;
+  string ipAddress = 3;
+  string userAgent = 4;
+  map<string, string> additional = 5; 
+}
+message CreateGeneralCountryRequest {string name = 2;string code = 3;string displayName = 4;bool isActive = 5;RequestMetadata meta = 6;}
 message ListGeneralCountryRequest{int32 page = 1;int32 limit = 2;  string name = 3;string code = 4;string displayName = 5;bool isActive = 6;string createdBy = 7;string updatedBy = 8;bool isDeleted = 9;string sortBy = 10;string sortOrder = 11;
   string searchTerm = 12;        
   bool dropdown = 13;  }
@@ -654,7 +658,7 @@ message ListGeneralCityRequest {
   bool dropdown = 11;
 }
 message SearchGeneralCityRequest {int32 page = 1;int32 limit = 2;string search = 3;}
-message CityValue {string id = 1;string districtId = 2;string name = 3;string displayName = 4;bool isActive = 5;bool isDeleted = 6;DistrictValue district = 7;string createdAt = 8;string updatedAt = 9;}
+message CityValue {string id = 1;string districtId = 2;string name = 3;string displayName = 4;bool isActive = 5;DistrictValue district = 6;string createdAt = 7;string updatedAt = 8;}
 message ListGeneralCityResponse {repeated CityValue items = 1;int32 total = 2;}
 message GeneralCityResponse {string id = 1;string districtId = 2;string name = 3;string displayName = 4;bool isActive = 5; bool isDeleted = 6;DistrictValue district = 7;string createdAt = 8;string updatedAt = 9;}
 
@@ -796,11 +800,10 @@ message GeneralInsurer {
   string websiteUrl = 5;
   int32 sortOrder = 6;
   bool isActive = 7;
-  bool isDeleted = 8;
-  string createdBy = 9;
-  string updatedBy = 10;
-  string createdAt = 11;
-  string updatedAt = 12;
+  string createdBy = 8;
+  string updatedBy = 9;
+  string createdAt = 10;
+  string updatedAt = 11;
 }
 
 // ---------------- Insurer Requests ----------------
@@ -867,8 +870,15 @@ message Branch {
   string updatedBy = 8;
   string createdAt=9;
   string updatedAt=10;
+  Bank bank=11;
 }
-
+message Bank {
+  string id = 1;
+  string name = 2;
+  string code = 3;
+  bool isActive = 4;
+  bool isDeleted = 5;
+}
 message Address {
   string addressLine1 = 1;
   string addressLine2 = 2;
@@ -886,8 +896,9 @@ message Address {
 
 message BranchWithAddress {
   Branch branch = 1;
-  Address address = 2;
-  repeated Contact contacts = 3;
+   Bank bank = 2;
+  Address address = 3;
+  repeated Contact contacts = 4;
 }
 
 // ---------------- Requests ----------------
@@ -924,11 +935,10 @@ message GeneralFinancerListMaster {
   string name = 2;
   int32 sortOrder = 3;
   bool isActive = 4;
-  bool isDeleted = 5;
-  string createdBy = 6;
-  string updatedBy = 7;
-  string createdAt = 8;
-  string updatedAt = 9;
+  string createdBy = 5;
+  string updatedBy = 6;
+  string createdAt = 7;
+  string updatedAt = 8;
 }
 
 
@@ -1093,10 +1103,7 @@ message ListGeneralAddonsResponse {
   int32 limit = 4;
 }
 
-enum CoverageType {
-   OPTIONAL=0;
-  ADDITIONAL=1;
-}
+
 message CreateGeneralCoverageRequest {
   string name = 1;
   string description = 2;
@@ -1113,10 +1120,12 @@ message UpdateGeneralCoverageRequest {
   string id = 1;
   string name = 2;
   string description = 3;
-  CoverageType coverageType = 4;
+  string coverageTypeId = 4;
   bool autoApply = 5;
   bool mandatory = 6;
   bool isActive = 7;
+   string productId = 8;
+  string policyTypeId = 9;
 }
 
 message GetGeneralCoverageRequest {
@@ -1145,6 +1154,7 @@ message ListGeneralCoverageRequest {
   bool dropdown = 15;       
   string searchTerm = 16;   
   string categoryId = 17;  
+  string coverageTypeId=18;
 }
 
 message SearchGeneralCoverageRequest {
@@ -1172,6 +1182,10 @@ message GeneralCoverage {
   PolicyType policyType = 16;
   string gInsurerName = 17;
   string gInsurerCoverageName = 18;
+}
+message CoverageType {
+  string id = 1;
+  string keyName = 2;
 }
 
 message GeneralCoverageListResponse {
@@ -1269,18 +1283,10 @@ message ListGeneralDiscountResponse {
   int32 total = 2;
 }
 
-enum ContactType {
-  EMAIL = 0;
-  PHONE = 1;
-  MOBILE = 2;
-  FAX = 3;
-  WHATSAPP = 4;
-  WEBSITE = 5;
-  OTHER = 6;
-}
+
 message Contact {
   string value = 1;
-  ContactType contactType = 2; 
+  string contactType = 2; 
   bool primary = 3;            
   bool isActive = 4;          
 }

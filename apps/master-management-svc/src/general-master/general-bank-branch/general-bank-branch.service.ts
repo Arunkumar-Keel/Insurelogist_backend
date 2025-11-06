@@ -101,16 +101,15 @@ entity ??= await this.repo.create<Entity, Partial<Entity>>(
 
 async getBranchWithAddress(id: string) {
   return this.prisma.$transaction(async (tx) => {
-    // Step 1: Fetch the branch with address
+    // Step 1: Fetch the branch with address and bank details
     const branch = await tx.generalBankBranch.findUnique({
       where: { id },
       include: {
+        bank: true, // Include the associated bank
         addresses: {
           where: { isDeleted: false },
           take: 1,
-          include: {
-            address: true,
-          },
+          include: { address: true },
         },
       },
     });
@@ -123,7 +122,6 @@ async getBranchWithAddress(id: string) {
     if (!addressMapping?.address) {
       throw ResponseFactory.conflict("Address not found for branch");
     }
-
     const address = addressMapping.address;
 
     // Step 2: Get entity type ID for 'Branch'
@@ -148,14 +146,20 @@ async getBranchWithAddress(id: string) {
     return {
       branch: {
         id: branch.id,
-        bankId: branch.bankId,
         name: branch.name,
         code: branch.code,
-
         isActive: branch.isActive,
         isDeleted: branch.isDeleted,
         createdBy: branch.createdBy,
         updatedBy: branch.updatedBy,
+        createdAt: branch.createdAt,
+        updatedAt: branch.updatedAt,
+        bank: branch.bank ? { 
+          id: branch.bank.id,
+          name: branch.bank.name,
+          isActive: branch.bank.isActive,
+          isDeleted: branch.bank.isDeleted,
+        } : null,
       },
       address: {
         addressLine1: address.addressLine1,
@@ -180,6 +184,7 @@ async getBranchWithAddress(id: string) {
     };
   });
 }
+
 
 
 

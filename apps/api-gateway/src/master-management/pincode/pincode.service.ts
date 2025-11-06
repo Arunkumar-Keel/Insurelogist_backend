@@ -44,6 +44,7 @@ export class PincodeService {
     countryId?: string;
     stateId?: string;
     districtId?: string;
+    cityId?:string;
 
   },
     sortBy: string = "createdAt",

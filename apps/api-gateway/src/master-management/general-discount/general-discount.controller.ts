@@ -73,7 +73,7 @@ const {
 
  const { items = [], total = 0, currentPage = Number(page) } = result;
 
-  const parsedLimit = Number(limit) || 10;
+  const parsedLimit = Number(limit) || 0;
   const totalPages = Math.ceil(total / parsedLimit);
     return ResponseFactory.success(
       { items, total, page: currentPage, limit:parsedLimit, totalPages },

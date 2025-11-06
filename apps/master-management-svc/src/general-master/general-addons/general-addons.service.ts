@@ -144,7 +144,6 @@ async getGeneralAddons(id: string) {
                 id: category.id,
                 categoryName: category.categoryName,
                 description: category.description,
-                isActive: category.isActive,
                 keyValues: category.keyValues,
               }
             : null,
@@ -159,6 +158,7 @@ async getGeneralAddons(id: string) {
   };
   return response;
 }
+
 
 
 
@@ -179,17 +179,37 @@ async listGeneralAddons(
 }> {
   dropdown = dropdown === true || dropdown === "true";
 
-  if (dropdown) {
-    const { where, orderBy, select } = buildQueryOptions({
-      entityName: "addon",
-      filters,
-      sortBy,
-      sortOrder,
-      searchTerm,
-      dropdown: true,
-    });
+  const parsedPage = page && page > 0 ? Number(page) : 1;
+  const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
+  const skip = (parsedPage - 1) * parsedLimit;
 
-    const items = await this.repo.findAll<any>('generalAddon', { where, orderBy, select });
+  const { productId, policyTypeId, ...otherFilters } = filters;
+
+  const where: any = {
+    ...otherFilters,
+    isDeleted: false,
+  };
+
+  if (searchTerm) {
+    where.name = { contains: searchTerm, mode: "insensitive" };
+  }
+
+  if (productId || policyTypeId) {
+    where.productMappings = {
+      some: {
+        isDeleted: false,
+        ...(productId ? { productId } : {}),
+        ...(policyTypeId ? { policyTypeId } : {}),
+      },
+    };
+  }
+
+  if (dropdown) {
+    const items = await this.repo.findAll<any>('generalAddon', {
+      where,
+      orderBy: { [sortBy]: sortOrder },
+      select: { id: true, name: true },
+    });
 
     return {
       items,
@@ -200,81 +220,24 @@ async listGeneralAddons(
     };
   }
 
-  const parsedPage = page && page > 0 ? Number(page) : 1;
-  const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
-  const skip = (parsedPage - 1) * parsedLimit;
-
-  // Base addon filters
-  const { productId, policyTypeId, ...cleanBaseWhere } = buildQueryOptions({
-    entityName: "addon",
-    filters: { ...filters },
-    sortBy,
-    sortOrder,
-    searchTerm,
-    dropdown: false,
-  }).where as any;
-
-  const baseWhere: any = { ...cleanBaseWhere };
-
-  // Fetch total count of addons matching base filters
-  let allAddons = await this.repo.findAll<any>('generalAddon', {
-    where: baseWhere,
+const total = await this.repo.getModel('generalAddon').count({
+  where,
+});
+  const paginatedAddons = await this.repo.findAll<any>('generalAddon', {
+    where,
     orderBy: { [sortBy]: sortOrder },
+    skip,
+    take: parsedLimit,
+    include: {
+      productMappings: {
+        where: { isDeleted: false },
+        include: { product: true, policyType: true },
+      },
+    },
   });
 
-  // Apply productId / policyTypeId filters via mapping table
-  if (productId || policyTypeId) {
-    const addonIds = allAddons.map(a => a.id);
-    const mappingWhere: any = { addonId: { in: addonIds } };
-
-    if (productId) mappingWhere.productId = productId;
-    if (policyTypeId) mappingWhere.policyTypeId = policyTypeId;
-
-    const filteredMappings = await this.repo.findAll<any>('generalProductAddonMap', {
-      where: mappingWhere,
-    });
-
-    const filteredAddonIds = filteredMappings.map(m => m.addonId);
-    allAddons = allAddons.filter(a => filteredAddonIds.includes(a.id));
-  }
-
-  const total = allAddons.length;
-
-  // Pagination
-  const paginatedAddons = allAddons.slice(skip, skip + parsedLimit);
-
-  const addonIds = paginatedAddons.map(a => a.id);
-
-  // Fetch mappings for paginated addons
-  const mappings = await this.repo.findAll<any>('generalProductAddonMap', {
-    where: { addonId: { in: addonIds } },
-  });
-
-  // Fetch products and policyTypes
-  const productIds = mappings.map(m => m.productId).filter(Boolean);
-  const policyTypeIds = mappings.map(m => m.policyTypeId).filter(Boolean);
-
-  const products = await this.repo.findAll<any>('generalKeyValueStore', {
-    where: { id: { in: productIds } },
-  });
-
-  const policyTypes = await this.repo.findAll<any>('generalKeyValueStore', {
-    where: { id: { in: policyTypeIds } },
-  });
-
-  // Fetch categories
-  const categoryIds = products.map(p => p.categoryId).filter(Boolean);
-  const categories = await this.repo.findAll<any>('generalKeyValueCategory', {
-    where: { id: { in: categoryIds } },
-  });
-
-  // Build response items
   const items = paginatedAddons.map(addon => {
-    const mapping = mappings.find(m => m.addonId === addon.id);
-    const product = mapping ? products.find(p => p.id === mapping.productId) : null;
-    const category = product ? categories.find(c => c.id === product.categoryId) : null;
-    const policyType = mapping ? policyTypes.find(p => p.id === mapping.policyTypeId) : null;
-
+    const mapping = addon.productMappings[0]; 
     return {
       id: addon.id,
       name: addon.name,
@@ -288,28 +251,8 @@ async listGeneralAddons(
       updatedAt: addon.updatedAt,
       productId: mapping?.productId ?? null,
       policyTypeId: mapping?.policyTypeId ?? null,
-      product: product
-        ? {
-            id: product.id,
-            keyName: product.keyName,
-            categoryId: product.categoryId,
-            category: category
-              ? {
-                  id: category.id,
-                  categoryName: category.categoryName,
-                  description: category.description,
-                  isActive: category.isActive,
-                  keyValues: category.keyValues,
-                }
-              : null,
-          }
-        : null,
-      policyType: policyType
-        ? {
-            id: policyType.id,
-            keyName: policyType.keyName,
-          }
-        : null,
+      product: mapping?.product ?? null,
+      policyType: mapping?.policyType ?? null,
     };
   });
 
@@ -321,7 +264,6 @@ async listGeneralAddons(
     limit: parsedLimit,
   };
 }
-
 
 
 async updateGeneralAddons(id: string, dto: UpdateAddonsDto) {
@@ -417,17 +359,13 @@ async updateGeneralAddons(id: string, dto: UpdateAddonsDto) {
       `Addons with IDs ${notFoundIds.join(', ')} not found or already deleted.`
     );
   }
-  const mapped = await this.repo.findAll<GeneralProductAddonMap>(
+ 
+  await this.repo.updateMany(
     'generalProductAddonMap',
-    { where: { addonId: { in: foundIds } } }
+    { addonId: { in: foundIds } },
+    { isDeleted: true, isActive: false, updatedAt: new Date() }
   );
 
-  if (mapped.length > 0) {
-    const mappedIds = [...new Set(mapped.map(m => m.addonId))];
-    return ResponseFactory.conflict(
-      `Cannot delete addons with IDs ${mappedIds.join(', ')} — they are linked to products or policy types.`
-    );
-  }
 
   await this.repo.updateMany(
     'generalAddon',
