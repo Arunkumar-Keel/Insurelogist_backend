@@ -32,6 +32,8 @@ async listGeneralCoverage(data: ListCoveragedto): Promise<{
     limit = 10, 
     isActive, 
     productId, 
+    categoryId,
+    coverageTypeId,
     createdBy, 
     updatedBy, 
     deleted,
@@ -57,6 +59,8 @@ async listGeneralCoverage(data: ListCoveragedto): Promise<{
     autoApply,
     mandatory,
     policyTypeId,
+    categoryId,
+    coverageTypeId,
   };
 
   const result = await this.generalCoverageService.listGeneralCoverage(

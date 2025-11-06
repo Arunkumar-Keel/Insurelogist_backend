@@ -54,10 +54,7 @@ export class CreateVariantDto {
   @IsInt()
   launchYear?: number;
 
-  @ApiPropertyOptional({ example: 'Maruti-Swift-ZXiPlus', description: 'Normalized MMV (optional)' })
-  @IsOptional()
-  @IsString()
-  normalizedMmv?: string;
+  
 
   @ApiPropertyOptional({ example: true, description: 'Active status (default: true)' })
   @IsOptional()
@@ -126,10 +123,6 @@ export class UpdateVariantDto {
   @IsInt()
   launchYear?: number;
 
-  @ApiPropertyOptional({ example: 'Maruti-Swift-ZXiPlus', description: 'Normalized MMV (optional)' })
-  @IsOptional()
-  @IsString()
-  normalizedMmv?: string;
 
   @ApiPropertyOptional({ example: true, description: 'Active status (default: true)' })
   @IsOptional()

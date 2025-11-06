@@ -1154,6 +1154,7 @@ message ListGeneralCoverageRequest {
   bool dropdown = 15;       
   string searchTerm = 16;   
   string categoryId = 17;  
+  string coverageTypeId=18;
 }
 
 message SearchGeneralCoverageRequest {
@@ -1166,7 +1167,7 @@ message GeneralCoverage {
   string id = 1;
   string name = 2;
   string description = 3;
-  string coverageType = 4;
+  CoverageType coverageType = 4;
   bool autoApply = 5;
   bool mandatory = 6;
   bool isActive = 7;
@@ -1181,6 +1182,10 @@ message GeneralCoverage {
   PolicyType policyType = 16;
   string gInsurerName = 17;
   string gInsurerCoverageName = 18;
+}
+message CoverageType {
+  string id = 1;
+  string keyName = 2;
 }
 
 message GeneralCoverageListResponse {

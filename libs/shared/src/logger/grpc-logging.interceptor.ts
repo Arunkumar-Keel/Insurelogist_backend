@@ -13,7 +13,7 @@ export class GrpcLoggingInterceptor implements NestInterceptor {
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
     const rpcCtx = context.switchToRpc();
-    const data = rpcCtx.getData(); // request payload
+    const data = rpcCtx.getData();
     const start = Date.now();
 
     return next.handle().pipe(
@@ -21,13 +21,16 @@ export class GrpcLoggingInterceptor implements NestInterceptor {
         const handler = context.getHandler().name;
         const className = context.getClass().name;
 
-        this.logger.info({
-          service: className,
-          method: handler,
-          request: data,
-          response,
-          duration: Date.now() - start,
-        }, 'gRPC call completed');
+        this.logger.info(
+          {
+            service: className,
+            method: handler,
+            request: data,
+            response,
+            duration: Date.now() - start,
+          },
+          'gRPC call completed',
+        );
       }),
     );
   }
