@@ -43,7 +43,7 @@ async function bootstrap() {
   const config = new DocumentBuilder()
     .setTitle('IPL API Gateway')
     .setDescription('REST API → gRPC microservices')
-    .setVersion('1.3')
+    .setVersion('1.4')
     .addBearerAuth()
     .build();
 
