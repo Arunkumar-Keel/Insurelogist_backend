@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { CreateGeneralDiscountDto, UpdateGeneralDiscountDto } from './dto/general-discount.dto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
@@ -7,384 +7,553 @@ import { GeneralKeyValueStore } from '../general-key-value-store/interface/gener
 import { GeneralDiscount, GeneralProductDiscountMap } from './interface/general-discount.interface';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
-
+import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
+import type { Logger } from 'pino';
 @Injectable()
 export class GeneralDiscountService {
-   private readonly repo: RepositoryService;
-    
-        constructor(private readonly prisma: PrismaService) {
-            this.repo = new RepositoryService(prisma);
-        }
+  private readonly repo: RepositoryService;
 
- async createGeneralDiscount(dto: CreateGeneralDiscountDto) {
-  const existingDiscount = await this.repo.findFirst<GeneralDiscount>(
-    'generalDiscount',
-    { name: dto.name, isDeleted: false },
-  );
-
-  if (existingDiscount) {
-    return ResponseFactory.conflict(
-ResponseMessages.GENERAL_DISCOUNT.ALREADY_EXISTS    );
+  constructor(private readonly prisma: PrismaService,
+    private readonly auditHelper: AuditPublisher,
+    @Inject('LOGGER') private readonly logger: Logger,
+  ) {
+    this.repo = new RepositoryService(prisma);
   }
 
-  let product: GeneralKeyValueStore | null = null;
-  let policyType: GeneralKeyValueStore | null = null;
+  async createGeneralDiscount(payload: { meta?: any } & CreateGeneralDiscountDto) {
+    const { meta, ...dto } = payload;
+    try {
+      const existingDiscount = await this.repo.findFirst<GeneralDiscount>(
+        'generalDiscount',
+        { name: dto.name, isDeleted: false },
+      );
 
-  if (dto.productId) {
-    [product, policyType] = await Promise.all([
-      this.repo.findFirst<GeneralKeyValueStore>('generalKeyValueStore', {
-        id: dto.productId,
-        isDeleted: false,
-      }),
-      this.repo.findFirst<GeneralKeyValueStore>('generalKeyValueStore', {
-        id: dto.policyTypeId,
-        isDeleted: false,
-      }),
-    ]);
-
-    if (!product) {
-      return ResponseFactory.notFound(
-ResponseMessages.GENERAL_DISCOUNT.PRODUCT_NOT_FOUND      );
-    }
-
-    if (!policyType) {
-      return ResponseFactory.notFound(
-ResponseMessages.GENERAL_DISCOUNT.POLICY_NOTFOUND      );
-    }
-  }
-
-  const discount = await this.repo.create<GeneralDiscount, Partial<GeneralDiscount>>(
-    'generalDiscount',
-    {
-      name: dto.name,
-      description: dto.description,
-      maxLimit: dto.maxLimit,
-      autoApply: dto.autoApply ?? false,
-      mandatory: dto.mandatory ?? false,
-      isActive: dto.isActive ?? true,
-    }
-  );
-
-  if (product && policyType) {
-    await this.repo.create<GeneralProductDiscountMap, Partial<GeneralProductDiscountMap>>(
-      'generalProductDiscountMap',
-      {
-        productId: product.id,
-        discountId: discount.id,
-        policyTypeId: policyType.id,
+      if (existingDiscount) {
+        this.logger.warn(
+          { action: 'CREATE_DISCOUNT_DUPLICATE', discountName: dto.name },
+          'Discount already exists'
+        );
+        return ResponseFactory.conflict(
+          ResponseMessages.GENERAL_DISCOUNT.ALREADY_EXISTS);
       }
-    );
-  }
 
-  return discount;
-}
+      let product: GeneralKeyValueStore | null = null;
+      let policyType: GeneralKeyValueStore | null = null;
 
+      if (dto.productId) {
+        [product, policyType] = await Promise.all([
+          this.repo.findFirst<GeneralKeyValueStore>('generalKeyValueStore', {
+            id: dto.productId,
+            isDeleted: false,
+          }),
+          this.repo.findFirst<GeneralKeyValueStore>('generalKeyValueStore', {
+            id: dto.policyTypeId,
+            isDeleted: false,
+          }),
+        ]);
 
+        if (!product) {
+          this.logger.warn(
+            { action: 'CREATE_DISCOUNT_PRODUCT_NOT_FOUND', productId: dto.productId },
+            'Product not found for discount creation'
+          );
 
- 
-
- async getGeneralDiscount(id: string) {
-  const discount = await this.repo.findFirst<GeneralDiscount>('generalDiscount', {
-    id,
-    isDeleted: false,
-  });
-
-  if (!discount) {
-    return ResponseFactory.notFound(ResponseMessages.GENERAL_DISCOUNT.NOT_FOUND);
-  }
-
-  let product: GeneralKeyValueStore | null = null;
-  let policyType: GeneralKeyValueStore | null = null;
-
-  const mapping = await this.repo.findFirst<GeneralProductDiscountMap>(
-    'generalProductDiscountMap',
-    { discountId: discount.id, isDeleted: false }
-  );
-
-  if (mapping) {
-    if (mapping.productId) {
-      product = await this.repo.findFirst<GeneralKeyValueStore>(
-        'generalKeyValueStore',
-        { id: mapping.productId, isDeleted: false }
-      );
-    }
-
-    if (mapping.policyTypeId) {
-      policyType = await this.repo.findFirst<GeneralKeyValueStore>(
-        'generalKeyValueStore',
-        { id: mapping.policyTypeId, isDeleted: false }
-      );
-    }
-  }
-
-  return {
-    ...discount,
-    product: product
-      ? {
-          id: product.id,
-          keyName: product.keyName,
-          categoryId: product.categoryId ?? null,
+          return ResponseFactory.notFound(
+            ResponseMessages.GENERAL_DISCOUNT.PRODUCT_NOT_FOUND);
         }
-      : null,
-    policyType: policyType
-      ? {
-          id: policyType.id,
-          keyName: policyType.keyName,
+
+        if (!policyType) {
+          this.logger.warn(
+            { action: 'CREATE_DISCOUNT_POLICY_NOT_FOUND', policyTypeId: dto.policyTypeId },
+            'Policy type not found for discount creation'
+          );
+          return ResponseFactory.notFound(
+            ResponseMessages.GENERAL_DISCOUNT.POLICY_NOTFOUND);
         }
-      : null,
-  };
-}
+      }
+
+      const discount = await this.repo.create<GeneralDiscount, Partial<GeneralDiscount>>(
+        'generalDiscount',
+        {
+          name: dto.name,
+          description: dto.description,
+          maxLimit: dto.maxLimit,
+          autoApply: dto.autoApply ?? false,
+          mandatory: dto.mandatory ?? false,
+          isActive: dto.isActive ?? true,
+        }
+      );
+
+      if (product && policyType) {
+        await this.repo.create<GeneralProductDiscountMap, Partial<GeneralProductDiscountMap>>(
+          'generalProductDiscountMap',
+          {
+            productId: product.id,
+            discountId: discount.id,
+            policyTypeId: policyType.id,
+          }
+        );
+      }
+      this.logger.info(
+        { action: 'CREATE_DISCOUNT_SUCCESS', discountId: discount.id },
+        'Discount created successfully'
+      );
+
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityId: discount.id,
+        actionDesc: 'CREATE',
+        sourceService: 'master-service',
+        severity: 'INFO',
+        fullAfterData: discount,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      });
+
+      return discount;
+    }
+    catch (error) {
+      this.logger.error(
+        { action: 'CREATE_DISCOUNT_ERROR', error: error.message, stack: error.stack },
+        'Error occurred while creating discount'
+      );
+
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        actionDesc: 'CREATE',
+        sourceService: 'master-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      });
+
+      throw error;
+    }
+  }
 
 
 
-async listGeneralDiscounts({
-  page ,
-  limit ,
-  filters = {},
-  sortBy = "name",
-  sortOrder = "asc",
-  searchTerm,
-  dropdown = false,
-}: {
-  page?: number;
-  limit?: number;
-  filters?: Record<string, any>;
-  sortBy?: string;
-  sortOrder?: "asc" | "desc";
-  searchTerm?: string;
-  dropdown?: boolean;
-}) {
-  const parsedPage = Number(page) > 0 ? Number(page) : 0;
-  const parsedLimit = Number(limit) > 0 ? Number(limit) : 0;
 
-  const { productId, policyTypeId, ...mainFilters } = filters;
 
-  const queryOptions = buildQueryOptions({
-    entityName: "discount",
-    filters: mainFilters,
+  async getGeneralDiscount(id: string, meta?: any) {
+    try {
+      const discount = await this.repo.findFirst<GeneralDiscount>('generalDiscount', {
+        id,
+        isDeleted: false,
+      });
+
+      if (!discount) {
+        return ResponseFactory.notFound(ResponseMessages.GENERAL_DISCOUNT.NOT_FOUND);
+      }
+
+      let product: GeneralKeyValueStore | null = null;
+      let policyType: GeneralKeyValueStore | null = null;
+
+      const mapping = await this.repo.findFirst<GeneralProductDiscountMap>(
+        'generalProductDiscountMap',
+        { discountId: discount.id, isDeleted: false }
+      );
+
+      if (mapping) {
+        if (mapping.productId) {
+          product = await this.repo.findFirst<GeneralKeyValueStore>(
+            'generalKeyValueStore',
+            { id: mapping.productId, isDeleted: false }
+          );
+        }
+
+        if (mapping.policyTypeId) {
+          policyType = await this.repo.findFirst<GeneralKeyValueStore>(
+            'generalKeyValueStore',
+            { id: mapping.policyTypeId, isDeleted: false }
+          );
+        }
+      }
+      this.logger.info({ action: 'GET_DISCOUNT_SUCCESS', discountId: id });
+
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityId: discount.id,
+        actionDesc: 'CREATE',
+        sourceService: 'master-service',
+        severity: 'INFO',
+        fullAfterData: discount,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      });
+
+      return {
+        ...discount,
+        product: product
+          ? {
+            id: product.id,
+            keyName: product.keyName,
+            categoryId: product.categoryId ?? null,
+          }
+          : null,
+        policyType: policyType
+          ? {
+            id: policyType.id,
+            keyName: policyType.keyName,
+          }
+          : null,
+      };
+    } catch (error) {
+      this.logger.error({
+        action: 'GET_GENERAL_DISCOUNT_FAILED',
+        id,
+        meta,
+        error: error.message,
+      });
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        actionDesc: 'VIEW',
+        sourceService: 'master-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      });
+
+      throw error;
+    }
+  }
+
+
+
+  async listGeneralDiscounts({
+    page,
+    limit,
+    filters = {},
+    sortBy = "name",
+    sortOrder = "asc",
     searchTerm,
-    sortBy,
-    sortOrder,
-    page: parsedPage,
-    limit: parsedLimit,
-    dropdown,
-    deletedField: "isDeleted",
-  });
+    dropdown = false,
+  }: {
+    page?: number;
+    limit?: number;
+    filters?: Record<string, any>;
+    sortBy?: string;
+    sortOrder?: "asc" | "desc";
+    searchTerm?: string;
+    dropdown?: boolean;
+  }) {
+    const parsedPage = Number(page) > 0 ? Number(page) : 0;
+    const parsedLimit = Number(limit) > 0 ? Number(limit) : 0;
 
-  const { dropdown: _unused, ...repoQuery } = queryOptions;
+    const { productId, policyTypeId, ...mainFilters } = filters;
 
- 
-  if (dropdown) {
-    const items = await this.repo.findAll<GeneralDiscount>("generalDiscount", {
+    const queryOptions = buildQueryOptions({
+      entityName: "discount",
+      filters: mainFilters,
+      searchTerm,
+      sortBy,
+      sortOrder,
+      page: parsedPage,
+      limit: parsedLimit,
+      dropdown,
+      deletedField: "isDeleted",
+    });
+
+    const { dropdown: _unused, ...repoQuery } = queryOptions;
+
+
+    if (dropdown) {
+      const items = await this.repo.findAll<GeneralDiscount>("generalDiscount", {
+        where: repoQuery.where,
+        orderBy: repoQuery.orderBy,
+        select: repoQuery.select,
+      });
+
+      return {
+        items,
+        total: items.length,
+        currentPage: 1,
+        totalPages: 1,
+        limit: items.length,
+      };
+    }
+
+
+    let discounts = await this.repo.findAll<GeneralDiscount>("generalDiscount", {
       where: repoQuery.where,
       orderBy: repoQuery.orderBy,
-      select: repoQuery.select, 
+      skip: repoQuery.skip,
+      take: repoQuery.take,
+    });
+
+    const total = await this.repo.count("generalDiscount", repoQuery.where);
+
+    if (!discounts.length) {
+      return {
+        items: [],
+        total: 0,
+        currentPage: parsedPage,
+        totalPages: Math.ceil(total / parsedLimit),
+        limit: parsedLimit,
+      };
+    }
+
+    const discountIds = discounts.map(d => d.id);
+
+    let mappings: GeneralProductDiscountMap[] = await this.repo.findAll<GeneralProductDiscountMap>(
+      "generalProductDiscountMap",
+      {
+        where: {
+          discountId: { in: discountIds },
+          ...(productId && { productId }),
+          ...(policyTypeId && { policyTypeId }),
+        },
+      }
+    );
+
+    if (productId || policyTypeId) {
+      const validDiscountIds = mappings.map(m => m.discountId);
+      discounts = discounts.filter(d => validDiscountIds.includes(d.id));
+    }
+
+    const productIds = mappings.map(m => m.productId).filter(Boolean);
+    const policyTypeIds = mappings.map(m => m.policyTypeId).filter(Boolean);
+
+    const products = productIds.length
+      ? await this.repo.findAll<GeneralKeyValueStore>("generalKeyValueStore", {
+        where: { id: { in: productIds }, isDeleted: false },
+      })
+      : [];
+
+    const policyTypes = policyTypeIds.length
+      ? await this.repo.findAll<GeneralKeyValueStore>("generalKeyValueStore", {
+        where: { id: { in: policyTypeIds }, isDeleted: false },
+      })
+      : [];
+
+    const items = discounts.map(discount => {
+      const mapping = mappings.find(m => m.discountId === discount.id);
+      const product = mapping ? products.find(p => p.id === mapping.productId) : null;
+      const policyType = mapping ? policyTypes.find(p => p.id === mapping.policyTypeId) : null;
+
+      return {
+        ...discount,
+        productId: mapping?.productId ?? null,
+        policyTypeId: mapping?.policyTypeId ?? null,
+        product: product
+          ? { id: product.id, keyName: product.keyName, categoryId: product.categoryId ?? null }
+          : null,
+        policyType: policyType ? { id: policyType.id, keyName: policyType.keyName } : null,
+      };
     });
 
     return {
       items,
-      total: items.length,
-      currentPage: 1,
-      totalPages: 1,
-      limit: items.length,
-    };
-  }
-
-  
-  let discounts = await this.repo.findAll<GeneralDiscount>("generalDiscount", {
-    where: repoQuery.where,
-    orderBy: repoQuery.orderBy,
-    skip: repoQuery.skip,
-    take: repoQuery.take,
-  });
-
-  const total = await this.repo.count("generalDiscount", repoQuery.where);
-
-  if (!discounts.length) {
-    return {
-      items: [],
-      total: 0,
+      total,
       currentPage: parsedPage,
       totalPages: Math.ceil(total / parsedLimit),
       limit: parsedLimit,
     };
   }
 
-  const discountIds = discounts.map(d => d.id);
-
-  let mappings: GeneralProductDiscountMap[] = await this.repo.findAll<GeneralProductDiscountMap>(
-    "generalProductDiscountMap",
-    {
-      where: {
-        discountId: { in: discountIds },
-        ...(productId && { productId }),
-        ...(policyTypeId && { policyTypeId }),
-      },
-    }
-  );
-
-  if (productId || policyTypeId) {
-    const validDiscountIds = mappings.map(m => m.discountId);
-    discounts = discounts.filter(d => validDiscountIds.includes(d.id));
-  }
-
-  const productIds = mappings.map(m => m.productId).filter(Boolean);
-  const policyTypeIds = mappings.map(m => m.policyTypeId).filter(Boolean);
-
-  const products = productIds.length
-    ? await this.repo.findAll<GeneralKeyValueStore>("generalKeyValueStore", {
-        where: { id: { in: productIds }, isDeleted: false },
-      })
-    : [];
-
-  const policyTypes = policyTypeIds.length
-    ? await this.repo.findAll<GeneralKeyValueStore>("generalKeyValueStore", {
-        where: { id: { in: policyTypeIds }, isDeleted: false },
-      })
-    : [];
-
-  const items = discounts.map(discount => {
-    const mapping = mappings.find(m => m.discountId === discount.id);
-    const product = mapping ? products.find(p => p.id === mapping.productId) : null;
-    const policyType = mapping ? policyTypes.find(p => p.id === mapping.policyTypeId) : null;
-
-    return {
-      ...discount,
-      productId: mapping?.productId ?? null,
-      policyTypeId: mapping?.policyTypeId ?? null,
-      product: product
-        ? { id: product.id, keyName: product.keyName, categoryId: product.categoryId ?? null }
-        : null,
-      policyType: policyType ? { id: policyType.id, keyName: policyType.keyName } : null,
-    };
-  });
-
-  return {
-    items,
-    total,
-    currentPage: parsedPage,
-    totalPages: Math.ceil(total / parsedLimit),
-    limit: parsedLimit,
-  };
-}
 
 
-
-
-
-
-
-
-async updateGeneralDiscount(id: string, dto: UpdateGeneralDiscountDto) {
-  const existing = await this.repo.findFirst<GeneralDiscount>('generalDiscount', {
-    id,
-    isDeleted: false,
-  });
-
-  if (!existing) {
-    return ResponseFactory.notFound(ResponseMessages.GENERAL_DISCOUNT.NOT_FOUND);
-  }
-
-  if (dto.name && dto.name !== existing.name) {
-    const allWithName = await this.repo.findAll<GeneralDiscount>('generalDiscount', {
-      where: { name: dto.name, isDeleted: false },
+  async updateGeneralDiscount(id: string, dto: UpdateGeneralDiscountDto,meta?:any) {
+    try{
+    const existing = await this.repo.findFirst<GeneralDiscount>('generalDiscount', {
+      id,
+      isDeleted: false,
     });
-    const duplicate = allWithName.find(d => d.id !== id);
-    if (duplicate) {
-      return ResponseFactory.conflict(ResponseMessages.GENERAL_DISCOUNT.ALREADY_EXISTS);
-    }
-  }
 
-  const updatedDiscount = await this.repo.update<GeneralDiscount, Partial<GeneralDiscount>>(
-    'generalDiscount',
-    { id },
-    {
-      name: dto.name ?? existing.name,
-      description: dto.description ?? existing.description,
-      maxLimit: dto.maxLimit ?? existing.maxLimit,
-      autoApply: dto.autoApply ?? existing.autoApply,
-      mandatory: dto.mandatory ?? existing.mandatory,
-      isActive: dto.isActive ?? existing.isActive,
-      updatedAt: new Date(),
-    }
-  );
-
-  if (dto.productId || dto.policyTypeId) {
-    const mapping = await this.repo.findFirst<GeneralProductDiscountMap>(
-      'generalProductDiscountMap',
-      { discountId: id }
-    );
-
-    if (!mapping) {
+    if (!existing) {
+      this.logger.warn({ action: 'UPDATE_DISCOUNT_NOT_FOUND', id }, 'Discount not found');
       return ResponseFactory.notFound(ResponseMessages.GENERAL_DISCOUNT.NOT_FOUND);
     }
 
-    const dataToUpdate: Partial<GeneralProductDiscountMap> = {};
-
-    if (dto.productId) {
-      const product = await this.repo.findFirst<GeneralKeyValueStore>(
-        'generalKeyValueStore',
-        { id: dto.productId, isDeleted: false }
-      );
-      if (!product) return ResponseFactory.notFound(ResponseMessages.GENERAL_DISCOUNT.PRODUCT_NOT_FOUND);
-      dataToUpdate.productId = product.id;
+    if (dto.name && dto.name !== existing.name) {
+      const allWithName = await this.repo.findAll<GeneralDiscount>('generalDiscount', {
+        where: { name: dto.name, isDeleted: false },
+      });
+      const duplicate = allWithName.find(d => d.id !== id);
+      if (duplicate) {
+        this.logger.warn(
+          { action: 'UPDATE_DISCOUNT_DUPLICATE_NAME', name: dto.name },
+          'Duplicate discount name found'
+        );
+        return ResponseFactory.conflict(ResponseMessages.GENERAL_DISCOUNT.ALREADY_EXISTS);
+      }
     }
 
-    if (dto.policyTypeId) {
-      const policyType = await this.repo.findFirst<GeneralKeyValueStore>(
-        'generalKeyValueStore',
-        { id: dto.policyTypeId, isDeleted: false }
+    const updatedDiscount = await this.repo.update<GeneralDiscount, Partial<GeneralDiscount>>(
+      'generalDiscount',
+      { id },
+      {
+        name: dto.name ?? existing.name,
+        description: dto.description ?? existing.description,
+        maxLimit: dto.maxLimit ?? existing.maxLimit,
+        autoApply: dto.autoApply ?? existing.autoApply,
+        mandatory: dto.mandatory ?? existing.mandatory,
+        isActive: dto.isActive ?? existing.isActive,
+        updatedAt: new Date(),
+      }
+    );
+
+    if (dto.productId || dto.policyTypeId) {
+      const mapping = await this.repo.findFirst<GeneralProductDiscountMap>(
+        'generalProductDiscountMap',
+        { discountId: id }
       );
-      if (!policyType) return ResponseFactory.notFound(ResponseMessages.GENERAL_DISCOUNT.POLICY_NOTFOUND);
-      dataToUpdate.policyTypeId = policyType.id;
+
+      if (!mapping) {
+        this.logger.warn({ action: 'UPDATE_DISCOUNT_MAPPING_NOT_FOUND', id });
+        return ResponseFactory.notFound(ResponseMessages.GENERAL_DISCOUNT.NOT_FOUND);
+      }
+
+      const dataToUpdate: Partial<GeneralProductDiscountMap> = {};
+
+      if (dto.productId) {
+          this.logger.warn({ action: 'UPDATE_DISCOUNT_PRODUCT_NOT_FOUND', id, productId: dto.productId });
+        const product = await this.repo.findFirst<GeneralKeyValueStore>(
+          'generalKeyValueStore',
+          { id: dto.productId, isDeleted: false }
+        );
+        if (!product) return ResponseFactory.notFound(ResponseMessages.GENERAL_DISCOUNT.PRODUCT_NOT_FOUND);
+        dataToUpdate.productId = product.id;
+      }
+
+      if (dto.policyTypeId) {
+         this.logger.warn({ action: 'UPDATE_DISCOUNT_POLICY_NOT_FOUND', id, policyTypeId: dto.policyTypeId });
+        const policyType = await this.repo.findFirst<GeneralKeyValueStore>(
+          'generalKeyValueStore',
+          { id: dto.policyTypeId, isDeleted: false }
+        );
+        if (!policyType) return ResponseFactory.notFound(ResponseMessages.GENERAL_DISCOUNT.POLICY_NOTFOUND);
+        dataToUpdate.policyTypeId = policyType.id;
+      }
+
+      await this.repo.update<GeneralProductDiscountMap, Partial<GeneralProductDiscountMap>>(
+        'generalProductDiscountMap',
+        { id: mapping.id },
+        dataToUpdate
+      );
+    }
+  this.logger.info(
+      { action: 'UPDATE_DISCOUNT_SUCCESS', id },
+      'Discount updated successfully'
+    );
+
+    await this.auditHelper.log({
+      // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+      entityId: id,
+      actionDesc: 'UPDATE',
+      sourceService: 'master-service',
+      severity: 'INFO',
+      fullBeforeData: existing,
+      fullAfterData: updatedDiscount,
+      requestId: meta?.requestId,
+      correlationId: meta?.correlationId,
+      ipAddress: meta?.ipAddress,
+      userAgent: meta?.userAgent,
+    });
+    return updatedDiscount;
+  }catch(error){
+    this.logger.error(
+      { action: 'UPDATE_DISCOUNT_ERROR', id, error: error.message, stack: error.stack },
+      'Error occurred while updating discount'
+    );
+
+    await this.auditHelper.log({
+      // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+      entityId: id,
+      actionDesc: 'UPDATE',
+      sourceService: 'master-service',
+      severity: 'ERROR',
+      metadata: { error: error.message, stack: error.stack },
+      requestId: meta?.requestId,
+      correlationId: meta?.correlationId,
+      ipAddress: meta?.ipAddress,
+      userAgent: meta?.userAgent,
+    });
+
+    throw error;
+  }
+  }
+
+  async deleteGeneralDiscount(ids: string[] | string,meta?: any) {
+    try{
+    const idArray = Array.isArray(ids) ? ids.filter(Boolean) : [ids].filter(Boolean);
+
+    const existingDiscounts = await this.repo.findAll<GeneralDiscount>(
+      'generalDiscount',
+      { where: { id: { in: idArray }, isDeleted: false } }
+    );
+
+    if (!existingDiscounts.length) {
+      return ResponseFactory.notFound('No active discounts found for the given IDs.');
     }
 
-    await this.repo.update<GeneralProductDiscountMap, Partial<GeneralProductDiscountMap>>(
+    const foundIds = existingDiscounts.map(d => d.id);
+    const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+
+    if (notFoundIds.length > 0) {
+      return ResponseFactory.notFound(
+        `Discounts with IDs ${notFoundIds.join(', ')} not found or already deleted.`
+      );
+    }
+
+    await this.repo.updateMany(
       'generalProductDiscountMap',
-      { id: mapping.id },
-      dataToUpdate
+      { discountId: { in: foundIds } },
+      { isDeleted: true, updatedAt: new Date() }
     );
-  }
 
-  return updatedDiscount;
-}
-
-async deleteGeneralDiscount(ids: string[] | string) {
-  const idArray = Array.isArray(ids) ? ids.filter(Boolean) : [ids].filter(Boolean);
-
-  const existingDiscounts = await this.repo.findAll<GeneralDiscount>(
-    'generalDiscount',
-    { where: { id: { in: idArray }, isDeleted: false } }
-  );
-
-  if (!existingDiscounts.length) {
-    return ResponseFactory.notFound('No active discounts found for the given IDs.');
-  }
-
-  const foundIds = existingDiscounts.map(d => d.id);
-  const notFoundIds = idArray.filter(id => !foundIds.includes(id));
-
-  if (notFoundIds.length > 0) {
-    return ResponseFactory.notFound(
-      `Discounts with IDs ${notFoundIds.join(', ')} not found or already deleted.`
+    await this.repo.updateMany(
+      'generalDiscount',
+      { id: { in: foundIds } },
+      { isDeleted: true, isActive: false, updatedAt: new Date() }
     );
+     this.logger.info(
+      { action: 'DELETE_DISCOUNT_SUCCESS', deletedCount: foundIds.length, ids: foundIds },
+      'Discount(s) deleted successfully'
+    );
+
+    await this.auditHelper.log({
+      // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+      entityId: foundIds.join(','),
+      actionDesc: 'DELETE',
+      sourceService: 'master-service',
+      severity: 'INFO',
+      metadata: { deletedIds: foundIds },
+      requestId: meta?.requestId,
+      correlationId: meta?.correlationId,
+      ipAddress: meta?.ipAddress,
+      userAgent: meta?.userAgent,
+    });
   }
+catch (error) {
+      this.logger.error(
+        { action: 'DELETE_COVERAGE_ERROR', error: error.message, stack: error.stack },
+        'Error occurred while deleting coverages'
+      );
 
-  await this.repo.updateMany(
-    'generalProductDiscountMap',
-    { discountId: { in: foundIds } },
-    { isDeleted: true, updatedAt: new Date() }
-  );
-
-  await this.repo.updateMany(
-    'generalDiscount',
-    { id: { in: foundIds } },
-    { isDeleted: true, isActive: false, updatedAt: new Date() }
-  );
-
- 
-}
-
+      await this.auditHelper.log({
+        actionDesc: 'DELETE',
+        sourceService: 'master-service',
+        severity: 'ERROR',
+        metadata: { error: error.message},
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      });
+   throw error;
+    }
+  }
 
 
 }

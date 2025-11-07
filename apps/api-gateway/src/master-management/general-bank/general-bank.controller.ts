@@ -1,12 +1,14 @@
 
 
-import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { CreateGeneralBankDto, UpdateGeneralBankDto } from '../dtos/general-bank.dto';
 import { GeneralBankService } from './general-bank.service';
 import { DeleteDto, PaginationDto } from '@app/shared/dtos/pagination.dto';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 
 @ApiTags("General Bank")
 @Controller("reference")
@@ -17,8 +19,11 @@ export class GeneralBankController {
 @ApiOperation({ summary: "Create a new bank" })
 @ApiTags('General Bank')
 @ApiResponse({ status: 201, description: ResponseMessages.GENERALBANK.CREATE_SUCCESS, type: BaseResponse<CreateGeneralBankDto> })
-async createBank(@Body() dto: CreateGeneralBankDto): Promise<BaseResponse<CreateGeneralBankDto>> {
-  const bodyType = await this.vehicleService.createGeneralBank(dto);
+async createBank(@Body() dto: CreateGeneralBankDto,
+ @Req() req: ExpressRequest,
+): Promise<BaseResponse<CreateGeneralBankDto>> {
+  const meta = extractMeta(req);
+  const bodyType = await this.vehicleService.createGeneralBank(dto,meta);
   return ResponseFactory.created(bodyType, ResponseMessages.GENERALBANK.CREATE_SUCCESS);
 }
 
@@ -26,8 +31,11 @@ async createBank(@Body() dto: CreateGeneralBankDto): Promise<BaseResponse<Create
 @ApiOperation({ summary: "Get a bank by ID" })
 @ApiTags('General Bank')
 @ApiResponse({ status: 200, description: ResponseMessages.GENERALBANK.FETCH_SUCCESS, type: BaseResponse<CreateGeneralBankDto> })
-async getGeneralBank(@Param("id") id: string): Promise<BaseResponse<CreateGeneralBankDto>> {
-  const generalbank = await this.vehicleService.getGeneralBank(id);
+async getGeneralBank(@Param("id") id: string,
+    @Req() req: ExpressRequest
+): Promise<BaseResponse<CreateGeneralBankDto>> {
+  const meta = extractMeta(req);
+  const generalbank = await this.vehicleService.getGeneralBank(id,meta);
   return ResponseFactory.success(generalbank, ResponseMessages.GENERALBANK.FETCH_SUCCESS);
 }
 
@@ -35,8 +43,10 @@ async getGeneralBank(@Param("id") id: string): Promise<BaseResponse<CreateGenera
 @ApiOperation({ summary: "Update a bank by ID" })
 @ApiTags('General Bank')
 @ApiResponse({ status: 200, description: ResponseMessages.GENERALBANK.UPDATE_SUCCESS, type: BaseResponse<UpdateGeneralBankDto> })
-async updateGeneralBank(@Param("id") id: string, @Body() dto: UpdateGeneralBankDto): Promise<BaseResponse<UpdateGeneralBankDto>> {
-  const updatedBodyType = await this.vehicleService.updateGeneralBank({ ...dto, id });
+async updateGeneralBank(@Param("id") id: string, @Body() dto: UpdateGeneralBankDto,    @Req() req: ExpressRequest
+): Promise<BaseResponse<UpdateGeneralBankDto>> {
+  const meta = extractMeta(req);
+  const updatedBodyType = await this.vehicleService.updateGeneralBank({ ...dto, id },meta);
   return ResponseFactory.success(updatedBodyType, ResponseMessages.GENERALBANK.UPDATE_SUCCESS);
 }
 
@@ -63,9 +73,11 @@ async listGeneralBank(@Query() query: PaginationDto): Promise<BaseResponse<any>>
 @ApiTags('General Bank')
 @ApiResponse({ status: 200, description: ResponseMessages.GENERALBANK.DELETE_SUCCESS, type: BaseResponse<null> })
 async deleteBank(
-  @Body() dto: DeleteDto
+  @Body() dto: DeleteDto,
+  @Req() req: ExpressRequest
 ): Promise<BaseResponse<null>> {
-  await this.vehicleService.deleteGeneralBank(dto);
+  const meta = extractMeta(req);
+  await this.vehicleService.deleteGeneralBank(dto,meta);
   return ResponseFactory.success(null, ResponseMessages.GENERALBANK.DELETE_SUCCESS);
 }
 }

@@ -1,0 +1,9 @@
+import { Request } from 'express';
+import { RequestIdUtil } from './request-id.util';
+
+export const extractMeta = (req: Request) => ({
+  requestId: (req.headers['x-request-id'] as string) || RequestIdUtil.generate(),
+  correlationId: (req.headers['x-correlation-id'] as string) || RequestIdUtil.generate(),
+  ipAddress: (req.headers['x-forwarded-for'] as string) || req.socket?.remoteAddress || req.ip || 'unknown',
+  userAgent: req.headers['user-agent'] as string,
+});

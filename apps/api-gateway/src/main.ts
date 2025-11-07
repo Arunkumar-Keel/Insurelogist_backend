@@ -5,6 +5,7 @@ import { GlobalResponseInterceptor, GlobalExceptionFilter } from '@app/shared';
 import { ConfigService } from '@nestjs/config';
 import { BadRequestException, RequestMethod, ValidationPipe } from '@nestjs/common';
 import { Reflector } from "@nestjs/core";
+import { HttpLoggingInterceptor } from '@app/shared/logger';
 
 
 
@@ -34,7 +35,10 @@ async function bootstrap() {
     },
     }),
   );
+ app.useGlobalInterceptors(app.get(HttpLoggingInterceptor));
 
+  // Validation, response interceptor, exception filter
+ 
   const reflector = app.get(Reflector);    
   app.useGlobalInterceptors(new GlobalResponseInterceptor(reflector));
   

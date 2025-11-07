@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/common';
 import { GeneralDiscountService } from './general-discount.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { BaseResponse, ResponseFactory } from '@app/shared';
@@ -6,6 +6,8 @@ import { CreateGeneralDiscountDto, ListDiscountDto, UpdateGeneralDiscountDto } f
 import { DiscountValue } from './interface/general-discount.interface';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 
 @Controller("reference")
 export class GeneralDiscountController {
@@ -20,9 +22,12 @@ export class GeneralDiscountController {
     type: BaseResponse<DiscountValue>,
   })
   async CreateGeneralDiscount(
-    @Body() dto: CreateGeneralDiscountDto
+    @Body() dto: CreateGeneralDiscountDto,
+    @Req() req: ExpressRequest,
+    
   ): Promise<BaseResponse<DiscountValue>> {
-    const discount = await this.generalDiscountService.CreateGeneralDiscount(dto);
+    const meta = extractMeta(req);
+    const discount = await this.generalDiscountService.CreateGeneralDiscount(dto,meta);
     return ResponseFactory.created(discount, ResponseMessages.GENERAL_DISCOUNT.CREATE_SUCCESS);
   }
 
@@ -37,9 +42,12 @@ export class GeneralDiscountController {
     type: BaseResponse<DiscountValue>,
   })
   async GetGeneralDiscount(
-    @Param("id") id: string
+    @Param("id") id: string,
+   @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<DiscountValue>> {
-    const discount = await this.generalDiscountService.GetGeneralDiscount(id);
+    const meta = extractMeta(req);
+    const discount = await this.generalDiscountService.GetGeneralDiscount(id,meta);
     return ResponseFactory.success(discount, ResponseMessages.GENERAL_DISCOUNT.FETCH_SUCCESS);
   }
 
@@ -91,9 +99,12 @@ const {
   })
   async updateGeneralDiscount(
     @Param("id") id: string,
-    @Body() dto: UpdateGeneralDiscountDto
+    @Body() dto: UpdateGeneralDiscountDto,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<DiscountValue>> {
-    const updated = await this.generalDiscountService.updateGeneralDiscount({ ...dto, id });
+        const meta = extractMeta(req);
+    const updated = await this.generalDiscountService.updateGeneralDiscount({ ...dto, id },meta);
     return ResponseFactory.success(updated, ResponseMessages.GENERAL_DISCOUNT.UPDATE_SUCCESS);
   }
 
@@ -106,9 +117,11 @@ const {
     type: BaseResponse<null>,
   })
   async deleteGeneralDiscount(
-     @Body() dto: DeleteDto
+     @Body() dto: DeleteDto,
+      @Req() req: ExpressRequest
   ): Promise<BaseResponse<null>> {
-    await this.generalDiscountService.deleteGeneralDiscount(dto);
+    const meta = extractMeta(req);
+    await this.generalDiscountService.deleteGeneralDiscount(dto,meta);
     return ResponseFactory.success(null, ResponseMessages.GENERAL_DISCOUNT.DELETE_SUCCESS);
   }
 

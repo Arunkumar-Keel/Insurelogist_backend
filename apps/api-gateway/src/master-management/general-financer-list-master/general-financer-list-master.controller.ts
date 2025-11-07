@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/common';
 import { GeneralFinancerListMasterService } from './general-financer-list-master.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
@@ -6,6 +6,8 @@ import { GeneralFinancerList } from './interface/general-financer-list-master.in
 import { CreateGeneralFinancerListDto, ListGeneralFinancerListDto, SearchGeneralFinancerListDto, UpdateGeneralFinancerListDto } from './dto/general-financer-list-master.dto';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 
 @Controller("reference")
 export class GeneralFinancerListMasterController {
@@ -21,9 +23,12 @@ export class GeneralFinancerListMasterController {
     type: BaseResponse<GeneralFinancerList>,
   })
   async CreateGeneralFinancerListMaster(
-    @Body() dto: CreateGeneralFinancerListDto
+    @Body() dto: CreateGeneralFinancerListDto,
+    @Req() req: ExpressRequest,
+    
   ): Promise<BaseResponse<GeneralFinancerList>> {
-    const financer = await this.generalFinancerListMasterService.CreateGeneralFinancerListMaster(dto);
+     const meta = extractMeta(req);
+    const financer = await this.generalFinancerListMasterService.CreateGeneralFinancerListMaster(dto,meta);
     return ResponseFactory.created(financer, ResponseMessages.GENERALFINANCERLISTMASTER.CREATE_SUCCESS);
   }
 
@@ -38,9 +43,12 @@ export class GeneralFinancerListMasterController {
     type: BaseResponse<GeneralFinancerList>,
   })
   async GetGeneralFinancerListMaster(
-    @Param("id") id: string
+    @Param("id") id: string,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<GeneralFinancerList>> {
-    const keyValue = await this.generalFinancerListMasterService.GetGeneralFinancerListMaster(id);
+    const meta = extractMeta(req);
+    const keyValue = await this.generalFinancerListMasterService.GetGeneralFinancerListMaster(id,meta);
     return ResponseFactory.success(keyValue, ResponseMessages.GENERALFINANCERLISTMASTER.FETCH_SUCCESS);
   }
 
@@ -90,9 +98,11 @@ export class GeneralFinancerListMasterController {
   })
   async updateGeneralFinancerListMaster(
     @Param("id") id: string,
-    @Body() dto: UpdateGeneralFinancerListDto
+    @Body() dto: UpdateGeneralFinancerListDto,
+     @Req() req: ExpressRequest
   ): Promise<BaseResponse<GeneralFinancerList>> {
-    const updated = await this.generalFinancerListMasterService.updateGeneralFinancerListMaster({ ...dto, id });
+    const meta = extractMeta(req);
+    const updated = await this.generalFinancerListMasterService.updateGeneralFinancerListMaster({ ...dto, id },meta);
     return ResponseFactory.success(updated, ResponseMessages.GENERALFINANCERLISTMASTER.UPDATE_SUCCESS);
   }
 
@@ -105,9 +115,11 @@ export class GeneralFinancerListMasterController {
     type: BaseResponse<null>,
   })
   async deleteGeneralFinancerListMaster(
-     @Body() dto: DeleteDto
+     @Body() dto: DeleteDto,
+    @Req() req: ExpressRequest
   ): Promise<BaseResponse<null>> {
-    await this.generalFinancerListMasterService.deleteGeneralFinancerListMaster(dto);
+    const meta = extractMeta(req);
+    await this.generalFinancerListMasterService.deleteGeneralFinancerListMaster(dto,meta);
     return ResponseFactory.success(null, ResponseMessages.GENERALFINANCERLISTMASTER.DELETE_SUCCESS);
   }
   // Financer List Master Search

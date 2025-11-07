@@ -8,21 +8,23 @@ export class GeneralInsurerController {
   constructor(private readonly generalInsurerService: GeneralInsurerService) {}
 
   @GrpcMethod('MasterManagementService', 'CreateInsurer')
-  async createInsurerMaster(data: CreateInsurerDto) {
+  async createInsurerMaster(data: CreateInsurerDto& { meta?: any }) {
     const result = await this.generalInsurerService.createInsurerMaster(data);
     return result;
   }
 
   @GrpcMethod('MasterManagementService', 'GetInsurer')
 
-  async getInsurerMaster(data: { id: string }) {
-    return this.generalInsurerService.getInsurerMaster(data.id);
+  async getInsurerMaster(data: { id: string ;meta?: any}) {
+    return this.generalInsurerService.getInsurerMaster(data.id,data.meta);
   }
+   
   
-  @GrpcMethod('MasterManagementService', 'UpdateInsurer')
-  async updateInsurerMaster(data: { id: string } & UpdateInsurerDto) {
-    return this.generalInsurerService.updateInsurerMaster(data);
-  }
+ @GrpcMethod('MasterManagementService', 'UpdateInsurer')
+async updateInsurerMaster(data: { id: string; meta?: any } & UpdateInsurerDto) {
+  const { meta, ...dto } = data;
+  return this.generalInsurerService.updateInsurerMaster(dto, meta);
+}
 
   @GrpcMethod('MasterManagementService', 'ListInsurers')
   async listInsurerMaster(data: { page: number; limit: number; filters?: Record<string, string>; }) {
@@ -55,8 +57,8 @@ export class GeneralInsurerController {
     };
   }
   @GrpcMethod('MasterManagementService', 'DeleteInsurer')
-  async deleteInsurerMaster(data: { ids: string[] }) {
-    await this.generalInsurerService.deleteInsurerMaster(data.ids);
+  async deleteInsurerMaster(data: { ids: string[],meta?: any }) {
+    await this.generalInsurerService.deleteInsurerMaster(data.ids,data.meta);
     return {};
   }
 }

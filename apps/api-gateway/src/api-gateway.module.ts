@@ -5,6 +5,7 @@ import { MotorInsuranceModule } from './motor-insurance/motor-insurance.module';
 import { ApiGatewayController } from './api-gateway.controller';
 import { ApiEngineModule } from './api-engine/api-engine.module';
 import { SchemaModule } from './api-engine/schema/schema.module';
+import { AppLoggerModule } from '@app/shared/logger';
 
 @Module({
   imports: [
@@ -12,7 +13,8 @@ import { SchemaModule } from './api-engine/schema/schema.module';
     MasterManagementModule,
     MotorInsuranceModule,
     ApiEngineModule,
-    SchemaModule
+    SchemaModule,
+    AppLoggerModule
   ],
   controllers: [ApiGatewayController],  
 })

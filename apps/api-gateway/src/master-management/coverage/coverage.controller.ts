@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/common';
 import { CoverageService } from './coverage.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
@@ -6,6 +6,8 @@ import { CreateGeneralCoveragesDto, ListGeneralCoveragesDto, SearchGeneralCovera
 import { CoverageValue } from '../interfaces/coverage.interface';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 
 @Controller("reference")
 export class CoverageController {
@@ -21,9 +23,12 @@ export class CoverageController {
     type: BaseResponse<CreateGeneralCoveragesDto>,
   })
   async createGeneralCoverage(
-    @Body() dto: CreateGeneralCoveragesDto
+    @Body() dto: CreateGeneralCoveragesDto,
+     @Req() req: ExpressRequest,
+
   ): Promise<BaseResponse<CoverageValue>> {
-    const Coverages = await this.coverageService.createGeneralCoverage(dto);
+    const meta = extractMeta(req);
+    const Coverages = await this.coverageService.createGeneralCoverage(dto,meta);
     return ResponseFactory.created(Coverages, ResponseMessages.GENERAL_COVERAGE.CREATE_SUCCESS);
   }
 
@@ -39,9 +44,11 @@ export class CoverageController {
     type: BaseResponse<CoverageValue>,
   })
   async getGeneralCoverage(
-    @Param("id") id: string
+    @Param("id") id: string,
+    @Req() req: ExpressRequest
   ): Promise<BaseResponse<CoverageValue>> {
-    const Coverages = await this.coverageService.getGeneralCoverage(id);
+    const meta = extractMeta(req);
+    const Coverages = await this.coverageService.getGeneralCoverage(id,meta);
     return ResponseFactory.success(Coverages, ResponseMessages.GENERAL_COVERAGE.FETCH_SUCCESS);
   }
 
@@ -102,9 +109,11 @@ const { items = [], total = 0, currentPage = pageNum, totalPages = Math.ceil(tot
   })
   async updateGeneralCoverage(
     @Param("id") id: string,
-    @Body() dto: UpdateCoveragedto
+    @Body() dto: UpdateCoveragedto,
+    @Req() req: ExpressRequest
   ): Promise<BaseResponse<CoverageValue>> {
-    const updated = await this.coverageService.updateGeneralCoverage({ ...dto, id });
+      const meta = extractMeta(req);
+    const updated = await this.coverageService.updateGeneralCoverage({ ...dto, id },meta);
     return ResponseFactory.success(updated,ResponseMessages.GENERAL_COVERAGE.UPDATE_SUCCESS
 );
   }
@@ -118,9 +127,11 @@ const { items = [], total = 0, currentPage = pageNum, totalPages = Math.ceil(tot
     type: BaseResponse<null>,
   })
   async deleteGeneralCoverage(
-     @Body() dto: DeleteDto
+     @Body() dto: DeleteDto,
+    @Req() req: ExpressRequest
   ): Promise<BaseResponse<null>> {
-    await this.coverageService.deleteGeneralCoverage(dto);
+    const meta = extractMeta(req);
+    await this.coverageService.deleteGeneralCoverage(dto,meta);
     return ResponseFactory.success(null, ResponseMessages.GENERAL_COVERAGE.DELETE_SUCCESS);
   }
   // Coverages Search

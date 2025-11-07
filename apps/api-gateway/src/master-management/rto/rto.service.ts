@@ -6,16 +6,16 @@ import type { ClientGrpc } from '@nestjs/microservices';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface IMasterManagementServiceGrpc {
-  CreateRTO(data: CreateRTODto): Observable<RTOValue>;
+  CreateRTO(data: CreateRTODto,meta?: Record<string, any>): Observable<RTOValue>;
     ListRTO(data: { page: number; limit: number }): Observable<{
           items: ListRTODto[];
           totalItems: number;
           currentPage: number;
           totalPages: number;
         }>;
-    GetRTO(data: { id: string }): Observable<RTOValue>;
-    UpdateRTO(data: { id: string } & UpdateRTODto): Observable<RTOValue>;
-    DeleteRTO(data: { ids: string[] }): Observable<{}>;
+    GetRTO(data: { id: string,meta?: Record<string, any> }): Observable<RTOValue>;
+    UpdateRTO(data: { id: string,meta?: Record<string, any> } & UpdateRTODto): Observable<RTOValue>;
+    DeleteRTO(data: { ids: string[],meta?: Record<string, any> }): Observable<{}>;
     RTOSearch(data: SearchGeneralRTODto): Observable<{ items: SearchGeneralRTODto[]; total: number }>;
   
 }
@@ -26,14 +26,15 @@ export class RtoService {
            onModuleInit() {
            this.grpcService = this.client.getService<IMasterManagementServiceGrpc>('MasterManagementService');
          }
-  async createRTO(dto: CreateRTODto) {
-     return await firstValueFrom(this.grpcService.CreateRTO(dto));
+  async createRTO(dto: CreateRTODto,meta?: Record<string, any>) {
+    const payload = { ...dto, meta };  
+    return await firstValueFrom(this.grpcService.CreateRTO(payload));
    }
  
  
  
-   async getRTO(id: string) {
-     return await firstValueFrom(this.grpcService.GetRTO({ id }));
+   async getRTO(id: string,meta?: Record<string, any>) {
+     return await firstValueFrom(this.grpcService.GetRTO({ id ,meta}));
    }
  async listRTO(pagination: {
   page: number;
@@ -66,13 +67,13 @@ export class RtoService {
   };
 }
 
-   async updateRTO(dto: UpdateRTODto & { id: string }) {
-     return await firstValueFrom(this.grpcService.UpdateRTO(dto));
+   async updateRTO(dto: UpdateRTODto & { id: string },meta?: any) {
+     return await firstValueFrom(this.grpcService.UpdateRTO({ ...dto, meta }));
    }
  
-   async deleteRTO(dto:DeleteDto) {
+   async deleteRTO(dto:DeleteDto,meta?: Record<string, any>) {
      return await firstValueFrom(
-       this.grpcService.DeleteRTO({ ids:dto.ids })
+       this.grpcService.DeleteRTO({ ids: dto.ids,meta })
      );
    }
    async RTOSearch(searchDto: SearchGeneralRTODto) {

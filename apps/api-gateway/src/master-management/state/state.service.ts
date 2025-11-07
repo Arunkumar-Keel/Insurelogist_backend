@@ -6,18 +6,17 @@ import type { ClientGrpc } from '@nestjs/microservices';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface IMasterManagementServiceGrpc {
-  createGeneralState(data: CreateGeneralStateDto): Observable<StateValue>;
-  getGeneralState(data: { id: string }): Observable<StateValue>;
+  createGeneralState(data: CreateGeneralStateDto,meta?: Record<string, any>): Observable<StateValue>;
+  getGeneralState(data: { id: string ,meta?: Record<string, any>}): Observable<StateValue>;
   listGeneralState(data: { page: number; limit: number }): Observable<{
     items: StateValue[];
     totalItems: number;
     currentPage: number;
     totalPages: number;
   }>;
-  updateGeneralState(data: { id: string } & UpdateGeneralStateDto): Observable<StateValue>;
-  deleteGeneralState(data: { ids: string[] }): Observable<{}>;
+  updateGeneralState(data: { id: string,meta?: Record<string, any> } & UpdateGeneralStateDto): Observable<StateValue>;
+  deleteGeneralState(data: { ids: string[] ,meta?: Record<string, any>}): Observable<{}>;
   stateSearch(data: SearchGeneralStateDto): Observable<{ items: SearchGeneralStateDto[]; total: number }>;
-  GetStateIplId(data: { iplStateId: string }): Observable<StateValue>;
 
 }
 
@@ -31,14 +30,15 @@ export class StateService {
     this.grpcService = this.client.getService<IMasterManagementServiceGrpc>('MasterManagementService');
   }
 
-  async createGeneralState(dto: CreateGeneralStateDto): Promise<StateValue> {
-    return await firstValueFrom(this.grpcService.createGeneralState(dto));
-  }
+  async createGeneralState(dto: CreateGeneralStateDto, meta?: Record<string, any>): Promise<StateValue> {
+  const payload = { ...dto, meta };  
+  return await firstValueFrom(this.grpcService.createGeneralState(payload));
+}
 
 
 
-  async getState(id: string): Promise<StateValue> {
-    return await firstValueFrom(this.grpcService.getGeneralState({ id }));
+  async getState(id: string,meta?: Record<string, any>): Promise<StateValue> {
+    return await firstValueFrom(this.grpcService.getGeneralState({ id ,meta}));
   }
  
   async listState(
@@ -83,12 +83,12 @@ export class StateService {
   }
 
 
-  async updateState(id: string, dto: UpdateGeneralStateDto): Promise<StateValue> {
-    return await firstValueFrom(this.grpcService.updateGeneralState({ ...dto, id }));
+  async updateState(id: string, dto: UpdateGeneralStateDto,meta?: Record<string, any>): Promise<StateValue> {
+    return await firstValueFrom(this.grpcService.updateGeneralState({ ...dto, id,meta }));
   }
 
-  async deleteState(dto: DeleteDto) {
-    await firstValueFrom(this.grpcService.deleteGeneralState({ ids: dto.ids }));
+  async deleteState(dto: DeleteDto,meta?: Record<string, any>) {
+    await firstValueFrom(this.grpcService.deleteGeneralState({ ids: dto.ids,meta }));
   }
 
   async stateSearch(searchDto: SearchGeneralStateDto) {

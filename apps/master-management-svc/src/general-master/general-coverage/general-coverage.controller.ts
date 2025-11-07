@@ -8,15 +8,17 @@ export class GeneralCoverageController {
   constructor(private readonly generalCoverageService: GeneralCoverageService) { }
 
   @GrpcMethod('MasterManagementService', 'CreateGeneralCoverage')
-  async createGeneralCoverage(data: CreateGeneralCoveragesDto) {
+  async createGeneralCoverage(data: CreateGeneralCoveragesDto & { meta?: any }) {
     const coverage= await this.generalCoverageService.createGeneralCoverage(data);
     return {coverage}
   }
 
  
   @GrpcMethod('MasterManagementService', 'GetGeneralCoverage')
-  async getGeneralCoverage({ id }: { id: string }) {
-    const coverage = await this.generalCoverageService.getGeneralCoverage(id);
+  async getGeneralCoverage(payload: { id: string;meta?: any }) {
+        const { id, meta } = payload;
+
+    const coverage = await this.generalCoverageService.getGeneralCoverage(id,meta);
     return { coverage };
   }
 
@@ -83,15 +85,15 @@ async listGeneralCoverage(data: ListCoveragedto): Promise<{
 
 
   @GrpcMethod('MasterManagementService', 'UpdateGeneralCoverage')
-  async updateGeneralCoverage(data: { id: string } & UpdateCoveragedto) {
-    const { id, ...dto } = data;
-    const coverage=await this.generalCoverageService.updateGeneralCoverage(id, dto);
+  async updateGeneralCoverage(data: { id: string,meta?: any  } & UpdateCoveragedto) {
+    const { id, meta, ...dto } = data;
+    const coverage=await this.generalCoverageService.updateGeneralCoverage(id, dto,meta);
     return {coverage}
   }
 
  @GrpcMethod('MasterManagementService', 'DeleteGeneralCoverage')
-async deleteGeneralCoverage(data: { ids: string[] }) {
-  return await this.generalCoverageService.deleteGeneralCoverage(data.ids);
+async deleteGeneralCoverage(data: { ids: string[],meta?: any }) {
+  return await this.generalCoverageService.deleteGeneralCoverage(data.ids,data.meta);
 }
 
 

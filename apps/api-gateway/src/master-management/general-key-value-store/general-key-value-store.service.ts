@@ -7,17 +7,17 @@ import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface IMasterManagementServiceGrpc {
 
-createGeneralKeyValueStore(data: CreateGeneralKeyValueStoreDto): Observable<GeneralKeyValueStore>;
+createGeneralKeyValueStore(data: CreateGeneralKeyValueStoreDto,meta?: Record<string, any>): Observable<GeneralKeyValueStore>;
   listGeneralKeyValueStore(data: {}): Observable<{ items: GeneralKeyValueStore[] }>;
-  getGeneralKeyValueStore(data: { id: string }): Observable<GeneralKeyValueStore>;
+  getGeneralKeyValueStore(data: { id: string,meta?: Record<string, any> }): Observable<GeneralKeyValueStore>;
   listGeneralKeyValueStoreAll(data: { page: number; limit: number }): Observable<{
       items: ListGeneralKeyValueStoreDto[];
       totalItems: number;
       currentPage: number;
       totalPages: number;
     }>;
-  updateGeneralKeyValueStore(data: { id: string } & UpdateGeneralKeyValueStoreDto): Observable<GeneralKeyValueStore>;
-  deleteGeneralKeyValueStore(data: { ids: string[] }): Observable<{}>;
+  updateGeneralKeyValueStore(data: { id: string,meta?: Record<string, any> } & UpdateGeneralKeyValueStoreDto): Observable<GeneralKeyValueStore>;
+  deleteGeneralKeyValueStore(data: { ids: string[],meta?: Record<string, any> }): Observable<{}>;
   GeneralKeyValueStoreSearch(data: SearchGeneralKeyValueStoreDto): Observable<{ items: SearchGeneralKeyValueStoreDto[]; total: number }>;
 }
 @Injectable()
@@ -30,15 +30,16 @@ export class GeneralKeyValueStoreService {
         this.grpcService = this.client.getService<IMasterManagementServiceGrpc>('MasterManagementService');
       }
     
-  async createGeneralKeyValueStore(dto: CreateGeneralKeyValueStoreDto) {
-     return await firstValueFrom(this.grpcService.createGeneralKeyValueStore(dto));
+  async createGeneralKeyValueStore(dto: CreateGeneralKeyValueStoreDto,meta?: Record<string, any>) {
+      const payload = { ...dto, meta };  
+     return await firstValueFrom(this.grpcService.createGeneralKeyValueStore(payload));
  
    }
    
   
  
-   async getGeneralKeyValueStore(id: string) {
-     return await firstValueFrom(this.grpcService.getGeneralKeyValueStore({ id }));
+   async getGeneralKeyValueStore(id: string,meta?: Record<string, any>) {
+     return await firstValueFrom(this.grpcService.getGeneralKeyValueStore({ id,meta }));
    }
  
  async listGeneralKeyValueStoreAll(pagination: {
@@ -73,13 +74,13 @@ export class GeneralKeyValueStoreService {
 }
 
 
-   async updateGeneralKeyValueStore(dto: UpdateGeneralKeyValueStoreDto & { id: string }) {
-     return await firstValueFrom(this.grpcService.updateGeneralKeyValueStore(dto));
+   async updateGeneralKeyValueStore(dto: UpdateGeneralKeyValueStoreDto & { id: string },meta?: any) {
+     return await firstValueFrom(this.grpcService.updateGeneralKeyValueStore({ ...dto, meta }));
    }
  
-   async deleteGeneralKeyStoreCategory(dto: DeleteDto) {
+   async deleteGeneralKeyStoreCategory(dto: DeleteDto,meta?: Record<string, any>) {
      return await firstValueFrom(
-       this.grpcService.deleteGeneralKeyValueStore({  ids: dto.ids })
+       this.grpcService.deleteGeneralKeyValueStore({  ids: dto.ids,meta })
      );
    }
    
