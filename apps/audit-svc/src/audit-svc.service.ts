@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { PrismaService } from './prisma/prisma.service';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { CreateAuditLogDto } from './dto/audit-log.dto';
+import { CreateAuditLogDto, CreateThirdpartyAuditDto } from './dto/audit-log.dto';
 import { AuditEventType, AuditLog } from './interface/audit-svc.interface';
 
 @Injectable()
@@ -97,4 +97,42 @@ export class AuditSvcService {
       throw error;
     }
   }
+  async createThirdpartyAuditLog(dto: CreateThirdpartyAuditDto) {
+  try {
+    const log = await this.repo.create('thirdpartyAudit', {
+      partner: dto.partner,
+      partnerEndpoint: dto.partnerEndpoint,
+      requestId: dto.requestId,
+      correlationId: dto.correlationId,
+      sourceService: dto.sourceService,
+      method: dto.method,
+      statusCode: dto.statusCode,
+      status: dto.status,
+      durationMs: dto.durationMs,
+      requestHeaders: dto.requestHeaders,
+      requestPayload: dto.requestPayload,
+      responseHeaders: dto.responseHeaders,
+      responsePayload: dto.responsePayload,
+      errorMessage: dto.errorMessage,
+      retryCount: dto.retryCount ?? 0,
+      createdAt: new Date(),
+    });
+
+    this.logger.info({
+      action: 'CREATE_THIRDPARTY_AUDIT_SUCCESS',
+      partner: dto.partner,
+      sourceService: dto.sourceService,
+    });
+
+    return { message: 'Third-party audit log created successfully', log };
+  } catch (error) {
+    this.logger.error({
+      action: 'CREATE_THIRDPARTY_AUDIT_FAILED',
+      message: error.message,
+      stack: error.stack,
+    });
+    throw error;
+  }
+}
+
 }
