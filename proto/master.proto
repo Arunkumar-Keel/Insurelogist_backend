@@ -231,20 +231,20 @@ message VehicleBodyType {
   int32 totalPages = 3;  
   int32 currentPage = 4;
   }
-message CreateMakeRequest { string name = 1; string logo = 2; bool isActive = 3; }
-message GetMakeRequest { string id = 1; }
-message UpdateMakeRequest { string id = 1; string name = 2; string logo = 3; bool isActive = 4; bool isDeleted = 5; }
-message DeleteMakeRequest { string ids = 1; }
+message CreateMakeRequest { string name = 1; string logo = 2; bool isActive = 3;  RequestMetadata meta =4;}
+message GetMakeRequest { string id = 1;  RequestMetadata meta =2;}
+message UpdateMakeRequest { string id = 1; string name = 2; string logo = 3; bool isActive = 4; bool isDeleted = 5;  RequestMetadata meta =6; }
+message DeleteMakeRequest { string ids = 1;   RequestMetadata meta =2;}
 
-message CreateModelRequest { string name = 1; string motorCategoryId = 2; string motorMakeId = 3; bool isActive = 4;}
-message GetModelRequest { string id = 1; }
-message UpdateModelRequest { string id = 1; string name = 2; string motorCategoryId = 3; string motorMakeId = 4; bool isActive = 5; bool isDeleted = 6; }
-message DeleteModelRequest { string ids = 1; }
+message CreateModelRequest { string name = 1; string motorCategoryId = 2; string motorMakeId = 3; bool isActive = 4;  RequestMetadata meta =5;}
+message GetModelRequest { string id = 1;  RequestMetadata meta =2; }
+message UpdateModelRequest { string id = 1; string name = 2; string motorCategoryId = 3; string motorMakeId = 4; bool isActive = 5; bool isDeleted = 6;  RequestMetadata meta =7; }
+message DeleteModelRequest { string ids = 1;  RequestMetadata meta =2; }
 
-message CreateVariantRequest { string name = 1; string motorCategoryId = 2; string motorModelId = 3; string fuelTypeId = 4; string bodyTypeId = 5; int32 engineCapacity = 6; int32 seatCapacity = 7;  int32 carryingCapacity = 8;  int32 iibCode = 9;  int32 wheels = 10; int32 launchYear = 11; bool isActive = 12; string bodyStyleId=13; string normalizedMmv=14;}
-message GetVariantRequest { string id = 1; }
-message UpdateVariantRequest { string id = 1; string name = 2; string motorCategoryId = 3; string motorModelId = 4; string fuelTypeId = 5; string bodyTypeId = 6; int32 engineCapacity = 7; int32 seatCapacity = 8;  int32 carryingCapacity = 9;  int32 iibCode = 10;  int32 wheels = 11; int32 launchYear = 12; bool isActive = 13; bool isDeleted = 14;string normalizedMmv=15;string bodyStyleId=16; }
-message DeleteVariantRequest { string ids = 1; }
+message CreateVariantRequest { string name = 1; string motorCategoryId = 2; string motorModelId = 3; string fuelTypeId = 4; string bodyTypeId = 5; int32 engineCapacity = 6; int32 seatCapacity = 7;  int32 carryingCapacity = 8;  int32 iibCode = 9;  int32 wheels = 10; int32 launchYear = 11; bool isActive = 12; string bodyStyleId=13; string normalizedMmv=14;  RequestMetadata meta =15;}
+message GetVariantRequest { string id = 1;  RequestMetadata meta =2; }
+message UpdateVariantRequest { string id = 1; string name = 2; string motorCategoryId = 3; string motorModelId = 4; string fuelTypeId = 5; string bodyTypeId = 6; int32 engineCapacity = 7; int32 seatCapacity = 8;  int32 carryingCapacity = 9;  int32 iibCode = 10;  int32 wheels = 11; int32 launchYear = 12; bool isActive = 13; bool isDeleted = 14;string normalizedMmv=15;string bodyStyleId=16;  RequestMetadata meta =17; }
+message DeleteVariantRequest { string ids = 1;  RequestMetadata meta =2; }
 message ListVariantRequest {
   int32 page = 1;
   int32 limit = 2;
@@ -353,29 +353,37 @@ message CreateBodyStyleRequest {
   string name = 1; 
   string motorBodyTypeId = 2; 
   bool isActive = 3; 
+  RequestMetadata meta =4;
+
 }
-message GetBodyStyleRequest { string id = 1; }
+message GetBodyStyleRequest { string id = 1;  RequestMetadata meta =2;
+ }
 message UpdateBodyStyleRequest { 
   string id = 1;
   string motorBodyTypeId = 2; 
   string name = 3; 
   bool isActive = 4; 
+  RequestMetadata meta =5;
+
 }
-message DeleteBodyStyleRequest { string ids = 1; }
+message DeleteBodyStyleRequest { string ids = 1;  RequestMetadata meta =2;
+ }
 
 message CreateBodyTypeRequest {
   string name = 1;
   bool isActive = 2;
   bool isDeleted = 3;
   string createdBy = 4;
+  RequestMetadata meta =5;
 }
-message GetBodyTypeRequest { string id = 1; }
+message GetBodyTypeRequest { string id = 1;RequestMetadata meta =2; }
 message UpdateBodyTypeRequest {
   string id = 1;
   string name = 2;
   bool isActive = 3;
   bool isDeleted = 4;
   string updatedBy = 5;
+  RequestMetadata meta =6;
 }
 message ListBodyTypeRequest{
    int32 page = 1;
@@ -389,7 +397,7 @@ message ListBodyTypeRequest{
   string searchTerm = 9;
   bool dropdown = 10;
 }
-message DeleteBodyTypeRequest { string ids = 1; }
+message DeleteBodyTypeRequest { string ids = 1;RequestMetadata meta =2; }
 
 
 message ParseVehicleRequest { string query = 1; int32 top_k = 2; }

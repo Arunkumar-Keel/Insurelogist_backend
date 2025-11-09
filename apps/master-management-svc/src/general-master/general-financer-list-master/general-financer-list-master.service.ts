@@ -57,7 +57,7 @@ export class GeneralFinancerListMasterService {
                 correlationId: meta?.correlationId,
                 ipAddress: meta?.ipAddress,
                 userAgent: meta?.userAgent,
-            });
+            }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
             return newFinancer;
         } catch (error) {
             this.logger.error(
@@ -79,7 +79,7 @@ export class GeneralFinancerListMasterService {
                 correlationId: meta?.correlationId,
                 ipAddress: meta?.ipAddress,
                 userAgent: meta?.userAgent,
-            });
+            }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
             throw error;
 
         }
@@ -121,7 +121,7 @@ export class GeneralFinancerListMasterService {
                 correlationId: meta?.correlationId,
                 ipAddress: meta?.ipAddress,
                 userAgent: meta?.userAgent,
-            });
+            }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
             return financer
 
         } catch (error) {
@@ -141,7 +141,7 @@ export class GeneralFinancerListMasterService {
                 correlationId: meta?.correlationId,
                 ipAddress: meta?.ipAddress,
                 userAgent: meta?.userAgent,
-            });
+            }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
             throw error;
 
         }
@@ -264,7 +264,7 @@ export class GeneralFinancerListMasterService {
                 correlationId: meta?.correlationId,
                 ipAddress: meta?.ipAddress,
                 userAgent: meta?.userAgent,
-            });
+            }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
             return updated;
         } catch (error) {
@@ -285,7 +285,7 @@ export class GeneralFinancerListMasterService {
                 correlationId: meta?.correlationId,
                 ipAddress: meta?.ipAddress,
                 userAgent: meta?.userAgent,
-            });
+            }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
             throw error;
         }
@@ -350,7 +350,7 @@ export class GeneralFinancerListMasterService {
                 correlationId: meta?.correlationId,
                 ipAddress: meta?.ipAddress,
                 userAgent: meta?.userAgent,
-            });
+            }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
         } catch (error) {
             await this.auditHelper.log({
                 actionDesc: 'DELETE',
@@ -361,7 +361,7 @@ export class GeneralFinancerListMasterService {
                 correlationId: meta?.correlationId,
                 ipAddress: meta?.ipAddress,
                 userAgent: meta?.userAgent,
-            });
+            }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
             throw error;
         }
     }

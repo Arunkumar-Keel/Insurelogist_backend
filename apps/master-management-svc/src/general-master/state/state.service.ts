@@ -70,7 +70,6 @@ export class StateService {
         actionDesc: 'CREATE',
         sourceService: 'master-service',
         severity: 'INFO',
-        status: 'PROCESSED',
         fullAfterData: newState,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
@@ -364,7 +363,7 @@ export class StateService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      });
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       return updated;
     }
     catch (error) {
@@ -384,7 +383,7 @@ export class StateService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      });
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
     }

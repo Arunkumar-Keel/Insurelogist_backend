@@ -121,19 +121,7 @@ export class CityService {
           `City with ID ${id} not found`
         );
 
-        await this.auditHelper.log({
-          entityTypeId: 'generalCity',
-          entityId: id,
-          actionDesc: 'GET_CITY_NOT_FOUND',
-          sourceService: 'master-service',
-          severity: 'WARN',
-          metadata: { message: `City with ID ${id} not found` },
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-        });
-
+       
         return ResponseFactory.notFound(`City with ID ${id} not found`);
       }
       const district = city.districtId
@@ -369,18 +357,6 @@ export class CityService {
 
       if (!existing) {
         this.logger.warn({ action: 'UPDATE_CITY_NOT_FOUND', id });
-        await this.auditHelper.log({
-          entityTypeId: 'generalCity',
-          entityId: id,
-          actionDesc: 'UPDATE_CITY_NOT_FOUND',
-          sourceService: 'master-service',
-          severity: 'WARN',
-          metadata: { message: 'City not found' },
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-        });
         return ResponseFactory.notFound(ResponseMessages.GENERAL_CITY.NOT_FOUND);
       }
       const finalDistrictId = dto.districtId ?? existing.districtId;
@@ -394,18 +370,7 @@ export class CityService {
 
         if (duplicate && duplicate.id !== id) {
           this.logger.warn({ action: 'UPDATE_CITY_DUPLICATE', name: finalName });
-          await this.auditHelper.log({
-            entityTypeId: 'generalCity',
-            entityId: id,
-            actionDesc: 'UPDATE_CITY_DUPLICATE',
-            sourceService: 'master-service',
-            severity: 'WARN',
-            metadata: { duplicateCityId: duplicate.id, name: finalName },
-            requestId: meta?.requestId,
-            correlationId: meta?.correlationId,
-            ipAddress: meta?.ipAddress,
-            userAgent: meta?.userAgent,
-          });
+         
           return ResponseFactory.conflict(ResponseMessages.GENERAL_CITY.ALREADY_EXISTS);
         }
       }
@@ -416,18 +381,7 @@ export class CityService {
 
       if (!district) {
         this.logger.warn({ action: 'UPDATE_CITY_DISTRICT_NOT_FOUND', districtId: finalDistrictId });
-        await this.auditHelper.log({
-          entityTypeId: 'generalCity',
-          entityId: id,
-          actionDesc: 'UPDATE_CITY_DISTRICT_NOT_FOUND',
-          sourceService: 'master-service',
-          severity: 'WARN',
-          metadata: { districtId: finalDistrictId },
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-        });
+      
         return ResponseFactory.notFound(ResponseMessages.GENERAL_DISTRICT.NOT_FOUND);
       }
       const displayName = `${finalName} (${district.name})`;

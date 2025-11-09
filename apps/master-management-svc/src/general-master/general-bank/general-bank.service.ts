@@ -34,19 +34,7 @@ export class GeneralBankService {
           `Bank with name '${dto.name}' already exists`
         );
 
-        await this.auditHelper.log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalBank'),
-          entityId: existingBank.id,
-          actionDesc: 'CREATE',
-          sourceService: 'master-service',
-          severity: 'WARN',
-          metadata: { attemptedName: dto.name },
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-        });
-
+       
         return ResponseFactory.conflict(ResponseMessages.GENERALBANK.ALREADY_EXISTS);
       }
 
@@ -75,7 +63,7 @@ export class GeneralBankService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      });
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       return newBank;
     } catch (error) {
       this.logger.error(
@@ -93,7 +81,7 @@ export class GeneralBankService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      });
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
     }
@@ -111,19 +99,6 @@ export class GeneralBankService {
           { action: 'GET_BANK_NOT_FOUND', bankId: id },
           `Bank with ID ${id} not found`
         );
-        await this.auditHelper.log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalBank'),
-          entityId: id,
-          actionDesc: 'VIEW',
-          sourceService: 'master-service',
-          severity: 'WARN',
-          metadata: { message: 'Bank not found' },
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-        });
-        return ResponseFactory.notFound(ResponseMessages.GENERALBANK.NOT_FOUND);
       }
       this.logger.info(
         { action: 'GET_BANK_SUCCESS', bankId: id },
@@ -141,7 +116,7 @@ export class GeneralBankService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      });
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       return generalBank;
     } catch (error) {
       this.logger.error(
@@ -159,7 +134,7 @@ export class GeneralBankService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      });
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
 
@@ -178,19 +153,7 @@ export class GeneralBankService {
         `Bank with ID ${id} not found`
       );
 
-      await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalBank'),
-        entityId: id,
-        actionDesc: 'UPDATE',
-        sourceService: 'master-service',
-        severity: 'WARN',
-        metadata: { message: 'Bank not found' },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      });
-
+     
       return ResponseFactory.notFound(ResponseMessages.GENERALBANK.NOT_FOUND);
     }
 
@@ -220,7 +183,7 @@ export class GeneralBankService {
       correlationId: meta?.correlationId,
       ipAddress: meta?.ipAddress,
       userAgent: meta?.userAgent,
-    });
+    }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
     return updatedBank;
   } catch (error) {
@@ -240,7 +203,7 @@ export class GeneralBankService {
       correlationId: meta?.correlationId,
       ipAddress: meta?.ipAddress,
       userAgent: meta?.userAgent,
-    });
+    }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
     throw error;
   }
@@ -294,17 +257,7 @@ export class GeneralBankService {
         { action: 'DELETE_BANK_NOT_FOUND', bankIds: idArray },
         'No active banks found for the given IDs'
       );
-      await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalBank'),
-        actionDesc: 'DELETE',
-        sourceService: 'master-service',
-        severity: 'WARN',
-        metadata: { message: 'No active banks found', bankIds: idArray },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      });
+     
       return ResponseFactory.notFound(
         `Banks with IDs ${idArray.join(', ')} not found or already deleted`,
       );
@@ -318,18 +271,7 @@ export class GeneralBankService {
         { action: 'DELETE_BANK_PARTIAL_NOT_FOUND', notFoundIds },
         'Some banks were not found'
       );
-      await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalBank'),
-        entityId: notFoundIds.join(','),
-        actionDesc: 'DELETE_PARTIAL',
-        sourceService: 'master-service',
-        severity: 'WARN',
-        metadata: { message: 'Some banks not found', notFoundIds },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      });
+     
       return ResponseFactory.notFound(
         `Banks with IDs ${notFoundIds.join(', ')} not found or already deleted`,
       );
@@ -357,7 +299,7 @@ export class GeneralBankService {
       correlationId: meta?.correlationId,
       ipAddress: meta?.ipAddress,
       userAgent: meta?.userAgent,
-    });
+    }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
   }
 
 

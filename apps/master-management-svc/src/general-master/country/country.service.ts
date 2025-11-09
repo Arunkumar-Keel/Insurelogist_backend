@@ -121,7 +121,7 @@ export class CountryService {
         this.auditHelper.log({
             entityTypeId: 'generalCountry',
             entityId: country.id,
-            actionDesc: 'READ',
+            actionDesc: 'VIEW',
             sourceService: 'master-service',
             severity: 'INFO',
             fullAfterData: country,

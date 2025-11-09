@@ -8,8 +8,8 @@ import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 
 interface MotorbodyStyleGrpc {
-createBodyStyle(data: CreateBodyStyleDto): Observable<VehicleBodyStyle>;
-  getBodyStyle(data: { id: string }): Observable<VehicleBodyStyle>;
+createBodyStyle(data: CreateBodyStyleDto,meta?: Record<string, any>): Observable<VehicleBodyStyle>;
+  getBodyStyle(data: { id: string,meta?: Record<string, any> }): Observable<VehicleBodyStyle>;
 listBodyStyles(data: {
   page: number;
   limit: number;
@@ -20,8 +20,8 @@ listBodyStyles(data: {
   currentPage: number;
   totalPages: number;
 }>;
-  updateBodyStyle(data: { id: string } & UpdateBodyStyleDto): Observable<VehicleBodyStyle>;
-  deleteBodyStyle(data: { ids: string[] }): Observable<{}>;
+  updateBodyStyle(data: { id: string,meta?: Record<string, any> } & UpdateBodyStyleDto): Observable<VehicleBodyStyle>;
+  deleteBodyStyle(data: { ids: string[],meta?: Record<string, any>}): Observable<{}>;
 }
 
 export class MotorBodyStyleService {
@@ -34,16 +34,17 @@ export class MotorBodyStyleService {
         this.grpcService = this.client.getService<MotorbodyStyleGrpc>('MasterManagementService');
       }
 
-async createBodyStyle(dto: CreateBodyStyleDto) {
-    return await firstValueFrom(this.grpcService.createBodyStyle(dto));
+async createBodyStyle(dto: CreateBodyStyleDto,meta?: Record<string, any>) {
+  const payload = { ...dto, meta };  
+  return await firstValueFrom(this.grpcService.createBodyStyle(payload));
   }
 
-  async getBodyStyle(id: string) {
-    return await firstValueFrom(this.grpcService.getBodyStyle({ id }));
+  async getBodyStyle(id: string,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.getBodyStyle({ id ,meta}));
   }
 
-  async updateBodyStyle(dto: UpdateBodyStyleDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.updateBodyStyle(dto));
+  async updateBodyStyle(dto: UpdateBodyStyleDto & { id: string },meta?: any) {
+    return await firstValueFrom(this.grpcService.updateBodyStyle({ ...dto, meta }));
   }
 
 
@@ -80,7 +81,7 @@ async listBodyStyle(pagination: BodyStyleListDto) {
 }
 
 
-  async deleteBodyStyle(dto:DeleteDto) {
-    return await firstValueFrom(this.grpcService.deleteBodyStyle({ ids: dto.ids}));
+  async deleteBodyStyle(dto:DeleteDto,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.deleteBodyStyle({ ids: dto.ids,meta}));
   }
 }
