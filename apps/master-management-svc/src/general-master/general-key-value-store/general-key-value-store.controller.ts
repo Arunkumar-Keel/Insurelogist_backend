@@ -8,14 +8,14 @@ export class GeneralKeyValueStoreController {
   constructor(private readonly generalKeyValueStoreService: GeneralKeyValueStoreService) {}
 
    @GrpcMethod('MasterManagementService', 'CreateGeneralKeyValueStore')
-   async createGeneralKeyValueStore(data: CreateGeneralKeyValueStoreDto) {
+   async createGeneralKeyValueStore(data: CreateGeneralKeyValueStoreDto& { meta?: any }) {
      return this.generalKeyValueStoreService.createGeneralKeyValueStore(data);
    }
  
   
    @GrpcMethod('MasterManagementService', 'GetGeneralKeyValueStore')
-   async getGeneralKeyValueStore({ id }: { id: string }) {
-     const category = await this.generalKeyValueStoreService.getGeneralKeyValueStore(id);
+   async getGeneralKeyValueStore(data: { id: string ;meta?: any}) {
+     const category = await this.generalKeyValueStoreService.getGeneralKeyValueStore(data.id,data.meta);
      return category;
    }
  @GrpcMethod('MasterManagementService', 'ListGeneralKeyValueStoreAll')
@@ -75,13 +75,13 @@ async listGeneralKeyValueStoreAll(payload:ListGeneralKeyValueStoreAllDto): Promi
  
  
    @GrpcMethod('MasterManagementService', 'UpdateGeneralKeyValueStore')
-   async updateGeneralKeyValueStore(data: { id: string } & UpdateGeneralKeyValueStoreDto) {
-     const { id, ...dto } = data;
-     return this.generalKeyValueStoreService.updateGeneralKeyValueStore(id, dto);
+   async updateGeneralKeyValueStore(data: { id: string;meta?: any } & UpdateGeneralKeyValueStoreDto) {
+    const { id,meta, ...dto } = data;
+     return this.generalKeyValueStoreService.updateGeneralKeyValueStore(id, dto,meta);
    }
    @GrpcMethod('MasterManagementService', 'DeleteGeneralKeyValueStore')
-   async deleteGeneralKeyValueStore(data: {  ids: string[] }) {
-    await  this.generalKeyValueStoreService.deleteGeneralKeyValueStore(data.ids); return {};
+   async deleteGeneralKeyValueStore(data: {  ids: string[],meta?: any }) {
+    await  this.generalKeyValueStoreService.deleteGeneralKeyValueStore(data.ids,data.meta); return {};
    }
  
 //    @GrpcMethod('MasterManagementService', 'GeneralKeyValueStoreSearch')

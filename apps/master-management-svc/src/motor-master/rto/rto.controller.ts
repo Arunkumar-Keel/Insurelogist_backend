@@ -9,13 +9,13 @@ export class RtoController {
 
 
   @GrpcMethod('MasterManagementService', 'CreateRTO')
-  async createRTO(data: CreateRTODto) {
+  async createRTO(data: CreateRTODto & { meta?: any }) {
     return this.rtoService.createRTO(data);
   }
 
   @GrpcMethod('MasterManagementService', 'GetRTO')
-  async getRTO({ id }: { id: string }) {
-    const rto = await this.rtoService.getRTO(id);
+  async getRTO(data: { id: string ;meta?: any}) {
+    const rto = await this.rtoService.getRTO(data.id,data.meta);
     return rto;
   }
 
@@ -72,15 +72,15 @@ export class RtoController {
 
 
   @GrpcMethod('MasterManagementService', 'UpdateRTO')
-  async updateRTO(data: { id: string } & UpdateRTODto) {
-    const { id, ...dto } = data;
-   const rto=await this.rtoService.updateRTO(id, dto);
+  async updateRTO(data: { id: string,meta?: any } & UpdateRTODto) {
+    const { id,meta, ...dto } = data;
+   const rto=await this.rtoService.updateRTO(id, dto,meta);
    return rto
   }
 
   @GrpcMethod('MasterManagementService', 'DeleteRTO')
-  async deleteRTO(data: { ids: string[] }) {
-    await this.rtoService.deleteRTO(data.ids); return {};
+  async deleteRTO(data: { ids: string[],meta?: any }) {
+    await this.rtoService.deleteRTO(data.ids,data.meta); return {};
   }
 
 //   @GrpcMethod('MasterManagementService', 'RTOSearch')

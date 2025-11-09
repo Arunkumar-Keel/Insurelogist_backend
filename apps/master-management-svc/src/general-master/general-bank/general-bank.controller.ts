@@ -8,18 +8,20 @@ export class GeneralBankController {
   constructor(private readonly generalBankService: GeneralBankService) {}
 
   @GrpcMethod('MasterManagementService', 'CreateGeneralBank')
-  async CreateGeneralBank(data: CreateGeneralBankDto) {
+  async CreateGeneralBank(data: CreateGeneralBankDto & { meta?: any }) {
     return this.generalBankService.createGeneralBank(data);
   }
 
   @GrpcMethod('MasterManagementService', 'GetGeneralBank')
-  async getGeneralBank(data: { id: string }) {
-    return this.generalBankService.getGeneralBank(data.id);
+  async getGeneralBank(data: { id: string;meta?: any }) {
+    const { id, meta } = data;
+    return this.generalBankService.getGeneralBank(id,meta);
   }
 
   @GrpcMethod('MasterManagementService', 'UpdateGeneralBank')
-  async updateGeneralBank(data: { id: string } & UpdateGeneralBankDto) {
-    return this.generalBankService.updateBank(data);
+  async updateGeneralBank(data: { id: string; meta?: any } & UpdateGeneralBankDto) {
+    const { id, meta, ...dto } = data;
+    return this.generalBankService.updateBank(id, dto, meta);
   }
 
   @GrpcMethod('MasterManagementService', 'ListGeneralBank')
@@ -49,8 +51,8 @@ export class GeneralBankController {
     };
   }
   @GrpcMethod('MasterManagementService', 'DeleteGeneralBank')
-  async deleteGeneralBank(data: { ids: string[] }) {
-    await this.generalBankService.deleteGeneralBank(data.ids);
+  async deleteGeneralBank(data: { ids: string[],meta?: any }) {
+    await this.generalBankService.deleteGeneralBank(data.ids,data.meta);
     return {};
   }
 }

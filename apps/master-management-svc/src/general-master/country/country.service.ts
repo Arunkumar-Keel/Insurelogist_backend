@@ -9,14 +9,14 @@ import { ResponseFactory } from '@app/shared';
 import { GeneralCountry } from './interface/country.interface';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
-// import type { Logger } from 'pino';
+import type { Logger } from 'pino';
 @Injectable()
 export class CountryService {
     private readonly repo: RepositoryService;
     constructor(
         private readonly prisma: PrismaService,
         private readonly auditHelper: AuditPublisher,
-        // @Inject('LOGGER') private readonly logger: Logger,
+        @Inject('LOGGER') private readonly logger: Logger,
     ) {
         this.repo = new RepositoryService(prisma);
     }
@@ -32,15 +32,15 @@ export class CountryService {
             });
 
             if (existingCountry) {
-                // this.logger.warn(
-                //     {
-                //         action: 'CREATE_COUNTRY_DUPLICATE',
-                //         name: dto.name,
-                //         code: dto.code,
-                //         requestId: meta?.requestId,
-                //     },
-                //     'Country already exists',
-                // );
+                this.logger.warn(
+                    {
+                        action: 'CREATE_COUNTRY_DUPLICATE',
+                        name: dto.name,
+                        code: dto.code,
+                        requestId: meta?.requestId,
+                    },
+                    'Country already exists',
+                );
                 return ResponseFactory.conflict('Country already exists');
             }
 
@@ -55,16 +55,16 @@ export class CountryService {
                     isActive: dto.isActive ?? true,
                 },
             );
-            // this.logger.info(
-            //     {
-            //         action: 'CREATE_COUNTRY_SUCCESS',
-            //         id: newCountry.id,
-            //         name: newCountry.name,
-            //         code: newCountry.code,
-            //         requestId: meta?.requestId,
-            //     },
-            //     'Country created successfully',
-            // );
+            this.logger.info(
+                {
+                    action: 'CREATE_COUNTRY_SUCCESS',
+                    id: newCountry.id,
+                    name: newCountry.name,
+                    code: newCountry.code,
+                    requestId: meta?.requestId,
+                },
+                'Country created successfully',
+            );
 
             // Fire-and-forget audit for success
             this.auditHelper.log({
@@ -73,7 +73,6 @@ export class CountryService {
                 actionDesc: 'CREATE',
                 sourceService: 'master-service',
                 severity: 'INFO',
-                status: 'PROCESSED',
                 fullAfterData: newCountry,
                 requestId: meta?.requestId,
                 correlationId: meta?.correlationId,
@@ -88,7 +87,6 @@ export class CountryService {
                 actionDesc: 'CREATE_ERROR',
                 sourceService: 'master-service',
                 severity: 'ERROR',
-                status: 'PENDING',
                 metadata: { error: error.message },
                 requestId: meta?.requestId,
                 correlationId: meta?.correlationId,
@@ -102,16 +100,53 @@ export class CountryService {
     }
 
 
-    async getCountry(id: string) {
+    async getCountry(id: string,meta?: any) {
+        try{
         const country = await this.repo.findFirst<GeneralCountry>('generalCountry', {
             id,
             isDeleted: false,
         });
 
         if (!country) {
+              this.logger.warn(
+                { action: 'GET_COUNTRY_NOT_FOUND', id, requestId: meta?.requestId },
+                'Country not found',
+            );
             return ResponseFactory.notFound(ResponseMessages.GENERAL_COUNTRY.NOT_FOUND);
         }
+        this.logger.info(
+            { action: 'GET_COUNTRY_SUCCESS', id, requestId: meta?.requestId },
+            'Country fetched successfully',
+        );
+        this.auditHelper.log({
+            entityTypeId: 'generalCountry',
+            entityId: country.id,
+            actionDesc: 'READ',
+            sourceService: 'master-service',
+            severity: 'INFO',
+            fullAfterData: country,
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+        }).catch(err => console.error('Audit log failed', err));
         return country;
+    }catch (error) {
+        this.logger.error({ action: 'GET_COUNTRY_ERROR', id, error: error.message }, 'Error fetching country');
+        this.auditHelper.log({
+            entityTypeId: 'generalCountry',
+            actionDesc: 'READ_ERROR',
+            sourceService: 'master-service',
+            severity: 'ERROR',
+            metadata: { error: error.message },
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+        }).catch(err => console.error('Audit log failed', err));
+
+        throw error;
+    }
     }
 
 
@@ -165,13 +200,18 @@ export class CountryService {
     }
 
 
-    async updateCountry(id: string, dto: UpdateGeneralCountryDto) {
+    async updateCountry(id: string, dto: UpdateGeneralCountryDto,meta?: any) {
+        try{
         const existing = await this.repo.findFirst<GeneralCountry>('generalCountry', {
             id,
             isDeleted: false,
         });
 
         if (!existing) {
+             this.logger.warn(
+            { action: 'UPDATE_COUNTRY_NOT_FOUND', id, requestId: meta?.requestId },
+            'Country not found for update',
+        );
             return ResponseFactory.notFound(ResponseMessages.GENERAL_COUNTRY.NOT_FOUND);
         }
 
@@ -186,6 +226,10 @@ export class CountryService {
             });
 
             if (duplicate) {
+                 this.logger.warn(
+                { action: 'UPDATE_COUNTRY_DUPLICATE', id, requestId: meta?.requestId },
+                'Duplicate country exists'
+            );
                 return ResponseFactory.conflict(ResponseMessages.GENERAL_COUNTRY.ALREADY_EXISTS);
             }
         }
@@ -204,49 +248,127 @@ export class CountryService {
                 isActive: dto.isActive ?? existing.isActive,
             }
         );
+          this.logger.info(
+            { action: 'UPDATE_COUNTRY_SUCCESS', id, requestId: meta?.requestId },
+            'Country updated successfully',
+        );
+         await this.auditHelper.log({
+            entityTypeId: 'generalCountry',
+            entityId: updated.id,
+            actionDesc: 'UPDATE',
+            sourceService: 'master-service',
+            severity: 'INFO',
+            fullBeforeData: existing,
+            fullAfterData: updated,
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+        }).catch(err => console.error('Audit log failed', err));
+
         return updated
+         } catch (error) {
+        this.logger.error(
+            { action: 'UPDATE_COUNTRY_ERROR', id, error: error.message },
+            'Error updating country'
+        );
+
+        await this.auditHelper.log({
+            entityTypeId: 'generalCountry',
+            entityId: id,
+            actionDesc: 'UPDATE_ERROR',
+            sourceService: 'master-service',
+            severity: 'ERROR',
+            metadata: { error: error.message },
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+        }).catch(err => console.error('Audit log failed', err));
+
+        throw error;
+    }
     }
 
 
-    async deleteCountry(ids: string[]) {
-        const idArray = Array.isArray(ids) ? ids : [ids];
-        const validIds = idArray.filter(id => id && id.trim() !== '');
+   async deleteCountry(ids: string[], meta?: any) {
+    const idArray = Array.isArray(ids) ? ids : [ids];
+    const validIds = idArray.filter(id => id && id.trim() !== '');
 
-        if (validIds.length === 0) {
-            throw new RpcException({
-                code: status.INVALID_ARGUMENT,
-                message: 'No valid IDs provided for deletion',
-            });
-        } const existingCountries = await this.prisma.generalCountry.findMany({
-            where: {
-                id: { in: validIds },
-                isDeleted: false
-            },
+    if (validIds.length === 0) {
+        throw new RpcException({
+            code: status.INVALID_ARGUMENT,
+            message: 'No valid IDs provided for deletion',
         });
+    }
 
-        const foundIds = existingCountries.map(country => country.id);
-        const notFoundIds = validIds.filter(id => !foundIds.includes(id));
+    const existingCountries = await this.prisma.generalCountry.findMany({
+        where: { id: { in: validIds }, isDeleted: false },
+    });
 
-        if (notFoundIds.length > 0) {
-            throw new RpcException({
-                code: status.NOT_FOUND,
-                message: `Countries with IDs ${notFoundIds.join(', ')} not found or already deleted`,
-            });
-        }
+    const foundIds = existingCountries.map(c => c.id); // Move declaration here
+    const notFoundIds = validIds.filter(id => !foundIds.includes(id));
 
-        // Soft delete all countries
+    if (notFoundIds.length > 0) {
+        throw new RpcException({
+            code: status.NOT_FOUND,
+            message: `Countries with IDs ${notFoundIds.join(', ')} not found or already deleted`,
+        });
+    }
+
+    try {
+        // Soft delete
         await this.prisma.generalCountry.updateMany({
-            where: {
-                id: { in: foundIds }
-            },
-            data: {
-                isDeleted: true,
-                updatedAt: new Date()
-            },
+            where: { id: { in: foundIds } },
+            data: { isDeleted: true, updatedAt: new Date() },
         });
 
+        this.logger.info(
+            { action: 'DELETE_COUNTRY_SUCCESS', ids: foundIds, requestId: meta?.requestId },
+            'Countries deleted successfully',
+        );
 
+        // Audit each deleted country
+        await Promise.all(existingCountries.map(country =>
+            this.auditHelper.log({
+                entityTypeId: 'generalCountry',
+                entityId: country.id,
+                actionDesc: 'DELETE',
+                sourceService: 'master-service',
+                severity: 'INFO',
+                fullBeforeData: country,
+                requestId: meta?.requestId,
+                correlationId: meta?.correlationId,
+                ipAddress: meta?.ipAddress,
+                userAgent: meta?.userAgent,
+            }).catch(err => console.error('Audit log failed', err))
+        ));
+
+    } catch (error) {
+        this.logger.error(
+            { action: 'DELETE_COUNTRY_ERROR', ids: foundIds, error: error.message },
+            'Error deleting countries'
+        );
+
+        await Promise.all(foundIds.map(id =>
+            this.auditHelper.log({
+                entityTypeId: 'generalCountry',
+                entityId: id,
+                actionDesc: 'DELETE_ERROR',
+                sourceService: 'master-service',
+                severity: 'ERROR',
+                metadata: { error: error.message },
+                requestId: meta?.requestId,
+                correlationId: meta?.correlationId,
+                ipAddress: meta?.ipAddress,
+                userAgent: meta?.userAgent,
+            }).catch(err => console.error('Audit log failed', err))
+        ));
+
+        throw error;
     }
+}
+
 
     //   async countrySearch(dto: SearchGeneralCountryDto) {
     //     const { page = 1, limit = 10, search } = dto;

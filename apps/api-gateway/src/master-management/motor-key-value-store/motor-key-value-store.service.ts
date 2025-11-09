@@ -7,9 +7,8 @@ import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface IMasterManagementServiceGrpc {
 
-  createKeyValueStore(data: CreateKeyValueStoreDto): Observable<KeyValueStore>;
-  listKeyValueStore(data: {}): Observable<{ items: KeyValueStore[] }>;
-  getKeyValueStore(data: { id: string }): Observable<KeyValueStore>;
+  createKeyValueStore(data: CreateKeyValueStoreDto,meta?: Record<string, any>): Observable<KeyValueStore>;
+  getKeyValueStore(data: { id: string,meta?: Record<string, any> }): Observable<KeyValueStore>;
   listKeyValueStorePaginated(data: { page: number; limit: number }): Observable<{
     items: ListKeyValueStoreDto[];
     totalItems: number;
@@ -17,8 +16,8 @@ interface IMasterManagementServiceGrpc {
     totalPages: number;
   }>;
 
-  updateKeyValueStore(data: { id: string } & UpdateKeyValueStoreDto): Observable<KeyValueStore>;
-  deleteKeyValueStore(data: { ids: string[] }): Observable<{}>;
+  updateKeyValueStore(data: { id: string,meta?: Record<string, any> } & UpdateKeyValueStoreDto): Observable<KeyValueStore>;
+  deleteKeyValueStore(data: { ids: string[],meta?: Record<string, any> }): Observable<{}>;
   keyValueStoreSearch(data: SearchCategoryDto): Observable<{ items: SearchCategoryDto[]; total: number }>;
 
 }
@@ -32,18 +31,17 @@ export class MotorKeyValueStoreService {
     this.grpcService = this.client.getService<IMasterManagementServiceGrpc>('MasterManagementService');
   }
 
-  async createKeyValueStore(dto: CreateKeyValueStoreDto) {
-    return await firstValueFrom(this.grpcService.createKeyValueStore(dto));
+  async createKeyValueStore(dto: CreateKeyValueStoreDto,meta?: Record<string, any>) {
+   const payload = { ...dto, meta };  
+
+    return await firstValueFrom(this.grpcService.createKeyValueStore(payload));
 
   }
 
-  async listKeyValueStore() {
-    const res = await firstValueFrom(this.grpcService.listKeyValueStore({}));
-    return res.items;
-  }
+ 
 
-  async getKeyValueStore(id: string) {
-    return await firstValueFrom(this.grpcService.getKeyValueStore({ id }));
+  async getKeyValueStore(id: string,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.getKeyValueStore({ id ,meta}));
   }
 
  async listKeyValueStorePaginated(pagination: ListKeyValueStoreParams) {
@@ -75,13 +73,13 @@ export class MotorKeyValueStoreService {
 
 }
 
-  async updateKeyValueStore(dto: UpdateKeyValueStoreDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.updateKeyValueStore(dto));
+  async updateKeyValueStore(dto: UpdateKeyValueStoreDto & { id: string },meta?: any) {
+    return await firstValueFrom(this.grpcService.updateKeyValueStore({ ...dto, meta }));
   }
 
-  async deleteKeyValueStore(dto: DeleteDto) {
+  async deleteKeyValueStore(dto: DeleteDto,meta?: Record<string, any>) {
     return await firstValueFrom(
-      this.grpcService.deleteKeyValueStore({ ids: dto.ids })
+      this.grpcService.deleteKeyValueStore({ ids: dto.ids,meta })
     );
   }
 

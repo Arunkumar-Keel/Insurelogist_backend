@@ -8,15 +8,16 @@ export class GeneralFinancerListMasterController {
   constructor(private readonly generalFinancerListMasterService: GeneralFinancerListMasterService) { }
 
   @GrpcMethod('MasterManagementService', 'CreateGeneralFinancerListMaster')
-  async createGeneralFinancerListMaster(data: CreateGeneralFinancerListDto) {
+  async createGeneralFinancerListMaster(data: CreateGeneralFinancerListDto & { meta?: any }) {
     const financer = await this.generalFinancerListMasterService.createGeneralFinancerListMaster(data);
     return { financer }
   }
 
 
   @GrpcMethod('MasterManagementService', 'GetGeneralFinancerListMaster')
-  async getGeneralFinancerListMaster({ id }: { id: string }) {
-    const financer = await this.generalFinancerListMasterService.getGeneralFinancerListMaster(id);
+  async getGeneralFinancerListMaster(payload: { id: string;meta?: any }) {
+    const { id, meta } = payload;
+    const financer = await this.generalFinancerListMasterService.getGeneralFinancerListMaster(id,meta);
     return { financer };
   }
 
@@ -70,14 +71,14 @@ export class GeneralFinancerListMasterController {
 
 
   @GrpcMethod('MasterManagementService', 'UpdateGeneralFinancerListMaster')
-  async updateGeneralFinancerListMaster(data: { id: string } & UpdateGeneralFinancerListDto) {
-    const { id, ...dto } = data;
-    const financer = await this.generalFinancerListMasterService.updateGeneralFinancerListMaster(id, dto);
+  async updateGeneralFinancerListMaster(data: { id: string,meta?: any } & UpdateGeneralFinancerListDto) {
+    const { id,meta, ...dto } = data;
+    const financer = await this.generalFinancerListMasterService.updateGeneralFinancerListMaster(id, dto,meta);
     return { financer }
   }
   @GrpcMethod('MasterManagementService', 'DeleteGeneralFinancerListMaster')
-  async deleteGeneralFinancerListMaster(data: { ids: string[] }) {
-    await this.generalFinancerListMasterService.deleteGeneralFinancerListMaster(data.ids); return {};
+  async deleteGeneralFinancerListMaster(data: { ids: string[],meta?: any }) {
+    await this.generalFinancerListMasterService.deleteGeneralFinancerListMaster(data.ids,data.meta); return {};
   }
 
   //    @GrpcMethod('MasterManagementService', 'SearchGeneralFinancerListMaster')

@@ -1,8 +1,5 @@
-import { Injectable } from '@nestjs/common';
-import { CreateGeneralDistrictDto, SearchGeneralDistrictDto, UpdateGeneralDistrictDto } from './dto/district.dto';
-import { generateIplId } from '@app/shared/utils/iplIdGenerator';
-import { RpcException } from '@nestjs/microservices';
-import { status } from '@grpc/grpc-js';
+import { Inject, Injectable } from '@nestjs/common';
+import { CreateGeneralDistrictDto, UpdateGeneralDistrictDto } from './dto/district.dto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { buildQueryOptions, DROPDOWN_FIELDS } from '@app/shared/utils/query-utils';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
@@ -11,145 +8,268 @@ import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { GeneralDistrict } from './interface/district.interface';
 import { GeneralCountry } from '../country/interface/country.interface';
+import type { Logger } from 'pino';
+import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 
 @Injectable()
 export class DistrictService {
-   private readonly repo: RepositoryService;
-  
-      constructor(private readonly prisma: PrismaService) {
-          this.repo = new RepositoryService(prisma);
-      }
-  
+  private readonly repo: RepositoryService;
 
- async createGeneralDistrict(dto: CreateGeneralDistrictDto) {
-  const state = await this.repo.findFirst<GeneralState>('generalState', {
-    id: dto.stateId,
-    isDeleted: false,
-  });
-
-  if (!state) {
-    return ResponseFactory.notFound(
-      ResponseMessages.GENERAL_STATE.NOT_FOUND,
-    );
+  constructor(private readonly prisma: PrismaService,
+    private readonly auditHelper: AuditPublisher,
+    @Inject('LOGGER') private readonly logger: Logger,
+  ) {
+    this.repo = new RepositoryService(prisma);
   }
 
-  const existingDistrict = await this.repo.findFirst<GeneralDistrict>('generalDistrict', {
-    name: dto.name,
-    stateId: dto.stateId,
-    isDeleted: false,
-  });
 
-  if (existingDistrict) {
-    return ResponseFactory.conflict(
-      ResponseMessages.GENERAL_DISTRICT.ALREADY_EXISTS,
-    );
-  }
-  const displayName = `${dto.name} (${state.code})`;
-  const newDistrict = await this.repo.create<GeneralDistrict, Partial<GeneralDistrict>>(
-    'generalDistrict',
-    {
-      stateId: dto.stateId,
-      name: dto.name,
-      displayName,
-      isActive: dto.isActive ?? true,
-      createdBy: dto.createdBy,
-    },
-  );
-
- return newDistrict
-}
-
-
-  
- async getDistrict(id: string) {
-  const district = await this.repo.findFirst<GeneralDistrict>('generalDistrict', {
-    id,
-    isDeleted: false,
-  });
-
-  if (!district) {
-    return ResponseFactory.notFound(ResponseMessages.GENERAL_DISTRICT.NOT_FOUND);
-  }
-
-  const state = district.stateId
-    ? await this.repo.findFirst<GeneralState>('generalState', {
-        id: district.stateId,
+  async createGeneralDistrict(payload: { meta?: any } & CreateGeneralDistrictDto) {
+    try {
+      const { meta, ...dto } = payload;
+      const state = await this.repo.findFirst<GeneralState>('generalState', {
+        id: dto.stateId,
         isDeleted: false,
-      })
-    : undefined;
+      });
 
-  const country =
-    state?.countryId &&
-    (await this.repo.findFirst<GeneralCountry>('generalCountry', {
-      id: state.countryId,
-      isDeleted: false,
-    }));
+      if (!state) {
+        this.logger.warn({ action: 'CREATE_DISTRICT_DUPLICATE', name: dto.name });
 
-  const formattedCountry = country && {
-    id: country.id,
-    name: country.name,
-    code: country.code,
-    displayName: country.displayName,
-  };
+        return ResponseFactory.notFound(
+          ResponseMessages.GENERAL_STATE.NOT_FOUND,
+        );
+      }
 
-  const formattedState = state && {
-    id: state.id,
-    countryId: state.countryId,
-    name: state.name,
-    code: state.code,
-    displayName: state.displayName,
-    country: formattedCountry,
-  };
+      const existingDistrict = await this.repo.findFirst<GeneralDistrict>('generalDistrict', {
+        name: dto.name,
+        stateId: dto.stateId,
+        isDeleted: false,
+      });
 
-  return {
-    id: district.id,
-    stateId: district.stateId,
-    name: district.name,
-    displayName: district.displayName,
-    isActive: district.isActive,
-    createdBy: district.createdBy,
-    updatedBy: district.updatedBy,
-    createdAt: district.createdAt,
-    updatedAt: district.updatedAt,
-    state: formattedState,
-  };
-}
+      const duplicate = await this.repo.findFirst<GeneralDistrict>(
+        'generalDistrict',
+        {
+          stateId: dto.stateId,
+          isDeleted: false,
+          OR: [{ name: dto.name }].filter(Boolean),
+        } as any
+      );
+
+      if (duplicate) {
+        this.logger.warn({
+          action: 'CREATE_DISTRICT_DUPLICATE',
+          name: dto.name,
+          stateId: dto.stateId,
+          duplicateId: duplicate.id,
+        });
+
+        await this.auditHelper.log({
+          entityTypeId: 'generalDistrict',
+          actionDesc: 'CREATE',
+          sourceService: 'master-service',
+          severity: 'WARN',
+          metadata: { message: 'Duplicate district name for this state', duplicate },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        }).catch(err => console.error('Audit log failed', err));
+
+        return ResponseFactory.conflict(ResponseMessages.GENERAL_DISTRICT.ALREADY_EXISTS);
+      }
+      const displayName = `${dto.name} (${state.code})`;
+      const newDistrict = await this.repo.create<GeneralDistrict, Partial<GeneralDistrict>>(
+        'generalDistrict',
+        {
+          stateId: dto.stateId,
+          name: dto.name,
+          displayName,
+          isActive: dto.isActive ?? true,
+          createdBy: dto.createdBy,
+        },
+      );
+      this.logger.info({ action: 'CREATE_DISTRICT_SUCCESS', id: newDistrict.id }, 'District created');
+
+      await this.auditHelper.log({
+        entityTypeId: 'generalDistrict',
+        entityId: newDistrict.id,
+        actionDesc: 'CREATE',
+        sourceService: 'master-service',
+        severity: 'INFO',
+        fullBeforeData: null,
+        fullAfterData: newDistrict,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+
+      return newDistrict;
+    } catch (error) {
+      this.logger.error({ action: 'CREATE_DISTRICT_ERROR', error: error.message, stack: error.stack });
+
+      await this.auditHelper.log({
+        entityTypeId: 'generalDistrict',
+        actionDesc: 'CREATE',
+        sourceService: 'master-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+      }).catch(err => console.error('Audit log failed', err));
+
+      throw error;
+    }
+  }
 
 
 
-async listDistrict(
-  page: number = 1,
-  limit: number = 10,
-  filters: Record<string, any> = {},
-  sortBy: string = 'createdAt',
-  sortOrder: 'asc' | 'desc' = 'desc',
-  searchTerm?: string,
-  dropdown: boolean = false
-): Promise<{
-  items: any[];
-  total: number;
-  currentPage: number;
-  totalPages: number;
-  limit: number;
-}> {
-  filters.isDeleted = false;
+  async getDistrict(id: string, meta?: any) {
+    try {
+      const district = await this.repo.findFirst<GeneralDistrict>('generalDistrict', {
+        id,
+        isDeleted: false,
+      });
 
-  const queryOptions = buildQueryOptions({
-    entityName: 'district',
-    filters,
-    searchTerm,
-    sortBy,
-    sortOrder,
-    page,
-    limit,
-    dropdown,
-    deletedField: 'deleted',
-  });
-  const { dropdown: _unused, ...repoQuery } = queryOptions;
+      if (!district) {
+        this.logger.warn({ action: 'GET_DISTRICT_NOT_FOUND', id }, 'District not found');
 
-  const selectFields = dropdown
-    ? Object.fromEntries((DROPDOWN_FIELDS['district'] || []).map(f => [f, true]))
-    : {
+        await this.auditHelper.log({
+          entityTypeId: 'generalDistrict',
+          entityId: id,
+          actionDesc: 'GET',
+          sourceService: 'master-service',
+          severity: 'WARN',
+          fullBeforeData: null,
+          fullAfterData: null,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        });
+
+        return ResponseFactory.notFound(ResponseMessages.GENERAL_DISTRICT.NOT_FOUND);
+      }
+
+      const state = district.stateId
+        ? await this.repo.findFirst<GeneralState>('generalState', {
+          id: district.stateId,
+          isDeleted: false,
+        })
+        : undefined;
+
+      const country =
+        state?.countryId &&
+        (await this.repo.findFirst<GeneralCountry>('generalCountry', {
+          id: state.countryId,
+          isDeleted: false,
+        }));
+
+      const formattedCountry = country && {
+        id: country.id,
+        name: country.name,
+        code: country.code,
+        displayName: country.displayName,
+      };
+
+      const formattedState = state && {
+        id: state.id,
+        countryId: state.countryId,
+        name: state.name,
+        code: state.code,
+        displayName: state.displayName,
+        country: formattedCountry,
+      };
+
+      const result = {
+        id: district.id,
+        stateId: district.stateId,
+        name: district.name,
+        displayName: district.displayName,
+        isActive: district.isActive,
+        createdBy: district.createdBy,
+        updatedBy: district.updatedBy,
+        createdAt: district.createdAt,
+        updatedAt: district.updatedAt,
+        state: formattedState,
+      };
+
+      this.logger.info(
+        { action: 'GET_DISTRICT_SUCCESS', id, districtName: district.name },
+        'District details fetched successfully'
+      );
+
+      await this.auditHelper.log({
+        entityTypeId: 'generalDistrict',
+        entityId: id,
+        actionDesc: 'GET',
+        sourceService: 'master-service',
+        severity: 'INFO',
+        fullBeforeData: null,
+        fullAfterData: result,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      });
+
+      return result;
+    } catch (error) {
+      this.logger.error(
+        { action: 'GET_DISTRICT_ERROR', id, error: error.message, stack: error.stack },
+        'Error while fetching district'
+      );
+
+      await this.auditHelper.log({
+        entityTypeId: 'generalDistrict',
+        actionDesc: 'GET',
+        sourceService: 'master-service',
+        severity: 'ERROR',
+        fullBeforeData: null,
+        fullAfterData: null,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+
+      throw error;
+    }
+
+  }
+
+
+
+  async listDistrict(
+    page: number = 1,
+    limit: number = 10,
+    filters: Record<string, any> = {},
+    sortBy: string = 'createdAt',
+    sortOrder: 'asc' | 'desc' = 'desc',
+    searchTerm?: string,
+    dropdown: boolean = false
+  ): Promise<{
+    items: any[];
+    total: number;
+    currentPage: number;
+    totalPages: number;
+    limit: number;
+  }> {
+    filters.isDeleted = false;
+
+    const queryOptions = buildQueryOptions({
+      entityName: 'district',
+      filters,
+      searchTerm,
+      sortBy,
+      sortOrder,
+      page,
+      limit,
+      dropdown,
+      deletedField: 'deleted',
+    });
+    const { dropdown: _unused, ...repoQuery } = queryOptions;
+
+    const selectFields = dropdown
+      ? Object.fromEntries((DROPDOWN_FIELDS['district'] || []).map(f => [f, true]))
+      : {
         id: true,
         stateId: true,
         name: true,
@@ -161,71 +281,71 @@ async listDistrict(
         updatedAt: true,
       };
 
-  if (dropdown) {
-    const items = await this.repo.findAll<GeneralDistrict>('generalDistrict', {
-      where: repoQuery.where,
-      orderBy: repoQuery.orderBy,
-      select: selectFields,
+    if (dropdown) {
+      const items = await this.repo.findAll<GeneralDistrict>('generalDistrict', {
+        where: repoQuery.where,
+        orderBy: repoQuery.orderBy,
+        select: selectFields,
+      });
+
+      return {
+        items,
+        total: items.length,
+        currentPage: 1,
+        totalPages: 1,
+        limit: items.length,
+      };
+    }
+
+    const [items, total] = await this.repo.runInTransaction(async () => [
+      await this.repo.findAll<GeneralDistrict>('generalDistrict', {
+        where: repoQuery.where,
+        skip: repoQuery.skip,
+        take: repoQuery.take,
+        orderBy: repoQuery.orderBy,
+        select: selectFields,
+      }),
+      await this.repo.count<GeneralDistrict>('generalDistrict', repoQuery.where),
+    ]);
+
+    const stateIds = Array.from(new Set(items.map(d => d.stateId).filter(Boolean)));
+    const states = await this.repo.findAll<GeneralState>('generalState', {
+      where: { id: { in: stateIds }, isDeleted: false },
+      select: {
+        id: true,
+        countryId: true,
+        name: true,
+        code: true,
+        displayName: true,
+      },
     });
 
-    return {
-      items,
-      total: items.length,
-      currentPage: 1,
-      totalPages: 1,
-      limit: items.length,
-    };
-  }
+    const countryIds = Array.from(new Set(states.map(s => s.countryId).filter(Boolean)));
+    const countries = await this.repo.findAll<GeneralCountry>('generalCountry', {
+      where: { id: { in: countryIds }, isDeleted: false },
+      select: {
+        id: true,
+        name: true,
+        code: true,
+        displayName: true,
+      },
+    });
 
-  const [items, total] = await this.repo.runInTransaction(async () => [
-    await this.repo.findAll<GeneralDistrict>('generalDistrict', {
-      where: repoQuery.where,
-      skip: repoQuery.skip,
-      take: repoQuery.take,
-      orderBy: repoQuery.orderBy,
-      select: selectFields,
-    }),
-    await this.repo.count<GeneralDistrict>('generalDistrict', repoQuery.where),
-  ]);
+    const mappedItems = items.map(d => {
+      const state = states.find(s => s.id === d.stateId) || null;
+      const country = state ? countries.find(c => c.id === state.countryId) || null : null;
 
-  const stateIds = Array.from(new Set(items.map(d => d.stateId).filter(Boolean)));
-  const states = await this.repo.findAll<GeneralState>('generalState', {
-    where: { id: { in: stateIds }, isDeleted: false },
-    select: {
-      id: true,
-      countryId: true,
-      name: true,
-      code: true,
-      displayName: true,
-    },
-  });
-
-  const countryIds = Array.from(new Set(states.map(s => s.countryId).filter(Boolean)));
-  const countries = await this.repo.findAll<GeneralCountry>('generalCountry', {
-    where: { id: { in: countryIds }, isDeleted: false },
-    select: {
-      id: true,
-      name: true,
-      code: true,
-      displayName: true,
-    },
-  });
-
-  const mappedItems = items.map(d => {
-    const state = states.find(s => s.id === d.stateId) || null;
-    const country = state ? countries.find(c => c.id === state.countryId) || null : null;
-
-    return {
-      id: d.id,
-      name: d.name,
-      displayName: `${state?.name} (${state?.code})`, 
-      isActive: d.isActive,
-      createdBy: d.createdBy,
-      updatedBy: d.updatedBy,
-      createdAt: d.createdAt?.toISOString() ?? null,
-      updatedAt: d.updatedAt?.toISOString() ?? null,
-      state: state
-        ? {
+      return {
+        id: d.id,
+        name: d.name,
+        displayName: `${state?.name} (${state?.code})`,
+        isActive: d.isActive,
+        createdBy: d.createdBy,
+        updatedBy: d.updatedBy,
+        createdAt: d.createdAt?.toISOString() ?? null,
+        updatedAt: d.updatedAt?.toISOString() ?? null,
+        state: state
+          ? {
             id: state.id,
             name: state.name,
             code: state.code,
@@ -233,170 +353,243 @@ async listDistrict(
             country,
             isActive: state.isActive,
           }
-        : null,
-      country, 
-    };
-  });
-
-  const totalPages = repoQuery.take ? Math.ceil(total / repoQuery.take) : 1;
-
-  return {
-    items: mappedItems,
-    total,
-    currentPage: page,
-    totalPages,
-    limit,
-  };
-}
-
-
-
-
-
-
-
-
-
- async updateDistrict(id: string, dto: UpdateGeneralDistrictDto) {
-  const existing = await this.repo.findFirst<GeneralDistrict>('generalDistrict', {
-    id,
-    isDeleted: false,
-  });
-
-  if (!existing) {
-    return ResponseFactory.notFound(ResponseMessages.GENERAL_DISTRICT.NOT_FOUND);
-  }
-
-  const finalStateId = dto.stateId ?? existing.stateId;
-  const finalName = dto.name ?? existing.name;
-
-  if (dto.name && dto.name !== existing.name) {
-    const duplicate = await this.repo.findFirst<GeneralDistrict>('generalDistrict', {
-      stateId: finalStateId,
-      name: dto.name,
-      isDeleted: false,
+          : null,
+        country,
+      };
     });
 
-    if (duplicate && duplicate.id !== id) {
-      return ResponseFactory.conflict(ResponseMessages.GENERAL_DISTRICT.ALREADY_EXISTS);
+    const totalPages = repoQuery.take ? Math.ceil(total / repoQuery.take) : 1;
+
+    return {
+      items: mappedItems,
+      total,
+      currentPage: page,
+      totalPages,
+      limit,
+    };
+  }
+
+
+
+  async updateDistrict(id: string, dto: UpdateGeneralDistrictDto, meta?: any) {
+    try {
+      const existing = await this.repo.findFirst<GeneralDistrict>('generalDistrict', {
+        id,
+        isDeleted: false,
+      });
+
+      if (!existing) {
+        this.logger.warn({ action: 'UPDATE_DISTRICT_NOT_FOUND', id });
+        return ResponseFactory.notFound(ResponseMessages.GENERAL_DISTRICT.NOT_FOUND);
+      }
+
+      const finalStateId = dto.stateId ?? existing.stateId;
+      const finalName = dto.name ?? existing.name;
+
+      if (
+        (dto.name && dto.name !== existing.name) ||
+        (dto.stateId && dto.stateId !== existing.stateId)
+      ) {
+        const duplicate = await this.repo.findFirst<GeneralDistrict>(
+          'generalDistrict',
+          {
+            stateId: finalStateId,
+            isDeleted: false,
+            OR: [
+              { name: finalName },
+
+            ].filter(Boolean),
+          } as any
+        );
+
+        if (duplicate && duplicate.id !== id) {
+          this.logger.warn({
+            action: 'UPDATE_DISTRICT_DUPLICATE',
+            id,
+            duplicateId: duplicate.id,
+            name: finalName,
+          });
+
+         
+          return ResponseFactory.conflict(ResponseMessages.GENERAL_DISTRICT.ALREADY_EXISTS);
+        }
+      }
+
+      const state = await this.repo.findFirst<GeneralState>('generalState', {
+        id: finalStateId,
+        isDeleted: false,
+      });
+
+      if (!state) {
+        this.logger.warn({ action: 'UPDATE_DISTRICT_STATE_NOT_FOUND', stateId: finalStateId });
+        return ResponseFactory.notFound(ResponseMessages.GENERAL_STATE.NOT_FOUND);
+      }
+
+      const displayName = `${finalName} (${state.code})`;
+
+      const updated = await this.repo.update<GeneralDistrict, Partial<GeneralDistrict>>(
+        'generalDistrict',
+        { id },
+        {
+          stateId: finalStateId,
+          name: finalName,
+          displayName,
+          isActive: dto.isActive ?? existing.isActive,
+        },
+      );
+
+      this.logger.info({ action: 'UPDATE_DISTRICT_SUCCESS', id }, 'District updated successfully');
+
+      await this.auditHelper.log({
+        entityTypeId: 'generalDistrict',
+        entityId: updated.id,
+        actionDesc: 'UPDATE',
+        sourceService: 'master-service',
+        severity: 'INFO',
+        fullBeforeData: existing,
+        fullAfterData: updated,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+      return updated;
+    } catch (error) {
+      this.logger.error({ action: 'UPDATE_DISTRICT_ERROR', id, error: error.message, stack: error.stack });
+
+      await this.auditHelper.log({
+        entityTypeId: 'generalDistrict',
+        entityId: id,
+        actionDesc: 'UPDATE',
+        sourceService: 'master-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+      }).catch(err => console.error('Audit log failed', err));
+
+      throw error;
     }
   }
 
-  const state = await this.repo.findFirst<GeneralState>('generalState', {
-    id: finalStateId,
-    isDeleted: false,
-  });
 
-  if (!state) {
-    return ResponseFactory.notFound(ResponseMessages.GENERAL_STATE.NOT_FOUND);
+
+  async deleteDistrict(ids: string[] | string, meta?: any) {
+    try {
+      const idArray = Array.isArray(ids)
+        ? ids.filter(Boolean)
+        : ids.split(',').map(id => id.trim()).filter(Boolean);
+
+      if (idArray.length === 0) {
+        return ResponseFactory.validationError([
+          { code: 'INVALID_ARGUMENT', message: 'No valid IDs provided for deletion' },
+        ]);
+      }
+
+      const existing = await this.repo.findAll<GeneralDistrict>('generalDistrict', {
+        where: { id: { in: idArray }, isDeleted: false },
+      });
+
+      const foundIds = existing.map(d => d.id);
+      const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+
+      if (notFoundIds.length > 0) {
+        this.logger.warn({ action: 'DELETE_DISTRICT_NOT_FOUND', notFoundIds });
+        return ResponseFactory.notFound(
+          `Districts with IDs ${notFoundIds.join(', ')} not found or already deleted`
+        );
+      }
+      
+      await Promise.all(
+        foundIds.map(id =>
+          this.repo.update<GeneralDistrict, Partial<GeneralDistrict>>(
+            'generalDistrict',
+            { id },
+            { isDeleted: true, updatedAt: new Date() }
+          )
+        )
+      );
+      this.logger.info({ action: 'DELETE_DISTRICT_SUCCESS', deletedIds: foundIds });
+    
+          this.auditHelper.log({
+            entityTypeId: 'generalDistrict',
+            entityId: foundIds.join(','),
+            actionDesc: 'DELETE',
+            sourceService: 'master-service',
+            severity: 'INFO',
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+          }).catch(err => console.error('Audit log failed', err));
+        
+    } catch (error) {
+      this.logger.error({ action: 'DELETE_DISTRICT_ERROR', error: error.message, stack: error.stack });
+
+      await this.auditHelper.log({
+        entityTypeId: 'generalDistrict',
+        actionDesc: 'DELETE',
+        sourceService: 'master-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+      }).catch(err => console.error('Audit log failed', err));
+
+      throw error;
+    }
+
   }
 
-  const displayName = `${finalName} (${state.code})`;
-
-  const updated = await this.repo.update<GeneralDistrict, Partial<GeneralDistrict>>(
-    'generalDistrict',
-    { id },
-    {
-      stateId: finalStateId,
-      name: finalName,
-      displayName,
-      isActive: dto.isActive ?? existing.isActive,
-    },
-  );
-
-  return updated;
-}
 
 
+  //   async districtSearch(dto: SearchGeneralDistrictDto) {
+  //     const { page = 1, limit = 10, search } = dto;
+  //     const skip = (page - 1) * limit;
 
- async deleteDistrict(ids: string[] | string) {
-  const idArray = Array.isArray(ids)
-    ? ids.filter(Boolean)
-    : ids.split(',').map(id => id.trim()).filter(Boolean);
+  //     const where: any = { deleted: false };
 
-  if (idArray.length === 0) {
-    return ResponseFactory.validationError([
-      { code: 'INVALID_ARGUMENT', message: 'No valid IDs provided for deletion' },
-    ]);
-  }
+  //     if (search && search.trim() !== '') {
+  //       const term = search.trim();
+  //       where.OR = [
+  //         { name: { contains: term, mode: 'insensitive' } },
+  //         { displayName: { contains: term, mode: 'insensitive' } },
+  //       ];
+  //     }
 
-  const existing = await this.repo.findAll<GeneralDistrict>('generalDistrict', {
-    where: { id: { in: idArray }, isDeleted: false },
-  });
+  //     const [districts, total] = await this.prisma.$transaction([
+  //       this.prisma.generalDistrict.findMany({
+  //         skip,
+  //         take: limit,
+  //         where,
+  //         orderBy: { createdAt: 'desc' },
+  //         include: { state: true },
+  //       }),
+  //       this.prisma.generalDistrict.count({ where }),
+  //     ]);
 
-  const foundIds = existing.map(d => d.id);
-  const notFoundIds = idArray.filter(id => !foundIds.includes(id));
-
-  if (notFoundIds.length > 0) {
-    return ResponseFactory.notFound(
-      `Districts with IDs ${notFoundIds.join(', ')} not found or already deleted`
-    );
-  }
-  await Promise.all(
-    foundIds.map(id =>
-      this.repo.update<GeneralDistrict, Partial<GeneralDistrict>>(
-        'generalDistrict',
-        { id },
-        { isDeleted: true, updatedAt: new Date() }
-      )
-    )
-  );
-
-}
-
-
-
-//   async districtSearch(dto: SearchGeneralDistrictDto) {
-//     const { page = 1, limit = 10, search } = dto;
-//     const skip = (page - 1) * limit;
-
-//     const where: any = { deleted: false };
-
-//     if (search && search.trim() !== '') {
-//       const term = search.trim();
-//       where.OR = [
-//         { name: { contains: term, mode: 'insensitive' } },
-//         { displayName: { contains: term, mode: 'insensitive' } },
-//       ];
-//     }
-
-//     const [districts, total] = await this.prisma.$transaction([
-//       this.prisma.generalDistrict.findMany({
-//         skip,
-//         take: limit,
-//         where,
-//         orderBy: { createdAt: 'desc' },
-//         include: { state: true },
-//       }),
-//       this.prisma.generalDistrict.count({ where }),
-//     ]);
-
-//     return {
-//       items: districts.map(d => ({
-//         id: d.id,
-//         iplDistrictId: d.iplDistrictId,
-//         iplStateId: d.iplStateId,
-//         stateId: d.stateId,
-//         name: d.name,
-//         displayName: d.displayName,
-//         active: d.active,
-//         createdBy: d.createdBy,
-//         updatedBy: d.updatedBy,
-//         deleted: d.deleted,
-//         state: d.state
-//           ? {
-//               id: d.state.id,
-//               iplStateId: d.state.iplStateId,
-//               name: d.state.name,
-//               code: d.state.code,
-//               displayName: d.state.displayName,
-//             }
-//           : null,
-//       })),
-//       total,
-//       page,
-//       limit,
-//       totalPages: Math.ceil(total / limit),
-//     };
-//   }
+  //     return {
+  //       items: districts.map(d => ({
+  //         id: d.id,
+  //         iplDistrictId: d.iplDistrictId,
+  //         iplStateId: d.iplStateId,
+  //         stateId: d.stateId,
+  //         name: d.name,
+  //         displayName: d.displayName,
+  //         active: d.active,
+  //         createdBy: d.createdBy,
+  //         updatedBy: d.updatedBy,
+  //         deleted: d.deleted,
+  //         state: d.state
+  //           ? {
+  //               id: d.state.id,
+  //               iplStateId: d.state.iplStateId,
+  //               name: d.state.name,
+  //               code: d.state.code,
+  //               displayName: d.state.displayName,
+  //             }
+  //           : null,
+  //       })),
+  //       total,
+  //       page,
+  //       limit,
+  //       totalPages: Math.ceil(total / limit),
+  //     };
+  //   }
 }
