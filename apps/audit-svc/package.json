@@ -15,6 +15,7 @@
   "packageManager": "pnpm@10.15.0",
   "dependencies": {
     "@nestjs/microservices": "^11.1.8",
-    "amqplib": "^0.10.9"
+    "amqplib": "^0.10.9",
+    "prisma-generator-ts-enums": "^1.1.0"
   }
 }

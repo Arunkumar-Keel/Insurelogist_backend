@@ -9,6 +9,11 @@ datasource db {
   url      = env("MASTER_MANAGEMENT_DATABASE_URL")
 }
 
+generator enums {
+  provider = "node node_modules/prisma-generator-ts-enums"
+  output   = "../../../libs/shared/src/enums/master-management-svc.enums.ts"
+}
+
 model GeneralCountry {
   id          String    @id @default(uuid())
   name        String
