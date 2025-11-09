@@ -102,7 +102,7 @@ export class GeneralKeyValueStoreService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      });
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       return newStore;
     } catch (error) {
       this.logger.error({
@@ -121,7 +121,7 @@ export class GeneralKeyValueStoreService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      });
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
     }
@@ -200,7 +200,7 @@ export class GeneralKeyValueStoreService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      });
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       return result
     } catch (error) {
       this.logger.error(
@@ -217,7 +217,7 @@ export class GeneralKeyValueStoreService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      });
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       throw error;
     }
   }
@@ -550,7 +550,7 @@ export class GeneralKeyValueStoreService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      });
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       return updated;
     } catch (error) {
@@ -568,7 +568,7 @@ export class GeneralKeyValueStoreService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      });
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
     }
@@ -622,7 +622,7 @@ export class GeneralKeyValueStoreService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      });
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
     }
     catch (error) {
       this.logger.error(
@@ -638,7 +638,7 @@ export class GeneralKeyValueStoreService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      });
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       throw error;
     }
 

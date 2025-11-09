@@ -153,7 +153,7 @@ return newPincode
           .log({
             entityTypeId: 'generalPincode',
             entityId: id,
-            actionDesc: 'READ',
+            actionDesc: 'VIEW',
             sourceService: 'master-service',
             severity: 'WARN',
             metadata: { reason: `Pincode with ID ${id} not found` },
@@ -238,10 +238,9 @@ return newPincode
         .log({
           entityTypeId: 'generalPincode',
           entityId: id,
-          actionDesc: 'READ',
+          actionDesc: 'VIEW',
           sourceService: 'master-service',
           severity: 'INFO',
-          status: 'PROCESSED',
           fullAfterData: result,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
@@ -261,7 +260,7 @@ return newPincode
         .log({
           entityTypeId: 'generalPincode',
           entityId: id,
-          actionDesc: 'READ',
+          actionDesc: 'VIEW',
           sourceService: 'master-service',
           severity: 'ERROR',
           metadata: { error: error.message, stack: error.stack },
@@ -476,7 +475,6 @@ return newPincode
         actionDesc: 'UPDATE',
         sourceService: 'master-service',
         severity: 'INFO',
-        status: 'PROCESSED',
         fullBeforeData: existing,
         fullAfterData: updated,
         requestId: meta?.requestId,

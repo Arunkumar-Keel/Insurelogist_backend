@@ -11,7 +11,7 @@ export class MmvController {
   constructor(private readonly vehicleService: MmvService) {}
 
 @GrpcMethod("MasterManagementService", "CreateMake")
-async createMake(data: CreateMakeDto) {
+async createMake(data: CreateMakeDto & { meta?: any }) {
   const make = (await this.vehicleService.createMake(data)) as any;
 
   return {
@@ -25,13 +25,15 @@ async createMake(data: CreateMakeDto) {
 }
 
   @GrpcMethod("MasterManagementService", "GetMake")
-  async getMake(data: { id: string }) {
-    return this.vehicleService.getMake(data.id);
+  async getMake(data: { id: string;meta?: any  }) {
+    return this.vehicleService.getMake(data.id,data.meta);
   }
 
   @GrpcMethod("MasterManagementService", "UpdateMake")
-  async updateMake(data: { id: string } & UpdateMakeDto) {
-    return this.vehicleService.updateMake(data);
+  async updateMake(data: { id: string;meta?: any } & UpdateMakeDto) {
+      const { id, meta, ...dto } = data; 
+
+    return this.vehicleService.updateMake({ ...dto, id }, meta);
   }
 
  @GrpcMethod('MasterManagementService', 'ListMakes')
@@ -72,24 +74,25 @@ const result = await this.vehicleService.listMakes({
 
 
   @GrpcMethod("MasterManagementService", "DeleteMake")
-  async deleteMake(data: {ids: string[] }) {
-    await this.vehicleService.deleteMake(data.ids);
+  async deleteMake(data: {ids: string[],meta?: any  }) {
+    await this.vehicleService.deleteMake(data.ids,data.meta);
     return {};
   }
 
   @GrpcMethod("MasterManagementService", "CreateModel")
-  async createModel(data: CreateModelDto) {
+  async createModel(data: CreateModelDto & { meta?: any }) {
     return this.vehicleService.createModel(data);
   }
 
   @GrpcMethod("MasterManagementService", "GetModel")
-  async getModel(data: { id: string }) {
-    return this.vehicleService.getModel(data.id);
+  async getModel(data: { id: string;meta?: any  }) {
+    return this.vehicleService.getModel(data.id,data.meta);
   }
 
   @GrpcMethod("MasterManagementService", "UpdateModel")
-  async updateModel(data: { id: string } & UpdateModelDto) {
-    return this.vehicleService.updateModel(data);
+  async updateModel(data: { id: string;meta?: any } & UpdateModelDto) {
+    const { id, meta, ...dto } = data; 
+    return this.vehicleService.updateModel({ ...dto, id }, meta);
   }
 
  @GrpcMethod("MasterManagementService", "ListModels")
@@ -146,24 +149,26 @@ async listModels(payload: {
 
 
   @GrpcMethod("MasterManagementService", "DeleteModel")
-  async deleteModel(data: { ids: string[] }) {
-    await this.vehicleService.deleteModel(data.ids);
+  async deleteModel(data: { ids: string[],meta?: any  }) {
+    await this.vehicleService.deleteModel(data.ids,data.meta);
     return {};
   }
 
   @GrpcMethod("MasterManagementService", "CreateVariant")
-  async createVariant(data: CreateVariantDto) {
+  async createVariant(data: CreateVariantDto & { meta?: any }) {
     return this.vehicleService.createVariant(data);
   }
 
   @GrpcMethod("MasterManagementService", "GetVariant")
-  async getVariant(data: { id: string }) {
-    return this.vehicleService.getVariant(data.id);
+  async getVariant(data: { id: string ;meta?: any }) {
+    return this.vehicleService.getVariant(data.id,data.meta);
   }
 
   @GrpcMethod("MasterManagementService", "UpdateVariant")
-  async updateVariant(data: { id: string } & UpdateVariantDto) {
-    return this.vehicleService.updateVariant(data);
+  async updateVariant(data: { id: string ;meta?: any} & UpdateVariantDto) {
+      const { id, meta, ...dto } = data; 
+
+    return this.vehicleService.updateVariant({ ...dto, id }, meta);
   }
 
  @GrpcMethod("MasterManagementService", "ListVariants")
@@ -194,8 +199,8 @@ async listVariants(payload: ListVariantsDto) {
 
 
   @GrpcMethod("MasterManagementService", "DeleteVariant")
-  async deleteVariant(data: { ids: string[] }) {
-    await this.vehicleService.deleteVariant(data.ids);
+  async deleteVariant(data: { ids: string[],meta?: any  }) {
+    await this.vehicleService.deleteVariant(data.ids,data.meta);
     return {};
   }
 

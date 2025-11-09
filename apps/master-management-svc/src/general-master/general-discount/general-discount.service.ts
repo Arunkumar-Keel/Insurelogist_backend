@@ -110,7 +110,7 @@ export class GeneralDiscountService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      });
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       return discount;
     }
@@ -130,7 +130,7 @@ export class GeneralDiscountService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      });
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
     }
@@ -187,7 +187,7 @@ export class GeneralDiscountService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      });
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       return {
         ...discount,
@@ -222,7 +222,7 @@ export class GeneralDiscountService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      });
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
     }
@@ -459,7 +459,7 @@ export class GeneralDiscountService {
       correlationId: meta?.correlationId,
       ipAddress: meta?.ipAddress,
       userAgent: meta?.userAgent,
-    });
+    }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
     return updatedDiscount;
   }catch(error){
     this.logger.error(
@@ -478,7 +478,7 @@ export class GeneralDiscountService {
       correlationId: meta?.correlationId,
       ipAddress: meta?.ipAddress,
       userAgent: meta?.userAgent,
-    });
+    }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
     throw error;
   }
@@ -533,7 +533,7 @@ export class GeneralDiscountService {
       correlationId: meta?.correlationId,
       ipAddress: meta?.ipAddress,
       userAgent: meta?.userAgent,
-    });
+    }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
   }
 catch (error) {
       this.logger.error(
@@ -550,7 +550,7 @@ catch (error) {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      });
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
    throw error;
     }
   }

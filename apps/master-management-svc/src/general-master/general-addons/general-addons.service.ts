@@ -46,7 +46,7 @@ export class GeneralAddonsService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
-        });
+        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
         return ResponseFactory.conflict(
           ResponseMessages.GENERAL_ADDON.ALREADY_EXISTS
         );
@@ -117,7 +117,7 @@ export class GeneralAddonsService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      });
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       return addon
 
@@ -137,7 +137,7 @@ export class GeneralAddonsService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      });
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
     }
@@ -251,7 +251,7 @@ export class GeneralAddonsService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      });
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       return response;
     } catch (error) {
@@ -269,7 +269,7 @@ export class GeneralAddonsService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      });
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
     }
@@ -394,19 +394,7 @@ export class GeneralAddonsService {
           `Addon with ID ${id} not found`
         );
 
-        await this.auditHelper.log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
-          entityId: id,
-          actionDesc: 'UPDATE',
-          sourceService: 'master-service',
-          severity: 'WARN',
-          metadata: { message: 'Addon not found' },
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-        });
-
+       
         return ResponseFactory.notFound(ResponseMessages.GENERAL_ADDON.NOT_FOUND);
       }
       if (dto.name && dto.name !== existing.name) {
@@ -421,17 +409,7 @@ export class GeneralAddonsService {
             `Addon name '${dto.name}' already exists`
           );
 
-          await this.auditHelper.log({
-            entityId: id,
-            actionDesc: 'UPDATE',
-            sourceService: 'master-service',
-            severity: 'WARN',
-            metadata: { duplicateId: duplicate.id, attemptedName: dto.name },
-            requestId: meta?.requestId,
-            correlationId: meta?.correlationId,
-            ipAddress: meta?.ipAddress,
-            userAgent: meta?.userAgent,
-          });
+         
 
           return ResponseFactory.conflict(
             `Addon name '${dto.name}' already exists. Please choose a different name.`
@@ -511,7 +489,7 @@ export class GeneralAddonsService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      });
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       return updatedAddon;
     } catch (error) {
       this.logger.error(
@@ -530,7 +508,7 @@ export class GeneralAddonsService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      });
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
     }
@@ -561,18 +539,7 @@ export class GeneralAddonsService {
           'Some addon IDs not found or already deleted'
         );
 
-        await this.auditHelper.log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
-          entityId: notFoundIds.join(','),
-          actionDesc: 'DELETE',
-          sourceService: 'master-service',
-          severity: 'WARN',
-          metadata: { reason: 'Addons not found or already deleted' },
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-        });
+       
         return ResponseFactory.notFound(
           `Addons with IDs ${notFoundIds.join(', ')} not found or already deleted.`
         );
@@ -606,7 +573,7 @@ export class GeneralAddonsService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      });
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       return ResponseFactory.success(
         { deletedAddons: foundIds.length },
         'Addons deleted successfully.'
@@ -629,7 +596,7 @@ export class GeneralAddonsService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      });
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
     }

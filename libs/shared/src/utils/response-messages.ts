@@ -35,6 +35,7 @@ export const ResponseMessages = {
     NOT_FOUND: 'Make not found.',
     FETCH_SUCCESS: 'Make retrieved successfully.',
     DELETE_SUCCESS: 'Make deleted successfully.',
+    ALREADY_EXISTS: 'Make Name already Exist.',
 
   },
   VARIANT: {
