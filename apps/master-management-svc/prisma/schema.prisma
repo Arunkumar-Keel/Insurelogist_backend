@@ -167,8 +167,7 @@ model GeneralAddress {
 
 model GeneralEntityType {
   id          String    @id @default(uuid())
-  name        String
-  code        String
+  name        String  
   description String?
   isActive    Boolean   @default(true) @map("is_active")
   isDeleted   Boolean   @default(false) @map("is_deleted")
