@@ -1,6 +1,5 @@
 // Response structures
 export * from './dtos/base-response.dto';
-export * from './enums/response-status.enum';
 export * from './interfaces/error-detail.interface';
 export * from './factories/response.factory';
 
