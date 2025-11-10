@@ -167,7 +167,7 @@ model GeneralAddress {
 
 model GeneralEntityType {
   id          String    @id @default(uuid())
-  name        String  
+  name        String
   description String?
   isActive    Boolean   @default(true) @map("is_active")
   isDeleted   Boolean   @default(false) @map("is_deleted")
@@ -327,6 +327,8 @@ model GeneralKeyValueStore {
   coveragePolicyTypes GeneralProductCoverageMap[] @relation("CoveragePolicyType")
   discountPolicyTypes GeneralProductDiscountMap[] @relation("DiscountPolicyType")
   CoveragePolicyTypes GeneralCoverage[]           @relation("CoveragePolicyType")
+  motorModels         MotorModel[]                @relation("MotorCategoryModels")
+  motorVariants       MotorVariant[]              @relation("MotorCategoryVariants")
 
   @@unique([categoryId, keyName, isDeleted])
   @@index([categoryId, parentKeyId])
@@ -598,8 +600,8 @@ model MotorModel {
   updatedAt       DateTime  @updatedAt @map("updated_at")
   deletedAt       DateTime? @map("deleted_at")
 
-  make          MotorMake           @relation(fields: [motorMakeId], references: [id])
-  motorCategory MotorKeyValueStore? @relation("MotorCategoryModels", fields: [motorCategoryId], references: [id])
+  make          MotorMake            @relation(fields: [motorMakeId], references: [id])
+  motorCategory GeneralKeyValueStore @relation("MotorCategoryModels", fields: [motorCategoryId], references: [id])
   variants      MotorVariant[]
 
   @@unique([name, motorMakeId, isDeleted])
@@ -634,11 +636,11 @@ model MotorVariant {
   updatedAt        DateTime  @updatedAt @map("updated_at")
   deletedAt        DateTime? @map("deleted_at")
 
-  model         MotorModel          @relation(fields: [motorModelId], references: [id])
-  motorCategory MotorKeyValueStore? @relation("MotorCategoryVariants", fields: [motorCategoryId], references: [id])
-  fuelType      MotorKeyValueStore  @relation("MotorFuelTypeVariants", fields: [fuelTypeId], references: [id])
-  bodyType      MotorBodyType       @relation("MotorBodyTypeVariants", fields: [bodyTypeId], references: [id])
-  bodyStyle     MotorBodyStyle?     @relation(fields: [bodyStyleId], references: [id])
+  model         MotorModel           @relation(fields: [motorModelId], references: [id])
+  motorCategory GeneralKeyValueStore @relation("MotorCategoryVariants", fields: [motorCategoryId], references: [id])
+  fuelType      MotorKeyValueStore   @relation("MotorFuelTypeVariants", fields: [fuelTypeId], references: [id])
+  bodyType      MotorBodyType        @relation("MotorBodyTypeVariants", fields: [bodyTypeId], references: [id])
+  bodyStyle     MotorBodyStyle?      @relation(fields: [bodyStyleId], references: [id])
 
   @@unique([name, motorModelId, isDeleted])
   @@index([motorCategoryId])
@@ -790,8 +792,6 @@ model MotorKeyValueStore {
   children         MotorKeyValueStore[]  @relation("ParentChild")
   motorRtoRegions  MotorRto[]            @relation("rtoRegion")
   motorRtoZones    MotorRto[]            @relation("rtoZone")
-  motorModels      MotorModel[]          @relation("MotorCategoryModels")
-  motorVariants    MotorVariant[]        @relation("MotorCategoryVariants")
   fuelTypeVariants MotorVariant[]        @relation("MotorFuelTypeVariants")
 
   @@unique([categoryId, keyName, isDeleted])

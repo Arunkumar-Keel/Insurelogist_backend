@@ -140,10 +140,6 @@ model InsurerProductRegistry {
   gProductId         String?           @map("g_product_id") // Product - Motor, Health..etc
   gSubProductId      String?           @map("g_sub_product_id") // Sub-Product  - TW, FW..etc
   gVehicleCategoryId String?           @map("g_vehicle_category_id") // Vehicle Category
-  environment        Environment       @map("environment")
-  integrationStatus  IntegrationStatus @default(pending) @map("integration_status")
-  onboardedAt        DateTime?         @map("onboarded_at")
-  notes              String?           @map("notes")
   isActive           Boolean           @default(true) @map("is_active")
   isDeleted          Boolean           @default(false) @map("is_deleted")
   createdBy          String?           @map("created_by")
@@ -153,17 +149,43 @@ model InsurerProductRegistry {
   updatedAt          DateTime          @updatedAt @map("updated_at")
   deletedAt          DateTime?         @map("deleted_at")
 
-  insurerRegistry InsurerRegistry @relation(fields: [iRegistryId], references: [id])
+  insurerRegistry            InsurerRegistry             @relation(fields: [iRegistryId], references: [id])
+  insurerProductRegistryEnvs InsurerProductRegistryEnv[]
 
-  @@unique([iRegistryId, gLobId, gProductId, gSubProductId, gVehicleCategoryId, environment, isDeleted])
+  @@unique([iRegistryId, gLobId, gProductId, gSubProductId, gVehicleCategoryId, isDeleted])
   @@index([iRegistryId])
   @@index([gLobId])
   @@index([gProductId])
   @@index([gSubProductId])
-  @@index([gVehicleCategoryId])
-  @@index([environment])
+  @@index([gVehicleCategoryId])  
   @@index([isActive, isDeleted])
   @@map("insurer_product_registry")
+}
+
+model InsurerProductRegistryEnv {
+  id                       String            @id @default(uuid())
+  insurerProductRegistryId String            @map("insurer_product_registry_id")
+  environment              Environment       @map("environment") 
+  integrationStatus        IntegrationStatus @default(pending) @map("integration_status")
+  onboardedAt              DateTime?         @map("onboarded_at")
+  notes                    String?           @map("notes")
+  isActive                 Boolean           @default(true) @map("is_active")
+  isDeleted                Boolean           @default(false) @map("is_deleted")
+  createdBy                String?           @map("created_by")
+  updatedBy                String?           @map("updated_by")
+  deletedBy                String?           @map("deleted_by")
+  createdAt                DateTime          @default(now()) @map("created_at")
+  updatedAt                DateTime          @updatedAt @map("updated_at")
+  deletedAt                DateTime?         @map("deleted_at")
+
+  insurerProductRegistry InsurerProductRegistry @relation(fields: [insurerProductRegistryId], references: [id])
+
+  @@unique([insurerProductRegistryId, environment, isDeleted])
+  @@index([insurerProductRegistryId])
+  @@index([environment])
+  @@index([integrationStatus])
+  @@index([isActive, isDeleted])
+  @@map("insurer_product_registry_env")
 }
 
 enum TransformFnCategory {
