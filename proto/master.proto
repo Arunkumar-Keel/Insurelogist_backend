@@ -375,6 +375,7 @@ message CreateBodyTypeRequest {
   bool isDeleted = 3;
   string createdBy = 4;
   RequestMetadata meta =5;
+
 }
 message GetBodyTypeRequest { string id = 1;RequestMetadata meta =2; }
 message UpdateBodyTypeRequest {

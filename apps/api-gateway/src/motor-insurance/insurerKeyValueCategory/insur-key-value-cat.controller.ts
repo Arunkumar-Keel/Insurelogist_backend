@@ -1,10 +1,12 @@
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { Controller, Get, Post, Put, Body, Query, Param } from '@nestjs/common';
+import { Controller, Get, Post, Put, Body, Query, Param, Req } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { InsuranceKeyValueCatService } from './insur-key-value-cat.service';
 import { PaginationDto } from '../../master-management/dtos/pagination.dto';
 import { CreateInsurerKeyValueCategoryDto, DeleteInskeyValueCateg, InsurerKeyValueCatListDto, UpdateInsurerKeyValueCategoryDto } from '../dtos/insurer-key-value-category.dto';
 import { InsurerKeyValueCategory } from '../interfaces/insurer-key-value-category.interface';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 
 @ApiTags("Insurer-Key-Value-Category")
 @Controller("reference/motor/insurer/key-value-category")
@@ -19,8 +21,11 @@ export class InsuranceKeyValueCatController {
     type: BaseResponse<CreateInsurerKeyValueCategoryDto>,
   })
   async createInsCategory(
-    @Body() dto: CreateInsurerKeyValueCategoryDto
+    @Body() dto: CreateInsurerKeyValueCategoryDto,
+    @Req() req: ExpressRequest,
+    
   ): Promise<BaseResponse<InsurerKeyValueCategory>> {
+    const meta = extractMeta(req);
     const createdCategory = await this.keyValueCat.createInsKeyvalue(dto);
     return ResponseFactory.created(createdCategory, "Category created successfully");
   }
@@ -33,9 +38,12 @@ export class InsuranceKeyValueCatController {
     type: BaseResponse<InsurerKeyValueCategory>,
   })
   async getCategoryById(
-    @Param("id") id: string
+    @Param("id") id: string,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<InsurerKeyValueCategory>> {
-    const category = await this.keyValueCat.findByIdInskeyValue(id);
+    const meta = extractMeta(req);
+    const category = await this.keyValueCat.findByIdInskeyValue(id,meta);
     return ResponseFactory.success(category, "Category retrieved successfully");
   }
 
@@ -48,9 +56,11 @@ export class InsuranceKeyValueCatController {
   })
   async updateCategory(
     @Param("id") id: string,
+     @Req() req: ExpressRequest,
     @Body() dto: UpdateInsurerKeyValueCategoryDto
   ): Promise<BaseResponse<InsurerKeyValueCategory>> {
-    const updatedCategory = await this.keyValueCat.updateInsKeyValue({ ...dto, id });
+        const meta = extractMeta(req);
+    const updatedCategory = await this.keyValueCat.updateInsKeyValue({ ...dto, id },meta);
     return ResponseFactory.success(updatedCategory, "Category updated successfully");
   }
 
@@ -84,9 +94,12 @@ export class InsuranceKeyValueCatController {
     type: BaseResponse<null>,
   })
   async deleteCategory(
-    @Body() body: DeleteInskeyValueCateg
+    @Body() body: DeleteInskeyValueCateg,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<null>> {
-    await this.keyValueCat.deleteInsKeyValue(body.ids);
+     const meta = extractMeta(req);
+    await this.keyValueCat.deleteInsKeyValue(body.ids,meta);
     return ResponseFactory.success(null, "Category(ids) deleted successfully");
   }
 }

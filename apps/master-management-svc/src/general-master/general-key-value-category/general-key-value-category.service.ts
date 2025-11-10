@@ -238,7 +238,7 @@ export class GeneralKeyValueCategoryService {
     return result;
     } catch (error) {
       this.logger.error({
-        action: 'GET_GENERAL_KEY_VALUE_CATEGORY_ERROR',
+        action: 'VIEW',
         financerId: id,
         error: error.message,
         stack: error.stack,

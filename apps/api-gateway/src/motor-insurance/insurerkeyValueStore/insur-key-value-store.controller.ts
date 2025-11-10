@@ -3,7 +3,8 @@ import {
   ResponseFactory
 } from '@app/shared';
 import {
-  Controller, Get, Post, Put, Param, Body, Query
+  Controller, Get, Post, Put, Param, Body, Query,
+  Req
 } from '@nestjs/common';
 import {
   ApiOperation, ApiResponse, ApiTags
@@ -15,6 +16,8 @@ import {
 import { InsurerKeyValueStoreInterface } from '../interfaces/insurer-key-value-store.interface';
 import { InsuranceKeyValueStoreService } from './insur-key-value-store.service';
 import { BulkDeleteDto, InsurerkeyvaluestoreList } from './insur-key-store.dto';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 
 @ApiTags('Insurer Key Value Store')
 @Controller('reference/motor/insurer/key_value_store')
@@ -32,8 +35,11 @@ export class InsuranceKeyValueStoreController {
   })
   async createStore(
     @Body() dto: CreateInsurerKeyValueStoreDto,
+    @Req() req: ExpressRequest,
+    
   ): Promise<BaseResponse<InsurerKeyValueStoreInterface>> {
-    const created = await this.keyValueStoreService.createKeyValueStore(dto);
+    const meta = extractMeta(req);
+    const created = await this.keyValueStoreService.createKeyValueStore(dto,meta);
     return ResponseFactory.created(created, 'Key Value Store created successfully');
   }
 
@@ -46,8 +52,11 @@ export class InsuranceKeyValueStoreController {
   })
   async getById(
     @Param('id') id: string,
+   @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<InsurerKeyValueStoreInterface>> {
-    const store = await this.keyValueStoreService.findById(id);
+        const meta = extractMeta(req);
+    const store = await this.keyValueStoreService.findById(id,meta);
     return ResponseFactory.success(store, 'Key Value Store retrieved successfully');
   }
 
@@ -61,8 +70,11 @@ export class InsuranceKeyValueStoreController {
   async update(
     @Param('id') id: string,
     @Body() dto: UpdateInsurerKeyValueStoreDto,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<InsurerKeyValueStoreInterface>> {
-    const updated = await this.keyValueStoreService.update({ ...dto, id });
+     const meta = extractMeta(req);
+    const updated = await this.keyValueStoreService.update({ ...dto, id },meta);
     return ResponseFactory.success(updated, 'Key Value Store updated successfully');
   }
 
@@ -87,8 +99,11 @@ export class InsuranceKeyValueStoreController {
   })
   async bulkDelete(
     @Body() body: BulkDeleteDto,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<null>> {
-    await this.keyValueStoreService.bulkDelete(body.ids);
+    const meta = extractMeta(req);
+    await this.keyValueStoreService.bulkDelete(body.ids,meta);
     return ResponseFactory.success(null, 'Key Value Store deleted successfully');
   }
 }
