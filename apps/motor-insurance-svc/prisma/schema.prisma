@@ -35,8 +35,8 @@ model InsurerBodyType {
   styles InsurerBodyStyle[]
   mmvs   InsurerVariant[]
 
-  @@unique([gInsurerId, mBodyTypeId, isDeleted])
-  @@unique([gInsurerId, code, isDeleted])
+  //@@unique([gInsurerId, mBodyTypeId, isDeleted])
+  //@@unique([gInsurerId, code, isDeleted])
   @@index([isActive])
   @@index([isDeleted])
   @@map("insurer_body_type")
@@ -61,8 +61,8 @@ model InsurerBodyStyle {
   insurerBodyType InsurerBodyType  @relation(fields: [iBodyTypeId], references: [id])
   mmvs            InsurerVariant[]
 
-  @@unique([gInsurerId, mBodyStyleId, isDeleted])
-  @@unique([gInsurerId, code, isDeleted])
+  //@@unique([gInsurerId, mBodyStyleId, isDeleted])
+  //@@unique([gInsurerId, code, isDeleted])
   @@index([gInsurerId])
   @@index([iBodyTypeId])
   @@index([mBodyStyleId])
@@ -88,8 +88,8 @@ model InsurerMake {
 
   models InsurerModel[]
 
-  @@unique([gInsurerId, mMakeId, isDeleted])
-  @@unique([gInsurerId, code, isDeleted])
+  //@@unique([gInsurerId, mMakeId, isDeleted])
+  //@@unique([gInsurerId, code, isDeleted])
   @@index([gInsurerId])
   @@index([mMakeId])
   @@index([isActive])
@@ -117,8 +117,8 @@ model InsurerModel {
   mmvs InsurerVariant[]
   make InsurerMake      @relation(fields: [iMakeId], references: [id])
 
-  @@unique([gInsurerId, mModelId, isDeleted])
-  @@unique([gInsurerId, code, isDeleted])
+  //@@unique([gInsurerId, mModelId, isDeleted])
+  //@@unique([gInsurerId, code, isDeleted])
   @@index([gInsurerId])
   @@index([iMakeId])
   @@index([mModelId])
@@ -156,8 +156,8 @@ model InsurerVariant {
   bodyStyle InsurerBodyStyle?     @relation(fields: [iBodyStyleId], references: [id])
   fuelType  InsurerKeyValueStore? @relation("FuelTypeRef", fields: [iFuelTypeId], references: [id])
 
-  @@unique([gInsurerId, mVariantId, isDeleted])
-  @@unique([gInsurerId, code, isDeleted])
+  //@@unique([gInsurerId, mVariantId, isDeleted])
+  //@@unique([gInsurerId, code, isDeleted])
   @@index([gInsurerId])
   @@index([iModelId])
   @@index([iBodyTypeId])
@@ -186,9 +186,9 @@ model InsurerCountry {
 
   states InsurerState[]
 
-  @@unique([gInsurerId, gCountryId, isDeleted])
-  @@unique([gInsurerId, countryCode, isDeleted])
-  @@unique([gInsurerId, code, isDeleted])
+  //@@unique([gInsurerId, gCountryId, isDeleted])
+  //@@unique([gInsurerId, countryCode, isDeleted])
+  //@@unique([gInsurerId, code, isDeleted])
   @@index([gInsurerId])
   @@index([gCountryId])
   @@index([isActive])
@@ -216,9 +216,9 @@ model InsurerState {
   country   InsurerCountry    @relation(fields: [iCountryId], references: [id])
   districts InsurerDistrict[]
 
-  @@unique([gInsurerId, gStateId, isDeleted])
-  @@unique([gInsurerId, code, isDeleted])
-  @@unique([gInsurerId, stateCode, isDeleted])
+  //@@unique([gInsurerId, gStateId, isDeleted])
+  //@@unique([gInsurerId, code, isDeleted])
+  //@@unique([gInsurerId, stateCode, isDeleted])
   @@index([gInsurerId])
   @@index([iCountryId])
   @@index([gStateId])
@@ -246,9 +246,9 @@ model InsurerDistrict {
   state  InsurerState  @relation(fields: [iStateId], references: [id])
   cities InsurerCity[]
 
-  @@unique([gInsurerId, gDistrictId, isDeleted])
-  @@unique([gInsurerId, code, isDeleted])
-  @@unique([gInsurerId, iStateId, name, isDeleted])
+  //@@unique([gInsurerId, gDistrictId, isDeleted])
+  //@@unique([gInsurerId, code, isDeleted])
+  //@@unique([gInsurerId, iStateId, name, isDeleted])
   @@index([gInsurerId])
   @@index([iStateId])
   @@index([gDistrictId])
@@ -277,9 +277,9 @@ model InsurerCity {
   pincodes InsurerPinCode[]
   rtos     InsurerRto[]
 
-  @@unique([gInsurerId, gCityId, isDeleted])
-  @@unique([gInsurerId, code, isDeleted])
-  @@unique([gInsurerId, iDistrictId, name, isDeleted])
+  //@@unique([gInsurerId, gCityId, isDeleted])
+  //@@unique([gInsurerId, code, isDeleted])
+  //@@unique([gInsurerId, iDistrictId, name, isDeleted])
   @@index([gInsurerId])
   @@index([iDistrictId])
   @@index([isActive])
@@ -306,9 +306,9 @@ model InsurerPinCode {
 
   city InsurerCity @relation(fields: [iCityId], references: [id])
 
-  @@unique([gInsurerId, gPincodeId, isDeleted])
-  @@unique([gInsurerId, code, isDeleted])
-  @@unique([gInsurerId, pinCode, isDeleted])
+  //@@unique([gInsurerId, gPincodeId, isDeleted])
+  //@@unique([gInsurerId, code, isDeleted])
+  //@@unique([gInsurerId, pinCode, isDeleted])
   @@index([gInsurerId])
   @@index([gPincodeId])
   @@index([iCityId])
@@ -341,10 +341,10 @@ model InsurerRto {
   rtoRegion InsurerKeyValueStore? @relation("RtoRegion", fields: [iRtoRegionId], references: [id])
   rtoZone   InsurerKeyValueStore? @relation("RtoZone", fields: [iRtoZoneId], references: [id])
 
-  @@unique([gInsurerId, mRtoId, isDeleted])
-  @@unique([gInsurerId, rtoCode, isDeleted])
-  @@unique([gInsurerId, code, isDeleted])
-  @@unique([gInsurerId, rtoName, isDeleted])
+  //@@unique([gInsurerId, mRtoId, isDeleted])
+  //@@unique([gInsurerId, rtoCode, isDeleted])
+  //@@unique([gInsurerId, code, isDeleted])
+  //@@unique([gInsurerId, rtoName, isDeleted])
   @@index([gInsurerId])
   @@index([mRtoId])
   @@index([iCityId])
@@ -372,9 +372,9 @@ model InsurerBank {
 
   branches InsurerBankBranch[]
 
-  @@unique([gInsurerId, gBankId, isDeleted])
-  @@unique([gInsurerId, code, isDeleted])
-  @@unique([gInsurerId, name, isDeleted])
+  //@@unique([gInsurerId, gBankId, isDeleted])
+  //@@unique([gInsurerId, code, isDeleted])
+  //@@unique([gInsurerId, name, isDeleted])
   @@index([gInsurerId])
   @@index([gBankId])
   @@index([isActive])
@@ -401,10 +401,10 @@ model InsurerBankBranch {
 
   insurerBank InsurerBank @relation(fields: [iBankId], references: [id])
 
-  @@unique([gInsurerId, gBankBranchId, isDeleted])
-  @@unique([gInsurerId, code, isDeleted])
-  @@unique([gInsurerId, name, isDeleted])
-  @@unique([gInsurerId, branchCode, isDeleted])
+  //@@unique([gInsurerId, gBankBranchId, isDeleted])
+  //@@unique([gInsurerId, code, isDeleted])
+  //@@unique([gInsurerId, name, isDeleted])
+  //@@unique([gInsurerId, branchCode, isDeleted])
   @@index([gInsurerId])
   @@index([gBankBranchId])
   @@index([iBankId])
@@ -428,9 +428,9 @@ model InsurerFinancer {
   updatedAt   DateTime  @updatedAt @map("updated_at")
   deletedAt   DateTime? @map("deleted_at")
 
-  @@unique([gInsurerId, gFinancerId, isDeleted])
-  @@unique([gInsurerId, code, isDeleted])
-  @@unique([gInsurerId, name, isDeleted])
+  //@@unique([gInsurerId, gFinancerId, isDeleted])
+  //@@unique([gInsurerId, code, isDeleted])
+  //@@unique([gInsurerId, name, isDeleted])
   @@index([gInsurerId])
   @@index([gFinancerId])
   @@index([isActive])
@@ -457,7 +457,7 @@ model InsurerKeyValueCategory {
   parentRelations InsurerCategoryRelation[] @relation("InsurerParentCategory")
   childRelations  InsurerCategoryRelation[] @relation("InsurerChildCategory")
 
-  @@unique([gInsurerId, categoryName, code, isDeleted])
+  //@@unique([gInsurerId, categoryName, code, isDeleted])
   @@index([gInsurerId])
   @@index([isActive])
   @@index([isDeleted])
@@ -480,7 +480,7 @@ model InsurerCategoryRelation {
   childCategory  InsurerKeyValueCategory @relation("InsurerParentCategory", fields: [childCategoryId], references: [id])
   parentCategory InsurerKeyValueCategory @relation("InsurerChildCategory", fields: [parentCategoryId], references: [id])
 
-  @@unique([childCategoryId, parentCategoryId, isDeleted])
+  //@@unique([childCategoryId, parentCategoryId, isDeleted])
   @@index([isActive])
   @@index([isDeleted])
   @@map("motor_category_relation")
@@ -510,9 +510,9 @@ model InsurerKeyValueStore {
   rtoZone      InsurerRto[]            @relation("RtoZone")
   rtoRegion    InsurerRto[]            @relation("RtoRegion")
 
-  @@unique([gInsurerId, categoryId, code, parentKeyId, isDeleted])
-  @@unique([gInsurerId, categoryId, keyName, isDeleted])
-  @@unique([gInsurerId, baseKvsId, isDeleted])
+  //@@unique([gInsurerId, categoryId, code, parentKeyId, isDeleted])
+  //@@unique([gInsurerId, categoryId, keyName, isDeleted])
+  //@@unique([gInsurerId, baseKvsId, isDeleted])
   @@index([gInsurerId])
   @@index([categoryId])
   @@index([baseKvsId])
@@ -543,9 +543,9 @@ model InsurerPreviousInsurer {
   updatedAt       DateTime     @updatedAt @map("updated_at")
   deletedAt       DateTime?    @map("deleted_at")
 
-  @@unique([gInsurerId, gPrevInsId, isDeleted])
-  @@unique([gInsurerId, code, isDeleted])
-  @@unique([gInsurerId, prevInsurerName, businessType, isDeleted])
+  //@@unique([gInsurerId, gPrevInsId, isDeleted])
+  //@@unique([gInsurerId, code, isDeleted])
+  //@@unique([gInsurerId, prevInsurerName, businessType, isDeleted])
   @@index([gInsurerId])
   @@index([gPrevInsId])
   @@index([businessType])
@@ -571,9 +571,9 @@ model InsurerAddon {
 
   mappings InsurerAddonMap[] @relation("AddonMap")
 
-  @@unique([gInsurerId, gAddonId, isDeleted])
-  @@unique([gInsurerId, code, isDeleted])
-  @@unique([gInsurerId, name, isDeleted])
+  //@@unique([gInsurerId, gAddonId, isDeleted])
+  //@@unique([gInsurerId, code, isDeleted])
+  //@@unique([gInsurerId, name, isDeleted])
   @@index([gInsurerId])
   @@index([gAddonId])
   @@index([code])
@@ -601,9 +601,9 @@ model InsurerCoverage {
 
   mappings InsurerCoverageMap[] @relation("CoverageMap")
 
-  @@unique([gInsurerId, gCoverageId, isDeleted])
-  @@unique([gInsurerId, code, isDeleted])
-  @@unique([gInsurerId, name, gCoverageTypeId, isDeleted])
+  //@@unique([gInsurerId, gCoverageId, isDeleted])
+  //@@unique([gInsurerId, code, isDeleted])
+  //@@unique([gInsurerId, name, gCoverageTypeId, isDeleted])
   @@index([gInsurerId])
   @@index([gCoverageId])
   @@index([gCoverageTypeId])
@@ -631,9 +631,9 @@ model InsurerDiscount {
 
   mappings InsurerDiscountMap[] @relation("DiscountMap")
 
-  @@unique([gInsurerId, gDiscountId, isDeleted])
-  @@unique([gInsurerId, code, isDeleted])
-  @@unique([gInsurerId, name, isDeleted])
+  //@@unique([gInsurerId, gDiscountId, isDeleted])
+  //@@unique([gInsurerId, code, isDeleted])
+  //@@unique([gInsurerId, name, isDeleted])
   @@index([gInsurerId])
   @@index([gDiscountId])
   @@index([code])
@@ -659,7 +659,7 @@ model InsurerAddonMap {
 
   insurerAddon InsurerAddon @relation("AddonMap", fields: [iAddonId], references: [id])
 
-  @@unique([gProductId, gPolicyTypeId, iAddonId, isDeleted])
+  //@@unique([gProductId, gPolicyTypeId, iAddonId, isDeleted])
   @@index([gProductId])
   @@index([gPolicyTypeId])
   @@index([iAddonId])
@@ -684,7 +684,7 @@ model InsurerCoverageMap {
 
   insurerCoverage InsurerCoverage @relation("CoverageMap", fields: [iCoverageId], references: [id])
 
-  @@unique([gProductId, gPolicyTypeId, iCoverageId, isDeleted])
+  //@@unique([gProductId, gPolicyTypeId, iCoverageId, isDeleted])
   @@index([gProductId])
   @@index([gPolicyTypeId])
   @@index([iCoverageId])
@@ -697,7 +697,7 @@ model InsurerDiscountMap {
   id            String    @id @default(uuid())
   gProductId    String    @map("g_product_id")
   gPolicyTypeId String    @map("g_policy_type_id")
-  iDiscountId   String    @map("insurer_discount_id")
+  iDiscountId   String    @map("i_discount_id")
   isActive      Boolean   @default(true) @map("is_active")
   isDeleted     Boolean   @default(false) @map("is_deleted")
   createdBy     String?   @map("created_by")
@@ -709,7 +709,7 @@ model InsurerDiscountMap {
 
   insurerDiscount InsurerDiscount @relation("DiscountMap", fields: [iDiscountId], references: [id])
 
-  @@unique([gProductId, gPolicyTypeId, iDiscountId, isDeleted])
+  //@@unique([gProductId, gPolicyTypeId, iDiscountId, isDeleted])
   @@index([gProductId])
   @@index([gPolicyTypeId])
   @@index([iDiscountId])

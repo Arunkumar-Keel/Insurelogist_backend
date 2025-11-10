@@ -32,7 +32,7 @@ model ApiEngineKeyValueCategory {
   parentRelations ApiEngineCategoryRelation[] @relation("ApiEngineParentCategory")
   childRelations  ApiEngineCategoryRelation[] @relation("ApiEngineChildCategory")
 
-  @@unique([categoryName, code, isDeleted])
+  //@@unique([categoryName, code, isDeleted])
   @@index([isActive, isDeleted])
   @@map("api_engine_key_value_category")
 }
@@ -53,7 +53,7 @@ model ApiEngineCategoryRelation {
   childCategory  ApiEngineKeyValueCategory @relation("ApiEngineChildCategory", fields: [childCategoryId], references: [id])
   parentCategory ApiEngineKeyValueCategory @relation("ApiEngineParentCategory", fields: [parentCategoryId], references: [id])
 
-  @@unique([childCategoryId, parentCategoryId, isDeleted])
+  //@@unique([childCategoryId, parentCategoryId, isDeleted])
   @@index([isActive, isDeleted])
   @@map("api_engine_category_relation")
 }
@@ -85,7 +85,7 @@ model ApiEngineKeyValueStore {
   apiRegistries              ApiOperation[]            @relation("ApiOperationApiCatRef")
   schemaTypes                Schema[]                  @relation("SchemaTypeRef")
 
-  @@unique([categoryId, keyName, parentKeyId, isDeleted])
+  //@@unique([categoryId, keyName, parentKeyId, isDeleted])
   @@index([categoryId, parentKeyId])
   @@index([categoryId])
   @@index([isActive, isDeleted])
@@ -127,7 +127,7 @@ model InsurerRegistry {
   workflows              WorkflowDictionary[]     @relation("InsurerRegistryWorkFlowDict")
   InsurerProductRegistry InsurerProductRegistry[]
 
-  @@unique([gInsurerId, isDeleted])
+  //@@unique([gInsurerId, isDeleted])
   @@index([gInsurerId])
   @@index([isActive, isDeleted])
   @@map("insurer_registry")
@@ -152,7 +152,7 @@ model InsurerProductRegistry {
   insurerRegistry            InsurerRegistry             @relation(fields: [iRegistryId], references: [id])
   insurerProductRegistryEnvs InsurerProductRegistryEnv[]
 
-  @@unique([iRegistryId, gLobId, gProductId, gSubProductId, gVehicleCategoryId, isDeleted])
+  //@@unique([iRegistryId, gLobId, gProductId, gSubProductId, gVehicleCategoryId, isDeleted])
   @@index([iRegistryId])
   @@index([gLobId])
   @@index([gProductId])
@@ -180,7 +180,7 @@ model InsurerProductRegistryEnv {
 
   insurerProductRegistry InsurerProductRegistry @relation(fields: [insurerProductRegistryId], references: [id])
 
-  @@unique([insurerProductRegistryId, environment, isDeleted])
+  //@@unique([insurerProductRegistryId, environment, isDeleted])
   @@index([insurerProductRegistryId])
   @@index([environment])
   @@index([integrationStatus])
@@ -218,7 +218,7 @@ model transformFnDictionary {
 
   fieldMappings FieldMapping[]
 
-  @@unique([name, code, isDeleted])
+  //@@unique([name, code, isDeleted])
   @@index([categoryId])
   @@index([isActive, isDeleted])
   @@map("transform_fn_dictionary")
@@ -251,7 +251,7 @@ model FieldDictionary {
   fieldCategory            ApiEngineKeyValueStore?    @relation("FieldCategoryRef", fields: [fieldCategoryId], references: [id])
   WorkflowStepFieldMapping WorkflowStepFieldMapping[]
 
-  @@unique([gProductId, name, fieldCategoryId, isDeleted])
+  //@@unique([gProductId, name, fieldCategoryId, isDeleted])
   @@index([gProductId])
   @@index([fieldCategoryId])
   @@index([dataTypeId])
@@ -290,7 +290,7 @@ model FieldMapping {
   apiCategory     ApiEngineKeyValueStore? @relation("FieldApiOperationRef", fields: [apiCategoryId], references: [id])
   transformFns    transformFnDictionary?  @relation(fields: [transformFnId], references: [id])
 
-  @@unique([fieldId, iRegistryId, apiCategoryId, version, dataDirection, isDeleted])
+  //@@unique([fieldId, iRegistryId, apiCategoryId, version, dataDirection, isDeleted])
   @@index([fieldId])
   @@index([iRegistryId])
   @@index([apiCategoryId])
@@ -322,7 +322,7 @@ model FormBlueprint {
   formOverlays  FormOverlay[]
   formTemplates FormTemplate[]
 
-  @@unique([gProductId, apiCategoryId, version, isDeleted])
+  //@@unique([gProductId, apiCategoryId, version, isDeleted])
   @@index([gProductId])
   @@index([apiCategoryId])
   @@index([isActive, isDeleted])
@@ -346,7 +346,7 @@ model FormUiSchema {
   formBlueprint FormBlueprint  @relation(fields: [blueprintId], references: [id])
   formTemplates FormTemplate[]
 
-  @@unique([blueprintId, version, isDeleted])
+  //@@unique([blueprintId, version, isDeleted])
   @@index([blueprintId])
   @@index([isActive, isDeleted])
   @@map("form_ui_schemas")
@@ -378,7 +378,7 @@ model FormOverlay {
   formBlueprint   FormBlueprint   @relation(fields: [blueprintId], references: [id])
   insurerRegistry InsurerRegistry @relation("InsurerRegistryFormOverlay", fields: [iRegistryId], references: [id])
 
-  @@unique([blueprintId, iRegistryId, apiVersion, isDeleted])
+  //@@unique([blueprintId, iRegistryId, apiVersion, isDeleted])
   @@index([blueprintId])
   @@index([iRegistryId])
   @@index([isActive, isDeleted])
@@ -401,7 +401,7 @@ model FormSection {
   updatedAt    DateTime  @updatedAt @map("updated_at")
   deletedAt    DateTime? @map("deleted_at")
 
-  @@unique([name, gProductId, isDeleted])
+  //@@unique([name, gProductId, isDeleted])
   @@index([gProductId])
   @@index([isActive, isDeleted])
   @@map("form_sections")
@@ -430,7 +430,7 @@ model FormTemplate {
   formUiSchema  FormUiSchema  @relation(fields: [uiSchemaId], references: [id])
   formBindings  FormBinding[]
 
-  @@unique([blueprintId, name, version, isDeleted])
+  //@@unique([blueprintId, name, version, isDeleted])
   @@index([blueprintId])
   @@index([uiSchemaId])
   @@index([isActive, isDeleted])
@@ -456,7 +456,7 @@ model FormBinding {
   formTemplate    FormTemplate    @relation(fields: [templateId], references: [id])
   insurerRegistry InsurerRegistry @relation("InsurerRegistryFormBinding", fields: [iRegistryId], references: [id])
 
-  @@unique([templateId, bindingKey, iRegistryId, environment, isDeleted])
+  //@@unique([templateId, bindingKey, iRegistryId, environment, isDeleted])
   @@index([templateId])
   @@index([iRegistryId])
   @@index([workflowStepId])
@@ -501,7 +501,7 @@ model Schema {
   changelogs  SchemaChangelog[]       @relation("SchemaToChangelogs")
   schemaType  ApiEngineKeyValueStore  @relation("SchemaTypeRef", fields: [schemaTypeId], references: [id])
 
-  @@unique([name, gProductId, apiCategoryId, schemaTypeId, version, isDeleted])
+  //@@unique([name, gProductId, apiCategoryId, schemaTypeId, version, isDeleted])
   @@index([gProductId])
   @@index([apiCategoryId])
   @@index([schemaTypeId])
@@ -532,7 +532,7 @@ model SchemaVersion {
   parentVersion SchemaVersion?  @relation("ParentVersion", fields: [parentVersionId], references: [id])
   childVersions SchemaVersion[] @relation("ParentVersion")
 
-  @@unique([schemaId, version, isDeleted])
+  //@@unique([schemaId, version, isDeleted])
   @@index([schemaId])
   @@index([parentVersionId])
   @@index([isActive, isDeleted])
@@ -562,7 +562,7 @@ model SchemaOverlay {
   baseSchema      Schema          @relation("BaseSchemaToOverlays", fields: [baseSchemaId], references: [id])
   insurerRegistry InsurerRegistry @relation("InsurerRegistrySchemaOverlay", fields: [iRegistryId], references: [id])
 
-  @@unique([baseSchemaId, iRegistryId, apiVersion, isDeleted])
+  //@@unique([baseSchemaId, iRegistryId, apiVersion, isDeleted])
   @@index([baseSchemaId])
   @@index([iRegistryId])
   @@index([apiVersion])
@@ -596,7 +596,7 @@ model SchemaDependency {
   schema          Schema @relation("SchemaToDependencies", fields: [schemaId], references: [id])
   dependsOnSchema Schema @relation("DependsOnSchema", fields: [dependsOnSchemaId], references: [id])
 
-  @@unique([schemaId, dependsOnSchemaId, dependencyType, isDeleted])
+  //@@unique([schemaId, dependsOnSchemaId, dependencyType, isDeleted])
   @@index([schemaId])
   @@index([dependsOnSchemaId])
   @@index([dependencyType])
@@ -636,7 +636,7 @@ model SchemaBinding {
   schema                   Schema  @relation("SchemaToBindings", fields: [schemaId], references: [id])
   apiEngineKeyValueStoreId String?
 
-  @@unique([schemaId, bindingContext, bindingTargetId, environment, isDeleted])
+  //@@unique([schemaId, bindingContext, bindingTargetId, environment, isDeleted])
   @@index([schemaId])
   @@index([bindingTargetId])
   @@index([environment])
@@ -675,7 +675,7 @@ model SchemaValidation {
 
   schema Schema @relation("SchemaToValidations", fields: [schemaId], references: [id])
 
-  @@unique([schemaId, validationType, isDeleted])
+  //@@unique([schemaId, validationType, isDeleted])
   @@index([schemaId])
   @@index([validationType])
   @@index([validationStatus])
@@ -710,7 +710,7 @@ model SchemaChangelog {
 
   schema Schema @relation("SchemaToChangelogs", fields: [schemaId], references: [id])
 
-  @@unique([schemaId, oldVersion, newVersion, changeType, isDeleted])
+  //@@unique([schemaId, oldVersion, newVersion, changeType, isDeleted])
   @@index([schemaId])
   @@index([oldVersion])
   @@index([newVersion])
@@ -752,7 +752,7 @@ model ApiRegistry {
   endpoints       ApiEndpoint[]   @relation("RegistryToEndpoints")
   operations      ApiOperation[]  @relation("RegistryToOperations")
 
-  @@unique([iRegistryId, code, isDeleted])
+  //@@unique([iRegistryId, code, isDeleted])
   @@index([iRegistryId])
   @@index([gProductId])
   @@index([isActive, isDeleted])
@@ -795,7 +795,7 @@ model ApiEndpoint {
   apiRegistry ApiRegistry    @relation("RegistryToEndpoints", fields: [apiRegistryId], references: [id])
   operations  ApiOperation[] @relation("EndpointToOperations")
 
-  @@unique([apiRegistryId, environment, protocol, isDeleted])
+  //@@unique([apiRegistryId, environment, protocol, isDeleted])
   @@index([apiRegistryId])
   @@index([environment])
   @@index([isActive, isDeleted])
@@ -847,7 +847,7 @@ model ApiOperation {
   apiCategory ApiEngineKeyValueStore @relation("ApiOperationApiCatRef", fields: [apiCategoryId], references: [id])
   endpoint    ApiEndpoint            @relation("EndpointToOperations", fields: [apiEndpointId], references: [id])
 
-  @@unique([apiRegistryId, apiEndpointId, operationCode, protocol, version, isDeleted])
+  //@@unique([apiRegistryId, apiEndpointId, operationCode, protocol, version, isDeleted])
   @@index([apiRegistryId])
   @@index([apiCategoryId])
   @@index([operationCode])
@@ -879,7 +879,7 @@ model WorkflowDictionary {
   steps           WorkflowStep[]
   instances       WorkflowInstance[]
 
-  @@unique([code, gProductId, iRegistryId, version, isDeleted])
+  //@@unique([code, gProductId, iRegistryId, version, isDeleted])
   @@index([iRegistryId])
   @@index([gProductId])
   @@index([code])
@@ -922,7 +922,7 @@ model WorkflowStep {
   fieldMappings      WorkflowStepFieldMapping[]
   stepInstances      WorkflowStepInstance[]
 
-  @@unique([workflowDictionaryId, stepCode, isDeleted])
+  //@@unique([workflowDictionaryId, stepCode, isDeleted])
   @@index([workflowDictionaryId])
   @@index([stepType])
   @@index([schemaId])
@@ -965,7 +965,7 @@ model WorkflowStepDependency {
   step          WorkflowStep @relation("StepToDependencies", fields: [stepId], references: [id])
   dependsOnStep WorkflowStep @relation("DependentToDependencies", fields: [dependsOnStepId], references: [id])
 
-  @@unique([stepId, dependsOnStepId, dependencyType, isDeleted])
+  //@@unique([stepId, dependsOnStepId, dependencyType, isDeleted])
   @@index([stepId])
   @@index([dependsOnStepId])
   @@index([dependencyType])
@@ -998,7 +998,7 @@ model WorkflowBinding {
 
   workflowStep WorkflowStep @relation(fields: [workflowStepId], references: [id])
 
-  @@unique([workflowStepId, bindingType, bindingId, environment, isDeleted])
+  //@@unique([workflowStepId, bindingType, bindingId, environment, isDeleted])
   @@index([workflowStepId])
   @@index([bindingType])
   @@index([bindingId])
@@ -1026,7 +1026,7 @@ model WorkflowStepFieldMapping {
   workflowStep WorkflowStep    @relation(fields: [workflowStepId], references: [id])
   field        FieldDictionary @relation(fields: [fieldId], references: [id])
 
-  @@unique([workflowStepId, fieldId, direction, isDeleted])
+  //@@unique([workflowStepId, fieldId, direction, isDeleted])
   @@index([workflowStepId])
   @@index([fieldId])
   @@index([direction])
@@ -1075,8 +1075,8 @@ model WorkflowInstance {
   workflowDefinition WorkflowDictionary     @relation(fields: [workflowDictionaryId], references: [id])
   stepInstances      WorkflowStepInstance[]
 
-  @@unique([workflowDictionaryId, instanceKey, isDeleted])
-  @@unique([entityType, entityId, iRegistryId, isDeleted])
+  //@@unique([workflowDictionaryId, instanceKey, isDeleted])
+  //@@unique([entityType, entityId, iRegistryId, isDeleted])
   @@index([workflowDictionaryId])
   @@index([status])
   @@index([startedAt])
@@ -1119,7 +1119,7 @@ model WorkflowStepInstance {
   workflowInstance WorkflowInstance @relation(fields: [workflowInstanceId], references: [id])
   step             WorkflowStep     @relation(fields: [workflowStepId], references: [id])
 
-  @@unique([workflowInstanceId, workflowStepId, isDeleted])
+  //@@unique([workflowInstanceId, workflowStepId, isDeleted])
   @@index([workflowInstanceId])
   @@index([workflowStepId])
   @@index([status])

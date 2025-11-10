@@ -146,6 +146,22 @@ CREATE TABLE "insurer_product_registry" (
     "g_product_id" TEXT,
     "g_sub_product_id" TEXT,
     "g_vehicle_category_id" TEXT,
+    "is_active" BOOLEAN NOT NULL DEFAULT true,
+    "is_deleted" BOOLEAN NOT NULL DEFAULT false,
+    "created_by" TEXT,
+    "updated_by" TEXT,
+    "deleted_by" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+    "deleted_at" TIMESTAMP(3),
+
+    CONSTRAINT "insurer_product_registry_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "insurer_product_registry_env" (
+    "id" TEXT NOT NULL,
+    "insurer_product_registry_id" TEXT NOT NULL,
     "environment" "Environment" NOT NULL,
     "integration_status" "IntegrationStatus" NOT NULL DEFAULT 'pending',
     "onboarded_at" TIMESTAMP(3),
@@ -159,7 +175,7 @@ CREATE TABLE "insurer_product_registry" (
     "updated_at" TIMESTAMP(3) NOT NULL,
     "deleted_at" TIMESTAMP(3),
 
-    CONSTRAINT "insurer_product_registry_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "insurer_product_registry_env_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -755,13 +771,7 @@ CREATE UNIQUE INDEX "api_engine_key_value_category_category_name_key" ON "api_en
 CREATE INDEX "api_engine_key_value_category_is_active_is_deleted_idx" ON "api_engine_key_value_category"("is_active", "is_deleted");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "api_engine_key_value_category_category_name_is_deleted_key" ON "api_engine_key_value_category"("category_name", "is_deleted");
-
--- CreateIndex
 CREATE INDEX "api_engine_category_relation_is_active_is_deleted_idx" ON "api_engine_category_relation"("is_active", "is_deleted");
-
--- CreateIndex
-CREATE UNIQUE INDEX "api_engine_category_relation_child_category_id_parent_categ_key" ON "api_engine_category_relation"("child_category_id", "parent_category_id", "is_deleted");
 
 -- CreateIndex
 CREATE INDEX "api_engine_key_value_store_category_id_parent_key_id_idx" ON "api_engine_key_value_store"("category_id", "parent_key_id");
@@ -773,16 +783,10 @@ CREATE INDEX "api_engine_key_value_store_category_id_idx" ON "api_engine_key_val
 CREATE INDEX "api_engine_key_value_store_is_active_is_deleted_idx" ON "api_engine_key_value_store"("is_active", "is_deleted");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "api_engine_key_value_store_category_id_key_name_is_deleted_key" ON "api_engine_key_value_store"("category_id", "key_name", "is_deleted");
-
--- CreateIndex
 CREATE INDEX "insurer_registry_g_insurer_id_idx" ON "insurer_registry"("g_insurer_id");
 
 -- CreateIndex
 CREATE INDEX "insurer_registry_is_active_is_deleted_idx" ON "insurer_registry"("is_active", "is_deleted");
-
--- CreateIndex
-CREATE UNIQUE INDEX "insurer_registry_g_insurer_id_is_deleted_key" ON "insurer_registry"("g_insurer_id", "is_deleted");
 
 -- CreateIndex
 CREATE INDEX "insurer_product_registry_i_registry_id_idx" ON "insurer_product_registry"("i_registry_id");
@@ -800,22 +804,25 @@ CREATE INDEX "insurer_product_registry_g_sub_product_id_idx" ON "insurer_product
 CREATE INDEX "insurer_product_registry_g_vehicle_category_id_idx" ON "insurer_product_registry"("g_vehicle_category_id");
 
 -- CreateIndex
-CREATE INDEX "insurer_product_registry_environment_idx" ON "insurer_product_registry"("environment");
-
--- CreateIndex
 CREATE INDEX "insurer_product_registry_is_active_is_deleted_idx" ON "insurer_product_registry"("is_active", "is_deleted");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "insurer_product_registry_i_registry_id_g_lob_id_g_product_i_key" ON "insurer_product_registry"("i_registry_id", "g_lob_id", "g_product_id", "g_sub_product_id", "g_vehicle_category_id", "environment", "is_deleted");
+CREATE INDEX "insurer_product_registry_env_insurer_product_registry_id_idx" ON "insurer_product_registry_env"("insurer_product_registry_id");
+
+-- CreateIndex
+CREATE INDEX "insurer_product_registry_env_environment_idx" ON "insurer_product_registry_env"("environment");
+
+-- CreateIndex
+CREATE INDEX "insurer_product_registry_env_integration_status_idx" ON "insurer_product_registry_env"("integration_status");
+
+-- CreateIndex
+CREATE INDEX "insurer_product_registry_env_is_active_is_deleted_idx" ON "insurer_product_registry_env"("is_active", "is_deleted");
 
 -- CreateIndex
 CREATE INDEX "transform_fn_dictionary_category_id_idx" ON "transform_fn_dictionary"("category_id");
 
 -- CreateIndex
 CREATE INDEX "transform_fn_dictionary_is_active_is_deleted_idx" ON "transform_fn_dictionary"("is_active", "is_deleted");
-
--- CreateIndex
-CREATE UNIQUE INDEX "transform_fn_dictionary_code_is_deleted_key" ON "transform_fn_dictionary"("code", "is_deleted");
 
 -- CreateIndex
 CREATE INDEX "field_dictionary_g_product_id_idx" ON "field_dictionary"("g_product_id");
@@ -831,9 +838,6 @@ CREATE INDEX "field_dictionary_widget_type_id_idx" ON "field_dictionary"("widget
 
 -- CreateIndex
 CREATE INDEX "field_dictionary_is_active_is_deleted_idx" ON "field_dictionary"("is_active", "is_deleted");
-
--- CreateIndex
-CREATE UNIQUE INDEX "field_dictionary_g_product_id_name_field_category_id_is_del_key" ON "field_dictionary"("g_product_id", "name", "field_category_id", "is_deleted");
 
 -- CreateIndex
 CREATE INDEX "field_mappings_field_id_idx" ON "field_mappings"("field_id");
@@ -854,9 +858,6 @@ CREATE INDEX "field_mappings_data_direction_idx" ON "field_mappings"("data_direc
 CREATE INDEX "field_mappings_is_active_is_deleted_idx" ON "field_mappings"("is_active", "is_deleted");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "field_mappings_field_id_i_registry_id_api_category_id_versi_key" ON "field_mappings"("field_id", "i_registry_id", "api_category_id", "version", "data_direction", "is_deleted");
-
--- CreateIndex
 CREATE INDEX "form_blueprints_g_product_id_idx" ON "form_blueprints"("g_product_id");
 
 -- CreateIndex
@@ -866,16 +867,10 @@ CREATE INDEX "form_blueprints_api_category_id_idx" ON "form_blueprints"("api_cat
 CREATE INDEX "form_blueprints_is_active_is_deleted_idx" ON "form_blueprints"("is_active", "is_deleted");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "form_blueprints_g_product_id_api_category_id_version_is_del_key" ON "form_blueprints"("g_product_id", "api_category_id", "version", "is_deleted");
-
--- CreateIndex
 CREATE INDEX "form_ui_schemas_blueprint_id_idx" ON "form_ui_schemas"("blueprint_id");
 
 -- CreateIndex
 CREATE INDEX "form_ui_schemas_is_active_is_deleted_idx" ON "form_ui_schemas"("is_active", "is_deleted");
-
--- CreateIndex
-CREATE UNIQUE INDEX "form_ui_schemas_blueprint_id_version_is_deleted_key" ON "form_ui_schemas"("blueprint_id", "version", "is_deleted");
 
 -- CreateIndex
 CREATE INDEX "form_overlays_blueprint_id_idx" ON "form_overlays"("blueprint_id");
@@ -887,16 +882,10 @@ CREATE INDEX "form_overlays_i_registry_id_idx" ON "form_overlays"("i_registry_id
 CREATE INDEX "form_overlays_is_active_is_deleted_idx" ON "form_overlays"("is_active", "is_deleted");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "form_overlays_blueprint_id_i_registry_id_api_version_is_del_key" ON "form_overlays"("blueprint_id", "i_registry_id", "api_version", "is_deleted");
-
--- CreateIndex
 CREATE INDEX "form_sections_g_product_id_idx" ON "form_sections"("g_product_id");
 
 -- CreateIndex
 CREATE INDEX "form_sections_is_active_is_deleted_idx" ON "form_sections"("is_active", "is_deleted");
-
--- CreateIndex
-CREATE UNIQUE INDEX "form_sections_name_g_product_id_is_deleted_key" ON "form_sections"("name", "g_product_id", "is_deleted");
 
 -- CreateIndex
 CREATE INDEX "form_templates_blueprint_id_idx" ON "form_templates"("blueprint_id");
@@ -906,9 +895,6 @@ CREATE INDEX "form_templates_ui_schema_id_idx" ON "form_templates"("ui_schema_id
 
 -- CreateIndex
 CREATE INDEX "form_templates_is_active_is_deleted_idx" ON "form_templates"("is_active", "is_deleted");
-
--- CreateIndex
-CREATE UNIQUE INDEX "form_templates_blueprint_id_name_version_is_deleted_key" ON "form_templates"("blueprint_id", "name", "version", "is_deleted");
 
 -- CreateIndex
 CREATE INDEX "form_bindings_template_id_idx" ON "form_bindings"("template_id");
@@ -921,9 +907,6 @@ CREATE INDEX "form_bindings_workflow_step_id_idx" ON "form_bindings"("workflow_s
 
 -- CreateIndex
 CREATE INDEX "form_bindings_is_active_is_deleted_idx" ON "form_bindings"("is_active", "is_deleted");
-
--- CreateIndex
-CREATE UNIQUE INDEX "form_bindings_template_id_binding_key_i_registry_id_environ_key" ON "form_bindings"("template_id", "binding_key", "i_registry_id", "environment", "is_deleted");
 
 -- CreateIndex
 CREATE INDEX "schemas_g_product_id_idx" ON "schemas"("g_product_id");
@@ -941,9 +924,6 @@ CREATE INDEX "schemas_version_idx" ON "schemas"("version");
 CREATE INDEX "schemas_is_active_is_deleted_idx" ON "schemas"("is_active", "is_deleted");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "schemas_name_g_product_id_api_category_id_schema_type_versi_key" ON "schemas"("name", "g_product_id", "api_category_id", "schema_type", "version", "is_deleted");
-
--- CreateIndex
 CREATE INDEX "schema_versions_schema_id_idx" ON "schema_versions"("schema_id");
 
 -- CreateIndex
@@ -951,9 +931,6 @@ CREATE INDEX "schema_versions_parent_version_id_idx" ON "schema_versions"("paren
 
 -- CreateIndex
 CREATE INDEX "schema_versions_is_active_is_deleted_idx" ON "schema_versions"("is_active", "is_deleted");
-
--- CreateIndex
-CREATE UNIQUE INDEX "schema_versions_schema_id_version_is_deleted_key" ON "schema_versions"("schema_id", "version", "is_deleted");
 
 -- CreateIndex
 CREATE INDEX "schema_overlays_base_schema_id_idx" ON "schema_overlays"("base_schema_id");
@@ -968,9 +945,6 @@ CREATE INDEX "schema_overlays_api_version_idx" ON "schema_overlays"("api_version
 CREATE INDEX "schema_overlays_is_active_is_deleted_idx" ON "schema_overlays"("is_active", "is_deleted");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "schema_overlays_base_schema_id_i_registry_id_api_version_is_key" ON "schema_overlays"("base_schema_id", "i_registry_id", "api_version", "is_deleted");
-
--- CreateIndex
 CREATE INDEX "schema_dependencies_schema_id_idx" ON "schema_dependencies"("schema_id");
 
 -- CreateIndex
@@ -981,9 +955,6 @@ CREATE INDEX "schema_dependencies_dependency_type_idx" ON "schema_dependencies"(
 
 -- CreateIndex
 CREATE INDEX "schema_dependencies_is_active_is_deleted_idx" ON "schema_dependencies"("is_active", "is_deleted");
-
--- CreateIndex
-CREATE UNIQUE INDEX "schema_dependencies_schema_id_depends_on_schema_id_dependen_key" ON "schema_dependencies"("schema_id", "depends_on_schema_id", "dependency_type", "is_deleted");
 
 -- CreateIndex
 CREATE INDEX "schema_bindings_schema_id_idx" ON "schema_bindings"("schema_id");
@@ -998,9 +969,6 @@ CREATE INDEX "schema_bindings_environment_idx" ON "schema_bindings"("environment
 CREATE INDEX "schema_bindings_is_active_is_deleted_idx" ON "schema_bindings"("is_active", "is_deleted");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "schema_bindings_schema_id_binding_context_binding_target_id_key" ON "schema_bindings"("schema_id", "binding_context", "binding_target_id", "environment", "is_deleted");
-
--- CreateIndex
 CREATE INDEX "schema_validations_schema_id_idx" ON "schema_validations"("schema_id");
 
 -- CreateIndex
@@ -1011,9 +979,6 @@ CREATE INDEX "schema_validations_validation_status_idx" ON "schema_validations"(
 
 -- CreateIndex
 CREATE INDEX "schema_validations_is_active_is_deleted_idx" ON "schema_validations"("is_active", "is_deleted");
-
--- CreateIndex
-CREATE UNIQUE INDEX "schema_validations_schema_id_validation_type_is_deleted_key" ON "schema_validations"("schema_id", "validation_type", "is_deleted");
 
 -- CreateIndex
 CREATE INDEX "schema_changelog_schema_id_idx" ON "schema_changelog"("schema_id");
@@ -1028,9 +993,6 @@ CREATE INDEX "schema_changelog_new_version_idx" ON "schema_changelog"("new_versi
 CREATE INDEX "schema_changelog_is_active_is_deleted_idx" ON "schema_changelog"("is_active", "is_deleted");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "schema_changelog_schema_id_old_version_new_version_change_t_key" ON "schema_changelog"("schema_id", "old_version", "new_version", "change_type", "is_deleted");
-
--- CreateIndex
 CREATE INDEX "api_registry_i_registry_id_idx" ON "api_registry"("i_registry_id");
 
 -- CreateIndex
@@ -1040,9 +1002,6 @@ CREATE INDEX "api_registry_g_product_id_idx" ON "api_registry"("g_product_id");
 CREATE INDEX "api_registry_is_active_is_deleted_idx" ON "api_registry"("is_active", "is_deleted");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "api_registry_i_registry_id_code_is_deleted_key" ON "api_registry"("i_registry_id", "code", "is_deleted");
-
--- CreateIndex
 CREATE INDEX "api_endpoints_api_registry_id_idx" ON "api_endpoints"("api_registry_id");
 
 -- CreateIndex
@@ -1050,9 +1009,6 @@ CREATE INDEX "api_endpoints_environment_idx" ON "api_endpoints"("environment");
 
 -- CreateIndex
 CREATE INDEX "api_endpoints_is_active_is_deleted_idx" ON "api_endpoints"("is_active", "is_deleted");
-
--- CreateIndex
-CREATE UNIQUE INDEX "api_endpoints_api_registry_id_environment_protocol_is_delet_key" ON "api_endpoints"("api_registry_id", "environment", "protocol", "is_deleted");
 
 -- CreateIndex
 CREATE INDEX "api_operations_api_registry_id_idx" ON "api_operations"("api_registry_id");
@@ -1067,9 +1023,6 @@ CREATE INDEX "api_operations_operation_code_idx" ON "api_operations"("operation_
 CREATE INDEX "api_operations_is_active_is_deleted_idx" ON "api_operations"("is_active", "is_deleted");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "api_operations_api_registry_id_api_endpoint_id_operation_co_key" ON "api_operations"("api_registry_id", "api_endpoint_id", "operation_code", "protocol", "version", "is_deleted");
-
--- CreateIndex
 CREATE INDEX "workflow_dictionary_i_registry_id_idx" ON "workflow_dictionary"("i_registry_id");
 
 -- CreateIndex
@@ -1080,9 +1033,6 @@ CREATE INDEX "workflow_dictionary_code_idx" ON "workflow_dictionary"("code");
 
 -- CreateIndex
 CREATE INDEX "workflow_dictionary_is_active_is_deleted_idx" ON "workflow_dictionary"("is_active", "is_deleted");
-
--- CreateIndex
-CREATE UNIQUE INDEX "workflow_dictionary_code_g_product_id_i_registry_id_version_key" ON "workflow_dictionary"("code", "g_product_id", "i_registry_id", "version", "is_deleted");
 
 -- CreateIndex
 CREATE INDEX "workflow_steps_workflow_dictionary_id_idx" ON "workflow_steps"("workflow_dictionary_id");
@@ -1103,9 +1053,6 @@ CREATE INDEX "workflow_steps_step_order_idx" ON "workflow_steps"("step_order");
 CREATE INDEX "workflow_steps_is_active_is_deleted_idx" ON "workflow_steps"("is_active", "is_deleted");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "workflow_steps_workflow_dictionary_id_step_code_is_deleted_key" ON "workflow_steps"("workflow_dictionary_id", "step_code", "is_deleted");
-
--- CreateIndex
 CREATE INDEX "workflow_step_dependencies_step_id_idx" ON "workflow_step_dependencies"("step_id");
 
 -- CreateIndex
@@ -1116,9 +1063,6 @@ CREATE INDEX "workflow_step_dependencies_dependency_type_idx" ON "workflow_step_
 
 -- CreateIndex
 CREATE INDEX "workflow_step_dependencies_is_active_is_deleted_idx" ON "workflow_step_dependencies"("is_active", "is_deleted");
-
--- CreateIndex
-CREATE UNIQUE INDEX "workflow_step_dependencies_step_id_depends_on_step_id_depen_key" ON "workflow_step_dependencies"("step_id", "depends_on_step_id", "dependency_type", "is_deleted");
 
 -- CreateIndex
 CREATE INDEX "workflow_bindings_workflow_step_id_idx" ON "workflow_bindings"("workflow_step_id");
@@ -1136,9 +1080,6 @@ CREATE INDEX "workflow_bindings_environment_idx" ON "workflow_bindings"("environ
 CREATE INDEX "workflow_bindings_is_active_is_deleted_idx" ON "workflow_bindings"("is_active", "is_deleted");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "workflow_bindings_workflow_step_id_binding_type_binding_id__key" ON "workflow_bindings"("workflow_step_id", "binding_type", "binding_id", "environment", "is_deleted");
-
--- CreateIndex
 CREATE INDEX "workflow_step_field_mappings_workflow_step_id_idx" ON "workflow_step_field_mappings"("workflow_step_id");
 
 -- CreateIndex
@@ -1149,9 +1090,6 @@ CREATE INDEX "workflow_step_field_mappings_direction_idx" ON "workflow_step_fiel
 
 -- CreateIndex
 CREATE INDEX "workflow_step_field_mappings_is_active_is_deleted_idx" ON "workflow_step_field_mappings"("is_active", "is_deleted");
-
--- CreateIndex
-CREATE UNIQUE INDEX "workflow_step_field_mappings_workflow_step_id_field_id_dire_key" ON "workflow_step_field_mappings"("workflow_step_id", "field_id", "direction", "is_deleted");
 
 -- CreateIndex
 CREATE INDEX "workflow_instances_workflow_dictionary_id_idx" ON "workflow_instances"("workflow_dictionary_id");
@@ -1175,12 +1113,6 @@ CREATE INDEX "workflow_instances_entity_type_entity_id_idx" ON "workflow_instanc
 CREATE INDEX "workflow_instances_i_registry_id_idx" ON "workflow_instances"("i_registry_id");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "workflow_instances_workflow_dictionary_id_instance_key_is_d_key" ON "workflow_instances"("workflow_dictionary_id", "instance_key", "is_deleted");
-
--- CreateIndex
-CREATE UNIQUE INDEX "workflow_instances_entity_type_entity_id_i_registry_id_is_d_key" ON "workflow_instances"("entity_type", "entity_id", "i_registry_id", "is_deleted");
-
--- CreateIndex
 CREATE INDEX "workflow_step_instances_workflow_instance_id_idx" ON "workflow_step_instances"("workflow_instance_id");
 
 -- CreateIndex
@@ -1191,9 +1123,6 @@ CREATE INDEX "workflow_step_instances_status_idx" ON "workflow_step_instances"("
 
 -- CreateIndex
 CREATE INDEX "workflow_step_instances_is_active_is_deleted_idx" ON "workflow_step_instances"("is_active", "is_deleted");
-
--- CreateIndex
-CREATE UNIQUE INDEX "workflow_step_instances_workflow_instance_id_workflow_step__key" ON "workflow_step_instances"("workflow_instance_id", "workflow_step_id", "is_deleted");
 
 -- AddForeignKey
 ALTER TABLE "api_engine_category_relation" ADD CONSTRAINT "api_engine_category_relation_child_category_id_fkey" FOREIGN KEY ("child_category_id") REFERENCES "api_engine_key_value_category"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -1209,6 +1138,9 @@ ALTER TABLE "api_engine_key_value_store" ADD CONSTRAINT "api_engine_key_value_st
 
 -- AddForeignKey
 ALTER TABLE "insurer_product_registry" ADD CONSTRAINT "insurer_product_registry_i_registry_id_fkey" FOREIGN KEY ("i_registry_id") REFERENCES "insurer_registry"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "insurer_product_registry_env" ADD CONSTRAINT "insurer_product_registry_env_insurer_product_registry_id_fkey" FOREIGN KEY ("insurer_product_registry_id") REFERENCES "insurer_product_registry"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "field_dictionary" ADD CONSTRAINT "field_dictionary_data_type_id_fkey" FOREIGN KEY ("data_type_id") REFERENCES "api_engine_key_value_store"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
