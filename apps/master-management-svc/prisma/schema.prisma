@@ -55,8 +55,7 @@ model GeneralState {
   country   GeneralCountry    @relation(fields: [countryId], references: [id])
   districts GeneralDistrict[]
 
-  @@unique([countryId, name, isDeleted])
-  @@unique([countryId, code, isDeleted])
+  @@unique([countryId, name, code, isDeleted])  
   @@index([countryId])
   @@index([isActive])
   @@index([isDeleted])
@@ -274,7 +273,7 @@ model GeneralKeyValueCategory {
   parentRelations GeneralCategoryRelation[] @relation("GeneralParentCategory")
   childRelations  GeneralCategoryRelation[] @relation("GeneralChildCategory")
 
-  @@unique([categoryName, isDeleted])
+  @@unique([categoryName, code, isDeleted])
   @@index([isActive])
   @@index([isDeleted])
   @@map("general_key_value_category")
@@ -330,7 +329,7 @@ model GeneralKeyValueStore {
   motorModels         MotorModel[]                @relation("MotorCategoryModels")
   motorVariants       MotorVariant[]              @relation("MotorCategoryVariants")
 
-  @@unique([categoryId, keyName, isDeleted])
+  @@unique([categoryId, keyName, parentKeyId, isDeleted])
   @@index([categoryId, parentKeyId])
   @@index([categoryId])
   @@index([isActive])
@@ -356,7 +355,7 @@ model GeneralInsurer {
   updatedAt   DateTime  @updatedAt @map("updated_at")
   deletedAt   DateTime? @map("deleted_at")
 
-  @@unique([companyName, isDeleted])
+  @@unique([companyName, companyCode, isDeleted])
   @@index([companyName])
   @@index([isActive])
   @@index([isDeleted])
@@ -462,7 +461,7 @@ model GeneralCoverage {
   productMappings GeneralProductCoverageMap[] @relation("CoverageProduct")
   coverageType    GeneralKeyValueStore        @relation("CoveragePolicyType", fields: [coverageTypeId], references: [id])
 
-  @@unique([name, isDeleted])
+  @@unique([name, coverageTypeId, isDeleted])
   @@index([coverageTypeId])
   @@index([isActive])
   @@index([isDeleted])
@@ -511,7 +510,7 @@ model GeneralProductCoverageMap {
   policyType GeneralKeyValueStore @relation("CoveragePolicyType", fields: [policyTypeId], references: [id])
   coverage   GeneralCoverage      @relation("CoverageProduct", fields: [coverageId], references: [id])
 
-  @@unique([productId, coverageId, isDeleted])
+  @@unique([productId, coverageId, policyTypeId, isDeleted])
   @@index([isActive])
   @@index([isDeleted])
   @@map("general_product_coverage_map")
@@ -535,7 +534,7 @@ model GeneralProductAddonMap {
   policyType GeneralKeyValueStore @relation("AddonPolicyType", fields: [policyTypeId], references: [id])
   addon      GeneralAddon         @relation("AddonProduct", fields: [addonId], references: [id])
 
-  @@unique([productId, addonId, isDeleted])
+  @@unique([productId, addonId, policyTypeId, isDeleted])
   @@index([isActive])
   @@index([isDeleted])
   @@map("general_product_addon_map")
@@ -559,7 +558,7 @@ model GeneralProductDiscountMap {
   policyType GeneralKeyValueStore @relation("DiscountPolicyType", fields: [policyTypeId], references: [id])
   discount   GeneralDiscount      @relation("DiscountProduct", fields: [discountId], references: [id])
 
-  @@unique([productId, discountId, isDeleted])
+  @@unique([productId, discountId, policyTypeId, isDeleted])
   @@index([isActive])
   @@index([isDeleted])
   @@map("general_product_discount_map")
@@ -604,7 +603,7 @@ model MotorModel {
   motorCategory GeneralKeyValueStore @relation("MotorCategoryModels", fields: [motorCategoryId], references: [id])
   variants      MotorVariant[]
 
-  @@unique([name, motorMakeId, isDeleted])
+  @@unique([name, motorMakeId, motorCategoryId, isDeleted])
   @@index([motorCategoryId])
   @@index([motorMakeId])
   @@index([isActive])
@@ -674,7 +673,7 @@ model MotorRto {
   rtoRegion MotorKeyValueStore @relation("rtoRegion", fields: [rtoRegionId], references: [id])
   rtoZone   MotorKeyValueStore @relation("rtoZone", fields: [rtoZoneId], references: [id])
 
-  @@unique([name, isDeleted])
+  @@unique([name, rtoCode, isDeleted])
   @@index([cityId])
   @@index([rtoRegionId])
   @@index([rtoZoneId])
@@ -744,7 +743,7 @@ model MotorKeyValueCategory {
   parentRelations MotorCategoryRelation[] @relation("MotorParentCategory")
   childRelations  MotorCategoryRelation[] @relation("MotorChildCategory")
 
-  @@unique([categoryName, isDeleted])
+  @@unique([categoryName, code, isDeleted])
   @@index([isActive])
   @@index([isDeleted])
   @@map("motor_key_value_category")
@@ -794,24 +793,11 @@ model MotorKeyValueStore {
   motorRtoZones    MotorRto[]            @relation("rtoZone")
   fuelTypeVariants MotorVariant[]        @relation("MotorFuelTypeVariants")
 
-  @@unique([categoryId, keyName, isDeleted])
+  @@unique([categoryId, keyName, parentKeyId, isDeleted])
   @@index([categoryId, parentKeyId])
   @@index([categoryId])
   @@index([isActive])
   @@index([isDeleted])
   @@index([sortOrder])
   @@map("motor_key_value_store")
-}
-
-model AuditLog {
-  id        String   @id @default(uuid())
-  userId    String?
-  action    String
-  entity    String
-  ip        String?
-  message   Json?
-  userAgent String?
-  createdAt DateTime @default(now())
-
-  @@map("audit_logs")
 }
