@@ -6,9 +6,8 @@ import { CreateInsurerDto, UpdateInsurerDto } from '../dtos/insurer-master.dto';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface generalInsurerServiceGrpc {
-  createInsurer(data: CreateInsurerDto): Observable<insurerMaster>;
-  GetInsurer(data: { id: string }): Observable<insurerMaster>;
-  GetInsurerByIplId(data: { iplInsurerId: string }): Observable<insurerMaster>;
+  createInsurer(data: CreateInsurerDto,meta?: Record<string, any>): Observable<insurerMaster>;
+  GetInsurer(data: { id: string,meta?: Record<string, any> }): Observable<insurerMaster>;
 
   listInsurers(data: { page: number; limit: number }): Observable<{
     items: insurerMaster[];
@@ -16,8 +15,8 @@ interface generalInsurerServiceGrpc {
     currentPage: number;
     totalPages: number;
   }>;
-  updateInsurer(data: { id: string } & UpdateInsurerDto): Observable<insurerMaster>;
-  deleteInsurer(data: { ids: string[] }): Observable<{}>;
+  updateInsurer(data: { id: string,meta?: Record<string, any> } & UpdateInsurerDto): Observable<insurerMaster>;
+  deleteInsurer(data: { ids: string[],meta?: Record<string, any> }): Observable<{}>;
 
   BulkUpload(data: { entity: string; filename: string; file: Buffer }): Observable<{
     success: boolean;
@@ -36,18 +35,17 @@ export class InsurerMasterService implements OnModuleInit {
     this.grpcService = this.client.getService<generalInsurerServiceGrpc>('MasterManagementService');
   }  
 
-  async createInsurerMaster(dto: CreateInsurerDto) {
-    return await firstValueFrom(this.grpcService.createInsurer(dto));
+  async createInsurerMaster(dto: CreateInsurerDto,meta?: Record<string, any>) {
+    const payload = { ...dto, meta };  
+    return await firstValueFrom(this.grpcService.createInsurer(payload));
   }
 
-  async getInsurerMaster(id: string) {    
-    return await firstValueFrom(this.grpcService.GetInsurer({ id }));
+  async getInsurerMaster(id: string,meta?: Record<string, any>) { 
+    return await firstValueFrom(this.grpcService.GetInsurer({ id,meta }));
   }
-async getInsurerByIplId(iplInsurerId: string) {
-    return await firstValueFrom(this.grpcService.GetInsurerByIplId({ iplInsurerId }));
-  }
-  async updateInsurerMaster(dto: UpdateInsurerDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.updateInsurer(dto));
+
+  async updateInsurerMaster(dto: UpdateInsurerDto & { id: string },meta?: any) {
+    return await firstValueFrom(this.grpcService.updateInsurer({ ...dto, meta }));
   }
 
   async listInsurerMaster(pagination: any) {
@@ -78,7 +76,7 @@ async getInsurerByIplId(iplInsurerId: string) {
       totalPages: res.totalPages || 0,
     };
   }
-  async deleteInsurerMaster(dto:DeleteDto) {
-    return await firstValueFrom(this.grpcService.deleteInsurer({ids: dto.ids  }));
+  async deleteInsurerMaster(dto:DeleteDto,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.deleteInsurer({ids: dto.ids,meta}));
   }
 }

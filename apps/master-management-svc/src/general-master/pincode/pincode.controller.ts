@@ -8,13 +8,15 @@ export class PincodeController {
   constructor(private readonly pincodeService: PincodeService) { }
 
   @GrpcMethod('MasterManagementService', 'CreateGeneralPincode')
-  async createGeneralpincode(data: CreateGeneralPincodeDto) {
-    return this.pincodeService.createGeneralPincode(data);
+  async createGeneralpincode(data: CreateGeneralPincodeDto & { meta?: any }) {
+     const { meta, ...dto } = data;
+    return this.pincodeService.createGeneralPincode(dto, meta);
   }
 
   @GrpcMethod('MasterManagementService', 'GetGeneralPincode')
-  async getPincode({ id }: { id: string }) {
-    const pincode = await this.pincodeService.getPincode(id);
+  async getPincode(payload: { id: string;meta?: any }) {
+    const { id, meta } = payload;
+    const pincode = await this.pincodeService.getPincode(id,meta);
      return pincode;
   }
 
@@ -71,14 +73,14 @@ export class PincodeController {
 
 
   @GrpcMethod('MasterManagementService', 'UpdateGeneralPincode')
-  async updatePincode(data: { id: string } & UpdateGeneralPincodeDto) {
-    const { id, ...dto } = data;
-    return this.pincodeService.updatePincode(id, dto);
+  async updatePincode(data: { id: string,meta?: any } & UpdateGeneralPincodeDto) {
+    const { id,meta, ...dto } = data;
+    return this.pincodeService.updatePincode(id, dto,meta);
   }
 
   @GrpcMethod('MasterManagementService', 'DeleteGeneralPincode')
- async  deletePincode(data:{ ids: string[] }) {
-   await this.pincodeService.deletePincode(data.ids); return {};
+ async  deletePincode(data:{ ids: string[] ,meta?: any}) {
+   await this.pincodeService.deletePincode(data.ids,data.meta); return {};
   }
 
 //   @GrpcMethod('MasterManagementService', 'PincodeSearch')

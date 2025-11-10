@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { CreateGeneralFinancerListDto, UpdateGeneralFinancerListDto } from './dto/general-financer-list-master.dto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
@@ -6,52 +6,146 @@ import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { ResponseFactory } from '@app/shared';
 import { GeneralFinancerList } from './interface/general-financer-list-master.interface';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
-
+import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
+import type { Logger } from 'pino';
 @Injectable()
 export class GeneralFinancerListMasterService {
     private readonly repo: RepositoryService;
 
-    constructor(private readonly prisma: PrismaService) {
+    constructor(private readonly prisma: PrismaService,
+        private readonly auditHelper: AuditPublisher,
+        @Inject('LOGGER') private readonly logger: Logger,
+    ) {
         this.repo = new RepositoryService(prisma);
     }
 
-    async createGeneralFinancerListMaster(dto: CreateGeneralFinancerListDto) {
-        const existingFinancer = await this.prisma.generalFinancerList.findFirst({
-            where: { name: dto.name, isDeleted: false },
-        });
+    async createGeneralFinancerListMaster(payload: { meta?: any } & CreateGeneralFinancerListDto) {
+        const { meta, ...dto } = payload;
+        try {
 
-        if (existingFinancer) {
-            return ResponseFactory.conflict(ResponseMessages.GENERALFINANCERLISTMASTER.ALREADY_EXISTS);
+            const existingFinancer = await this.prisma.generalFinancerList.findFirst({
+                where: { name: dto.name, isDeleted: false },
+            });
+
+            if (existingFinancer) {
+                this.logger.warn(
+                    { action: 'CREATE_FINANCERLIST_DUPLICATE', name: dto.name },
+                    'Financer list entry already exists'
+                );
+                return ResponseFactory.conflict(ResponseMessages.GENERALFINANCERLISTMASTER.ALREADY_EXISTS);
+            }
+
+            const newFinancer = await this.prisma.generalFinancerList.create({
+                data: {
+                    name: dto.name,
+                    sortOrder: dto.sortOrder ?? 0,
+                    isActive: dto.isActive ?? true,
+                },
+            });
+            this.logger.info(
+                { action: 'CREATE_FINANCERLIST_SUCCESS', id: newFinancer.id },
+                'New financer list entry created successfully'
+            );
+            await this.auditHelper.log({
+                // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+                entityId: newFinancer.id,
+                actionDesc: 'CREATE',
+                sourceService: 'master-service',
+                severity: 'INFO',
+                fullAfterData: newFinancer,
+                requestId: meta?.requestId,
+                correlationId: meta?.correlationId,
+                ipAddress: meta?.ipAddress,
+                userAgent: meta?.userAgent,
+            }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+            return newFinancer;
+        } catch (error) {
+            this.logger.error(
+                {
+                    action: 'CREATE',
+                    name: dto.name,
+                    error: error.message,
+                    stack: error.stack,
+                },
+                'Error occurred while creating financer list entry'
+            );
+            await this.auditHelper.log({
+                // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+                actionDesc: 'CREATE',
+                sourceService: 'master-service',
+                severity: 'ERROR',
+                metadata: { error: error.message, stack: error.stack },
+                requestId: meta?.requestId,
+                correlationId: meta?.correlationId,
+                ipAddress: meta?.ipAddress,
+                userAgent: meta?.userAgent,
+            }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+            throw error;
+
         }
 
-        const newFinancer = await this.prisma.generalFinancerList.create({
-            data: {
-                name: dto.name,
-                sortOrder: dto.sortOrder ?? 0,
-                isActive: dto.isActive ?? true,
-            },
-        });
-        return newFinancer;
     }
 
 
 
 
 
-    async getGeneralFinancerListMaster(id: string) {
-        const financer = await this.repo.findFirst<GeneralFinancerList>(
-            'generalFinancerList',
-            { id, isDeleted: false }
-        );
+    async getGeneralFinancerListMaster(id: string, meta?: any) {
+        try {
+            const financer = await this.repo.findFirst<GeneralFinancerList>(
+                'generalFinancerList',
+                { id, isDeleted: false }
+            );
 
-        if (!financer) {
-            return ResponseFactory.notFound(ResponseMessages.GENERALFINANCERLISTMASTER.NOT_FOUND);
+            if (!financer) {
+                this.logger.warn({
+                    action: 'GET_GENERAL_FINANCER_NOT_FOUND',
+                    financerId: id,
+                }, 'Financer not found');
+
+                return ResponseFactory.notFound(ResponseMessages.GENERALFINANCERLISTMASTER.NOT_FOUND);
+            }
+            this.logger.info({
+                action: 'GET_GENERAL_FINANCER_SUCCESS',
+                financerId: financer.id,
+                financerName: financer.name,
+            }, 'Fetched financer successfully');
+            await this.auditHelper.log({
+                // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+                entityId: financer.id,
+                actionDesc: 'VIEW',
+                sourceService: 'master-service',
+                severity: 'INFO',
+                fullAfterData: financer,
+                requestId: meta?.requestId,
+                correlationId: meta?.correlationId,
+                ipAddress: meta?.ipAddress,
+                userAgent: meta?.userAgent,
+            }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+            return financer
+
+        } catch (error) {
+            this.logger.error({
+                action: 'GET_GENERAL_FINANCER_ERROR',
+                financerId: id,
+                error: error.message,
+                stack: error.stack,
+            }, 'Error fetching financer details');
+            await this.auditHelper.log({
+                // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+                actionDesc: 'VIEW',
+                sourceService: 'master-service',
+                severity: 'ERROR',
+                metadata: { error: error.message, stack: error.stack },
+                requestId: meta?.requestId,
+                correlationId: meta?.correlationId,
+                ipAddress: meta?.ipAddress,
+                userAgent: meta?.userAgent,
+            }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+            throw error;
+
         }
-
-        return financer
-
     }
-
 
     async listGeneralFinancerListMaster(
         page: number = 1,
@@ -111,77 +205,165 @@ export class GeneralFinancerListMasterService {
     }
 
 
-    async updateGeneralFinancerListMaster(id: string, dto: UpdateGeneralFinancerListDto) {
-        const existing = await this.repo.findFirst<GeneralFinancerList>(
-            'generalFinancerList',
-            { id, isDeleted: false },
-        );
-
-        if (!existing) {
-            return ResponseFactory.notFound(ResponseMessages.GENERALFINANCERLISTMASTER.NOT_FOUND);
-        }
-
-        if (dto.name && dto.name !== existing.name) {
-            const duplicate = await this.repo.findFirst<GeneralFinancerList>(
+    async updateGeneralFinancerListMaster(id: string, dto: UpdateGeneralFinancerListDto, meta?: any) {
+        try {
+            const existing = await this.repo.findFirst<GeneralFinancerList>(
                 'generalFinancerList',
-                { name: dto.name, isDeleted: false },
+                { id, isDeleted: false },
             );
 
-            if (duplicate) {
-                return ResponseFactory.conflict(ResponseMessages.GENERALFINANCERLISTMASTER.ALREADY_EXISTS);
+            if (!existing) {
+                this.logger.warn({
+                    action: 'UPDATE_GENERAL_FINANCER_NOT_FOUND',
+                    financerId: id,
+                }, 'Financer not found for update');
+                return ResponseFactory.notFound(ResponseMessages.GENERALFINANCERLISTMASTER.NOT_FOUND);
             }
+
+            if (dto.name && dto.name !== existing.name) {
+                const duplicate = await this.repo.findFirst<GeneralFinancerList>(
+                    'generalFinancerList',
+                    { name: dto.name, isDeleted: false },
+                );
+
+                if (duplicate) {
+                    this.logger.warn({
+                        action: 'UPDATE_GENERAL_FINANCER_DUPLICATE_NAME',
+                        financerId: id,
+                        duplicateName: dto.name,
+                    }, 'Duplicate financer name detected');
+
+                    return ResponseFactory.conflict(ResponseMessages.GENERALFINANCERLISTMASTER.ALREADY_EXISTS);
+                }
+            }
+
+            const updated = await this.repo.update<GeneralFinancerList, Partial<GeneralFinancerList>>(
+                'generalFinancerList',
+                { id },
+                {
+                    name: dto.name ?? existing.name,
+                    sortOrder: dto.sortOrder ?? existing.sortOrder,
+                    isActive: dto.isActive ?? existing.isActive,
+                    updatedAt: new Date(),
+                },
+            );
+            this.logger.info({
+                action: 'UPDATE_GENERAL_FINANCER_SUCCESS',
+                financerId: id,
+                updatedFields: dto,
+            }, 'Financer updated successfully');
+            await this.auditHelper.log({
+                // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+                entityId: updated.id,
+                actionDesc: 'UPDATE',
+                sourceService: 'master-service',
+                severity: 'INFO',
+                fullBeforeData: existing,
+                fullAfterData: updated,
+                requestId: meta?.requestId,
+                correlationId: meta?.correlationId,
+                ipAddress: meta?.ipAddress,
+                userAgent: meta?.userAgent,
+            }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
+            return updated;
+        } catch (error) {
+            this.logger.error({
+                action: 'UPDATE_GENERAL_FINANCER_ERROR',
+                financerId: id,
+                error: error.message,
+                stack: error.stack,
+            }, 'Error updating financer record');
+
+            await this.auditHelper.log({
+                // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+                actionDesc: 'UPDATE',
+                sourceService: 'master-service',
+                severity: 'ERROR',
+                metadata: { error: error.message, stack: error.stack },
+                requestId: meta?.requestId,
+                correlationId: meta?.correlationId,
+                ipAddress: meta?.ipAddress,
+                userAgent: meta?.userAgent,
+            }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
+            throw error;
         }
-
-        const updated = await this.repo.update<GeneralFinancerList, Partial<GeneralFinancerList>>(
-            'generalFinancerList',
-            { id },
-            {
-                name: dto.name ?? existing.name,
-                sortOrder: dto.sortOrder ?? existing.sortOrder,
-                isActive: dto.isActive ?? existing.isActive,
-                updatedAt: new Date(),
-            },
-        );
-
-        return updated;
     }
 
 
 
-    async deleteGeneralFinancerListMaster(ids: string[] | string) {
-        const idArray = Array.isArray(ids) ? ids : [ids];
+    async deleteGeneralFinancerListMaster(ids: string[] | string, meta?: any) {
+        try {
+            const idArray = Array.isArray(ids) ? ids : [ids];
 
-        const existing = await this.repo.findAll<GeneralFinancerList>(
-            'generalFinancerList',
-            {
-                where: {
-                    id: { in: idArray },
-                    isDeleted: false,
+            const existing = await this.repo.findAll<GeneralFinancerList>(
+                'generalFinancerList',
+                {
+                    where: {
+                        id: { in: idArray },
+                        isDeleted: false,
+                    },
                 },
-            },
-        );
-
-        const foundIds = existing.map(financer => financer.id);
-        const notFoundIds = idArray.filter(id => !foundIds.includes(id));
-
-        if (notFoundIds.length > 0) {
-            return ResponseFactory.notFound(
-                `Financers with IDs ${notFoundIds.join(', ')} not found or already deleted`,
             );
+            if (!existing.length) {
+                return ResponseFactory.notFound('No active financer found for the given IDs.');
+            }
+
+            const foundIds = existing.map(financer => financer.id);
+            const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+
+            if (notFoundIds.length > 0) {
+                this.logger.warn({
+                    action: 'DELETE_GENERAL_FINANCER_PARTIAL_NOT_FOUND',
+                    notFoundIds,
+                }, `Some financers not found: ${notFoundIds.join(', ')}`);
+
+                return ResponseFactory.notFound(
+                    `Financers with IDs ${notFoundIds.join(', ')} not found or already deleted`,
+                );
+            }
+
+            await this.repo.updateMany(
+                'generalFinancerList',
+                {
+                    id: { in: foundIds },
+                },
+                {
+                    isDeleted: true,
+                    updatedAt: new Date(),
+                },
+            );
+            this.logger.info({
+                action: 'DELETE_GENERAL_FINANCER_SUCCESS',
+                deletedIds: foundIds,
+            }, 'Financer(s) soft deleted successfully');
+
+            await this.auditHelper.log({
+                // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+                entityId: foundIds.join(','),
+                actionDesc: 'DELETE',
+                sourceService: 'master-service',
+                severity: 'INFO',
+                metadata: { deletedIds: foundIds },
+                requestId: meta?.requestId,
+                correlationId: meta?.correlationId,
+                ipAddress: meta?.ipAddress,
+                userAgent: meta?.userAgent,
+            }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+        } catch (error) {
+            await this.auditHelper.log({
+                actionDesc: 'DELETE',
+                sourceService: 'master-service',
+                severity: 'ERROR',
+                metadata: { error: error.message },
+                requestId: meta?.requestId,
+                correlationId: meta?.correlationId,
+                ipAddress: meta?.ipAddress,
+                userAgent: meta?.userAgent,
+            }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+            throw error;
         }
-
-        await this.repo.updateMany(
-            'generalFinancerList',
-            {
-                id: { in: foundIds },
-            },
-            {
-                isDeleted: true,
-                updatedAt: new Date(),
-            },
-        );
-
-
     }
 
 

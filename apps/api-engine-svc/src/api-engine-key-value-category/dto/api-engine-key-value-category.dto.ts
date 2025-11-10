@@ -3,6 +3,7 @@ import { PartialType } from "@nestjs/swagger";
 export class CreateApiEngineKeyValueCategoryDto {
  
   categoryName: string;
+  code:string;
   description?: string;
   parentCategoryId:string;
   isActive: boolean;

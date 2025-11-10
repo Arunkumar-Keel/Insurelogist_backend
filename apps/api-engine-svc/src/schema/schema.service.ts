@@ -5,40 +5,70 @@ import { CreateSchemaDto, UpdateSchemaDto } from './dto/schema.dto';
 import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
+import { DynamicGrpcValidationService } from '../../../../libs/grpc/dynamic-grpc-validation.service';
 
 @Injectable()
 export class SchemaService {
   private readonly repo: RepositoryService;
-  constructor(private readonly prisma: PrismaService,
 
+  constructor(private readonly prisma: PrismaService,
+   private readonly grpcValidator: DynamicGrpcValidationService,
+    
   ) {
     this.repo = new RepositoryService(prisma);
   }
-  async createSchema(dto: CreateSchemaDto): Promise<any> {
-    const existing = await this.repo.findFirst('schema', {
-      name: dto.name,
-      version: dto.version,
-      lobId: dto.lobId,
-      apiCategoryId: dto.apiCategoryId ?? null,
-      schemaType: dto.schemaType,
-      isDeleted: false,
-    });
 
-    if (existing) {
-      return ResponseFactory.conflict(ResponseMessages.SCHEMA.ALREADY_EXISTS);
-    }
-    let parsedjsonSchema = {};
-    parsedjsonSchema =
-      typeof dto.jsonSchema === 'string'
-        ? JSON.parse(dto.jsonSchema)
-        : dto.jsonSchema ?? {};
+  async createSchema(dto: CreateSchemaDto): Promise<any> {
+    if (dto.effectiveTo && new Date(dto.effectiveTo) <= new Date(dto.effectiveFrom)) {
+    return ResponseFactory.badRequest('Effective To date must be after Effective From date');
+  }
+   const product = await this.grpcValidator.verify(
+        'masters',
+        'GetGeneralKeyValueStore',
+        { id: dto.gProductId },
+        'general product type',
+        { returnData: true },
+      );
+
+const existingSchema = await this.repo.findFirst('schema', {
+    name: dto.name,
+    gProductId: dto.gProductId,
+    apiCategoryId: dto.apiCategoryId ?? null,
+    schemaTypeId: dto.schemaTypeId,
+    version: dto.version,
+    isDeleted: false,
+  });
+
+  if (existingSchema) {
+    return ResponseFactory.conflict('A schema with the same combination already exists.');
+  }
+  const [schemaType, apiCategory] = await Promise.all([
+    this.repo.findFirst('apiEngineKeyValueStore', { id: dto.schemaTypeId, isDeleted: false }),
+    dto.apiCategoryId ? this.repo.findFirst('apiEngineKeyValueStore', { id: dto.apiCategoryId, isDeleted: false }) : Promise.resolve(true),
+
+  ]);
+
+  if (!product) {
+    return ResponseFactory.notFound('Invalid gProductId.');
+  }
+  if (!schemaType) {
+    return ResponseFactory.notFound('Invalid schemaTypeId.');
+  }
+  if (!apiCategory && dto.apiCategoryId) {
+    return ResponseFactory.notFound('Invalid apiCategoryId.');
+  }
+  
+
+    console.log("jsonSchema type:", typeof dto.jsonSchema); // should be "object"
+console.log("jsonSchema content:", JSON.stringify(dto.jsonSchema, null, 2));
+
     const newSchema = await this.repo.create('schema', {
       name: dto.name,
-      lobId: dto.lobId,
       apiCategoryId: dto.apiCategoryId ?? null,
-      schemaType: dto.schemaType,
+      gProductId:dto.gProductId,
+      schemaTypeId: dto.schemaTypeId,
       version: dto.version,
-      jsonSchema: parsedjsonSchema,
+      jsonSchema: dto.jsonSchema,
       compatibilityMode: dto.compatibilityMode ?? 'backward',
       effectiveFrom: new Date(dto.effectiveFrom),
       effectiveTo: dto.effectiveTo ? new Date(dto.effectiveTo) : null,
@@ -97,9 +127,8 @@ export class SchemaService {
     { id },
     {
       name: dto.name ?? existing.name,
-      lobId: dto.lobId ?? existing.lobId,
       apiCategoryId: dto.apiCategoryId ?? existing.apiCategoryId,
-      schemaType: dto.schemaType ?? existing.schemaType,
+      schemaTypeId: dto.schemaTypeId ?? existing.schemaType,
       version: dto.version ?? existing.version,
       jsonSchema: parsedJsonSchema,
       compatibilityMode: dto.compatibilityMode ?? existing.compatibilityMode,

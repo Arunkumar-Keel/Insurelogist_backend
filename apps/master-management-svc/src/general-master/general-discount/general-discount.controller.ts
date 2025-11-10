@@ -8,15 +8,16 @@ export class GeneralDiscountController {
   constructor(private readonly generalDiscountService: GeneralDiscountService) { }
 
   @GrpcMethod('MasterManagementService', 'CreateGeneralDiscount')
-  async createGeneralDiscount(data: CreateGeneralDiscountDto) {
+  async createGeneralDiscount(data: CreateGeneralDiscountDto& { meta?: any }) {
    const discount= await this.generalDiscountService.createGeneralDiscount(data);
    return {discount}
   }
 
 
   @GrpcMethod('MasterManagementService', 'GetGeneralDiscount')
-  async getGeneralDiscount({ id }: { id: string }) {
-    const discount = await this.generalDiscountService.getGeneralDiscount(id);
+  async getGeneralDiscount(payload: { id: string;meta?: any }) {
+    const { id, meta } = payload;
+    const discount = await this.generalDiscountService.getGeneralDiscount(id,meta);
     return { discount };
   }
 
@@ -45,8 +46,8 @@ async listGeneralDiscount(data: {
   totalPages: number;
 }> {
   const {
-    page = 1,
-    limit = 10,
+    page = 0,
+    limit = 0,
     sortBy = 'createdAt',
     sortOrder = 'desc',
     dropdown = false,
@@ -84,14 +85,14 @@ async listGeneralDiscount(data: {
 
 
   @GrpcMethod('MasterManagementService', 'UpdateGeneralDiscount')
-  async updateGeneralDiscount(data: { id: string } & UpdateGeneralDiscountDto) {
-    const { id, ...dto } = data;
-    const discount=await this.generalDiscountService.updateGeneralDiscount(id, dto);
+  async updateGeneralDiscount(data: { id: string ,meta?: any} & UpdateGeneralDiscountDto) {
+    const { id,meta, ...dto } = data;
+    const discount=await this.generalDiscountService.updateGeneralDiscount(id, dto,meta);
     return {discount}
   }
   @GrpcMethod('MasterManagementService', 'DeleteGeneralDiscount')
- async deleteGeneralDiscount(data: {  ids: string[] }) {
-   await  this.generalDiscountService.deleteGeneralDiscount(data.ids); return {};
+ async deleteGeneralDiscount(data: {  ids: string[],meta?: any }) {
+   await  this.generalDiscountService.deleteGeneralDiscount(data.ids,data.meta); return {};
   }
 
 

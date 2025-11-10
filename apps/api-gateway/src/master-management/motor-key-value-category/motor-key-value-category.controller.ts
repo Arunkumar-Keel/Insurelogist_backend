@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/common';
 import { MotorKeyValueCategoryService } from './motor-key-value-category.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
@@ -6,6 +6,8 @@ import { CreateKeyValueCategoryDto, ListCategoryFilterDto, UpdateKeyValueCategor
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { CategorykeyValue } from '../interfaces/motor-category-key-value.interface';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 
 @Controller("reference")
 export class MotorKeyValueCategoryController {
@@ -20,9 +22,12 @@ export class MotorKeyValueCategoryController {
     type: BaseResponse<CreateKeyValueCategoryDto>,
   })
   async createCategory(
-    @Body() dto: CreateKeyValueCategoryDto
+    @Body() dto: CreateKeyValueCategoryDto,
+    @Req() req: ExpressRequest,
+
   ): Promise<BaseResponse<CategorykeyValue>> {
-    const category: CategorykeyValue = await this.motorKeyValueCategoryService.createCategory(dto);
+    const meta = extractMeta(req);
+    const category: CategorykeyValue = await this.motorKeyValueCategoryService.createCategory(dto, meta);
     return ResponseFactory.created(category, ResponseMessages.CATEGORY.CREATE_SUCCESS);
   }
 
@@ -36,9 +41,12 @@ export class MotorKeyValueCategoryController {
     type: BaseResponse<CreateKeyValueCategoryDto>,
   })
   async getCategoryKeyValue(
-    @Param("id") id: string
+    @Param("id") id: string,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<CreateKeyValueCategoryDto>> {
-    const category = await this.motorKeyValueCategoryService.getCategoryKeyValue(id);
+    const meta = extractMeta(req);
+    const category = await this.motorKeyValueCategoryService.getCategoryKeyValue(id, meta);
     return ResponseFactory.success(category, ResponseMessages.CATEGORY.FETCH_SUCCESS);
   }
 
@@ -91,12 +99,15 @@ export class MotorKeyValueCategoryController {
   })
   async updateCategoryKeyValue(
     @Param("id") id: string,
-    @Body() dto: UpdateKeyValueCategoryDto
+    @Body() dto: UpdateKeyValueCategoryDto,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<UpdateKeyValueCategoryDto>> {
+    const meta = extractMeta(req);
     const updatedCategoryKeyValue = await this.motorKeyValueCategoryService.updateCategoryKeyValue({
       ...dto,
       id: id,
-    });
+    }, meta);
 
     return ResponseFactory.success<UpdateKeyValueCategoryDto>(
       updatedCategoryKeyValue,
@@ -112,8 +123,11 @@ export class MotorKeyValueCategoryController {
     description: ResponseMessages.CATEGORY.DELETE_SUCCESS,
     type: BaseResponse<null>,
   })
-  async deleteCategoryKeyValue(@Body() dto: DeleteDto): Promise<BaseResponse<null>> {
-    await this.motorKeyValueCategoryService.deleteCategoryValue(dto);
+  async deleteCategoryKeyValue(@Body() dto: DeleteDto, @Req() req: ExpressRequest
+  ): Promise<BaseResponse<null>> {
+    const meta = extractMeta(req);
+
+    await this.motorKeyValueCategoryService.deleteCategoryValue(dto, meta);
 
     return ResponseFactory.success(null, ResponseMessages.CATEGORY.DELETE_SUCCESS);
   }

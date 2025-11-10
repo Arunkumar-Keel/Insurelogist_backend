@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/common';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { CreateGeneralDistrictDto, UpdateGeneralDistrictDto,SearchGeneralDistrictDto, ListGeneralDistrictDto } from './dto/district.dto';
@@ -6,6 +6,8 @@ import { GeneralDistrict } from './interfaces/general-district.interface';
 import { DistrictService } from './district.service';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 
 @Controller("reference")
 export class DistrictController {
@@ -21,9 +23,11 @@ export class DistrictController {
   
   
     async createGeneralDistrict(
-      @Body() dto: CreateGeneralDistrictDto
+      @Body() dto: CreateGeneralDistrictDto,
+      @Req() req: ExpressRequest,
     ): Promise<BaseResponse<GeneralDistrict>> {
-      const district = await this.districtService.createGeneralDistrict(dto);
+       const meta = extractMeta(req);
+      const district = await this.districtService.createGeneralDistrict(dto,meta);
       return ResponseFactory.created(district, ResponseMessages.GENERAL_DISTRICT.CREATE_SUCCESS);
     }
   
@@ -39,9 +43,11 @@ export class DistrictController {
       type: BaseResponse<GeneralDistrict>,
     })
     async getDistrict(
-      @Param("id") id: string
+      @Param("id") id: string,
+      @Req() req: ExpressRequest
     ): Promise<BaseResponse<GeneralDistrict>> {
-      const district = await this.districtService.getDistrict(id);
+          const meta = extractMeta(req);
+      const district = await this.districtService.getDistrict(id,meta);
       return ResponseFactory.success(district, ResponseMessages.GENERAL_DISTRICT.FETCH_SUCCESS);
     }
   
@@ -105,9 +111,11 @@ export class DistrictController {
     })
     async updateDistrict(
       @Param("id") id: string,
-      @Body() dto: UpdateGeneralDistrictDto
+      @Body() dto: UpdateGeneralDistrictDto,
+      @Req() req: ExpressRequest
     ): Promise<BaseResponse<GeneralDistrict>> {
-      const updated = await this.districtService.updateDistrict({ ...dto, id });
+      const meta = extractMeta(req);
+      const updated = await this.districtService.updateDistrict({ ...dto, id }, meta);
       return ResponseFactory.success(updated, ResponseMessages.GENERAL_DISTRICT.UPDATE_SUCCESS);
     }
   
@@ -120,9 +128,11 @@ export class DistrictController {
       type: BaseResponse<null>,
     })
     async deleteDistrict(
-     @Body() dto: DeleteDto
+     @Body() dto: DeleteDto,
+    @Req() req: ExpressRequest
     ): Promise<BaseResponse<null>> {
-      await this.districtService.deleteDistrict(dto);
+      const meta = extractMeta(req);
+      await this.districtService.deleteDistrict(dto,meta);
       return ResponseFactory.success(null, ResponseMessages.GENERAL_DISTRICT.DELETE_SUCCESS);
     }
   

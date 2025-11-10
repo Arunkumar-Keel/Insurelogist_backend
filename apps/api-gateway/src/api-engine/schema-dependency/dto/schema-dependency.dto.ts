@@ -1,0 +1,76 @@
+import { IsBoolean, IsOptional, IsString } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { PaginationDto } from '@app/shared/dtos/pagination.dto';
+
+export class CreateSchemaDependencyDto {
+  @ApiProperty({ description: 'ID of the schema that has a dependency' })
+  @IsString()
+  schemaId: string;
+
+  @ApiProperty({ description: 'ID of the schema this schema depends on' })
+  @IsString()
+  dependsOnSchemaId: string;
+
+  @ApiProperty({ description: 'Type of the dependency (e.g., HARD, SOFT)' ,example:"extends"})
+  @IsString()
+  dependencyType: string;
+
+  @ApiPropertyOptional({ description: 'Optional version constraint for the dependency' })
+  @IsString()
+  @IsOptional()
+  versionConstraint?: string;
+
+  @ApiPropertyOptional({ description: 'Whether this dependency is required', default: true })
+  @IsBoolean()
+  @IsOptional()
+  isRequired?: boolean;
+
+  @ApiPropertyOptional({ description: 'Whether this dependency is active', default: true })
+  @IsBoolean()
+  @IsOptional()
+  isActive?: boolean;
+}
+
+export class UpdateSchemaDependencyDto {
+  @ApiPropertyOptional({ description: 'ID of the schema that has a dependency' })
+  @IsString()
+  @IsOptional()
+  schemaId?: string;
+
+  @ApiPropertyOptional({ description: 'ID of the schema this schema depends on' })
+  @IsString()
+  @IsOptional()
+  dependsOnSchemaId?: string;
+
+  @ApiPropertyOptional({ description: 'Type of the dependency (e.g., HARD, SOFT)' })
+  @IsString()
+  @IsOptional()
+  dependencyType?: string;
+
+  @ApiPropertyOptional({ description: 'Optional version constraint for the dependency' })
+  @IsString()
+  @IsOptional()
+  versionConstraint?: string;
+
+  @ApiPropertyOptional({ description: 'Whether this dependency is required', default: true })
+  @IsBoolean()
+  @IsOptional()
+  isRequired?: boolean;
+
+  @ApiPropertyOptional({ description: 'Whether this dependency is active', default: true })
+  @IsBoolean()
+  @IsOptional()
+  isActive?: boolean;
+}
+
+export class ListSchemaDependencyDto extends PaginationDto {
+@ApiPropertyOptional({ description: 'ID of the schema that has a dependency',required:false })
+  @IsString()
+  @IsOptional()
+  schemaId?: string;
+
+  @ApiPropertyOptional({ description: 'ID of the schema this schema depends on',required:false })
+  @IsString()
+  @IsOptional()
+  dependsOnSchemaId?: string;
+}

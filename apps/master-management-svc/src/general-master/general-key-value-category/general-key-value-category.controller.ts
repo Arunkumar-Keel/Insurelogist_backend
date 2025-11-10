@@ -8,15 +8,16 @@ export class GeneralKeyValueCategoryController {
   constructor(private readonly generalKeyValueCategoryService: GeneralKeyValueCategoryService) {}
 
   @GrpcMethod('MasterManagementService', 'CreateGeneralKeyValueCategory')
-   async createGeneralKeyValueCategory(data: CreateGeneralKeyValueCategoryDto) {
+   async createGeneralKeyValueCategory(data: CreateGeneralKeyValueCategoryDto & { meta?: any }) {
      return this.generalKeyValueCategoryService.createGeneralKeyValueCategory(data);
    }
  
    
  
    @GrpcMethod('MasterManagementService', 'GetGeneralKeyValueCategory')
-   async getGeneralKeyValueCategory({ id }: { id: string }) {
-     const category = await this.generalKeyValueCategoryService.getGeneralKeyValueCategory(id);
+   async getGeneralKeyValueCategory(payload: { id: string;meta?: any }) {
+        const { id, meta } = payload;
+     const category = await this.generalKeyValueCategoryService.getGeneralKeyValueCategory(id,meta);
      return category;
    }
 @GrpcMethod('MasterManagementService', 'ListGeneralKeyValueCategory')
@@ -69,13 +70,13 @@ async listGeneralKeyValueCategory(payload: ListGeneralKeyValueCategoryDto): Prom
 }
 
    @GrpcMethod('MasterManagementService', 'UpdateGeneralKeyValueCategory')
-   async updateGeneralKeyValueCategory(data: { id: string } & UpdateGeneralKeyValueCategoryDto) {
-     const { id, ...dto } = data;
-     return this.generalKeyValueCategoryService.updateGeneralKeyValueCategory(id, dto);
+   async updateGeneralKeyValueCategory(data: { id: string,meta?: any } & UpdateGeneralKeyValueCategoryDto) {
+    const { id,meta, ...dto } = data;
+     return this.generalKeyValueCategoryService.updateGeneralKeyValueCategory(id, dto,meta);
    }
    @GrpcMethod('MasterManagementService', 'DeleteGeneralKeyValueCategory')
-   async deleteGeneralkeyValueCategory(data: { ids: string[] }) {
-     await this.generalKeyValueCategoryService.deleteGeneralkeyValueCategory(data.ids); return {};
+   async deleteGeneralkeyValueCategory(data: { ids: string[],meta?: any }) {
+     await this.generalKeyValueCategoryService.deleteGeneralkeyValueCategory(data.ids,data.meta); return {};
    }
  
  

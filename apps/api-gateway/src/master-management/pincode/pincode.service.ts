@@ -7,7 +7,7 @@ import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface IMasterManagementServiceGrpc {
 
-  createGeneralPincode(data: CreateGeneralPincodeDto): Observable<GeneralPincodeValue>;
+  createGeneralPincode(data: CreateGeneralPincodeDto,meta?: Record<string, any>): Observable<GeneralPincodeValue>;
   listGeneralPincode(ata: { page: number; limit: number }): Observable<{
     items: GeneralPincodeValue[];
     totalItems: number;
@@ -15,7 +15,7 @@ interface IMasterManagementServiceGrpc {
     totalPages: number;
   }>;
   getGeneralPincode(data: { id: string }): Observable<GeneralPincodeValue>;
-  updateGeneralPincode(data: { id: string } & UpdateGeneralPincodeDto): Observable<GeneralPincodeValue>;
+  updateGeneralPincode(data: { id: string,meta?: Record<string, any> } & UpdateGeneralPincodeDto): Observable<GeneralPincodeValue>;
   deleteGeneralPincode(data: { ids: string[] }): Observable<{}>;
   listPincodeAll(data: {}): Observable<{ items: GeneralPincodeValue[] }>;
   pincodeSearch(data: SearchGeneralPincodeDto): Observable<{ items: SearchGeneralPincodeDto[]; total: number }>;
@@ -28,13 +28,14 @@ export class PincodeService {
   onModuleInit() {
     this.grpcService = this.client.getService<IMasterManagementServiceGrpc>('MasterManagementService');
   }
-  async createGeneralPincode(dto: CreateGeneralPincodeDto) {
-    return await firstValueFrom(this.grpcService.createGeneralPincode(dto));
+  async createGeneralPincode(dto: CreateGeneralPincodeDto,meta?: Record<string, any>) {
+      const payload = { ...dto, meta };  
+    return await firstValueFrom(this.grpcService.createGeneralPincode(payload));
   }
 
 
 
-  async getPincode(id: string) {
+  async getPincode(id: string,meta?: Record<string, any>) {
     return await firstValueFrom(this.grpcService.getGeneralPincode({ id }));
   }
   async listPincode(pagination: {
@@ -79,11 +80,11 @@ export class PincodeService {
       limit,
     };
   }
-  async updatePincode(dto: UpdateGeneralPincodeDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.updateGeneralPincode(dto));
+  async updatePincode(dto: UpdateGeneralPincodeDto & { id: string},meta?: any) {
+    return await firstValueFrom(this.grpcService.updateGeneralPincode({ ...dto, meta }));
   }
 
-  async deletePincode(dto: DeleteDto) {
+  async deletePincode(dto: DeleteDto,meta?: Record<string, any>) {
     return await firstValueFrom(
       this.grpcService.deleteGeneralPincode({ ids: dto.ids })
     );

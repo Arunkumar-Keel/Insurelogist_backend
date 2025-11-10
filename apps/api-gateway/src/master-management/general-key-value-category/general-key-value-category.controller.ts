@@ -1,9 +1,11 @@
-import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/common';
 import { GeneralKeyValueCategoryService } from './general-key-value-category.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { ListGeneralKeyValueCategoryFilterDto, CreateGeneralKeyValueCategoryDto, UpdateGeneralKeyValueCategoryDto } from './dto/general-key-value-category.dto';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 
 @Controller("reference")
 export class GeneralKeyValueCategoryController {
@@ -19,9 +21,12 @@ export class GeneralKeyValueCategoryController {
     type: BaseResponse<CreateGeneralKeyValueCategoryDto>,
   })
   async createGeneralKeyValueCategory(
-    @Body() dto: CreateGeneralKeyValueCategoryDto
+    @Body() dto: CreateGeneralKeyValueCategoryDto,
+    @Req() req: ExpressRequest,
+    
   ): Promise<BaseResponse<CreateGeneralKeyValueCategoryDto>> {
-    const category = await this.generalKeyValueCategoryService.createGeneralKeyValueCategory(dto);
+    const meta = extractMeta(req);
+    const category = await this.generalKeyValueCategoryService.createGeneralKeyValueCategory(dto,meta);
     return ResponseFactory.created(category, "General Key Value Category Created Successfully");
   }
 
@@ -34,9 +39,12 @@ export class GeneralKeyValueCategoryController {
     type: BaseResponse<CreateGeneralKeyValueCategoryDto>,
   })
   async getGeneralKeyValueCategory(
-    @Param("id") id: string
+    @Param("id") id: string,
+     @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<CreateGeneralKeyValueCategoryDto>> {
-    const category = await this.generalKeyValueCategoryService.getGeneralKeyValueCategory(id);
+    const meta = extractMeta(req);
+    const category = await this.generalKeyValueCategoryService.getGeneralKeyValueCategory(id,meta);
     return ResponseFactory.success(category, "General Key Value Category  retrieved successfully");
   }
 
@@ -88,12 +96,15 @@ export class GeneralKeyValueCategoryController {
   })
   async updateGeneralKeyValueCategory(
     @Param("id") id: string,
-    @Body() dto: UpdateGeneralKeyValueCategoryDto
+    @Body() dto: UpdateGeneralKeyValueCategoryDto,
+     @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<UpdateGeneralKeyValueCategoryDto>> {
+    const meta = extractMeta(req);
     const updatedGeneralKeyValueCategory = await this.generalKeyValueCategoryService.updateGeneralKeyValueCategory({
       ...dto,
       id: id,
-    });
+    },meta);
 
     return ResponseFactory.success<UpdateGeneralKeyValueCategoryDto>(
       updatedGeneralKeyValueCategory,
@@ -108,10 +119,12 @@ export class GeneralKeyValueCategoryController {
     description: "General  Key Value Category deleted successfully",
     type: BaseResponse<null>,
   })
-  async deleteGeneralKeyValueCategory(@Body() dto: DeleteDto
-  ): Promise<BaseResponse<null>> {
-    await this.generalKeyValueCategoryService.deleteGeneralKeyValueCategory(dto);
+  async deleteGeneralKeyValueCategory(@Body() dto: DeleteDto,
+   @Req() req: ExpressRequest
 
+  ): Promise<BaseResponse<null>> {
+    const meta = extractMeta(req);
+    await this.generalKeyValueCategoryService.deleteGeneralKeyValueCategory(dto,meta);
     return ResponseFactory.success(null, "General Key Value deleted successfully");
   }
 

@@ -8,6 +8,7 @@ import {
   Query,
   UseInterceptors,
   UploadedFile,
+  Req,
 } from "@nestjs/common";
 import {
   ApiConsumes,
@@ -28,6 +29,9 @@ import { VehicleVariant } from "./interfaces/motor-variant.interface";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { FileUploadError } from '@app/shared/interfaces/file-upload.interface';
 import { RpcException } from "@nestjs/microservices";
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
+
 
 export class BaseMakeResponse extends BaseResponse<MakeResponseDto> {
   @ApiProperty({ type: MakeResponseDto })
@@ -49,8 +53,10 @@ export class MmvController {
   async createMake(
     @UploadedFile() file: Express.Multer.File,
     @Body() dto: CreateMakeDto,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<MakeResponseDto>> {
-    const make = await this.mmvService.createMake(dto, file);
+        const meta = extractMeta(req);
+    const make = await this.mmvService.createMake(dto, file,meta);
     
     if (!make) {
       throw new Error('Failed to create make: response is undefined');
@@ -68,9 +74,11 @@ export class MmvController {
     type: BaseResponse<CreateMakeDto>,
   })
   async getMake(
-    @Param("id") id: string
+    @Param("id") id: string,
+     @Req() req: ExpressRequest
   ): Promise<BaseResponse<CreateMakeDto>> {
-    const make = await this.mmvService.getMake(id);
+    const meta = extractMeta(req);
+    const make = await this.mmvService.getMake(id,meta);
     return ResponseFactory.success(make, "Make retrieved successfully");
   }
 
@@ -86,10 +94,12 @@ export class MmvController {
 async updateMake(
   @Param("id") id: string,
   @UploadedFile() file: Express.Multer.File,
-  @Body() dto: UpdateMakeDto
+  @Body() dto: UpdateMakeDto,
+  @Req() req: ExpressRequest
 ): Promise<BaseResponse<MakeResponseDto>> {
   try {
-    const updatedMake = await this.mmvService.updateMake(id, dto, file);
+    const meta = extractMeta(req);
+    const updatedMake = await this.mmvService.updateMake(id, dto, file,meta);
 
     return ResponseFactory.success(updatedMake, "Make updated successfully");
   } catch (error) {
@@ -153,9 +163,11 @@ async updateMake(
     type: BaseResponse<null>,
   })
   async deleteMake(
- @Body() dto: DeleteDto  
+ @Body() dto: DeleteDto ,
+  @Req() req: ExpressRequest 
 ): Promise<BaseResponse<null>> {
-    await this.mmvService.deleteMake(dto);
+  const meta = extractMeta(req);
+    await this.mmvService.deleteMake(dto,meta);
 
   return ResponseFactory.success(null, ResponseMessages.MAKE.DELETE_SUCCESS);
   }
@@ -168,9 +180,11 @@ async updateMake(
     type: BaseResponse<VehicleModel>,
   })
   async createModel(
-  @Body() dto: CreateModelDto
+  @Body() dto: CreateModelDto,
+  @Req() req: ExpressRequest,
 ): Promise<BaseResponse<VehicleModel>> {
-  const model = await this.mmvService.createModel(dto);
+  const meta = extractMeta(req);
+  const model = await this.mmvService.createModel(dto,meta);
   return ResponseFactory.created(model, ResponseMessages.MODEL.CREATE_SUCCESS);
 }
 
@@ -183,9 +197,11 @@ async updateMake(
     type: BaseResponse<CreateModelDto>,
   })
   async getModel(
-    @Param("id") id: string
+    @Param("id") id: string,
+    @Req() req: ExpressRequest
   ): Promise<BaseResponse<CreateModelDto>> {
-    const model = await this.mmvService.getModel(id);
+    const meta = extractMeta(req);
+    const model = await this.mmvService.getModel(id,meta);
   return ResponseFactory.created(model, ResponseMessages.MODEL.FETCH_SUCCESS);
   }
 
@@ -198,12 +214,14 @@ async updateMake(
   })
   async updateModel(
     @Param("id") id: string,
-    @Body() dto: UpdateModelDto
+    @Body() dto: UpdateModelDto,
+    @Req() req: ExpressRequest
   ): Promise<BaseResponse<CreateModelDto>> {
+        const meta = extractMeta(req);
     const updatedModel = await this.mmvService.updateModel({
       ...dto,
       id,
-    });
+    },meta);
     return ResponseFactory.success(updatedModel, "Model updated successfully");
   }
 
@@ -257,9 +275,11 @@ async listModels(
     type: BaseResponse<null>,
   })
   async deleteModel(
-    @Body() dto: DeleteDto
+    @Body() dto: DeleteDto,
+    @Req() req: ExpressRequest
   ): Promise<BaseResponse<null>> {
-    await this.mmvService.deleteModel(dto);
+      const meta = extractMeta(req);
+    await this.mmvService.deleteModel(dto,meta);
   return ResponseFactory.created(null, ResponseMessages.MODEL.DELETE_SUCCESS);
   }
 
@@ -272,9 +292,11 @@ async listModels(
   type: BaseResponse<VehicleVariant>, // correct type
 })
 async createVariant(
-  @Body() dto: CreateVariantDto
+  @Body() dto: CreateVariantDto,
+  @Req() req: ExpressRequest
 ): Promise<BaseResponse<VehicleVariant>> {
-  const variant = await this.mmvService.createVariant(dto);
+  const meta = extractMeta(req);
+  const variant = await this.mmvService.createVariant(dto,meta);
   return ResponseFactory.created(variant, ResponseMessages.VARIANT.CREATE_SUCCESS);
 }
 
@@ -287,9 +309,11 @@ async createVariant(
     type: BaseResponse<VehicleVariant>,
   })
   async getVariant(
-    @Param("id") id: string
+    @Param("id") id: string,
+    @Req() req: ExpressRequest
   ): Promise<BaseResponse<VehicleVariant>> {
-    const variant = await this.mmvService.getVariant(id);
+    const meta = extractMeta(req);
+    const variant = await this.mmvService.getVariant(id,meta);
     return ResponseFactory.success(variant, ResponseMessages.VARIANT.FETCH_SUCCESS);
   }
 
@@ -302,9 +326,11 @@ async createVariant(
   })
   async updateVariant(
     @Param("id") id: string,
-    @Body() dto: UpdateVariantDto
+    @Body() dto: UpdateVariantDto,
+    @Req() req: ExpressRequest
   ): Promise<BaseResponse<VehicleVariant>> {
-    const updatedVariant = await this.mmvService.updateVariant({ id, ...dto });
+        const meta = extractMeta(req);
+    const updatedVariant = await this.mmvService.updateVariant({ id, ...dto },meta);
     return ResponseFactory.success(updatedVariant, ResponseMessages.VARIANT.UPDATE_SUCCESS);
   }
   @Get("/variants")
@@ -355,8 +381,11 @@ async createVariant(
     type: BaseResponse<null>,
   })
   async deleteVariant(
- @Body() dto: DeleteDto  ): Promise<BaseResponse<null>> {
-    await this.mmvService.deleteVariant(dto);
+ @Body() dto: DeleteDto,
+  @Req() req: ExpressRequest
+  ): Promise<BaseResponse<null>> {
+    const meta = extractMeta(req);
+    await this.mmvService.deleteVariant(dto,meta);
     return ResponseFactory.success(null, ResponseMessages.VARIANT.DELETE_SUCCESS);
   }
 

@@ -6,17 +6,17 @@ import type { ClientGrpc } from '@nestjs/microservices';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface IMasterManagementServiceGrpc {
-  CreateGeneralDiscount(data: CreateGeneralDiscountDto): Observable<DiscountValue>;
+  CreateGeneralDiscount(data: CreateGeneralDiscountDto,meta?: Record<string, any>): Observable<DiscountValue>;
     ListGeneralDiscountAll(data: {}): Observable<{ items: DiscountValue[] }>;
-    GetGeneralDiscount(data: { id: string }): Observable<DiscountValue>;
+    GetGeneralDiscount(data: { id: string,meta?: Record<string, any> }): Observable<DiscountValue>;
     listGeneralDiscount(data: { page: number; limit: number }): Observable<{
         items: DiscountValue[];
         totalItems: number;
         currentPage: number;
         totalPages: number;
     }>;
-    updateGeneralDiscount(data: { id: string } & UpdateGeneralDiscountDto): Observable<DiscountValue>;
-    deleteGeneralDiscount(data: { ids: string[] }): Observable<{}>;
+    updateGeneralDiscount(data: { id: string,meta?: Record<string, any> } & UpdateGeneralDiscountDto): Observable<DiscountValue>;
+    deleteGeneralDiscount(data: { ids: string[],meta?: Record<string, any> }): Observable<{}>;
 }
 @Injectable()
 export class GeneralDiscountService {
@@ -27,18 +27,15 @@ export class GeneralDiscountService {
       onModuleInit() {
         this.grpcService = this.client.getService<IMasterManagementServiceGrpc>('MasterManagementService');
       }
-  async CreateGeneralDiscount(dto: CreateGeneralDiscountDto) {
-     return await firstValueFrom(this.grpcService.CreateGeneralDiscount(dto));
+  async CreateGeneralDiscount(dto: CreateGeneralDiscountDto,meta?: Record<string, any>) {
+     const payload = { ...dto, meta };  
+     return await firstValueFrom(this.grpcService.CreateGeneralDiscount(payload));
  
    }
    
-   async ListGeneralDiscountAll() {
-     const res = await firstValueFrom(this.grpcService.ListGeneralDiscountAll({}));
-     return res.items;
-   }
- 
-   async GetGeneralDiscount(id: string) {
-     return await firstValueFrom(this.grpcService.GetGeneralDiscount({ id }));
+   
+   async GetGeneralDiscount(id: string,meta?: Record<string, any>) {
+     return await firstValueFrom(this.grpcService.GetGeneralDiscount({ id,meta }));
    }
  
   async listGeneralDiscount(pagination: {
@@ -76,13 +73,13 @@ export class GeneralDiscountService {
   };
 }
 
-   async updateGeneralDiscount(dto: UpdateGeneralDiscountDto & { id: string }) {
-     return await firstValueFrom(this.grpcService.updateGeneralDiscount(dto));
+   async updateGeneralDiscount(dto: UpdateGeneralDiscountDto & { id: string },meta?: any) {
+     return await firstValueFrom(this.grpcService.updateGeneralDiscount({ ...dto, meta }));
    }
  
-   async deleteGeneralDiscount(dto: DeleteDto) {
+   async deleteGeneralDiscount(dto: DeleteDto,meta?: Record<string, any>) {
      return await firstValueFrom(
-       this.grpcService.deleteGeneralDiscount({ids: dto.ids })
+       this.grpcService.deleteGeneralDiscount({ids: dto.ids,meta })
      );
    }
    

@@ -30,10 +30,9 @@ interface IMasterManagementServiceGrpc {
   }>;
 
 
-  getGeneralCountry(data: { id: string }): Observable<CountryValue>;
-  GetCountryIplId(data: { iplCountryId: string }): Observable<CountryValue>;
-  updateGeneralCountry(data: { id: string } & UpdateGeneralCountryDto): Observable<CountryValue>;
-  deleteGeneralCountry(data: { ids: string[] }): Observable<any>;
+  getGeneralCountry(data: { id: string ;meta?: Record<string, any>}): Observable<CountryValue>;
+  updateGeneralCountry(data: { id: string;meta?: Record<string, any> } & UpdateGeneralCountryDto): Observable<CountryValue>;
+  deleteGeneralCountry(data: { ids: string[];meta?: Record<string, any> }): Observable<any>;
   countrySearch(data: SearchGeneralCountryDto): Observable<{ items: SearchGeneralCountryDto[]; total: number }>;
 }
 @Injectable()
@@ -50,8 +49,8 @@ export class CountryService {
     return await firstValueFrom(this.grpcService.createGeneralCountry({ ...dto, meta }));
   }
 
-  async getCountry(id: string) {
-    return await firstValueFrom(this.grpcService.getGeneralCountry({ id }));
+  async getCountry(id: string, meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.getGeneralCountry({ id ,meta}));
   }
   
   async listCountry(
@@ -124,13 +123,13 @@ export class CountryService {
   }
 
 
-  async updateCountry(dto: UpdateGeneralCountryDto & { id: string }) {
+  async updateCountry(dto: UpdateGeneralCountryDto & { id: string,meta?: Record<string, any> }) {
     return await firstValueFrom(this.grpcService.updateGeneralCountry(dto));
   }
 
-  async deleteCountry(dto: DeleteDto) {
+  async deleteCountry(dto: DeleteDto,meta?: Record<string, any>) {
     return await firstValueFrom(
-      this.grpcService.deleteGeneralCountry({ ids: dto.ids })
+      this.grpcService.deleteGeneralCountry({ ids: dto.ids,meta })
     );
   }
 

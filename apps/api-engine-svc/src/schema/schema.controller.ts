@@ -1,34 +1,19 @@
 import { Controller } from '@nestjs/common';
 import { SchemaService } from './schema.service';
 import { GrpcMethod } from '@nestjs/microservices';
-import { ListSchemaDto, UpdateSchemaDto } from './dto/schema.dto';
+import { CreateSchemaDto, ListSchemaDto, UpdateSchemaDto } from './dto/schema.dto';
 
 @Controller('schema')
 export class SchemaController {
   constructor(private readonly schemaService: SchemaService) {}
 
    @GrpcMethod('ApiEngineService', 'CreateSchema')
-    async createSchema(data: any) {
-      let parsedJsonSchema: Record<string, any> = {};
+    async createSchema(data: CreateSchemaDto) {
 
-  if (typeof data.jsonSchema === 'string') {
-    try {
-      parsedJsonSchema = JSON.parse(data.jsonSchema);
-    } catch {
-      parsedJsonSchema = {};
-    }
-  } else {
-    parsedJsonSchema = data.jsonSchema ?? {};
-  }
-
-  const newField = await this.schemaService.createSchema({
-    ...data,
-    jsonSchema: parsedJsonSchema, 
-  });
-      return {
-        ...newField,
-        jsonSchema: JSON.stringify(newField.jsonSchema ?? {}),
-      };
+  const newField = await this.schemaService.createSchema(data,
+    );
+      return newField;
+      
     }
   
     @GrpcMethod('ApiEngineService', 'GetSchema')

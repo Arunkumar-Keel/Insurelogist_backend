@@ -18,8 +18,10 @@ export class CountryController {
 
 
   @GrpcMethod('MasterManagementService', 'GetGeneralCountry')
-  async getCountry({ id }: { id: string }) {
-    const country = await this.countryService.getCountry(id);
+async getCountry(payload: { id: string; meta?: any }) {
+    const { id, meta } = payload;
+
+    const country = await this.countryService.getCountry(id,meta);
     return country;
   }
 
@@ -58,14 +60,14 @@ async listCountry(dto: ListGeneralCountryDto) {
 
 
   @GrpcMethod('MasterManagementService', 'UpdateGeneralCountry')
-  async updateCountry(data: { id: string } & UpdateGeneralCountryDto) {
-    const { id, ...dto } = data;
-    return this.countryService.updateCountry(id, dto);
+  async updateCountry(data: { id: string,meta?: any } & UpdateGeneralCountryDto) {
+  const { id, meta, ...dto } = data;
+    return this.countryService.updateCountry(id, dto,meta);
   }
 
   @GrpcMethod('MasterManagementService', 'DeleteGeneralCountry')
-  async deleteCountry(data: { ids: string[] }) {
-    await this.countryService.deleteCountry(data.ids);
+  async deleteCountry(data: { ids: string[] ,meta?: any}) {
+    await this.countryService.deleteCountry(data.ids,data.meta);
     return {}
   }
 

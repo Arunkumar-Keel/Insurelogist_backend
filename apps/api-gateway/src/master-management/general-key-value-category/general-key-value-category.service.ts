@@ -8,16 +8,16 @@ import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface IMasterManagementServiceGrpc {
 
-createGeneralKeyValueCategory(data: CreateGeneralKeyValueCategoryDto): Observable<GeneralkeyValueCategory>;
-  getGeneralKeyValueCategory(data: { id: string }): Observable<GeneralkeyValueCategory>;
+createGeneralKeyValueCategory(data: CreateGeneralKeyValueCategoryDto,meta?: Record<string, any>): Observable<GeneralkeyValueCategory>;
+  getGeneralKeyValueCategory(data: { id: string ,meta?: Record<string, any>}): Observable<GeneralkeyValueCategory>;
   listGeneralKeyValueCategory(data: { page: number; limit: number }): Observable<{
       items: GeneralkeyValueCategory[];
       total: number;
       currentPage: number;
       page: number;
     }>;
-  updateGeneralKeyValueCategory(data: { id: string } & UpdateGeneralKeyValueCategoryDto): Observable<GeneralkeyValueCategory>;
-  deleteGeneralKeyValueCategory(data: { ids: string[] }): Observable<{}>;
+  updateGeneralKeyValueCategory(data: { id: string ,meta?: Record<string, any>} & UpdateGeneralKeyValueCategoryDto): Observable<GeneralkeyValueCategory>;
+  deleteGeneralKeyValueCategory(data: { ids: string[],meta?: Record<string, any> }): Observable<{}>;
 }
 @Injectable()
 export class GeneralKeyValueCategoryService {
@@ -29,14 +29,15 @@ export class GeneralKeyValueCategoryService {
       this.grpcService = this.client.getService<IMasterManagementServiceGrpc>('MasterManagementService');
     }
   
- async createGeneralKeyValueCategory(dto: CreateGeneralKeyValueCategoryDto) {
-     return await firstValueFrom(this.grpcService.createGeneralKeyValueCategory(dto));
+ async createGeneralKeyValueCategory(dto: CreateGeneralKeyValueCategoryDto,meta?: Record<string, any>) {
+      const payload = { ...dto, meta };  
+     return await firstValueFrom(this.grpcService.createGeneralKeyValueCategory(payload));
  
    }
   
  
-   async getGeneralKeyValueCategory(id: string) {
-     return await firstValueFrom(this.grpcService.getGeneralKeyValueCategory({ id }));
+   async getGeneralKeyValueCategory(id: string,meta?: Record<string, any>) {
+     return await firstValueFrom(this.grpcService.getGeneralKeyValueCategory({ id ,meta}));
    }
   async listGeneralKeyValueCategory(pagination: ListGeneralCoverageParams) {
   const {
@@ -72,13 +73,13 @@ export class GeneralKeyValueCategoryService {
   };
 }
 
-   async updateGeneralKeyValueCategory(dto: UpdateGeneralKeyValueCategoryDto & { id: string }) {
-     return await firstValueFrom(this.grpcService.updateGeneralKeyValueCategory(dto));
+   async updateGeneralKeyValueCategory(dto: UpdateGeneralKeyValueCategoryDto & { id: string },meta?: any) {
+     return await firstValueFrom(this.grpcService.updateGeneralKeyValueCategory({ ...dto, meta }));
    }
  
-   async deleteGeneralKeyValueCategory(dto:DeleteDto) {
+   async deleteGeneralKeyValueCategory(dto:DeleteDto,meta?: Record<string, any>) {
      return await firstValueFrom(
-       this.grpcService.deleteGeneralKeyValueCategory({ ids: dto.ids })
+       this.grpcService.deleteGeneralKeyValueCategory({ ids: dto.ids,meta })
      );
    }
 }

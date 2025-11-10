@@ -60,10 +60,10 @@ export class ListGeneralCoveragesDto extends PaginationDto{
   @IsOptional()
   @IsUUID()
   policyTypeId: string;
-  @ApiProperty({ description: 'category ID for mapping', required: false })
+   @ApiProperty({ description: 'coverageType ID for mapping', required: false })
   @IsOptional()
   @IsUUID()
-  CategoryId: string;
+  coverageTypeId: string;
  
 }
 
