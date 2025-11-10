@@ -1,21 +1,24 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateInsurerCityDto, UpdateInsurerCityDto } from './dto/insurer-city.dto';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js/build/src';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
-
+import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
+import type { Logger } from 'pino';
 @Injectable()
 export class InsurerCityService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
+    private readonly auditHelper: AuditPublisher,
+    @Inject('LOGGER') private readonly logger: Logger,
   ) { }
 
 
-    private async enrichInsurerCityWithNames(city: any) {
-      console.log('citycitycitycitycitycity', city);
-      
+  private async enrichInsurerCityWithNames(city: any) {
+    console.log('citycitycitycitycitycity', city);
+
     try {
       const [insurer, generalCity] = await Promise.all([
         this.grpcValidator.verify(
@@ -37,7 +40,7 @@ export class InsurerCityService {
       return {
         ...city,
         gInsurerName: insurer?.companyName || null,
-        gCityName: generalCity?.name  || null,
+        gCityName: generalCity?.name || null,
       };
     } catch (error) {
       console.error('Error enriching district data:', error);
@@ -49,7 +52,7 @@ export class InsurerCityService {
     }
   }
 
-  async createCity(dto: CreateInsurerCityDto) {
+  async createCity(dto: CreateInsurerCityDto, meta?: any) {
     try {
       const GInsurerExists = await this.grpcValidator.verify(
         'masters',
@@ -58,7 +61,6 @@ export class InsurerCityService {
         'insurer master',
         { returnData: true }
       );
-      console.log('insurerrr', GInsurerExists);
 
       const gCityExists = await this.grpcValidator.verify(
         'masters',
@@ -67,7 +69,6 @@ export class InsurerCityService {
         'general city',
         { returnData: true }
       );
-      console.log('gCityExists', gCityExists);
 
       const isInsurerDistrictIdExists = await this.prisma.insurerDistrict.findUnique({
         where: {
@@ -77,6 +78,10 @@ export class InsurerCityService {
       });
 
       if (!isInsurerDistrictIdExists) {
+        this.logger.warn(
+          { action: 'CREATE_INSURER_CITY_DISTRICT_NOT_FOUND', districtId: dto.iDistrictId },
+          'Insurer District not found while creating city'
+        );
         throw new RpcException({
           code: status.NOT_FOUND,
           message: `insurer district do not exists`,
@@ -94,14 +99,40 @@ export class InsurerCityService {
           createdBy: dto.createdBy,
         },
       });
+      await this.auditHelper.log({
+        entityId: created.id,
+        actionDesc: 'CREATE',
+        sourceService: 'insurer-service',
+        severity: 'INFO',
+        fullAfterData: created,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
 
       return {
         ...created,
-        gInsurerName : GInsurerExists?.companyName || null,
-        gCityName : gCityExists?.name || null
-        
+        gInsurerName: GInsurerExists?.companyName || null,
+        gCityName: gCityExists?.name || null
+
       };
     } catch (error: any) {
+      this.logger.error(
+        { action: 'CREATE_CITY_ERROR', error: error.message },
+        'Error occurred while creating city'
+      );
+      await this.auditHelper.log({
+        actionDesc: 'CREATE',
+        sourceService: 'insurer-service',
+        severity: 'ERROR',
+        metadata: { error: error.message },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+
       if (error.code === 'P2002') {
         throw new RpcException({
           code: status.ALREADY_EXISTS,
@@ -123,30 +154,73 @@ export class InsurerCityService {
     }
   }
 
-  async getCity(id: string) {
-    const city = await this.prisma.insurerCity.findUnique({
-      where: { id },
-      include: {
-        district: {
-          include: {
-            state: {
-              include: {
-                country: true,
+  async getCity(id: string, meta?: any) {
+    try {
+
+      const city = await this.prisma.insurerCity.findUnique({
+        where: { id },
+        include: {
+          district: {
+            include: {
+              state: {
+                include: {
+                  country: true,
+                },
               },
             },
           },
         },
-      },
-    });
-
-    if (!city || city.isDeleted) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `City with ID ${id} not found`,
       });
-    }
 
-    return await this.enrichInsurerCityWithNames(city);
+      if (!city || city.isDeleted) {
+        this.logger.warn(
+          { action: 'GET_INSURER_CITY_NOT_FOUND', cityId: id },
+          `City with ID ${id} not found`
+        );
+
+        throw new RpcException({
+          code: status.NOT_FOUND,
+          message: `City with ID ${id} not found`,
+        });
+      }
+      this.logger.info(
+        { action: 'GET_INSURER_CITY_SUCCESS', cityId: id },
+        `Fetched insurer city details successfully`
+      );
+
+      await this.auditHelper.log({
+        entityId: id,
+        actionDesc: 'VIEW',
+        sourceService: 'insurer-service',
+        severity: 'INFO',
+        fullAfterData: city,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+
+      return await this.enrichInsurerCityWithNames(city);
+    } catch (error) {
+      this.logger.error(
+        { action: 'GET_CITY_ERROR', error: error.message, cityId: id },
+        'Error occurred while fetching city details'
+      );
+
+      await this.auditHelper.log({
+        entityId: id,
+        actionDesc: 'VIEW',
+        sourceService: 'insurer-service',
+        severity: 'ERROR',
+        metadata: { error: error.message },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+
+      throw error;
+    }
   }
 
   async listCity(
@@ -200,9 +274,9 @@ export class InsurerCityService {
         orderBy: { [sortBy]: sortOrder },
         include,
       });
-         const enrichedItems = await Promise.all(
-      items.map(item => this.enrichInsurerCityWithNames(item))
-    );
+      const enrichedItems = await Promise.all(
+        items.map(item => this.enrichInsurerCityWithNames(item))
+      );
       return {
         items: enrichedItems,
         totalItems: items.length,
@@ -230,65 +304,126 @@ export class InsurerCityService {
     };
   }
 
-  async updateCity(id: string, dto: UpdateInsurerCityDto) {
-    const existing = await this.prisma.insurerCity.findUnique({ where: { id } });
-    if (!existing || existing.isDeleted) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `City with ID ${id} not found`,
-      });
-    }
-
-    if (dto.name && dto.name !== existing.name) {
-      const duplicate = await this.prisma.insurerCity.findFirst({
-        where: {
-          name: dto.name,
-          iDistrictId: dto.iDistrictId ?? existing.iDistrictId,
-          gInsurerId: dto.gInsurerId ?? existing.gInsurerId,
-          isDeleted: false,
-          NOT: { id },
-        },
-      });
-
-      if (duplicate) {
+  async updateCity(id: string, dto: UpdateInsurerCityDto, meta?: any) {
+    try {
+      const existing = await this.prisma.insurerCity.findUnique({ where: { id } });
+      if (!existing || existing.isDeleted) {
         throw new RpcException({
-          code: status.ALREADY_EXISTS,
-          message: `City "${dto.name}" already exists in this district`,
+          code: status.NOT_FOUND,
+          message: `City with ID ${id} not found`,
         });
       }
+
+      if (dto.name && dto.name !== existing.name) {
+        const duplicate = await this.prisma.insurerCity.findFirst({
+          where: {
+            name: dto.name,
+            iDistrictId: dto.iDistrictId ?? existing.iDistrictId,
+            gInsurerId: dto.gInsurerId ?? existing.gInsurerId,
+            isDeleted: false,
+            NOT: { id },
+          },
+        });
+
+        if (duplicate) {
+          this.logger.warn({ action: 'UPDATE_CITY_DUPLICATE', name: existing.id });
+          throw new RpcException({
+            code: status.ALREADY_EXISTS,
+            message: `City "${dto.name}" already exists in this district`,
+          });
+        }
+      }
+
+      const updated = await this.prisma.insurerCity.update({
+        where: { id },
+        data: {
+          ...dto,
+          updatedBy: 'user001',
+        },
+      });
+      this.logger.info(
+        { action: 'UPDATE_CITY_SUCCESS', id },
+        `City updated successfully`
+      );
+
+      await this.auditHelper.log({
+        entityId: id,
+        actionDesc: 'UPDATE',
+        sourceService: 'insurer-service',
+        severity: 'INFO',
+        fullBeforeData: existing,
+        fullAfterData: updated,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+      return await this.enrichInsurerCityWithNames(updated);
+    } catch (error) {
+      this.logger.error(
+        { action: 'UPDATE_CITY_ERROR', id, error: error.message, stack: error.stack },
+        'Error occurred while updating city'
+      );
+
+      await this.auditHelper.log({
+        entityId: id,
+        actionDesc: 'UPDATE',
+        sourceService: 'insurer-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+
+      throw error;
     }
-
-    const updated = await this.prisma.insurerCity.update({
-      where: { id },
-      data: {
-        ...dto,
-        updatedBy: 'user001',
-      },
-    });
-
-    return await this.enrichInsurerCityWithNames(updated);
   }
 
-  async deleteCity(ids: string[] | string) {
-    const idArray = Array.isArray(ids) ? ids : [ids];
+  async deleteCity(ids: string[] | string, meta?: any) {
+    try {
+      const idArray = Array.isArray(ids) ? ids : [ids];
 
-    const existing = await this.prisma.insurerCity.findMany({
-      where: { id: { in: idArray }, isDeleted: false },
-    });
+      const existing = await this.prisma.insurerCity.findMany({
+        where: { id: { in: idArray }, isDeleted: false },
+      });
 
-    const foundIds = existing.map(c => c.id);
-    const notFound = idArray.filter(id => !foundIds.includes(id));
+      const foundIds = existing.map(c => c.id);
+      const notFound = idArray.filter(id => !foundIds.includes(id));
 
-    if (notFound.length > 0) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `City IDs not found or already deleted: ${notFound.join(', ')}`,
+      if (notFound.length > 0) {
+        throw new RpcException({
+          code: status.NOT_FOUND,
+          message: `City IDs not found or already deleted: ${notFound.join(', ')}`,
+        });
+      }
+
+      await this.prisma.insurerCity.updateMany({
+        where: { id: { in: idArray } },
+        data: { isDeleted: true },
       });
     }
+    catch (error) {
+      this.logger.error(
+        { error, ids },
+        'Error while deleting cities'
+      ); await this.auditHelper
+        .log({
+          entityId: Array.isArray(ids) ? ids.join(',') : ids,
+          actionDesc: 'DELETE',
+          sourceService: 'insurer-service',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch(err => console.error('Audit log failed', err));
 
-    await this.prisma.insurerCity.updateMany({
-      where: { id: { in: idArray } },
-      data: { isDeleted: true },
-    });
+      throw error;
+
+    }
   }
 }

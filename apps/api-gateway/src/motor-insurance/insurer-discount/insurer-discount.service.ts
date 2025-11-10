@@ -5,16 +5,16 @@ import { CreateInsurerDiscountDto, DeleteDiscountDto, UpdateInsurerDiscountDto }
 import { InsurerDiscountValue } from './interface/insurer-dicount.interface';
 
 interface IMotorInsuranceServiceGrpc {
- CreateInsurerDiscount(data: CreateInsurerDiscountDto): Observable<InsurerDiscountValue>;
-    GetInsurerDiscount(data: { id: string }): Observable<InsurerDiscountValue>;
+ CreateInsurerDiscount(data: CreateInsurerDiscountDto,meta?: Record<string, any>): Observable<InsurerDiscountValue>;
+    GetInsurerDiscount(data: { id: string,meta?: Record<string, any> }): Observable<InsurerDiscountValue>;
     listInsurerDiscounts(data: { page: number; limit: number }): Observable<{
         items: InsurerDiscountValue[];
         totalItems: number;
         currentPage: number;
         totalPages: number;
     }>;
-    updateInsurerDiscount(data: { id: string } & UpdateInsurerDiscountDto): Observable<InsurerDiscountValue>;
-    deleteInsurerDiscount(data: { ids: string[] }): Observable<{}>;
+    updateInsurerDiscount(data: { id: string,meta?: Record<string, any> } & UpdateInsurerDiscountDto): Observable<InsurerDiscountValue>;
+    deleteInsurerDiscount(data: { ids: string[] ,meta?: Record<string, any>}): Observable<{}>;
 }
 
 @Injectable()
@@ -27,12 +27,13 @@ export class InsurerDiscountService {
          this.grpcService = this.client.getService<IMotorInsuranceServiceGrpc>('MotorInsuranceService');
        }
 
-        async CreateInsurerDiscount(dto: CreateInsurerDiscountDto) {
-            return await firstValueFrom(this.grpcService.CreateInsurerDiscount(dto));
+        async CreateInsurerDiscount(dto: CreateInsurerDiscountDto,meta?: Record<string, any>) {
+                 const payload = { ...dto, meta };  
+          return await firstValueFrom(this.grpcService.CreateInsurerDiscount(payload));
           }
           
-          async GetInsurerDiscount(id: string) {
-            return await firstValueFrom(this.grpcService.GetInsurerDiscount({ id }));
+          async GetInsurerDiscount(id: string,meta?: Record<string, any>) {
+            return await firstValueFrom(this.grpcService.GetInsurerDiscount({ id,meta }));
           }
         
          async listInsurerDiscount(pagination: {
@@ -70,13 +71,13 @@ export class InsurerDiscountService {
          };
        }
        
-          async updateInsurerDiscount(dto: UpdateInsurerDiscountDto & { id: string }) {
-            return await firstValueFrom(this.grpcService.updateInsurerDiscount(dto));
+          async updateInsurerDiscount(dto: UpdateInsurerDiscountDto & { id: string },meta?: any) {
+            return await firstValueFrom(this.grpcService.updateInsurerDiscount({ ...dto, meta }));
           }
         
-          async deleteInsurerDiscount(dto: DeleteDiscountDto) {
+          async deleteInsurerDiscount(dto: DeleteDiscountDto,meta?: Record<string, any>) {
             return await firstValueFrom(
-              this.grpcService.deleteInsurerDiscount({ids: dto.ids })
+              this.grpcService.deleteInsurerDiscount({ids: dto.ids ,meta})
             );
           }
           

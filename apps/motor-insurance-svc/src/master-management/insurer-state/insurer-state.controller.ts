@@ -8,14 +8,16 @@ export class InsurerStateController {
   constructor(private readonly insurerStateService: InsurerStateService) {}
 
   @GrpcMethod('MotorInsuranceService', 'CreateInsurerState')
-  async createInsurerState(data: CreateInsurerStateDto) {
-    const created = await this.insurerStateService.createState(data);
+  async createInsurerState(data: CreateInsurerStateDto & { meta?: any }) {
+     const { meta, ...dto } = data;
+    const created = await this.insurerStateService.createState(dto, meta);
     return { state : created };
   }
      
   @GrpcMethod('MotorInsuranceService', 'GetInsurerState')
-  async getState({ id }: { id: string }) {
-    const state = await this.insurerStateService.getState(id);
+  async getState(payload: { id: string ;meta?: any }) {
+    const { id, meta } = payload;
+    const state = await this.insurerStateService.getState(id,meta);
     return { state : state };
   }
     
@@ -65,16 +67,16 @@ async listState(data: {
 }
      
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerState')
-  async updateState(data: { id: string } & UpdateInsurerStateDto) {
-    const { id, ...dto } = data;
-    const update = await this.insurerStateService.updateState(id, dto);
+  async updateState(data: { id: string,meta?: any } & UpdateInsurerStateDto) {
+    const { id,meta, ...dto } = data;
+    const update = await this.insurerStateService.updateState(id, dto,meta);
         return { state : update };
 
   }
      
   @GrpcMethod('MotorInsuranceService', 'DeleteInsurerState')
-  async deleteState(data: { ids: string[] }) {
-    await this.insurerStateService.deleteState(data.ids); 
+  async deleteState(data: { ids: string[] ,meta?: any}) {
+    await this.insurerStateService.deleteState(data.ids,data.meta); 
     return {};
   }
 }

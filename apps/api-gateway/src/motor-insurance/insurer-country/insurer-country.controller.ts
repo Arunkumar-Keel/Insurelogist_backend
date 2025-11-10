@@ -1,10 +1,11 @@
-import { Controller, Get, Post, Put, Body, Param, Query } from '@nestjs/common';
+import { Controller, Get, Post, Put, Body, Param, Query, Req } from '@nestjs/common';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { InsurerCountryService } from './insurer-country.service';
 import { InsurerCountryValue } from './interface/insurer-country.interface';
 import { CreateInsurerCountryDto, DeleteCountriesDto, PaginationDto, UpdateInsurerCountryDto } from './dto/insurer-country.dto';
-
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 @Controller('reference')
 export class InsurerCountryController {
   constructor(private readonly insurerCountryService: InsurerCountryService) {}
@@ -19,8 +20,11 @@ export class InsurerCountryController {
   })
   async CreateInsurerCountry(
     @Body() dto: CreateInsurerCountryDto,
+    @Req() req: ExpressRequest,
+    
   ): Promise<BaseResponse<InsurerCountryValue>> {
-    const country = await this.insurerCountryService.CreateInsurerCountry(dto);
+      const meta = extractMeta(req);
+    const country = await this.insurerCountryService.CreateInsurerCountry(dto,meta);
     return ResponseFactory.created(country, 'Insurer Country created successfully');
   }
 
@@ -85,8 +89,11 @@ export class InsurerCountryController {
   })
   async GetInsurerCountry(
     @Param('id') id: string,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<InsurerCountryValue>> {
-    const country = await this.insurerCountryService.GetInsurerCountry(id);
+        const meta = extractMeta(req);
+    const country = await this.insurerCountryService.GetInsurerCountry(id,meta);
     return ResponseFactory.success(country, 'Insurer Country retrieved successfully');
   }
 
@@ -103,8 +110,11 @@ export class InsurerCountryController {
   async updateInsurerCountry(
     @Param('id') id: string,
     @Body() dto: UpdateInsurerCountryDto,
+     @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<InsurerCountryValue>> {
-    const updated = await this.insurerCountryService.updateInsurerCountry({ ...dto, id });
+      const meta = extractMeta(req);
+    const updated = await this.insurerCountryService.updateInsurerCountry({ ...dto, id,meta });
     return ResponseFactory.success(updated, 'Insurer Country updated successfully');
   }
 
@@ -117,9 +127,11 @@ export class InsurerCountryController {
     type: BaseResponse<null>,
   })
   async deleteInsurerCountry(
-     @Body() dto: DeleteCountriesDto
+     @Body() dto: DeleteCountriesDto,
+    @Req() req: ExpressRequest
   ): Promise<BaseResponse<null>> {
-    await this.insurerCountryService.deleteInsurerCountry(dto);
+      const meta = extractMeta(req);
+    await this.insurerCountryService.deleteInsurerCountry(dto,meta);
     return ResponseFactory.success(null, 'Deleted successfully');
   }
 }

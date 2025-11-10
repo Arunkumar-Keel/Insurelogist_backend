@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js/build/src';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -9,7 +9,8 @@ import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { InsurerAddon, InsurerProductAddonMap } from './interface/insurer-addon.interface';
 import { buildQueryOptions, DROPDOWN_FIELDS } from '@app/shared/utils/query-utils';
-
+import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
+import type { Logger } from 'pino';
 @Injectable()
 export class InsurerAddonsService {
   private readonly repo: RepositoryService;
@@ -17,10 +18,12 @@ export class InsurerAddonsService {
   constructor(
    private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
+     private readonly auditHelper: AuditPublisher,
+       @Inject('LOGGER') private readonly logger: Logger,
   ) {    this.repo = new RepositoryService(prisma)
 }
 
- async CreateInsurerAddon(dto: CreateAddonsDto) {
+ async CreateInsurerAddon(dto: CreateAddonsDto,meta?:any) {
   try {
     // --- Validate insurer ---
     const insurer = await this.grpcValidator.verify(
@@ -54,6 +57,10 @@ export class InsurerAddonsService {
     });
 
     if (existing) {
+       this.logger.warn(
+          { action: 'CREATE_ADDON_DUPLICATE', addonName: dto.name },
+          'Addon already exists'
+        );
       return ResponseFactory.conflict(
         ResponseMessages.INSURER_ADDON.ALREADY_EXISTS
       );
@@ -114,22 +121,57 @@ export class InsurerAddonsService {
         gPolicyTypeId: policyType.id,
       },
     );
+     this.logger.info(
+        { action: 'CREATE_ADDON_SUCCESS', addonId: addon.id, name: addon.name },
+        'Addon created successfully'
+      );
+       await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
+        entityId: addon.id,
+        actionDesc: 'CREATE',
+        sourceService: 'insurer-service',
+        severity: 'INFO',
+        fullAfterData: addon,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
     return addon;
 
   } catch (error) {
-    throw new RpcException({
-      code: status.INTERNAL,
-      message: error.message || 'Failed to create insurer addon.',
-    });
+     this.logger.error(
+        { action: 'CREATE_ADDON_ERROR', error: error.message, stack: error.stack },
+        'Error occurred while creating addon'
+      );
+
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
+        actionDesc: 'CREATE',
+        sourceService: 'insurer-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
+      throw error;
   }
 }
 
 
-   async getInsurerAddon(id: string) {
+   async getInsurerAddon(id: string,meta?:any) {
     try {
       const addon = await this.repo.findOne<InsurerAddon>('insurerAddon', { id });
 
       if (!addon) {
+         this.logger.warn(
+          { action: 'VIEW', addonId: id },
+          `Addon with ID ${id} not found`
+        );
         throw new RpcException({
           code: status.NOT_FOUND,
           message: `Addon with ID ${id} not found.`,
@@ -152,7 +194,23 @@ export class InsurerAddonsService {
           : null,
       ]);
   console.log('producttttttt', product);
-  
+   this.logger.info(
+        { action: 'GET_ADDON_SUCCESS', addonId: addon.id },
+        `Fetched addon successfully`
+      );
+ await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
+        entityId: addon.id,
+        actionDesc: 'VIEW',
+        sourceService: 'insurer-service',
+        severity: 'INFO',
+        fullAfterData: addon,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
       return {
         ...addon,
         gInsurerName: insurer?.companyName || null,
@@ -163,15 +221,28 @@ export class InsurerAddonsService {
         gPolicyTypeName: policyType?.keyName || null,
       };
     } catch (error) {
-      throw new RpcException({
-        code: status.INTERNAL,
-        message: error.message || 'Failed to fetch insurer addon.',
-      });
+      this.logger.error(
+        { action: 'VIEW', addonId: id, error: error.message, },
+      );
+
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
+        actionDesc: 'VIEW',
+        sourceService: 'insurer-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
+      throw error;
     }
   }
 
 
-async updateInsurerAddon(id: string, dto: UpdateAddonsDto) {
+async updateInsurerAddon(id: string, dto: UpdateAddonsDto, meta?: any) {
   try {
     const existing = await this.repo.findOne<InsurerAddon>('insurerAddon', { id });
     if (!existing || existing.isDeleted) {
@@ -313,7 +384,24 @@ async updateInsurerAddon(id: string, dto: UpdateAddonsDto) {
           )
         : generalAddon || null,
     ]);
+  this.logger.info(
+        { action: 'UPDATE_ADDON_SUCCESS', addonId: id },
+        'Addon updated successfully'
+      );
 
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
+        entityId: id,
+        actionDesc: 'UPDATE',
+        sourceService: 'insurer-service',
+        severity: 'INFO',
+        fullBeforeData: existing,
+        fullAfterData: updated,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
     return {
       id: updated.id,
       name: updated.name,
@@ -328,10 +416,25 @@ async updateInsurerAddon(id: string, dto: UpdateAddonsDto) {
       gPolicyTypeName: policyType?.name || null,
     };
   } catch (error) {
-    throw new RpcException({
-      code: status.INTERNAL,
-      message: error.message || 'Failed to update insurer addon.',
-    });
+   this.logger.error(
+        { action: 'UPDATE_ADDON_ERROR', addonId: id, error: error.message, stack: error.stack },
+        'Error occurred while updating addon'
+      );
+
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
+        entityId: id,
+        actionDesc: 'UPDATE',
+        sourceService: 'insurer-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
+      throw error;
   }
 }
 
@@ -488,7 +591,9 @@ console.log(filters,"kmknnk")
   }
 }
 
- async deleteInsurerAddons(ids: string[] | string) {
+ async deleteInsurerAddons(ids: string[] | string,meta?:any) {
+      try {
+
   const idArray = Array.isArray(ids) ? ids : [ids];
 
   const existing = await this.prisma.insurerAddon.findMany({
@@ -515,7 +620,49 @@ console.log(filters,"kmknnk")
     data: { isDeleted: true },
   });
 
-  return { deletedCount: foundIds.length };
-}
+ this.logger.info(
+        { action: 'DELETE_ADDON_SUCCESS', deletedIds: foundIds },
+        `Deleted ${foundIds.length} addons successfully`
+      );
+
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
+        entityId: foundIds.join(','),
+        actionDesc: 'DELETE',
+        sourceService: 'insurer-service',
+        severity: 'INFO',
+        fullAfterData: { deletedIds: foundIds },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      return ResponseFactory.success(
+        { deletedAddons: foundIds.length },
+        'Addons deleted successfully.'
+      );
+
+    } catch (error) {
+      this.logger.error(
+        { action: 'DELETE_ADDON_ERROR', ids, error: error.message, stack: error.stack },
+        'Error occurred while deleting addons'
+      );
+
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
+        entityId: Array.isArray(ids) ? ids.join(',') : ids,
+        actionDesc: 'DELETE',
+        sourceService: 'insurer-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
+      throw error;
+    }
+  }
 
 }

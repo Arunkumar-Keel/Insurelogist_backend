@@ -88,7 +88,6 @@ export class StateService {
       }
       this.logger.error({ action: 'CREATE_STATE_ERROR', error: error.message }, 'Error creating state');
       this.auditHelper.log({
-        entityTypeId: 'generalState',
         actionDesc: 'CREATE_ERROR',
         sourceService: 'master-service',
         severity: 'ERROR',
@@ -117,7 +116,6 @@ export class StateService {
         );
 
         this.auditHelper.log({
-          entityTypeId: 'generalState',
           entityId: id,
           actionDesc: 'VIEW',
           sourceService: 'master-service',
@@ -162,7 +160,6 @@ export class StateService {
       );
 
       this.auditHelper.log({
-        entityTypeId: 'generalState',
         entityId: id,
         actionDesc: 'VIEW',
         sourceService: 'master-service',
@@ -183,7 +180,6 @@ export class StateService {
       );
 
       this.auditHelper.log({
-        entityTypeId: 'generalState',
         entityId: id,
         actionDesc: 'VIEW',
         sourceService: 'master-service',
@@ -441,7 +437,6 @@ export class StateService {
       await Promise.all(
         existing.map(state =>
           this.auditHelper.log({
-            entityTypeId: 'generalState',
             entityId: state.id,
             actionDesc: 'DELETE',
             sourceService: 'master-service',
@@ -467,9 +462,8 @@ export class StateService {
 
       await this.auditHelper
         .log({
-          entityTypeId: 'generalState',
           entityId: Array.isArray(ids) ? ids.join(',') : ids,
-          actionDesc: 'DELETE_ERROR',
+          actionDesc: 'DELETE',
           sourceService: 'master-service',
           severity: 'ERROR',
           metadata: { error: error.message, stack: error.stack }, 

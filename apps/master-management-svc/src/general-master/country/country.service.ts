@@ -119,7 +119,6 @@ export class CountryService {
             'Country fetched successfully',
         );
         this.auditHelper.log({
-            entityTypeId: 'generalCountry',
             entityId: country.id,
             actionDesc: 'VIEW',
             sourceService: 'master-service',
@@ -134,8 +133,7 @@ export class CountryService {
     }catch (error) {
         this.logger.error({ action: 'GET_COUNTRY_ERROR', id, error: error.message }, 'Error fetching country');
         this.auditHelper.log({
-            entityTypeId: 'generalCountry',
-            actionDesc: 'READ_ERROR',
+            actionDesc: 'VIEW',
             sourceService: 'master-service',
             severity: 'ERROR',
             metadata: { error: error.message },
@@ -253,7 +251,6 @@ export class CountryService {
             'Country updated successfully',
         );
          await this.auditHelper.log({
-            entityTypeId: 'generalCountry',
             entityId: updated.id,
             actionDesc: 'UPDATE',
             sourceService: 'master-service',
@@ -276,7 +273,7 @@ export class CountryService {
         await this.auditHelper.log({
             entityTypeId: 'generalCountry',
             entityId: id,
-            actionDesc: 'UPDATE_ERROR',
+            actionDesc: 'UPDATE',
             sourceService: 'master-service',
             severity: 'ERROR',
             metadata: { error: error.message },

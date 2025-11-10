@@ -1,9 +1,11 @@
-import { Controller, Get, Post, Body, Param, Delete, Query, Put } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Delete, Query, Put, Req } from '@nestjs/common';
 import { InsurerStateService } from './insurer-state.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { InsurerStateValue } from './interface/insurer-state.interface';
 import { CreateInsurerStateDto, DeleteInsurerStateDto, insurerStateListDto, UpdateInsurerStateDto } from './dto/insurer-state.dto';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 
 @Controller('reference')
 export class InsurerStateController {
@@ -18,8 +20,11 @@ export class InsurerStateController {
   })
   async CreateInsurerState(
     @Body() dto: CreateInsurerStateDto,
+     @Req() req: ExpressRequest,
+    
   ): Promise<BaseResponse<InsurerStateValue>> {
-    const state = await this.insurerStateService.CreateInsurerState(dto);
+    const meta = extractMeta(req);
+    const state = await this.insurerStateService.CreateInsurerState(dto,meta);
     return ResponseFactory.created(state, 'Insurer State created successfully');
   }
 
@@ -80,8 +85,11 @@ export class InsurerStateController {
   })
   async GetInsurerState(
     @Param('id') id: string,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<InsurerStateValue>> {
-    const state = await this.insurerStateService.GetInsurerState(id);
+      const meta = extractMeta(req);
+    const state = await this.insurerStateService.GetInsurerState(id,meta);
     return ResponseFactory.success(state, 'Insurer State retrieved successfully');
   }
 
@@ -95,8 +103,11 @@ export class InsurerStateController {
   async updateInsurerState(
     @Param('id') id: string,
     @Body() dto: UpdateInsurerStateDto,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<InsurerStateValue>> {
-    const updated = await this.insurerStateService.updateInsurerState({ ...dto, id });
+    const meta = extractMeta(req);
+    const updated = await this.insurerStateService.updateInsurerState(id, dto, meta);
     return ResponseFactory.success(updated, 'Insurer State updated successfully');
   }
 
@@ -108,9 +119,12 @@ export class InsurerStateController {
     type: BaseResponse<null>,
   })
   async deleteInsurerState(
-    @Body() dto: DeleteInsurerStateDto
+    @Body() dto: DeleteInsurerStateDto,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<null>> {
-    await this.insurerStateService.deleteInsurerState(dto);
+      const meta = extractMeta(req);
+    await this.insurerStateService.deleteInsurerState(dto,meta);
     return ResponseFactory.success(null, 'Insurer State deleted successfully');
   }
 }

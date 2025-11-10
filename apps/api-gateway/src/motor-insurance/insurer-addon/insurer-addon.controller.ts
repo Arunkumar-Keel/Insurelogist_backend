@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, Query, Req } from '@nestjs/common';
 import { InsurerAddonService } from './insurer-addon.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
@@ -9,6 +9,8 @@ import {
   UpdateInsurerAddonsDto,
 } from './dto/insurer-addon.dto';
 import { InsurerAddonsValue } from './interface/insurer-addon.interface';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 
 @Controller('reference')
 export class InsurerAddonController {
@@ -23,8 +25,11 @@ export class InsurerAddonController {
   })
   async createInsurerAddon(
     @Body() dto: CreateInsurerAddonsDto,
+    @Req() req: ExpressRequest,
+    
   ): Promise<BaseResponse<InsurerAddonsValue>> {
-    const addon = await this.insurerAddonService.createInsurerAddon(dto);
+    const meta = extractMeta(req);
+    const addon = await this.insurerAddonService.createInsurerAddon(dto,meta);
     return ResponseFactory.created(addon, 'Insurer Addon created successfully');
   }
 
@@ -38,11 +43,14 @@ export class InsurerAddonController {
   async updateInsurerAddon(
     @Param('id') id: string,
     @Body() dto: UpdateInsurerAddonsDto,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<InsurerAddonsValue>> {
+    const meta = extractMeta(req);
     const updated = await this.insurerAddonService.updateInsurerAddons({
       ...dto,
       id,
-    });
+    },meta);
     return ResponseFactory.success(updated, 'Insurer Addon updated successfully');
   }
 
@@ -55,8 +63,11 @@ export class InsurerAddonController {
   })
   async getInsurerAddon(
     @Param('id') id: string,
+   @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<InsurerAddonsValue>> {
-    const addon = await this.insurerAddonService.getInsurerAddons(id);
+     const meta = extractMeta(req);
+    const addon = await this.insurerAddonService.getInsurerAddons(id,meta);
     return ResponseFactory.success(addon, 'Insurer Addon retrieved successfully');
   }
 
@@ -106,8 +117,11 @@ export class InsurerAddonController {
   })
   async deleteInsurerAddons(
     @Body() dto: DeleteInsurerAddonDto,
+     @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<null>> {
-    await this.insurerAddonService.deleteInsurerAddons(dto);
+    const meta = extractMeta(req);
+    await this.insurerAddonService.deleteInsurerAddons(dto,meta);
     return ResponseFactory.success(null, 'Deleted successfully');
   }
 }

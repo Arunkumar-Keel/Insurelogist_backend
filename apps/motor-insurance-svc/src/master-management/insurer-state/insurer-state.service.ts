@@ -1,17 +1,20 @@
-import { Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { CreateInsurerStateDto, UpdateInsurerStateDto } from './dto/insurer-state.dto';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js/build/src';
 import { PrismaService } from '../../prisma/prisma.service';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
-
+import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
+import type { Logger } from 'pino';
 @Injectable()
 export class InsurerStateService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
-  ) {}
+    private readonly auditHelper: AuditPublisher,
+    @Inject('LOGGER') private readonly logger: Logger,
+  ) { }
 
   onModuleInit() {
   }
@@ -40,100 +43,170 @@ export class InsurerStateService implements OnModuleInit {
     };
   }
 
-  async createState(dto: CreateInsurerStateDto) {
-    const insurer = await this.grpcValidator.verify(
-      'masters',
-      'GetInsurer',
-      { id: dto.gInsurerId },
-      'insurer master',
-      { returnData: true }
-    );
-    console.log('insurerrr', insurer);
+  async createState(dto: CreateInsurerStateDto, meta?: any) {
+    try {
+      const insurer = await this.grpcValidator.verify(
+        'masters',
+        'GetInsurer',
+        { id: dto.gInsurerId },
+        'insurer master',
+        { returnData: true }
+      );
+      console.log('insurerrr', insurer);
 
-    const state = await this.grpcValidator.verify(
-      'masters',
-      'GetGeneralState',
-      { id: dto.gStateId },
-      'general state',
-      { returnData: true }
-    );
-    console.log('countrycountry', state);
+      const state = await this.grpcValidator.verify(
+        'masters',
+        'GetGeneralState',
+        { id: dto.gStateId },
+        'general state',
+        { returnData: true }
+      );
+      console.log('countrycountry', state);
 
-    const countryExists = await this.prisma.insurerCountry.findUnique({
-      where: { id: dto.iCountryId },
-    });
-
-    if (!countryExists) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Country with ID ${dto.iCountryId} does not exist`,
+      const countryExists = await this.prisma.insurerCountry.findUnique({
+        where: { id: dto.iCountryId },
       });
+
+      if (!countryExists) {
+        throw new RpcException({
+          code: status.NOT_FOUND,
+          message: `Country with ID ${dto.iCountryId} does not exist`,
+        });
+      }
+
+      const existingState = await this.prisma.insurerState.findFirst({
+        where: {
+          isDeleted: false,
+          OR: [{ name: dto.name }, { code: dto.code }],
+        },
+      });
+
+      if (existingState) {
+        const field = existingState.name === dto.name ? 'name' : 'code';
+        throw new RpcException({
+          code: status.ALREADY_EXISTS,
+          message: `State with ${field} "${dto[field]}" already exists`,
+        });
+      }
+
+      const created = await this.prisma.insurerState.create({
+        data: {
+          gInsurerId: dto.gInsurerId,
+          gStateId: dto.gStateId,
+          iCountryId: dto.iCountryId,
+          name: dto.name,
+          code: dto.code,
+          stateCode: dto.stateCode,
+          isActive: dto.isActive ?? true,
+          createdBy: 'user001',
+        },
+        include: { country: true },
+      });
+      this.auditHelper.log({
+        entityId: created.id,
+        actionDesc: 'CREATE',
+        sourceService: 'insurer-service',
+        severity: 'INFO',
+        fullAfterData: created,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+      this.logger.info(
+        { action: 'CREATE_STATE_SUCCESS', stateId: created.id, name: created.name },
+        'State created successfully'
+      );
+
+      return {
+        id: created.id,
+        gInsurerId: created.gInsurerId,
+        gStateId: created.gStateId,
+        iCountryId: created.iCountryId,
+        name: created.name,
+        code: created.code,
+        stateCode: created.stateCode,
+        isActive: created.isActive ?? true,
+        createdBy: created.createdBy,
+        gInsurerName: insurer.companyName,
+        gStateName: state.name,
+      };
+    } catch (error) {
+      this.logger.error({ action: 'CREATE_STATE_ERROR', error: error.message }, 'Error creating state');
+      this.auditHelper.log({
+        actionDesc: 'CREATE',
+        sourceService: 'insurer-service',
+        severity: 'ERROR',
+        metadata: { error: error.message },
+        requestId: meta?.requestId,
+      }).catch(err => console.error('Audit log failed', err));
+
+      throw error;
     }
 
-    const existingState = await this.prisma.insurerState.findFirst({
-      where: {
-        isDeleted: false,
-        OR: [{ name: dto.name }, { code: dto.code }],
-      },
-    });
-
-    if (existingState) {
-      const field = existingState.name === dto.name ? 'name' : 'code';
-      throw new RpcException({
-        code: status.ALREADY_EXISTS,
-        message: `State with ${field} "${dto[field]}" already exists`,
-      });
-    }
-
-    const created = await this.prisma.insurerState.create({
-      data: {
-        gInsurerId: dto.gInsurerId,
-        gStateId: dto.gStateId,
-        iCountryId: dto.iCountryId,
-        name: dto.name,
-        code: dto.code,
-        stateCode: dto.stateCode,
-        isActive: dto.isActive ?? true,
-        createdBy: 'user001',
-      },
-      include: { country: true },
-    });
-
-    return {
-      id: created.id,
-      gInsurerId: created.gInsurerId,
-      gStateId: created.gStateId,
-      iCountryId: created.iCountryId,
-      name: created.name,
-      code: created.code,
-      stateCode: created.stateCode,
-      isActive: created.isActive ?? true,
-      createdBy: created.createdBy,
-      gInsurerName: insurer.companyName,
-      gStateName: state.name,
-    };
   }
 
-  async getState(id: string) {
-    const state = await this.prisma.insurerState.findUnique({
-      where: { id },
-      include: {
-        country: true,
-      },
-    });
+  async getState(id: string, meta?: any) {
+    try {
+      const state = await this.prisma.insurerState.findUnique({
+        where: { id },
+        include: {
+          country: true,
+        },
+      });
 
-    if (!state) throw new NotFoundException(`State with ID ${id} not found`);
+      if (!state) {
+        this.logger.warn(
+          { action: 'VIEW', stateId: id },
+          'State not found'
+        ); throw new NotFoundException(`State with ID ${id} not found`);
+      }
+      const { gInsurerName, gStateName } = await this.fetchExternalNames(
+        state.gInsurerId,
+        state.gStateId
+      );
+      this.logger.info(
+        { action: 'CREATE_STATE_SUCCESS', stateId: id },
+        'State fetched successfully'
+      );
 
-    const { gInsurerName, gStateName } = await this.fetchExternalNames(
-      state.gInsurerId,
-      state.gStateId
-    );
+      this.auditHelper.log({
+        entityId: id,
+        actionDesc: 'VIEW',
+        sourceService: 'insurer-service',
+        severity: 'INFO',
+        fullAfterData: state,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
 
-    return {
-      ...state,
-      gInsurerName,
-      gStateName,
-    };
+      return {
+        ...state,
+        gInsurerName,
+        gStateName,
+      };
+    } catch (error) {
+      this.logger.error(
+        { action: 'VIEW', stateId: id, error: error.message },
+        'Error fetching state'
+      );
+
+      this.auditHelper.log({
+        entityId: id,
+        actionDesc: 'VIEW',
+        sourceService: 'insurer-service',
+        severity: 'ERROR',
+        metadata: { error: error.message },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+
+      throw error;
+    }
   }
 
   async listStates(
@@ -262,128 +335,229 @@ export class InsurerStateService implements OnModuleInit {
     };
   }
 
-  async updateState(id: string, dto: UpdateInsurerStateDto) {
-    const existing = await this.prisma.insurerState.findUnique({
-      where: { id, isDeleted: false }
-    });
-
-    if (!existing) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `State with ID ${id} not found`,
-      });
-    }
-
-    if (dto.gInsurerId) {
-      await this.grpcValidator.verify(
-        'masters',
-        'GetInsurer',
-        { id: dto.gInsurerId },
-        'insurer master',
-        { returnData: true }
-      );
-    }
-
-    if (dto.gStateId) {
-      await this.grpcValidator.verify(
-        'masters',
-        'GetGeneralState',
-        { id: dto.gStateId },
-        'general state',
-        { returnData: true }
-      );
-    }
-
-    if (dto.iCountryId) {
-      const countryExists = await this.prisma.insurerCountry.findUnique({
-        where: { id: dto.iCountryId },
+  async updateState(id: string, dto: UpdateInsurerStateDto, meta?: any) {
+    try {
+      const existing = await this.prisma.insurerState.findUnique({
+        where: { id, isDeleted: false }
       });
 
-      if (!countryExists) {
+      if (!existing) {
+        this.logger.warn({ action: 'UPDATE_STATE_NOT_FOUND', stateId: id }, 'State not found');
+
         throw new RpcException({
           code: status.NOT_FOUND,
-          message: `Country with ID ${dto.iCountryId} does not exist`,
+          message: `State with ID ${id} not found`,
         });
       }
-    }
 
-    // Check for duplicates
-    if (dto.name || dto.code) {
-      const duplicate = await this.prisma.insurerState.findFirst({
-        where: {
-          iCountryId: dto.iCountryId || existing.iCountryId,
-          isDeleted: false,
-          NOT: { id },
-          OR: [
-            ...(dto.name ? [{ name: dto.name }] : []),
-            ...(dto.code ? [{ code: dto.code }] : []),
-          ],
+      if (dto.gInsurerId) {
+        await this.grpcValidator.verify(
+          'masters',
+          'GetInsurer',
+          { id: dto.gInsurerId },
+          'insurer master',
+          { returnData: true }
+        );
+      }
+
+      if (dto.gStateId) {
+        await this.grpcValidator.verify(
+          'masters',
+          'GetGeneralState',
+          { id: dto.gStateId },
+          'general state',
+          { returnData: true }
+        );
+      }
+
+      if (dto.iCountryId) {
+        const countryExists = await this.prisma.insurerCountry.findUnique({
+          where: { id: dto.iCountryId },
+        });
+
+        if (!countryExists) {
+          throw new RpcException({
+            code: status.NOT_FOUND,
+            message: `Country with ID ${dto.iCountryId} does not exist`,
+          });
+        }
+      }
+
+      // Check for duplicates
+      if (dto.name || dto.code) {
+        const duplicate = await this.prisma.insurerState.findFirst({
+          where: {
+            iCountryId: dto.iCountryId || existing.iCountryId,
+            isDeleted: false,
+            NOT: { id },
+            OR: [
+              ...(dto.name ? [{ name: dto.name }] : []),
+              ...(dto.code ? [{ code: dto.code }] : []),
+            ],
+          },
+        });
+
+        if (duplicate) {
+          const field = dto.name && duplicate.name === dto.name ? 'name' : 'code';
+          throw new RpcException({
+            code: status.ALREADY_EXISTS,
+            message: `State with ${field} "${dto[field]}" already exists in this country`,
+          });
+        }
+      }
+
+      const updated = await this.prisma.insurerState.update({
+        where: { id },
+        data: {
+          ...(dto.gInsurerId && { gInsurerId: dto.gInsurerId }),
+          ...(dto.gStateId && { gStateId: dto.gStateId }),
+          ...(dto.iCountryId && { iCountryId: dto.iCountryId }),
+          ...(dto.name && { name: dto.name }),
+          ...(dto.code && { code: dto.code }),
+          ...(dto.stateCode && { stateCode: dto.stateCode }),
+          ...(dto.isActive !== undefined && { isActive: dto.isActive }),
+          ...(dto.updatedBy && { updatedBy: dto.updatedBy }),
+        },
+        include: {
+          country: true,
         },
       });
 
-      if (duplicate) {
-        const field = dto.name && duplicate.name === dto.name ? 'name' : 'code';
-        throw new RpcException({
-          code: status.ALREADY_EXISTS,
-          message: `State with ${field} "${dto[field]}" already exists in this country`,
-        });
-      }
+      // Fetch names for response (use updated values or existing ones)
+      const { gInsurerName, gStateName } = await this.fetchExternalNames(
+        updated.gInsurerId,
+        updated.gStateId
+      );
+      this.logger.info(
+        { action: 'UPDATE_STATE_SUCCESS', stateId: id },
+        'State updated successfully'
+      );
+
+      await this.auditHelper.log({
+        entityTypeId: 'generalState',
+        entityId: updated.id,
+        actionDesc: 'UPDATE',
+        sourceService: 'insurer-service',
+        severity: 'INFO',
+        fullBeforeData: existing,
+        fullAfterData: updated,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      return {
+        ...updated,
+        gInsurerName,
+        gStateName,
+      };
+    } catch (error) {
+      this.logger.error(
+        { action: 'UPDATE_STATE_ERROR', stateId: id, error: error.message },
+        'Error updating state'
+      );
+
+      await this.auditHelper.log({
+        entityTypeId: 'generalState',
+        entityId: id,
+        actionDesc: 'UPDATE',
+        sourceService: 'insurer-service',
+        severity: 'ERROR',
+        metadata: { error: error.message },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
+      throw error;
     }
-
-    const updated = await this.prisma.insurerState.update({
-      where: { id },
-      data: {
-        ...(dto.gInsurerId && { gInsurerId: dto.gInsurerId }),
-        ...(dto.gStateId && { gStateId: dto.gStateId }),
-        ...(dto.iCountryId && { iCountryId: dto.iCountryId }),
-        ...(dto.name && { name: dto.name }),
-        ...(dto.code && { code: dto.code }),
-        ...(dto.stateCode && { stateCode: dto.stateCode }),
-        ...(dto.isActive !== undefined && { isActive: dto.isActive }),
-        ...(dto.updatedBy && { updatedBy: dto.updatedBy }),
-      },
-      include: {
-        country: true,
-      },
-    });
-
-    // Fetch names for response (use updated values or existing ones)
-    const { gInsurerName, gStateName } = await this.fetchExternalNames(
-      updated.gInsurerId,
-      updated.gStateId
-    );
-
-    return {
-      ...updated,
-      gInsurerName,
-      gStateName,
-    };
   }
 
-  async deleteState(ids: string[] | string) {
-    const idArray = Array.isArray(ids) ? ids : [ids];
+  async deleteState(ids: string[] | string, meta?: any) {
+    try {
+      const idArray = Array.isArray(ids) ? ids : [ids];
 
-    const existing = await this.prisma.insurerState.findMany({
-      where: {
-        id: { in: idArray },
-        isDeleted: false,
-      },
-    });
-
-    const foundIds = existing.map(state => state.id);
-    const notFoundIds = idArray.filter(id => !foundIds.includes(id));
-
-    if (notFoundIds.length > 0) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Insurer States with IDs ${notFoundIds.join(', ')} not found or already deleted`,
+      const existing = await this.prisma.insurerState.findMany({
+        where: {
+          id: { in: idArray },
+          isDeleted: false,
+        },
       });
-    }
 
-    await this.prisma.insurerState.updateMany({
-      where: { id: { in: idArray } },
-      data: { isDeleted: true },
-    });
+      const foundIds = existing.map(state => state.id);
+      const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+
+      if (notFoundIds.length > 0) {
+        this.logger.warn(
+          {
+            action: 'DELETE_STATE_NOT_FOUND',
+            notFoundIds,
+          },
+          `States not found or already deleted: ${notFoundIds.join(', ')}`
+        );
+        throw new RpcException({
+          code: status.NOT_FOUND,
+          message: `Insurer States with IDs ${notFoundIds.join(', ')} not found or already deleted`,
+        });
+      }
+
+      await this.prisma.insurerState.updateMany({
+        where: { id: { in: idArray } },
+        data: { isDeleted: true },
+      });
+      this.logger.info(
+        {
+          action: 'DELETE_STATE_SUCCESS',
+          deletedIds: foundIds,
+          count: foundIds.length,
+        },
+        'States deleted successfully'
+      );
+      await Promise.all(
+        existing.map(state =>
+          this.auditHelper.log({
+            entityId: state.id,
+            actionDesc: 'DELETE',
+            sourceService: 'insurer-service',
+            severity: 'INFO',
+            fullBeforeData: state,
+            fullAfterData: null,
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+          })
+
+        )
+      );
+    } catch (error) {
+      this.logger.error(
+        {
+          action: 'DELETE',
+          error: error.message,
+          stack: error.stack,
+        },
+        'Error occurred while deleting states'
+      );
+
+      await this.auditHelper
+        .log({
+          entityId: Array.isArray(ids) ? ids.join(',') : ids,
+          actionDesc: 'DELETE',
+          sourceService: 'insurer-service',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          fullBeforeData: null,
+          fullAfterData: null,
+        })
+        .catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
+    }
   }
 
   async getStatesByCountry(iCountryId: string, page = 1, limit = 10) {

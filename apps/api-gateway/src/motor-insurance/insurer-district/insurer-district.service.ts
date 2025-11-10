@@ -9,8 +9,8 @@ import { InsurerDistrictValue } from './interface/insurer-district.interface';
 import type { ClientGrpc } from '@nestjs/microservices';
 
 interface IMotorInsuranceServiceGrpc {
-  CreateInsurerDistrict(data: CreateInsurerDistrictDto): Observable<InsurerDistrictValue>;
-  GetInsurerDistrict(data: { id: string }): Observable<InsurerDistrictValue>;
+  CreateInsurerDistrict(data: CreateInsurerDistrictDto,meta?: Record<string, any>): Observable<InsurerDistrictValue>;
+  GetInsurerDistrict(data: { id: string,meta?: Record<string, any> }): Observable<InsurerDistrictValue>;
   ListInsurerDistricts(data: {
     page: number;
     limit: number;
@@ -26,8 +26,8 @@ interface IMotorInsuranceServiceGrpc {
     currentPage: number;
     totalPages: number;
   }>;
-  UpdateInsurerDistrict(data: { id: string } & UpdateInsurerDistrictDto): Observable<InsurerDistrictValue>;
-  DeleteInsurerDistrict(data: { ids: string[] }): Observable<{}>;
+  UpdateInsurerDistrict(data: { id: string,meta?: Record<string, any> } & UpdateInsurerDistrictDto): Observable<InsurerDistrictValue>;
+  DeleteInsurerDistrict(data: { ids: string[],meta?: Record<string, any> }): Observable<{}>;
 }
 
 @Injectable()
@@ -40,12 +40,13 @@ export class InsurerDistrictService implements OnModuleInit {
     this.grpcService = this.client.getService<IMotorInsuranceServiceGrpc>('MotorInsuranceService');
   }
 
-  async createDistrict(dto: CreateInsurerDistrictDto) {
-    return await firstValueFrom(this.grpcService.CreateInsurerDistrict(dto));
+  async createDistrict(dto: CreateInsurerDistrictDto,meta?: Record<string, any>) {
+  const payload = { ...dto, meta };  
+    return await firstValueFrom(this.grpcService.CreateInsurerDistrict(payload));
   }
 
-  async getDistrict(id: string) {
-    return await firstValueFrom(this.grpcService.GetInsurerDistrict({ id }));
+  async getDistrict(id: string,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.GetInsurerDistrict({ id,meta }));
   }
 
   async listDistrict(
@@ -96,11 +97,11 @@ export class InsurerDistrictService implements OnModuleInit {
     };
   }
 
-  async updateDistrict(dto: UpdateInsurerDistrictDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.UpdateInsurerDistrict(dto));
+  async updateDistrict(dto: UpdateInsurerDistrictDto & { id: string },meta?: any) {
+    return await firstValueFrom(this.grpcService.UpdateInsurerDistrict({ ...dto, meta }));
   }
 
-  async deleteDistrict(dto: DeleteInsurerDistrictDto) {
-    return await firstValueFrom(this.grpcService.DeleteInsurerDistrict({ ids: dto.ids }));
+  async deleteDistrict(dto: DeleteInsurerDistrictDto,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.DeleteInsurerDistrict({ ids: dto.ids,meta}));
   }
 }
