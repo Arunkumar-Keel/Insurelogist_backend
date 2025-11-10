@@ -28,6 +28,7 @@ export class ApiEngineKeyValueCategoryService {
       'apiEngineKeyValueCategory',
       {
         categoryName: dto.categoryName,
+        code:dto.code,
         description: dto.description,
         isActive: dto.isActive ?? true,
       }
@@ -130,6 +131,7 @@ export class ApiEngineKeyValueCategoryService {
       description: category.description,
       isActive: category.isActive,
       isDeleted: category.isDeleted,
+      code:category.code,
       createdAt: category.createdAt?.toISOString?.() || '',
       updatedAt: category.updatedAt?.toISOString?.() || '',
       parentCategoryId: parentCategory?.id || null,
@@ -365,6 +367,7 @@ export class ApiEngineKeyValueCategoryService {
       { id },
       {
         categoryName: dto.categoryName ?? existing.categoryName,
+        code: dto.code ?? existing.code,
         description: dto.description ?? existing.description,
         isActive: dto.isActive ?? existing.isActive,
       },

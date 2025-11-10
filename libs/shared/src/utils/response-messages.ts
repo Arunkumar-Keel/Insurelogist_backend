@@ -237,6 +237,20 @@ export const ResponseMessages = {
   VALIDATION_FAILED: 'Schema validation failed due to invalid or missing fields.',
   OPERATION_FAILED: 'Schema operation failed due to internal error.',
 },
+SCHEMA_OVERLAY: {
+  CREATE_SUCCESS: 'Schema Overlay created successfully.',
+  UPDATE_SUCCESS: 'Schema Overlay updated successfully.',
+  DELETE_SUCCESS: 'Schema Overlay deleted successfully.',
+  FETCH_SUCCESS: 'Schema Overlay retrieved successfully.',
+  FETCH_ALL_SUCCESS: 'All Schema Overlays retrieved successfully.',
+  NOT_FOUND: 'Schema Overlay not found.',
+  ALREADY_EXISTS: 'Schema Overlay already exists for this schema, registry, and version.',
+  BASE_SCHEMA_NOT_FOUND: 'Base Schema not found.',
+  REGISTRY_NOT_FOUND: 'Insurer Registry not found.',
+  INVALID_DATE_RANGE: 'Invalid effective date range. "effectiveTo" must be after "effectiveFrom".',
+  VALIDATION_FAILED: 'Schema Overlay validation failed due to invalid or missing fields.',
+  OPERATION_FAILED: 'Schema Overlay operation failed due to internal error.',
+},
 
   GENERIC: {
     OPERATION_SUCCESS: 'Operation successful.',
