@@ -41,7 +41,16 @@ service ApiEngineService {
   rpc DeleteSchema(DeleteRequest) returns (Empty);
   rpc ListSchema(ListSchemaRequest) returns(SchemaList);
 
+ rpc CreateSchemaOverlay (CreateSchemaOverlayRequest) returns (SchemaOverlayResponse);
+ rpc GetSchemaOverlay(GetRequest) returns (SchemaOverlayResponse);
+ rpc UpdateSchemaOverlay(UpdateSchemaOverlayRequest) returns (SchemaOverlayResponse);
+rpc DeleteSchemaOverlay(DeleteRequest) returns (Empty);
+rpc ListSchemaOverlay(ListSchemaOverlayRequest) returns(SchemaOverlayList);
+
+rpc CreateSchemaDependency(createSchemaDependencyRequest) returns(SchemaDependencyResponse);
+rpc GetSchemaDependency(GetRequest)returns (SchemaDependencyResponse);
 }
+
 
 
 
@@ -136,6 +145,7 @@ message CreateKeyValueCategoryRequest {
   string description = 2;
   bool isActive = 3;
   string parentCategoryId =4;
+  string code=5;
 }message GetApiEngineKeyValueCategoryRequest {string id = 1;}
 
 
@@ -150,6 +160,7 @@ message CreateKeyValueCategoryResponse {
   string createdAt = 8;
   string updatedAt = 9;
   CategoryParent parentCategory = 10;
+  string code=11;
     
 
 }
@@ -190,6 +201,8 @@ message UpdateKeyValueCategoryRequest {
   string description = 3;
   string parentCategoryId = 4;
   bool isActive = 5;
+  string code=6;
+
 }
 
 message DeleteKeyValueCategoryRequest { 
@@ -433,11 +446,11 @@ message apiCategory{
 
 message CreateSchemaRequest {
   string name = 1;
-  string lobId = 2;
+  string gProductId = 2;
   string apiCategoryId = 3;
-  string schemaType = 4;
+  string schemaTypeId = 4;
   string version = 5;
-  string jsonSchema = 6;
+  google.protobuf.Struct jsonSchema = 6;
   string compatibilityMode = 7;
   string effectiveFrom = 8;
   string effectiveTo=9;
@@ -470,7 +483,7 @@ message SchemaResponse {
   string apiCategoryId = 4;
   string schemaType = 5;
   string version = 6;
-  string jsonSchema = 7;
+  google.protobuf.Struct jsonSchema = 7;
   string compatibilityMode = 8;
   string effectiveFrom = 9;
   bool effectiveTo = 10;
@@ -478,4 +491,84 @@ message SchemaResponse {
   string createdAt = 12;
   string updatedAt = 13;
   apiCategory apiCategory=14;
+}
+message CreateSchemaOverlayRequest {
+  string baseSchemaId = 1;      
+  string iRegistryId = 2;      
+  string overlayName = 3;       
+  string overlaySchema = 4;     
+  string apiVersion = 5;        
+  string description = 6;       
+  bool isActive = 7;            
+  string createdBy = 8; 
+  string overlayType = 9;  
+  string effectiveFrom=10;  
+  string effectiveTo=11;  
+}message ListSchemaOverlayRequest {int32 page = 1;int32 limit = 2; bool isActive = 3;string createdBy = 4;string updatedBy = 5;bool isDeleted = 6;string sortBy=7;string sortOrder=8;bool dropdown=9;string searchTerm=10;string baseSchemaId=11;string iRegistryId=12;}
+message SchemaOverlayList {
+  repeated SchemaOverlayResponse items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+message UpdateSchemaOverlayRequest {
+  string id =1;
+  string baseSchemaId = 2;      
+  string iRegistryId = 3;      
+  string overlayName = 4;       
+  string overlaySchema = 5;     
+  string apiVersion = 6;        
+  string description = 7;       
+  bool isActive = 8;            
+  string createdBy = 9; 
+  string overlayType = 10;  
+  string effectiveFrom=11;  
+  string effectiveTo=12;  
+}
+message SchemaOverlayResponse {
+  string id = 1;                
+  string baseSchemaId = 2;
+  string iRegistryId = 3;
+  string overlayName = 4;
+  string overlaySchema = 5;
+  string apiVersion = 6;
+  string description = 7;
+  bool isActive = 8;
+  string createdBy = 9;
+  string createdAt = 10;
+  string updatedAt = 11;
+  string overlayType =12;
+  BaseSchema baseSchema=13;
+  IRegistry insurerRegistry=14;
+}
+
+message BaseSchema {
+  string id=1;
+  string name=2;
+}
+
+message IRegistry {
+  string id = 1;
+  string gInsurerId = 2;
+}
+
+message createSchemaDependencyRequest {
+  string schemaId=1;
+  string dependsOnSchemaId=2;
+  string dependencyType=3;
+  string versionConstraint=4;
+  bool isRequired=5;
+  bool isActive=6;
+}
+
+message SchemaDependencyResponse {
+  string id=1;
+  string schemaId=2;
+  string dependsOnSchemaId=3;
+  string dependencyType=4;
+  string versionConstraint=5;
+  bool isRequired=6;
+  bool isActive=7;
+  BaseSchema schema=8;
+  BaseSchema dependsOnSchema=9;
 }

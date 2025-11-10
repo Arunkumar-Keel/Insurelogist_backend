@@ -8,6 +8,8 @@ import { ApiEngineKeyValueStoreModule } from './api-engine-key-value-store/api-e
 import { FieldDictionaryModule } from './field-dictionary/field-dictionary.module';
 import { FieldmappingModule } from './fieldmapping/fieldmapping.module';
 import { SchemaModule } from './schema/schema.module';
+import { SchemaOverlayModule } from './schema-overlay/schema-overlay.module';
+import { SchemaDependencyModule } from './schema-dependency/schema-dependency.module';
 
 @Module({
   imports: [
@@ -37,6 +39,8 @@ import { SchemaModule } from './schema/schema.module';
     FieldDictionaryModule,
     FieldmappingModule,
     SchemaModule,
+    SchemaOverlayModule,
+    SchemaDependencyModule,
   ],
   exports: [
     ClientsModule,            

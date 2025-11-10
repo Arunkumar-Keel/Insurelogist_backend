@@ -1,17 +1,17 @@
 
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
-import { Prisma,CompatibilityMode} from "@prisma/client-api-engine";
+import { CompatibilityMode} from "@prisma/client-api-engine";
 
 
 
 export class CreateSchemaDto {
   name: string;
-  lobId: string;
+  gProductId:string;
   apiCategoryId?: string;
-  schemaType: string;
+  schemaTypeId: string;
   version: string;
-  jsonSchema: Prisma.JsonValue;
-  compatibilityMode?: CompatibilityMode = CompatibilityMode.backward;
+  jsonSchema: Record<string, any>; ;
+  compatibilityMode?: string;
   effectiveFrom: string;
   effectiveTo?: string;
   isActive?: boolean ;
@@ -21,11 +21,11 @@ export class CreateSchemaDto {
 export class UpdateSchemaDto {
   id:string;
   name: string;
-  lobId: string;
+  gProductId:string;
   apiCategoryId?: string;
-  schemaType: string;
+  schemaTypeId: string;
   version: string;
-  jsonSchema: Prisma.JsonValue;
+  jsonSchema: Record<string, any>;
   compatibilityMode?: CompatibilityMode = CompatibilityMode.backward;
   effectiveFrom: string;
   effectiveTo?: string;
