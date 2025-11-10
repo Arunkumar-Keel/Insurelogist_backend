@@ -363,6 +363,8 @@ message CreateInsurerCountryRequest {
   string name = 4;
   string countryCode = 5;
   bool isActive = 6;
+  RequestMetadata meta =7;
+
 }
 message UpdateInsurerCountryRequest {
   string id = 1;
@@ -370,9 +372,13 @@ message UpdateInsurerCountryRequest {
   string name = 3;
   string countryCode = 4;
   bool isActive = 5;
+  RequestMetadata meta =6;
+
 }
-message DeleteInsurerCountryRequest {repeated string ids = 1; }
-message GetInsurerCountryRequest { string id = 1; }
+message DeleteInsurerCountryRequest {repeated string ids = 1;  RequestMetadata meta =2;
+ }
+message GetInsurerCountryRequest { string id = 1;   RequestMetadata meta =2;
+}
 message ListInsurerCountryRequest {
   int32 page = 1;
   int32 limit = 2;
@@ -416,6 +422,8 @@ message CreateInsurerStateRequest {
   string stateCode = 5;
   string iCountryId = 6;
   bool isActive = 7;
+  RequestMetadata meta =8;
+
 }
 message UpdateInsurerStateRequest {
   string id = 1;
@@ -424,9 +432,13 @@ message UpdateInsurerStateRequest {
   string stateCode = 4;
   string iCountryId = 5;
   bool isActive = 6;
+  RequestMetadata meta =7;
+
 }
-message DeleteInsurerStateRequest { repeated string ids = 1; }
-message GetInsurerStateRequest { string id = 1; }
+message DeleteInsurerStateRequest { repeated string ids = 1;  RequestMetadata meta =2;
+ }
+message GetInsurerStateRequest { string id = 1;  RequestMetadata meta =2;
+ }
 message ListInsurerStateRequest {
   int32 page = 1;
   int32 limit = 2;
@@ -471,6 +483,8 @@ message CreateInsurerDistrictRequest {
   string name = 4;
   string iStateId = 5;
   bool isActive = 6;
+  RequestMetadata meta =7;
+
 }
 message UpdateInsurerDistrictRequest {
   string id = 1;
@@ -478,9 +492,13 @@ message UpdateInsurerDistrictRequest {
   string name = 3;
   string iStateId = 4;
   bool isActive = 5;
+  RequestMetadata meta =6;
+
 }
-message DeleteInsurerDistrictRequest { repeated string ids = 1; }
-message GetInsurerDistrictRequest { string id = 1; }
+message DeleteInsurerDistrictRequest { repeated string ids = 1;   RequestMetadata meta =2;
+}
+message GetInsurerDistrictRequest { string id = 1;  RequestMetadata meta =2;
+ }
 message ListInsurerDistrictRequest {
   int32 page = 1;
   int32 limit = 2;
@@ -522,6 +540,8 @@ message CreateInsurerCityRequest {
   string name = 4;
   string iDistrictId = 5;
   bool isActive = 6;
+  RequestMetadata meta =7;
+
 }
 message UpdateInsurerCityRequest {
   string id = 1;
@@ -529,9 +549,13 @@ message UpdateInsurerCityRequest {
   string name = 3;
   string iDistrictId = 4;
   bool isActive = 5;
+  RequestMetadata meta =6;
+
 }
-message DeleteInsurerCityRequest { repeated string ids = 1; }
-message GetInsurerCityRequest { string id = 1; }
+message DeleteInsurerCityRequest { repeated string ids = 1;  RequestMetadata meta =2;
+ }
+message GetInsurerCityRequest { string id = 1; RequestMetadata meta =2;
+}
 message ListInsurerCityRequest {
   int32 page = 1;
   int32 limit = 2;
@@ -574,6 +598,8 @@ message CreateInsurerPinCodeRequest {
   string pinCode = 4;
   string iCityId = 5;
   bool isActive = 6;
+  RequestMetadata meta =7;
+
 }
 message UpdateInsurerPinCodeRequest {
   string id = 1;
@@ -581,9 +607,13 @@ message UpdateInsurerPinCodeRequest {
   string pinCode = 3;
   string iCityId = 4;
   bool isActive = 5;
+  RequestMetadata meta =7;
+
 }
-message DeleteInsurerPinCodeRequest { string ids = 1; }
-message GetInsurerPinCodeRequest { repeated string id = 1; }
+message DeleteInsurerPinCodeRequest { string ids = 1;  RequestMetadata meta =7;
+ }
+message GetInsurerPinCodeRequest { repeated string id = 1;  RequestMetadata meta =7;
+ }
 message ListInsurerPinCodeRequest {
   int32 page = 1;
   int32 limit = 2;
@@ -1044,6 +1074,8 @@ message CreateInsurerAddonRequest {
   bool isActive = 5;
   string gPolicyTypeId=6;
   string gProductId=7;
+    RequestMetadata meta =8;
+
 }
 message UpdateInsurerAddonRequest {
   string id = 1;
@@ -1053,9 +1085,13 @@ message UpdateInsurerAddonRequest {
   bool isActive = 5;
   string gPolicyTypeId=6;
   string gProductId=7;
+    RequestMetadata meta =8;
+
 }
-message GetInsurerAddonRequest { string id = 1; }
-message DeleteInsurerAddonsRequest { repeated string ids = 1; }
+message GetInsurerAddonRequest { string id = 1;  RequestMetadata meta =2;
+ }
+message DeleteInsurerAddonsRequest { repeated string ids = 1;  RequestMetadata meta =2;
+ }
 
 message InsurerAddon {
   string id = 1;
@@ -1102,6 +1138,8 @@ message CreateInsurerCoverageRequest {
   string name = 4;
   string gCoverageTypeId = 5;
   bool isActive = 6;
+    RequestMetadata meta =7;
+
 }
 message UpdateInsurerCoverageRequest {
   string id = 1;
@@ -1110,9 +1148,13 @@ message UpdateInsurerCoverageRequest {
   string name = 4;
   string gCoverageTypeId = 5;
   bool isActive = 6;
+    RequestMetadata meta =7;
+
 }
-message GetInsurerCoverageRequest { string id = 1; }
-message DeleteInsurerCoverageRequest { repeated string ids = 1; }
+message GetInsurerCoverageRequest { string id = 1;  RequestMetadata meta =2;
+ }
+message DeleteInsurerCoverageRequest { repeated string ids = 1;  RequestMetadata meta =2;
+ }
 message ListInsurerCoverageRequest {
   int32 page = 1;
   int32 limit = 2;
@@ -1157,15 +1199,21 @@ message CreateInsurerDiscountRequest {
   string code = 3;
   string name = 4;
   bool isActive = 5;
+    RequestMetadata meta =6;
+
 }
 message UpdateInsurerDiscountRequest {
   string id = 1;
   string code = 2;
   string name = 3;
   bool isActive = 4;
+    RequestMetadata meta =5;
+
 }
-message GetInsurerDiscountRequest { string id = 1; }
-message DeleteInsurerDiscountRequest { repeated string ids = 1; }
+message GetInsurerDiscountRequest { string id = 1;   RequestMetadata meta =2;
+}
+message DeleteInsurerDiscountRequest { repeated string ids = 1;  RequestMetadata meta =2;
+ }
 message ListInsurerDiscountsRequest {
   int32 page = 1;
   int32 limit = 2;
@@ -1330,4 +1378,12 @@ message BulkUploadRequest {
 }
 message BulkUploadResponse {
   int32 insertedCount = 1;
+}
+
+message RequestMetadata {
+  string requestId = 1;
+  string correlationId = 2;
+  string ipAddress = 3;
+  string userAgent = 4;
+  map<string, string> additional = 5; 
 }
