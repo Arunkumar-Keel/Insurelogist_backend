@@ -457,7 +457,7 @@ model InsurerKeyValueCategory {
   parentRelations InsurerCategoryRelation[] @relation("InsurerParentCategory")
   childRelations  InsurerCategoryRelation[] @relation("InsurerChildCategory")
 
-  @@unique([gInsurerId, categoryName, isDeleted])
+  @@unique([gInsurerId, categoryName, code, isDeleted])
   @@index([gInsurerId])
   @@index([isActive])
   @@index([isDeleted])
@@ -510,7 +510,7 @@ model InsurerKeyValueStore {
   rtoZone      InsurerRto[]            @relation("RtoZone")
   rtoRegion    InsurerRto[]            @relation("RtoRegion")
 
-  @@unique([gInsurerId, categoryId, code, isDeleted])
+  @@unique([gInsurerId, categoryId, code, parentKeyId, isDeleted])
   @@unique([gInsurerId, categoryId, keyName, isDeleted])
   @@unique([gInsurerId, baseKvsId, isDeleted])
   @@index([gInsurerId])

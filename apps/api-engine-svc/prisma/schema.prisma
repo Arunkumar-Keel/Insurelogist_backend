@@ -32,7 +32,7 @@ model ApiEngineKeyValueCategory {
   parentRelations ApiEngineCategoryRelation[] @relation("ApiEngineParentCategory")
   childRelations  ApiEngineCategoryRelation[] @relation("ApiEngineChildCategory")
 
-  @@unique([categoryName, isDeleted])
+  @@unique([categoryName, code, isDeleted])
   @@index([isActive, isDeleted])
   @@map("api_engine_key_value_category")
 }
@@ -85,7 +85,7 @@ model ApiEngineKeyValueStore {
   apiRegistries              ApiOperation[]            @relation("ApiOperationApiCatRef")
   schemaTypes                Schema[]                  @relation("SchemaTypeRef")
 
-  @@unique([categoryId, keyName, isDeleted])
+  @@unique([categoryId, keyName, parentKeyId, isDeleted])
   @@index([categoryId, parentKeyId])
   @@index([categoryId])
   @@index([isActive, isDeleted])
@@ -218,7 +218,7 @@ model transformFnDictionary {
 
   fieldMappings FieldMapping[]
 
-  @@unique([code, isDeleted])
+  @@unique([name, code, isDeleted])
   @@index([categoryId])
   @@index([isActive, isDeleted])
   @@map("transform_fn_dictionary")
