@@ -9,6 +9,11 @@ datasource db {
   url      = env("API_ENGINE_DATABASE_URL")
 }
 
+generator enums {
+  provider = "node node_modules/prisma-generator-ts-enums"
+  output   = "../../../libs/shared/src/enums/api-engine-svc.enums.ts"
+}
+
 model ApiEngineKeyValueCategory {
   id           String    @id @default(uuid())
   categoryName String    @unique @map("category_name")

@@ -9,6 +9,11 @@ datasource db {
   url      = env("MOTOR_INSURANCE_DATABASE_URL")
 }
 
+generator enums {
+  provider = "node node_modules/prisma-generator-ts-enums"
+  output   = "../../../libs/shared/src/enums/motor-insurance-svc.enums.ts"
+}
+
 //g - general
 //m - motor
 //i - insurer
