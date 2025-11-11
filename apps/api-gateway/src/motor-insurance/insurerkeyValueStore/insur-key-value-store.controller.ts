@@ -20,7 +20,7 @@ import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
 
 @ApiTags('Insurer Key Value Store')
-@Controller('reference/motor/insurer/key_value_store')
+@Controller('reference/insurer/key_value_store')
 export class InsuranceKeyValueStoreController {
   constructor(
     private readonly keyValueStoreService: InsuranceKeyValueStoreService,

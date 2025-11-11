@@ -22,7 +22,7 @@ import { CreateInsVehBodyStyleDto, DeleteInsVehBodyStyleDto, insurerBodyStyleLis
 import { VehicleBodyStyleInterface } from '../interfaces/insuer-veh-body-style.interface';
 
 @ApiTags("Insurer-Vehicle-Body-style")
-@Controller('reference/motor/insurer/body-style')
+@Controller('reference/insurer/body-style')
 export class InsVehBodyStyleController {
   constructor(private readonly insVehBodyStyleService: InsVehBodyStyleService) {}
 

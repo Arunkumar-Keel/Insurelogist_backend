@@ -875,8 +875,6 @@ message CreatGeneralBankRequest {
   string createdBy = 4;
   RequestMetadata meta =5;
   string logo = 6;
-
-
 }
 message GetGeneralBankRequest { string id = 1;  RequestMetadata meta =2;
  }

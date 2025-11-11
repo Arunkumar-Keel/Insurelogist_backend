@@ -9,7 +9,7 @@ import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
 
 @ApiTags("Insurer-Key-Value-Category")
-@Controller("reference/motor/insurer/key-value-category")
+@Controller("reference/insurer/key-value-category")
 export class InsuranceKeyValueCatController {
   constructor(private readonly keyValueCat: InsuranceKeyValueCatService) {}
 

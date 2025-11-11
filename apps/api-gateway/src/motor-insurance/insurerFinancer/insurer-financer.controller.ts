@@ -28,7 +28,7 @@ import { InsurerFinancerService } from './insurer-financer.service';
 import { bool } from 'joi/lib';
 
 @ApiTags("Insurer-Financer")
-@Controller('reference/motor/insurer/financer')
+@Controller('reference/insurer/financer')
 export class InsurerFinancerController {
   constructor(private readonly financerService: InsurerFinancerService) {}
 

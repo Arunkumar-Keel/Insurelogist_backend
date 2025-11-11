@@ -1,3 +1,4 @@
+
 import {
   Catch,
   ArgumentsHost,
@@ -35,21 +36,21 @@ export class PrismaExceptionFilter extends BaseRpcExceptionFilter {
         break;
       }
 
-//       case 'P2003':
-//         code = status.NOT_FOUND;
-//         message = `Referenced entity does not exist. Please check related foreign keys.`;
-//         break;
+      case 'P2003':
+        code = status.NOT_FOUND;
+        message = `Referenced entity does not exist. Please check related foreign keys.`;
+        break;
 
-//       case 'P2025':
-//         code = status.NOT_FOUND;
-//         message = `Record not found for the requested operation.`;
-//         break;
+      case 'P2025':
+        code = status.NOT_FOUND;
+        message = `Record not found for the requested operation.`;
+        break;
 
-//       default:
-//         code = status.INTERNAL;
-//         message = `Unexpected Prisma error (${exception.code}): ${exception.message}`;
-//         break;
-//     }
+      default:
+        code = status.INTERNAL;
+        message = `Unexpected Prisma error (${exception.code}): ${exception.message}`;
+        break;
+    }
 
     console.error('Prisma error caught globally:', exception);
 

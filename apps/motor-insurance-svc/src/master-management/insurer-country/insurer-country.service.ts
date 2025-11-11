@@ -164,77 +164,121 @@ export class InsurerCountryService {
   }
 
 
-  async listCountries(
-    page: number,
-    limit: number,
-    filters: Record<string, any> = {},
-    sortBy: string = 'name',
-    sortOrder: 'asc' | 'desc' = 'asc',
-    searchTerm?: string,
-    dropdown: boolean = false,
-  ) {
-    const parsedPage = page && page > 0 ? Number(page) : 0;
-    const parsedLimit = limit && limit > 0 ? Number(limit) : 0;
+async listCountries(
+  page: number,
+  limit: number,
+  filters: Record<string, any> = {},
+  sortBy: string = 'name',
+  sortOrder: 'asc' | 'desc' = 'asc',
+  searchTerm?: string,
+  dropdown: boolean = false,
+) {
+  const parsedPage = page && page > 0 ? Number(page) : 0;
+  const parsedLimit = limit && limit > 0 ? Number(limit) : 0;
 
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: 'insurerCountry',
-      filters,
-      sortBy,
-      sortOrder,
-      searchTerm,
-      page: parsedPage,
-      limit: parsedLimit,
-      dropdown,
+  const { where, orderBy, take, skip, select } = buildQueryOptions({
+    entityName: 'insurerCountry',
+    filters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    page: parsedPage,
+    limit: parsedLimit,
+    dropdown,
+  });
+
+  let items: any[];
+  let total: number;
+
+  if (dropdown) {
+    items = await this.prisma.insurerCountry.findMany({
+      where,
+      orderBy,
+      take,
+      skip,
+      select,
     });
-
-    let items: any[];
-    let total: number;
-
-    if (dropdown) {
-      items = await this.prisma.insurerCountry.findMany({
+    total = items.length;
+  } else {
+    [items, total] = await this.prisma.$transaction([
+      this.prisma.insurerCountry.findMany({
         where,
         orderBy,
         take,
         skip,
-        select,
-      });
-      total = items.length;
-    } else {
-      [items, total] = await this.prisma.$transaction([
-        this.prisma.insurerCountry.findMany({
-          where,
-          orderBy,
-          take,
-          skip,
-        }),
-        this.prisma.insurerCountry.count({ where }),
-      ]);
-    }
-
-    const responseItems = items.map((country) => ({
-      id: country.id,
-      gInsurerId: country.gInsurerId,
-      gCountryId: country.gCountryId,
-      name: country.name,
-      code: country.code,
-      countryCode: country.countryCode,
-      isActive: country.isActive,
-      isDeleted: country.isDeleted,
-      createdBy: country.createdBy,
-      updatedBy: country.updatedBy,
-      createdAt: country.createdAt,
-      updatedAt: country.updatedAt,
-      deletedAt: country.deletedAt,
-    }));
-
-    return {
-      items: responseItems,
-      total,
-      currentPage: parsedPage,
-      totalPages: parsedLimit > 0 ? Math.ceil(total / parsedLimit) : 1,
-      limit: parsedLimit,
-    };
+      }),
+      this.prisma.insurerCountry.count({ where }),
+    ]);
   }
+
+  // Fetch insurer and country names for all items
+  const enrichedItems = await Promise.all(
+    items.map(async (country) => {
+      let gInsurerName = '';
+      let gCountryName = '';
+
+      try {
+        // Fetch insurer name
+        const insurer = await this.grpcValidator.verify(
+          'masters',
+          'GetInsurer',
+          { id: country.gInsurerId },
+          'insurer master',
+          { returnData: true }
+        );
+        gInsurerName = insurer?.companyName || '';
+      } catch (error) {
+        this.logger.warn(
+          { gInsurerId: country.gInsurerId, error: error.message },
+          'Failed to fetch insurer name'
+        );
+      }
+
+      try {
+        // Fetch country name
+        const generalCountry = await this.grpcValidator.verify(
+          'masters',
+          'GetGeneralCountry',
+          { id: country.gCountryId },
+          'general country',
+          { returnData: true }
+        );
+        gCountryName = generalCountry?.name || '';
+      } catch (error) {
+        this.logger.warn(
+          { gCountryId: country.gCountryId, error: error.message },
+          'Failed to fetch country name'
+        );
+      }
+
+      return {
+        id: country.id,
+        gInsurerId: country.gInsurerId,
+        gCountryId: country.gCountryId,
+        name: country.name,
+        code: country.code,
+        countryCode: country.countryCode,
+        isActive: country.isActive,
+        isDeleted: country.isDeleted,
+        createdBy: country.createdBy,
+        updatedBy: country.updatedBy,
+        createdAt: country.createdAt,
+        updatedAt: country.updatedAt,
+        deletedAt: country.deletedAt,
+        gInsurerName,
+        gCountryName,
+      };
+    })
+  );
+
+  return {
+    items: enrichedItems,
+    total,
+    currentPage: parsedPage,
+    totalPages: parsedLimit > 0 ? Math.ceil(total / parsedLimit) : 1,
+    limit: parsedLimit,
+  };
+}
 
   async updateCountry(id: string, dto: UpdateInsurerCountryDto, meta?: any) {
     try {

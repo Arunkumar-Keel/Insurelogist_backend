@@ -5,7 +5,7 @@ import { BaseResponse, ResponseFactory } from '@app/shared';
 import { InsurerRtoValueInterface } from './interface/insurer-rto-master.interface';
 import { CreateInsurerRtoDto, DeleteInsurerDto, IRtoPaginationFilters, UpdateInsurerRtoDto } from './dto/insurer-rto-master.dto';
 
-@Controller('insurer-rto-master')
+@Controller('reference/insurer/insurer-rto-master')
 export class InsurerRtoMasterController {
   constructor(private readonly insurerRtoMasterService: InsurerRtoMasterService) {}
 

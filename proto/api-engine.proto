@@ -588,6 +588,10 @@ message DeleteFormBlueprintResponse {
 
 message ListFormBlueprintResponse {
   repeated FormBlueprint items = 1;
+    int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
 message CreateSchemaOverlayRequest {
   string baseSchemaId = 1;      
   string iRegistryId = 2;      
@@ -600,7 +604,8 @@ message CreateSchemaOverlayRequest {
   string overlayType = 9;  
   string effectiveFrom=10;  
   string effectiveTo=11;  
-}message ListSchemaOverlayRequest {int32 page = 1;int32 limit = 2; bool isActive = 3;string createdBy = 4;string updatedBy = 5;bool isDeleted = 6;string sortBy=7;string sortOrder=8;bool dropdown=9;string searchTerm=10;string baseSchemaId=11;string iRegistryId=12;}
+}
+message ListSchemaOverlayRequest {int32 page = 1;int32 limit = 2; bool isActive = 3;string createdBy = 4;string updatedBy = 5;bool isDeleted = 6;string sortBy=7;string sortOrder=8;bool dropdown=9;string searchTerm=10;string baseSchemaId=11;string iRegistryId=12;}
 message SchemaOverlayList {
   repeated SchemaOverlayResponse items = 1;
   int32 total = 2;
@@ -678,6 +683,8 @@ message FormOverlay {
   string created_at = 13;
   string updated_at = 14;
   optional string deleted_at = 15;
+
+}
 message UpdateSchemaOverlayRequest {
   string id =1;
   string baseSchemaId = 2;      
