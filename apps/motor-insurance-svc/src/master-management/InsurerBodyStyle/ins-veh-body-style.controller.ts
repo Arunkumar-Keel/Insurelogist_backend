@@ -9,20 +9,22 @@ export class InsVehBodyStyleController {
   constructor(private readonly bodyStyleService: InsurerVehicleBodyStyleService) {}
 
   @GrpcMethod('MotorInsuranceService', 'CreateInsVehBodyStyle')
-  async createBodyType(data: CreateInsurerVehBodyStyleDto) {
+  async createBodyType(data: CreateInsurerVehBodyStyleDto & { meta?: any }) {
     const created =  await this.bodyStyleService.createVehicleBodyStyle(data);
      return  {bodyStyle : created}
   }
 
   @GrpcMethod('MotorInsuranceService', 'GetInsVehBodyStyle')
-  async getBodyType(data: { id: string }) {
-    const findById = await this.bodyStyleService.getVehicleBodyStyle(data.id);
+  async getBodyType(data: { id: string ;meta?: any}) {
+    const findById = await this.bodyStyleService.getVehicleBodyStyle(data.id,data.meta);
     return {bodyStyle : findById}
   }
 
   @GrpcMethod('MotorInsuranceService', 'UpdateInsVehBodyStyle')
-  async updateBodyType(data: { id: string } & UpdateInsurerVehBodyStyleDto) {
-    const update = await this.bodyStyleService.updateVehicleBodyStyle(data);
+  async updateBodyType(data: { id: string;meta?: any } & UpdateInsurerVehBodyStyleDto) {
+     const { id, meta, ...dto } = data; 
+
+    const update = await this.bodyStyleService.updateVehicleBodyStyle({ ...dto, id }, meta);
     return {bodyStyle : update}
   }
 
@@ -59,8 +61,8 @@ export class InsVehBodyStyleController {
   }
 
   @GrpcMethod('MotorInsuranceService', 'DeleteInsVehBodyStyle')
-  async deleteBodyType(data: { ids: string[] }) {
-    await this.bodyStyleService.deleteVehicleBodyStyle(data.ids);
+  async deleteBodyType(data: { ids: string[],meta?: any }) {
+    await this.bodyStyleService.deleteVehicleBodyStyle(data.ids,data.meta);
     return {};
   }
 }

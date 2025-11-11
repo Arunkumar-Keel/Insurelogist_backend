@@ -61,6 +61,9 @@ rpc ListSchemaOverlay(ListSchemaOverlayRequest) returns(SchemaOverlayList);
 
 rpc CreateSchemaDependency(createSchemaDependencyRequest) returns(SchemaDependencyResponse);
 rpc GetSchemaDependency(GetRequest)returns (SchemaDependencyResponse);
+
+
+rpc CreateSchemaBinding(createSchemaBindingRequest) returns (SchemaBindingResponse);
 }
 
 
@@ -745,4 +748,30 @@ message SchemaDependencyResponse {
   bool isActive=7;
   BaseSchema schema=8;
   BaseSchema dependsOnSchema=9;
+}
+
+message createSchemaBindingRequest {
+  string schemaId = 1;
+  string bindingContext=2;
+  string bindingTargetId=3;
+  string bindingTargetType=4;
+  string environment=5;
+  string versionPinned=6;
+  bool isActive=7;
+  string createdBy=8;
+
+}
+
+message SchemaBindingResponse {
+  string id = 1;
+   string schemaId = 2;
+  string bindingContext = 3;
+  string bindingTargetId = 4;
+  string bindingTargetType = 5;
+  string environment = 6;
+  string versionPinned = 7;
+  bool isActive = 8;
+  string createdBy = 9;
+  string createdAt = 10;
+  string updatedAt = 11;
 }

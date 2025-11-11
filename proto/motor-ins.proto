@@ -812,15 +812,20 @@ message CreateInsFinancerRequest {
   string code = 3;
   string name = 4;
   bool isActive = 5;
+  RequestMetadata meta =6;
+
 }
 message UpdateInsFinancerRequest {
   string id = 1;
   string code = 2;
   string name = 3;
   bool isActive = 4;
+  RequestMetadata meta =5;
+
 }
-message DeleteInsFinancerRequest { repeated string ids = 1; }
-message GetInsFinancerRequest { string id = 1; }
+message DeleteInsFinancerRequest { repeated string ids = 1;  RequestMetadata meta =2;
+ }
+message GetInsFinancerRequest { string id = 1;  RequestMetadata meta =2; }
 message InsFinancer {
   string id = 1;
   string gInsurerId = 2;
@@ -1047,6 +1052,7 @@ message CreateInsVehBodyStyleRequest {
   string name = 4;
   string iBodyTypeId = 5;
   bool isActive = 6;
+   RequestMetadata meta =7;
 }
 message UpdateInsvechBodyStyleRequest {
   string id = 1;
@@ -1055,9 +1061,10 @@ message UpdateInsvechBodyStyleRequest {
   string name = 4;
   string iBodyTypeId = 5;
   bool isActive = 6;
+   RequestMetadata meta =7;
 }
-message DeleteInsvehBodyStyleRequest { repeated string ids = 1; }
-message GetInsVechBodyStyleRequest { string id = 1; }
+message DeleteInsvehBodyStyleRequest { repeated string ids = 1; RequestMetadata meta =2; }
+message GetInsVechBodyStyleRequest { string id = 1; RequestMetadata meta =2; }
 message InsVehBodyStyle {
   string id = 1;
   string gInsurerId = 2;
