@@ -30,10 +30,9 @@ export class CreateMakeDto {
 export class UpdateMakeDto {
   @ApiProperty({ example: "Honda", description: "Name of the vehicle make" })
   @IsString({ message: "Name must be a string" })
-  @IsOptional()
-  name: string;
-
-    @ApiProperty({
+  name?: string;
+  
+   @ApiProperty({ 
     type: 'string',
     format: 'binary',
     description: "Logo file for the make (optional)",
@@ -63,7 +62,7 @@ export class MakeResponseDto {
   name: string;
 
   @ApiProperty({
-    example: "https://logo.url",
+    example: "/upload/master/make/logo.url",
     description: "Make logo",
     required: false,
   })

@@ -1,9 +1,7 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
-import * as grpc from '@grpc/grpc-js';
 import { PrismaService } from '../prisma-service/prisma.service';
 import { DynamicGrpcValidationService } from '../../../../libs/grpc/dynamic-grpc-validation.service';
-import { CreateInsurerRegistryDto, UpdateInsurerRegistryDto } from '../dtos/insurer-registry.dto';
 
 function toGrpcTimestamp(date: Date | null) {
   return date ? { seconds: Math.floor(date.getTime() / 1000), nanos: 0 } : null;
@@ -131,15 +129,18 @@ export class InsurerRegistryService {
     try {
       console.log('Service - Get by ID:', id);
 
-      const registry = await this.prisma.insurerRegistry.findUnique({
-        where: { id },
+      const registry = await this.prisma.insurerRegistry.findFirst({
+       where: {
+    id: id?.trim(), 
+    isDeleted: false,
+  },
       });      
-      
-      if (!registry || registry.isDeleted) {
+            console.log('existingexisting', registry);
+
+      if (!registry) {
         throw new RpcException(`InsurerRegistry with ID ${id} not found.`);
       }
 
-      // Get the first active product (you might want to modify this logic)
       const product = await this.prisma.insurerProductRegistry.findFirst({
         where: { 
           iRegistryId: id, 
@@ -157,7 +158,6 @@ export class InsurerRegistryService {
     }
   }
 
-  /** UPDATE */
   async updateInsurerRegistry(dto: any) {
     try {
       console.log('Service - Update DTO received:', JSON.stringify(dto, null, 2));
@@ -170,26 +170,23 @@ export class InsurerRegistryService {
         throw new RpcException(`InsurerRegistry with ID ${dto.id} not found.`);
       }
 
-      // Build update data object
       const updateData: any = {
         updatedBy: dto.updated_by || '',
         updatedAt: new Date(),
       };
 
-      // Only update fields that are provided
-      if (dto.g_insurer_id !== undefined) {
-        updateData.gInsurerId = dto.g_insurer_id;
+      if (dto.gInsurerId !== undefined) {
+        updateData.gInsurerId = dto.gInsurerId;
       }
       
-      if (dto.active !== undefined) {
-        updateData.isActive = dto.active;
+      if (dto.isActive !== undefined) {
+        updateData.isActive = dto.isActive;
       }
 
       if (dto.last_checked_at) {
         updateData.lastCheckedAt = new Date(dto.last_checked_at.seconds * 1000);
       }
 
-      // Update parent registry
       const updatedRegistry = await this.prisma.insurerRegistry.update({
         where: { id: dto.id },
         data: updateData,
@@ -197,7 +194,6 @@ export class InsurerRegistryService {
 
       console.log('Service - Updated registry:', updatedRegistry.id);
 
-      // Get child product registry (first active one)
       const updatedProduct = await this.prisma.insurerProductRegistry.findFirst({
         where: { 
           iRegistryId: dto.id, 
@@ -223,18 +219,14 @@ export class InsurerRegistryService {
     page: number;
     limit: number;
     isActive?: boolean;
-    isDeleted?: boolean;
+  isDeleted?: boolean;
+  [key: string]: any;
   }) {
     try {
       console.log('Service - List filters received:', JSON.stringify(filters, null, 2));
 
-      const { 
-        page, 
-        limit, 
-        isActive,
-        isDeleted = false,
-      } = filters;
-      
+        const { page, limit, isActive, isDeleted = false, ...otherFilters } = filters;
+
       const skip = (page - 1) * limit;
 
       // Build where clause
@@ -243,9 +235,6 @@ export class InsurerRegistryService {
       if (isActive !== undefined) {
         where.isActive = isActive;
       }
-
-      console.log('Service - List where clause:', JSON.stringify(where, null, 2));
-
       const [registries, totalItems] = await Promise.all([
         this.prisma.insurerRegistry.findMany({
           skip,
@@ -263,17 +252,12 @@ export class InsurerRegistryService {
         this.prisma.insurerRegistry.count({ where }),
       ]);
 
-      console.log('Service - Found registries count:', registries.length);
-      console.log('Service - Total count:', totalItems);
-
       const items = registries.map((reg) => {
         const product = reg.InsurerProductRegistry?.[0] || null;
         return this.mapToResponse(reg, product);
       });
-
-      console.log('Service - Mapped items count:', items.length);
-      console.log('Service - First item sample:', items[0] ? JSON.stringify(items[0], null, 2) : 'none');
-
+       console.log('items', items)
+       
       return {
         insurer_registries: items,
         total_count: totalItems,
@@ -350,7 +334,7 @@ export class InsurerRegistryService {
   private mapToResponse(reg: any, product: any | null) {
     const response = {
       id: reg.id,
-      g_insurer_id: reg.gInsurerId,
+      gInsurerId: reg.gInsurerId,
       gLobId: product?.gLobId || '',
       gProductId: product?.gProductId || '',
       gSubProductId: product?.gSubProductId || '',
@@ -360,8 +344,8 @@ export class InsurerRegistryService {
       onboardedAt: product?.onboardedAt?.toISOString?.() || '',
       notes: product?.notes || '',
       last_checked_at: toGrpcTimestamp(reg.lastCheckedAt),
-      active: reg.isActive,
-      deleted: reg.isDeleted,
+      isActive: reg.isActive,
+      isDeleted: reg.isDeleted,
       created_by: reg.createdBy || '',
       updated_by: reg.updatedBy || '',
       deleted_by: reg.deletedBy || '',

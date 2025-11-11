@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { join } from 'path';
 import { cwd } from 'process';
+import { PrismaExceptionFilter } from '@app/shared/helpers/prisma-error.helper';
 
 async function bootstrap() {
   const appContext = await NestFactory.createApplicationContext(ApiEngineSvcModule);
@@ -19,6 +20,9 @@ async function bootstrap() {
           url: `0.0.0.0:${port}`,
         },
       });
+
+        app.useGlobalFilters(new PrismaExceptionFilter());
+      
     await app.listen();
     console.log(`Api Engine Service running on port ${port}`);
 }

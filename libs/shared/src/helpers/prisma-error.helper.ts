@@ -1,33 +1,39 @@
-// import {
-//   Catch,
-//   ArgumentsHost,
-// } from '@nestjs/common';
-// import {
-//   BaseRpcExceptionFilter,
-//   RpcException,
-// } from '@nestjs/microservices';
-// import { Prisma } from '@prisma/client-motor';
-// import { status } from '@grpc/grpc-js';
-// import { throwError, Observable } from 'rxjs';
+import {
+  Catch,
+  ArgumentsHost,
+} from '@nestjs/common';
+import {
+  BaseRpcExceptionFilter,
+  RpcException,
+} from '@nestjs/microservices';
+import { status } from '@grpc/grpc-js';
+import { throwError, Observable } from 'rxjs';
 
-// @Catch(Prisma.PrismaClientKnownRequestError)
-// export class PrismaExceptionFilter extends BaseRpcExceptionFilter {
-//   catch(
-//     exception: Prisma.PrismaClientKnownRequestError,
-//     host: ArgumentsHost,
-//   ): Observable<any> {
-//     let code = status.INTERNAL;
-//     let message = 'Internal server error';
+interface PrismaKnownRequestError extends Error {
+  code: string;
+  meta?: Record<string, any>;
+  clientVersion: string;
+}
 
-//     switch (exception.code) {
-//       case 'P2002': {
-//         const target = Array.isArray(exception.meta?.target)
-//           ? (exception.meta?.target as string[]).join(', ')
-//           : 'field';
-//         code = status.ALREADY_EXISTS;
-//         message = `Record with this ${target} already exists`;
-//         break;
-//       }
+@Catch()
+export class PrismaExceptionFilter extends BaseRpcExceptionFilter {
+  catch(exception: any, host: ArgumentsHost): Observable<any> {
+    if (!this.isPrismaError(exception)) {
+      return super.catch(exception, host);
+    }
+
+    let code = status.INTERNAL;
+    let message = 'Internal server error';
+
+    switch (exception.code) {
+      case 'P2002': {
+        const target = Array.isArray(exception.meta?.target)
+          ? (exception.meta.target as string[]).join(', ')
+          : 'field';
+        code = status.ALREADY_EXISTS;
+        message = `Record with this ${target} already exists`;
+        break;
+      }
 
 //       case 'P2003':
 //         code = status.NOT_FOUND;
@@ -45,8 +51,19 @@
 //         break;
 //     }
 
-//     console.error('🔥 Prisma error caught globally:', exception);
+    console.error('Prisma error caught globally:', exception);
 
-//     return throwError(() => new RpcException({ code, message }));
-//   }
-// }
+    return throwError(() => new RpcException({ code, message }));
+  }
+
+  private isPrismaError(exception: any): exception is PrismaKnownRequestError {
+    return (
+      exception &&
+      typeof exception === 'object' &&
+      'code' in exception &&
+      'clientVersion' in exception &&
+      typeof exception.code === 'string' &&
+      exception.code.startsWith('P')
+    );
+  }
+}
