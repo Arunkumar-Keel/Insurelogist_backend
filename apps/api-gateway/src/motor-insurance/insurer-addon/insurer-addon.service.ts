@@ -11,13 +11,14 @@ import { InsurerAddonsValue } from './interface/insurer-addon.interface';
 interface IMotorInsuranceServiceGrpc {
   CreateInsurerAddon(
     data: CreateInsurerAddonsDto,
+    meta?: Record<string, any>
   ): Observable<InsurerAddonsValue>;
 
   UpdateInsurerAddon(
-    data: { id: string } & UpdateInsurerAddonsDto,
+    data: { id: string,meta?: Record<string, any> } & UpdateInsurerAddonsDto,
   ): Observable<InsurerAddonsValue>;
 
-  GetInsurerAddon(data: { id: string }): Observable<InsurerAddonsValue>;
+  GetInsurerAddon(data: { id: string,meta?: Record<string, any> }): Observable<InsurerAddonsValue>;
 
   ListInsurerAddons(data: {
     page: number;
@@ -30,7 +31,7 @@ interface IMotorInsuranceServiceGrpc {
     totalPages: number;
   }>;
 
-  DeleteInsurerAddon(data: { ids: string[] }): Observable<{}>;
+  DeleteInsurerAddon(data: { ids: string[],meta?: Record<string, any> }): Observable<{}>;
 }
 
 @Injectable()
@@ -44,16 +45,17 @@ export class InsurerAddonService {
       this.client.getService<IMotorInsuranceServiceGrpc>('MotorInsuranceService');
   }
 
-  async createInsurerAddon(dto: CreateInsurerAddonsDto) {
-    return await firstValueFrom(this.grpcService.CreateInsurerAddon(dto));
+  async createInsurerAddon(dto: CreateInsurerAddonsDto,meta?: Record<string, any>) {
+     const payload = { ...dto, meta };  
+    return await firstValueFrom(this.grpcService.CreateInsurerAddon(payload));
   }
 
-  async updateInsurerAddons(dto: UpdateInsurerAddonsDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.UpdateInsurerAddon(dto));
+  async updateInsurerAddons(dto: UpdateInsurerAddonsDto & { id: string },meta?: any) {
+    return await firstValueFrom(this.grpcService.UpdateInsurerAddon({ ...dto, meta }));
   }
 
-  async getInsurerAddons(id: string) {
-    return await firstValueFrom(this.grpcService.GetInsurerAddon({ id }));
+  async getInsurerAddons(id: string,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.GetInsurerAddon({ id ,meta}));
   }
 
  async listInsurerAddons(pagination: any) {
@@ -84,9 +86,9 @@ export class InsurerAddonService {
 }
 
 
-  async deleteInsurerAddons(dto: DeleteInsurerAddonDto) {
+  async deleteInsurerAddons(dto: DeleteInsurerAddonDto,meta?: any) {
     return await firstValueFrom(
-      this.grpcService.DeleteInsurerAddon({ ids: dto.ids }),
+      this.grpcService.DeleteInsurerAddon({ ids: dto.ids,meta }),
     );
   }
 }

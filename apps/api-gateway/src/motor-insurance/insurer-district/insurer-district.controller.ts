@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Query, Put } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, Put, Req } from '@nestjs/common';
 import { InsurerDistrictService } from './insurer-district.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
@@ -9,6 +9,8 @@ import {
   UpdateInsurerDistrictDto,
 } from './dto/insurer-district.dto';
 import { InsurerDistrictValue } from './interface/insurer-district.interface';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 
 @Controller('reference')
 export class InsurerDistrictController {
@@ -23,8 +25,11 @@ export class InsurerDistrictController {
   })
   async createInsurerDistrict(
     @Body() dto: CreateInsurerDistrictDto,
+    @Req() req: ExpressRequest,
+    
   ): Promise<BaseResponse<InsurerDistrictValue>> {
-    const district = await this.insurerDistrictService.createDistrict(dto);
+    const meta = extractMeta(req);
+    const district = await this.insurerDistrictService.createDistrict(dto,meta);
     return ResponseFactory.created(district, 'Insurer District created successfully');
   }
 
@@ -86,8 +91,11 @@ export class InsurerDistrictController {
   })
   async getInsurerDistrict(
     @Param('id') id: string,
+     @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<InsurerDistrictValue>> {
-    const district = await this.insurerDistrictService.getDistrict(id);
+      const meta = extractMeta(req);
+    const district = await this.insurerDistrictService.getDistrict(id,meta);
     return ResponseFactory.success(district, 'Insurer District retrieved successfully');
   }
 
@@ -101,8 +109,11 @@ export class InsurerDistrictController {
   async updateInsurerDistrict(
     @Param('id') id: string,
     @Body() dto: UpdateInsurerDistrictDto,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<InsurerDistrictValue>> {
-    const updated = await this.insurerDistrictService.updateDistrict({ ...dto, id });
+    const meta = extractMeta(req);
+    const updated = await this.insurerDistrictService.updateDistrict({ ...dto, id },meta);
     return ResponseFactory.success(updated, 'Insurer District updated successfully');
   }
 
@@ -115,8 +126,11 @@ export class InsurerDistrictController {
   })
   async deleteInsurerDistrict(
     @Body() dto: DeleteInsurerDistrictDto,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<null>> {
-    await this.insurerDistrictService.deleteDistrict(dto);
+     const meta = extractMeta(req);
+    await this.insurerDistrictService.deleteDistrict(dto,meta);
     return ResponseFactory.success(null, 'Deleted successfully');
   }
 }

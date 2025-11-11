@@ -90,7 +90,6 @@ export class DistrictService {
       this.logger.info({ action: 'CREATE_DISTRICT_SUCCESS', id: newDistrict.id }, 'District created');
 
       await this.auditHelper.log({
-        entityTypeId: 'generalDistrict',
         entityId: newDistrict.id,
         actionDesc: 'CREATE',
         sourceService: 'master-service',
@@ -132,9 +131,8 @@ export class DistrictService {
         this.logger.warn({ action: 'GET_DISTRICT_NOT_FOUND', id }, 'District not found');
 
         await this.auditHelper.log({
-          entityTypeId: 'generalDistrict',
           entityId: id,
-          actionDesc: 'GET',
+          actionDesc: 'VIEW',
           sourceService: 'master-service',
           severity: 'WARN',
           fullBeforeData: null,
@@ -199,7 +197,7 @@ export class DistrictService {
       await this.auditHelper.log({
         entityTypeId: 'generalDistrict',
         entityId: id,
-        actionDesc: 'GET',
+        actionDesc: 'VIEW',
         sourceService: 'master-service',
         severity: 'INFO',
         fullBeforeData: null,
@@ -218,7 +216,6 @@ export class DistrictService {
       );
 
       await this.auditHelper.log({
-        entityTypeId: 'generalDistrict',
         actionDesc: 'GET',
         sourceService: 'master-service',
         severity: 'ERROR',

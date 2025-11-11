@@ -7,6 +7,7 @@ import { HttpLoggingInterceptor } from './http-logging.interceptor';
 const logDir = join(process.cwd(), 'logs');
 if (!fs.existsSync(logDir)) fs.mkdirSync(logDir, { recursive: true });
 
+
 const logger = pino({
   level: process.env.LOG_LEVEL || 'info',
   transport: {
@@ -18,7 +19,6 @@ const logger = pino({
     },
   },
 });
-
 @Global()
 @Module({
   providers: [

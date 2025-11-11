@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js';
@@ -8,15 +8,19 @@ import {
 } from './dto/insurer-discount.dto';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
-
+import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
+import type { Logger } from 'pino';
 @Injectable()
 export class InsurerDiscountService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
+     private readonly auditHelper: AuditPublisher,
+        @Inject('LOGGER') private readonly logger: Logger,
   ) {}
 
-  async createInsurerDiscount(dto: CreateInsurerDiscountDto) {
+  async createInsurerDiscount(payload: { meta?: any } & CreateInsurerDiscountDto) {
+    const { meta, ...dto } = payload;
     try {
       const insurer = await this.grpcValidator.verify(
         'masters',
@@ -71,6 +75,23 @@ export class InsurerDiscountService {
             createdBy: dto.createdBy,
           },
         });
+  this.logger.info(
+        { action: 'CREATE_DISCOUNT_SUCCESS', discountId: discount.id },
+        'Discount created successfully'
+      );
+
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityId: discount.id,
+        actionDesc: 'CREATE',
+        sourceService: 'master-service',
+        severity: 'INFO',
+        fullAfterData: create,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
         return create;
       });
@@ -81,6 +102,23 @@ export class InsurerDiscountService {
         gDiscountName: discount?.name || null,
       };
     } catch (error: any) {
+       this.logger.error(
+        { action: 'CREATE_DISCOUNT_ERROR', error: error.message, stack: error.stack },
+        'Error occurred while creating discount'
+      );
+
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        actionDesc: 'CREATE',
+        sourceService: 'master-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
       if (error.code === 'P2002') {
         throw new RpcException({
           code: status.ALREADY_EXISTS,
@@ -94,7 +132,9 @@ export class InsurerDiscountService {
     }
   }
 
-  async getInsurerDiscount(id: string) {
+  async getInsurerDiscount(id: string, meta?: any) {
+        try {
+
     const discount = await this.prisma.insurerDiscount.findFirst({
       where: { id, isDeleted: false },
     });
@@ -105,8 +145,43 @@ export class InsurerDiscountService {
         message: `Discount with ID ${id} not found`,
       });
     }
+this.logger.info({ action: 'GET_DISCOUNT_SUCCESS', discountId: id });
+
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityId: discount.id,
+        actionDesc: 'CREATE',
+        sourceService: 'master-service',
+        severity: 'INFO',
+        fullAfterData: discount,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
     return this.enrichWithNames(discount);
+  }catch(error){
+     this.logger.error({
+        action: 'GET_GENERAL_DISCOUNT_FAILED',
+        id,
+        meta,
+        error: error.message,
+      });
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        actionDesc: 'VIEW',
+        sourceService: 'master-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
+      throw error;
+  }
   }
 
   async listInsurerDiscounts(
@@ -163,7 +238,8 @@ export class InsurerDiscountService {
     };
   }
 
-  async updateInsurerDiscount(id: string, dto: UpdateInsurerDiscountDto) {
+  async updateInsurerDiscount(id: string, dto: UpdateInsurerDiscountDto,meta?:any) {
+    
     const existing = await this.prisma.insurerDiscount.findFirst({
       where: { id, isDeleted: false },
     });
@@ -277,12 +353,42 @@ export class InsurerDiscountService {
             });
           }
         }
-
+ await this.auditHelper.log({
+      // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+      entityId: id,
+      actionDesc: 'UPDATE',
+      sourceService: 'master-service',
+      severity: 'INFO',
+      fullBeforeData: existing,
+      fullAfterData: updated,
+      requestId: meta?.requestId,
+      correlationId: meta?.correlationId,
+      ipAddress: meta?.ipAddress,
+      userAgent: meta?.userAgent,
+    }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
         return updated;
       });
 
       return this.enrichWithNames(result);
     } catch (error: any) {
+      this.logger.error(
+      { action: 'UPDATE_DISCOUNT_ERROR', id, error: error.message, stack: error.stack },
+      'Error occurred while updating discount'
+    );
+
+    await this.auditHelper.log({
+      // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+      entityId: id,
+      actionDesc: 'UPDATE',
+      sourceService: 'master-service',
+      severity: 'ERROR',
+      metadata: { error: error.message, stack: error.stack },
+      requestId: meta?.requestId,
+      correlationId: meta?.correlationId,
+      ipAddress: meta?.ipAddress,
+      userAgent: meta?.userAgent,
+    }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
       if (error.code === 'P2002') {
         throw new RpcException({
           code: status.ALREADY_EXISTS,
@@ -296,7 +402,9 @@ export class InsurerDiscountService {
     }
   }
 
-  async deleteInsurerDiscount(ids: string[] | string, deletedBy?: string) {
+  async deleteInsurerDiscount(ids: string[] | string, deletedBy?: string,meta?: any) {
+        try{
+
     const idArray = Array.isArray(ids) ? ids : [ids];
 
     const existing = await this.prisma.insurerDiscount.findMany({
@@ -337,8 +445,42 @@ export class InsurerDiscountService {
         },
       });
     });
+ this.logger.info(
+      { action: 'DELETE_DISCOUNT_SUCCESS', deletedCount: foundIds.length, ids: foundIds },
+      'Discount(s) deleted successfully'
+    );
 
+    await this.auditHelper.log({
+      // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+      entityId: foundIds.join(','),
+      actionDesc: 'DELETE',
+      sourceService: 'master-service',
+      severity: 'INFO',
+      metadata: { deletedIds: foundIds },
+      requestId: meta?.requestId,
+      correlationId: meta?.correlationId,
+      ipAddress: meta?.ipAddress,
+      userAgent: meta?.userAgent,
+    }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
     return { message: 'Deleted successfully', deletedCount: foundIds.length };
+  }catch(error){
+    this.logger.error(
+        { action: 'DELETE_COVERAGE_ERROR', error: error.message, stack: error.stack },
+        'Error occurred while deleting coverages'
+      );
+
+      await this.auditHelper.log({
+        actionDesc: 'DELETE',
+        sourceService: 'master-service',
+        severity: 'ERROR',
+        metadata: { error: error.message},
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+   throw error;
+  }
   }
 
   private async enrichWithNames(discount: any) {

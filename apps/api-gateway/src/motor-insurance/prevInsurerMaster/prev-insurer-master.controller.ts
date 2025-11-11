@@ -24,7 +24,7 @@ import { InsurerPreviousInsurer } from '../interfaces/prev-insurer-master.interf
 import { InsurerPreviousInsurerService } from './prev-insurer-master.service';
 
 @ApiTags('Previous Insurer Master')
-@Controller('reference/motor/insurer/previous-insurer')
+@Controller('reference/insurer/previous-insurer')
 export class InsurerPreviousInsurerController {
   constructor(
     private readonly prevInsurerService: InsurerPreviousInsurerService,

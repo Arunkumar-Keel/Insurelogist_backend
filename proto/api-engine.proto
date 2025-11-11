@@ -41,6 +41,18 @@ service ApiEngineService {
   rpc DeleteSchema(DeleteRequest) returns (Empty);
   rpc ListSchema(ListSchemaRequest) returns(SchemaList);
 
+  rpc CreateFormBlueprint (CreateFormBlueprintRequest) returns (CreateFormBlueprintResponse);
+  rpc GetFormBlueprint (GetFormBlueprintRequest) returns (GetFormBlueprintResponse);
+  rpc UpdateFormBlueprint (UpdateFormBlueprintRequest) returns (UpdateFormBlueprintResponse);
+  rpc DeleteFormBlueprint (DeleteFormBlueprintRequest) returns (DeleteFormBlueprintResponse);
+  rpc ListFormBlueprints (ListFormBlueprintRequest) returns (ListFormBlueprintResponse);
+
+   rpc CreateFormOverlay (CreateFormOverlayRequest) returns (FormOverlayResponse);
+  rpc GetFormOverlay (GetFormOverlayRequest) returns (FormOverlayResponse);
+  rpc UpdateFormOverlay (UpdateFormOverlayRequest) returns (FormOverlayResponse);
+  rpc ListFormOverlays (ListFormOverlaysRequest) returns (ListFormOverlaysResponse);
+  rpc DeleteFormOverlay (DeleteFormOverlayRequest) returns (DeleteFormOverlayResponse);
+
  rpc CreateSchemaOverlay (CreateSchemaOverlayRequest) returns (SchemaOverlayResponse);
  rpc GetSchemaOverlay(GetRequest) returns (SchemaOverlayResponse);
  rpc UpdateSchemaOverlay(UpdateSchemaOverlayRequest) returns (SchemaOverlayResponse);
@@ -49,6 +61,9 @@ rpc ListSchemaOverlay(ListSchemaOverlayRequest) returns(SchemaOverlayList);
 
 rpc CreateSchemaDependency(createSchemaDependencyRequest) returns(SchemaDependencyResponse);
 rpc GetSchemaDependency(GetRequest)returns (SchemaDependencyResponse);
+
+
+rpc CreateSchemaBinding(createSchemaBindingRequest) returns (SchemaBindingResponse);
 }
 
 
@@ -69,8 +84,8 @@ message InsurerRegistry {
   string onboardedAt = 9;
   string notes = 10;
   google.protobuf.Timestamp last_checked_at = 11;
-  bool active = 12;
-  bool deleted = 13;
+  bool isActive = 12;
+  bool isDeleted = 13;
   string created_by = 14;
   string updated_by = 15;
   string deleted_by = 16;
@@ -108,12 +123,12 @@ message GetInsurerRegistryResponse {
 }
 
 message GetInsurerRegistryByGInsurerIdRequest {
-  string g_insurer_id = 1;
+  string gInsurerId = 1;
 }
 
 message UpdateInsurerRegistryRequest {
   string id = 1;
-  string g_insurer_id = 2;
+  string gInsurerId = 2;
   bool active = 3;
   string updated_by = 4;
   google.protobuf.Timestamp last_checked_at = 5;  
@@ -492,6 +507,94 @@ message SchemaResponse {
   string updatedAt = 13;
   apiCategory apiCategory=14;
 }
+
+//form blue formBluePrintApiCategories
+message FormBlueprint {
+  string id = 1;
+  string gProductId = 2;
+  string apiCategoryId = 3;
+  string version = 4;
+  google.protobuf.Struct jsonSchema = 5;
+  string effectiveFrom = 6;
+  string effectiveTo = 7;
+  bool isActive = 8;
+  bool isDeleted = 9;
+  string createdBy = 10;
+  string updatedBy = 11;
+  string deletedBy = 12;
+  string createdAt = 13;
+  string updatedAt = 14;
+  string deletedAt = 15;
+  string gProductName = 16;
+}
+
+// ---------------- Requests ----------------
+
+message CreateFormBlueprintRequest {
+  string gProductId = 1;
+  string apiCategoryId = 2;
+  string version = 3;
+  google.protobuf.Struct jsonSchema = 4;
+  string effectiveFrom = 5;
+  string effectiveTo = 6;
+  bool isActive = 7;
+  string createdBy = 8;
+}
+
+message UpdateFormBlueprintRequest {
+  string id = 1;
+  string gProductId = 2;
+  string apiCategoryId = 3;
+  string version = 4;
+  string jsonSchema = 5;
+  string effectiveFrom = 6;
+  string effectiveTo = 7;
+  bool isActive = 8;
+  string updatedBy = 9;
+  string deletedBy = 10;
+  string deletedAt = 11;
+}
+
+message GetFormBlueprintRequest {
+  string id = 1;
+}
+
+message DeleteFormBlueprintRequest {
+  repeated string ids = 1;
+  string deletedBy = 2;
+}
+
+// 🔹 Use shared pagination request
+message ListFormBlueprintRequest {
+  ListPaginationRequest pagination = 1;
+}
+
+// ---------------- Responses ----------------
+
+message CreateFormBlueprintResponse {
+  FormBlueprint form_blueprint = 1;
+}
+
+message UpdateFormBlueprintResponse {
+  FormBlueprint form_blueprint = 1;
+}
+
+message GetFormBlueprintResponse {
+  FormBlueprint form_blueprint = 1;
+}
+
+message DeleteFormBlueprintResponse {
+  bool success = 1;
+  int32 deleted_count = 2;
+  repeated string failed_ids = 3;
+}
+
+message ListFormBlueprintResponse {
+  repeated FormBlueprint items = 1;
+    int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
 message CreateSchemaOverlayRequest {
   string baseSchemaId = 1;      
   string iRegistryId = 2;      
@@ -504,12 +607,86 @@ message CreateSchemaOverlayRequest {
   string overlayType = 9;  
   string effectiveFrom=10;  
   string effectiveTo=11;  
-}message ListSchemaOverlayRequest {int32 page = 1;int32 limit = 2; bool isActive = 3;string createdBy = 4;string updatedBy = 5;bool isDeleted = 6;string sortBy=7;string sortOrder=8;bool dropdown=9;string searchTerm=10;string baseSchemaId=11;string iRegistryId=12;}
+}
+message ListSchemaOverlayRequest {int32 page = 1;int32 limit = 2; bool isActive = 3;string createdBy = 4;string updatedBy = 5;bool isDeleted = 6;string sortBy=7;string sortOrder=8;bool dropdown=9;string searchTerm=10;string baseSchemaId=11;string iRegistryId=12;}
 message SchemaOverlayList {
   repeated SchemaOverlayResponse items = 1;
   int32 total = 2;
   int32 page = 3;
   int32 limit = 4;
+}
+
+
+// form FormOverlayResponse
+
+message CreateFormOverlayRequest {
+  string blueprint_id = 1;
+  string i_registry_id = 2;
+  string overlay_schema = 3; // JSON string
+  optional string overlay_ui_schema = 4; // JSON string
+  string api_version = 5;
+  optional string overlay_type = 6; // "add", "override", "remove"
+  optional bool is_active = 7;
+}
+
+message UpdateFormOverlayRequest {
+  string id = 1;
+  optional string overlay_schema = 2; // JSON string
+  optional string overlay_ui_schema = 3; // JSON string
+  optional string api_version = 4;
+  optional string overlay_type = 5;
+  optional bool is_active = 6;
+}
+
+message GetFormOverlayRequest {
+  string id = 1;
+}
+
+message ListFormOverlaysRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  map<string, string> filters = 3;
+}
+
+message DeleteFormOverlayRequest {
+  repeated string ids = 1;
+  optional string deleted_by = 2;
+}
+
+message FormOverlayResponse {
+  FormOverlay form_overlay = 1;
+}
+
+message ListFormOverlaysResponse {
+  repeated FormOverlay form_overlays = 1;
+  int32 total_count = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message DeleteFormOverlayResponse {
+  bool success = 1;
+  int32 deleted_count = 2;
+  repeated string failed_ids = 3;
+}
+
+message FormOverlay {
+  string id = 1;
+  string blueprint_id = 2;
+  string i_registry_id = 3;
+  string overlay_schema = 4; // JSON string
+  optional string overlay_ui_schema = 5; // JSON string
+  string api_version = 6;
+  optional string overlay_type = 7;
+  bool is_active = 8;
+  bool is_deleted = 9;
+  optional string created_by = 10;
+  optional string updated_by = 11;
+  optional string deleted_by = 12;
+  string created_at = 13;
+  string updated_at = 14;
+  optional string deleted_at = 15;
+
 }
 message UpdateSchemaOverlayRequest {
   string id =1;
@@ -571,4 +748,30 @@ message SchemaDependencyResponse {
   bool isActive=7;
   BaseSchema schema=8;
   BaseSchema dependsOnSchema=9;
+}
+
+message createSchemaBindingRequest {
+  string schemaId = 1;
+  string bindingContext=2;
+  string bindingTargetId=3;
+  string bindingTargetType=4;
+  string environment=5;
+  string versionPinned=6;
+  bool isActive=7;
+  string createdBy=8;
+
+}
+
+message SchemaBindingResponse {
+  string id = 1;
+   string schemaId = 2;
+  string bindingContext = 3;
+  string bindingTargetId = 4;
+  string bindingTargetType = 5;
+  string environment = 6;
+  string versionPinned = 7;
+  bool isActive = 8;
+  string createdBy = 9;
+  string createdAt = 10;
+  string updatedAt = 11;
 }

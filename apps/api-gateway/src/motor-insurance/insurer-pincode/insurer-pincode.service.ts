@@ -7,16 +7,16 @@ import type { ClientGrpc } from '@nestjs/microservices';
 
 interface IMotorInsuranceServiceGrpc {
 
-  createInsurerPincode(data: CreateInsurerPincodeDto): Observable<InsurerPincodeValue>;
+  createInsurerPincode(data: CreateInsurerPincodeDto,meta?: Record<string, any>): Observable<InsurerPincodeValue>;
   ListInsurerPincodes(ata: { page: number; limit: number }): Observable<{
     items: InsurerPincodeValue[];
     totalItems: number;
     currentPage: number;
     totalPages: number;
   }>;
-  GetInsurerPincode(data: { id: string }): Observable<InsurerPincodeValue>;
-  UpdateInsurerPincode(data: { id: string } & UpdateInsurerPincodeDto): Observable<InsurerPincodeValue>;
-  DeleteInsurerPincode(data: { ids: string[] }): Observable<{}>;
+  GetInsurerPincode(data: { id: string ,meta?: Record<string, any>}): Observable<InsurerPincodeValue>;
+  UpdateInsurerPincode(data: { id: string ,meta?: Record<string, any>} & UpdateInsurerPincodeDto): Observable<InsurerPincodeValue>;
+  DeleteInsurerPincode(data: { ids: string[] ,meta?: Record<string, any>}): Observable<{}>;
   listPincodeAll(data: {}): Observable<{ items: InsurerPincodeValue[] }>;
 }
 @Injectable()
@@ -28,14 +28,15 @@ export class InsurerPincodeService {
   onModuleInit() {
     this.grpcService = this.client.getService<IMotorInsuranceServiceGrpc>('MotorInsuranceService');
   }
-  async createInsurerPincode(dto: CreateInsurerPincodeDto) {
-    return await firstValueFrom(this.grpcService.createInsurerPincode(dto));
+  async createInsurerPincode(dto: CreateInsurerPincodeDto,meta?: Record<string, any>) {
+        const payload = { ...dto, meta };  
+    return await firstValueFrom(this.grpcService.createInsurerPincode(payload));
   }
 
 
 
-  async getPincode(id: string) {
-    return await firstValueFrom(this.grpcService.GetInsurerPincode({ id }));
+  async getPincode(id: string,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.GetInsurerPincode({ id ,meta}));
   }
   async listPincode(pagination: {
     page: number; limit: number;
@@ -79,13 +80,13 @@ export class InsurerPincodeService {
     };
   }
 
-  async updatePincode(dto: UpdateInsurerPincodeDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.UpdateInsurerPincode(dto));
+  async updatePincode(dto: UpdateInsurerPincodeDto& { id: string },meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.UpdateInsurerPincode({ ...dto,meta }));
   }
 
-  async deletePincode(dto: DeletePincodeDto) {
+  async deletePincode(dto: DeletePincodeDto,meta?: Record<string, any>) {
     return await firstValueFrom(
-      this.grpcService.DeleteInsurerPincode({ ids: dto.ids })
+      this.grpcService.DeleteInsurerPincode({ ids: dto.ids,meta })
     );
   }
 

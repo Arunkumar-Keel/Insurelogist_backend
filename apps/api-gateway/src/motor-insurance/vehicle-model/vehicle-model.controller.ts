@@ -23,7 +23,7 @@ import { InsurerVehModelInterface } from '../interfaces/insurer-vehicle-model.in
 import { PaginationDto } from '../dtos/pagination.dto';
 
 @ApiTags("Insurer-Vehicle-Model")
-@Controller('reference/motor/insurer/model')
+@Controller('reference/insurer/model')
 export class InsVehModelController {
   constructor(private readonly insModelService: InsVehModelService) {}
 

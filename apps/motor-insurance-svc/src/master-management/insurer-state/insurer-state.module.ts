@@ -5,9 +5,10 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { InsurerStateService } from './insurer-state.service';
 import { InsurerStateController } from './insurer-state.controller';
 import { GrpcModule } from '../../../../../libs/grpc/grpc-module';
+import { AuditModule } from '@app/shared/audit-log/audit.module';
 
 @Module({
- imports:[GrpcModule],
+ imports:[GrpcModule,AuditModule],
   controllers: [InsurerStateController],
   providers: [InsurerStateService, PrismaService],
 })

@@ -1,70 +1,83 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
-import { ArrayNotEmpty, IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from "class-validator";
+import { IsBoolean, IsInt, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from "class-validator";
 
 export class CreateGeneralCountryDto {
- 
   @ApiProperty({
     example: 'India',
     description: 'Name of the country',
   })
   @IsString()
+  @IsNotEmpty()
   name: string;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 'IN',
     description: 'Country code (e.g., IN, US, UK)',
-    required: false,
   })
   @IsOptional()
   @IsString()
   code?: string;
- 
-  @ApiProperty({
+
+  @ApiPropertyOptional({ 
+    type: 'string', 
+    format: 'binary', 
+    description: 'Country flag/logo' 
+  })
+  @IsOptional()
+  logo?: string;
+
+  @ApiPropertyOptional({
     example: true,
     description: 'Whether the country is active',
-    required: false,
+    default: true,
   })
   @IsOptional()
   @IsBoolean()
+  @Transform(({ value }) => {
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+    return value;
+  })
   isActive?: boolean;
-
 }
 
 export class UpdateGeneralCountryDto {
-  @ApiProperty({
-    example: 'IN0001',
-    description: 'Unique ID of the country to update',
-  })
-
-
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 'India',
     description: 'Updated name of the country',
-    required: false,
   })
   @IsOptional()
   @IsString()
   name?: string;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 'IN',
     description: 'Updated country code',
-    required: false,
   })
   @IsOptional()
   @IsString()
   code?: string;
 
-  
-  
-  @ApiProperty({
+  @ApiPropertyOptional({ 
+    type: 'string', 
+    format: 'binary', 
+    description: 'Country flag/logo' 
+  })
+  @IsOptional()
+  logo?: string;
+
+  @ApiPropertyOptional({
     example: true,
     description: 'Whether the country is active',
-    required: false,
   })
   @IsOptional()
   @IsBoolean()
+  @Transform(({ value }) => {
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+    return value;
+  })
   isActive?: boolean;
 }
 
@@ -73,17 +86,15 @@ export class ListGeneralCountryDto {
   @IsOptional()
   @Transform(({ value }) => Number(value))
   @IsNumber()
-  page?: number=0 ;
+  page?: number = 0;
 
   @ApiPropertyOptional({ example: 10, description: "Items per page" })
   @IsOptional()
   @Transform(({ value }) => Number(value))
   @IsNumber()
-  limit?: number=0 ;
+  limit?: number = 0;
 
-  
-
-   @ApiPropertyOptional({ example: true, description: 'Filter by active status' })
+  @ApiPropertyOptional({ example: true, description: 'Filter by active status' })
   @IsOptional()
   @Transform(({ value }) => {
     if (value === 'true' || value === true) return true;
@@ -92,6 +103,7 @@ export class ListGeneralCountryDto {
   })
   @IsBoolean()
   isActive?: boolean;
+
   @ApiPropertyOptional({ example: "asc", description: "Sort order" })
   @IsOptional()
   @IsIn(["asc", "desc"])
@@ -114,24 +126,34 @@ export class ListGeneralCountryDto {
   dropdown?: boolean;
 }
 
-
 export class SearchGeneralCountryDto {
-  @ApiProperty({ example: 'Ins', description: 'Search term for category name' })
+  @ApiPropertyOptional({ example: 'Ins', description: 'Search term for country name' })
   @IsOptional()
   @IsString()
   search?: string;
 
-  @ApiProperty({ example: 1, description: 'Page number' })
+  @ApiPropertyOptional({ example: 1, description: 'Page number' })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
   page?: number = 1;
 
-  @ApiProperty({ example: 10, description: 'Items per page' })
+  @ApiPropertyOptional({ example: 10, description: 'Items per page' })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
   limit?: number = 10;
+}
+
+export interface CountryValue {
+  id: string;
+  name: string;
+  code?: string;
+  displayName?: string;
+  logo?: string;
+  isActive?: boolean;
+  createdAt?: Date;
+  updatedAt?: Date;
 }

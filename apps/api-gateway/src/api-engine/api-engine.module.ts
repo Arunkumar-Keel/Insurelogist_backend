@@ -8,8 +8,11 @@ import { ApiEngineKeyValueStoreModule } from './api-engine-key-value-store/api-e
 import { FieldDictionaryModule } from './field-dictionary/field-dictionary.module';
 import { FieldmappingModule } from './fieldmapping/fieldmapping.module';
 import { SchemaModule } from './schema/schema.module';
+import { FormBluePrintModule } from './form-blue-print/form-blue-print-module';
+import { InsurerOverlayModule } from './form-overlay/form-overlay-module';
 import { SchemaOverlayModule } from './schema-overlay/schema-overlay.module';
 import { SchemaDependencyModule } from './schema-dependency/schema-dependency.module';
+import { SchemaBindingModule } from './schema-binding/schema-binding.module';
 
 @Module({
   imports: [
@@ -39,8 +42,11 @@ import { SchemaDependencyModule } from './schema-dependency/schema-dependency.mo
     FieldDictionaryModule,
     FieldmappingModule,
     SchemaModule,
+    FormBluePrintModule,
+    InsurerOverlayModule,
     SchemaOverlayModule,
     SchemaDependencyModule,
+    SchemaBindingModule,
   ],
   exports: [
     ClientsModule,            

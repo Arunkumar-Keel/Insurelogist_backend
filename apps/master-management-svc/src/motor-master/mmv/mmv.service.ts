@@ -397,7 +397,7 @@ export class MmvService {
         return ResponseFactory.notFound(ResponseMessages.MAKE.NOT_FOUND)
       }
 
-      const category = await this.repo.findFirst("motorKeyValueStore", { id: dto.motorCategoryId, isDeleted: false });
+      const category = await this.repo.findFirst("generalKeyValueStore", { id: dto.motorCategoryId, isDeleted: false });
       if (!category) {
         this.logger.warn({
           action: 'CREATE_MODEL_CATEGORY_NOT_FOUND',
@@ -575,7 +575,7 @@ export class MmvService {
       }
 
       if (dto.motorCategoryId) {
-        const category = await this.repo.findFirst("motorKeyValueStore", {
+        const category = await this.repo.findFirst("generalKeyValueStore", {
           id: dto.motorCategoryId,
           isDeleted: false
         });
@@ -836,7 +836,7 @@ export class MmvService {
         return ResponseFactory.notFound(ResponseMessages.MODEL.NOT_FOUND);
       }
 
-      const motorCategory = await this.repo.findFirst("motorKeyValueStore", {
+      const motorCategory = await this.repo.findFirst("generalKeyValueStore", {
         id: dto.motorCategoryId,
         isDeleted: false,
       });
@@ -1080,7 +1080,7 @@ export class MmvService {
 
       // Validate motorCategory if provided
       if (dto.motorCategoryId) {
-        const category = await this.repo.findFirst("motorKeyValueStore", {
+        const category = await this.repo.findFirst("generalKeyValueStore", {
           id: dto.motorCategoryId,
           isDeleted: false,
         });

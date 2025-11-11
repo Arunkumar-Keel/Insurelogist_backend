@@ -61,7 +61,7 @@ service MasterManagementService  {
   rpc DeleteKeyValueStore(DeleteKeyValueStoreRequest) returns (Empty);
   rpc KeyValueStoreSearch(KeyValueStoreSearchRequest) returns (KeyValueStoreList);
 
-  rpc CreateGeneralCountry (CreateGeneralCountryRequest) returns (GeneralCountryResponse);
+  rpc CreateGeneralCountry(CreateGeneralCountryRequest) returns (GeneralCountryResponse);
   rpc UpdateGeneralCountry(UpdateGeneralCountryRequest) returns (GeneralCountryResponse);
   rpc GetGeneralCountry(GetGeneralCountryRequest) returns (GeneralCountryResponse);
   rpc ListGeneralCountries(ListGeneralCountryRequest) returns (ListGeneralCountryResponse);
@@ -195,11 +195,13 @@ message VehicleBodyStyle {
 message GeneralBank {
   string id = 1;                
   string name = 2;
-  bool isActive = 3;
-  string createdBy = 4;
-  string updatedBy = 5;
-  string createdAt = 6;         
-  string updatedAt = 7;        
+  string logo = 3;
+  bool isActive = 4;
+  bool isDeleted = 5;
+  string createdBy = 6;
+  string updatedBy = 7;
+  string createdAt = 8;         
+  string updatedAt = 9;         
 }
 
 message VehicleBodyStyleListResponse {  
@@ -223,8 +225,6 @@ message VehicleBodyType {
   string createdAt = 7;      
   string updatedAt = 8;         
 }
-
-
     message GeneralBankListResponse {  
   repeated GeneralBank items = 1;
   int32 totalItems = 2;  
@@ -375,6 +375,7 @@ message CreateBodyTypeRequest {
   bool isDeleted = 3;
   string createdBy = 4;
   RequestMetadata meta =5;
+
 }
 message GetBodyTypeRequest { string id = 1;RequestMetadata meta =2; }
 message UpdateBodyTypeRequest {
@@ -581,13 +582,13 @@ message ListGeneralCountryRequest{int32 page = 1;int32 limit = 2;  string name =
   string searchTerm = 12;        
   bool dropdown = 13;  }
 message GetGeneralCountryRequest {string id = 1;RequestMetadata meta = 2;}
-message GeneralCountryResponse { string id = 1;  string name = 2; string code = 3; string displayName = 4;bool isActive = 5;string createdAt=6;string updatedAt=7;}
+message GeneralCountryResponse { string id = 1;  string name = 2; string code = 3; string displayName = 4;bool isActive = 5;string createdAt=6;string updatedAt=7; string logo=8;}
 message ListGeneralCountryResponse { repeated CountryValue items = 1; int32 total = 2;int32 page = 3;int32 limit = 4;}
 message UpdateGeneralCountryRequest {string id = 1;string name = 2;string code = 3;string displayName = 4;bool isActive = 5;RequestMetadata meta =6;}
 message DeleteGeneralCountryRequest   {repeated string ids = 1;RequestMetadata meta =2;}
 
 message GeneralCountryRequest { int32 page = 1;int32 limit = 2;string search = 3;}
-message CountryValue {string id = 1;string name = 2;string code = 3;string displayName = 4;bool isActive = 5;string createdAt=6;string updatedAt=7;}
+message CountryValue {string id = 1;string name = 2;string code = 3;string displayName = 4; string logo = 5; bool isActive = 6;string createdAt=7;string updatedAt=8;}
 
 message CreateGeneralStateRequest {string countryId = 1; string name = 2;string code = 3;string displayName = 4;bool isActive = 5;string createdBy = 6;RequestMetadata meta =7;}
 message GeneralStateResponse { string id = 1;  string countryId = 2;string name = 3;string code = 4;string displayName = 5;bool isActive = 6;bool isDeleted = 7;CountryValue country = 8;string createdAt=9;string updatedAt=10;}
@@ -873,17 +874,18 @@ message CreatGeneralBankRequest {
   bool isDeleted = 3;
   string createdBy = 4;
   RequestMetadata meta =5;
-
+  string logo = 6;
 }
 message GetGeneralBankRequest { string id = 1;  RequestMetadata meta =2;
  }
 message UpdateGeneralBankRequest {
   string id = 1;
   string name = 2;
-  bool isActive = 3;
-  bool isDeleted = 4;
-  string updatedBy = 5;
-  RequestMetadata meta =6;
+  string logo = 3;
+  bool isActive = 4;
+  bool isDeleted = 5;
+  string updatedBy = 6;
+  RequestMetadata meta =7;
 
 }
 message DeleteGeneralBankRequest { string ids = 1;  RequestMetadata meta =2;

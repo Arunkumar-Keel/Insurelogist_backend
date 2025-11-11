@@ -15,7 +15,7 @@ import { DeleteInsurerAddonDto } from '../insurer-addon/dto/insurer-addon.dto';
 
 interface IMotorInsuranceServiceGrpc {
   CreateInsurerCoverage(
-    data: CreateInsurerCoverageDto,
+    data: CreateInsurerCoverageDto,meta?: Record<string, any>
   ): Observable<InsurerCoverageValue>;
 
   ListInsurerCoverage(data: any): Observable<{
@@ -25,13 +25,13 @@ interface IMotorInsuranceServiceGrpc {
     totalPages: number;
   }>;
 
-  GetInsurerCoverage(data: { id: string }): Observable<InsurerCoverageValue>;
+  GetInsurerCoverage(data: { id: string,meta?: Record<string, any> }): Observable<InsurerCoverageValue>;
 
   UpdateInsurerCoverage(
-    data: { id: string } & UpdateInsurerCoverageDto,
+    data: { id: string,meta?: Record<string, any> } & UpdateInsurerCoverageDto,
   ): Observable<InsurerCoverageValue>;
 
-  DeleteInsurerCoverage(data: { ids: string[] }): Observable<void>;
+  DeleteInsurerCoverage(data: { ids: string[],meta?: Record<string, any> }): Observable<void>;
 }
 
 @Injectable()
@@ -47,12 +47,13 @@ export class InsurerCoverageService implements OnModuleInit {
       this.client.getService<IMotorInsuranceServiceGrpc>('MotorInsuranceService');
   }
 
-  async createInsurerCoverage(dto: CreateInsurerCoverageDto) {
-    return await firstValueFrom(this.grpcService.CreateInsurerCoverage(dto));
+  async createInsurerCoverage(dto: CreateInsurerCoverageDto,meta?: Record<string, any>) {
+     const payload = { ...dto, meta }; 
+    return await firstValueFrom(this.grpcService.CreateInsurerCoverage(payload));
   }
 
-  async getInsurerCoverage(id: string) {
-    return await firstValueFrom(this.grpcService.GetInsurerCoverage({ id }));
+  async getInsurerCoverage(id: string,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.GetInsurerCoverage({ id,meta }));
   }
 async listInsurerCoverage(params: ListInsurerCoverageParams) {
   const {
@@ -90,12 +91,12 @@ async listInsurerCoverage(params: ListInsurerCoverageParams) {
   };
 }
 
-  async updateInsurerCoverage(dto: UpdateInsurerCoverageDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.UpdateInsurerCoverage(dto));
+  async updateInsurerCoverage(dto: UpdateInsurerCoverageDto & { id: string },meta?: any) {
+    return await firstValueFrom(this.grpcService.UpdateInsurerCoverage({ ...dto, meta }));
   }
-  async deleteInsurerCoverage(dto: DeleteInsurerAddonDto) {
+  async deleteInsurerCoverage(dto: DeleteInsurerAddonDto,meta?: Record<string, any>) {
     await firstValueFrom(
-      this.grpcService.DeleteInsurerCoverage({ ids: dto.ids }),
+      this.grpcService.DeleteInsurerCoverage({ ids: dto.ids,meta }),
     );
     return {};
   }

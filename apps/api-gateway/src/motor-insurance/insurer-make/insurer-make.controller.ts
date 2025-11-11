@@ -22,7 +22,7 @@ import { CreateInsurerMakeDto, DeleteInsMakeDto, UpdateInsurerMakeDto } from '..
 import { InsMakeService } from './insurer-make.service';
 
 @ApiTags("Insurer-Vehicle-Make")
-@Controller('reference/motor/insurer/make')
+@Controller('reference/insurer/make')
 export class InsMakeController {
   constructor(private readonly insMakeService: InsMakeService) {}
 

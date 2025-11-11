@@ -1,6 +1,7 @@
 export interface GeneralCountry {
   id: string;             
-  name: string;           
+  name: string;
+  logo? : string;           
   code: string;           
   displayName: string;    
   isActive: boolean;      

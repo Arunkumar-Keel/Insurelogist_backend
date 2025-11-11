@@ -1,16 +1,20 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js/build/src';
 import { CreateInsurerPincodeDto, UpdateInsurerPincodeDto } from './dto/insurer-pincode.dto';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
+import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
+import type { Logger } from 'pino';
 
 @Injectable()
 export class InsurerPincodeService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
+    private readonly auditHelper: AuditPublisher,
+        @Inject('LOGGER') private readonly logger: Logger,
   ) { }
 
 
@@ -48,7 +52,7 @@ export class InsurerPincodeService {
     }
   }
 
-  async createInsurerPincode(dto: CreateInsurerPincodeDto) {
+  async createInsurerPincode(dto: CreateInsurerPincodeDto,meta:any) {
     try {
       const gInsurerExists = await this.grpcValidator.verify(
         'masters',
@@ -78,6 +82,17 @@ export class InsurerPincodeService {
           isDeleted: dto.isDeleted ?? false,
         },
       });
+      await this.auditHelper.log({
+      entityId: createInsurerPincode.id,
+      actionDesc: 'CREATE',
+      sourceService: 'insurer-service',
+      severity: 'INFO',
+      fullAfterData: createInsurerPincode,
+      requestId: meta?.requestId,
+      correlationId: meta?.correlationId,
+      ipAddress: meta?.ipAddress,
+      userAgent: meta?.userAgent,
+    }).catch(err => this.logger.error('Audit log failed', err));
       return {
         ...createInsurerPincode,
         gInsurerName: gInsurerExists?.companyName || null,
@@ -85,6 +100,17 @@ export class InsurerPincodeService {
 
       }
     } catch (error: any) {
+      this.logger.error(
+      { action: 'CREATE_INSURER_PINCODE_ERROR', error: error.message, stack: error.stack },
+      'Error while creating pincode'
+    );
+      await this.auditHelper.log({
+      actionDesc: 'CREATE',
+      sourceService: 'insurer-service',
+      severity: 'ERROR',
+      metadata: { error: error.message },
+      ...meta,
+    }).catch(err => this.logger.error('Audit log failed', err));
       if (error.code === 'P2002') {
         throw new RpcException({
           code: status.ALREADY_EXISTS,
@@ -106,7 +132,8 @@ export class InsurerPincodeService {
     }
   }
 
-  async getPincode(id: string) {
+  async getPincode(id: string,meta?:any) {
+      try {
     const pincode = await this.prisma.insurerPinCode.findUnique({
       where: { id },
       include: { city: true },
@@ -118,8 +145,49 @@ export class InsurerPincodeService {
         message: `Pincode with ID ${id} not found`,
       });
     }
+ this.logger.info(
+        { action: 'GET_PINCODE_SUCCESS', pincodeId: id },
+        'Fetched pincode successfully'
+      );
 
+      await this.auditHelper
+        .log({
+          entityTypeId: 'generalPincode',
+          entityId: id,
+          actionDesc: 'VIEW',
+          sourceService: 'insurer-service',
+          severity: 'INFO',
+          fullAfterData: pincode,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch(err => console.error('Audit log failed', err));
     return await this.enrichPincodeWithNames(pincode) ;
+  }
+catch(error){
+this.logger.error(
+        { action: 'GET_PINCODE_ERROR', pincodeId: id, error: error.message },
+        'Error fetching pincode details'
+      );
+
+      await this.auditHelper
+        .log({
+          entityId: id,
+          actionDesc: 'VIEW',
+          sourceService: 'insurer-service',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch(err => console.error('Audit log failed', err));
+
+      throw error;
+}
   }
 
   async listPincode(
@@ -178,7 +246,8 @@ export class InsurerPincodeService {
     };
   }
 
-  async updatePincode(id: string, dto: UpdateInsurerPincodeDto) {
+  async updatePincode(id: string, dto: UpdateInsurerPincodeDto,meta?:any) {
+    try {
 
     if (dto.gInsurerId) {
       await this.grpcValidator.verify(
@@ -221,10 +290,41 @@ export class InsurerPincodeService {
       where: { id },
       data: dto,
     });
+    this.logger.info({ action: 'UPDATE_PINCODE_SUCCESS', pincodeId: id }, 'Pincode updated successfully');
+      await this.auditHelper.log({
+        entityId: id,
+        actionDesc: 'UPDATE',
+        sourceService: 'insurer-service',
+        severity: 'INFO',
+        fullBeforeData: existing,
+        fullAfterData: updateInsurerPincode,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
     return await this.enrichPincodeWithNames(updateInsurerPincode)
+  }catch(error){
+      this.logger.error({ action: 'UPDATE_PINCODE_ERROR', error: error.message, pincodeId: id });
+      await this.auditHelper.log({
+        entityId: id,
+        actionDesc: 'UPDATE',
+        sourceService: 'insurer-service',
+        severity: 'ERROR',
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+
+      throw error;
+  }
   }
 
-  async deletePincode(ids: string[] | string) {
+
+  async deletePincode(ids: string[] | string,meta?:any) {
+        try {
+
     const idArray = Array.isArray(ids) ? ids : [ids];
 
     const existing = await this.prisma.insurerPinCode.findMany({
@@ -245,5 +345,21 @@ export class InsurerPincodeService {
       where: { id: { in: idArray } },
       data: { isDeleted: true, isActive: false },
     });
+  }
+  catch(error){
+    this.logger.error({ action: 'DELETE_PINCODE_ERROR', error: error.message, ids });
+      await this.auditHelper.log({
+        entityId: Array.isArray(ids) ? ids.join(',') : ids,
+        actionDesc: 'DELETE',
+        sourceService: 'insurer-service',
+        severity: 'ERROR',
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+
+      throw error;
+  }
   }
 }

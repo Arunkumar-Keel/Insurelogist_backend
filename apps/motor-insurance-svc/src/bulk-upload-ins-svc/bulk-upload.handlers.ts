@@ -1,5 +1,6 @@
 import { ResponseFactory } from "@app/shared";
 import { HandlerContext } from "./handlers.types";
+import { RpcException } from "@nestjs/microservices";
 
 export async function createInsurerCountry(ctx: HandlerContext, row: any) {
   await ctx.grpcValidator.verify(
@@ -464,4 +465,236 @@ export async function createInsurerPrevInsurer(ctx: HandlerContext, row: any) {
     },
   })
   return prevInsurerMaster;
+}
+
+export async function createInsurerKVCategory(ctx: HandlerContext, row: any) {
+  await ctx.grpcValidator.verify(
+    'masters',
+    'GetInsurer',
+    { id: row.gInsurerId },
+    'insurer master',
+  );
+  
+  return await ctx.prisma.$transaction(async (tx) => {
+    const createCateg = await tx.insurerKeyValueCategory.create({
+      data: {
+        gInsurerId: row.gInsurerId,
+        categoryName: row.categoryName,
+        code: row.code,
+        description: row.description,
+        isActive: row.isActive ?? true,
+        createdBy: row.createdBy ?? "user001"
+      },
+    });
+    
+    if (row.parentCategoryId && row.parentCategoryId !== "") {
+      if (createCateg.id === row.parentCategoryId) {
+       ResponseFactory.badRequest("Parent and child category cannot be the same");
+      }
+      
+      const reverseRelation = await tx.insurerCategoryRelation.findFirst({
+        where: {
+          childCategoryId: row.parentCategoryId,
+          parentCategoryId: createCateg.id,
+        },
+      });
+      
+      if (reverseRelation) {
+          ResponseFactory.conflict(
+          `Circular relationship detected: Category ${row.parentCategoryId} is already a child of category ${createCateg.id}`
+        );
+      }
+      
+      await tx.insurerCategoryRelation.create({
+        data: {
+          childCategoryId: createCateg.id,
+          parentCategoryId: row.parentCategoryId,
+          createdBy: row.createdBy ?? "user001"
+        },
+      });
+    }
+    
+    return createCateg;
+  });
+}
+export async function createInsurerKVStore(ctx: HandlerContext, row: any) {
+  await ctx.grpcValidator.verify(
+    'masters',
+    'GetInsurer',
+    { id: row.gInsurerId },
+    'insurer master',
+  );
+
+  return await ctx.prisma.$transaction(async (tx) => {
+    const category = await tx.insurerKeyValueCategory.findUnique({
+      where: { id: row.categoryId },
+    });
+
+    if (!category) {
+      ResponseFactory.notFound(`Category with id ${row.categoryId} not found`);
+    }
+
+    if (category.gInsurerId !== row.gInsurerId) {
+      ResponseFactory.badRequest(
+        `Category ${row.categoryId} does not belong to insurer ${row.gInsurerId}`
+      );
+    }
+
+    // Validation 3: Check for duplicate code (considering isDeleted = false)
+    const existingByCode = await tx.insurerKeyValueStore.findFirst({
+      where: {
+        gInsurerId: row.gInsurerId,
+        categoryId: row.categoryId,
+        code: row.code,
+        isDeleted: false,
+      },
+    });
+
+    if (existingByCode) {
+      ResponseFactory.conflict(
+        `Key value store with code '${row.code}' already exists for this insurer and category`
+      );
+    }
+
+    // Validation 4: Check for duplicate keyName (considering isDeleted = false)
+    const existingByKeyName = await tx.insurerKeyValueStore.findFirst({
+      where: {
+        gInsurerId: row.gInsurerId,
+        categoryId: row.categoryId,
+        keyName: row.keyName,
+        isDeleted: false,
+      },
+    });
+
+    if (existingByKeyName) {
+      ResponseFactory.conflict(
+        `Key value store with keyName '${row.keyName}' already exists for this insurer and category`
+      );
+    }
+
+    // Validation 5: Check for duplicate baseKvsId (considering isDeleted = false)
+    const existingByBaseKvsId = await tx.insurerKeyValueStore.findFirst({
+      where: {
+        gInsurerId: row.gInsurerId,
+        baseKvsId: row.baseKvsId,
+        isDeleted: false,
+      },
+    });
+
+    if (existingByBaseKvsId) {
+      ResponseFactory.conflict(
+        `Key value store with baseKvsId '${row.baseKvsId}' already exists for this insurer`
+      );
+    }
+
+    // Validation 6: Validate parentKeyId if provided
+    if (row.parentKeyId && row.parentKeyId !== "") {
+      const parentKey = await tx.insurerKeyValueStore.findUnique({
+        where: { id: row.parentKeyId },
+      });
+
+      if (!parentKey) {
+        ResponseFactory.notFound(`Parent key with id ${row.parentKeyId} not found`);
+      }
+
+      // Ensure parent belongs to the same insurer
+      if (parentKey.gInsurerId !== row.gInsurerId) {
+        ResponseFactory.badRequest(
+          `Parent key ${row.parentKeyId} does not belong to insurer ${row.gInsurerId}`
+        );
+      }
+
+      // Ensure parent belongs to the same category
+      if (parentKey.categoryId !== row.categoryId) {
+        ResponseFactory.badRequest(
+          `Parent key ${row.parentKeyId} does not belong to category ${row.categoryId}`
+        );
+      }
+
+      // Ensure parent is active
+      if (!parentKey.isActive) {
+        ResponseFactory.badRequest(`Parent key ${row.parentKeyId} is not active`);
+      }
+
+      // Ensure parent is not deleted
+      if (parentKey.isDeleted) {
+        ResponseFactory.badRequest(`Parent key ${row.parentKeyId} is deleted`);
+      }
+    }
+
+    // Create the key value store
+    const createKvs = await tx.insurerKeyValueStore.create({
+      data: {
+        gInsurerId: row.gInsurerId,
+        categoryId: row.categoryId,
+        baseKvsId: row.baseKvsId,
+        code: row.code,
+        keyName: row.keyName,
+        parentKeyId: row.parentKeyId || null,
+        isActive: row.isActive ?? true,
+        createdBy: row.createdBy ?? "user001",
+      },
+    });
+
+    // Validation 7: Prevent self-referencing (post-creation check)
+    if (createKvs.parentKeyId === createKvs.id) {
+      ResponseFactory.badRequest("Parent key cannot reference itself");
+    }
+
+    // Validation 8: Check for circular relationships
+    if (row.parentKeyId && row.parentKeyId !== "") {
+      const hasCircular = await checkCircularRelationship(
+        tx,
+        createKvs.id,
+        row.parentKeyId
+      );
+
+      if (hasCircular) {
+        ResponseFactory.badRequest(
+          `Circular relationship detected in the parent-child hierarchy`
+        );
+      }
+    }
+
+    return createKvs;
+  });
+}
+
+// Helper function to detect circular relationships
+async function checkCircularRelationship(
+  tx: any,
+  childId: string,
+  parentId: string,
+  visited: Set<string> = new Set()
+): Promise<boolean> {
+  // If we've already visited this node, we have a cycle
+  if (visited.has(parentId)) {
+    return true;
+  }
+
+  // If parent is the original child, we have a direct circular reference
+  if (parentId === childId) {
+    return true;
+  }
+
+  visited.add(parentId);
+
+  // Get the parent's parent
+  const parent = await tx.insurerKeyValueStore.findUnique({
+    where: { id: parentId },
+    select: { parentKeyId: true },
+  });
+
+  // If parent has no parent, no circular relationship
+  if (!parent || !parent.parentKeyId) {
+    return false;
+  }
+
+  // Recursively check the parent's parent
+  return await checkCircularRelationship(
+    tx,
+    childId,
+    parent.parentKeyId,
+    visited
+  );
 }

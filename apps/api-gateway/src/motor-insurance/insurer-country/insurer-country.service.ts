@@ -5,8 +5,8 @@ import type { ClientGrpc } from '@nestjs/microservices';
 import { InsurerCountryValue } from './interface/insurer-country.interface';
 
 interface IMotorInsuranceServiceGrpc {
-  CreateInsurerCountry(data: CreateInsurerCountryDto): Observable<InsurerCountryValue>;
-  GetInsurerCountry(data: { id: string }): Observable<InsurerCountryValue>;
+  CreateInsurerCountry(data: any): Observable<InsurerCountryValue>;
+  GetInsurerCountry(data: { id: string ;meta?: Record<string, any>}): Observable<InsurerCountryValue>;
   ListInsurerCountries(data: {
       page: number;
       limit: number;
@@ -29,8 +29,8 @@ interface IMotorInsuranceServiceGrpc {
   
   }>;
 
-  updateInsurerCountry(data: { id: string } & UpdateInsurerCountryDto): Observable<InsurerCountryValue>;
-  deleteInsurerCountry(data: { ids: string []}): Observable<{}>;
+  updateInsurerCountry(data: { id: string,meta?: Record<string, any> } & UpdateInsurerCountryDto): Observable<InsurerCountryValue>;
+  deleteInsurerCountry(data: { ids: string [],meta?: Record<string, any>}): Observable<{}>;
 }
 @Injectable()
 export class InsurerCountryService {
@@ -41,14 +41,14 @@ export class InsurerCountryService {
        onModuleInit() {
          this.grpcService = this.client.getService<IMotorInsuranceServiceGrpc>('MotorInsuranceService');
        }
-   async CreateInsurerCountry(dto: CreateInsurerCountryDto) {
-      return await firstValueFrom(this.grpcService.CreateInsurerCountry(dto));
+   async CreateInsurerCountry(dto: CreateInsurerCountryDto,meta?: Record<string, any>) {
+      return await firstValueFrom(this.grpcService.CreateInsurerCountry({ ...dto, meta }));
   
     }
     
    
-    async GetInsurerCountry(id: string) {
-      return await firstValueFrom(this.grpcService.GetInsurerCountry({ id }));
+    async GetInsurerCountry(id: string,meta?: Record<string, any>) {
+      return await firstValueFrom(this.grpcService.GetInsurerCountry({ id ,meta}));
     }
   
     async listInsurerCountry(  pagination: {
@@ -120,13 +120,13 @@ export class InsurerCountryService {
  
 
    
-    async updateInsurerCountry(dto: UpdateInsurerCountryDto & { id: string }) {
+    async updateInsurerCountry(dto: UpdateInsurerCountryDto & { id: string,meta?: Record<string, any> }) {
       return await firstValueFrom(this.grpcService.updateInsurerCountry(dto));
     }
   
-    async deleteInsurerCountry(dto:DeleteCountriesDto) {
+    async deleteInsurerCountry(dto:DeleteCountriesDto,meta?: Record<string, any>) {
       return await firstValueFrom(
-        this.grpcService.deleteInsurerCountry({ ids: dto.ids })
+        this.grpcService.deleteInsurerCountry({ ids: dto.ids,meta })
       );
     }
     

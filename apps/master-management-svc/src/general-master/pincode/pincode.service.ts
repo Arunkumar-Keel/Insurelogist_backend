@@ -36,18 +36,6 @@ async createGeneralPincode(dto: CreateGeneralPincodeDto,meta?: any) {
         'City not found while creating pincode'
       );
 
-      await this.auditHelper.log({
-        entityTypeId: 'generalPincode',
-        entityId: dto.cityId,
-        actionDesc: 'CREATE_FAILED',
-        sourceService: 'master-service',
-        severity: 'WARN',
-        metadata: { reason: 'City not found' },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error('Audit log failed', err));
     return ResponseFactory.notFound(
 ResponseMessages.GENERAL_CITY.NOT_FOUND    );
   }
@@ -64,19 +52,7 @@ ResponseMessages.GENERAL_CITY.NOT_FOUND    );
         'Pincode already exists for this city'
       );
 
-      // Audit log
-      await this.auditHelper.log({
-        entityTypeId: 'generalPincode',
-        entityId: existingPincode.id,
-        actionDesc: 'CREATE_DUPLICATE',
-        sourceService: 'master-service',
-        severity: 'WARN',
-        metadata: { reason: 'Duplicate pincode' },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error('Audit log failed', err));
+    
     return ResponseFactory.conflict(
 ResponseMessages.GENERAL_PINCODE.ALREADY_EXISTS    );
   }
@@ -98,7 +74,6 @@ ResponseMessages.GENERAL_PINCODE.ALREADY_EXISTS    );
 
     // Audit log success
     await this.auditHelper.log({
-      entityTypeId: 'generalPincode',
       entityId: newPincode.id,
       actionDesc: 'CREATE',
       sourceService: 'master-service',
@@ -122,8 +97,7 @@ return newPincode
     );
 
     await this.auditHelper.log({
-      entityTypeId: 'generalPincode',
-      actionDesc: 'CREATE_FAILED_EXCEPTION',
+      actionDesc: 'CREATE',
       sourceService: 'master-service',
       severity: 'ERROR',
       metadata: { error: error.message },
@@ -258,7 +232,6 @@ return newPincode
 
       await this.auditHelper
         .log({
-          entityTypeId: 'generalPincode',
           entityId: id,
           actionDesc: 'VIEW',
           sourceService: 'master-service',
@@ -400,17 +373,6 @@ return newPincode
 
       if (!existing) {
         this.logger.warn({ action: 'UPDATE_PINCODE_NOT_FOUND', pincodeId: id });
-        await this.auditHelper.log({
-          entityTypeId: 'generalPincode',
-          entityId: id,
-          actionDesc: 'UPDATE_FAILED_NOT_FOUND',
-          sourceService: 'master-service',
-          severity: 'WARN',
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-        }).catch(err => console.error('Audit log failed', err));
         return ResponseFactory.notFound(`Pincode with ID ${id} not found`);
       }
       const finalPincode = dto.pincode ?? existing.pincode;
@@ -423,18 +385,6 @@ return newPincode
 
         if (duplicate && duplicate.id !== id) {
           this.logger.warn({ action: 'UPDATE_PINCODE_DUPLICATE', pincode: dto.pincode });
-          await this.auditHelper.log({
-            entityTypeId: 'generalPincode',
-            entityId: id,
-            actionDesc: 'UPDATE_FAILED_DUPLICATE',
-            sourceService: 'master-service',
-            severity: 'WARN',
-            fullBeforeData: existing,
-            requestId: meta?.requestId,
-            correlationId: meta?.correlationId,
-            ipAddress: meta?.ipAddress,
-            userAgent: meta?.userAgent,
-          }).catch(err => console.error('Audit log failed', err));
           return ResponseFactory.conflict(ResponseMessages.GENERAL_PINCODE.ALREADY_EXISTS);
         }
       }
@@ -445,18 +395,6 @@ return newPincode
 
       if (!city) {
         this.logger.warn({ action: 'UPDATE_PINCODE_INVALID_CITY', cityId: finalCityId });
-        await this.auditHelper.log({
-          entityTypeId: 'generalPincode',
-          entityId: id,
-          actionDesc: 'UPDATE_FAILED_INVALID_CITY',
-          sourceService: 'master-service',
-          severity: 'WARN',
-          fullBeforeData: existing,
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-        }).catch(err => console.error('Audit log failed', err));
         return ResponseFactory.notFound(ResponseMessages.GENERAL_CITY.NOT_FOUND);
       }
       const updated = await this.repo.update<GeneralPincode, Partial<GeneralPincode>>(
@@ -488,7 +426,7 @@ return newPincode
       await this.auditHelper.log({
         entityTypeId: 'generalPincode',
         entityId: id,
-        actionDesc: 'UPDATE_FAILED_EXCEPTION',
+        actionDesc: 'UPDATE',
         sourceService: 'master-service',
         severity: 'ERROR',
         requestId: meta?.requestId,
@@ -542,9 +480,8 @@ return newPincode
     catch (error) {
       this.logger.error({ action: 'DELETE_PINCODE_ERROR', error: error.message, ids });
       await this.auditHelper.log({
-        entityTypeId: 'generalPincode',
         entityId: Array.isArray(ids) ? ids.join(',') : ids,
-        actionDesc: 'DELETE_FAILED_EXCEPTION',
+        actionDesc: 'DELETE',
         sourceService: 'master-service',
         severity: 'ERROR',
         requestId: meta?.requestId,

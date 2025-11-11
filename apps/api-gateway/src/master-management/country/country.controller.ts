@@ -1,11 +1,15 @@
-import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, UseInterceptors, UploadedFile, Req } from '@nestjs/common';
 import { CountryService } from './country.service';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiConsumes, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { CreateGeneralCountryDto, UpdateGeneralCountryDto, SearchGeneralCountryDto } from '../../master-management/country/dto/country.dto';
 import { CountryValue } from '../../master-management/country/interfaces/general-country.interface';
 import { DeleteDto, PaginationDto } from '@app/shared/dtos/pagination.dto';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { FileUploadError } from '@app/shared/interfaces/file-upload.interface';
+import { RpcException } from '@nestjs/microservices';
+
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
 @Controller("reference")
@@ -14,33 +18,31 @@ export class CountryController {
 
   @Post("general/country")
   @ApiOperation({ summary: "Create a new Country" })
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('logo'))
   @ApiResponse({
     status: 201,
     description: ResponseMessages.GENERAL_COUNTRY.CREATE_SUCCESS,
-    type: BaseResponse<CreateGeneralCountryDto>,
+    type: BaseResponse<CountryValue>,
   })
   async createGeneralCountry(
+    @UploadedFile() file: Express.Multer.File,
     @Body() dto: CreateGeneralCountryDto,
-    @Req() req: ExpressRequest,
+        @Req() req: ExpressRequest,
   ): Promise<BaseResponse<CountryValue>> {
-    const meta = extractMeta(req);
-    const country = await this.countryService.createGeneralCountry(dto, meta);
+        const meta = extractMeta(req);
 
-    return ResponseFactory.created(
-      country,
-      ResponseMessages.GENERAL_COUNTRY.CREATE_SUCCESS,
-    );
+    const country = await this.countryService.createGeneralCountry(dto, file, meta);
+    
+    if (!country) {
+      throw new Error('Failed to create country: response is undefined');
+    }
+
+    return ResponseFactory.created(country, ResponseMessages.GENERAL_COUNTRY.CREATE_SUCCESS);
   }
 
-
-
-
-
-
-
-  // Get CountryList by ID
   @Get("general/country/:id")
-  @ApiOperation({ summary: "Get a  Country by ID" })
+  @ApiOperation({ summary: "Get a Country by ID" })
   @ApiResponse({
     status: 200,
     description: ResponseMessages.GENERAL_COUNTRY.FETCH_SUCCESS,
@@ -48,16 +50,14 @@ export class CountryController {
   })
   async getCountry(
     @Param("id") id: string,
-    @Req() req: ExpressRequest
+     @Req() req: ExpressRequest,
+
   ): Promise<BaseResponse<CountryValue>> {
-    const meta = extractMeta(req);
+            const meta = extractMeta(req);
+
     const country = await this.countryService.getCountry(id, meta);
     return ResponseFactory.success(country, ResponseMessages.GENERAL_COUNTRY.FETCH_SUCCESS);
   }
-
-
-
-
 
   @Get("general/country")
   @ApiOperation({ summary: "Country List with pagination" })
@@ -77,44 +77,36 @@ export class CountryController {
       isActive,
     } = query;
 
-
     const filters: Record<string, any> = {
       isActive,
     };
 
-    const { items, total, currentPage, totalPages, limit: usedLimit } =
-      await this.countryService.listCountry(
-        {
-          page: Number(page),
-          limit: Number(limit),
-          ...filters,
-          searchTerm,
-        },
-        sortBy,
-        sortOrder,
-        searchTerm,
-        dropdown
-      );
+    const result = await this.countryService.listCountry({
+      page: Number(page),
+      limit: Number(limit),
+      ...filters,
+      searchTerm,
+      sortBy,
+      sortOrder,
+      dropdown,
+    });
 
     return ResponseFactory.success(
       {
-        items,
-        total,
-        page: currentPage,
-        limit: usedLimit,
-        totalPages,
+        items: result.items,
+        total: result.total,
+        page: result.currentPage,
+        limit: result.limit,
+        totalPages: result.totalPages,
       },
       ResponseMessages.GENERAL_COUNTRY.FETCH_SUCCESS
     );
   }
 
-
-
-
-
-  // Update Country
   @Put("general/country/:id")
   @ApiOperation({ summary: "Update a Country by ID" })
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('logo'))
   @ApiResponse({
     status: 200,
     description: ResponseMessages.GENERAL_COUNTRY.UPDATE_SUCCESS,
@@ -122,17 +114,27 @@ export class CountryController {
   })
   async updateCountry(
     @Param("id") id: string,
+    @UploadedFile() file: Express.Multer.File,
     @Body() dto: UpdateGeneralCountryDto,
-    @Req() req: ExpressRequest
+         @Req() req: ExpressRequest,
 
   ): Promise<BaseResponse<CountryValue>> {
-    const meta = extractMeta(req);
-
-    const updated = await this.countryService.updateCountry({ ...dto, id, meta });
-    return ResponseFactory.success(updated, ResponseMessages.GENERAL_COUNTRY.UPDATE_SUCCESS,);
+    try {
+                  const meta = extractMeta(req);
+      const updated = await this.countryService.updateCountry(id, dto, file, meta);
+      return ResponseFactory.success(updated, ResponseMessages.GENERAL_COUNTRY.UPDATE_SUCCESS);
+    } catch (error) {
+      if (error instanceof FileUploadError) {
+        throw new RpcException({
+          message: error.message,
+          code: error.code,
+          details: error.details,
+        });
+      }
+      throw error;
+    }
   }
 
-  // Delete Multiple Countries
   @Post("general/country-delete")
   @ApiOperation({ summary: "Delete multiple Countries by IDs" })
   @ApiResponse({
@@ -142,15 +144,14 @@ export class CountryController {
   })
   async deleteCountry(
     @Body() dto: DeleteDto,
-    @Req() req: ExpressRequest
+        @Req() req: ExpressRequest
 
   ): Promise<BaseResponse<null>> {
-    const meta = extractMeta(req);
-
+                      const meta = extractMeta(req);
     await this.countryService.deleteCountry(dto, meta);
-    return ResponseFactory.success(null, ResponseMessages.GENERAL_COUNTRY.DELETE_SUCCESS,);
+    return ResponseFactory.success(null, ResponseMessages.GENERAL_COUNTRY.DELETE_SUCCESS);
   }
-  // Country Search
+
   @Post("general/country-search")
   @ApiOperation({ summary: "Create a country Search" })
   @ApiResponse({
@@ -161,9 +162,7 @@ export class CountryController {
   async countrySearch(
     @Body() searchDto: SearchGeneralCountryDto,
   ): Promise<BaseResponse<{ items: SearchGeneralCountryDto[]; total: number }>> {
-
     const result = await this.countryService.countrySearch(searchDto);
     return ResponseFactory.success(result, 'Search results retrieved successfully');
   }
-
 }

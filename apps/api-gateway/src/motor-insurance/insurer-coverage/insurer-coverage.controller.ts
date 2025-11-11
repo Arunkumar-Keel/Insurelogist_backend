@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Query, Put } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, Put, Req } from '@nestjs/common';
 import { InsurerCoverageService } from './insurer-coverage.service';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
@@ -9,6 +9,8 @@ import {
 } from './dto/insurer-coverage.dto';
 import { InsurerCoverageValue } from './interface/insurer-coverage.interface';
 import { ListInsurerCoverageDto } from './dto/insurer-coverage.dto';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 
 @Controller('reference')
 export class InsurerCoverageController {
@@ -23,8 +25,10 @@ export class InsurerCoverageController {
   })
   async createInsurerCoverage(
     @Body() dto: CreateInsurerCoverageDto,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<InsurerCoverageValue>> {
-    const coverage = await this.insurerCoverageService.createInsurerCoverage(dto);
+    const meta = extractMeta(req);
+    const coverage = await this.insurerCoverageService.createInsurerCoverage(dto,meta);
     return ResponseFactory.created(coverage, 'Coverage created successfully');
   }
 
@@ -35,8 +39,10 @@ export class InsurerCoverageController {
     description: 'Coverage retrieved successfully',
     type: BaseResponse<InsurerCoverageValue>,
   })
-  async getInsurerCoverage(@Param('id') id: string): Promise<BaseResponse<InsurerCoverageValue>> {
-    const coverage = await this.insurerCoverageService.getInsurerCoverage(id);
+  async getInsurerCoverage(@Param('id') id: string,    @Req() req: ExpressRequest
+): Promise<BaseResponse<InsurerCoverageValue>> {
+    const meta = extractMeta(req);
+    const coverage = await this.insurerCoverageService.getInsurerCoverage(id,meta);
     return ResponseFactory.success(coverage, 'Coverage retrieved successfully');
   }
 
@@ -101,8 +107,10 @@ async listInsurerCoverage(
   async updateInsurerCoverage(
     @Param('id') id: string,
     @Body() dto: UpdateInsurerCoverageDto,
+    @Req() req: ExpressRequest
   ): Promise<BaseResponse<InsurerCoverageValue>> {
-    const updated = await this.insurerCoverageService.updateInsurerCoverage({ ...dto, id });
+     const meta = extractMeta(req);
+    const updated = await this.insurerCoverageService.updateInsurerCoverage({ ...dto, id },meta);
     return ResponseFactory.success(updated, 'Coverage updated successfully');
   }
 
@@ -115,8 +123,11 @@ async listInsurerCoverage(
   })
   async deleteInsurerCoverage(
     @Body() dto: DeleteInsurerCoverageDto,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<null>> {
-    await this.insurerCoverageService.deleteInsurerCoverage(dto);
+    const meta = extractMeta(req);
+    await this.insurerCoverageService.deleteInsurerCoverage(dto,meta);
     return ResponseFactory.success(null, 'Deleted successfully');
   }
 }

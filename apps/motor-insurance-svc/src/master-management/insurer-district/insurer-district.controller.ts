@@ -8,14 +8,15 @@ export class InsurerDistrictController {
   constructor(private readonly insurerDistrictService: InsurerDistrictService) {}
 
   @GrpcMethod('MotorInsuranceService', 'CreateInsurerDistrict')
-  async createInsurerDistrict(data: CreateInsurerDistrictDto) {
+  async createInsurerDistrict(data: CreateInsurerDistrictDto& { meta?: any }) {
     const created = await this.insurerDistrictService.createDistrict(data);
     return { district: created };
   }
 
   @GrpcMethod('MotorInsuranceService', 'GetInsurerDistrict')
-  async getDistrict({ id }: { id: string }) {
-    const getById = await this.insurerDistrictService.getDistrict(id);
+  async getDistrict(payload: { id: string; meta?: any }) {
+    const { id, meta } = payload;
+    const getById = await this.insurerDistrictService.getDistrict(id,meta);
     return { district :  getById};
   }
 
@@ -66,15 +67,15 @@ export class InsurerDistrictController {
   }
 
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerDistrict')
-  async updateDistrict(data: { id: string } & UpdateInsurerDistrictDto) {
-    const { id, ...dto } = data;
-    const update = await this.insurerDistrictService.updateDistrict(id, dto);
+  async updateDistrict(data: { id: string,meta?: any } & UpdateInsurerDistrictDto) {
+    const { id,meta, ...dto } = data;
+    const update = await this.insurerDistrictService.updateDistrict(id, dto,meta);
     return {district : update}
   }
 
   @GrpcMethod('MotorInsuranceService', 'DeleteInsurerDistrict')
-  async deleteDistrict(data: { ids: string[] }) {
-    await this.insurerDistrictService.deleteDistrict(data.ids);
+  async deleteDistrict(data: { ids: string[],meta?: any }) {
+    await this.insurerDistrictService.deleteDistrict(data.ids,data.meta);
     return {};
   }
 }

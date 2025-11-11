@@ -70,7 +70,6 @@ export class CityService {
       );
 
       await this.auditHelper.log({
-        entityTypeId: 'generalCity',
         entityId: newCity.id,
         actionDesc: 'CREATE',
         sourceService: 'master-service',
@@ -90,8 +89,7 @@ export class CityService {
       );
 
       await this.auditHelper.log({
-        entityTypeId: 'generalCity',
-        actionDesc: 'CREATE_ERROR',
+        actionDesc: 'CREATE',
         sourceService: 'master-service',
         severity: 'ERROR',
         metadata: { error: error.message },
@@ -184,9 +182,8 @@ export class CityService {
       );
 
       await this.auditHelper.log({
-        entityTypeId: 'generalCity',
         entityId: id,
-        actionDesc: 'GET_CITY',
+        actionDesc: 'VIEW',
         sourceService: 'master-service',
         severity: 'INFO',
         fullAfterData: result,
@@ -206,7 +203,7 @@ export class CityService {
       await this.auditHelper.log({
         entityTypeId: 'generalCity',
         entityId: id,
-        actionDesc: 'GET_CITY_ERROR',
+        actionDesc: 'VIEW',
         sourceService: 'master-service',
         severity: 'ERROR',
         metadata: { error: error.message },
@@ -401,9 +398,8 @@ export class CityService {
       );
 
       await this.auditHelper.log({
-        entityTypeId: 'generalCity',
         entityId: id,
-        actionDesc: 'UPDATE_CITY',
+        actionDesc: 'UPDATE',
         sourceService: 'master-service',
         severity: 'INFO',
         fullBeforeData: existing,
@@ -424,7 +420,7 @@ export class CityService {
       await this.auditHelper.log({
         entityTypeId: 'generalCity',
         entityId: id,
-        actionDesc: 'UPDATE_CITY_ERROR',
+        actionDesc: 'UPDATE',
         sourceService: 'master-service',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
@@ -516,7 +512,6 @@ export class CityService {
         'Error while deleting cities'
       ); await this.auditHelper
         .log({
-          entityTypeId: 'generalCity',
           entityId: Array.isArray(ids) ? ids.join(',') : ids,
           actionDesc: 'DELETE',
           sourceService: 'master-service',
