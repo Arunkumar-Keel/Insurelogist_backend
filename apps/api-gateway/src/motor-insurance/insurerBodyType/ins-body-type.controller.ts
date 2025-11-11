@@ -30,7 +30,7 @@ import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
 
 @ApiTags('Insurer-Vehicle-Body-Type')
-@Controller('reference/motor/insurer/body-type')
+@Controller('reference/insurer/body-type')
 export class InsVehBodyTypeController {
   constructor(private readonly insVehBodytypeService: InsVehBodyTypeService) {}
 

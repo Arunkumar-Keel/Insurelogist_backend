@@ -42,12 +42,7 @@ export class InsurerAddonsService {
       'general addons',
       { returnData: true },
     );
-
-    if (generalAddon.gInsurerId !== dto.gInsurerId) {
-      return ResponseFactory.badRequest(
-        `Addon does not belong to the selected insurer. Expected insurerId ${generalAddon.gInsurerId}, received ${dto.gInsurerId}`
-      );
-    }
+    
 
     const existing = await this.prisma.insurerAddon.findFirst({
       where: {
