@@ -5,8 +5,8 @@ import { CreateInsVehBodyStyleDto, UpdateInsVehBodyStyleDto } from '../dtos/insu
 import { VehicleBodyStyleInterface } from '../interfaces/insuer-veh-body-style.interface';
 
 interface InsVehBodyStyleGrpc {
-  createInsVehBodyStyle(data: CreateInsVehBodyStyleDto): Observable<VehicleBodyStyleInterface>;
-  getInsVehBodyStyle(data: { id: string }): Observable<VehicleBodyStyleInterface>;
+  createInsVehBodyStyle(data: CreateInsVehBodyStyleDto,meta?: Record<string, any>): Observable<VehicleBodyStyleInterface>;
+  getInsVehBodyStyle(data: { id: string,meta?: Record<string, any> }): Observable<VehicleBodyStyleInterface>;
   ListInsVehBodyStyles(data: { page: number; limit: number;   filters: Record<string, string>;
  }): Observable<{
     items: VehicleBodyStyleInterface[];
@@ -14,8 +14,8 @@ interface InsVehBodyStyleGrpc {
     currentPage: number;
     totalPages: number;
   }>;
-  updateInsVehBodyStyle(data: { id: string } & UpdateInsVehBodyStyleDto): Observable<VehicleBodyStyleInterface>;
-  deleteInsVehBodyStyle(data:  { ids: string[]}): Observable<{}>;
+  updateInsVehBodyStyle(data: { id: string ,meta?: Record<string, any>} & UpdateInsVehBodyStyleDto): Observable<VehicleBodyStyleInterface>;
+  deleteInsVehBodyStyle(data:  { ids: string[],meta?: Record<string, any>}): Observable<{}>;
 }
 
 @Injectable()
@@ -28,16 +28,17 @@ export class InsVehBodyStyleService implements OnModuleInit {
     this.grpcService = this.client.getService<InsVehBodyStyleGrpc>('MotorInsuranceService');
   }
 
-  async createInsVehBodyStyle(dto: CreateInsVehBodyStyleDto) {
-    return await firstValueFrom(this.grpcService.createInsVehBodyStyle(dto));
+  async createInsVehBodyStyle(dto: CreateInsVehBodyStyleDto,meta?: Record<string, any>) {
+     const payload = { ...dto, meta };  
+    return await firstValueFrom(this.grpcService.createInsVehBodyStyle(payload));
   }
 
-  async findById(id: string) {
-    return await firstValueFrom(this.grpcService.getInsVehBodyStyle({ id }));
+  async findById(id: string,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.getInsVehBodyStyle({ id ,meta}));
   }
 
-  async update(dto: UpdateInsVehBodyStyleDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.updateInsVehBodyStyle(dto));
+  async update(dto: UpdateInsVehBodyStyleDto & { id: string },meta?: any) {
+    return await firstValueFrom(this.grpcService.updateInsVehBodyStyle({ ...dto, meta }));
   }
 
  async list(pagination: any) {
@@ -69,7 +70,7 @@ export class InsVehBodyStyleService implements OnModuleInit {
 }
 
 
-  async delete(ids: string[]) {
-    return await firstValueFrom(this.grpcService.deleteInsVehBodyStyle({ ids }));
+  async delete(ids: string[],meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.deleteInsVehBodyStyle({ ids,meta }));
   }
 }

@@ -5,16 +5,16 @@ import { InsurerFinancer } from '../interfaces/insurer-financer.interface';
 import { CreateInsurerFinancerDto, UpdateInsurerFinancerDto } from '../dtos/insurer-financer.dto';
 
 interface MotorInsFinancerGrpc {
-  CreateInsFinancer(data: CreateInsurerFinancerDto): Observable<InsurerFinancer>;
-  GetInsFinancer(data: { id: string }): Observable<InsurerFinancer>;
+  CreateInsFinancer(data: CreateInsurerFinancerDto,meta?: Record<string, any>): Observable<InsurerFinancer>;
+  GetInsFinancer(data: { id: string,meta?: Record<string, any> }): Observable<InsurerFinancer>;
   ListInsFinancers(data: { page: number; limit: number, filters: Record<string, string>; }): Observable<{
     items: InsurerFinancer[];
     totalItems: number;
     currentPage: number;
     totalPages: number;
   }>;
-  UpdateInsFinancer(data: { id: string } & UpdateInsurerFinancerDto): Observable<InsurerFinancer>;
-  DeleteInsFinancer(data: { ids: string[] }): Observable<{ deleted: number; ids: string[] }>;
+  UpdateInsFinancer(data: { id: string ,meta?: Record<string, any>} & UpdateInsurerFinancerDto): Observable<InsurerFinancer>;
+  DeleteInsFinancer(data: { ids: string[],meta?: Record<string, any> }): Observable<{ deleted: number; ids: string[] }>;
 }
 
 @Injectable()
@@ -27,16 +27,17 @@ export class InsurerFinancerService implements OnModuleInit {
     this.grpcService = this.client.getService<MotorInsFinancerGrpc>('MotorInsuranceService');
   }
 
-  async createFinancer(dto: CreateInsurerFinancerDto) {
-    return await firstValueFrom(this.grpcService.CreateInsFinancer(dto));
+  async createFinancer(dto: CreateInsurerFinancerDto,meta?: Record<string, any>) {
+    const payload = { ...dto, meta };  
+    return await firstValueFrom(this.grpcService.CreateInsFinancer(payload));
   }
 
-  async findById(id: string) {
-    return await firstValueFrom(this.grpcService.GetInsFinancer({ id }));
+  async findById(id: string,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.GetInsFinancer({ id,meta }));
   }
 
-  async update(dto: UpdateInsurerFinancerDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.UpdateInsFinancer(dto));
+  async update(dto: UpdateInsurerFinancerDto & { id: string },meta?: any) {
+    return await firstValueFrom(this.grpcService.UpdateInsFinancer({ ...dto, meta }));
   }
 
 async list(pagination: any) {
@@ -76,7 +77,7 @@ async list(pagination: any) {
   };
 }
 
-  async delete(ids: string[]) {
-    return await firstValueFrom(this.grpcService.DeleteInsFinancer({ ids }));
+  async delete(ids: string[],meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.DeleteInsFinancer({ ids,meta }));
   }
 }

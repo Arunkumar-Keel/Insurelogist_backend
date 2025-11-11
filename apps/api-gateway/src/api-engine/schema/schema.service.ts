@@ -29,7 +29,6 @@ export class SchemaService {
       this.grpcService = this.client.getService<IApiEngineServiceGrpc>('ApiEngineService');
     }
  async createSchema(dto: CreateSchemaDto) {
-    console.log(dto,"knnnj")
      return await firstValueFrom(this.grpcService.createSchema(dto));
    }
  
