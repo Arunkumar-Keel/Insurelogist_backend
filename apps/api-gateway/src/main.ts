@@ -6,6 +6,7 @@ import { ConfigService } from '@nestjs/config';
 import { BadRequestException, RequestMethod, ValidationPipe } from '@nestjs/common';
 import { Reflector } from "@nestjs/core";
 import { HttpLoggingInterceptor } from '@app/shared/logger';
+import { SwaggerDocumentationConfig } from './config/swagger/swagger.config';
 
 
 
@@ -44,12 +45,12 @@ async function bootstrap() {
   
   app.useGlobalFilters(new GlobalExceptionFilter());
 
-  const config = new DocumentBuilder()
-    .setTitle('IPL API Gateway')
-    .setDescription('REST API → gRPC microservices')
-    .setVersion('1.3')
-    .addBearerAuth()
-    .build();
+  // const config = new DocumentBuilder()
+  //   .setTitle('IPL API Gateway')
+  //   .setDescription('REST API → gRPC microservices')
+  //   .setVersion('1.3')
+  //   .addBearerAuth()
+  //   .build();
 
   app.setGlobalPrefix("api/v1", {
     exclude: [{ path: "/", method: RequestMethod.GET }],
@@ -58,8 +59,10 @@ async function bootstrap() {
   const configService = app.get(ConfigService);
   const port = configService.get<number>('PORT') ?? 3000;  
   
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('docs', app, document);
+  // const document = SwaggerModule.createDocument(app, config);
+  // SwaggerModule.setup('docs', app, document);
+  SwaggerDocumentationConfig.setupSwagger(app);
+
   
 
   await app.listen(port);
