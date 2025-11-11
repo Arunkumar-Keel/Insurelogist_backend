@@ -1,9 +1,11 @@
-import { Controller, Get, Post, Body, Param, Delete, Query, Put } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Delete, Query, Put, Req } from '@nestjs/common';
 import { InsurerDiscountService } from './insurer-discount.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { InsurerDiscountValue } from './interface/insurer-dicount.interface';
 import { CreateInsurerDiscountDto, DeleteDiscountDto, ListDiscountDto, UpdateInsurerDiscountDto } from './dto/insurer-discount.dto';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 
 @Controller("reference")
 export class InsurerDiscountController {
@@ -17,9 +19,12 @@ export class InsurerDiscountController {
      type: BaseResponse<InsurerDiscountValue>,
    })
    async CreateInsurerDiscount(
-     @Body() dto: CreateInsurerDiscountDto
+     @Body() dto: CreateInsurerDiscountDto,
+     @Req() req: ExpressRequest,
+     
    ): Promise<BaseResponse<InsurerDiscountValue>> {
-     const discount = await this.insurerDiscountService.CreateInsurerDiscount(dto);
+        const meta = extractMeta(req);
+     const discount = await this.insurerDiscountService.CreateInsurerDiscount(dto,meta);
      return ResponseFactory.created(discount, "Insurer Discount created successfully");
    }
  
@@ -34,9 +39,13 @@ export class InsurerDiscountController {
      type: BaseResponse<InsurerDiscountValue>,
    })
    async GetInsurerDiscount(
-     @Param("id") id: string
+     @Param("id") id: string,
+        @Req() req: ExpressRequest
+
    ): Promise<BaseResponse<InsurerDiscountValue>> {
-     const discount = await this.insurerDiscountService.GetInsurerDiscount(id);
+        const meta = extractMeta(req);
+
+     const discount = await this.insurerDiscountService.GetInsurerDiscount(id,meta);
      return ResponseFactory.success(discount, " Insurer Discount successfully");
    }
  
@@ -85,9 +94,13 @@ export class InsurerDiscountController {
    })
    async updateInsurerDiscount(
      @Param("id") id: string,
-     @Body() dto: UpdateInsurerDiscountDto
+     @Body() dto: UpdateInsurerDiscountDto,
+         @Req() req: ExpressRequest
+
    ): Promise<BaseResponse<InsurerDiscountValue>> {
-     const updated = await this.insurerDiscountService.updateInsurerDiscount({ ...dto, id });
+            const meta = extractMeta(req);
+
+     const updated = await this.insurerDiscountService.updateInsurerDiscount({ ...dto, id },meta);
      return ResponseFactory.success(updated, "Discount  updated successfully");
    }
  
@@ -100,9 +113,12 @@ export class InsurerDiscountController {
      type: BaseResponse<null>,
    })
    async deleteInsurerDiscount(
-      @Body() dto: DeleteDiscountDto
+      @Body() dto: DeleteDiscountDto,
+      @Req() req: ExpressRequest
+
    ): Promise<BaseResponse<null>> {
-     await this.insurerDiscountService.deleteInsurerDiscount(dto);
+      const meta = extractMeta(req);
+     await this.insurerDiscountService.deleteInsurerDiscount(dto,meta);
      return ResponseFactory.success(null, "Deleted successfully");
    }
  

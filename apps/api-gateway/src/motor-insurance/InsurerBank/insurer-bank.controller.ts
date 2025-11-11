@@ -22,7 +22,7 @@ import { CreateInsurerBankDto, DeleteInsBankDto, InsurerBankListDto, UpdateInsur
 import { InsurerBankInterface } from '../interfaces/insurer-bank.interface';
 
 @ApiTags("Insurer-Bank")
-@Controller('reference/motor/insurer/bank')
+@Controller('reference/insurer/bank')
 export class InsurerBankController {
   constructor(private readonly bankService: InsurerBankService) {}
 

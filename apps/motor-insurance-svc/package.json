@@ -9,8 +9,7 @@
     "prisma:generate": "prisma generate",
     "prisma:reset": "prisma migrate reset"
   },
-
-  "dependencies": {    
+  "dependencies": {
     "@grpc/grpc-js": "^1.13.4",
     "@grpc/proto-loader": "^0.8.0",
     "@nestjs/common": "^11.0.1",
@@ -25,6 +24,7 @@
     "amqplib": "^0.10.9",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.2",
+    "prisma-generator-ts-enums": "^1.1.0",
     "reflect-metadata": "^0.2.2",
     "uuid": "^11.1.0"
   },

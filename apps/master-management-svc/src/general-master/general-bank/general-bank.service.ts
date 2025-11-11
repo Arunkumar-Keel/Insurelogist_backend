@@ -1,145 +1,310 @@
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateGeneralBankDto, UpdateGeneralBankDto } from './dto/general-bank.dto';
 import { GeneralBank } from './interface/general-bank.interface';
-import { ResponseFactory } from '@app/shared';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
+import { RpcException } from '@nestjs/microservices';
+import { status } from '@grpc/grpc-js';
+import { FileUploadService } from '@app/shared/uploads/file-upload/file-upload.service';
+import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
+import type { Logger } from 'pino';
+import { ResponseFactory } from '@app/shared';
 
 @Injectable()
 export class GeneralBankService {
   private readonly repo: RepositoryService;
-  
-      constructor(private readonly prisma: PrismaService) {
-          this.repo = new RepositoryService(prisma);
+
+  constructor(private readonly prisma: PrismaService,
+    private readonly auditHelper: AuditPublisher,
+    @Inject('LOGGER') private readonly logger: Logger,
+  ) {
+    this.repo = new RepositoryService(prisma);
+  }
+  async createGeneralBank(payload: { meta?: any } & CreateGeneralBankDto) {
+    const { meta, ...dto } = payload;
+
+    try {
+      const existingBank = await this.repo.findFirst<GeneralBank>(
+        'generalBank',
+        { name: dto.name, isDeleted: false }
+      );
+
+      if (existingBank) {
+        this.logger.warn(
+          { action: 'CREATE_BANK_DUPLICATE', bankName: dto.name, existingId: existingBank.id },
+          `Bank with name '${dto.name}' already exists`
+        );
+
+       
+        return ResponseFactory.conflict(ResponseMessages.GENERALBANK.ALREADY_EXISTS);
       }
-  async createGeneralBank(dto: CreateGeneralBankDto) {
-  const existingBank = await this.repo.findFirst<GeneralBank>(
-    'generalBank',
-    { name: dto.name, isDeleted: false }
-  );
 
-  if (existingBank) {
-    return ResponseFactory.conflict(ResponseMessages.GENERALBANK.ALREADY_EXISTS);
-  }
+      const newBank = await this.repo.create<GeneralBank, Partial<GeneralBank>>(
+        'generalBank',
+        {
+          name: dto.name,
+          logo: dto.logo,
+          isActive: dto.isActive ?? true,
+          isDeleted: false,
+          createdAt: new Date(),
+        }
+      );
+      this.logger.info(
+        { action: 'CREATE_BANK_SUCCESS', bankId: newBank.id },
+        `Bank '${dto.name}' created successfully`
+      );
 
-  const newBank = await this.repo.create<GeneralBank, Partial<GeneralBank>>(
-    'generalBank',
-    {
-      name: dto.name,
-      isActive: dto.isActive ?? true,
-      isDeleted: false,
-      createdAt: new Date(),
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalBank'),
+        entityId: newBank.id,
+        actionDesc: 'CREATE',
+        sourceService: 'master-service',
+        severity: 'INFO',
+        fullAfterData: newBank,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      return newBank;
+    } catch (error) {
+      this.logger.error(
+        { action: 'CREATE_BANK_ERROR', bankName: dto.name, error: error.message, stack: error.stack },
+        'Error occurred while creating bank'
+      );
+
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalBank'),
+        actionDesc: 'CREATE',
+        sourceService: 'master-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
+      throw error;
     }
-  );
 
-  return  newBank;
-}
-
-
-  async getGeneralBank(id: string) {
-  const generalBank = await this.repo.findFirst<GeneralBank>(
-    'generalBank',
-    { id, isDeleted: false } 
-  );
-
-  if (!generalBank) {
-    return ResponseFactory.notFound(ResponseMessages.GENERALBANK.NOT_FOUND);
   }
+  async getGeneralBank(id: string, meta?: any) {
+    try {
+      const generalBank = await this.repo.findFirst<GeneralBank>(
+        'generalBank',
+        { id, isDeleted: false }
+      );
 
-  return  generalBank;
-}
+      if (!generalBank) {
+        this.logger.warn(
+          { action: 'GET_BANK_NOT_FOUND', bankId: id },
+          `Bank with ID ${id} not found`
+        );
+      }
+      this.logger.info(
+        { action: 'GET_BANK_SUCCESS', bankId: id },
+        'Bank retrieved successfully'
+      );
 
-  async updateBank(dto: { id: string } & UpdateGeneralBankDto) {
-  const existing = await this.repo.findFirst<GeneralBank>(
-    'generalBank',
-    { id: dto.id, isDeleted: false } 
-  );
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalBank'),
+        entityId: id,
+        actionDesc: 'VIEW',
+        sourceService: 'master-service',
+        severity: 'INFO',
+        fullAfterData: generalBank,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      return generalBank;
+    } catch (error) {
+      this.logger.error(
+        { action: 'GET_BANK_ERROR', bankId: id, error: error.message, stack: error.stack },
+        'Error occurred while fetching bank'
+      );
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalBank'),
+        entityId: id,
+        actionDesc: 'VIEW',
+        sourceService: 'master-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
-  if (!existing) {
-    return ResponseFactory.notFound(ResponseMessages.GENERALBANK.NOT_FOUND);
-  }
+      throw error;
 
-  const { id, ...updateData } = dto;
-
-  const updatedBank = await this.repo.update<GeneralBank, Partial<GeneralBank>>(
-    'generalBank',
-    { id },       
-    { 
-      ...updateData,
-      updatedAt: new Date() 
     }
-  );
-
-  return updatedBank;
-}
-
-async listGeneralBank(payload: {
-  page: number;
-  limit: number;
-  searchTerm?: string;
-  sortBy?: string;
-  sortOrder?: 'asc' | 'desc';
-  isActive?: boolean;
-  dropdown?: boolean;
-}) {
-  const { where, orderBy, take, skip, select } = buildQueryOptions({
-    entityName: 'generalBank',
-    filters: { isActive: payload.isActive },
-    searchTerm: payload.searchTerm,
-    sortBy: payload.sortBy,
-    sortOrder: payload.sortOrder,
-    page: payload.page,
-    limit: payload.limit,
-    dropdown: payload.dropdown,
-    deletedField: 'isDeleted',
-  });
-
-  const items = await this.repo.findAll<GeneralBank>('generalBank', { where, orderBy, take, skip, select });
-  const totalItems = await this.repo.count<GeneralBank>('generalBank', where);
-
-  return {
-    items,
-    totalItems,
-    currentPage: payload.page,
-    totalPages: Math.ceil(totalItems / payload.limit),
-  };
-}
-
-
-
-
-  async deleteGeneralBank(ids: string[] | string) {
-  const idArray = Array.isArray(ids) ? ids.filter(Boolean) : [ids].filter(Boolean);
-
-  const existingBanks = await this.repo.findAll<GeneralBank>('generalBank', {
-    where: { id: { in: idArray }, isDeleted: false },
-  });
-
-  if (!existingBanks.length) {
-    return ResponseFactory.notFound(
-      `Banks with IDs ${idArray.join(', ')} not found or already deleted`,
+  }
+ async updateBank(id: string, dto: UpdateGeneralBankDto, meta?: any) {
+  try {
+    const existing = await this.repo.findFirst<GeneralBank>(
+      'generalBank',
+      { id, isDeleted: false } 
     );
+
+    if (!existing) {
+      this.logger.warn(
+        { action: 'UPDATE_BANK_NOT_FOUND', bankId: id },
+        `Bank with ID ${id} not found`
+      );
+
+     
+      return ResponseFactory.notFound(ResponseMessages.GENERALBANK.NOT_FOUND);
+    }
+
+    const updatedBank = await this.repo.update<GeneralBank, Partial<GeneralBank>>(
+      'generalBank',
+      { id },
+      {
+        ...dto, 
+        updatedAt: new Date(),
+      }
+    );
+
+    this.logger.info(
+      { action: 'UPDATE_BANK_SUCCESS', bankId: id },
+      'Bank updated successfully'
+    );
+
+    await this.auditHelper.log({
+      // entityTypeId: await this.entityTypeService.getEntityTypeId('generalBank'),
+      entityId: id,
+      actionDesc: 'UPDATE',
+      sourceService: 'master-service',
+      severity: 'INFO',
+      fullBeforeData: existing,
+      fullAfterData: updatedBank,
+      requestId: meta?.requestId,
+      correlationId: meta?.correlationId,
+      ipAddress: meta?.ipAddress,
+      userAgent: meta?.userAgent,
+    }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
+    return updatedBank;
+  } catch (error) {
+    this.logger.error(
+      { action: 'UPDATE_BANK_ERROR', bankId: id, error: error.message, stack: error.stack },
+      'Error occurred while updating bank'
+    );
+
+    await this.auditHelper.log({
+      // entityTypeId: await this.entityTypeService.getEntityTypeId('generalBank'),
+      entityId: id,
+      actionDesc: 'UPDATE_ERROR',
+      sourceService: 'master-service',
+      severity: 'ERROR',
+      metadata: { error: error.message, stack: error.stack },
+      requestId: meta?.requestId,
+      correlationId: meta?.correlationId,
+      ipAddress: meta?.ipAddress,
+      userAgent: meta?.userAgent,
+    }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
+    throw error;
+  }
+}
+
+
+  async listGeneralBank(payload: {
+    page: number;
+    limit: number;
+    searchTerm?: string;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    isActive?: boolean;
+    dropdown?: boolean;
+  }) {
+    const { where, orderBy, take, skip, select } = buildQueryOptions({
+      entityName: 'generalBank',
+      filters: { isActive: payload.isActive },
+      searchTerm: payload.searchTerm,
+      sortBy: payload.sortBy,
+      sortOrder: payload.sortOrder,
+      page: payload.page,
+      limit: payload.limit,
+      dropdown: payload.dropdown,
+      deletedField: 'isDeleted',
+    });
+
+    const items = await this.repo.findAll<GeneralBank>('generalBank', { where, orderBy, take, skip, select });
+    const totalItems = await this.repo.count<GeneralBank>('generalBank', where);
+
+    return {
+      items,
+      totalItems,
+      currentPage: payload.page,
+      totalPages: Math.ceil(totalItems / payload.limit),
+    };
   }
 
-  const foundIds = existingBanks.map(bank => bank.id);
-  const notFoundIds = idArray.filter(id => !foundIds.includes(id));
 
-  if (notFoundIds.length > 0) {
-    return ResponseFactory.notFound(
-      `Banks with IDs ${notFoundIds.join(', ')} not found or already deleted`,
+
+
+  async deleteGeneralBank(ids: string[] | string,meta?: any) {
+    const idArray = Array.isArray(ids) ? ids.filter(Boolean) : [ids].filter(Boolean);
+
+    const existingBanks = await this.repo.findAll<GeneralBank>('generalBank', {
+      where: { id: { in: idArray }, isDeleted: false },
+    });
+
+    if (!existingBanks.length) {
+      this.logger.warn(
+        { action: 'DELETE_BANK_NOT_FOUND', bankIds: idArray },
+        'No active banks found for the given IDs'
+      );
+     
+      return ResponseFactory.notFound(
+        `Banks with IDs ${idArray.join(', ')} not found or already deleted`,
+      );
+    }
+
+    const foundIds = existingBanks.map(bank => bank.id);
+    const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+
+    if (notFoundIds.length > 0) {
+      this.logger.warn(
+        { action: 'DELETE_BANK_PARTIAL_NOT_FOUND', notFoundIds },
+        'Some banks were not found'
+      );
+     
+      return ResponseFactory.notFound(
+        `Banks with IDs ${notFoundIds.join(', ')} not found or already deleted`,
+      );
+    }
+
+    await this.repo.updateMany(
+      'generalBank',
+      { id: { in: foundIds } },
+      { isDeleted: true, updatedAt: new Date() },
     );
+
+ this.logger.info(
+      { action: 'DELETE_BANK_SUCCESS', deletedIds: foundIds },
+      'Banks deleted successfully'
+    );
+
+    await this.auditHelper.log({
+      // entityTypeId: await this.entityTypeService.getEntityTypeId('generalBank'),
+      entityId: foundIds.join(','),
+      actionDesc: 'DELETE',
+      sourceService: 'master-service',
+      severity: 'INFO',
+      metadata: { deletedIds: foundIds },
+      requestId: meta?.requestId,
+      correlationId: meta?.correlationId,
+      ipAddress: meta?.ipAddress,
+      userAgent: meta?.userAgent,
+    }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
   }
-
-  await this.repo.updateMany(
-    'generalBank',
-    { id: { in: foundIds } },
-    { isDeleted: true, updatedAt: new Date() },
-  );
-
- 
-}
 
 
 }

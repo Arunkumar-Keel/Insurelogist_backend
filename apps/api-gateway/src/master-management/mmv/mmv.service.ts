@@ -12,35 +12,35 @@ import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 import { FileUploadService } from '@app/shared/uploads/file-upload/file-upload.service';
 
 interface IMMVServiceGrpc {
-      CreateMake(data: CreateMakeDto): Observable<VehicleMake>;
-      getMake(data: { id: string }): Observable<VehicleMake>;
+      CreateMake(data: CreateMakeDto,meta?: Record<string, any>): Observable<VehicleMake>;
+      getMake(data: { id: string,meta?: Record<string, any> }): Observable<VehicleMake>;
       listMakes(data: { page: number; limit: number }): Observable<{
            items: Listmakes[];
               total: number;
               currentPage: number;
               page: number;}>;
-      updateMake(data: { id: string } & UpdateMakeDto): Observable<VehicleMake>;
-      deleteMake(data: { ids: string[] }): Observable<{}>;
+      updateMake(data: { id: string ,meta?: Record<string, any>} & UpdateMakeDto): Observable<VehicleMake>;
+      deleteMake(data: { ids: string[],meta?: Record<string, any> }): Observable<{}>;
     
-      createModel(data: CreateModelDto): Observable<VehicleModel>;
-      getModel(data: { id: string }): Observable<VehicleModel>;
+      createModel(data: CreateModelDto,meta?: Record<string, any>): Observable<VehicleModel>;
+      getModel(data: { id: string,meta?: Record<string, any> }): Observable<VehicleModel>;
       listModels(data: { page: number; limit: number }): Observable<{
            items: Listmakes[];
               total: number;
               currentPage: number;
               page: number;}>;
-      updateModel(data: { id: string } & UpdateModelDto): Observable<VehicleModel>;
-      deleteModel(data: { ids: string[]  }): Observable<{}>;
+      updateModel(data: { id: string ,meta?: Record<string, any>} & UpdateModelDto): Observable<VehicleModel>;
+      deleteModel(data: { ids: string[] ,meta?: Record<string, any> }): Observable<{}>;
     
-      createVariant(data: CreateVariantDto): Observable<VehicleVariant>;
-      getVariant(data: { id: string }): Observable<VehicleVariant>;
+      createVariant(data: CreateVariantDto,meta?: Record<string, any>): Observable<VehicleVariant>;
+      getVariant(data: { id: string,meta?: Record<string, any> }): Observable<VehicleVariant>;
       listVariants(data: { page: number; limit: number }): Observable<{
            items: Listmakes[];
               total: number;
               currentPage: number;
               page: number;}>;
-      updateVariant(data: { id: string } & UpdateVariantDto): Observable<VehicleVariant>;
-      deleteVariant(data: { ids: string[] }): Observable<{}>;
+      updateVariant(data: { id: string,meta?: Record<string, any> } & UpdateVariantDto): Observable<VehicleVariant>;
+      deleteVariant(data: { ids: string[],meta?: Record<string, any> }): Observable<{}>;
     
       parseVehicle(data: { query: string; top_k?: number }): Observable<ParseVehicleResponseDto>;
 }
@@ -63,6 +63,7 @@ export class MmvService {
  async createMake(
     dto: CreateMakeDto,
     file?: Express.Multer.File,
+    meta?: Record<string, any>
   ): Promise<MakeResponseDto> {
     let uploadedFilename: string | undefined = undefined;
 
@@ -81,9 +82,10 @@ export class MmvService {
         this.logger.log(`Logo uploaded: ${uploadedFilename}`);
       }
 
-      const payload: CreateMakeDto = {
+      const payload= {
         ...dto,
         logo: uploadedFilename,
+        meta
       };
 
       this.logger.log(`Creating make via gRPC: ${dto.name}`);
@@ -132,9 +134,10 @@ export class MmvService {
   /**
    * Get a single make by ID
    */
-  async getMake(id: string): Promise<MakeResponseDto> {
+  async getMake(id: string,meta?: Record<string, any>): Promise<MakeResponseDto> {
+    
     const make = await firstValueFrom(
-      this.grpcService.getMake({ id })
+      this.grpcService.getMake({ id,meta })
     ) as VehicleMake;
 
     if (!make) {
@@ -160,6 +163,7 @@ export class MmvService {
     id: string,
     dto: UpdateMakeDto,
     file?: Express.Multer.File,
+    meta?: any
   ): Promise<MakeResponseDto> {
     let uploadedFilename: string | undefined = undefined;
     let oldLogoFilename: string | undefined = undefined;
@@ -196,6 +200,7 @@ export class MmvService {
         id,
         ...dto,
         logo: uploadedFilename || dto.logo || existingMake.logo,
+        meta
       };
 
       // ✅ Step 4: Update make via gRPC
@@ -303,12 +308,12 @@ export class MmvService {
   /**
    * Delete one or more makes
    */
-  async deleteMake(dto: DeleteDto): Promise<any> {
+  async deleteMake(dto: DeleteDto,meta?: Record<string, any>): Promise<any> {
     // ✅ Fetch makes to delete their logos
     for (const id of dto.ids) {
       try {
         const make = await firstValueFrom(
-          this.grpcService.getMake({ id })
+          this.grpcService.getMake({ id,meta })
         ) as VehicleMake;
 
         if (make?.logo) {
@@ -323,21 +328,22 @@ export class MmvService {
     }
 
     return await firstValueFrom(
-      this.grpcService.deleteMake({ ids: dto.ids })
+      this.grpcService.deleteMake({ ids: dto.ids,meta })
     );
   }
 
 
-  async createModel(dto: CreateModelDto) {
-    return await firstValueFrom(this.grpcService.createModel(dto));
+  async createModel(dto: CreateModelDto,meta?: Record<string, any>) {
+     const payload = { ...dto, meta };  
+    return await firstValueFrom(this.grpcService.createModel(payload));
   }
 
-  async getModel(id: string) {
-    return await firstValueFrom(this.grpcService.getModel({ id }));
+  async getModel(id: string,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.getModel({ id ,meta}));
   }
 
-  async updateModel(dto: UpdateModelDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.updateModel(dto));
+  async updateModel(dto: UpdateModelDto & { id: string },meta?: any) {
+    return await firstValueFrom(this.grpcService.updateModel({ ...dto, meta }));
   }
 
  async listModels(pagination: Listmakes) {
@@ -375,20 +381,21 @@ export class MmvService {
 }
 
 
-  async deleteModel(dto:DeleteDto) {
-    return await firstValueFrom(this.grpcService.deleteModel({ ids:dto.ids }));
+  async deleteModel(dto:DeleteDto,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.deleteModel({ ids:dto.ids,meta }));
   }
 
-  async createVariant(dto: CreateVariantDto) {
-    return await firstValueFrom(this.grpcService.createVariant(dto));
+  async createVariant(dto: CreateVariantDto,meta?: Record<string, any>) {
+      const payload = { ...dto, meta };  
+    return await firstValueFrom(this.grpcService.createVariant(payload));
   }
 
-  async getVariant(id: string) {
-    return await firstValueFrom(this.grpcService.getVariant({ id }));
+  async getVariant(id: string,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.getVariant({ id,meta }));
   }
 
-  async updateVariant(dto: UpdateVariantDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.updateVariant(dto));
+  async updateVariant(dto: UpdateVariantDto  & { id: string },meta?: any ) {
+    return await firstValueFrom(this.grpcService.updateVariant({ ...dto, meta }));
   }
 
   async listVariants(query: ListVariantsDto) {
@@ -439,9 +446,9 @@ export class MmvService {
 
 
 
-  async deleteVariant(dto:DeleteDto) {
+  async deleteVariant(dto:DeleteDto,meta?: Record<string, any>) {
     return await firstValueFrom(
-      this.grpcService.deleteVariant({ ids:dto.ids })
+      this.grpcService.deleteVariant({ ids:dto.ids,meta })
     );
   }
 

@@ -11,18 +11,19 @@ export class InsuranceKeyValueStoreController {
   constructor(private readonly storeService: InsuranceKeyValueStoreService) {}
 
   @GrpcMethod('MotorInsuranceService', 'CreateInsurerKeyValueStore')
-  async createStore(data: CreateInsurerKeyValueStoreDto) {
+  async createStore(data: CreateInsurerKeyValueStoreDto& { meta?: any }) {
     return this.storeService.createStore(data);
   }
 
   @GrpcMethod('MotorInsuranceService', 'GetInsurerKeyValueStore')
-  async getStore(data: { id: string }) {
-    return this.storeService.getStore(data.id);
+  async getStore(data: { id: string ;meta?: any}) {
+    return this.storeService.getStore(data.id,data.meta);
   }
 
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerKeyValueStore')
-  async updateStore(data: { id: string } & UpdateInsurerKeyValueStoreDto) {
-    return this.storeService.updateStore(data);
+  async updateStore(data: { id: string;meta?: any } & UpdateInsurerKeyValueStoreDto) {
+    const { meta, ...dto } = data;
+    return this.storeService.updateStore(dto,meta);
   }
 
   @GrpcMethod('MotorInsuranceService', 'ListInsurerKeyValueStores')
@@ -67,7 +68,7 @@ export class InsuranceKeyValueStoreController {
   }
 
   @GrpcMethod('MotorInsuranceService', 'DeleteInsurerKeyValueStore')
-  async bulkDelete(data: { ids: string[] }) {
-    return this.storeService.bulkDeleteStores(data.ids);
+  async bulkDelete(data: { ids: string[] ,meta?: any }) {
+    return this.storeService.bulkDeleteStores(data.ids,data.meta);
   }
 }

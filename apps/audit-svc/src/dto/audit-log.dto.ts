@@ -20,3 +20,23 @@ export class CreateAuditLogDto {
   metadata?: any;
   status?: string;
 }
+
+
+export class CreateThirdpartyAuditDto {
+  partner: string; 
+  partnerEndpoint?: string;
+  requestId?: string;
+  correlationId?: string;
+  sourceService: string; 
+  method?: string; 
+  statusCode?: number;
+  status?: string; 
+  durationMs?: number;
+  requestHeaders?: any;
+  requestPayload?: string;
+  responseHeaders?: any;
+  responsePayload?: string;
+  errorMessage?: string;
+  retryCount?: number;
+}
+

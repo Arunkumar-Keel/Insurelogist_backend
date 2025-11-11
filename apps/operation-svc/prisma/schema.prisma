@@ -8,3 +8,8 @@ datasource db {
   provider = "postgresql"
   url      = env("OPERATION_SVC_DATABASE_URL")
 }
+
+generator enums {
+  provider = "node node_modules/prisma-generator-ts-enums"
+  output   = "../../../libs/shared/src/enums/operation-svc.enums.ts"
+}

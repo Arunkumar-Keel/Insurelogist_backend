@@ -101,15 +101,22 @@ entity ??= await this.repo.create<Entity, Partial<Entity>>(
 
 async getBranchWithAddress(id: string) {
   return this.prisma.$transaction(async (tx) => {
-    // Step 1: Fetch the branch with address and bank details
     const branch = await tx.generalBankBranch.findUnique({
       where: { id },
       include: {
-        bank: true, // Include the associated bank
+        bank: true,
         addresses: {
           where: { isDeleted: false },
           take: 1,
-          include: { address: true },
+          include: {
+            entityType: true, 
+            address: {
+              include: {
+                city: true,
+                pinCode: true,
+              },
+            },
+          },
         },
       },
     });
@@ -124,25 +131,15 @@ async getBranchWithAddress(id: string) {
     }
     const address = addressMapping.address;
 
-    // Step 2: Get entity type ID for 'Branch'
-    const entityType = await tx.generalEntityType.findFirst({
-      where: { name: "Branch", isDeleted: false },
-    });
-
-    if (!entityType) {
-      throw ResponseFactory.conflict("Entity type 'Branch' not found");
-    }
-
-    // Step 3: Fetch contacts linked to this branch entity
+    const entityType = addressMapping.entityType; 
     const contacts = await tx.generalContact.findMany({
       where: {
         entityId: id,
-        entityTypeId: entityType.id,
+        entityTypeId: entityType?.id,
         isDeleted: false,
       },
     });
 
-    // Step 4: Return combined structure
     return {
       branch: {
         id: branch.id,
@@ -154,12 +151,14 @@ async getBranchWithAddress(id: string) {
         updatedBy: branch.updatedBy,
         createdAt: branch.createdAt,
         updatedAt: branch.updatedAt,
-        bank: branch.bank ? { 
-          id: branch.bank.id,
-          name: branch.bank.name,
-          isActive: branch.bank.isActive,
-          isDeleted: branch.bank.isDeleted,
-        } : null,
+        bank: branch.bank
+          ? {
+              id: branch.bank.id,
+              name: branch.bank.name,
+              isActive: branch.bank.isActive,
+              isDeleted: branch.bank.isDeleted,
+            }
+          : null,
       },
       address: {
         addressLine1: address.addressLine1,
@@ -171,6 +170,13 @@ async getBranchWithAddress(id: string) {
         longitude: address.longitude,
         createdBy: address.createdBy,
         updatedBy: address.updatedBy,
+        city: address.city
+          ? { id: address.city.id, name: address.city.name }
+          : null,
+        pinCode: address.pinCode
+          ? { id: address.pinCode.id, code: address.pinCode.pincode }
+          : null,
+        
       },
       contacts: contacts.map((c) => ({
         id: c.id,
@@ -184,6 +190,7 @@ async getBranchWithAddress(id: string) {
     };
   });
 }
+
 
 
 
@@ -481,12 +488,19 @@ async listBranch(filters: {
             cityId: addressData.cityId,
             latitude: addressData.latitude || 0,
             longitude: addressData.longitude || 0,
-            entityType: branch.addresses?.[0]?.entityType
-              ? {
-                  id: branch.addresses[0].entityType.id,
-                  name: branch.addresses[0].entityType.name,
-                }
-              : null,
+             city: addressData.city
+            ? {
+                id: addressData.city.id,
+                name: addressData.city.name,
+              }
+            : null,
+          pinCode: addressData.pinCode
+            ? {
+                id: addressData.pinCode.id,
+                code: addressData.pinCode.pincode,
+              }
+            : null,
+           
           }
         : null,
       contacts: branchContacts.map((c) => ({
@@ -498,7 +512,6 @@ async listBranch(filters: {
       })),
     };
   });
-
   return {
     data: {
       items,

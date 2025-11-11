@@ -1,15 +1,18 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateInsurerFinancerDto, UpdateInsurerFinancerDto } from '../model/dtos/insurer-financer.dto';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
-
+import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
+import type { Logger } from 'pino';
 @Injectable()
 export class InsurerFinancerService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
-  ) {}
+    private readonly auditHelper: AuditPublisher,
+    @Inject('LOGGER') private readonly logger: Logger,
+  ) { }
 
   private async enrichFinancerData(financer: any) {
     const [insurer, generalFinancer] = await Promise.all([
@@ -36,24 +39,26 @@ export class InsurerFinancerService {
     };
   }
 
-  async createFinancer(dto: CreateInsurerFinancerDto) {
-    const insurer = await this.grpcValidator.verify(
-      'masters',
-      'GetInsurer',
-      { id: dto.gInsurerId },
-      'insurer master',
-      { returnData: true }
-    );
-
-    const isGeneralFinancerExists = await this.grpcValidator.verify(
-      'masters',
-      'GetGeneralFinancerListMaster',
-      { id: dto.gFinancerId },
-      'general financer',
-      { returnData: true }
-    );
-
+  async createFinancer(payload: { meta?: any } & CreateInsurerFinancerDto) {
+    const { meta, ...dto } = payload;
     try {
+      const insurer = await this.grpcValidator.verify(
+        'masters',
+        'GetInsurer',
+        { id: dto.gInsurerId },
+        'insurer master',
+        { returnData: true }
+      );
+
+      const isGeneralFinancerExists = await this.grpcValidator.verify(
+        'masters',
+        'GetGeneralFinancerListMaster',
+        { id: dto.gFinancerId },
+        'general financer',
+        { returnData: true }
+      );
+
+
       const create = await this.prisma.insurerFinancer.create({
         data: {
           gInsurerId: dto.gInsurerId,
@@ -65,68 +70,124 @@ export class InsurerFinancerService {
           createdBy: dto.createdBy,
         },
       });
-      
+      this.logger.info(
+        { action: 'CREATE_FINANCERLIST_SUCCESS', id: create.id },
+        'New financer list entry created successfully'
+      );
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+        entityId: create.id,
+        actionDesc: 'CREATE',
+        sourceService: 'insurer-service',
+        severity: 'INFO',
+        fullAfterData: create,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       return {
         ...create,
         gInsurerName: insurer.companyName || null,
         gFinancerName: isGeneralFinancerExists.name || null,
       };
     } catch (error) {
-      console.log('Prisma error (local log):', error);
+      this.logger.error(
+        {
+          action: 'CREATE',
+          name: dto.name,
+          error: error.message,
+          stack: error.stack,
+        },
+        'Error occurred while creating financer list entry'
+      );
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+        actionDesc: 'CREATE',
+        sourceService: 'insurer-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       throw error;
     }
   }
 
-  async getFinancer(id: string) {
-    const financer = await this.prisma.insurerFinancer.findUnique({
-      where: { id, isDeleted: false },
-    });
-
-    if (!financer) {
-      throw new RpcException({
-        code: 'NOT_FOUND',
-        message: `Financer with ID ${id} not found`,
+  async getFinancer(id: string, meta?: any) {
+    try {
+      const financer = await this.prisma.insurerFinancer.findUnique({
+        where: { id, isDeleted: false },
       });
-    }
 
-    return this.enrichFinancerData(financer);
+      if (!financer) {
+        throw new RpcException({
+          code: 'NOT_FOUND',
+          message: `Financer with ID ${id} not found`,
+        });
+      }
+
+      return this.enrichFinancerData(financer);
+    } catch (error) {
+      this.logger.error({
+        action: 'GET_GENERAL_FINANCER_ERROR',
+        financerId: id,
+        error: error.message,
+        stack: error.stack,
+      }, 'Error fetching financer details');
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+        actionDesc: 'VIEW',
+        sourceService: 'insurer-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      throw error;
+    }
   }
 
-  async updateFinancer(dto: { id: string } & UpdateInsurerFinancerDto) {
-    const existing = await this.prisma.insurerFinancer.findUnique({
-      where: { id: dto.id, isDeleted: false },
-    });
-
-    if (!existing) {
-      throw new RpcException({
-        code: 'NOT_FOUND',
-        message: `Financer with ID ${dto.id} not found`,
-      });
-    }
-
-    // Validate gInsurerId if provided
-    if (dto.gInsurerId) {
-      await this.grpcValidator.verify(
-        'masters',
-        'GetInsurer',
-        { id: dto.gInsurerId },
-        'insurer master',
-        { returnData: true }
-      );
-    }
-
-    // Validate gFinancerId if provided
-    if (dto.gFinancerId) {
-      await this.grpcValidator.verify(
-        'masters',
-        'GetGeneralFinancerListMaster',
-        { id: dto.gFinancerId },
-        'general financer',
-        { returnData: true }
-      );
-    }
-
+  async updateFinancer(dto: { id: string } & UpdateInsurerFinancerDto, meta?: any) {
     try {
+
+      const existing = await this.prisma.insurerFinancer.findUnique({
+        where: { id: dto.id, isDeleted: false },
+      });
+
+      if (!existing) {
+        throw new RpcException({
+          code: 'NOT_FOUND',
+          message: `Financer with ID ${dto.id} not found`,
+        });
+      }
+
+      // Validate gInsurerId if provided
+      if (dto.gInsurerId) {
+        await this.grpcValidator.verify(
+          'masters',
+          'GetInsurer',
+          { id: dto.gInsurerId },
+          'insurer master',
+          { returnData: true }
+        );
+      }
+
+      // Validate gFinancerId if provided
+      if (dto.gFinancerId) {
+        await this.grpcValidator.verify(
+          'masters',
+          'GetGeneralFinancerListMaster',
+          { id: dto.gFinancerId },
+          'general financer',
+          { returnData: true }
+        );
+      }
+
       const updated = await this.prisma.insurerFinancer.update({
         where: { id: dto.id },
         data: {
@@ -138,13 +199,46 @@ export class InsurerFinancerService {
           updatedBy: dto.updatedBy,
         },
       });
-
+      this.logger.info({
+        action: 'UPDATE_GENERAL_FINANCER_SUCCESS',
+        financerId: dto.id,
+        updatedFields: dto,
+      }, 'Financer updated successfully');
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+        entityId: updated.id,
+        actionDesc: 'UPDATE',
+        sourceService: 'insurer-service',
+        severity: 'INFO',
+        fullBeforeData: existing,
+        fullAfterData: updated,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       return this.enrichFinancerData(updated);
     } catch (error) {
-      throw new RpcException({
-        code: 'INTERNAL_ERROR',
-        message: `Failed to update financer: ${error.message}`,
-      });
+      this.logger.error({
+        action: 'UPDATE_GENERAL_FINANCER_ERROR',
+        financerId: dto.id,
+        error: error.message,
+        stack: error.stack,
+      }, 'Error updating financer record');
+
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+        actionDesc: 'UPDATE',
+        sourceService: 'insurer-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
+      throw error;
     }
   }
 
@@ -198,25 +292,25 @@ export class InsurerFinancerService {
 
       const selectFields = dropdown
         ? {
-            id: true,
-            gInsurerId: true,
-            gFinancerId: true,
-            code: true,
-            name: true,
-          }
+          id: true,
+          gInsurerId: true,
+          gFinancerId: true,
+          code: true,
+          name: true,
+        }
         : {
-            id: true,
-            gInsurerId: true,
-            gFinancerId: true,
-            code: true,
-            name: true,
-            isActive: true,
-            isDeleted: true,
-            createdBy: true,
-            updatedBy: true,
-            createdAt: true,
-            updatedAt: true,
-          };
+          id: true,
+          gInsurerId: true,
+          gFinancerId: true,
+          code: true,
+          name: true,
+          isActive: true,
+          isDeleted: true,
+          createdBy: true,
+          updatedBy: true,
+          createdAt: true,
+          updatedAt: true,
+        };
 
       const [items, totalItems] = await Promise.all([
         this.prisma.insurerFinancer.findMany({
@@ -243,25 +337,25 @@ export class InsurerFinancerService {
     }
   }
 
-  async deleteFinancer(ids: string[]) {
-    const existing = await this.prisma.insurerFinancer.findMany({
-      where: {
-        id: { in: ids },
-        isDeleted: false,
-      },
-      select: { id: true },
-    });
-
-    if (existing.length !== ids.length) {
-      const foundIds = existing.map(item => item.id);
-      const notFoundIds = ids.filter(id => !foundIds.includes(id));
-      throw new RpcException({
-        code: 'NOT_FOUND',
-        message: `Financer(s) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`,
-      });
-    }
-
+  async deleteFinancer(ids: string[], meta?: any) {
     try {
+      const existing = await this.prisma.insurerFinancer.findMany({
+        where: {
+          id: { in: ids },
+          isDeleted: false,
+        },
+        select: { id: true },
+      });
+      const foundIds = existing.map(item => item.id);
+
+      if (existing.length !== ids.length) {
+        const notFoundIds = ids.filter(id => !foundIds.includes(id));
+        throw new RpcException({
+          code: 'NOT_FOUND',
+          message: `Financer(s) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`,
+        });
+      }
+
       // Soft delete by setting isDeleted to true
       await this.prisma.insurerFinancer.updateMany({
         where: { id: { in: ids } },
@@ -270,13 +364,36 @@ export class InsurerFinancerService {
           deletedAt: new Date(),
         },
       });
+      this.logger.info({
+        action: 'DELETE_GENERAL_FINANCER_SUCCESS',
+        deletedIds: foundIds,
+      }, 'Financer(s) soft deleted successfully');
 
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityId: foundIds.join(','),
+        actionDesc: 'DELETE',
+        sourceService: 'insurer-service',
+        severity: 'INFO',
+        metadata: { deletedIds: foundIds },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       return { deleted: ids.length, ids };
     } catch (error) {
-      throw new RpcException({
-        code: 'INTERNAL_ERROR',
-        message: `Failed to delete financers: ${error.message}`,
-      });
+      await this.auditHelper.log({
+        actionDesc: 'DELETE',
+        sourceService: 'insurer-service',
+        severity: 'ERROR',
+        metadata: { error: error.message },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      throw error;
     }
   }
 }

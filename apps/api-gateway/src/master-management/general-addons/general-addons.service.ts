@@ -7,10 +7,8 @@ import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface IMasterManagementServiceGrpc {
 
- CreateGeneralAddons(data: CreateAddonsDto): Observable<GeneralAddonsValue>;
-  ListGeneralAddonsAll(data: {}): Observable<{ items: GeneralAddonsValue[] }>;
-  GetGeneralAddons(data: { id: string }): Observable<GeneralAddonsValue>;
-  GetAddonIplId(data: { iplAddonId: string }): Observable<GeneralAddonsValue>;
+ CreateGeneralAddons(data: CreateAddonsDto,meta?: Record<string, any>): Observable<GeneralAddonsValue>;
+  GetGeneralAddons(data: { id: string ,meta?: Record<string, any>}): Observable<GeneralAddonsValue>;
   
   listGeneralAddons(data: { page: number; limit: number }): Observable<{
       items: GeneralAddonsValue[];
@@ -18,8 +16,8 @@ interface IMasterManagementServiceGrpc {
       currentPage: number;
       totalPages: number;
     }>;
-  updateGeneralAddons(data: { id: string } & UpdateAddonsDto): Observable<GeneralAddonsValue>;
-  deleteGeneralAddons(data: { ids: string[] }): Observable<{}>;
+  updateGeneralAddons(data: { id: string,meta?: Record<string, any> } & UpdateAddonsDto): Observable<GeneralAddonsValue>;
+  deleteGeneralAddons(data: { ids: string[] ,meta?: Record<string, any>}): Observable<{}>;
   SearchGeneralAddons(data: SearchAddonsDto): Observable<{ items: SearchAddonsDto[]; total: number }>;
 }
 @Injectable()
@@ -31,22 +29,18 @@ export class GeneralAddonsService {
     onModuleInit() {
       this.grpcService = this.client.getService<IMasterManagementServiceGrpc>('MasterManagementService');
     }
-  async CreateGeneralAddons(dto: CreateAddonsDto) {
-    return await firstValueFrom(this.grpcService.CreateGeneralAddons(dto));
+  async CreateGeneralAddons(dto: CreateAddonsDto,meta?: Record<string, any>) {
+          const payload = { ...dto, meta };  
+    return await firstValueFrom(this.grpcService.CreateGeneralAddons(payload));
 
   }
   
-  async ListGeneralAddonsAll() {
-    const res = await firstValueFrom(this.grpcService.ListGeneralAddonsAll({}));
-    return res.items;
-  }
+  
 
-  async GetGeneralAddons(id: string) {
-    return await firstValueFrom(this.grpcService.GetGeneralAddons({ id }));
+  async GetGeneralAddons(id: string,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.GetGeneralAddons({ id ,meta}));
   }
- async getAddonIplId(iplAddonId: string) {
-    return await firstValueFrom(this.grpcService.GetAddonIplId({ iplAddonId }));
-  }
+ 
  async listGeneralAddons(pagination: { page: number; limit: number; filters?: Record<string, any>; sortBy?: string; sortOrder?: "asc"|"desc"; searchTerm?: string; dropdown?: boolean }) {
   const { page, limit, filters = {}, sortBy, sortOrder, searchTerm, dropdown } = pagination;
 
@@ -71,13 +65,13 @@ export class GeneralAddonsService {
 
 
     
-  async updateGeneralAddons(dto: UpdateAddonsDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.updateGeneralAddons(dto));
+  async updateGeneralAddons(dto: UpdateAddonsDto & { id: string },meta?: any) {
+    return await firstValueFrom(this.grpcService.updateGeneralAddons({ ...dto, meta }));
   }
 
-  async deleteGeneralAddons(dto: DeleteDto) {
+  async deleteGeneralAddons(dto: DeleteDto,meta?: Record<string, any>) {
     return await firstValueFrom(
-      this.grpcService.deleteGeneralAddons({ ids: dto.ids})
+      this.grpcService.deleteGeneralAddons({ ids: dto.ids,meta})
     );
   }
   

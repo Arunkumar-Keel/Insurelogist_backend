@@ -7,8 +7,8 @@ import { ListBodyType } from './interface/motor-body-type.interface';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface MotorbodyTypeGrpc {
-  createBodyType(data: CreateBodyTypeDto): Observable<VehicleBodyType>;
-  getBodyType(data: { id: string }): Observable<VehicleBodyType>;
+  createBodyType(data: CreateBodyTypeDto,meta?: Record<string, any>): Observable<VehicleBodyType>;
+  getBodyType(data: { id: string,meta?: Record<string, any> }): Observable<VehicleBodyType>;
   listBodyTypes(data: { page: number; limit: number }): Observable<{
     items: VehicleBodyType[];
     totalItems: number;
@@ -16,8 +16,8 @@ interface MotorbodyTypeGrpc {
     totalPages: number;
   }>;
 
-  updateBodyType(data: { id: string } & UpdateBodyTypeDto): Observable<VehicleBodyType>;
-  deleteBodyType(data: { ids: string[] }): Observable<{}>;
+  updateBodyType(data: { id: string,meta?: Record<string, any> } & UpdateBodyTypeDto): Observable<VehicleBodyType>;
+  deleteBodyType(data: { ids: string[],meta?: Record<string, any> }): Observable<{}>;
 
 }
 
@@ -31,19 +31,20 @@ export class MotorBodyTypeService {
         this.grpcService = this.client.getService<MotorbodyTypeGrpc>('MasterManagementService');
       }
 
-async createBodyType(dto: CreateBodyTypeDto) {
-    return await firstValueFrom(this.grpcService.createBodyType(dto));
+async createBodyType(dto: CreateBodyTypeDto,meta?: Record<string, any>) {
+    const payload = { ...dto, meta };  
+    return await firstValueFrom(this.grpcService.createBodyType(payload));
   }
 
-async getBodyType(id: string) {
-    const bodyType = await firstValueFrom(this.grpcService.getBodyType({ id }));
+async getBodyType(id: string,meta?: Record<string, any>) {
+    const bodyType = await firstValueFrom(this.grpcService.getBodyType({ id ,meta}));
     return bodyType;
   
 }
 
 
-  async updateBodyType(dto: UpdateBodyTypeDto & { id: any }) {
-    return await firstValueFrom(this.grpcService.updateBodyType(dto));
+  async updateBodyType(dto: UpdateBodyTypeDto & { id: any },meta?: any) {
+    return await firstValueFrom(this.grpcService.updateBodyType({ ...dto, meta }));
   }
   
   async listBodyType(pagination:ListBodyType) {
@@ -72,7 +73,7 @@ async getBodyType(id: string) {
   totalPages: limit > 0 ? Math.ceil(total / limit) : 1,
     };
   }
-  async deleteBodyType(dto:DeleteDto) {
-    return await firstValueFrom(this.grpcService.deleteBodyType({ ids: dto.ids }));
+  async deleteBodyType(dto:DeleteDto,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.deleteBodyType({ ids: dto.ids,meta  }));
   }
 }

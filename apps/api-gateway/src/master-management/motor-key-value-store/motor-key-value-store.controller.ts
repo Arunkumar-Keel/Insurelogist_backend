@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/common';
 import { MotorKeyValueStoreService } from './motor-key-value-store.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
@@ -6,6 +6,8 @@ import { CreateKeyValueStoreDto, UpdateKeyValueStoreDto, SearchCategoryDto, List
 import { KeyValueStore } from './interface/key-value-store.interface';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 
 @Controller("reference")
 export class MotorKeyValueStoreController {
@@ -20,9 +22,11 @@ export class MotorKeyValueStoreController {
     type: BaseResponse<KeyValueStore>,
   })
   async createKeyValueStore(
-    @Body() dto: CreateKeyValueStoreDto
+    @Body() dto: CreateKeyValueStoreDto,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<KeyValueStore>> {
-    const keyValue = await this.motorKeyValueStoreService.createKeyValueStore(dto);
+    const meta = extractMeta(req);
+    const keyValue = await this.motorKeyValueStoreService.createKeyValueStore(dto,meta);
     return ResponseFactory.created(keyValue, ResponseMessages.KEY_VALUE.CREATE_SUCCESS);
   }
 
@@ -36,9 +40,12 @@ export class MotorKeyValueStoreController {
     type: BaseResponse<KeyValueStore>,
   })
   async getKeyValueStore(
-    @Param("id") id: string
+    @Param("id") id: string,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<KeyValueStore>> {
-    const keyValue = await this.motorKeyValueStoreService.getKeyValueStore(id);
+    const meta = extractMeta(req);
+    const keyValue = await this.motorKeyValueStoreService.getKeyValueStore(id,meta);
     return ResponseFactory.success(keyValue, ResponseMessages.KEY_VALUE.FETCH_SUCCESS);
   }
   
@@ -80,9 +87,12 @@ export class MotorKeyValueStoreController {
   })
   async updateKeyValueStore(
     @Param("id") id: string,
-    @Body() dto: UpdateKeyValueStoreDto
+    @Body() dto: UpdateKeyValueStoreDto,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<KeyValueStore>> {
-    const updated = await this.motorKeyValueStoreService.updateKeyValueStore({ ...dto, id });
+    const meta = extractMeta(req);
+    const updated = await this.motorKeyValueStoreService.updateKeyValueStore({ ...dto, id },meta);
     return ResponseFactory.success(updated, ResponseMessages.KEY_VALUE.UPDATE_SUCCESS);
   }
 
@@ -95,9 +105,12 @@ export class MotorKeyValueStoreController {
     type: BaseResponse<null>,
   })
   async deleteKeyValueStore(
-    @Body() dto: DeleteDto
+    @Body() dto: DeleteDto,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<null>> {
-    await this.motorKeyValueStoreService.deleteKeyValueStore(dto);
+      const meta = extractMeta(req);
+    await this.motorKeyValueStoreService.deleteKeyValueStore(dto,meta);
     return ResponseFactory.success(null, ResponseMessages.KEY_VALUE.DELETE_SUCCESS);
   }
 

@@ -8,14 +8,15 @@ export class InsurerCountryController {
   constructor(private readonly insurerCountryService: InsurerCountryService) { }
 
   @GrpcMethod('MotorInsuranceService', 'CreateInsurerCountry')
-  async createInsurerCountry(data: CreateInsurerCountryDto) {
+  async createInsurerCountry(data: CreateInsurerCountryDto & { meta?: any }) {
     const created = await this.insurerCountryService.createCountry(data);
     return { country: created };
   }
 
   @GrpcMethod('MotorInsuranceService', 'GetInsurerCountry')
-  async getCountry({ id }: { id: string }) {
-    const country = await this.insurerCountryService.getCountry(id);
+  async getCountry(payload: { id: string ;meta?: any }) {
+    const { id, meta } = payload;
+    const country = await this.insurerCountryService.getCountry(id,meta);
     return { country };
   }
 
@@ -72,14 +73,14 @@ export class InsurerCountryController {
   }
 
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerCountry')
-  async updateCountry(data: { id: string } & UpdateInsurerCountryDto) {
-    const { id, ...dto } = data;
-    return this.insurerCountryService.updateCountry(id, dto);
+  async updateCountry(data: { id: string,meta?: any } & UpdateInsurerCountryDto) {
+    const { id, meta,...dto } = data;
+    return this.insurerCountryService.updateCountry(id, dto,meta);
   }
 
   @GrpcMethod('MotorInsuranceService', 'DeleteInsurerCountry')
-  async deleteCountry(data: { ids: string[] }) {
-   await  this.insurerCountryService.deleteCountry(data.ids);
+  async deleteCountry(data: { ids: string[],meta?: any }) {
+   await  this.insurerCountryService.deleteCountry(data.ids,data.meta);
     return {};
   }
 

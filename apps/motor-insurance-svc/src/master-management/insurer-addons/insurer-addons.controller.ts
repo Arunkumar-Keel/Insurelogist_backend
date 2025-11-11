@@ -8,21 +8,23 @@ export class InsurerAddonsController {
   constructor(private readonly insurerAddonsService: InsurerAddonsService) { }
 
   @GrpcMethod('MotorInsuranceService', 'CreateInsurerAddon')
-  async CreateInsurerAddon(data: CreateAddonsDto) {
+  async CreateInsurerAddon(data: CreateAddonsDto& { meta?: any }) {
     const addon =  await this.insurerAddonsService.CreateInsurerAddon(data);
     return {addon}
   }
 
   @GrpcMethod('MotorInsuranceService', 'GetInsurerAddon')
-  async getInsurerAddons({ id }: { id: string }) {
-  const getById = await this.insurerAddonsService.getInsurerAddon(id);
+  async getInsurerAddons(payload: { id: string;meta?: any }) {
+  const { id, meta } = payload;
+
+  const getById = await this.insurerAddonsService.getInsurerAddon(id,meta);
   return {addon : getById}
   }
 
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerAddon')
-  async updateInsurerAddons(data: { id: string } & UpdateAddonsDto) {
-    const { id, ...dto } = data;
-    const update = await this.insurerAddonsService.updateInsurerAddon(id, dto);
+  async updateInsurerAddons(data: { id: string , meta?: any} & UpdateAddonsDto) {
+    const { id, meta, ...dto } = data;
+    const update = await this.insurerAddonsService.updateInsurerAddon(id, dto,meta);
     return {addon : update}
   }
 
@@ -64,8 +66,8 @@ async listInsurerAddons(data: {
 
 
   @GrpcMethod('MotorInsuranceService', 'DeleteInsurerAddon')
-  async deleteInsurerAddons(data: { ids: string[] }) {
-    await this.insurerAddonsService.deleteInsurerAddons(data.ids);
+  async deleteInsurerAddons(data: { ids: string[],meta?: any }) {
+    await this.insurerAddonsService.deleteInsurerAddons(data.ids,data.meta);
     return {};
   }
 }

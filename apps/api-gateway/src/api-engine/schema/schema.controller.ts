@@ -21,20 +21,8 @@ export class SchemaController {
     @Body() dto: CreateSchemaDto
   ): Promise<BaseResponse<SchemaBase>> {
     const field = await this.schemaService.createSchema(dto);
-    let parsedJson = field.jsonSchema;
-    if (typeof field.jsonSchema === 'string') {
-      try {
-        parsedJson = JSON.parse(field.jsonSchema);
-      } catch {
-        parsedJson = field.jsonSchema;
-      }
-    }
-
-    const parsedResponse = {
-      ...field,
-      jsonSchema: parsedJson,
-    };
-    return ResponseFactory.created(parsedResponse, ResponseMessages.SCHEMA.CREATE_SUCCESS);
+   
+    return ResponseFactory.created(field, ResponseMessages.SCHEMA.CREATE_SUCCESS);
   }
 
 

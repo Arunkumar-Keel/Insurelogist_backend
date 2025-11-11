@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/common';
 import { GeneralAddonsService } from './general-addons.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
@@ -6,6 +6,8 @@ import { CreateAddonsDto, ListAddonsDto, SearchAddonsDto, UpdateAddonsDto } from
 import { GeneralAddonsValue } from './interface/general-addons.interface';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 
 @Controller("reference")
 export class GeneralAddonsController {
@@ -20,9 +22,11 @@ export class GeneralAddonsController {
     type: BaseResponse<GeneralAddonsValue>,
   })
   async CreateGeneralAddons(
-    @Body() dto: CreateAddonsDto
+    @Body() dto: CreateAddonsDto,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<GeneralAddonsValue>> {
-    const addons = await this.generalAddonsService.CreateGeneralAddons(dto);
+    const meta = extractMeta(req);
+    const addons = await this.generalAddonsService.CreateGeneralAddons(dto,meta);
     return ResponseFactory.created(addons, ResponseMessages.GENERAL_ADDON.CREATE_SUCCESS);
   }
 
@@ -37,9 +41,11 @@ export class GeneralAddonsController {
     type: BaseResponse<GeneralAddonsValue>,
   })
   async GetGeneralAddons(
-    @Param("id") id: string
+    @Param("id") id: string,
+    @Req() req: ExpressRequest
   ): Promise<BaseResponse<GeneralAddonsValue>> {
-    const addon = await this.generalAddonsService.GetGeneralAddons(id);
+    const meta = extractMeta(req);
+    const addon = await this.generalAddonsService.GetGeneralAddons(id,meta);
     return ResponseFactory.success(addon, ResponseMessages.GENERAL_ADDON.FETCH_SUCCESS);
   }
 
@@ -89,9 +95,11 @@ export class GeneralAddonsController {
   })
   async updateGeneralAddons(
     @Param("id") id: string,
-    @Body() dto: UpdateAddonsDto
+    @Body() dto: UpdateAddonsDto,
+    @Req() req: ExpressRequest
   ): Promise<BaseResponse<GeneralAddonsValue>> {
-    const updated = await this.generalAddonsService.updateGeneralAddons({ ...dto, id });
+    const meta = extractMeta(req);
+    const updated = await this.generalAddonsService.updateGeneralAddons({ ...dto, id },meta);
     return ResponseFactory.success(updated, ResponseMessages.GENERAL_ADDON.UPDATE_SUCCESS);
   }
 
@@ -104,9 +112,11 @@ export class GeneralAddonsController {
     type: BaseResponse<null>,
   })
   async deleteGeneralAddons(
-     @Body() dto: DeleteDto
+     @Body() dto: DeleteDto,
+    @Req() req: ExpressRequest
   ): Promise<BaseResponse<null>> {
-    await this.generalAddonsService.deleteGeneralAddons(dto);
+      const meta = extractMeta(req);
+    await this.generalAddonsService.deleteGeneralAddons(dto,meta);
     return ResponseFactory.success(null, ResponseMessages.GENERAL_ADDON.DELETE_SUCCESS);
   }
   // Addons Search

@@ -23,7 +23,7 @@ import { CreateInsurerBankBranchDto, DeleteInsBankBranchDto, UpdateInsurerBankBr
 import { InsBankBranchInterface } from '../interfaces/insurer-bank-branch.interface';
 
 @ApiTags("Insurer-Vehicle-Bank-Branch")
-@Controller('reference/motor/insurer/bank-branch')
+@Controller('reference/insurer/bank-branch')
 export class InsVehBankBranchController {
   constructor(private readonly insBankBranchService: InsurerBankBranchService) {}
 

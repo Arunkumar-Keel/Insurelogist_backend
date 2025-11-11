@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Query, Put } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, Put, Req } from '@nestjs/common';
 import { InsurerCityService } from './insurer-city.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { BaseResponse, ResponseFactory } from '@app/shared';
@@ -9,6 +9,8 @@ import {
   UpdateInsurerCityDto,
 } from './dto/insurer-city.dto';
 import { CityValue } from './interface/insurer-city.interface';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 
 @Controller('reference')
 export class InsurerCityController {
@@ -23,8 +25,11 @@ export class InsurerCityController {
   })
   async createInsurerCity(
     @Body() dto: CreateInsurerCityDto,
+    @Req() req: ExpressRequest,
+    
   ): Promise<BaseResponse<CityValue>> {
-    const city = await this.insurerCityService.createInsurerCity(dto);
+        const meta = extractMeta(req);
+    const city = await this.insurerCityService.createInsurerCity(dto,meta);
     return ResponseFactory.created(city, 'City created successfully');
   }
 
@@ -35,8 +40,11 @@ export class InsurerCityController {
     description: 'City retrieved successfully',
     type: BaseResponse<CityValue>,
   })
-  async getCity(@Param('id') id: string): Promise<BaseResponse<CityValue>> {
-    const city = await this.insurerCityService.getCity(id);
+  async getCity(@Param('id') id: string,     @Req() req: ExpressRequest
+): Promise<BaseResponse<CityValue>> {
+      const meta = extractMeta(req);
+
+    const city = await this.insurerCityService.getCity(id,meta);
     return ResponseFactory.success(city, 'City retrieved successfully');
   }
 
@@ -99,8 +107,12 @@ export class InsurerCityController {
   async updateCity(
     @Param('id') id: string,
     @Body() dto: UpdateInsurerCityDto,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<CityValue>> {
-    const updated = await this.insurerCityService.updateCity({ ...dto, id });
+        const meta = extractMeta(req);
+
+    const updated = await this.insurerCityService.updateCity({ ...dto, id },meta);
     return ResponseFactory.success(updated, 'City updated successfully');
   }
 
@@ -112,8 +124,10 @@ export class InsurerCityController {
     description: 'City deleted successfully',
     type: BaseResponse<null>,
   })
-  async deleteCity(@Body() dto: DeleteCityDto): Promise<BaseResponse<null>> {
-    await this.insurerCityService.deleteCity(dto);
+  async deleteCity(@Body() dto: DeleteCityDto,    @Req() req: ExpressRequest
+): Promise<BaseResponse<null>> {
+      const meta = extractMeta(req);
+    await this.insurerCityService.deleteCity(dto,meta);
     return ResponseFactory.success(null, 'City deleted successfully');
   }
 }

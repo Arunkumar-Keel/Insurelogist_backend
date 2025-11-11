@@ -7,14 +7,15 @@ import { UpdateInsurerDiscountDto ,CreateInsurerDiscountDto, ListDiscountDto, De
 export class InsurerDiscountController {
   constructor(private readonly insurerDiscountService: InsurerDiscountService) {}
  @GrpcMethod('MotorInsuranceService', 'CreateInsurerDiscount')
-  async createInsurerDiscount(data: CreateInsurerDiscountDto) {
+  async createInsurerDiscount(data: CreateInsurerDiscountDto& { meta?: any }) {
     return this.insurerDiscountService.createInsurerDiscount(data);
   }
 
 
   @GrpcMethod('MotorInsuranceService', 'GetInsurerDiscount')
-  async getInsurerDiscount({ id }: { id: string }) {
-    const discount = await this.insurerDiscountService.getInsurerDiscount(id);
+  async getInsurerDiscount(payload: { id: string;meta?: any }) {
+    const { id, meta } = payload;
+    const discount = await this.insurerDiscountService.getInsurerDiscount(id,meta);
     return { discount };
   }
 
@@ -55,13 +56,13 @@ export class InsurerDiscountController {
 
 
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerDiscount')
-  async updateInsurerDiscount(data: { id: string } & UpdateInsurerDiscountDto) {
-    const { id, ...dto } = data;
+  async updateInsurerDiscount(data: { id: string,meta?: any } & UpdateInsurerDiscountDto) {
+    const { id,meta, ...dto } = data;
     return this.insurerDiscountService.updateInsurerDiscount(id, dto);
   }
  @GrpcMethod('MotorInsuranceService', 'DeleteInsurerDiscount')
-  async deleteInsurerDiscount(data: DeleteDiscountDto) {
-    await this.insurerDiscountService.deleteInsurerDiscount(data.ids);
+  async deleteInsurerDiscount(data: DeleteDiscountDto,meta?: any) {
+    await this.insurerDiscountService.deleteInsurerDiscount(data.ids,meta);
     return {};
   }
  

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js/build/src';
@@ -7,15 +7,22 @@ import {
   UpdateInsurerCoverageDto,
 } from './dto/insurer-coverage.dto';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
+import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
+import type { Logger } from 'pino';
+import { ResponseFactory } from '@app/shared';
 
 @Injectable()
 export class InsurerCoverageService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
+     private readonly auditHelper: AuditPublisher,
+        @Inject('LOGGER') private readonly logger: Logger,
   ) {}
 
-  async createInsurerCoverage(dto: CreateInsurerCoverageDto) {
+  async createInsurerCoverage(payload: { meta?: any } & CreateInsurerCoverageDto) {
+   const { meta, ...dto } = payload;
+
     try {
       const existing = await this.prisma.insurerCoverage.findFirst({
         where: {
@@ -27,6 +34,10 @@ export class InsurerCoverageService {
       });
 
       if (existing) {
+         this.logger.warn(
+          { action: 'CREATE_COVERAGE_ALREADY_EXISTS', coverageName: dto.name },
+          `Coverage with name "${dto.name}" already exists`
+        );
         throw new RpcException({
           code: status.ALREADY_EXISTS,
           message: `Coverage "${dto.name}" already exists for this insurer.`,
@@ -52,7 +63,7 @@ export class InsurerCoverageService {
       if (dto.gCoverageTypeId) {
         await this.grpcValidator.verify(
           'masters',
-          'GetCoverageType',
+          'GetGeneralKeyValueStore',
           { id: dto.gCoverageTypeId },
           'coverage type',
           { returnData: true }
@@ -61,7 +72,7 @@ export class InsurerCoverageService {
 
       await this.grpcValidator.verify(
         'masters',
-        'GetProduct',
+        'GetGeneralKeyValueStore',
         { id: dto.gProductId },
         'product',
         { returnData: true }
@@ -69,7 +80,7 @@ export class InsurerCoverageService {
 
       await this.grpcValidator.verify(
         'masters',
-        'GetPolicyType',
+        'GetGeneralKeyValueStore',
         { id: dto.gPolicyTypeId },
         'policy type',
         { returnData: true }
@@ -95,6 +106,22 @@ export class InsurerCoverageService {
             isActive: true,
           },
         });
+      this.logger.info(
+        { action: 'CREATE_COVERAGE_SUCCESS', coverageId: create.id },
+        'Coverage created successfully'
+      );
+      await this.auditHelper.log({
+        entityId: create.id,
+        actionDesc: 'CREATE',
+        sourceService: 'insurer-service',
+        severity: 'INFO',
+        fullAfterData: create,
+        metadata: { mappingId: create.id },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
         return create;
       });
@@ -105,6 +132,23 @@ export class InsurerCoverageService {
         gCoverageName: coverage.name || null,
       };
     } catch (error: any) {
+      this.logger.error(
+        { action: 'CREATE_COVERAGE_ERROR', coverageName: dto.name, error: error.message},
+        'Error occurred while creating coverage'
+      );
+
+      await this.auditHelper.log({
+        actionDesc: 'CREATE',
+        sourceService: 'insurer-service',
+        severity: 'ERROR',
+        metadata: { error: error.message },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
+      
       if (error.code === 'P2002') {
         throw new RpcException({
           code: status.ALREADY_EXISTS,
@@ -119,7 +163,8 @@ export class InsurerCoverageService {
     }
   }
 
-  async getInsurerCoverage(id: string) {
+  async getInsurerCoverage(id: string,meta?: any) {
+    try {
     const coverage = await this.prisma.insurerCoverage.findUnique({
       where: { id },
     });
@@ -130,8 +175,40 @@ export class InsurerCoverageService {
         message: `Coverage with ID ${id} not found`,
       });
     }
+this.logger.info(
+        { action: 'GET_COVERAGE_SUCCESS', coverageId: id },
+        'Coverage fetched successfully'
+      );
 
+      await this.auditHelper.log({
+        entityId: id,
+        actionDesc: 'VIEW',
+        sourceService: 'insurer-service',
+        severity: 'INFO',
+        fullAfterData: coverage,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
     return this.enrichWithNames(coverage);
+  }  catch (error) {
+      this.logger.error(
+        { action: 'GET_COVERAGE_ERROR', coverageId: id, error: error.message, stack: error.stack },
+        'Error occurred while fetching coverage'
+      );
+
+      await this.auditHelper.log({
+        actionDesc: 'VIEW',
+        sourceService: 'insurer-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+    }
   }
 
   async listInsurerCoverage(
@@ -198,7 +275,7 @@ export class InsurerCoverageService {
     };
   }
 
-  async updateInsurerCoverage(id: string, dto: UpdateInsurerCoverageDto) {
+  async updateInsurerCoverage(id: string, dto: UpdateInsurerCoverageDto,meta?:any) {
     const existing = await this.prisma.insurerCoverage.findUnique({ where: { id } });
 
     if (!existing || existing.isDeleted) {
@@ -318,12 +395,44 @@ export class InsurerCoverageService {
             });
           }
         }
+this.logger.info(
+        { action: 'UPDATE_COVERAGE_SUCCESS', coverageId: id },
+        'Coverage updated successfully'
+      );
+      await this.auditHelper.log({
+        entityId: id,
+        actionDesc: 'UPDATE',
+        sourceService: 'insurer-service',
+        severity: 'INFO',
+        fullBeforeData: existing,
+        fullAfterData: updated,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
         return updated;
       });
 
       return this.enrichWithNames(result);
     } catch (error: any) {
+      this.logger.error(
+        { action: 'UPDATE_COVERAGE_ERROR', coverageId: id, error: error.message, stack: error.stack },
+        'Error occurred while updating coverage'
+      );
+
+      await this.auditHelper.log({
+        actionDesc: 'UPDATE',
+        sourceService: 'insurer-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
       if (error.code === 'P2002') {
         throw new RpcException({
           code: status.ALREADY_EXISTS,
@@ -338,7 +447,9 @@ export class InsurerCoverageService {
     }
   }
 
-  async deleteInsurerCoverage(ids: string[] | string) {
+  async deleteInsurerCoverage(ids: string[] | string,meta?: any) {
+        try {
+
     const idArray = Array.isArray(ids) ? ids : [ids];
 
     const existing = await this.prisma.insurerCoverage.findMany({
@@ -376,8 +487,45 @@ export class InsurerCoverageService {
       });
     });
 
-    return { message: 'Deleted successfully', deletedIds: foundIds };
-  }
+   this.logger.info(
+           { action: 'DELETE_COVERAGE_SUCCESS', deletedIds: foundIds },
+           'Coverages and their product mappings deleted successfully'
+         );
+   
+         await this.auditHelper.log({
+           actionDesc: 'DELETE',
+           sourceService: 'insurer-service',
+           severity: 'INFO',
+           metadata: { deletedIds: foundIds },
+           requestId: meta?.requestId,
+           correlationId: meta?.correlationId,
+           ipAddress: meta?.ipAddress,
+           userAgent: meta?.userAgent,
+         }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+         return ResponseFactory.success(
+           { deletedCoverages: foundIds.length },
+           'Coverages and their product mappings deleted successfully.'
+         );
+       } catch (error) {
+         this.logger.error(
+           { action: 'DELETE_COVERAGE_ERROR', error: error.message, stack: error.stack },
+           'Error occurred while deleting coverages'
+         );
+   
+         await this.auditHelper.log({
+           actionDesc: 'DELETE',
+           sourceService: 'insurer-service',
+           severity: 'ERROR',
+           metadata: { error: error.message},
+           requestId: meta?.requestId,
+           correlationId: meta?.correlationId,
+           ipAddress: meta?.ipAddress,
+           userAgent: meta?.userAgent,
+         }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+   
+         throw error;
+       }
+     }
 
   private async enrichWithNames(coverage: any) {
     try {
