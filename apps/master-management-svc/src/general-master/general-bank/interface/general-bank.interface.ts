@@ -1,6 +1,7 @@
 export interface GeneralBank {
   id: string;               
-  name: string;             
+  name: string;     
+    logo: string;        
   isActive: boolean;        
   isDeleted: boolean;       
   createdBy?: string | null; 

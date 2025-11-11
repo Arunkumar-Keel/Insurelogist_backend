@@ -1,4 +1,8 @@
 export interface GeneralBankInterface {
-  name: string;
-  active?: boolean;
+  id: string;
+  name: string;  
+  logo?: string;
+  isActive?: boolean;
+  createdAt?: Date;
+  updatedAt?: Date;
 }

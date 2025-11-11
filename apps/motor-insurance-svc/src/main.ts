@@ -21,7 +21,7 @@ async function bootstrap() {
     },
   });
 
-    app.useGlobalFilters(new PrismaExceptionFilter());
+  app.useGlobalFilters(new PrismaExceptionFilter());
   
 
   await app.listen();

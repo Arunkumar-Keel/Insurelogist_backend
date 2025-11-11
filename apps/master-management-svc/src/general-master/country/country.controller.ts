@@ -5,57 +5,60 @@ import { GrpcMethod } from '@nestjs/microservices';
 
 @Controller('country')
 export class CountryController {
-  constructor(private readonly countryService: CountryService
+  constructor(private readonly countryService: CountryService) { }
 
-  ) { }
   @GrpcMethod('MasterManagementService', 'CreateGeneralCountry')
   async createGeneralCountry(data: CreateGeneralCountryDto) {
-    const country = await this.countryService.createGeneralCountry(data);
-    return country ;
+    console.log('datassssssssssssssssss', data);
+    
+    const country = (await this.countryService.createGeneralCountry(data)) as any;
 
+    return {
+      id: country.id,
+      name: country.name,
+      code: country.code ?? '',
+      displayName: country.displayName ?? '',
+      logo: country.logo ?? '',
+      isActive: country.isActive,
+      createdAt: country.createdAt.toISOString(),
+      updatedAt: country.updatedAt.toISOString(),
+    };
   }
-
-
 
   @GrpcMethod('MasterManagementService', 'GetGeneralCountry')
   async getCountry({ id }: { id: string }) {
-    const country = await this.countryService.getCountry(id);
-    return country;
+    return this.countryService.getCountry(id);
   }
 
+  @GrpcMethod('MasterManagementService', 'ListGeneralCountries')
+  async listCountry(dto: ListGeneralCountryDto) {
+    const result = await this.countryService.listCountry(
+      dto.page,
+      dto.limit,
+      {
+        name: dto.name,
+        code: dto.code,
+        displayName: dto.displayName,
+        isActive: dto.isActive,
+        createdBy: dto.createdBy,
+        updatedBy: dto.updatedBy,
+        deleted: dto.deleted,
+      },
+      dto.sortBy,
+      dto.sortOrder,
+      dto.searchTerm,
+      dto.dropdown,
+    );
 
- @GrpcMethod('MasterManagementService', 'ListGeneralCountries')
-async listCountry(dto: ListGeneralCountryDto) {
-  const result = await this.countryService.listCountry(
-    dto.page,
-    dto.limit,
-    {
-      name: dto.name,
-      code: dto.code,
-      displayName: dto.displayName,
-      isActive: dto.isActive,
-      createdBy: dto.createdBy,
-      updatedBy: dto.updatedBy,
-      deleted: dto.deleted,
-    },
-    dto.sortBy,
-    dto.sortOrder,
-    dto.searchTerm,
-    dto.dropdown,
-  );
-
-  const { items = [], total = 0 } = result;
-  return {
-    items,
-    total,
-    currentPage: dto.page,
-    totalPages: Math.ceil(total / dto.limit),
-    dropdown: dto.dropdown,
-  };
-}
-
-
-
+    const { items = [], total = 0 } = result;
+    return {
+      items,
+      total,
+      currentPage: dto.page,
+      totalPages: Math.ceil(total / dto.limit),
+      dropdown: dto.dropdown,
+    };
+  }
 
   @GrpcMethod('MasterManagementService', 'UpdateGeneralCountry')
   async updateCountry(data: { id: string } & UpdateGeneralCountryDto) {
@@ -66,25 +69,6 @@ async listCountry(dto: ListGeneralCountryDto) {
   @GrpcMethod('MasterManagementService', 'DeleteGeneralCountry')
   async deleteCountry(data: { ids: string[] }) {
     await this.countryService.deleteCountry(data.ids);
-    return {}
+    return {};
   }
-
-//   @GrpcMethod('MasterManagementService', 'CountrySearch')
-//   async countrySearch({
-//     page,
-//     limit,
-//     search,
-//   }: {
-//     page: number;
-//     limit: number;
-//     search?: string;
-//   }) {
-//     return this.countryService.countrySearch({
-//       page: page || 1,
-//       limit: limit || 10,
-//       search,
-//     });
-//   }
 }
-
-

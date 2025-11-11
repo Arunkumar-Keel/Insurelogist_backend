@@ -1,13 +1,14 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { firstValueFrom, Observable } from 'rxjs';
-import { SearchGeneralCountryDto, UpdateGeneralCountryDto, CreateGeneralCountryDto,  } from '../../master-management/country/dto/country.dto';
+import { RpcException } from '@nestjs/microservices';
+import { SearchGeneralCountryDto, UpdateGeneralCountryDto, CreateGeneralCountryDto } from '../../master-management/country/dto/country.dto';
 import { CountryValue } from '../../master-management/country/interfaces/general-country.interface';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
-interface IMasterManagementServiceGrpc {
+import { FileUploadService } from '@app/shared/uploads/file-upload/file-upload.service';
 
+interface IMasterManagementServiceGrpc {
   createGeneralCountry(data: CreateGeneralCountryDto): Observable<CountryValue>;
-  // gRPC service method signature
   listGeneralCountries(data: {
     page: number;
     limit: number;
@@ -28,32 +29,118 @@ interface IMasterManagementServiceGrpc {
     currentPage: number;
     totalPages: number;
   }>;
-
-
   getGeneralCountry(data: { id: string }): Observable<CountryValue>;
   GetCountryIplId(data: { iplCountryId: string }): Observable<CountryValue>;
   updateGeneralCountry(data: { id: string } & UpdateGeneralCountryDto): Observable<CountryValue>;
   deleteGeneralCountry(data: { ids: string[] }): Observable<any>;
   countrySearch(data: SearchGeneralCountryDto): Observable<{ items: SearchGeneralCountryDto[]; total: number }>;
 }
+
 @Injectable()
 export class CountryService {
+  private readonly logger = new Logger(CountryService.name);
   private grpcService: IMasterManagementServiceGrpc;
 
-  constructor(@Inject('MASTER_MANAGEMENT') private readonly client: ClientGrpc) { }
+  constructor(
+    @Inject('MASTER_MANAGEMENT') private readonly client: ClientGrpc,
+    private readonly fileUploadService: FileUploadService,
+  ) { }
+
   onModuleInit() {
     this.grpcService = this.client.getService<IMasterManagementServiceGrpc>('MasterManagementService');
   }
 
+  /**
+   * Create a new country with optional logo
+   */
+  async createGeneralCountry(
+    dto: CreateGeneralCountryDto,
+    file?: Express.Multer.File,
+  ): Promise<CountryValue> {
+    let uploadedFilename: string | undefined = undefined;
 
-  async createGeneralCountry(dto: CreateGeneralCountryDto): Promise<CountryValue> {
-    return await firstValueFrom(this.grpcService.createGeneralCountry(dto));
+    try {
+      if (file) {
+      console.log(`Uploading logo for country: ${dto.name}`);
+
+        const uploadResult = await this.fileUploadService.uploadFile(
+          file,
+          'general_country',
+          true,
+        );
+
+        uploadedFilename = uploadResult.filename;
+        console.log('C OOGOOOOOO', uploadedFilename);
+        
+        this.logger.log(`Logo uploaded: ${uploadedFilename}`);
+      }
+       
+      const payload: CreateGeneralCountryDto = {
+        ...dto,
+        logo: uploadedFilename,
+      };
+console.log('payloadpayload', payload);
+
+      const country = await firstValueFrom(
+        this.grpcService.createGeneralCountry(payload)
+      ) as any;
+    
+      if (!country) {
+        throw new RpcException('GRPC service returned undefined');
+      }
+
+      const response: CountryValue = {
+        ...country,
+        logo: country.logo 
+          ? this.fileUploadService.buildFileUrl('general_country', country.logo) ?? undefined
+          : undefined,
+      };
+
+      this.logger.log(`Country created successfully: ${country.id}`);
+      return response;
+
+    } catch (error) {
+      this.logger.error(`Error creating country: ${error.message}`, error.stack);
+
+      if (uploadedFilename) {
+        this.logger.warn(`Rolling back file upload: ${uploadedFilename}`);
+        try {
+          await this.fileUploadService.deleteFile('general_country', uploadedFilename);
+          this.logger.log('File rollback successful');
+        } catch (deleteError) {
+          this.logger.error(
+            `Failed to delete uploaded file during rollback: ${deleteError.message}`
+          );
+        }
+      }
+
+      throw error;
+    }
   }
 
-  async getCountry(id: string) {
-    return await firstValueFrom(this.grpcService.getGeneralCountry({ id }));
+  /**
+   * Get a single country by ID
+   */
+  async getCountry(id: string): Promise<CountryValue> {
+    const country = await firstValueFrom(
+      this.grpcService.getGeneralCountry({ id })
+    ) as CountryValue;
+
+    if (!country) {
+      throw new RpcException('Country not found');
+    }
+
+    return {
+      ...country,
+      logo: country.logo 
+        ? this.fileUploadService.buildFileUrl('general_country', country.logo) ?? undefined
+        : undefined,
+    };
   }
-  
+
+  /**
+   * List countries with pagination and filters
+   */
   async listCountry(
     pagination: {
       page?: number;
@@ -68,11 +155,8 @@ export class CountryService {
       sortBy?: string;
       searchTerm?: string;
       dropdown?: boolean;
-    },
-    sortBy: string = "createdAt",
-    sortOrder: "asc" | "desc" = "desc",
-    searchTerm?: string,
-    dropdown: boolean = false
+      sortOrder?: 'asc' | 'desc';
+    }
   ): Promise<{
     items: any[];
     total: number;
@@ -80,7 +164,6 @@ export class CountryService {
     totalPages: number;
     limit: number;
   }> {
-    // Default values if not provided
     const {
       page = 1,
       limit = 10,
@@ -91,8 +174,12 @@ export class CountryService {
       createdBy,
       updatedBy,
       deleted,
+      sortBy = "createdAt",
+      sortOrder = "desc",
+      searchTerm,
+      dropdown = false
     } = pagination;
-    // Prepare payload
+
     const payload = {
       page,
       limit,
@@ -109,13 +196,20 @@ export class CountryService {
       dropdown,
     };
 
-    // Call gRPC service
     const res: any = await firstValueFrom(this.grpcService.listGeneralCountries(payload));
-
+    console.log('resresres',res);
+    
     const total = res.total ?? res.totalItems ?? res.items?.length ?? 0;
 
+    const itemsWithUrls = (res.items || []).map((item: any) => ({
+      ...item,
+      logo: item.logo 
+        ? this.fileUploadService.buildFileUrl('general_country', item.logo) ?? undefined
+        : undefined,
+    }));
+
     return {
-      items: res.items || [],
+      items: itemsWithUrls,
       total,
       currentPage: res.currentPage ?? page,
       limit: limit || 0,
@@ -123,12 +217,116 @@ export class CountryService {
     };
   }
 
+  /**
+   * Update an existing country with optional logo
+   */
+  async updateCountry(
+    id: string,
+    dto: UpdateGeneralCountryDto,
+    file?: Express.Multer.File,
+  ): Promise<CountryValue> {
+    let uploadedFilename: string | undefined = undefined;
+    let oldLogoFilename: string | undefined = undefined;
 
-  async updateCountry(dto: UpdateGeneralCountryDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.updateGeneralCountry(dto));
+    try {
+      this.logger.log(`Fetching existing country: ${id}`);
+
+      const existingCountry = await firstValueFrom(
+        this.grpcService.getGeneralCountry({ id })
+      ) as CountryValue;
+
+      if (!existingCountry) {
+        throw new RpcException('Country not found');
+      }
+
+      if (file) {
+        this.logger.log(`Uploading new logo for country: ${id}`);
+
+        oldLogoFilename = existingCountry.logo;
+
+        const uploadResult = await this.fileUploadService.uploadFile(
+          file,
+          'general_country',
+          true,
+        );
+        uploadedFilename = uploadResult.filename;
+
+        this.logger.log(`New logo uploaded: ${uploadedFilename}`);
+      }
+
+      const payload = {
+        id,
+        ...dto,
+        logo: uploadedFilename || dto.logo || existingCountry.logo,
+      };
+
+      this.logger.log(`Updating country via gRPC: ${id}`);
+
+      const updatedCountry = await firstValueFrom(
+        this.grpcService.updateGeneralCountry(payload)
+      ) as CountryValue;
+
+      if (!updatedCountry) {
+        throw new RpcException('GRPC service returned undefined');
+      }
+
+      if (oldLogoFilename && uploadedFilename) {
+        this.logger.log(`Deleting old logo: ${oldLogoFilename}`);
+        await this.fileUploadService.deleteFile('general_country', oldLogoFilename).catch((error) => {
+          this.logger.warn(`Failed to delete old logo: ${error.message}`);
+        });
+      }
+
+      const response: CountryValue = {
+        ...updatedCountry,
+        logo: updatedCountry.logo 
+          ? this.fileUploadService.buildFileUrl('general_country', updatedCountry.logo) ?? undefined
+          : undefined,
+      };
+
+      this.logger.log(`Country updated successfully: ${updatedCountry.id}`);
+      return response;
+
+    } catch (error) {
+      this.logger.error(`Error updating country: ${error.message}`, error.stack);
+
+      if (uploadedFilename) {
+        this.logger.warn(`Rolling back new file upload: ${uploadedFilename}`);
+        try {
+          await this.fileUploadService.deleteFile('general_country', uploadedFilename);
+          this.logger.log('File rollback successful');
+        } catch (deleteError) {
+          this.logger.error(
+            `Failed to delete uploaded file during rollback: ${deleteError.message}`
+          );
+        }
+      }
+
+      throw error;
+    }
   }
 
-  async deleteCountry(dto: DeleteDto) {
+  /**
+   * Delete one or more countries
+   */
+  async deleteCountry(dto: DeleteDto): Promise<any> {
+    for (const id of dto.ids) {
+      try {
+        const country = await firstValueFrom(
+          this.grpcService.getGeneralCountry({ id })
+        ) as CountryValue;
+
+        if (country?.logo) {
+          this.logger.log(`Deleting logo for country ${id}: ${country.logo}`);
+          await this.fileUploadService.deleteFile('general_country', country.logo).catch((error) => {
+            this.logger.warn(`Failed to delete logo: ${error.message}`);
+          });
+        }
+      } catch (error) {
+        this.logger.warn(`Could not fetch country ${id} for logo deletion: ${error.message}`);
+      }
+    }
+
     return await firstValueFrom(
       this.grpcService.deleteGeneralCountry({ ids: dto.ids })
     );

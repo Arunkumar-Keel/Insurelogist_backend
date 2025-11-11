@@ -30,6 +30,7 @@ export class InsurerKeyValueCategoryService {
           data: {
             gInsurerId: dto.gInsurerId,
             categoryName: dto.categoryName,
+            code : dto.code,
             description: dto.description,
             isActive: dto.isActive ?? true,
             isDeleted: false,

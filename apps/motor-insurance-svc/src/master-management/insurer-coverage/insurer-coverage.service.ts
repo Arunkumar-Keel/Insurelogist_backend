@@ -52,7 +52,7 @@ export class InsurerCoverageService {
       if (dto.gCoverageTypeId) {
         await this.grpcValidator.verify(
           'masters',
-          'GetCoverageType',
+          'GetGeneralKeyValueStore',
           { id: dto.gCoverageTypeId },
           'coverage type',
           { returnData: true }
@@ -61,7 +61,7 @@ export class InsurerCoverageService {
 
       await this.grpcValidator.verify(
         'masters',
-        'GetProduct',
+        'GetGeneralKeyValueStore',
         { id: dto.gProductId },
         'product',
         { returnData: true }
@@ -69,7 +69,7 @@ export class InsurerCoverageService {
 
       await this.grpcValidator.verify(
         'masters',
-        'GetPolicyType',
+        'GetGeneralKeyValueStore',
         { id: dto.gPolicyTypeId },
         'policy type',
         { returnData: true }

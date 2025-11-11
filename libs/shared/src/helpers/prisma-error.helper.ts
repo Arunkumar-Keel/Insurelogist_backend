@@ -6,23 +6,29 @@ import {
   BaseRpcExceptionFilter,
   RpcException,
 } from '@nestjs/microservices';
-import { Prisma } from '@prisma/client-motor';
 import { status } from '@grpc/grpc-js';
 import { throwError, Observable } from 'rxjs';
 
-@Catch(Prisma.PrismaClientKnownRequestError)
+interface PrismaKnownRequestError extends Error {
+  code: string;
+  meta?: Record<string, any>;
+  clientVersion: string;
+}
+
+@Catch()
 export class PrismaExceptionFilter extends BaseRpcExceptionFilter {
-  catch(
-    exception: Prisma.PrismaClientKnownRequestError,
-    host: ArgumentsHost,
-  ): Observable<any> {
+  catch(exception: any, host: ArgumentsHost): Observable<any> {
+    if (!this.isPrismaError(exception)) {
+      return super.catch(exception, host);
+    }
+
     let code = status.INTERNAL;
     let message = 'Internal server error';
 
     switch (exception.code) {
       case 'P2002': {
         const target = Array.isArray(exception.meta?.target)
-          ? (exception.meta?.target as string[]).join(', ')
+          ? (exception.meta.target as string[]).join(', ')
           : 'field';
         code = status.ALREADY_EXISTS;
         message = `Record with this ${target} already exists`;
@@ -45,8 +51,19 @@ export class PrismaExceptionFilter extends BaseRpcExceptionFilter {
         break;
     }
 
-    console.error('🔥 Prisma error caught globally:', exception);
+    console.error('Prisma error caught globally:', exception);
 
     return throwError(() => new RpcException({ code, message }));
+  }
+
+  private isPrismaError(exception: any): exception is PrismaKnownRequestError {
+    return (
+      exception &&
+      typeof exception === 'object' &&
+      'code' in exception &&
+      'clientVersion' in exception &&
+      typeof exception.code === 'string' &&
+      exception.code.startsWith('P')
+    );
   }
 }

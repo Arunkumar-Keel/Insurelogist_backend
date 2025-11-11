@@ -36,14 +36,17 @@ export class UpdateMakeDto {
   @IsOptional()
   @IsString({ message: "Name must be a string" })
   name?: string;
+
    @ApiProperty({
-    example: "https://logo.url",
+      type: 'string',
+    format: 'binary',
     description: "Make logo",
     required: false,
   })
   @IsOptional()
   @IsString({ message: "Logo must be a string" })
   logo?: string;
+  
   @ApiProperty({
     example: false,
     description: "Updated active status",
@@ -72,7 +75,7 @@ export class MakeResponseDto {
   name: string;
 
   @ApiProperty({
-    example: "https://logo.url",
+    example: "/upload/master/make/logo.url",
     description: "Make logo",
     required: false,
   })

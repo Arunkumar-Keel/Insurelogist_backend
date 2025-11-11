@@ -163,4 +163,27 @@ export const BULK_UPLOAD_CONFIG: BulkUploadConfig = {
     ],
     handler: 'createInsurerPrevInsurer',
   },
+  'insurer-keyValueCategory': {
+    table: 'InsurerKeyValueCategory',
+    requiredFields : [
+     'kvCateg.gInsurerId',
+     'kvCateg.categoryName',
+     'kvCateg.code',
+     'kvCateg.description',
+     'kvCategRel.parentCategoryId'
+    ],
+    handler : 'createInsurerKVCategory'
+  },
+  'insurer-keyValueStore' : {
+     table: 'insurerKeyValueStore',
+    requiredFields : [
+     'gInsurerId',
+     'categoryId',
+     'baseKvsId',
+     'code',
+     'keyName',
+     'parentKeyId'
+    ],
+    handler : 'createInsurerKVStore'
+  }
 };
