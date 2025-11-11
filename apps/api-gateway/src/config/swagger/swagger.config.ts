@@ -17,6 +17,7 @@ export class SwaggerDocumentationConfig {
   static readonly SERVERS = [
     { url: "http://localhost:3000", description: "Local Development" },
     { url: "http://ipldevbk.athithishala.com/", description: "Development" },
+    { url: "http://iplbk.keelistest.in/", description: "Testing" },
   ];
   private static readonly SERVICE_CONFIGS: SwaggerConfig[] = [
     {
