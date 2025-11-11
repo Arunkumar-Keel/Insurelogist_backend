@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CreateKeyValueCategoryDto, UpdateKeyValueCategoryDto } from '../dtos/motor-key-value.category.dto';
+import { CreateKeyValueCategoryDto, UpdateKeyValueCategoryDto } from './dto/motor-key-value-category.dto';
 import { firstValueFrom, Observable } from 'rxjs';
 import { CategorykeyValue } from '../interfaces/motor-category-key-value.interface';
 import type { ClientGrpc } from '@nestjs/microservices';
@@ -7,17 +7,17 @@ import { ListGeneralCoverageParams } from '../coverage/interface/general-coverag
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface IMasterManagementServiceGrpc {
-  createKeyValueCategory(data: CreateKeyValueCategoryDto): Observable<CategorykeyValue>;
+  createKeyValueCategory(data: CreateKeyValueCategoryDto,meta?: Record<string, any>): Observable<CategorykeyValue>;
   listCategoryKeyValue(data: {}): Observable<{ items: CategorykeyValue[] }>;
-  getCategoryKeyValue(data: { id: string }): Observable<CategorykeyValue>;
+  getCategoryKeyValue(data: { id: string,meta?: Record<string, any> }): Observable<CategorykeyValue>;
   listCategoryValue(data: { page: number; limit: number }): Observable<{
     items: CategorykeyValue[];
     total: number;
     currentPage: number;
     page: number;
   }>;
-  updateCategoryKeyValue(data: { id: string } & UpdateKeyValueCategoryDto): Observable<CategorykeyValue>;
-  deleteCategoryKeyValue(data: { ids: string[] }): Observable<{}>;
+  updateCategoryKeyValue(data: { id: string,meta?: Record<string, any> } & UpdateKeyValueCategoryDto): Observable<CategorykeyValue>;
+  deleteCategoryKeyValue(data: { ids: string[],meta?: Record<string, any> }): Observable<{}>;
 
 }
 @Injectable()
@@ -30,13 +30,15 @@ export class MotorKeyValueCategoryService {
     this.grpcService = this.client.getService<IMasterManagementServiceGrpc>('MasterManagementService');
   }
   
-  async createCategory(dto: CreateKeyValueCategoryDto) {
-    return await firstValueFrom(this.grpcService.createKeyValueCategory(dto));
+  async createCategory(dto: CreateKeyValueCategoryDto,meta?: Record<string, any>) {
+          const payload = { ...dto, meta };  
+
+    return await firstValueFrom(this.grpcService.createKeyValueCategory(payload));
 
   }
 
-  async getCategoryKeyValue(id: string) {
-    return await firstValueFrom(this.grpcService.getCategoryKeyValue({ id }));
+  async getCategoryKeyValue(id: string,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.getCategoryKeyValue({ id ,meta}));
   }
 
 
@@ -58,14 +60,14 @@ export class MotorKeyValueCategoryService {
     };
   }
 
-  async updateCategoryKeyValue(dto: UpdateKeyValueCategoryDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.updateCategoryKeyValue(dto));
+  async updateCategoryKeyValue(dto: UpdateKeyValueCategoryDto & { id: string },meta?: any) {
+    return await firstValueFrom(this.grpcService.updateCategoryKeyValue({ ...dto, meta }));
   }
 
 
-  async deleteCategoryValue(dto: DeleteDto) {
+  async deleteCategoryValue(dto: DeleteDto,meta?: Record<string, any>) {
     return await firstValueFrom(
-      this.grpcService.deleteCategoryKeyValue({ ids: dto.ids })
+      this.grpcService.deleteCategoryKeyValue({ ids: dto.ids,meta})
     );
   }
 

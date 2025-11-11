@@ -1,17 +1,23 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateInsurerVehBodyTypeDto, UpdateInsurerVehBodyTypeDto } from '../model/dtos/insurer-veh-body-type.dto';
 import { RpcException } from '@nestjs/microservices';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
-
+import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
+import type { Logger } from 'pino';
+import { ResponseFactory } from '@app/shared';
+import { ResponseMessages } from '@app/shared/utils/response-messages';
 @Injectable()
 export class InsurerVehicleBodyTypeService {
   constructor(private readonly prisma: PrismaService,
-    private readonly grpcValidator: DynamicGrpcValidationService
+    private readonly grpcValidator: DynamicGrpcValidationService,
+     private readonly auditHelper: AuditPublisher,
+        @Inject('LOGGER') private readonly logger: Logger,
   ) {}
 
-  async createVehicleBodyType(dto: CreateInsurerVehBodyTypeDto) {
-
+  async createVehicleBodyType(payload:{meta?:any} & CreateInsurerVehBodyTypeDto) {
+    const { meta, ...dto } = payload;
+try{
      const isInsurerExits =  await this.grpcValidator.verify(
         'masters',
         'GetInsurer',
@@ -39,14 +45,56 @@ export class InsurerVehicleBodyTypeService {
         createdBy: dto.createdBy,
       },
     });
+     this.logger.info({
+        action: 'CREATE_BODY_TYPE_SUCCESS',
+        name: bodyType.name,
+        id: bodyType.id,
+        user: meta?.userId,
+      });
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityId: bodyType.id,
+        actionDesc: 'CREATE',
+        sourceService: 'insurer-service',
+        severity: 'INFO',
+        fullAfterData: bodyType,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
       return {
     ...bodyType,
     generalInsurerName: isInsurerExits.companyName || "UNDEFINED",
     motorBodyTypeName : isMotorBodyTypeExists.name || "UNDEFINED"
-  };
+  }
+}
+ catch (error) {
+      this.logger.error({
+        action: 'CREATE_BODY_TYPE_ERROR',
+        message: error.message,
+        stack: error.stack,
+        user: meta?.userId,
+      });
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        actionDesc: 'CREATE',
+        sourceService: 'insurer-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+
+      throw error;
+    }
   }
 
-async getVehicleBodyType(id: string) {
+async getVehicleBodyType(id: string,meta?: any) {
+      try {
+
   const bodyType = await this.prisma.insurerBodyType.findUnique({
     where: { id },
   });
@@ -81,16 +129,56 @@ async getVehicleBodyType(id: string) {
   } catch (err) {
     motorBodyType = { name: 'UNDEFINED' };
   }
-
+ this.logger.info({
+        action: 'GET_BODY_TYPE_SUCCESS',
+        id: bodyType.id,
+        name: bodyType.name,
+        user: meta?.userId,
+      });
+      await this.auditHelper.log({
+        actionDesc: 'VIEW',
+        entityId: bodyType.id,
+        sourceService: 'master-service',
+        severity: 'INFO',
+        fullAfterData: bodyType,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
   return {
     ...bodyType,
     generalInsurerName: insurer?.companyName || 'UNDEFINED',
     motorBodyTypeName: motorBodyType?.name || 'UNDEFINED',
   };
-}
+}catch (error) {
+      this.logger.error({
+        action: 'GET_BODY_TYPE_ERROR',
+        message: error.message,
+        stack: error.stack,
+        id,
+      });
+      await this.auditHelper.log({
+        actionDesc: 'VIEW',
+        entityId: id,
+        sourceService: 'master-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+
+      throw error;
+    }
+  }
 
 
- async updateVehicleBodyType(dto: { id: string } & UpdateInsurerVehBodyTypeDto) {  
+
+ async updateVehicleBodyType(dto: { id: string } & UpdateInsurerVehBodyTypeDto,meta?:any) {  
+      try {
+
   const existing = await this.prisma.insurerBodyType.findUnique({
     where: { id: dto.id },
   });
@@ -137,13 +225,51 @@ async getVehicleBodyType(id: string) {
   } catch (err) {
     motorBodyType = { name: 'UNDEFINED' };
   }
+ this.logger.info({
+        action: 'UPDATE_BODY_TYPE_SUCCESS',
+        id: updated.id,
+        name: updated.name,
+      });
+
+      await this.auditHelper.log({
+        actionDesc: 'UPDATE',
+        entityId: updated.id,
+        sourceService: 'master-service',
+        severity: 'INFO',
+        fullBeforeData: existing,
+        fullAfterData: updated,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
 
   return {
     ...updated,
     generalInsurerName: insurer?.companyName || 'UNDEFINED',
     motorBodyTypeName: motorBodyType?.name || 'UNDEFINED',
   };
-}
+} catch (error) {
+      this.logger.error({
+        action: 'UPDATE_BODY_TYPE_ERROR',
+        message: error.message,
+        stack: error.stack,
+        user: meta?.userId,
+      });
+      await this.auditHelper.log({
+        actionDesc: 'UPDATE',
+        sourceService: 'master-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+
+      throw error;
+    }
+  }
 
  async listVehicleBodyType(filters: {
   page: number;
@@ -251,28 +377,79 @@ async getVehicleBodyType(id: string) {
 }
 
 
-  async deleteVehicleBodyType(ids: string[]) {
-  const existing = await this.prisma.insurerBodyType.findMany({
-     where: { 
-      id: { in: ids },
-      isDeleted: false, 
-    },
-    select: { id: true },
-  });
+ async deleteVehicleBodyType(ids: string[], meta?: any) {
+  try {
+    const existing = await this.prisma.insurerBodyType.findMany({
+      where: { 
+        id: { in: ids },
+        isDeleted: false, 
+      },
+      select: { id: true },
+    });
 
-  if (existing.length !== ids.length) {
     const foundIds = existing.map(item => item.id);
-    const notFoundIds = ids.filter(id => !foundIds.includes(id));
-    throw new RpcException(
-      `Vehicle body type(s) with ID(s) ${notFoundIds.join(', ')} not found`
+
+    // ✅ Check missing IDs
+    if (foundIds.length !== ids.length) {
+      const notFoundIds = ids.filter(id => !foundIds.includes(id));
+      throw new RpcException(
+        `Vehicle body type(s) with ID(s) ${notFoundIds.join(', ')} not found`
+      );
+    }
+
+    // ✅ Perform soft delete
+    await this.prisma.insurerBodyType.updateMany({
+      where: { id: { in: foundIds } },
+      data: { isDeleted: true },
+    });
+
+    // ✅ Audit log (success)
+    await this.auditHelper
+      .log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityId: foundIds.join(','),
+        actionDesc: 'DELETE',
+        sourceService: 'master-service',
+        severity: 'INFO',
+        metadata: { deletedIds: foundIds },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      })
+      .catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
+    this.logger.info(
+      { action: 'DELETE_BODYTYPE_SUCCESS', deletedIds: foundIds },
+      'Vehicle body type(s) deleted successfully'
     );
+
+    return ResponseFactory.success(
+      { deletedCount: foundIds.length },
+      ResponseMessages.BODY_TYPE.DELETE_SUCCESS
+    );
+
+  } catch (error) {
+    this.logger.error(
+      { action: 'DELETE_BODYTYPE_ERROR', error: error.message, stack: error.stack },
+      'Error occurred while deleting insurer body type(s)'
+    );
+
+    await this.auditHelper
+      .log({
+        actionDesc: 'DELETE',
+        sourceService: 'master-service',
+        severity: 'ERROR',
+        metadata: { error: error.message },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      })
+      .catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
+    throw error;
   }
-
-  await this.prisma.insurerBodyType.updateMany({
-    where: { id: { in: ids } },
-    data: { isDeleted: true },
-  });
-
-  return {};
 }
+
 }

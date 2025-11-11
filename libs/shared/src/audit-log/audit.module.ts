@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { AuditPublisher } from './audit-publisher';
-
+import { LoggerModule } from 'nestjs-pino';
 @Module({
   imports: [
     ClientsModule.register([
@@ -15,6 +15,7 @@ import { AuditPublisher } from './audit-publisher';
         },
       },
     ]),
+    LoggerModule.forRoot(),
   ],
   providers: [AuditPublisher],
   exports: [AuditPublisher, ClientsModule],

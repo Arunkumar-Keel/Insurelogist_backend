@@ -1,7 +1,0 @@
-enum Environment {
-  dev
-  prod
-  uat
-  lll
-  llla
-}

@@ -7,69 +7,56 @@ import {
   IsDateString,
   IsObject,
 } from 'class-validator';
-import { Prisma } from "@prisma/client-api-engine";
 import { Type } from 'class-transformer';
 import { PaginationDto } from '@app/shared/dtos/pagination.dto';
 
-export enum SchemaType {
-  REQUEST = 'request',
-  RESPONSE = 'response',
-  NOTIFICATION = 'notification',
-}
 
-export enum CompatibilityMode {
-  BACKWARD = 'backward',
-  FORWARD = 'forward',
-  FULL = 'full',
-  NONE = 'none',
-}
 
 export class CreateSchemaDto {
   @ApiProperty({ example: 'motor_quote_request' })
   @IsString()
   name: string;
 
-  @ApiProperty({ example: 'motor' })
+  @ApiProperty({ example: 'uuid-of-product' })
   @IsString()
-  lobId: string;
+  gProductId: string;
 
   @ApiProperty({ example: 'uuid-of-api-category', required: false })
   @IsOptional()
   @IsString()
   apiCategoryId?: string;
 
-  @ApiProperty({ enum: SchemaType, example: SchemaType.REQUEST })
-  @IsEnum(SchemaType)
-  schemaType: SchemaType;
+  @ApiProperty({ example: 'uuid-of-schemaTypeId' })
+  @IsString() 
+  schemaTypeId: string;
 
-  @ApiProperty({ example: '1.0.0', description: 'Semantic versioning format' })
+  @ApiProperty({
+    example: '1.0.0',
+    description: 'Semantic versioning format (x.y.z)',
+  })
   @IsString()
   version: string;
 
-   @ApiProperty({
+  @ApiProperty({
     type: 'object',
     description: 'Full JSON schema definition for this API',
     example: {
       type: 'object',
       properties: {
-        vehicleNumber: { type: 'TN10AB1234' },
-        insuredName: { type: 'Arun' },
+        vehicleNumber: { type: 'string' },
+        insuredName: { type: 'string' },
       },
       required: ['vehicleNumber', 'insuredName'],
     },
-    additionalProperties: true, 
+    additionalProperties: true,
   })
   @IsObject()
-  @Type(() => Object)
-  jsonSchema: Prisma.JsonValue;
+  jsonSchema: Record<string, any>;
 
-  @ApiProperty({
-    enum: CompatibilityMode,
-    default: CompatibilityMode.BACKWARD,
-  })
+  @ApiProperty({ example: 'backward' })
   @IsOptional()
-  @IsEnum(CompatibilityMode)
-  compatibilityMode?: CompatibilityMode = CompatibilityMode.BACKWARD;
+  @IsString()
+  compatibilityMode?: string;
 
   @ApiProperty({ example: '2025-01-01T00:00:00.000Z' })
   @IsDateString()
@@ -83,9 +70,10 @@ export class CreateSchemaDto {
   @ApiProperty({ example: true, default: true })
   @IsOptional()
   @IsBoolean()
-  isActive?: boolean ;
-
+  isActive?: boolean;
 }
+
+
 
 export class UpdateSchemaDto {
   @ApiProperty({ example: 'motor_quote_request' })
@@ -93,51 +81,31 @@ export class UpdateSchemaDto {
   @IsOptional()
   name: string;
 
-  @ApiProperty({ example: 'motor' })
-  @IsString()
-  @IsOptional()
-  lobId: string;
+ 
 
   @ApiProperty({ example: 'uuid-of-api-category', required: false })
   @IsOptional()
   @IsString()
   apiCategoryId?: string;
 
-  @ApiProperty({ enum: SchemaType, example: SchemaType.REQUEST })
+  @ApiProperty({  example: "uuid-of-schemaTypeId" })
   @IsOptional()
-  @IsEnum(SchemaType)
-  schemaType: SchemaType;
+  schemaTypeId: string;
 
   @ApiProperty({ example: '1.0.0', description: 'Semantic versioning format' })
  @IsOptional()
   @IsString()
   version: string;
 
-   @ApiProperty({
-    type: 'object',
-    description: 'Full JSON schema definition for this API',
-    example: {
-      type: 'object',
-      properties: {
-        vehicleNumber: { type: 'TN10AB1234' },
-        insuredName: { type: 'Arun' },
-      },
-      required: ['vehicleNumber', 'insuredName'],
-    },
-    additionalProperties: true, 
-  })
+  
   @IsObject()
  @IsOptional()
-  @Type(() => Object)
-  jsonSchema: Prisma.JsonValue;
+  jsonSchema: string
 
-  @ApiProperty({
-    enum: CompatibilityMode,
-    default: CompatibilityMode.BACKWARD,
+  @ApiProperty({example:'backward'
   })
   @IsOptional()
-  @IsEnum(CompatibilityMode)
-  compatibilityMode?: CompatibilityMode = CompatibilityMode.BACKWARD;
+  compatibilityMode?: string;
 
   @ApiProperty({ example: '2025-01-01T00:00:00.000Z' })
    @IsOptional()

@@ -7,17 +7,17 @@ import { ListGeneralCoverageParams } from '../coverage/interface/general-coverag
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface IMasterManagementServiceGrpc {
- CreateGeneralFinancerListMaster(data: CreateGeneralFinancerListDto): Observable<GeneralFinancerList>;
+ CreateGeneralFinancerListMaster(data: CreateGeneralFinancerListDto,meta?: Record<string, any>): Observable<GeneralFinancerList>;
   ListGeneralFinancerListMasterAll(data: {}): Observable<{ items: GeneralFinancerList[] }>;
-  GetGeneralFinancerListMaster(data: { id: string }): Observable<GeneralFinancerList>;
+  GetGeneralFinancerListMaster(data: { id: string ,meta?: Record<string, any>}): Observable<GeneralFinancerList>;
   ListGeneralFinancerListMaster(data: { page: number; limit: number }): Observable<{
       items: GeneralFinancerList[];
       totalItems: number;
       currentPage: number;
       totalPages: number;
     }>;
-  updateGeneralFinancerListMaster(data: { id: string } & UpdateGeneralFinancerListDto): Observable<GeneralFinancerList>;
-  deleteGeneralFinancerListMaster(data: { ids: string[] }): Observable<{}>;
+  updateGeneralFinancerListMaster(data: { id: string,meta?: Record<string, any> } & UpdateGeneralFinancerListDto): Observable<GeneralFinancerList>;
+  deleteGeneralFinancerListMaster(data: { ids: string[] ,meta?: Record<string, any>}): Observable<{}>;
   SearchGeneralFinancerListMaster(data: SearchGeneralFinancerListDto): Observable<{ items: SearchGeneralFinancerListDto[]; total: number }>;
 }
 @Injectable()
@@ -29,15 +29,16 @@ export class GeneralFinancerListMasterService {
     onModuleInit() {
       this.grpcService = this.client.getService<IMasterManagementServiceGrpc>('MasterManagementService');
     }
-  async CreateGeneralFinancerListMaster(dto: CreateGeneralFinancerListDto) {
-     return await firstValueFrom(this.grpcService.CreateGeneralFinancerListMaster(dto));
+  async CreateGeneralFinancerListMaster(dto: CreateGeneralFinancerListDto,meta?: Record<string, any>) {
+    const payload = { ...dto, meta };  
+     return await firstValueFrom(this.grpcService.CreateGeneralFinancerListMaster(payload));
  
    }
    
   
  
-   async GetGeneralFinancerListMaster(id: string) {
-     return await firstValueFrom(this.grpcService.GetGeneralFinancerListMaster({ id }));
+   async GetGeneralFinancerListMaster(id: string,meta?: Record<string, any>) {
+     return await firstValueFrom(this.grpcService.GetGeneralFinancerListMaster({ id,meta }));
    }
  
    async listGeneralFinancerListMaster(pagination: ListGeneralCoverageParams) {
@@ -74,13 +75,13 @@ export class GeneralFinancerListMasterService {
   };
 }
 
-   async updateGeneralFinancerListMaster(dto: UpdateGeneralFinancerListDto & { id: string }) {
-     return await firstValueFrom(this.grpcService.updateGeneralFinancerListMaster(dto));
+   async updateGeneralFinancerListMaster(dto: UpdateGeneralFinancerListDto & { id: string },meta?: any) {
+     return await firstValueFrom(this.grpcService.updateGeneralFinancerListMaster({ ...dto, meta }));
    }
  
-   async deleteGeneralFinancerListMaster(dto: DeleteDto) {
+   async deleteGeneralFinancerListMaster(dto: DeleteDto,meta?: Record<string, any>) {
      return await firstValueFrom(
-       this.grpcService.deleteGeneralFinancerListMaster({ ids: dto.ids })
+       this.grpcService.deleteGeneralFinancerListMaster({ ids: dto.ids,meta })
      );
    }
    

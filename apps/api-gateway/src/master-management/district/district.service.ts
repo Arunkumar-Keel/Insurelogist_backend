@@ -7,18 +7,17 @@ import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface IMasterManagementServiceGrpc {
 
-  createGeneralDistrict(data: CreateGeneralDistrictDto): Observable<GeneralDistrict>;
+  createGeneralDistrict(data: CreateGeneralDistrictDto,meta?: Record<string, any>): Observable<GeneralDistrict>;
   listGeneralDistrict(data: { page: number; limit: number }): Observable<{
     items: GeneralDistrict[];
     totalItems: number;
     currentPage: number;
     totalPages: number;
   }>;
-  getGeneralDistrict(data: { id: string }): Observable<GeneralDistrict>;
-  updateGeneralDistrict(data: { id: string } & UpdateGeneralDistrictDto): Observable<GeneralDistrict>;
-  deleteGeneralDistrict(data: { ids: string[] }): Observable<{}>;
+  getGeneralDistrict(data: { id: string,meta?: Record<string, any> }): Observable<GeneralDistrict>;
+  updateGeneralDistrict(data: { id: string,meta?: Record<string, any> } & UpdateGeneralDistrictDto): Observable<GeneralDistrict>;
+  deleteGeneralDistrict(data: { ids: string[] ,meta?: Record<string, any>}): Observable<{}>;
   districtSearch(data: SearchGeneralDistrictDto): Observable<{ items: SearchGeneralDistrictDto[]; total: number }>;
-  GetDistrictIplId(data: { iplDistrictId: string }): Observable<GeneralDistrict>;
 
 }
 @Injectable()
@@ -30,14 +29,15 @@ export class DistrictService {
   }
 
 
-  async createGeneralDistrict(dto: CreateGeneralDistrictDto) {
-    return await firstValueFrom(this.grpcService.createGeneralDistrict(dto));
+  async createGeneralDistrict(dto: CreateGeneralDistrictDto, meta?: Record<string, any>) {
+      const payload = { ...dto, meta };  
+    return await firstValueFrom(this.grpcService.createGeneralDistrict(payload));
   }
 
 
 
-  async getDistrict(id: string) {
-    return await firstValueFrom(this.grpcService.getGeneralDistrict({ id }));
+  async getDistrict(id: string,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.getGeneralDistrict({ id ,meta}));
   }
 
 
@@ -99,14 +99,13 @@ export class DistrictService {
 
 
 
-  async updateDistrict(dto: UpdateGeneralDistrictDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.updateGeneralDistrict(dto));
-  }
+ async updateDistrict(dto: UpdateGeneralDistrictDto & { id: string }, meta?: any) {
+  return await firstValueFrom(this.grpcService.updateGeneralDistrict({ ...dto, meta }));
+}
 
-  async deleteDistrict(dto: DeleteDto) {
+  async deleteDistrict(dto: DeleteDto,meta?: Record<string, any>) {
     return await firstValueFrom(
-      this.grpcService.deleteGeneralDistrict({ ids: dto.ids })
-    );
+      this.grpcService.deleteGeneralDistrict({ ids: dto.ids,meta }))
   }
   async districtSearch(searchDto: SearchGeneralDistrictDto) {
     return await firstValueFrom(

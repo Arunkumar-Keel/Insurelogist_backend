@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js/build/src';
@@ -8,41 +8,45 @@ import {
 } from './dto/insurer-country.dto';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
-
+import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
+import type { Logger } from 'pino';
 @Injectable()
 export class InsurerCountryService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
-  ) {}
-      
-  
-
-  onModuleInit() {}
+    private readonly auditHelper: AuditPublisher,
+    @Inject('LOGGER') private readonly logger: Logger,) { }
 
 
-  async createCountry(dto: CreateInsurerCountryDto) {
+
+  onModuleInit() { }
+
+
+  async createCountry(payload: { meta?: any } & CreateInsurerCountryDto) {
+    const { meta, ...dto } = payload;
+
     try {
-    const insurer = await this.grpcValidator.verify(
+      const insurer = await this.grpcValidator.verify(
         'masters',
         'GetInsurer',
         { id: dto.gInsurerId },
         'insurer master',
-        { returnData: true }        
+        { returnData: true }
       );
       console.log('insurerrr', insurer);
-      
-      
+
+
       const country = await this.grpcValidator.verify(
         'masters',
         'GetGeneralCountry',
         { id: dto.gCountryId },
         'general country',
-        { returnData: true }        
+        { returnData: true }
       );
       console.log('countrycountry', country);
-      
-      const created =  await this.prisma.insurerCountry.create({
+
+      const created = await this.prisma.insurerCountry.create({
         data: {
           gInsurerId: dto.gInsurerId,
           gCountryId: dto.gCountryId,
@@ -54,22 +58,57 @@ export class InsurerCountryService {
           createdBy: dto.createdBy ?? null,
         },
       });
-       return {
-      id: created.id,
-      gInsurerId: created.gInsurerId,
-      gCountryId: created.gCountryId,
-      code: created.code,
-      name: created.name,
-      countryCode: created.countryCode,
-      isActive: created.isActive,
-      isDeleted: created.isDeleted,
-      createdBy: created.createdBy,
-      createdAt: created.createdAt,
-      updatedAt: created.updatedAt,
-      gInsurerName: insurer.companyName,
-      gCountryName: country.name,
-    };
+      this.logger.info(
+        {
+          action: 'CREATE_INSURER_COUNTRY_SUCCESS',
+          id: created.id,
+          name: created.name,
+          code: created.code,
+          requestId: meta?.requestId,
+        },
+        'Insurer Country created successfully',
+      );
+      // Fire-and-forget audit for success
+      this.auditHelper.log({
+        entityId: created.id,
+        actionDesc: 'CREATE',
+        sourceService: 'insurer-service',
+        severity: 'INFO',
+        fullAfterData: created,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+
+      return {
+        id: created.id,
+        gInsurerId: created.gInsurerId,
+        gCountryId: created.gCountryId,
+        code: created.code,
+        name: created.name,
+        countryCode: created.countryCode,
+        isActive: created.isActive,
+        isDeleted: created.isDeleted,
+        createdBy: created.createdBy,
+        createdAt: created.createdAt,
+        updatedAt: created.updatedAt,
+        gInsurerName: insurer.companyName,
+        gCountryName: country.name,
+      };
     } catch (err: any) {
+      this.auditHelper.log({
+        actionDesc: 'CREATE',
+        sourceService: 'insurer-service',
+        severity: 'ERROR',
+        metadata: { error: err.message },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+
+      // Throw the actual business error for API response
       if (err.code === 'P2002') {
         throw new RpcException({
           code: status.ALREADY_EXISTS,
@@ -86,16 +125,42 @@ export class InsurerCountryService {
   }
 
 
-  async getCountry(id: string) {
-    const country = await this.prisma.insurerCountry.findUnique({
-      where: { id },
-    });
+  async getCountry(id: string, meta?: any) {
+    try {
+      const country = await this.prisma.insurerCountry.findUnique({
+        where: { id },
+      });
 
-    if (!country) {
-      throw new NotFoundException(`Country with ID ${id} not found`);
+      if (!country) {
+        throw new NotFoundException(`Country with ID ${id} not found`);
+      }
+      this.auditHelper.log({
+        entityId: country.id,
+        actionDesc: 'VIEW',
+        sourceService: 'insurer-service',
+        severity: 'INFO',
+        fullAfterData: country,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+      return country;
+    } catch (error) {
+      this.logger.error({ action: 'GET_COUNTRY_ERROR', id, error: error.message }, 'Error fetching country');
+      this.auditHelper.log({
+        actionDesc: 'VIEW',
+        sourceService: 'master-service',
+        severity: 'ERROR',
+        metadata: { error: error.message },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+
+      throw error;
     }
-
-    return country;
   }
 
 
@@ -171,65 +236,121 @@ export class InsurerCountryService {
     };
   }
 
-  async updateCountry(id: string, dto: UpdateInsurerCountryDto) {
-    const existing = await this.prisma.insurerCountry.findUnique({ where: { id } });
+  async updateCountry(id: string, dto: UpdateInsurerCountryDto, meta?: any) {
+    try {
+      const existing = await this.prisma.insurerCountry.findUnique({ where: { id } });
 
-    if (!existing) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Country with ID ${id} not found`,
-      });
-    }
-
-    if (dto.code && dto.code !== existing.code) {
-      const duplicate = await this.prisma.insurerCountry.findFirst({
-        where: {
-          gInsurerId: existing.gInsurerId,
-          code: dto.code,
-          isDeleted: false,
-          NOT: { id },
-        },
-      });
-      if (duplicate) {
+      if (!existing) {
+        this.logger.warn(
+          { action: 'UPDATE_INSURER_COUNTRY_NOT_FOUND', id, requestId: meta?.requestId },
+          'Insurer Country not found for update',
+        );
         throw new RpcException({
-          code: status.ALREADY_EXISTS,
-          message: `Country with code "${dto.code}" already exists`,
+          code: status.NOT_FOUND,
+          message: `Insurer Country with ID ${id} not found`,
         });
       }
-    }
 
-    // Check duplicate name
-    if (dto.name && dto.name !== existing.name) {
-      const duplicate = await this.prisma.insurerCountry.findFirst({
-        where: {
-          gInsurerId: existing.gInsurerId,
-          name: dto.name,
-          isDeleted: false,
-          NOT: { id },
+      if (dto.code && dto.code !== existing.code) {
+        const duplicate = await this.prisma.insurerCountry.findFirst({
+          where: {
+            gInsurerId: existing.gInsurerId,
+            code: dto.code,
+            isDeleted: false,
+            NOT: { id },
+          },
+        });
+        if (duplicate) {
+          this.logger.warn(
+            { action: 'UPDATE_INSURER_COUNTRY_DUPLICATE', id, requestId: meta?.requestId },
+            'Duplicate country exists'
+          );
+          throw new RpcException({
+            code: status.ALREADY_EXISTS,
+            message: `Country with code "${dto.code}" already exists`,
+          });
+        }
+      }
+
+      // Check duplicate name
+      if (dto.name && dto.name !== existing.name) {
+        const duplicate = await this.prisma.insurerCountry.findFirst({
+          where: {
+            gInsurerId: existing.gInsurerId,
+            name: dto.name,
+            isDeleted: false,
+            NOT: { id },
+          },
+        });
+        if (duplicate) {
+          this.logger.warn(
+            { action: 'UPDATE_INSURER_COUNTRY_DUPLICATE', id, requestId: meta?.requestId },
+            'Duplicate country exists'
+          );
+          throw new RpcException({
+            code: status.ALREADY_EXISTS,
+            message: `Country with name "${dto.name}" already exists`,
+          });
+        }
+      }
+
+      const updatedCountry = await this.prisma.insurerCountry.update({
+        where: { id },
+        data: {
+          name: dto.name ?? existing.name,
+          code: dto.code ?? existing.code,
+          countryCode: dto.countryCode ?? existing.countryCode,
+          isActive: dto.isActive ?? existing.isActive,
+          updatedBy: dto.createdBy ?? existing.updatedBy,
+          updatedAt: new Date(),
         },
       });
-      if (duplicate) {
-        throw new RpcException({
-          code: status.ALREADY_EXISTS,
-          message: `Country with name "${dto.name}" already exists`,
-        });
-      }
-    }
 
-    return this.prisma.insurerCountry.update({
-      where: { id },
-      data: {
-        name: dto.name ?? existing.name,
-        code: dto.code ?? existing.code,
-        countryCode: dto.countryCode ?? existing.countryCode,
-        isActive: dto.isActive ?? existing.isActive,
-        updatedBy: dto.createdBy ?? existing.updatedBy,
-        updatedAt: new Date(),
-      },
-    });
+      // Log success in pino logger
+      this.logger.info(
+        { action: 'UPDATE_INSURER_COUNTRY_SUCCESS', id, requestId: meta?.requestId },
+        'Insurer Country updated successfully',
+      );
+
+      // Fire-and-forget audit for success
+      await this.auditHelper.log({
+        entityId: id,
+        actionDesc: 'UPDATE',
+        sourceService: 'insurer-service',
+        severity: 'INFO',
+        fullBeforeData: existing,
+        fullAfterData: updatedCountry,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ err }, 'Audit log failed'));
+
+      return updatedCountry;
+
+    } catch (error) {
+      this.logger.error(
+        { action: 'UPDATE_COUNTRY_ERROR', id, error: error.message },
+        'Error updating country'
+      );
+
+      await this.auditHelper.log({
+        entityId: id,
+        actionDesc: 'UPDATE',
+        sourceService: 'master-service',
+        severity: 'ERROR',
+        metadata: { error: error.message },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+
+      throw error;
+    }
   }
 
-  async deleteCountry(ids: string[] | string) {
+  async deleteCountry(ids: string[] | string, meta?: any) {
     const idArray = Array.isArray(ids) ? ids : [ids];
     const validIds = idArray.filter((id) => id && id.trim() !== '');
 
@@ -256,16 +377,54 @@ export class InsurerCountryService {
         message: `Countries with IDs ${notFoundIds.join(', ')} not found or already deleted`,
       });
     }
+    try {
+      await this.prisma.insurerCountry.updateMany({
+        where: { id: { in: foundIds } },
+        data: {
+          isDeleted: true,
+          deletedAt: new Date(),
+          updatedAt: new Date(),
+        },
+      });
+      this.logger.info(
+        { action: 'DELETE_COUNTRY_SUCCESS', ids: foundIds, requestId: meta?.requestId },
+        'Countries deleted successfully',);
+      await Promise.all(existingCountries.map(country =>
+        this.auditHelper.log({
+          entityId: country.id,
+          actionDesc: 'DELETE',
+          sourceService: 'master-service',
+          severity: 'INFO',
+          fullBeforeData: country,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        }).catch(err => console.error('Audit log failed', err))
+      ));
+      return { message: `${foundIds.length} country(s) deleted successfully` };
+    } catch (error) {
+      this.logger.error(
+        { action: 'DELETE_COUNTRY_ERROR', ids: foundIds, error: error.message },
+        'Error deleting countries'
+      );
 
-    await this.prisma.insurerCountry.updateMany({
-      where: { id: { in: foundIds } },
-      data: {
-        isDeleted: true,
-        deletedAt: new Date(),
-        updatedAt: new Date(),
-      },
-    });
+      await Promise.all(foundIds.map(id =>
+        this.auditHelper.log({
+          entityId: id,
+          actionDesc: 'DELETE',
+          sourceService: 'master-service',
+          severity: 'ERROR',
+          metadata: { error: error.message },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        }).catch(err => console.error('Audit log failed', err))
+      ));
 
-    return { message: `${foundIds.length} country(s) deleted successfully` };
+      throw error;
+    }
   }
+
 }

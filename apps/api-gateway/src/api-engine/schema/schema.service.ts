@@ -29,12 +29,8 @@ export class SchemaService {
       this.grpcService = this.client.getService<IApiEngineServiceGrpc>('ApiEngineService');
     }
  async createSchema(dto: CreateSchemaDto) {
-      const payload = {
-   ...dto,
-   jsonSchema: dto.jsonSchema ? JSON.stringify(dto.jsonSchema) : JSON.stringify({}),
- 
- };
-     return await firstValueFrom(this.grpcService.createSchema(payload));
+    console.log(dto,"knnnj")
+     return await firstValueFrom(this.grpcService.createSchema(dto));
    }
  
    async getSchema(id: string) {
@@ -44,7 +40,6 @@ export class SchemaService {
     async updateSchema(dto: UpdateSchemaDto & { id: string }) {
         const payload = {
      ...dto,
-     jsonSchema: dto.jsonSchema ? JSON.stringify(dto.jsonSchema) : JSON.stringify({}),
    };
        return await firstValueFrom(this.grpcService.updateSchema(payload));
      }

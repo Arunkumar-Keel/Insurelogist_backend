@@ -5,7 +5,7 @@ import { BaseSeeder } from '../../../../../libs/shared/src/database/seeders/base
 interface InsurerKeyValueCategoryData {
   gInsurerId?: string | null;
   categoryName: string;
-  code : string;
+  code:string;
   description?: string | null;
   createdBy?: string;
   isActive?: boolean;

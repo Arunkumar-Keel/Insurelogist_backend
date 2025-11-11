@@ -1,13 +1,13 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
+import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { CreateAuditLogDto } from './dtos/audit-log.dto';
 
 @Injectable()
 export class AuditPublisher {
-  private readonly logger = new Logger(AuditPublisher.name);
-
   constructor(
     @Inject('AUDIT_SERVICE') private readonly auditClient: ClientProxy,
+    @InjectPinoLogger(AuditPublisher.name) private readonly logger: PinoLogger,
   ) {}
 
   async log(data: Partial<CreateAuditLogDto>) {
@@ -17,7 +17,7 @@ export class AuditPublisher {
         entityId: data.entityId,
         actionDesc: data.actionDesc ?? 'UNKNOWN',
         sourceService: data.sourceService ?? 'master-service',
-        severity: data.severity ?? "INFO",
+        severity: data.severity ?? 'INFO',
         performedBy: data.performedBy ?? 'system',
         performedByName: data.performedByName ?? 'System User',
         performedRole: data.performedRole ?? 'system',
@@ -26,23 +26,27 @@ export class AuditPublisher {
         fullBeforeData: data.fullBeforeData ?? null,
         fullAfterData: data.fullAfterData ?? null,
         metadata: data.metadata ?? null,
-        requestId: data.requestId ?? undefined,
-        correlationId: data.correlationId ?? undefined,
-        ipAddress: data.ipAddress ?? undefined,
-        userAgent: data.userAgent ?? undefined,
-        status: data.status ??"PENDING",
+        requestId: data.requestId,
+        correlationId: data.correlationId,
+        ipAddress: data.ipAddress,
+        userAgent: data.userAgent,
+        status: data.status ?? 'PENDING',
       };
 
-      this.logger.debug(`Emitting audit log: ${JSON.stringify(payload)}`);
+      this.logger.debug({ payload }, 'Emitting audit log');
 
       await this.auditClient.connect();
       this.auditClient.emit('create_audit_log', payload);
 
-      this.logger.log(
-        `Audit log emitted for entityTypeId=${payload.entityTypeId}, action=${payload.actionDesc}`,
+      this.logger.info(
+        { entityTypeId: payload.entityTypeId, action: payload.actionDesc },
+        'Audit log emitted successfully',
       );
     } catch (error) {
-      this.logger.error(` Failed to emit audit log: ${error.message}`, error);
+      this.logger.error(
+        { error },
+        'Failed to emit audit log',
+      );
     }
   }
 }

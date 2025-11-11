@@ -8,14 +8,17 @@ export class InsurerPincodeController {
   constructor(private readonly insurerPincodeService: InsurerPincodeService) {}
 
   @GrpcMethod('MotorInsuranceService', 'CreateInsurerPincode')
-  async createInsurerPincode(data: CreateInsurerPincodeDto) {
-   const create = await  this.insurerPincodeService.createInsurerPincode(data);
+  async createInsurerPincode(data: CreateInsurerPincodeDto& { meta?: any }) {
+   const { meta, ...dto } = data;
+   const create = await  this.insurerPincodeService.createInsurerPincode(dto, meta);
    return {pincode : create}
   }
 
   @GrpcMethod('MotorInsuranceService', 'GetInsurerPincode')
-  async getPincode({ id }: { id: string }) {
-    const getById = await this.insurerPincodeService.getPincode(id);
+  async getPincode(payload: { id: string;meta?: any }) {
+        const { id, meta } = payload;
+
+    const getById = await this.insurerPincodeService.getPincode(id,meta);
     return {pincode : getById}
   }
 
@@ -68,15 +71,15 @@ export class InsurerPincodeController {
   }
 
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerPincode')
-  async updatePincode(data: { id: string } & UpdateInsurerPincodeDto) {
-    const { id, ...dto } = data;
-    const update = await this.insurerPincodeService.updatePincode(id, dto);
+  async updatePincode(data: { id: string,meta?: any } & UpdateInsurerPincodeDto) {
+    const { id,meta, ...dto } = data;
+    const update = await this.insurerPincodeService.updatePincode(id, dto,meta);
     return {pincode : update}
   }
 
   @GrpcMethod('MotorInsuranceService', 'DeleteInsurerPincode')
-  async deletePincode(data: { ids: string[] }) {
-    await this.insurerPincodeService.deletePincode(data.ids);
+  async deletePincode(data: { ids: string[],meta?: any }) {
+    await this.insurerPincodeService.deletePincode(data.ids,data.meta);
     return {};
   }
 }

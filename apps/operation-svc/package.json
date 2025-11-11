@@ -29,6 +29,7 @@
     "class-validator": "^0.14.2",
     "joi": "^18.0.1",
     "multer": "^2.0.2",
+    "prisma-generator-ts-enums": "^1.1.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "uuid": "^11.1.0"

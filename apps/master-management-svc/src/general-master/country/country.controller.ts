@@ -62,7 +62,7 @@ export class CountryController {
 
   @GrpcMethod('MasterManagementService', 'UpdateGeneralCountry')
   async updateCountry(data: { id: string } & UpdateGeneralCountryDto) {
-    const { id, ...dto } = data;
+  const { id,  ...dto } = data;
     return this.countryService.updateCountry(id, dto);
   }
 

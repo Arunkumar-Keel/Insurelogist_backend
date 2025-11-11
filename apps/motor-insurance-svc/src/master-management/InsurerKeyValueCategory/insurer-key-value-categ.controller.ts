@@ -8,17 +8,18 @@ export class InsurerKeyValueCategoryController {
   constructor(private readonly categoryService: InsurerKeyValueCategoryService) {}
 
   @GrpcMethod('MotorInsuranceService', 'CreateInsurerKeyValueCategory')
-  async createCategory(data: CreateInsurerKeyValueCategoryDto) {
+  async createCategory(data: CreateInsurerKeyValueCategoryDto & { meta?: any }) {
     return this.categoryService.createCategory(data);
   }
 
   @GrpcMethod('MotorInsuranceService', 'GetInsurerKeyValueCategory')
-  async getCategory(data: { id: string }) {
-    return this.categoryService.getCategory(data.id);
+  async getCategory(payload: { id: string;meta?: any  }) {
+            const { id, meta } = payload;
+    return this.categoryService.getCategory(id,meta);
   }
 
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerKeyValueCategory')
-  async updateCategory(data: { id: string } & UpdateInsurerKeyValueCategoryDto) {
+  async updateCategory(data: { id: string,meta?: any } & UpdateInsurerKeyValueCategoryDto) {
     return this.categoryService.updateCategory(data);
   }
 
@@ -46,7 +47,7 @@ export class InsurerKeyValueCategoryController {
   }
 
   @GrpcMethod('MotorInsuranceService', 'DeleteInsurerKeyValueCategory')
-  async deleteCategory(data: { ids: string[] }) {
-    return this.categoryService.deleteCategory(data.ids);
+  async deleteCategory(data: { ids: string[],meta?: any }) {
+    return this.categoryService.deleteCategory(data.ids,data.meta);
   }
 }

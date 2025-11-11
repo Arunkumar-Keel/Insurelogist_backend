@@ -8,18 +8,17 @@ import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface IMasterManagementServiceGrpc {
 
-    CreateGeneralCoverage(data: CreateGeneralCoveragesDto): Observable<CoverageValue>;
+    CreateGeneralCoverage(data: CreateGeneralCoveragesDto,meta?: Record<string, any>): Observable<CoverageValue>;
     ListGeneralCoverage(data: { page: number; limit: number }): Observable<{
         items: CoverageValue[];
         totalItems: number;
         currentPage: number;
         totalPages: number;
       }>;
-    GetGeneralCoverage(data: { id: string }): Observable<CoverageValue>;
-    UpdateGeneralCoverage(data: { id: string } & UpdateCoveragedto): Observable<CoverageValue>;
-    DeleteGeneralCoverage(data: { ids: string[] }): Observable<{}>;
+    GetGeneralCoverage(data: { id: string ,meta?: Record<string, any>}): Observable<CoverageValue>;
+    UpdateGeneralCoverage(data: { id: string,meta?: Record<string, any> } & UpdateCoveragedto): Observable<CoverageValue>;
+    DeleteGeneralCoverage(data: { ids: string[],meta?: Record<string, any> }): Observable<{}>;
     GeneralCoverageSearch(data: SearchGeneralCoverageDto): Observable<{ items: SearchGeneralCoverageDto[]; total: number }>;
-    ListGeneralCoverageAll(data: {}): Observable<{ items: CoverageValue[] }>;
 }
 @Injectable()
 export class CoverageService {
@@ -30,17 +29,14 @@ export class CoverageService {
      this.grpcService = this.client.getService<IMasterManagementServiceGrpc>('MasterManagementService');
    }
 
-  async createGeneralCoverage(dto: CreateGeneralCoveragesDto) {
-       return await firstValueFrom(this.grpcService.CreateGeneralCoverage(dto));
+  async createGeneralCoverage(dto: CreateGeneralCoveragesDto,meta?: Record<string, any>) {
+     const payload = { ...dto, meta };  
+    return await firstValueFrom(this.grpcService.CreateGeneralCoverage(payload));
      }
    
-     async listCoverageAll() {
-       const res = await firstValueFrom(this.grpcService.ListGeneralCoverageAll({}));
-       return res.items;
-     }
-   
-     async getGeneralCoverage(id: string) {
-       return await firstValueFrom(this.grpcService.GetGeneralCoverage({ id }));
+    
+     async getGeneralCoverage(id: string,meta?: Record<string, any>) {
+       return await firstValueFrom(this.grpcService.GetGeneralCoverage({ id ,meta}));
      }
   async listGeneralCoverage(pagination: ListGeneralCoverageParams) {
   const {
@@ -79,13 +75,13 @@ export class CoverageService {
   };
 }
    
-     async updateGeneralCoverage(dto: UpdateCoveragedto & { id: string }) {
-       return await firstValueFrom(this.grpcService.UpdateGeneralCoverage(dto));
+     async updateGeneralCoverage(dto: UpdateCoveragedto & { id: string },meta?: any) {
+       return await firstValueFrom(this.grpcService.UpdateGeneralCoverage({ ...dto, meta }));
      }
    
-    async deleteGeneralCoverage(dto: DeleteDto) {
+    async deleteGeneralCoverage(dto: DeleteDto,meta?: Record<string, any>) {
   await firstValueFrom(
-    this.grpcService.DeleteGeneralCoverage({ ids: dto.ids })
+    this.grpcService.DeleteGeneralCoverage({ ids: dto.ids,meta })
   );
 
   return {};

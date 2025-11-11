@@ -1,27 +1,14 @@
-import { Prisma } from "@prisma/client-api-engine";
 
-export enum SchemaType {
-  REQUEST = 'request',
-  RESPONSE = 'response',
-  NOTIFICATION = 'notification',
-}
-
-export enum CompatibilityMode {
-  BACKWARD = 'backward',
-  FORWARD = 'forward',
-  FULL = 'full',
-  NONE = 'none',
-}
 
 export interface SchemaBase {
   id?: string;
   name: string;
-  lobId: string;
+  gProductId:string;
   apiCategoryId?: string | null;
-  schemaType: SchemaType;
+  schemaTypeId: string;
   version: string;
-  jsonSchema: Prisma.JsonValue;
-  compatibilityMode?: CompatibilityMode;
+  jsonSchema:Record<string, any>;
+  compatibilityMode?: string;
   effectiveFrom: string | Date;
   effectiveTo?: string | Date | null;
   isActive?: boolean;

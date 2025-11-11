@@ -8,14 +8,15 @@ export class MotorKeyValueCategoryController {
   constructor(private readonly motorKeyValueCategoryService: MotorKeyValueCategoryService) { }
 
   @GrpcMethod('MasterManagementService', 'CreateKeyValueCategory')
-  async createCategory(data: CreateKeyValueCategoryDto) {
+  async createCategory(data: CreateKeyValueCategoryDto & { meta?: any }) {
     return this.motorKeyValueCategoryService.createCategory(data);
   }
 
 
   @GrpcMethod('MasterManagementService', 'GetCategoryKeyValue')
-  async getCategoryKeyValue({ id }: { id: string }) {
-    const category = await this.motorKeyValueCategoryService.getCategoryKeyValue(id);
+  async getCategoryKeyValue(payload: { id: string;meta?: any}) {
+    const { id, meta } = payload;
+    const category = await this.motorKeyValueCategoryService.getCategoryKeyValue(id,meta);
     return category;
   }
 
@@ -51,13 +52,13 @@ export class MotorKeyValueCategoryController {
 
 
   @GrpcMethod('MasterManagementService', 'UpdateCategoryKeyValue')
-  async updateCategoryKeyValue(data: { id: string } & UpdateKeyValueCategoryDto) {
-    const { id, ...dto } = data;
-    return this.motorKeyValueCategoryService.updateCategoryKeyValue(id, dto);
+  async updateCategoryKeyValue(data: { id: string ,meta?: any} & UpdateKeyValueCategoryDto) {
+    const { id,meta, ...dto } = data;
+    return this.motorKeyValueCategoryService.updateCategoryKeyValue(id, dto,meta);
   }
   @GrpcMethod('MasterManagementService', 'DeleteCategoryKeyValue')
-  async deleteCategorykeyValue(data: { ids: string[] }) {
-    await this.motorKeyValueCategoryService.deleteCategorykeyValue(data.ids); return {};
+  async deleteCategorykeyValue(data: { ids: string[],meta?: any }) {
+    await this.motorKeyValueCategoryService.deleteCategorykeyValue(data.ids,data.meta); return {};
   }
 
 

@@ -10,18 +10,12 @@ export class ApiEngineKeyValueStoreController {
   @GrpcMethod('ApiEngineService', 'createApiEngineKeyValueStore')
   async createApiEngineKeyValueStore(data: any) {
 
-    let parsedMetadata: Record<string, any> = {};
-    if (typeof data.metadata === 'string') {
-      parsedMetadata = JSON.parse(data.metadata);
-    } else {
-      parsedMetadata = data.metadata ?? {};
-    } const newStore = await this.apiEngineKeyValueStoreService.createApiEngineKeyValueStore({
+    const newStore = await this.apiEngineKeyValueStoreService.createApiEngineKeyValueStore({
       ...data,
-      metadata: parsedMetadata,
+      
     });
     return {
       ...newStore,
-      metadata: JSON.stringify(newStore.metadata ?? {}),
     };
   }
 

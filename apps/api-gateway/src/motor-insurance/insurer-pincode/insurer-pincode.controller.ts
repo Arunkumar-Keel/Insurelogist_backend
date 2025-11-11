@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Query, Put } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, Put, Req } from '@nestjs/common';
 import { InsurerPincodeService } from './insurer-pincode.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
@@ -9,6 +9,8 @@ import {
   UpdateInsurerPincodeDto,
 } from './dto/insurer-pincode.dto';
 import { InsurerPincodeValue } from './interface/insurer-pincode.interface';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 
 @Controller('reference')
 export class InsurerPincodeController {
@@ -23,8 +25,11 @@ export class InsurerPincodeController {
   })
   async createInsurerPincode(
     @Body() dto: CreateInsurerPincodeDto,
+    @Req() req: ExpressRequest,
+    
   ): Promise<BaseResponse<InsurerPincodeValue>> {
-    const pincode = await this.insurerPincodeService.createInsurerPincode(dto);
+    const meta = extractMeta(req);
+    const pincode = await this.insurerPincodeService.createInsurerPincode(dto,meta);
     return ResponseFactory.created(pincode, 'Pincode created successfully');
   }
 
@@ -35,8 +40,9 @@ export class InsurerPincodeController {
     description: 'Pincode retrieved successfully',
     type: BaseResponse<InsurerPincodeValue>,
   })
-  async getPincode(@Param('id') id: string): Promise<BaseResponse<InsurerPincodeValue>> {
-    const pinCodeValue = await this.insurerPincodeService.getPincode(id);
+  async getPincode(@Param('id') id: string,@Req() req: ExpressRequest): Promise<BaseResponse<InsurerPincodeValue>> {
+    const meta = extractMeta(req);
+    const pinCodeValue = await this.insurerPincodeService.getPincode(id,meta);
     return ResponseFactory.success(pinCodeValue, 'Pincode retrieved successfully');
   }
 
@@ -102,8 +108,11 @@ export class InsurerPincodeController {
   async updatePincode(
     @Param('id') id: string,
     @Body() dto: UpdateInsurerPincodeDto,
+   @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<InsurerPincodeValue>> {
-    const updated = await this.insurerPincodeService.updatePincode({ ...dto, id });
+    const meta = extractMeta(req);
+    const updated = await this.insurerPincodeService.updatePincode({ ...dto, id },meta);
     return ResponseFactory.success(updated, 'Pincode updated successfully');
   }
 
@@ -114,8 +123,9 @@ export class InsurerPincodeController {
     description: 'Pincode deleted successfully',
     type: BaseResponse<null>,
   })
-  async deletePincode(@Body() dto: DeletePincodeDto): Promise<BaseResponse<null>> {
-    await this.insurerPincodeService.deletePincode(dto);
+  async deletePincode(@Body() dto: DeletePincodeDto,@Req() req: ExpressRequest): Promise<BaseResponse<null>> {
+    const meta = extractMeta(req);
+    await this.insurerPincodeService.deletePincode(dto,meta);
     return ResponseFactory.success(null, 'Deleted successfully');
   }
 }

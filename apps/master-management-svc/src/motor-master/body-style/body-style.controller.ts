@@ -7,18 +7,19 @@ import { CreateBodyStyleDto, UpdateBodyStyleDto } from '../dtos/motor-body-style
 export class BodyStyleController {
   constructor(private readonly bodyStyleService: BodyStyleService) {}
   @GrpcMethod('MasterManagementService', 'CreateBodyStyle')
-  async createBodyStyle(data: CreateBodyStyleDto) {
+  async createBodyStyle(data: CreateBodyStyleDto & { meta?: any }) {
     return this.bodyStyleService.createBodyStyle(data);
   }
 
   @GrpcMethod('MasterManagementService', 'GetBodyStyle')
-  async getBodyStyle(data: { id: string }) {
-    return this.bodyStyleService.getBodyStyle(data.id);
+  async getBodyStyle(data: { id: string;meta?: any }) {
+    return this.bodyStyleService.getBodyStyle(data.id,data.meta);
   }
 
   @GrpcMethod('MasterManagementService', 'UpdateBodyStyle')
-  async updateBodyStyle(data: { id: string } & UpdateBodyStyleDto) {
-    return this.bodyStyleService.updateBodyStyle(data);
+  async updateBodyStyle(data: { id: string;meta?: any } & UpdateBodyStyleDto) {
+  const { id, meta, ...dto } = data; 
+  return this.bodyStyleService.updateBodyStyle({ ...dto, id }, meta);
   }
 
   @GrpcMethod('MasterManagementService', 'ListBodyStyles')
@@ -59,8 +60,8 @@ export class BodyStyleController {
   }
 
   @GrpcMethod('MasterManagementService', 'DeleteBodyStyle')
-  async deleteBodyStyle(data: {ids: string[] }) {
-    await this.bodyStyleService.deleteBodyStyle(data.ids);
+  async deleteBodyStyle(data: {ids: string[],meta?: any }) {
+    await this.bodyStyleService.deleteBodyStyle(data.ids,data.meta);
     return {};
   }
 

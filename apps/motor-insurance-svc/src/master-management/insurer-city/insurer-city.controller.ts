@@ -8,14 +8,15 @@ export class InsurerCityController {
   constructor(private readonly insurerCityService: InsurerCityService) {}
 
   @GrpcMethod('MotorInsuranceService', 'CreateInsurerCity')
-  async createInsurerCity(data: CreateInsurerCityDto) {
+  async createInsurerCity(data: CreateInsurerCityDto& { meta?: any }) {
     const created = await this.insurerCityService.createCity(data);
     return { city: created };
   }
 
   @GrpcMethod('MotorInsuranceService', 'GetInsurerCity')
-  async getCity({ id }: { id: string }) {
-    const city = await this.insurerCityService.getCity(id);
+  async getCity(payload: { id: string ,meta?: any}) {
+    const { id, meta } = payload;
+    const city = await this.insurerCityService.getCity(id,meta);
     return { city };
   }
 
@@ -71,15 +72,15 @@ export class InsurerCityController {
   }
 
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerCity')
-  async updateCity(data: { id: string } & UpdateInsurerCityDto) {
-    const { id, ...dto } = data;
-    const updated = await this.insurerCityService.updateCity(id, dto);
+  async updateCity(data: { id: string,meta?: any } & UpdateInsurerCityDto) {
+    const { id,meta, ...dto } = data;
+    const updated = await this.insurerCityService.updateCity(id, dto,meta);
     return { city: updated };
   }
 
   @GrpcMethod('MotorInsuranceService', 'DeleteInsurerCity')
-  async deleteCity(data: { ids: string[] }) {
-    await this.insurerCityService.deleteCity(data.ids);
+  async deleteCity(data: { ids: string[],meta?: any }) {
+    await this.insurerCityService.deleteCity(data.ids,data.meta);
     return {};
   }
 }

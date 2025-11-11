@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/common';
 import { GeneralKeyValueStoreService } from './general-key-value-store.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
@@ -6,6 +6,8 @@ import { CreateGeneralKeyValueStoreDto, ListGeneralKeyValueStoreDto, SearchGener
 import { GeneralKeyValueStore } from './interface/general-key-value-store';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 
 @Controller("reference")
 export class GeneralKeyValueStoreController {
@@ -21,9 +23,11 @@ export class GeneralKeyValueStoreController {
     type: BaseResponse<GeneralKeyValueStore>,
   })
   async createGeneralKeyValueStore(
-    @Body() dto: CreateGeneralKeyValueStoreDto
+    @Body() dto: CreateGeneralKeyValueStoreDto,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<GeneralKeyValueStore>> {
-    const keyValue = await this.generalKeyValueStoreService.createGeneralKeyValueStore(dto);
+         const meta = extractMeta(req);
+    const keyValue = await this.generalKeyValueStoreService.createGeneralKeyValueStore(dto,meta);
     return ResponseFactory.created(keyValue, ResponseMessages.KEY_VALUE.CREATE_SUCCESS);
   }
 
@@ -37,9 +41,12 @@ export class GeneralKeyValueStoreController {
     type: BaseResponse<GeneralKeyValueStore>,
   })
   async getGeneralKeyValueStore(
-    @Param("id") id: string
+    @Param("id") id: string,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<GeneralKeyValueStore>> {
-    const keyValue = await this.generalKeyValueStoreService.getGeneralKeyValueStore(id);
+    const meta = extractMeta(req);
+    const keyValue = await this.generalKeyValueStoreService.getGeneralKeyValueStore(id,meta);
     return ResponseFactory.success(keyValue, ResponseMessages.KEY_VALUE.FETCH_SUCCESS);
   }
 
@@ -102,9 +109,12 @@ export class GeneralKeyValueStoreController {
   })
   async updateGeneralKeyValueStore(
     @Param("id") id: string,
-    @Body() dto: UpdateGeneralKeyValueStoreDto
+    @Body() dto: UpdateGeneralKeyValueStoreDto,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<GeneralKeyValueStore>> {
-    const updated = await this.generalKeyValueStoreService.updateGeneralKeyValueStore({ ...dto, id });
+        const meta = extractMeta(req);
+    const updated = await this.generalKeyValueStoreService.updateGeneralKeyValueStore({ ...dto, id },meta);
     return ResponseFactory.success(updated, ResponseMessages.KEY_VALUE.UPDATE_SUCCESS);
   }
 
@@ -117,9 +127,12 @@ export class GeneralKeyValueStoreController {
     type: BaseResponse<null>,
   })
   async deleteGeneralKeyValueStore(
-    @Body() dto: DeleteDto
+    @Body() dto: DeleteDto,
+        @Req() req: ExpressRequest
   ): Promise<BaseResponse<null>> {
-    await this.generalKeyValueStoreService.deleteGeneralKeyStoreCategory(dto);
+        const meta = extractMeta(req);
+
+    await this.generalKeyValueStoreService.deleteGeneralKeyStoreCategory(dto,meta);
     return ResponseFactory.success(null, ResponseMessages.KEY_VALUE.DELETE_SUCCESS);
   }
   // KeyValueStore Search

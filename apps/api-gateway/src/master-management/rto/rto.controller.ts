@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/common';
 import { RtoService } from './rto.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
@@ -6,6 +6,8 @@ import { RTOValue } from './interface/general-rto.interface';
 import { CreateRTODto, ListRTODto, SearchGeneralRTODto, UpdateRTODto } from './dto/rto.dto';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 
 @Controller("reference")
 export class RtoController {
@@ -22,9 +24,11 @@ export class RtoController {
 
 
   async createRTO(
-    @Body() dto: CreateRTODto
+    @Body() dto: CreateRTODto,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<RTOValue>> {
-    const rto = await this.rtoService.createRTO(dto);
+    const meta = extractMeta(req);
+    const rto = await this.rtoService.createRTO(dto,meta);
     return ResponseFactory.created(rto, ResponseMessages.MOTOR_RTO.CREATE_SUCCESS);
   }
 
@@ -38,9 +42,12 @@ export class RtoController {
     type: BaseResponse<RTOValue>,
   })
   async getRTO(
-    @Param("id") id: string
+    @Param("id") id: string,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<RTOValue>> {
-    const RTOValue = await this.rtoService.getRTO(id);
+    const meta = extractMeta(req);
+    const RTOValue = await this.rtoService.getRTO(id,meta);
     return ResponseFactory.success(RTOValue, ResponseMessages.MOTOR_RTO.FETCH_SUCCESS);
   }
 
@@ -98,9 +105,12 @@ export class RtoController {
   })
   async updateRTO(
     @Param("id") id: string,
-    @Body() dto: UpdateRTODto
+    @Body() dto: UpdateRTODto,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<RTOValue>> {
-    const updated = await this.rtoService.updateRTO({ ...dto, id });
+        const meta = extractMeta(req);
+    const updated = await this.rtoService.updateRTO({ ...dto, id },meta);
     return ResponseFactory.success(updated, ResponseMessages.MOTOR_RTO.UPDATE_SUCCESS);
   }
 
@@ -113,8 +123,9 @@ export class RtoController {
     type: BaseResponse<null>,
   })
   async deleteRTO(
-    @Body() dto: DeleteDto): Promise<BaseResponse<null>> {
-    await this.rtoService.deleteRTO(dto);
+    @Body() dto: DeleteDto,@Req() req: ExpressRequest): Promise<BaseResponse<null>> {
+      const meta = extractMeta(req);
+    await this.rtoService.deleteRTO(dto,meta);
     return ResponseFactory.success(null, ResponseMessages.MOTOR_RTO.DELETE_SUCCESS);
   }
 

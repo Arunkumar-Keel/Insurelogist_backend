@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/common';
 import { PincodeService } from './pincode.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
@@ -6,6 +6,8 @@ import { CreateGeneralPincodeDto, ListGeneralPincodeDto, SearchGeneralPincodeDto
 import { GeneralPincodeValue } from '../interfaces/motor-general-pincode.interface';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 
 @Controller("reference")
 export class PincodeController {
@@ -22,9 +24,12 @@ export class PincodeController {
 
 
   async createGeneralPincode(
-    @Body() dto: CreateGeneralPincodeDto
+    @Body() dto: CreateGeneralPincodeDto,
+    @Req() req: ExpressRequest,
+    
   ): Promise<BaseResponse<GeneralPincodeValue>> {
-    const pincode = await this.pincodeService.createGeneralPincode(dto);
+    const meta = extractMeta(req);
+    const pincode = await this.pincodeService.createGeneralPincode(dto,meta);
     return ResponseFactory.created(pincode, ResponseMessages.GENERAL_PINCODE.CREATE_SUCCESS);
   }
 
@@ -40,9 +45,12 @@ export class PincodeController {
     type: BaseResponse<GeneralPincodeValue>,
   })
   async getPincode(
-    @Param("id") id: string
+    @Param("id") id: string,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<GeneralPincodeValue>> {
-    const PinCodeValue = await this.pincodeService.getPincode(id);
+     const meta = extractMeta(req);
+    const PinCodeValue = await this.pincodeService.getPincode(id,meta);
     return ResponseFactory.success(PinCodeValue, ResponseMessages.GENERAL_PINCODE.FETCH_SUCCESS);
   }
 
@@ -68,6 +76,7 @@ export class PincodeController {
       isActive,
       countryId,
       stateId,
+      cityId,
       districtId,
     } = query;
     const filters: Record<string, any> = {};
@@ -75,6 +84,7 @@ export class PincodeController {
     if (countryId) filters.countryId = countryId;
     if (stateId) filters.stateId = stateId;
     if (districtId) filters.districtId = districtId;
+    if (cityId) filters.cityId = cityId;
 
     const { items, total, currentPage, totalPages, limit: usedLimit } =
       await this.pincodeService.listPincode(
@@ -86,6 +96,7 @@ export class PincodeController {
           countryId,
           stateId,
           districtId,
+          cityId,
         },
         sortBy,
         sortOrder,
@@ -117,9 +128,12 @@ export class PincodeController {
   })
   async updatePincode(
     @Param("id") id: string,
-    @Body() dto: UpdateGeneralPincodeDto
+    @Body() dto: UpdateGeneralPincodeDto,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<GeneralPincodeValue>> {
-    const updated = await this.pincodeService.updatePincode({ ...dto, id });
+    const meta = extractMeta(req);
+    const updated = await this.pincodeService.updatePincode({ ...dto, id },meta);
     return ResponseFactory.success(updated, ResponseMessages.GENERAL_PINCODE.UPDATE_SUCCESS);
   }
 
@@ -132,9 +146,11 @@ export class PincodeController {
     type: BaseResponse<null>,
   })
   async deletePincode(
-    @Body() dto: DeleteDto
+    @Body() dto: DeleteDto,
+    @Req() req: ExpressRequest
   ): Promise<BaseResponse<null>> {
-    await this.pincodeService.deletePincode(dto);
+     const meta = extractMeta(req);
+    await this.pincodeService.deletePincode(dto,meta);
     return ResponseFactory.success(null, ResponseMessages.GENERAL_PINCODE.DELETE_SUCCESS);
   }
 

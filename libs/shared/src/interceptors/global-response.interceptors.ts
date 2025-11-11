@@ -40,7 +40,12 @@ export class GlobalResponseInterceptor<T>
 
     const requestId =
       (request.headers["x-request-id"] as string) || RequestIdUtil.generate();
-
+  const correlationId =
+  (request.headers["x-correlation-id"] as string) || undefined;
+    const ipAddress =
+      request.ip ||
+      request.headers['x-forwarded-for'] ||
+      request.connection?.remoteAddress;
     if (response && response.setHeader) {
       response.setHeader("x-request-id", requestId);
     }
@@ -49,7 +54,7 @@ export class GlobalResponseInterceptor<T>
       .handle()
       .pipe(
         map((data) =>
-          this.transformResponse(data, response?.statusCode || 200, requestId)
+          this.transformResponse(data, response?.statusCode || 200, requestId,correlationId,ipAddress)
         )
       );
   }
@@ -57,17 +62,20 @@ export class GlobalResponseInterceptor<T>
   private transformResponse<T>(
     data: T,
     statusCode: number,
-    requestId: string
+    requestId: string,
+     correlationId?: string,
+    ipAddress?: string,
   ): BaseResponse<T> {
     if (data instanceof BaseResponse) {
       data.setRequestId(requestId);
+       data.meta.setNetworkMetadata(ipAddress, correlationId);
       return data;
     }
 
     const message = this.getStatusMessage(statusCode);
     const response = ResponseFactory.success(data, message, statusCode);
     response.setRequestId(requestId);
-
+response.meta.setNetworkMetadata(ipAddress, correlationId);
     this.logger.debug(
       `Response transformed for request ${requestId} with status ${statusCode}`
     );

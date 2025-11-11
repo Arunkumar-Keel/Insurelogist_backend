@@ -7,16 +7,18 @@ import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 import { FileUploadService } from '@app/shared/uploads/file-upload/file-upload.service';
 
 interface GeneralBankGrpc {
-  createGeneralBank(data: CreateGeneralBankDto): Observable<GeneralBankInterface>;
-  getGeneralBank(data: { id: string }): Observable<GeneralBankInterface>;
-  listGeneralBank(data: { page: number; limit: number, filters: Record<string, string>; }): Observable<{
+ createGeneralBank(data: CreateGeneralBankDto,meta?: Record<string, any>): Observable<GeneralBankInterface>;
+  getGeneralBank(data: { id: string ,meta?: Record<string, any>}): Observable<GeneralBankInterface>;
+  listGeneralBank(data: { page: number; limit: number , filters: Record<string, string>;}): Observable<{
     items: GeneralBankInterface[];
     totalItems: number;
     currentPage: number;
     totalPages: number;
   }>;
-  updateGeneralBank(data: { id: string } & UpdateGeneralBankDto): Observable<GeneralBankInterface>;
-  deleteGeneralBank(data: { ids: string[] }): Observable<{}>;
+
+  updateGeneralBank(data: { id: string,meta?: Record<string, any> } & UpdateGeneralBankDto): Observable<GeneralBankInterface>;
+  deleteGeneralBank(data: { ids: string[] ,meta?: Record<string, any>}): Observable<{}>;
+
 }
 
 export class GeneralBankService {
@@ -38,6 +40,7 @@ export class GeneralBankService {
   async createGeneralBank(
     dto: CreateGeneralBankDto,
     file?: Express.Multer.File,
+    meta?: Record<string, any>
   ): Promise<bankResponseDto> {
     let uploadedFilename: string | undefined = undefined;
 
@@ -56,8 +59,9 @@ export class GeneralBankService {
         this.logger.log(`Logo uploaded: ${uploadedFilename}`);
       }
 
-      const payload: CreateGeneralBankDto = {
+      const payload: any = {
         ...dto,
+        meta,
         logo: uploadedFilename,
       };
 
@@ -107,7 +111,7 @@ export class GeneralBankService {
   /**
    * Get a single bank by ID
    */
-  async getGeneralBank(id: string): Promise<bankResponseDto> {
+  async getGeneralBank(id: string ,meta?: Record<string, any>): Promise<bankResponseDto> {
     const generalBank = await firstValueFrom(
       this.grpcService.getGeneralBank({ id })
     ) as GeneralBankInterface;
@@ -135,6 +139,7 @@ export class GeneralBankService {
     id: string,
     dto: UpdateGeneralBankDto,
     file?: Express.Multer.File,
+    meta?: Record<string, any>
   ): Promise<bankResponseDto> {
     let uploadedFilename: string | undefined = undefined;
     let oldLogoFilename: string | undefined = undefined;
@@ -171,6 +176,7 @@ export class GeneralBankService {
         id,
         ...dto,
         logo: uploadedFilename || dto.logo || existingBank.logo,
+        meta
       };
 
       // Step 4: Update bank via gRPC
@@ -284,7 +290,7 @@ export class GeneralBankService {
   /**
    * Delete one or more banks
    */
-  async deleteGeneralBank(dto: DeleteDto): Promise<any> {
+  async deleteGeneralBank(dto: DeleteDto, meta?: Record<string, any>): Promise<any> {
     // Fetch banks to delete their logos
     for (const id of dto.ids) {
       try {
@@ -304,7 +310,7 @@ export class GeneralBankService {
     }
 
     return await firstValueFrom(
-      this.grpcService.deleteGeneralBank({ ids: dto.ids })
+      this.grpcService.deleteGeneralBank({ ids: dto.ids, meta  })
     );
   }
 }

@@ -1,7 +1,12 @@
 export interface VehicleModel {
-  iplModelId: string;
+  id: string;
   name: string;
-  iplVehicleCategoryId: string;
-  iplMakeId: string;
-  active: boolean;
+  motorMakeId: string;
+  motorCategoryId?: string;
+  isDeleted: boolean;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+
+
 }

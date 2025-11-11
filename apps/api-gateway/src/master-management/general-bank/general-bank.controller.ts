@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Put, Query, UseInterceptors, UploadedFile } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, UseInterceptors, UploadedFile, Req } from '@nestjs/common';
 import { ApiConsumes, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { bankResponseDto, CreateGeneralBankDto, UpdateGeneralBankDto } from '../dtos/general-bank.dto';
@@ -8,6 +8,8 @@ import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { FileUploadError } from '@app/shared/interfaces/file-upload.interface';
 import { RpcException } from '@nestjs/microservices';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 
 @ApiTags("General Bank")
 @Controller("reference")
@@ -25,9 +27,12 @@ export class GeneralBankController {
   })
   async createBank(
     @UploadedFile() file: Express.Multer.File,
-    @Body() dto: CreateGeneralBankDto
+    @Body() dto: CreateGeneralBankDto,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<bankResponseDto>> {
-    const bank = await this.vehicleService.createGeneralBank(dto, file);
+      const meta = extractMeta(req);
+
+    const bank = await this.vehicleService.createGeneralBank(dto, file , meta);
     
     if (!bank) {
       throw new Error('Failed to create bank: response is undefined');
@@ -44,9 +49,11 @@ export class GeneralBankController {
     type: BaseResponse<bankResponseDto> 
   })
   async getGeneralBank(
-    @Param("id") id: string
+    @Param("id") id: string,
+        @Req() req: ExpressRequest
   ): Promise<BaseResponse<bankResponseDto>> {
-    const generalbank = await this.vehicleService.getGeneralBank(id);
+      const meta = extractMeta(req);
+    const generalbank = await this.vehicleService.getGeneralBank(id, meta);
     return ResponseFactory.success(generalbank, ResponseMessages.GENERALBANK.FETCH_SUCCESS);
   }
 
@@ -63,9 +70,12 @@ export class GeneralBankController {
     @Param('id') id: string,
     @UploadedFile() file: Express.Multer.File,
     @Body() dto: UpdateGeneralBankDto,
+            @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<bankResponseDto>> {
     try {
-      const updatedBank = await this.vehicleService.updateGeneralBank(id, dto, file);
+            const meta = extractMeta(req);
+      const updatedBank = await this.vehicleService.updateGeneralBank(id, dto, file , meta);
       return ResponseFactory.success(updatedBank, ResponseMessages.GENERALBANK.UPDATE_SUCCESS);
     } catch (error) {
       if (error instanceof FileUploadError) {
@@ -120,9 +130,11 @@ export class GeneralBankController {
     type: BaseResponse<null> 
   })
   async deleteBank(
-    @Body() dto: DeleteDto
+    @Body() dto: DeleteDto,
+    @Req() req: ExpressRequest
   ): Promise<BaseResponse<null>> {
-    await this.vehicleService.deleteGeneralBank(dto);
+      const meta = extractMeta(req);
+    await this.vehicleService.deleteGeneralBank(dto, meta);
     return ResponseFactory.success(null, ResponseMessages.GENERALBANK.DELETE_SUCCESS);
   }
 }

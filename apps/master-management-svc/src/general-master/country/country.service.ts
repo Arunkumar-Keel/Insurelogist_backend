@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {Inject, Injectable, Logger } from '@nestjs/common';
 import { CreateGeneralCountryDto, UpdateGeneralCountryDto } from './dto/country.dto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RpcException } from '@nestjs/microservices';
@@ -23,7 +23,7 @@ export class CountryService {
     this.repo = new RepositoryService(prisma);
   }
 
-  async createGeneralCountry(dto: CreateGeneralCountryDto) {
+  async createGeneralCountry(dto: CreateGeneralCountryDto ) {
     try {
       const existingCountry = await this.repo.findFirst<GeneralCountry>('generalCountry', {
         name: dto.name,

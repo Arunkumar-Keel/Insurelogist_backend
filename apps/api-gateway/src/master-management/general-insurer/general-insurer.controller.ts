@@ -1,10 +1,12 @@
-import { Controller, Get, Post, Put, Param, Body, Query } from '@nestjs/common';
+import { Controller, Get, Post, Put, Param, Body, Query, Req } from '@nestjs/common';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import {  ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { insurerMaster } from '../interfaces/insurer-master.interface';
 import { CreateInsurerDto, InsurerMasterList, UpdateInsurerDto } from '../dtos/insurer-master.dto';
 import { InsurerMasterService } from './general-insurer.service';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 
 
 @ApiTags("General insurer master")
@@ -22,9 +24,12 @@ export class insurerMastserController {
     type: BaseResponse<insurerMaster>,
   })
   async createInsurerMaster(
-    @Body() dto: CreateInsurerDto
+    @Body() dto: CreateInsurerDto,
+    @Req() req: ExpressRequest,
+    
   ): Promise<BaseResponse<insurerMaster>> {
-    const insurerMaster = await this.vehicleService.createInsurerMaster(dto);
+      const meta = extractMeta(req);
+    const insurerMaster = await this.vehicleService.createInsurerMaster(dto,meta);
     return ResponseFactory.created(
       insurerMaster,
       "Insurer master created successfully"
@@ -39,10 +44,12 @@ export class insurerMastserController {
     type: BaseResponse<insurerMaster>,
   })
   async getInsurerMaster(
-    @Param("id") id: string
+    @Param("id") id: string,
+    @Req() req: ExpressRequest
   ): Promise<BaseResponse<insurerMaster>> {
+  const meta = extractMeta(req);
 
-    const insurerMaster = await this.vehicleService.getInsurerMaster(id);
+    const insurerMaster = await this.vehicleService.getInsurerMaster(id,meta);
     return ResponseFactory.success(
       insurerMaster,
       "insurer master retrieved successfully"
@@ -58,12 +65,14 @@ export class insurerMastserController {
   })
   async updateInsurerMaster(
     @Param("id") id: string,
-    @Body() dto: UpdateInsurerDto
+    @Body() dto: UpdateInsurerDto,
+    @Req() req: ExpressRequest
   ): Promise<BaseResponse<insurerMaster>> {
+    const meta = extractMeta(req);
     const updatedInsurerMaster = await this.vehicleService.updateInsurerMaster({
       ...dto,
       id,
-    });
+    },meta);
     return ResponseFactory.success(
       updatedInsurerMaster,
       "insurer master updated successfully"
@@ -98,9 +107,12 @@ export class insurerMastserController {
     type: BaseResponse<null>,
   })
   async deleteInsurerMaster(
-  @Body() dto:DeleteDto
+  @Body() dto:DeleteDto,
+  @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<null>> {
-    await this.vehicleService.deleteInsurerMaster(dto);
+      const meta = extractMeta(req);
+    await this.vehicleService.deleteInsurerMaster(dto,meta);
     return ResponseFactory.success(null, "insurer master deleted successfully");
   }
 }

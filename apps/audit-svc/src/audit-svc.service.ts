@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { PrismaService } from './prisma/prisma.service';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { CreateAuditLogDto } from './dto/audit-log.dto';
+import { CreateAuditLogDto, CreateThirdpartyAuditDto } from './dto/audit-log.dto';
 import { AuditEventType, AuditLog } from './interface/audit-svc.interface';
 
 @Injectable()
@@ -22,7 +22,6 @@ export class AuditSvcService {
       const action = dto.actionDesc?.toUpperCase() || 'UNKNOWN';
       let eventTypeId = dto.eventTypeId;
 
-      // Check if event type already exists or needs to be created
       if (!eventTypeId) {
         const eventTypeName = action;
 
@@ -50,7 +49,6 @@ export class AuditSvcService {
         }
       }
 
-      // Check for duplicate audit log if necessary
       const existingLog = await this.repo.findFirst<AuditLog>('auditLog', {
         entityId: dto.entityId,
         entityTypeId: dto.entityTypeId,
@@ -64,7 +62,6 @@ export class AuditSvcService {
         throw new Error('Audit log already exists for this entity and action.');
       }
 
-      // Create new audit log
       const log = await this.repo.create<AuditLog, Partial<AuditLog>>('auditLog', {
         eventTypeId: BigInt(eventTypeId),
         entityId: dto.entityId,
@@ -88,16 +85,54 @@ export class AuditSvcService {
       });
 
       this.logger.info(
-        `✅ Audit log created successfully: action=${action}, entityTypeId=${dto.entityTypeId}`,
+        ` Audit log created successfully: action=${action}, entityTypeId=${dto.entityTypeId}`,
       );
 
       return { message: 'Audit log created successfully', log };
     } catch (error) {
       this.logger.error(
-        `❌ Failed to create audit log: ${error.message}`,
+        ` Failed to create audit log: ${error.message}`,
         { stack: error.stack },
       );
       throw error;
     }
   }
+  async createThirdpartyAuditLog(dto: CreateThirdpartyAuditDto) {
+  try {
+    const log = await this.repo.create('thirdpartyAudit', {
+      partner: dto.partner,
+      partnerEndpoint: dto.partnerEndpoint,
+      requestId: dto.requestId,
+      correlationId: dto.correlationId,
+      sourceService: dto.sourceService,
+      method: dto.method,
+      statusCode: dto.statusCode,
+      status: dto.status,
+      durationMs: dto.durationMs,
+      requestHeaders: dto.requestHeaders,
+      requestPayload: dto.requestPayload,
+      responseHeaders: dto.responseHeaders,
+      responsePayload: dto.responsePayload,
+      errorMessage: dto.errorMessage,
+      retryCount: dto.retryCount ?? 0,
+      createdAt: new Date(),
+    });
+
+    this.logger.info({
+      action: 'CREATE_THIRDPARTY_AUDIT_SUCCESS',
+      partner: dto.partner,
+      sourceService: dto.sourceService,
+    });
+
+    return { message: 'Third-party audit log created successfully', log };
+  } catch (error) {
+    this.logger.error({
+      action: 'CREATE_THIRDPARTY_AUDIT_FAILED',
+      message: error.message,
+      stack: error.stack,
+    });
+    throw error;
+  }
+}
+
 }

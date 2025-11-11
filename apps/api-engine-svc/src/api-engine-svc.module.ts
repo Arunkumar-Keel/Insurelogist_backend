@@ -11,6 +11,8 @@ import { FieldmappingModule } from './fieldmapping/fieldmapping.module';
 import { SchemaModule } from './schema/schema.module';
 import { FormBluePrintModule } from './form-blue-print/form-blue-print-module';
 import { FormOverLayModule } from './form-overlay/form-overlay-model';
+import { SchemaOverlayModule } from './schema-overlay/schema-overlay.module';
+import { SchemaDependencyModule } from './schema-dependency/schema-dependency.module';
 
 @Module({
   imports: [
@@ -23,7 +25,9 @@ import { FormOverLayModule } from './form-overlay/form-overlay-model';
     FieldmappingModule,
     SchemaModule,
     FormBluePrintModule,
-    FormOverLayModule
+    FormOverLayModule,
+    SchemaOverlayModule,
+    SchemaDependencyModule,
   ],
   providers: [PrismaService],  
   

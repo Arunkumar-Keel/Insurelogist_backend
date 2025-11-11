@@ -8,15 +8,15 @@ export class MotorKeyValueStoreController {
   constructor(private readonly motorKeyValueStoreService: MotorKeyValueStoreService) {}
 
   @GrpcMethod('MasterManagementService', 'CreateKeyValueStore')
-   async createKeyValueStore(data: CreateKeyValueStoreDto) {
+   async createKeyValueStore(data: CreateKeyValueStoreDto& { meta?: any }) {
    return this.motorKeyValueStoreService.createKeyValueStore(data);
      
    }
  
  
    @GrpcMethod('MasterManagementService', 'GetKeyValueStore')
-   async getKeyValueStore({ id }: { id: string }) {
-     const category = await this.motorKeyValueStoreService.getKeyValueStore(id);
+   async getKeyValueStore(data: { id: string ;meta?: any}) {
+     const category = await this.motorKeyValueStoreService.getKeyValueStore(data.id,data.meta);
      return category;
    }
  @GrpcMethod('MasterManagementService', 'ListKeyValueStorePaginated')
@@ -55,13 +55,13 @@ async listKeyValueStorePaginated(payload: ListKeyValueStoreDto): Promise<{
 }
 
    @GrpcMethod('MasterManagementService', 'UpdateKeyValueStore')
-   async updateKeyValueStore(data: { id: string } & UpdateKeyValueStoreDto) {
-     const { id, ...dto } = data;
-    const result = await this.motorKeyValueStoreService.updateKeyValueStore(id, dto);
+   async updateKeyValueStore(data: { id: string;meta?: any } & UpdateKeyValueStoreDto) {
+    const { id,meta, ...dto } = data;
+    const result = await this.motorKeyValueStoreService.updateKeyValueStore(id, dto,meta);
     return result;   }
    @GrpcMethod('MasterManagementService', 'DeleteKeyValueStore')
-   async deletekeyValueStore(data: {  ids: string[]  }) {
-    await  this.motorKeyValueStoreService.deletekeyValueStore(data.ids); return {};
+   async deletekeyValueStore(data: {  ids: string[],meta?: any  }) {
+    await  this.motorKeyValueStoreService.deletekeyValueStore(data.ids,data.meta); return {};
    }
  
    @GrpcMethod('MasterManagementService', 'KeyValueStoreSearch')

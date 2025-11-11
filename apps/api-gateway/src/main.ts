@@ -5,6 +5,7 @@ import { GlobalResponseInterceptor, GlobalExceptionFilter } from '@app/shared';
 import { ConfigService } from '@nestjs/config';
 import { BadRequestException, RequestMethod, ValidationPipe } from '@nestjs/common';
 import { Reflector } from "@nestjs/core";
+import { HttpLoggingInterceptor } from '@app/shared/logger';
 
 
 
@@ -34,7 +35,10 @@ async function bootstrap() {
     },
     }),
   );
+ app.useGlobalInterceptors(app.get(HttpLoggingInterceptor));
 
+  // Validation, response interceptor, exception filter
+ 
   const reflector = app.get(Reflector);    
   app.useGlobalInterceptors(new GlobalResponseInterceptor(reflector));
   
@@ -43,7 +47,7 @@ async function bootstrap() {
   const config = new DocumentBuilder()
     .setTitle('IPL API Gateway')
     .setDescription('REST API → gRPC microservices')
-    .setVersion('1.3')
+    .setVersion('1.4')
     .addBearerAuth()
     .build();
 

@@ -29,10 +29,11 @@ interface IMasterManagementServiceGrpc {
     currentPage: number;
     totalPages: number;
   }>;
-  getGeneralCountry(data: { id: string }): Observable<CountryValue>;
-  GetCountryIplId(data: { iplCountryId: string }): Observable<CountryValue>;
-  updateGeneralCountry(data: { id: string } & UpdateGeneralCountryDto): Observable<CountryValue>;
-  deleteGeneralCountry(data: { ids: string[] }): Observable<any>;
+
+
+  getGeneralCountry(data: { id: string ;meta?: Record<string, any>}): Observable<CountryValue>;
+  updateGeneralCountry(data: { id: string;meta?: Record<string, any> } & UpdateGeneralCountryDto): Observable<CountryValue>;
+  deleteGeneralCountry(data: { ids: string[];meta?: Record<string, any> }): Observable<any>;
   countrySearch(data: SearchGeneralCountryDto): Observable<{ items: SearchGeneralCountryDto[]; total: number }>;
 }
 
@@ -56,6 +57,7 @@ export class CountryService {
   async createGeneralCountry(
     dto: CreateGeneralCountryDto,
     file?: Express.Multer.File,
+    meta?: Record<string, any>
   ): Promise<CountryValue> {
     let uploadedFilename: string | undefined = undefined;
 
@@ -75,7 +77,8 @@ export class CountryService {
         this.logger.log(`Logo uploaded: ${uploadedFilename}`);
       }
        
-      const payload: CreateGeneralCountryDto = {
+      const payload: any = {
+        meta,
         ...dto,
         logo: uploadedFilename,
       };
@@ -121,9 +124,9 @@ console.log('payloadpayload', payload);
   /**
    * Get a single country by ID
    */
-  async getCountry(id: string): Promise<CountryValue> {
+  async getCountry(id: string,  meta?: Record<string, any>): Promise<CountryValue> {
     const country = await firstValueFrom(
-      this.grpcService.getGeneralCountry({ id })
+      this.grpcService.getGeneralCountry({ id , meta })
     ) as CountryValue;
 
     if (!country) {
@@ -224,6 +227,7 @@ console.log('payloadpayload', payload);
     id: string,
     dto: UpdateGeneralCountryDto,
     file?: Express.Multer.File,
+     meta?: Record<string, any>
   ): Promise<CountryValue> {
     let uploadedFilename: string | undefined = undefined;
     let oldLogoFilename: string | undefined = undefined;
@@ -256,6 +260,7 @@ console.log('payloadpayload', payload);
 
       const payload = {
         id,
+        meta,
         ...dto,
         logo: uploadedFilename || dto.logo || existingCountry.logo,
       };
@@ -309,11 +314,11 @@ console.log('payloadpayload', payload);
   /**
    * Delete one or more countries
    */
-  async deleteCountry(dto: DeleteDto): Promise<any> {
+  async deleteCountry(dto: DeleteDto, meta?: Record<string, any>): Promise<any> {
     for (const id of dto.ids) {
       try {
         const country = await firstValueFrom(
-          this.grpcService.getGeneralCountry({ id })
+          this.grpcService.getGeneralCountry({ id , meta})
         ) as CountryValue;
 
         if (country?.logo) {
@@ -328,7 +333,7 @@ console.log('payloadpayload', payload);
     }
 
     return await firstValueFrom(
-      this.grpcService.deleteGeneralCountry({ ids: dto.ids })
+      this.grpcService.deleteGeneralCountry({ ids: dto.ids,meta })
     );
   }
 

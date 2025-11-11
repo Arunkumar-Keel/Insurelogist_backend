@@ -6,11 +6,11 @@ import { InsurerKeyValueCategory } from '../interfaces/insurer-key-value-categor
 
 interface insurKeyValCat {
   CreateInsurerKeyValueCategory(
-    data: CreateInsurerKeyValueCategoryDto
+    data: CreateInsurerKeyValueCategoryDto,meta?: Record<string, any>
   ): Observable<InsurerKeyValueCategory>;
 
   GetInsurerKeyValueCategory(
-    data: { id: string }
+    data: { id: string,meta?: Record<string, any> }
   ): Observable<InsurerKeyValueCategory>;
 
   ListInsurerKeyValueCategories(
@@ -23,11 +23,11 @@ interface insurKeyValCat {
   }>;
 
   UpdateInsurerKeyValueCategory(
-    data: { id: string } & UpdateInsurerKeyValueCategoryDto
+    data: { id: string,meta?: Record<string, any> } & UpdateInsurerKeyValueCategoryDto
   ): Observable<InsurerKeyValueCategory>;
 
   DeleteInsurerKeyValueCategory(
-    data: { ids: string[] }
+    data: { ids: string[],meta?: Record<string, any> }
   ): Observable<{ deleted: number; ids: string[] }>;
 }
 
@@ -41,16 +41,17 @@ export class InsuranceKeyValueCatService implements OnModuleInit {
     this.grpcService = this.client.getService<insurKeyValCat>('MotorInsuranceService');
   }
 
-  async createInsKeyvalue(dto: CreateInsurerKeyValueCategoryDto) {
-    return await firstValueFrom(this.grpcService.CreateInsurerKeyValueCategory(dto));
+  async createInsKeyvalue(dto: CreateInsurerKeyValueCategoryDto,meta?: Record<string, any>) {
+    const payload = { ...dto, meta };  
+    return await firstValueFrom(this.grpcService.CreateInsurerKeyValueCategory(payload));
   }
 
-  async findByIdInskeyValue(id: string) {
-    return await firstValueFrom(this.grpcService.GetInsurerKeyValueCategory({ id }));
+  async findByIdInskeyValue(id: string,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.GetInsurerKeyValueCategory({ id,meta }));
   }
 
-  async updateInsKeyValue(dto: UpdateInsurerKeyValueCategoryDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.UpdateInsurerKeyValueCategory(dto));
+  async updateInsKeyValue(dto: UpdateInsurerKeyValueCategoryDto & { id: string },meta?: any) {
+    return await firstValueFrom(this.grpcService.UpdateInsurerKeyValueCategory({ ...dto, meta }));
   }
 
   async listInsurerKeyValue(pagination: any) {
@@ -77,7 +78,7 @@ export class InsuranceKeyValueCatService implements OnModuleInit {
     };
   }
 
-  async deleteInsKeyValue(ids: string[]) {
-    return await firstValueFrom(this.grpcService.DeleteInsurerKeyValueCategory({ ids }));
+  async deleteInsKeyValue(ids: string[],meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.DeleteInsurerKeyValueCategory({ ids,meta }));
   }
 }
