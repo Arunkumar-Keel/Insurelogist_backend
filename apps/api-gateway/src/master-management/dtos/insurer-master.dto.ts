@@ -47,21 +47,6 @@ export class CreateInsurerDto {
     return value;
   })
   isActive?: boolean;
-
-  @ApiPropertyOptional({ description: 'User who created this record' })
-  @IsOptional()
-  @IsString()
-  createdBy?: string;
-
-  @ApiPropertyOptional({ description: 'Whether the record is deleted', default: false })
-  @IsOptional()
-  @IsBoolean()
-  @Transform(({ value }) => {
-    if (value === 'true' || value === true) return true;
-    if (value === 'false' || value === false) return false;
-    return value;
-  })
-  deleted?: boolean;
 }
 
 export class UpdateInsurerDto {
@@ -110,21 +95,6 @@ export class UpdateInsurerDto {
     return value;
   })
   isActive?: boolean;
-
-  @ApiPropertyOptional({ description: 'User who updated this record' })
-  @IsOptional()
-  @IsString()
-  updatedBy?: string;
-
-  @ApiPropertyOptional({ description: 'Whether the record is deleted' })
-  @IsOptional()
-  @IsBoolean()
-  @Transform(({ value }) => {
-    if (value === 'true' || value === true) return true;
-    if (value === 'false' || value === false) return false;
-    return value;
-  })
-  deleted?: boolean;
 }
 
 export class InsurerMasterList extends PaginationDto {

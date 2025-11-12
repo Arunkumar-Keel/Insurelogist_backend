@@ -11,15 +11,28 @@ export class CreateGeneralFinancerListDto {
   @ApiProperty({ example: 1, description: 'Sorting order of the financer' })
   @IsOptional()
   @IsInt()
+   @Type(() => Number)
+  @Transform(({ value }) => (value !== undefined && value !== null && value !== '' ? parseInt(value, 10) : undefined))
   sortOrder?: number;
+
+       @ApiProperty({
+    type: 'string',
+    format: 'binary',
+    description: "Logo file for the financer (optional)",
+    required: false,
+  })
+   @IsOptional()
+  logo?: any;
 
   @ApiProperty({ example: true, description: 'Whether the financer is active' })
   @IsOptional()
   @IsBoolean()
+    @Transform(({ value }) => {
+    if (value === 'true' || value === true) return true;
+    if (value === 'false' || value === false) return false;
+    return value;
+  })
   isActive?: boolean;
-
- 
-
 }
 export class UpdateGeneralFinancerListDto extends PartialType(CreateGeneralFinancerListDto) {}
 

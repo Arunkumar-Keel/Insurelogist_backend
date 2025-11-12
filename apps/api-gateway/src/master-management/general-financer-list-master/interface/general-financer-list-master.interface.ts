@@ -1,10 +1,10 @@
 export interface GeneralFinancerList {
   id: string;
-  iplFinancerId: string;
   name: string;
+  logo ?: string,
   sortOrder: number;
-  active: boolean;
-  deleted: boolean;
+  isActive: boolean;
+  isDeleted: boolean;
   createdBy?: string | null;
   updatedBy?: string | null;
   createdAt: Date;

@@ -1,6 +1,7 @@
 export interface GeneralFinancerList {
   id: string;
   name: string;
+  logo ?: string;
   sortOrder: number;
   isActive: boolean;
   isDeleted: boolean;

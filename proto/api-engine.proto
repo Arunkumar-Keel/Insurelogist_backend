@@ -69,6 +69,13 @@ rpc UpdateSchemaBinding(updateSchemaBindingRequest) returns (SchemaBindingRespon
 rpc DeleteSchemaBinding (DeleteRequest) returns (Empty);
 rpc ListSchemaBinding(ListSchemaBindingRequest) returns(SchemaBindingListResponse);
 
+  rpc CreateFormSection (CreateFormSectionRequest) returns (FormSectionResponse);
+  rpc GetFormSection (GetFormSectionRequest) returns (FormSectionResponse);
+  rpc ListFormSection (ListPaginationRequest) returns (ListFormSectionResponse);
+  rpc UpdateFormSection (UpdateFormSectionRequest) returns (FormSectionResponse);
+  rpc DeleteFormSection (DeleteFormSectionRequest) returns (Empty);
+
+
 
 }
 
@@ -788,6 +795,74 @@ message updateSchemaBindingRequest {
 message SchemaBindingResponse {
   string id = 1;
    string schemaId = 2;
+  string bindingContext = 3;
+  string bindingTargetId = 4;
+  string bindingTargetType = 5;
+  string environment = 6;
+  string versionPinned = 7;
+  bool isActive = 8;
+  string createdBy = 9;
+  string createdAt = 10;
+  string updatedAt = 11;
+}
+
+//form section
+
+message FormSection {
+  string id = 1;
+  string name = 2;
+  string displayLabel = 3;
+  string description = 4;
+  repeated string fieldKeys = 5;
+  string gProductId = 6;
+  bool isActive = 7;
+  bool isDeleted = 8;
+  string createdBy = 9;
+  string updatedBy = 10;
+  string deletedBy = 11;
+  string createdAt = 12;
+  string updatedAt = 13;
+  string deletedAt = 14;
+}
+message CreateFormSectionRequest {
+  string name = 1;
+  string displayLabel = 2;
+  string description = 3;
+  repeated string fieldKeys = 4;
+  string gProductId = 5;
+  bool isActive = 6;
+  string createdBy = 7;
+  string metadata = 8;
+}
+
+message GetFormSectionRequest {
+  string id = 1;
+  string metadata = 2;
+}
+message UpdateFormSectionRequest {
+  string id = 1;
+  string name = 2;
+  string displayLabel = 3;
+  string description = 4;
+  repeated string fieldKeys = 5;
+  string gProductId = 6;
+  bool isActive = 7;
+  string updatedBy = 8;
+}
+message DeleteFormSectionRequest {
+  repeated string ids = 1;
+}
+
+message FormSectionResponse {
+  FormSection formSection = 1;
+}
+
+message ListFormSectionResponse {
+  repeated FormSection items = 1;
+  int32 total = 2;
+  int32 currentPage = 3;
+  int32 totalPages = 4;
+}
    schema schema=3;
   string bindingContext = 4;
   string bindingTargetId = 5;
