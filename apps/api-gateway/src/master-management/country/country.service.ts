@@ -63,8 +63,12 @@ export class CountryService {
 
     try {
       if (file) {
-      console.log(`Uploading logo for country: ${dto.name}`);
-
+  console.log('=== FILE UPLOAD DEBUG ===');
+        console.log('File received:', {
+          originalname: file.originalname,
+          mimetype: file.mimetype,
+          size: file.size
+        });
         const uploadResult = await this.fileUploadService.uploadFile(
           file,
           'general_country',
@@ -72,7 +76,7 @@ export class CountryService {
         );
 
         uploadedFilename = uploadResult.filename;
-        console.log('C OOGOOOOOO', uploadedFilename);
+        console.log('✅ File uploaded successfully:', uploadedFilename);
         
         this.logger.log(`Logo uploaded: ${uploadedFilename}`);
       }
@@ -87,9 +91,19 @@ console.log('payloadpayload', payload);
       const country = await firstValueFrom(
         this.grpcService.createGeneralCountry(payload)
       ) as any;
-    
+          console.log('=== GRPC RESPONSE ===');
+      console.log('Response from gRPC:', JSON.stringify(country, null, 2));
+
+
       if (!country) {
         throw new RpcException('GRPC service returned undefined');
+      }
+         let logoUrl: string | undefined = undefined;
+      if (country.logo) {
+        logoUrl = this.fileUploadService.buildFileUrl('general_country', country.logo ) as string;
+        console.log('=== LOGO URL BUILD ===');
+        console.log('Logo filename from gRPC:', country.logo);
+        console.log('Built logo URL:', logoUrl);
       }
 
       const response: CountryValue = {
@@ -128,6 +142,7 @@ console.log('payloadpayload', payload);
     const country = await firstValueFrom(
       this.grpcService.getGeneralCountry({ id , meta })
     ) as CountryValue;
+    console.log('Country from gRPC:', JSON.stringify(country, null, 2));
 
     if (!country) {
       throw new RpcException('Country not found');

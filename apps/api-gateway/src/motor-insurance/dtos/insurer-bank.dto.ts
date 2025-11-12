@@ -30,9 +30,6 @@ export class CreateInsurerBankDto {
 // ---------------------------- UPDATE ----------------------------
 
 export class UpdateInsurerBankDto {
-  @ApiProperty({ example: 'uuid-bank-entity-1234', description: 'Primary ID of insurer bank record' })
-  @IsString()
-  id: string;
 
   @ApiPropertyOptional({ example: 'uuid-insurer-1234', description: 'Updated general insurer ID' })
   @IsOptional()
