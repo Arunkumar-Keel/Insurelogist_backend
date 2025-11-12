@@ -27,7 +27,10 @@ export class ResponseMetadata {
 
   @ApiProperty({ required: false })
   cache?: CacheMeta;
-
+ @ApiProperty({ example: 'user123', required: false })
+  createdBy?: string;
+@ApiProperty({ example: 'user123', required: false })
+  updatedBy?: string;
   constructor(partial?: Partial<ResponseMetadata>) {
     this.requestId = partial?.requestId ?? RequestIdUtil.generate();
     this.correlationId = partial?.correlationId ?? undefined;
@@ -35,10 +38,21 @@ export class ResponseMetadata {
     this.timestamp = new Date().toISOString();
     this.service = ServiceInfoUtil.getServiceName();
     this.version = ServiceInfoUtil.getServiceVersion();
+    this.createdBy = partial?.createdBy ?? undefined;
+    this.updatedBy = partial?.updatedBy ?? undefined;
+
   }
   setNetworkMetadata(ip?: string, correlationId?: string): this {
     if (ip) this.ip = ip;
     if (correlationId) this.correlationId = correlationId;
+    return this;
+  }
+   setCreatedBy(createdBy?: string): this {
+    if (createdBy) this.createdBy = createdBy;
+    return this;
+  }
+   setUpdatedBy(updatedBy?: string): this {
+    if (updatedBy) this.updatedBy = updatedBy;
     return this;
   }
 }
