@@ -251,6 +251,17 @@ SCHEMA_OVERLAY: {
   VALIDATION_FAILED: 'Schema Overlay validation failed due to invalid or missing fields.',
   OPERATION_FAILED: 'Schema Overlay operation failed due to internal error.',
 },
+SCHEMA_BINDING: {
+  NOT_FOUND: 'SchemaBinding not found for the given id',
+  DUPLICATE: 'A SchemaBinding with these details already exists',
+  KV_INVALID: 'Invalid apiEngineKeyValueStoreId provided',
+  NO_IDS: 'No valid IDs provided for deletion',
+  CREATE_SUCCESS: 'SchemaBinding created successfully.',
+  UPDATE_SUCCESS: 'SchemaBinding updated successfully.',
+  DELETE_SUCCESS: 'SchemaBinding deleted successfully.',
+  FETCH_SUCCESS: 'SchemaBinding retrieved successfully.',
+  FETCH_ALL_SUCCESS: 'All SchemaBindings retrieved successfully.',
+},
 
   GENERIC: {
     OPERATION_SUCCESS: 'Operation successful.',

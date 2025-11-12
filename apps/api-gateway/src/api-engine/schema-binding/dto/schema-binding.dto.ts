@@ -1,123 +1,161 @@
-import { BindingTargetType, Environment } from "@app/shared/enums/api-engine-svc.enums";
+import { PaginationDto } from "@app/shared/dtos/pagination.dto";
+import { BindingContext, BindingTargetType, Environment } from "@app/shared/enums/api-engine-svc.enums";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger/dist";
-import { IsOptional } from "class-validator";
+import { IsBoolean, IsEnum, IsOptional, IsString } from "class-validator";
+
+
 
 export class CreateSchemaBindingDto {
-    @ApiProperty({
-        description: 'Unique identifier of the schema',
-        example: 'schema_12345',
-    })
-    schemaId: string;
+  @ApiProperty({
+    description: 'Unique identifier of the schema',
+    example: 'schema_12345',
+  })
+  @IsString()
+  schemaId: string;
 
-    @ApiProperty({
-        description: 'Context in which this schema is bound (e.g., request, response, etc.)',
-        example: 'request',
-    })
-    bindingContext: string;
+  @ApiProperty({
+    description: 'Context in which this schema is bound ',
+    example: 'api_endpoint',
+  })
+  @IsString()
+  @IsEnum(BindingContext)
+  bindingContext: BindingContext;
 
-    @ApiProperty({
-        description: 'Target ID where this schema is bound (e.g., API endpoint, model ID, etc.)',
-        enum: BindingTargetType,
-        example: 'api_operation',
-    })
-    bindingTargetId: BindingTargetType;
+  @ApiProperty({
+    description: 'Target ID where this schema is bound (e.g., API endpoint, model ID, etc.)',
+    example: 'typeId',
+  })
+  @IsString()
+  bindingTargetId: string;
 
-    @ApiProperty({
-        description: 'Specifies the target type (e.g., service, component, etc.)',
-        example: 'service',
-    })
-    bindingTargetType: string;
+  @ApiProperty({
+    description: 'Specifies the target type (e.g., service, component, etc.)',
+    example: 'api_operation',
+  })
+  @IsString()
+  @IsEnum(BindingTargetType)
+  bindingTargetType: BindingTargetType;
 
-    @ApiProperty({
-        description: 'Deployment environment associated with this schema binding',
-        enum: Environment,
-        example: 'production',
-    })
-    environment: Environment;
+  @ApiProperty({
+    description: 'Deployment environment associated with this schema binding',
+    enum: Environment,
+    example: 'uat',
+  })
+  @IsEnum(Environment)
+  environment: Environment;
 
-    @ApiPropertyOptional({
-        description: 'Specific version of the schema pinned to this binding',
-        example: 'v1.2.0',
-    })
-    versionPinned?: string;
+  @ApiPropertyOptional({
+    description: 'Specific version of the schema pinned to this binding',
+    example: 'v1.2.0',
+  })
+  @IsOptional()
+  @IsString()
+  versionPinned?: string;
 
-    @ApiPropertyOptional({
-        description: 'Reference to the API engine key-value store, if applicable',
-        example: 'store_98765',
-    })
-    apiEngineKeyValueStoreId?: string;
+  @ApiPropertyOptional({
+    description: 'Reference to the API engine key-value store, if applicable',
+    example: 'store_98765',
+  })
+  @IsOptional()
+  @IsString()
+  apiEngineKeyValueStoreId?: string;
 
-    @ApiProperty({
-        description: 'Indicates whether the binding is currently active',
-        example: true,
-    })
-    isActive: boolean;
+  @ApiProperty({
+    description: 'Indicates whether the binding is currently active',
+    example: true,
+  })
+  @IsBoolean()
+  isActive: boolean;
 }
 
+
 export class UpdateSchemaBindingDto {
-    @ApiProperty({
-        description: 'Unique identifier of the schema',
-        example: 'schema_12345',
-    })
-    @IsOptional()
+  @ApiPropertyOptional({
+    description: 'Unique identifier of the schema',
+    example: 'schema_12345',
+  })
+  @IsOptional()
+  @IsString()
+  schemaId?: string;
 
-    schemaId: string;
+  @ApiPropertyOptional({
+    description: 'Context in which this schema is bound',
+    example: 'api_endpoint',
+    enum: BindingContext,
+  })
+  @IsOptional()
+  @IsEnum(BindingContext)
+  bindingContext?: BindingContext;
 
-    @ApiProperty({
-        description: 'Context in which this schema is bound (e.g., request, response, etc.)',
-        example: 'request',
-    })
-    @IsOptional()
+  @ApiPropertyOptional({
+    description: 'Target ID where this schema is bound (e.g., API endpoint, model ID, etc.)',
+    example: 'typeId',
+  })
+  @IsOptional()
+  @IsString()
+  bindingTargetId?: string;
 
-    bindingContext: string;
+  @ApiPropertyOptional({
+    description: 'Specifies the target type (e.g., service, component, etc.)',
+    example: 'api_operation',
+  })
+  @IsOptional()
+  @IsEnum(BindingTargetType)
+  bindingTargetType?: BindingTargetType;
 
-    @ApiProperty({
-        description: 'Target ID where this schema is bound (e.g., API endpoint, model ID, etc.)',
-        enum: BindingTargetType,
-        example: 'API_ENDPOINT',
-    })
-    @IsOptional()
+  @ApiPropertyOptional({
+    description: 'Deployment environment associated with this schema binding',
+    enum: Environment,
+    example: 'uat',
+  })
+  @IsOptional()
+  @IsEnum(Environment)
+  environment?: Environment;
 
-    bindingTargetId: BindingTargetType;
+  @ApiPropertyOptional({
+    description: 'Specific version of the schema pinned to this binding',
+    example: 'v1.2.0',
+  })
+  @IsOptional()
+  @IsString()
+  versionPinned?: string;
 
-    @ApiProperty({
-        description: 'Specifies the target type (e.g., service, component, etc.)',
-        example: 'service',
-    })
-    @IsOptional()
+  @ApiPropertyOptional({
+    description: 'Reference to the API engine key-value store, if applicable',
+    example: 'store_98765',
+  })
+  @IsOptional()
+  @IsString()
+  apiEngineKeyValueStoreId?: string;
 
-    bindingTargetType: string;
+  @ApiPropertyOptional({
+    description: 'Indicates whether the binding is currently active',
+    example: true,
+  })
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+}
 
-    @ApiProperty({
-        description: 'Deployment environment associated with this schema binding',
-        enum: Environment,
-        example: 'production',
-    })
-    environment: Environment;
+export class ListSchemaBindingDto extends PaginationDto{
+   @ApiPropertyOptional({
+    description: 'Reference to the API engine key-value store, if applicable',
+  })
+  @IsOptional()
+  @IsString()
+  apiEngineKeyValueStoreId?: string;
 
-    @ApiPropertyOptional({
-        description: 'Specific version of the schema pinned to this binding',
-        example: 'v1.2.0',
-    })
-    @IsOptional()
-
-    versionPinned?: string;
-
-    @ApiPropertyOptional({
-        description: 'Reference to the API engine key-value store, if applicable',
-        example: 'store_98765',
-    })
-    @IsOptional()
-
-    apiEngineKeyValueStoreId?: string;
-
-    @ApiProperty({
-        description: 'Indicates whether the binding is currently active',
-        example: true,
-    })
-    @IsOptional()
-
-    isActive: boolean;
-
+   @ApiPropertyOptional({
+    description: 'Unique identifier of the schema',
+  })
+  @IsOptional()
+  @IsString()
+  schemaId?: string;
+@ApiPropertyOptional({
+    description: 'Target ID where this schema is bound (e.g., API endpoint, model ID, etc.)',
+  })
+  @IsOptional()
+  @IsString()
+  bindingTargetId?: string;
 
 }

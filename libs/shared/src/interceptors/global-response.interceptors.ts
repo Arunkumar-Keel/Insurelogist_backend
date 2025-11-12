@@ -15,11 +15,10 @@ import { Reflector } from "@nestjs/core";
 
 @Injectable()
 export class GlobalResponseInterceptor<T>
-  implements NestInterceptor<T, BaseResponse<T>>
-{
+  implements NestInterceptor<T, BaseResponse<T>> {
   private readonly logger = new Logger(GlobalResponseInterceptor.name);
 
-  constructor(private readonly reflector: Reflector) {}
+  constructor(private readonly reflector: Reflector) { }
 
   intercept(
     context: ExecutionContext,
@@ -40,8 +39,8 @@ export class GlobalResponseInterceptor<T>
 
     const requestId =
       (request.headers["x-request-id"] as string) || RequestIdUtil.generate();
-  const correlationId =
-  (request.headers["x-correlation-id"] as string) || undefined;
+    const correlationId =
+      (request.headers["x-correlation-id"] as string) || undefined;
     const ipAddress =
       request.ip ||
       request.headers['x-forwarded-for'] ||
@@ -54,7 +53,7 @@ export class GlobalResponseInterceptor<T>
       .handle()
       .pipe(
         map((data) =>
-          this.transformResponse(data, response?.statusCode || 200, requestId,correlationId,ipAddress)
+          this.transformResponse(data, response?.statusCode || 200, requestId, correlationId, ipAddress)
         )
       );
   }
@@ -63,19 +62,25 @@ export class GlobalResponseInterceptor<T>
     data: T,
     statusCode: number,
     requestId: string,
-     correlationId?: string,
+    correlationId?: string,
     ipAddress?: string,
+    createdBy?: string,
+    updatedBy?: string,
   ): BaseResponse<T> {
     if (data instanceof BaseResponse) {
       data.setRequestId(requestId);
-       data.meta.setNetworkMetadata(ipAddress, correlationId);
+      data.meta.setNetworkMetadata(ipAddress, correlationId);
+      data.meta.setCreatedBy(createdBy);
+      data.meta.setUpdatedBy(updatedBy);
       return data;
     }
 
     const message = this.getStatusMessage(statusCode);
     const response = ResponseFactory.success(data, message, statusCode);
     response.setRequestId(requestId);
-response.meta.setNetworkMetadata(ipAddress, correlationId);
+    response.meta.setNetworkMetadata(ipAddress, correlationId);
+    response.meta.setCreatedBy(createdBy);
+    response.meta.setUpdatedBy(updatedBy);
     this.logger.debug(
       `Response transformed for request ${requestId} with status ${statusCode}`
     );

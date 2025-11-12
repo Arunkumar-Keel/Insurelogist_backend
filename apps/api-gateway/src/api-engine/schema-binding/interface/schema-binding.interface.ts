@@ -1,12 +1,11 @@
-import { BindingTargetType, Environment } from "@app/shared/enums/api-engine-svc.enums";
 
 export class SchemaBinding {
-
+    id:string;
     schemaId:string;
     bindingContext:string;
-    bindingTargetId:BindingTargetType;
+    bindingTargetId:string;
     bindingTargetType:string;
-    environment:Environment;
+    environment:string;
     versionPinned?:string;
     apiEngineKeyValueStoreId?:string;
     isActive:boolean;
