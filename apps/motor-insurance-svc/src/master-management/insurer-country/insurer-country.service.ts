@@ -10,18 +10,75 @@ import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
+
 @Injectable()
 export class InsurerCountryService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
-    @Inject('LOGGER') private readonly logger: Logger,) { }
+    @Inject('LOGGER') private readonly logger: Logger,
+  ) {}
 
+  onModuleInit() {}
 
+  /**
+   * Helper method to enrich a single country item with insurer and country names
+   */
+  private async enrichCountryItem(country: any) {
+    let gInsurerName = '';
+    let gCountryName = '';
 
-  onModuleInit() { }
+    try {
+      const insurer = await this.grpcValidator.verify(
+        'masters',
+        'GetInsurer',
+        { id: country.gInsurerId },
+        'insurer master',
+        { returnData: true }
+      );
+      gInsurerName = insurer?.companyName || '';
+    } catch (error) {
+      this.logger.warn(
+        { gInsurerId: country.gInsurerId, error: error.message },
+        'Failed to fetch insurer name'
+      );
+    }
 
+    try {
+      const generalCountry = await this.grpcValidator.verify(
+        'masters',
+        'GetGeneralCountry',
+        { id: country.gCountryId },
+        'general country',
+        { returnData: true }
+      );
+      gCountryName = generalCountry?.name || '';
+    } catch (error) {
+      this.logger.warn(
+        { gCountryId: country.gCountryId, error: error.message },
+        'Failed to fetch country name'
+      );
+    }
+
+    return {
+      id: country.id,
+      gInsurerId: country.gInsurerId,
+      gCountryId: country.gCountryId,
+      name: country.name,
+      code: country.code,
+      countryCode: country.countryCode,
+      isActive: country.isActive,
+      isDeleted: country.isDeleted,
+      createdBy: country.createdBy,
+      updatedBy: country.updatedBy,
+      createdAt: country.createdAt,
+      updatedAt: country.updatedAt,
+      deletedAt: country.deletedAt,
+      gInsurerName,
+      gCountryName,
+    };
+  }
 
   async createCountry(payload: { meta?: any } & CreateInsurerCountryDto) {
     const { meta, ...dto } = payload;
@@ -35,7 +92,6 @@ export class InsurerCountryService {
         { returnData: true }
       );
       console.log('insurerrr', insurer);
-
 
       const country = await this.grpcValidator.verify(
         'masters',
@@ -58,6 +114,7 @@ export class InsurerCountryService {
           createdBy: dto.createdBy ?? null,
         },
       });
+
       this.logger.info(
         {
           action: 'CREATE_INSURER_COUNTRY_SUCCESS',
@@ -68,45 +125,40 @@ export class InsurerCountryService {
         },
         'Insurer Country created successfully',
       );
-      // Fire-and-forget audit for success
-      this.auditHelper.log({
-        entityId: created.id,
-        actionDesc: 'CREATE',
-        sourceService: 'insurer-service',
-        severity: 'INFO',
-        fullAfterData: created,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
 
-      return {
-        id: created.id,
-        gInsurerId: created.gInsurerId,
-        gCountryId: created.gCountryId,
-        code: created.code,
-        name: created.name,
-        countryCode: created.countryCode,
-        isActive: created.isActive,
-        isDeleted: created.isDeleted,
-        createdBy: created.createdBy,
-        createdAt: created.createdAt,
-        updatedAt: created.updatedAt,
+      // Fire-and-forget audit for success
+      this.auditHelper
+        .log({
+          entityId: created.id,
+          actionDesc: 'CREATE',
+          sourceService: 'insurer-service',
+          severity: 'INFO',
+          fullAfterData: created,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) => console.error('Audit log failed', err));
+
+      return await this.enrichCountryItem({
+        ...created,
         gInsurerName: insurer.companyName,
         gCountryName: country.name,
-      };
+      });
     } catch (err: any) {
-      this.auditHelper.log({
-        actionDesc: 'CREATE',
-        sourceService: 'insurer-service',
-        severity: 'ERROR',
-        metadata: { error: err.message },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
+      this.auditHelper
+        .log({
+          actionDesc: 'CREATE',
+          sourceService: 'insurer-service',
+          severity: 'ERROR',
+          metadata: { error: err.message },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) => console.error('Audit log failed', err));
 
       // Throw the actual business error for API response
       if (err.code === 'P2002') {
@@ -114,7 +166,6 @@ export class InsurerCountryService {
           code: status.ALREADY_EXISTS,
           message: `Country with this ${err.meta?.target?.join(', ')} already exists`,
         });
-
       }
 
       throw new RpcException({
@@ -123,7 +174,6 @@ export class InsurerCountryService {
       });
     }
   }
-
 
   async getCountry(id: string, meta?: any) {
     try {
@@ -134,151 +184,104 @@ export class InsurerCountryService {
       if (!country) {
         throw new NotFoundException(`Country with ID ${id} not found`);
       }
-      this.auditHelper.log({
-        entityId: country.id,
-        actionDesc: 'VIEW',
-        sourceService: 'insurer-service',
-        severity: 'INFO',
-        fullAfterData: country,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
-      return country;
+
+      this.auditHelper
+        .log({
+          entityId: country.id,
+          actionDesc: 'VIEW',
+          sourceService: 'insurer-service',
+          severity: 'INFO',
+          fullAfterData: country,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) => console.error('Audit log failed', err));
+
+      return await this.enrichCountryItem(country);
     } catch (error) {
-      this.logger.error({ action: 'GET_COUNTRY_ERROR', id, error: error.message }, 'Error fetching country');
-      this.auditHelper.log({
-        actionDesc: 'VIEW',
-        sourceService: 'master-service',
-        severity: 'ERROR',
-        metadata: { error: error.message },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
+      this.logger.error(
+        { action: 'GET_COUNTRY_ERROR', id, error: error.message },
+        'Error fetching country'
+      );
+      this.auditHelper
+        .log({
+          actionDesc: 'VIEW',
+          sourceService: 'master-service',
+          severity: 'ERROR',
+          metadata: { error: error.message },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) => console.error('Audit log failed', err));
 
       throw error;
     }
   }
 
+  async listCountries(
+    page: number,
+    limit: number,
+    filters: Record<string, any> = {},
+    sortBy: string = 'name',
+    sortOrder: 'asc' | 'desc' = 'asc',
+    searchTerm?: string,
+    dropdown: boolean = false,
+  ) {
+    const parsedPage = page && page > 0 ? Number(page) : 0;
+    const parsedLimit = limit && limit > 0 ? Number(limit) : 0;
 
-async listCountries(
-  page: number,
-  limit: number,
-  filters: Record<string, any> = {},
-  sortBy: string = 'name',
-  sortOrder: 'asc' | 'desc' = 'asc',
-  searchTerm?: string,
-  dropdown: boolean = false,
-) {
-  const parsedPage = page && page > 0 ? Number(page) : 0;
-  const parsedLimit = limit && limit > 0 ? Number(limit) : 0;
-
-  const { where, orderBy, take, skip, select } = buildQueryOptions({
-    entityName: 'insurerCountry',
-    filters,
-    sortBy,
-    sortOrder,
-    searchTerm,
-    page: parsedPage,
-    limit: parsedLimit,
-    dropdown,
-  });
-
-  let items: any[];
-  let total: number;
-
-  if (dropdown) {
-    items = await this.prisma.insurerCountry.findMany({
-      where,
-      orderBy,
-      take,
-      skip,
-      select,
+    const { where, orderBy, take, skip, select } = buildQueryOptions({
+      entityName: 'insurerCountry',
+      filters,
+      sortBy,
+      sortOrder,
+      searchTerm,
+      page: parsedPage,
+      limit: parsedLimit,
+      dropdown,
     });
-    total = items.length;
-  } else {
-    [items, total] = await this.prisma.$transaction([
-      this.prisma.insurerCountry.findMany({
+
+    let items: any[];
+    let total: number;
+
+    if (dropdown) {
+      items = await this.prisma.insurerCountry.findMany({
         where,
         orderBy,
         take,
         skip,
-      }),
-      this.prisma.insurerCountry.count({ where }),
-    ]);
+        select,
+      });
+      total = items.length;
+    } else {
+      [items, total] = await this.prisma.$transaction([
+        this.prisma.insurerCountry.findMany({
+          where,
+          orderBy,
+          take,
+          skip,
+        }),
+        this.prisma.insurerCountry.count({ where }),
+      ]);
+    }
+
+    // Enrich all items with insurer and country names
+    const enrichedItems = await Promise.all(
+      items.map((country) => this.enrichCountryItem(country))
+    );
+
+    return {
+      items: enrichedItems,
+      total,
+      currentPage: parsedPage,
+      totalPages: parsedLimit > 0 ? Math.ceil(total / parsedLimit) : 1,
+      limit: parsedLimit,
+    };
   }
-
-  // Fetch insurer and country names for all items
-  const enrichedItems = await Promise.all(
-    items.map(async (country) => {
-      let gInsurerName = '';
-      let gCountryName = '';
-
-      try {
-        // Fetch insurer name
-        const insurer = await this.grpcValidator.verify(
-          'masters',
-          'GetInsurer',
-          { id: country.gInsurerId },
-          'insurer master',
-          { returnData: true }
-        );
-        gInsurerName = insurer?.companyName || '';
-      } catch (error) {
-        this.logger.warn(
-          { gInsurerId: country.gInsurerId, error: error.message },
-          'Failed to fetch insurer name'
-        );
-      }
-
-      try {
-        // Fetch country name
-        const generalCountry = await this.grpcValidator.verify(
-          'masters',
-          'GetGeneralCountry',
-          { id: country.gCountryId },
-          'general country',
-          { returnData: true }
-        );
-        gCountryName = generalCountry?.name || '';
-      } catch (error) {
-        this.logger.warn(
-          { gCountryId: country.gCountryId, error: error.message },
-          'Failed to fetch country name'
-        );
-      }
-
-      return {
-        id: country.id,
-        gInsurerId: country.gInsurerId,
-        gCountryId: country.gCountryId,
-        name: country.name,
-        code: country.code,
-        countryCode: country.countryCode,
-        isActive: country.isActive,
-        isDeleted: country.isDeleted,
-        createdBy: country.createdBy,
-        updatedBy: country.updatedBy,
-        createdAt: country.createdAt,
-        updatedAt: country.updatedAt,
-        deletedAt: country.deletedAt,
-        gInsurerName,
-        gCountryName,
-      };
-    })
-  );
-
-  return {
-    items: enrichedItems,
-    total,
-    currentPage: parsedPage,
-    totalPages: parsedLimit > 0 ? Math.ceil(total / parsedLimit) : 1,
-    limit: parsedLimit,
-  };
-}
 
   async updateCountry(id: string, dto: UpdateInsurerCountryDto, meta?: any) {
     try {
@@ -357,38 +360,42 @@ async listCountries(
       );
 
       // Fire-and-forget audit for success
-      await this.auditHelper.log({
-        entityId: id,
-        actionDesc: 'UPDATE',
-        sourceService: 'insurer-service',
-        severity: 'INFO',
-        fullBeforeData: existing,
-        fullAfterData: updatedCountry,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error({ err }, 'Audit log failed'));
+      await this.auditHelper
+        .log({
+          entityId: id,
+          actionDesc: 'UPDATE',
+          sourceService: 'insurer-service',
+          severity: 'INFO',
+          fullBeforeData: existing,
+          fullAfterData: updatedCountry,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) => this.logger.error({ err }, 'Audit log failed'));
 
-      return updatedCountry;
-
+      // Return enriched data
+      return await this.enrichCountryItem(updatedCountry);
     } catch (error) {
       this.logger.error(
         { action: 'UPDATE_COUNTRY_ERROR', id, error: error.message },
         'Error updating country'
       );
 
-      await this.auditHelper.log({
-        entityId: id,
-        actionDesc: 'UPDATE',
-        sourceService: 'master-service',
-        severity: 'ERROR',
-        metadata: { error: error.message },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
+      await this.auditHelper
+        .log({
+          entityId: id,
+          actionDesc: 'UPDATE',
+          sourceService: 'master-service',
+          severity: 'ERROR',
+          metadata: { error: error.message },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) => console.error('Audit log failed', err));
 
       throw error;
     }
@@ -421,6 +428,7 @@ async listCountries(
         message: `Countries with IDs ${notFoundIds.join(', ')} not found or already deleted`,
       });
     }
+
     try {
       await this.prisma.insurerCountry.updateMany({
         where: { id: { in: foundIds } },
@@ -430,22 +438,30 @@ async listCountries(
           updatedAt: new Date(),
         },
       });
+
       this.logger.info(
         { action: 'DELETE_COUNTRY_SUCCESS', ids: foundIds, requestId: meta?.requestId },
-        'Countries deleted successfully',);
-      await Promise.all(existingCountries.map(country =>
-        this.auditHelper.log({
-          entityId: country.id,
-          actionDesc: 'DELETE',
-          sourceService: 'master-service',
-          severity: 'INFO',
-          fullBeforeData: country,
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-        }).catch(err => console.error('Audit log failed', err))
-      ));
+        'Countries deleted successfully',
+      );
+
+      await Promise.all(
+        existingCountries.map((country) =>
+          this.auditHelper
+            .log({
+              entityId: country.id,
+              actionDesc: 'DELETE',
+              sourceService: 'master-service',
+              severity: 'INFO',
+              fullBeforeData: country,
+              requestId: meta?.requestId,
+              correlationId: meta?.correlationId,
+              ipAddress: meta?.ipAddress,
+              userAgent: meta?.userAgent,
+            })
+            .catch((err) => console.error('Audit log failed', err))
+        )
+      );
+
       return { message: `${foundIds.length} country(s) deleted successfully` };
     } catch (error) {
       this.logger.error(
@@ -453,22 +469,25 @@ async listCountries(
         'Error deleting countries'
       );
 
-      await Promise.all(foundIds.map(id =>
-        this.auditHelper.log({
-          entityId: id,
-          actionDesc: 'DELETE',
-          sourceService: 'master-service',
-          severity: 'ERROR',
-          metadata: { error: error.message },
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-        }).catch(err => console.error('Audit log failed', err))
-      ));
+      await Promise.all(
+        foundIds.map((id) =>
+          this.auditHelper
+            .log({
+              entityId: id,
+              actionDesc: 'DELETE',
+              sourceService: 'master-service',
+              severity: 'ERROR',
+              metadata: { error: error.message },
+              requestId: meta?.requestId,
+              correlationId: meta?.correlationId,
+              ipAddress: meta?.ipAddress,
+              userAgent: meta?.userAgent,
+            })
+            .catch((err) => console.error('Audit log failed', err))
+        )
+      );
 
       throw error;
     }
   }
-
 }
