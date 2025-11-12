@@ -7,7 +7,7 @@ import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { CreateApiEngineKeyValueStoreDto, ListApiEngineKeyValueStoreDto, UpdateApiEngineKeyValueStoreDto } from './dto/key-value-store.dto';
 import { ApiEngineKeyValueStore } from './interface/api-engine-key-value-store.interface';
 
-@Controller('reference')
+@Controller()
 export class ApiEngineKeyValueStoreController {
   constructor(private readonly apiEngineKeyValueStoreService: ApiEngineKeyValueStoreService) { }
 
@@ -24,9 +24,9 @@ export class ApiEngineKeyValueStoreController {
   const keyValue = await this.apiEngineKeyValueStoreService.createApiEngineKeyValueStore(dto);
   const parsedResponse = {
     ...keyValue,
-    // metadata: typeof keyValue.metadata === 'string'
-    //   ? JSON.parse(keyValue.metadata)
-    //   : keyValue.metadata,
+    metadata: typeof keyValue.metadata === 'string'
+      ? JSON.parse(keyValue.metadata)
+      : keyValue.metadata,
   };
 
   return ResponseFactory.created(parsedResponse, ResponseMessages.KEY_VALUE.CREATE_SUCCESS);

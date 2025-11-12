@@ -30,7 +30,6 @@ export class ApiEngineKeyValueStoreService {
       return ResponseFactory.conflict(ResponseMessages.KEY_VALUE.ALREADY_EXISTS);
     }
 
-    // Validate parent key if provided
     if (dto.parentKeyId) {
       const parentKey = await this.repo.findFirst<ApiEngineKeyValueStore>(
         'apiEngineKeyValueStore',
@@ -42,7 +41,7 @@ export class ApiEngineKeyValueStoreService {
         );
       }
     }
-console.log(JSON.stringify(dto.metadata, null, 2), "nknknknk");    // const parsedMetadata =
+   // const parsedMetadata =
     //   typeof dto.metadata === 'string'
     //     ? JSON.parse(dto.metadata)
     //     : dto.metadata;
@@ -82,6 +81,7 @@ console.log(JSON.stringify(dto.metadata, null, 2), "nknknknk");    // const pars
     return {
       id: store.id,
       categoryId: store.categoryId,
+      metadata:store.metadata,
       keyName: store.keyName,
       parentKeyId: store.parentKeyId,
       isActive: store.isActive,
@@ -249,6 +249,7 @@ console.log(JSON.stringify(dto.metadata, null, 2), "nknknknk");    // const pars
 
 
   async updateApiEngineKeyValueStore(id: string, dto: UpdateApiEngineKeyValueStoreDto) {
+    console.log(dto,"bhbhhb")
     const existing = await this.repo.findFirst<ApiEngineKeyValueStore>('apiEngineKeyValueStore', {
       id,
       isDeleted: false,
