@@ -17,14 +17,7 @@ export class CreateInsurerDto {
   @IsString()
   companyType: string;
 
-   @ApiProperty({
-    type: 'string',
-    format: 'binary',
-    description: "Logo file for the insurer (optional)",
-    required: false,
-  })
-   @IsOptional()
-  logo?: any;
+  
 
   @ApiProperty({ example: 'https://www.abcinsurance.com', description: 'Website URL of the insurer' })
   @IsOptional()
@@ -59,14 +52,7 @@ export class UpdateInsurerDto {
   @IsString()
   companyType?: string;
 
-    @ApiProperty({
-    type: 'string',
-    format: 'binary',
-    description: "update logo file for the insurer (optional)",
-    required: false,
-  })
-   @IsOptional()
-  logo?: any;
+  
 
   @ApiProperty({ example: 'https://www.xyzinsurance.com', description: 'Updated website URL', required: false })
   @IsOptional()
