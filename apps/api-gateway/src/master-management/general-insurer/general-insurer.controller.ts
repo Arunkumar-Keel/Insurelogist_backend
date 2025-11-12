@@ -34,8 +34,10 @@ export class insurerMastserController {
     @Req() req: ExpressRequest,
     
   ): Promise<BaseResponse<insurerMaster>> {
+    
       const meta = extractMeta(req);
     const insurerMaster = await this.vehicleService.createInsurerMaster(dto, file ,meta);
+    
     return ResponseFactory.created(
       insurerMaster,
       "Insurer master created successfully"
