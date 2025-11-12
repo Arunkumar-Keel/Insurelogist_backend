@@ -43,7 +43,7 @@ export class UploadPathConfig {
   }
 
   private buildLocalUrl(module: string, filename: string): string {
-    const baseUrl = this.configService.get<string>('UPLOAD_BASE_URL', '/uploads');
+    const baseUrl = this.configService.get<string>('STORAGE_BASE_URL', '/uploads');
     const path = this.buildStoragePath(module, filename);
     return `${baseUrl}/${path}`;
   }

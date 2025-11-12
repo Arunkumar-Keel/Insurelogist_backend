@@ -2,6 +2,7 @@ import { PartialType } from '@nestjs/mapped-types';
 
 export class CreateGeneralFinancerListDto {
   name: string;
+  logo ?: string;
   sortOrder?: number;
   isActive?: boolean;
   createdBy?: string;
