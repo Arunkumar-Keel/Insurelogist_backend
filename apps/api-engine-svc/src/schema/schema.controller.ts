@@ -5,89 +5,87 @@ import { CreateSchemaDto, ListSchemaDto, UpdateSchemaDto } from './dto/schema.dt
 
 @Controller('schema')
 export class SchemaController {
-  constructor(private readonly schemaService: SchemaService) {}
+  constructor(private readonly schemaService: SchemaService) { }
 
-   @GrpcMethod('ApiEngineService', 'CreateSchema')
-    async createSchema(data: CreateSchemaDto) {
+  @GrpcMethod('ApiEngineService', 'CreateSchema')
+  async createSchema(data: CreateSchemaDto) {
+    const newField = await this.schemaService.createSchema(data);
+    return newField;
 
-  const newField = await this.schemaService.createSchema(data,
-    );
-      return newField;
-      
-    }
-  
-    @GrpcMethod('ApiEngineService', 'GetSchema')
-    async getSchema({ id }: { id: string }) {
-      const mapping = await this.schemaService.getSchema(id) as any;
-      return {
-        ...mapping,
-        jsonSchema: JSON.stringify(mapping.jsonSchema || {}),
-      };
-    }
-  
-    @GrpcMethod('ApiEngineService', 'UpdateSchema')
-    async updateSchema(data: { id: string } & UpdateSchemaDto) {
-      const { id, ...dto } = data;
-      const field = await this.schemaService.updateSchema(id, dto);
-     return {
-        ...field,
-        jsonSchema: JSON.stringify(field.jsonSchema || {}),
-      };
-    }
-  
-    @GrpcMethod('ApiEngineService', 'DeleteSchema')
-    async deleteSchema(data: { ids: string[] }) {
-      await this.schemaService.deleteSchema(data.ids); return {};
-    }
-  
-   @GrpcMethod('ApiEngineService', 'ListSchema')
-async listSchema(payload: ListSchemaDto): Promise<{
-  items: any[];
-  total: number;
-  currentPage: number;
-  totalPages: number;
-}> {
-  const {
-    page,
-    limit,
-    isActive,
-    apiCategoryId,
-    deleted,
-    createdBy,
-    updatedBy,
-    sortBy = 'createdAt',
-    sortOrder = 'desc',
-    searchTerm,
-    dropdown = false,
-    
-  } = payload;
+  }
 
-  const filters = { isActive, deleted, createdBy, updatedBy,apiCategoryId };
+  @GrpcMethod('ApiEngineService', 'GetSchema')
+  async getSchema({ id }: { id: string }) {
+    const mapping = await this.schemaService.getSchema(id) as any;
+    return {
+      ...mapping,
+      jsonSchema: JSON.stringify(mapping.jsonSchema || {}),
+    };
+  }
 
-  const result = await this.schemaService.listSchema({
-    page,
-    limit,
-    filters,
-    sortBy,
-    sortOrder,
-    searchTerm,
-    dropdown,
-  });
+  @GrpcMethod('ApiEngineService', 'UpdateSchema')
+  async updateSchema(data: { id: string } & UpdateSchemaDto) {
+    const { id, ...dto } = data;
+    const field = await this.schemaService.updateSchema(id, dto);
+    return {
+      ...field,
+      jsonSchema: JSON.stringify(field.jsonSchema || {}),
+    };
+  }
 
-  const parsedItems = result.items.map((item) => ({
-    ...item,
-    jsonSchema:
-      typeof item.jsonSchema === 'object'
-        ? JSON.stringify(item.jsonSchema)
-        : item.jsonSchema,
-  }));
+  @GrpcMethod('ApiEngineService', 'DeleteSchema')
+  async deleteSchema(data: { ids: string[] }) {
+    await this.schemaService.deleteSchema(data.ids); return {};
+  }
 
-  return {
-    items: parsedItems,
-    total: result.total,
-    currentPage: result.page,
-    totalPages: result.totalPages,
-  };
-}
+  @GrpcMethod('ApiEngineService', 'ListSchema')
+  async listSchema(payload: ListSchemaDto): Promise<{
+    items: any[];
+    total: number;
+    currentPage: number;
+    totalPages: number;
+  }> {
+    const {
+      page,
+      limit,
+      isActive,
+      apiCategoryId,
+      deleted,
+      createdBy,
+      updatedBy,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      searchTerm,
+      dropdown = false,
+
+    } = payload;
+
+    const filters = { isActive, deleted, createdBy, updatedBy, apiCategoryId };
+
+    const result = await this.schemaService.listSchema({
+      page,
+      limit,
+      filters,
+      sortBy,
+      sortOrder,
+      searchTerm,
+      dropdown,
+    });
+
+    const parsedItems = result.items.map((item) => ({
+      ...item,
+      jsonSchema:
+        typeof item.jsonSchema === 'object'
+          ? JSON.stringify(item.jsonSchema)
+          : item.jsonSchema,
+    }));
+
+    return {
+      items: parsedItems,
+      total: result.total,
+      currentPage: result.page,
+      totalPages: result.totalPages,
+    };
+  }
 
 }

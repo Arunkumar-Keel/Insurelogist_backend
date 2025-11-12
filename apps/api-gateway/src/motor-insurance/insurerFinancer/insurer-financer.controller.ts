@@ -9,7 +9,8 @@ import {
   Put,
   Body,
   Query,
-  Param
+  Param,
+  Req
 } from '@nestjs/common';
 import {
   ApiOperation,
@@ -26,6 +27,9 @@ import {
 import { InsurerFinancer } from '../interfaces/insurer-financer.interface';
 import { InsurerFinancerService } from './insurer-financer.service';
 import { bool } from 'joi/lib';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
+
 
 @ApiTags("Insurer-Financer")
 @Controller('reference/insurer/financer')
@@ -41,8 +45,12 @@ export class InsurerFinancerController {
   })
   async create(
     @Body() dto: CreateInsurerFinancerDto,
+    @Req() req: ExpressRequest,
+    
+    
   ): Promise<BaseResponse<InsurerFinancer>> {
-    const created = await this.financerService.createFinancer(dto);
+     const meta = extractMeta(req);
+    const created = await this.financerService.createFinancer(dto,meta);
     return ResponseFactory.created(created, 'Insurer Financer created successfully');
   }
 
@@ -55,8 +63,10 @@ export class InsurerFinancerController {
   })
   async getById(
     @Param('id') id: string,
+    @Req() req: ExpressRequest
   ): Promise<BaseResponse<InsurerFinancer>> {
-    const financer = await this.financerService.findById(id);
+    const meta = extractMeta(req);
+    const financer = await this.financerService.findById(id,meta);
     return ResponseFactory.success(financer, 'Insurer Financer retrieved successfully');
   }
 
@@ -69,6 +79,7 @@ export class InsurerFinancerController {
   })
   async update(
     @Param('id') id: string,
+    @Req() req: ExpressRequest,
     @Body() dto: UpdateInsurerFinancerDto,
   ): Promise<BaseResponse<InsurerFinancer>> {
     const updated = await this.financerService.update({ ...dto, id });
@@ -104,8 +115,10 @@ export class InsurerFinancerController {
   })
   async delete(
     @Body() body: DeleteInsFinancerDto,
+    @Req() req: ExpressRequest
   ): Promise<BaseResponse<null>> {
-    await this.financerService.delete(body.ids);
+      const meta = extractMeta(req);
+    await this.financerService.delete(body.ids,meta);
     return ResponseFactory.success(null, 'Insurer Financer(s) deleted successfully');
   }
 }

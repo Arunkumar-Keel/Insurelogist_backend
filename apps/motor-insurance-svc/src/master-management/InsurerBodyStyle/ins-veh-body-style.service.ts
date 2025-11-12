@@ -1,13 +1,16 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateInsurerVehBodyStyleDto, UpdateInsurerVehBodyStyleDto } from '../model/dtos/insurer-bank-style.dto';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
-
+import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
+import type { Logger } from 'pino';
 @Injectable()
 export class InsurerVehicleBodyStyleService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
+     private readonly auditHelper: AuditPublisher,
+    @Inject('LOGGER') private readonly logger: Logger,
   ) {}
 
   private async enrichBodyStyleData(bodyStyle: any) {
@@ -35,7 +38,10 @@ export class InsurerVehicleBodyStyleService {
     };
   }
 
-  async createVehicleBodyStyle(dto: CreateInsurerVehBodyStyleDto) {
+  async createVehicleBodyStyle(payload: { meta?: any } &  CreateInsurerVehBodyStyleDto) {
+   const { meta, ...dto } = payload;
+    try {
+
     const [insurer, isMBodyStyleExists] = await Promise.all([
       this.grpcValidator.verify(
         'masters',
@@ -64,26 +70,104 @@ export class InsurerVehicleBodyStyleService {
         createdBy: 'user001',
       },
     });
-
+this.logger.info({
+        action: 'CREATE_BODY_STYLE_SUCCESS',
+        name: create.name,
+        id: create.id,
+        user: meta?.userId,
+      });
+      await this.auditHelper.log({
+        actionDesc: 'CREATE',
+        entityId: create.id,
+        sourceService: 'insurer-service',
+        severity: 'INFO',
+        fullAfterData: create,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
     return {
       ...create,
       gInsurerName: insurer.companyName || null,
       mBodyStleName: isMBodyStyleExists.name || null,
     };
+  }catch(error){
+ this.logger.error({
+        action: 'CREATE_BODY_STYLE_ERROR',
+        message: error.message,
+        stack: error.stack,
+        name: dto.name,
+      });
+      await this.auditHelper.log({
+        actionDesc: 'CREATE',
+        sourceService: 'insurer-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack, name: dto.name },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+      throw error;
+  }
   }
 
-  async getVehicleBodyStyle(id: string) {
+  async getVehicleBodyStyle(id: string,meta?: any) {
+        try {
+
     const bodyStyle = await this.prisma.insurerBodyStyle.findUnique({
       where: { id, isDeleted: false },
     });
     if (!bodyStyle) {
       throw new NotFoundException(`Vehicle body style with ID ${id} not found`);
     }
-    
+    this.logger.info({
+        action: 'GET_BODY_STYLE_SUCCESS',
+        id: bodyStyle.id,
+        name: bodyStyle.name,
+      });
+      await this.auditHelper.log({
+        actionDesc: 'VIEW',
+        entityId: bodyStyle.id,
+        sourceService: 'insurer-service',
+        severity: 'INFO',
+        fullAfterData: bodyStyle,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+
     return this.enrichBodyStyleData(bodyStyle);
+  }catch(error){
+    this.logger.error({
+        action: 'GET_BODY_STYLE_ERROR',
+        message: error.message,
+        stack: error.stack,
+        id,
+      });
+
+      await this.auditHelper.log({
+        actionDesc: 'VIEW',
+        entityId: id,
+        sourceService: 'insurer-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+
+      throw error;
+  }
   }
 
-  async updateVehicleBodyStyle(dto: { id: string } & UpdateInsurerVehBodyStyleDto) {
+  async updateVehicleBodyStyle(dto: { id: string } & UpdateInsurerVehBodyStyleDto,meta?: any) {
+        const { id, ...updateData } = dto;
+    try {
+
     const existing = await this.prisma.insurerBodyStyle.findUnique({
       where: { id: dto.id, isDeleted: false },
     });
@@ -124,8 +208,46 @@ export class InsurerVehicleBodyStyleService {
         updatedAt: new Date(),
       },
     });
-
+ this.logger.info({
+        action: 'UPDATE_BODY_STYLE_SUCCESS',
+        id: updated.id,
+        name: updated.name,
+      });
+      await this.auditHelper.log({
+        actionDesc: 'UPDATE',
+        entityId: updated.id,
+        sourceService: 'insurer-service',
+        severity: 'INFO',
+        fullBeforeData: existing,
+        fullAfterData: updated,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
     return this.enrichBodyStyleData(updated);
+  }catch(error){
+     this.logger.error({
+        action: 'UPDATE_BODY_STYLE_ERROR',
+        message: error.message,
+        stack: error.stack,
+        id,
+      });
+
+      await this.auditHelper.log({
+        actionDesc: 'UPDATE',
+        entityId: id,
+        sourceService: 'master-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+      throw error;
+
+  }
   }
 
   async listVehicleBodyStyle(filters: {
@@ -219,7 +341,9 @@ export class InsurerVehicleBodyStyleService {
     return { items: enrichedItems, totalItems };
   }
 
-  async deleteVehicleBodyStyle(ids: string[]) {
+  async deleteVehicleBodyStyle(ids: string[],meta?: any) {
+        try {
+
     const existing = await this.prisma.insurerBodyStyle.findMany({
       where: {
         id: { in: ids },
@@ -227,9 +351,9 @@ export class InsurerVehicleBodyStyleService {
       },
       select: { id: true },
     });
+      const foundIds = existing.map(item => item.id);
 
     if (existing.length !== ids.length) {
-      const foundIds = existing.map(item => item.id);
       const notFoundIds = ids.filter(id => !foundIds.includes(id));
       throw new NotFoundException(
         `Vehicle body style(s) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`
@@ -244,7 +368,39 @@ export class InsurerVehicleBodyStyleService {
         deletedBy: 'user001',
       },
     });
-
-    return {};
+ this.logger.info(
+        { action: 'DELETE_BODY_TYPE_SUCCESS', ids: foundIds },
+        'body type(s) marked as deleted successfully',
+      );
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityId: foundIds.join(','),
+        actionDesc: 'DELETE',
+        sourceService: 'insurer-service',
+        severity: 'INFO',
+        metadata: { deletedIds: foundIds },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+  
+  }catch(error){
+ this.logger.error(
+        { action: 'DELETE_BODYTYPE_ERROR', error: error.message, stack: error.stack },
+        'Error occurred while deleting insurer'
+      );
+      await this.auditHelper.log({
+        actionDesc: 'DELETE',
+        sourceService: 'insurer-service',
+        severity: 'ERROR',
+        metadata: { error: error.message },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+      throw error;
+  }
   }
 }

@@ -29,7 +29,7 @@ model AuditEventType {
 
   auditLogs AuditLog[] @relation("AuditEventTypeRelation")
 
-  @@unique([name, isDeleted])
+  //@@unique([name, isDeleted])
   @@index([isActive])
   @@index([isDeleted])
   @@map("audit_event_type")

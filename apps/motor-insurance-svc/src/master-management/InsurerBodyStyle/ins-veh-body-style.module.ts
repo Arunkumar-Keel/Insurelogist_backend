@@ -4,12 +4,13 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { InsVehBodyStyleController } from './ins-veh-body-style.controller';
 import { InsurerVehicleBodyStyleService } from './ins-veh-body-style.service';
 import { GrpcModule } from '../../../../../libs/grpc/grpc-module';
+import { AuditModule } from '@app/shared/audit-log/audit.module';
 
 
 
 
 @Module({
-   imports:[GrpcModule],
+   imports:[GrpcModule,AuditModule],
   controllers: [InsVehBodyStyleController],
   providers: [InsurerVehicleBodyStyleService, PrismaService]
 })
