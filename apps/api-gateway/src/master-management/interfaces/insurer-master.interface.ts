@@ -3,8 +3,10 @@ export interface insurerMaster {
   companyName?: string;
   companyCode?: string;
   companyType?: string;
-  iplIntegrated?: boolean;
+  logo?: string;
   websiteUrl?: string;
   sortOrder?: number;
-  active?: boolean;
+  isActive?: boolean;
+    createdAt?: string;
+  updatedAt?: string;
 }
