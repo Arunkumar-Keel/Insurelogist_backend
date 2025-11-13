@@ -10,16 +10,16 @@ COPY package.json ./
 COPY pnpm-lock.yaml ./
 COPY nest-cli.json ./
 COPY tsconfig.json ./
-COPY apps/master-management-svc/prisma ./prisma
+COPY apps/operation-svc/prisma ./prisma
 
-COPY apps/master-management-svc/package.json ./apps/master-management-svc/
-COPY apps/master-management-svc/tsconfig.app.json ./apps/master-management-svc/
+COPY apps/operation-svc/package.json ./apps/operation-svc/
+COPY apps/operation-svc/tsconfig.app.json ./apps/operation-svc/
 
 RUN pnpm install
 
 RUN pnpm prisma generate
 
-COPY apps/master-management-svc/src ./apps/master-management-svc/src
+COPY apps/operation-svc/src ./apps/operation-svc/src
 COPY proto ./proto
 COPY libs ./libs
 COPY .env.development ./
@@ -27,4 +27,4 @@ COPY .env.development ./
 
 # COPY . .
 
-RUN pnpm run build master-management-svc
+RUN pnpm run build operation-svc

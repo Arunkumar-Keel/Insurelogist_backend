@@ -66,6 +66,15 @@
         "tsConfigPath": "apps/operation-svc/tsconfig.app.json"
       }
     },
+    "orchestration-svc": {
+      "type": "application",
+      "root": "apps/orchestration-svc",
+      "entryFile": "main",
+      "sourceRoot": "apps/orchestration-svc/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/orchestration-svc/tsconfig.app.json"
+      }
+    },
     "shared": {
       "type": "library",
       "root": "libs/shared",
