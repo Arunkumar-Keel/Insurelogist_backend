@@ -743,68 +743,6 @@ message IRegistry {
   string gInsurerId = 2;
 }
 
-message createSchemaDependencyRequest {
-  string schemaId=1;
-  string dependsOnSchemaId=2;
-  string dependencyType=3;
-  string versionConstraint=4;
-  bool isRequired=5;
-  bool isActive=6;
-}
-
-message SchemaDependencyResponse {
-  string id=1;
-  string schemaId=2;
-  string dependsOnSchemaId=3;
-  string dependencyType=4;
-  string versionConstraint=5;
-  bool isRequired=6;
-  bool isActive=7;
-  BaseSchema schema=8;
-  BaseSchema dependsOnSchema=9;
-}
-
-message createSchemaBindingRequest {
-  string schemaId = 1;
-  string bindingContext=2;
-  string bindingTargetId=3;
-  string bindingTargetType=4;
-  string environment=5;
-  string versionPinned=6;
-  string apiEngineKeyValueStoreId=7;
-  bool isActive=8;
-  string createdBy=9;
-  RequestMetadata meta =10;
-
-
-}
-message updateSchemaBindingRequest {
-  string id =1;
-  string schemaId = 2;
-  string bindingContext=3;
-  string bindingTargetId=4;
-  string bindingTargetType=5;
-  string environment=6;
-  string versionPinned=7;
-  string apiEngineKeyValueStoreId=8;
-  bool isActive=9;
-  string updatedBy=10;
-  RequestMetadata meta =11;
-
-}
-message SchemaBindingResponse {
-  string id = 1;
-   string schemaId = 2;
-  string bindingContext = 3;
-  string bindingTargetId = 4;
-  string bindingTargetType = 5;
-  string environment = 6;
-  string versionPinned = 7;
-  bool isActive = 8;
-  string createdBy = 9;
-  string createdAt = 10;
-  string updatedAt = 11;
-}
 
 //form section
 
@@ -863,6 +801,61 @@ message ListFormSectionResponse {
   int32 currentPage = 3;
   int32 totalPages = 4;
 }
+
+
+message createSchemaDependencyRequest {
+  string schemaId=1;
+  string dependsOnSchemaId=2;
+  string dependencyType=3;
+  string versionConstraint=4;
+  bool isRequired=5;
+  bool isActive=6;
+}
+
+message SchemaDependencyResponse {
+  string id=1;
+  string schemaId=2;
+  string dependsOnSchemaId=3;
+  string dependencyType=4;
+  string versionConstraint=5;
+  bool isRequired=6;
+  bool isActive=7;
+  BaseSchema schema=8;
+  BaseSchema dependsOnSchema=9;
+}
+
+message createSchemaBindingRequest {
+  string schemaId = 1;
+  string bindingContext=2;
+  string bindingTargetId=3;
+  string bindingTargetType=4;
+  string environment=5;
+  string versionPinned=6;
+  string apiEngineKeyValueStoreId=7;
+  bool isActive=8;
+  string createdBy=9;
+  RequestMetadata meta =10;
+
+
+}
+message updateSchemaBindingRequest {
+  string id =1;
+  string schemaId = 2;
+  string bindingContext=3;
+  string bindingTargetId=4;
+  string bindingTargetType=5;
+  string environment=6;
+  string versionPinned=7;
+  string apiEngineKeyValueStoreId=8;
+  bool isActive=9;
+  string updatedBy=10;
+  RequestMetadata meta =11;
+
+}
+
+message SchemaBindingResponse {
+  string id = 1;
+   string schemaId = 2;
    schema schema=3;
   string bindingContext = 4;
   string bindingTargetId = 5;
@@ -875,8 +868,6 @@ message ListFormSectionResponse {
   string createdBy = 12;
   string createdAt = 13;
   string updatedAt = 14;
-  
-  
 }
 message schema{
   string id =1;
