@@ -8,7 +8,7 @@ export class InsurerDistrictController {
   constructor(private readonly insurerDistrictService: InsurerDistrictService) {}
 
   @GrpcMethod('MotorInsuranceService', 'CreateInsurerDistrict')
-  async createInsurerDistrict(data: CreateInsurerDistrictDto& { meta?: any }) {
+  async createInsurerDistrict(data: CreateInsurerDistrictDto & { meta?: any }) {
     const created = await this.insurerDistrictService.createDistrict(data);
     return { district: created };
   }
@@ -16,8 +16,8 @@ export class InsurerDistrictController {
   @GrpcMethod('MotorInsuranceService', 'GetInsurerDistrict')
   async getDistrict(payload: { id: string; meta?: any }) {
     const { id, meta } = payload;
-    const getById = await this.insurerDistrictService.getDistrict(id,meta);
-    return { district :  getById};
+    const getById = await this.insurerDistrictService.getDistrict(id, meta);
+    return { district: getById };
   }
 
   @GrpcMethod('MotorInsuranceService', 'ListInsurerDistricts')
@@ -67,15 +67,19 @@ export class InsurerDistrictController {
   }
 
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerDistrict')
-  async updateDistrict(data: { id: string,meta?: any } & UpdateInsurerDistrictDto) {
-    const { id,meta, ...dto } = data;
-    const update = await this.insurerDistrictService.updateDistrict(id, dto,meta);
-    return {district : update}
+  async updateDistrict(data: { id: string; meta?: any } & UpdateInsurerDistrictDto) {
+    const { id, meta, ...dto } = data;
+    const update = await this.insurerDistrictService.updateDistrict(id, dto, meta);
+    return { district: update };
   }
 
   @GrpcMethod('MotorInsuranceService', 'DeleteInsurerDistrict')
-  async deleteDistrict(data: { ids: string[],meta?: any }) {
-    await this.insurerDistrictService.deleteDistrict(data.ids,data.meta);
-    return {};
+  async deleteDistrict(data: { ids: string[]; deletedBy?: string; meta?: any }) {
+    const result = await this.insurerDistrictService.deleteDistrict(
+      data.ids,
+      data.deletedBy,
+      data.meta
+    );
+    return result;
   }
 }
