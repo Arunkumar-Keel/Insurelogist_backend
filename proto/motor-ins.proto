@@ -532,7 +532,7 @@ message InsurerDistrict {
   string createdAt = 9;
   string updatedAt = 10;
   string deletedAt = 11;
-  InsurerState state = 12;
+  InsurerState insurerState = 12;
   string gInsurerName = 13;
   string gDistrictName = 14;
 }
@@ -1229,16 +1229,21 @@ message CreateInsurerDiscountRequest {
   string code = 3;
   string name = 4;
   bool isActive = 5;
-    RequestMetadata meta =6;
+  RequestMetadata meta =6;
+  string gProductId = 7;
+  string gPolicyTypeId = 8;
 
 }
 message UpdateInsurerDiscountRequest {
   string id = 1;
-  string code = 2;
-  string name = 3;
-  bool isActive = 4;
-    RequestMetadata meta =5;
-
+  string gInsurerId = 2;
+  string gDiscountId = 3;
+  string code = 4;
+  string name = 5;
+  bool isActive = 6;
+  RequestMetadata meta = 7;
+  string gProductId = 8;
+  string gPolicyTypeId = 9;
 }
 message GetInsurerDiscountRequest { string id = 1;   RequestMetadata meta =2;
 }
@@ -1263,6 +1268,12 @@ message InsurerDiscount {
   string createdAt = 8;
   string updatedAt = 9;
   string deletedAt = 10;
+  string gInsurerName = 11;
+  string gDiscountName = 12;
+  string gProductId = 13;
+  string gProductName = 14;
+  string gPolicyTypeId = 15;
+  string gPolicyTypeName = 16;
 }
 message InsurerDiscountResponse { InsurerDiscount discount = 1; }
 message ListInsurerDiscountsResponse {
@@ -1279,6 +1290,12 @@ message CreateInsurerDiscountResponse {
   bool isActive = 4;
   string createdAt = 5;
   string updatedAt = 6;
+  string gInsurerName = 7;
+  string gDiscountName = 8;
+  string gProductId = 9;
+  string gProductName = 10;
+  string gPolicyTypeId = 11;
+  string gPolicyTypeName = 12;
 }
 message DeleteInsurerDiscountResponse {
   string message = 1; 

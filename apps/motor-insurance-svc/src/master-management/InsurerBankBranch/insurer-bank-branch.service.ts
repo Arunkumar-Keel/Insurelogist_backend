@@ -3,6 +3,7 @@ import { RpcException } from '@nestjs/microservices';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateInsurerBankBranchDto, UpdateInsurerBankBranchDto } from '../model/dtos/insurer-bank-branch.dto';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
+import { ResponseFactory } from '@app/shared';
 
 @Injectable()
 export class InsurerBankBranchService {
@@ -13,6 +14,28 @@ export class InsurerBankBranchService {
 
   async createBankBranch(dto: CreateInsurerBankBranchDto) {
     try {
+      // Validate iBankId and check if gInsurerId matches
+      const insurerBank = await this.prisma.insurerBank.findUnique({
+        where: { id: dto.iBankId, isDeleted: false },
+      });
+
+      if (!insurerBank) {
+        ResponseFactory.notFound(`Insurer Bank with ID ${dto.iBankId} not found`);
+      }
+
+      if (insurerBank?.gInsurerId !== dto.gInsurerId) {
+        ResponseFactory.validationError(
+          [
+            {
+              code: 'INSURER_MISMATCH',
+              message: `gInsurerId ${dto.gInsurerId} does not match with the insurerId ${insurerBank?.gInsurerId} of the selected Insurer Bank`,
+              field: 'gInsurerId',
+            },
+          ],
+          'Validation failed: Insurer ID mismatch',
+        );
+      }
+
       const [gInsurer, gBranch] = await Promise.all([
         this.grpcValidator.verify(
           'masters',
@@ -29,7 +52,7 @@ export class InsurerBankBranchService {
           { returnData: true },
         ),
       ]);
-
+   
       const create = await this.prisma.insurerBankBranch.create({
         data: {
           gInsurerId: dto.gInsurerId,
@@ -44,12 +67,19 @@ export class InsurerBankBranchService {
         },
       });
 
-      return {
-        ...create,
-        gInsurerName: gInsurer.companyName || null,
-        gBankBranchName: gBranch.name || null,
-      };
+      return ResponseFactory.created(
+        {
+          ...create,
+          gInsurerName: gInsurer.companyName || null,
+          gBankBranchName: gBranch?.branch?.branch?.name || null,
+          iBankName: insurerBank?.name || null,
+        },
+        'Bank branch created successfully',
+      );
     } catch (error) {
+      if (error instanceof RpcException) {
+        throw error;
+      }
       throw new RpcException({
         code: 'INTERNAL_ERROR',
         message: `Failed to create bank branch: ${error.message}`,
@@ -63,13 +93,11 @@ export class InsurerBankBranchService {
     });
 
     if (!bankBranch) {
-      throw new RpcException({
-        code: 'NOT_FOUND',
-        message: `Bank Branch with ID ${id} not found`,
-      });
+      ResponseFactory.notFound(`Bank Branch with ID ${id} not found`);
     }
 
-    return this.enrichWithNames(bankBranch);
+    const enriched = await this.enrichWithNames(bankBranch);
+    return ResponseFactory.success(enriched, 'Bank branch retrieved successfully');
   }
 
   async updateBankBranch(dto: { id: string } & UpdateInsurerBankBranchDto) {
@@ -78,13 +106,35 @@ export class InsurerBankBranchService {
     });
 
     if (!existing) {
-      throw new RpcException({
-        code: 'NOT_FOUND',
-        message: `Bank Branch with ID ${dto.id} not found`,
-      });
+      ResponseFactory.notFound(`Bank Branch with ID ${dto.id} not found`);
     }
 
     try {
+      // Validate iBankId and gInsurerId relationship if either is being updated
+      const iBankIdToCheck = dto.iBankId ?? existing?.iBankId;
+      const gInsurerIdToCheck = dto.gInsurerId ?? existing?.gInsurerId;
+
+      const insurerBank = await this.prisma.insurerBank.findUnique({
+        where: { id: iBankIdToCheck, isDeleted: false },
+      });
+
+      if (!insurerBank) {
+        ResponseFactory.notFound(`Insurer Bank with ID ${iBankIdToCheck} not found`);
+      }
+
+      if (insurerBank?.gInsurerId !== gInsurerIdToCheck) {
+        ResponseFactory.validationError(
+          [
+            {
+              code: 'INSURER_MISMATCH',
+              message: `gInsurerId ${gInsurerIdToCheck} does not match with the insurerId ${insurerBank?.gInsurerId} of the selected Insurer Bank`,
+              field: 'gInsurerId',
+            },
+          ],
+          'Validation failed: Insurer ID mismatch',
+        );
+      }
+
       // Validate if fields are being updated
       if (dto.gInsurerId) {
         await this.grpcValidator.verify(
@@ -109,20 +159,24 @@ export class InsurerBankBranchService {
       const updated = await this.prisma.insurerBankBranch.update({
         where: { id: dto.id },
         data: {
-          gInsurerId: dto.gInsurerId ?? existing.gInsurerId,
-          gBankBranchId: dto.gBankBranchId ?? existing.gBankBranchId,
-          code: dto.code ?? existing.code,
-          name: dto.name ?? existing.name,
-          branchCode: dto.branchCode ?? existing.branchCode,
-          iBankId: dto.iBankId ?? existing.iBankId,
-          isActive: dto.isActive ?? existing.isActive,
+          gInsurerId: dto.gInsurerId ?? existing?.gInsurerId,
+          gBankBranchId: dto.gBankBranchId ?? existing?.gBankBranchId,
+          code: dto.code ?? existing?.code,
+          name: dto.name ?? existing?.name,
+          branchCode: dto.branchCode ?? existing?.branchCode,
+          iBankId: dto.iBankId ?? existing?.iBankId,
+          isActive: dto.isActive ?? existing?.isActive,
           updatedBy: dto.updatedBy,
           updatedAt: new Date(),
         },
       });
 
-      return this.enrichWithNames(updated);
+      const enriched = await this.enrichWithNames(updated);
+      return ResponseFactory.success(enriched, 'Bank branch updated successfully');
     } catch (error) {
+      if (error instanceof RpcException) {
+        throw error;
+      }
       throw new RpcException({
         code: 'INTERNAL_ERROR',
         message: `Failed to update bank branch: ${error.message}`,
@@ -166,47 +220,66 @@ export class InsurerBankBranchService {
         ];
       }
 
-      const selectFields = dropdown
-        ? {
-            id: true,
-            gInsurerId: true,
-            gBankBranchId: true,
-            code: true,
-            name: true,
-            branchCode: true,
-            iBankId: true,
-          }
-        : {
-            id: true,
-            gInsurerId: true,
-            gBankBranchId: true,
-            code: true,
-            name: true,
-            branchCode: true,
-            iBankId: true,
-            isActive: true,
-            isDeleted: true,
-            createdBy: true,
-            updatedBy: true,
-            createdAt: true,
-            updatedAt: true,
-          };
-
       const [items, totalItems] = await Promise.all([
-        this.prisma.insurerBankBranch.findMany({
-          skip,
-          take: limit,
-          where,
-          orderBy: { [orderField]: orderDirection },
-          select: selectFields,
-        }),
+        dropdown
+          ? this.prisma.insurerBankBranch.findMany({
+              skip,
+              take: limit,
+              where,
+              orderBy: { [orderField]: orderDirection },
+              select: {
+                id: true,
+                gInsurerId: true,
+                gBankBranchId: true,
+                code: true,
+                name: true,
+                branchCode: true,
+                iBankId: true,
+                insurerBank: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
+                },
+              },
+            })
+          : this.prisma.insurerBankBranch.findMany({
+              skip,
+              take: limit,
+              where,
+              orderBy: { [orderField]: orderDirection },
+              include: {
+                insurerBank: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
+                },
+              },
+            }),
         this.prisma.insurerBankBranch.count({ where }),
       ]);
 
       // Enrich items with names if not dropdown
       const enrichedItems = dropdown
-        ? items
-        : await Promise.all(items.map((item) => this.enrichWithNames(item)));
+        ? items.map((item) => ({
+            id: item.id,
+            gInsurerId: item.gInsurerId,
+            gBankBranchId: item.gBankBranchId,
+            code: item.code,
+            name: item.name,
+            branchCode: item.branchCode,
+            iBankId: item.iBankId,
+            iBankName: item.insurerBank?.name || null,
+          }))
+        : await Promise.all(
+            items.map((item) =>
+              this.enrichWithNames({
+                ...item,
+                iBankName: item.insurerBank?.name || null,
+              }),
+            ),
+          );
 
       return { items: enrichedItems, totalItems };
     } catch (error) {
@@ -276,16 +349,30 @@ export class InsurerBankBranchService {
           .catch(() => null),
       ]);
 
+      // Get iBankName if not already included
+      let iBankName = bankBranch.iBankName || null;
+      if (!iBankName && bankBranch.iBankId) {
+        const insurerBank = await this.prisma.insurerBank
+          .findUnique({
+            where: { id: bankBranch.iBankId, isDeleted: false },
+            select: { name: true },
+          })
+          .catch(() => null);
+        iBankName = insurerBank?.name || null;
+      }
+
       return {
         ...bankBranch,
         gInsurerName: gInsurer?.companyName || null,
-        gBankBranchName: gBranch?.name || null,
+        gBankBranchName: gBranch?.branch?.branch?.name || null,
+        iBankName,
       };
     } catch (error) {
       return {
         ...bankBranch,
         gInsurerName: null,
         gBankBranchName: null,
+        iBankName: null,
       };
     }
   }
