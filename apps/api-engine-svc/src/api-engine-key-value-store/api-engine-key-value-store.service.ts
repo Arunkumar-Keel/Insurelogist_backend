@@ -249,7 +249,6 @@ export class ApiEngineKeyValueStoreService {
 
 
   async updateApiEngineKeyValueStore(id: string, dto: UpdateApiEngineKeyValueStoreDto) {
-    console.log(dto,"bhbhhb")
     const existing = await this.repo.findFirst<ApiEngineKeyValueStore>('apiEngineKeyValueStore', {
       id,
       isDeleted: false,
