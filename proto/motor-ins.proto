@@ -1373,23 +1373,19 @@ message ListInsurerDiscountMapResponse {
 }
 
 // ---------------- Previous Insurer ----------------
-enum BusinessType {
-  tp = 0;
-  rollover = 1;
-}
 message CreateInsurerPreviousInsurerRequest {
   string gInsurerId = 1;
   string gPrevInsId = 2;
   string code = 3;
   string prevInsurerName = 4;
-  BusinessType businessType = 5;
+  string businessType = 5;
   bool isActive = 6;
 }
 message UpdateInsurerPreviousInsurerRequest {
   string id = 1;
   string code = 2;
   string prevInsurerName = 3;
-  BusinessType businessType = 4;
+  string businessType = 4;
   bool isActive = 5;
 }
 message GetInsurerPreviousInsurerRequest { string id = 1; }
@@ -1400,7 +1396,7 @@ message InsurerPreviousInsurer {
   string gPrevInsId = 3;
   string code = 4;
   string prevInsurerName = 5;
-  BusinessType businessType = 6;
+  string businessType = 6;
   bool isActive = 7;
   bool isDeleted = 8;
   string createdAt = 9;
