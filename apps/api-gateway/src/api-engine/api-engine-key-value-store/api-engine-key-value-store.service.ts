@@ -31,18 +31,16 @@ export class ApiEngineKeyValueStoreService {
   }
 
   async createApiEngineKeyValueStore(dto: CreateApiEngineKeyValueStoreDto) {
-  const payload = {
-    ...dto,
-    metadata:
-      typeof dto.metadata === "string"
-        ? JSON.parse(dto.metadata)
-        : dto.metadata || {},
-  };
+    const payload = {
+      ...dto,
+      metadata: JSON.stringify(dto.metadata || {}),
+      active: dto.isActive ?? true
+    };
 
-  return await firstValueFrom(
-    this.grpcService.createApiEngineKeyValueStore(payload),
-  );
-}
+    return await firstValueFrom(
+      this.grpcService.createApiEngineKeyValueStore(payload),
+    );
+  }
 
 
   async getApiEngineKeyValueStore(id: string) {
@@ -81,9 +79,11 @@ export class ApiEngineKeyValueStoreService {
   }
 
   async updateApiEngineKeyValueStore(dto: UpdateApiEngineKeyValueStoreDto & { id: string }) {
-     const payload = {
-  ...dto,
-};
+    const payload = {
+      ...dto,
+      metadata: JSON.stringify(dto.metadata || {}),
+
+    };
     return await firstValueFrom(this.grpcService.updateApiEngineKeyValueStore(payload));
   }
 

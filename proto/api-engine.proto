@@ -76,7 +76,11 @@ rpc ListSchemaBinding(ListSchemaBindingRequest) returns(SchemaBindingListRespons
   rpc DeleteFormSection (DeleteFormSectionRequest) returns (Empty);
 
 
-
+rpc CreateApiRegistry(createApiRegistryRequest) returns (ApiRegistryResponse);
+rpc GetApiRegistry(GetRequest) returns (ApiRegistryResponse);
+rpc ListApiRegistry(ListPaginationRequest) returns (ApiRegistryListResponse);
+rpc UpdateApiRegistry(updateApiRegistryRequest)returns (ApiRegistryResponse);
+rpc DeleteApiRegistry(DeleteRequest) returns(Empty);
 }
 
 
@@ -889,3 +893,73 @@ int32 total = 2;int32 page = 3;int32 limit = 4;
 
 message ListSchemaBindingRequest {int32 page = 1;int32 limit = 2; bool isActive = 3;string createdBy = 4;string updatedBy = 5;bool isDeleted = 6;string sortBy=7;string sortOrder=8;bool dropdown=9;string searchTerm=10;string schemaId=11;string bindingTargetId=12;string apiEngineKeyValueStoreId=13;}
 
+message createApiRegistryRequest {
+  string iRegistryId=1;
+  string name=2;
+  string code=3;
+  string description=4;
+  string gProductId=5;
+  string status=6;
+  bool isActive=7;
+  string createdBy=8;
+  RequestMetadata meta=9;
+  
+
+
+}
+
+message updateApiRegistryRequest {
+  string id=1;
+  string iRegistryId=2;
+  string name=3;
+  string code=4;
+  string description=5;
+  string gProductId=6;
+  string status=7;
+  bool isActive=8;
+  string updatedBy=9;
+  RequestMetadata meta=10;
+  
+
+
+}
+message ApiRegistryResponse {
+  string id=1;
+   string iRegistryId=2;
+  string name=3;
+  string code=4;
+  string description=5;
+  string gProductId=6;
+  string status=7;
+  bool isActive=8;
+  string createdBy=9;
+  string createdAt=10;
+  string updatedAt=11;
+  InsurerDetails insurerDetails = 12;
+  ProductDetails productDetails = 13;
+  
+}
+
+message ProductDetails {
+  string id = 1;
+  string categoryId = 2;
+  string keyName = 3;
+  Category category = 4;
+}
+
+message Category {
+  string id = 1;
+  string categoryName = 2;
+}
+
+message InsurerDetails {
+  string id = 1;
+  string gInsurerId = 2;
+  string lastCheckedAt = 3;
+  
+}
+
+message ApiRegistryListResponse {
+  repeated ApiRegistryResponse items = 1;
+int32 total = 2;int32 page = 3;int32 limit = 4;
+}

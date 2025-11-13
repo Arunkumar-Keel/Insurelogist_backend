@@ -29,7 +29,7 @@ export class CreateApiEngineKeyValueStoreDto {
         }
         return value;
     })
-    metadata?: Record<string, any>;;
+    metadata?: string;
     @IsOptional()
     @IsBoolean()
     isActive?: boolean;
@@ -69,7 +69,7 @@ export class UpdateApiEngineKeyValueStoreDto {
     }
     return value;
   })
-  metadata?: Record<string, any>;
+  metadata?: string;
 
   @IsOptional()
   @IsBoolean()

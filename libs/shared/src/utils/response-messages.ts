@@ -262,7 +262,19 @@ SCHEMA_BINDING: {
   FETCH_SUCCESS: 'SchemaBinding retrieved successfully.',
   FETCH_ALL_SUCCESS: 'All SchemaBindings retrieved successfully.',
 },
-
+API_REGISTRY: {
+  CREATE_SUCCESS: 'API Registry created successfully.',
+  UPDATE_SUCCESS: 'API Registry updated successfully.',
+  DELETE_SUCCESS: 'API Registry deleted successfully.',
+  FETCH_SUCCESS: 'API Registry retrieved successfully.',
+  FETCH_ALL_SUCCESS: 'All API Registries retrieved successfully.',
+  NOT_FOUND: 'API Registry not found.',
+  ALREADY_EXISTS: 'API Registry already exists for the given insurer and code.',
+  INSURER_NOT_FOUND: 'Referenced insurer not found for the provided iRegistryId.',
+  CREATE_FAILED: 'Failed to create API Registry.',
+  PRODUCT_NOT_FOUND: 'Referenced product not found for the provided gProductId.',
+  PRODUCT_VERIFY_FAILED: 'Failed to verify product from master service.',
+},
   GENERIC: {
     OPERATION_SUCCESS: 'Operation successful.',
     OPERATION_FAILED: 'Operation failed.',
