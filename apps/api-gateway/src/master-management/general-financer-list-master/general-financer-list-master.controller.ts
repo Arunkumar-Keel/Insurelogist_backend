@@ -1,6 +1,6 @@
-import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, Req, UseInterceptors, UploadedFile } from '@nestjs/common';
 import { GeneralFinancerListMasterService } from './general-financer-list-master.service';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiConsumes, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { GeneralFinancerList } from './interface/general-financer-list-master.interface';
 import { CreateGeneralFinancerListDto, ListGeneralFinancerListDto, SearchGeneralFinancerListDto, UpdateGeneralFinancerListDto } from './dto/general-financer-list-master.dto';
@@ -8,6 +8,7 @@ import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { FileInterceptor } from '@nestjs/platform-express';
 
 @Controller("reference")
 export class GeneralFinancerListMasterController {
@@ -17,18 +18,21 @@ export class GeneralFinancerListMasterController {
   // Create General Financer
   @Post("general/financer-list-master")
   @ApiOperation({ summary: "Create a  General Financer List Master" })
+    @ApiConsumes('multipart/form-data')
+    @UseInterceptors(FileInterceptor('logo'))
   @ApiResponse({
     status: 201,
     description: ResponseMessages.GENERALFINANCERLISTMASTER.CREATE_SUCCESS,
     type: BaseResponse<GeneralFinancerList>,
   })
   async CreateGeneralFinancerListMaster(
+        @UploadedFile() file: Express.Multer.File,
     @Body() dto: CreateGeneralFinancerListDto,
     @Req() req: ExpressRequest,
     
   ): Promise<BaseResponse<GeneralFinancerList>> {
-     const meta = extractMeta(req);
-    const financer = await this.generalFinancerListMasterService.CreateGeneralFinancerListMaster(dto,meta);
+    const meta = extractMeta(req);
+    const financer = await this.generalFinancerListMasterService.CreateGeneralFinancerListMaster(dto, file, meta);
     return ResponseFactory.created(financer, ResponseMessages.GENERALFINANCERLISTMASTER.CREATE_SUCCESS);
   }
 
@@ -48,8 +52,10 @@ export class GeneralFinancerListMasterController {
 
   ): Promise<BaseResponse<GeneralFinancerList>> {
     const meta = extractMeta(req);
-    const keyValue = await this.generalFinancerListMasterService.GetGeneralFinancerListMaster(id,meta);
-    return ResponseFactory.success(keyValue, ResponseMessages.GENERALFINANCERLISTMASTER.FETCH_SUCCESS);
+    const financer = await this.generalFinancerListMasterService.GetGeneralFinancerListMaster(id,meta);
+    console.log('financerfinancer', financer);
+    
+    return ResponseFactory.success(financer, ResponseMessages.GENERALFINANCERLISTMASTER.FETCH_SUCCESS);
   }
 
   // List General Financer List Master with pagination
@@ -91,6 +97,8 @@ export class GeneralFinancerListMasterController {
   // Update General Financer List Master
   @Put("general/financer-list-master/:id")
   @ApiOperation({ summary: "Update a Financer List Master by ID" })
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('logo'))
   @ApiResponse({
     status: 200,
     description: ResponseMessages.GENERALFINANCERLISTMASTER.UPDATE_SUCCESS,
@@ -98,11 +106,12 @@ export class GeneralFinancerListMasterController {
   })
   async updateGeneralFinancerListMaster(
     @Param("id") id: string,
+        @UploadedFile() file: Express.Multer.File,
     @Body() dto: UpdateGeneralFinancerListDto,
      @Req() req: ExpressRequest
   ): Promise<BaseResponse<GeneralFinancerList>> {
     const meta = extractMeta(req);
-    const updated = await this.generalFinancerListMasterService.updateGeneralFinancerListMaster({ ...dto, id },meta);
+    const updated = await this.generalFinancerListMasterService.updateGeneralFinancerListMaster(id, dto, file, meta);
     return ResponseFactory.success(updated, ResponseMessages.GENERALFINANCERLISTMASTER.UPDATE_SUCCESS);
   }
 

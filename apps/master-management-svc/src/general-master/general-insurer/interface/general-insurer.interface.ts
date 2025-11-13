@@ -3,6 +3,7 @@ export interface GeneralInsurer {
   companyName: string;
   companyCode?: string;
   companyType?: string;
+  logo? : string;
   websiteUrl?: string;
   sortOrder?: number;
   isActive: boolean;

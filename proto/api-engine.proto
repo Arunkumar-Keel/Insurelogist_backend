@@ -64,6 +64,23 @@ rpc GetSchemaDependency(GetRequest)returns (SchemaDependencyResponse);
 
 
 rpc CreateSchemaBinding(createSchemaBindingRequest) returns (SchemaBindingResponse);
+rpc GetSchemaBinding(GetRequest) returns (SchemaBindingResponse);
+rpc UpdateSchemaBinding(updateSchemaBindingRequest) returns (SchemaBindingResponse);
+rpc DeleteSchemaBinding (DeleteRequest) returns (Empty);
+rpc ListSchemaBinding(ListSchemaBindingRequest) returns(SchemaBindingListResponse);
+
+  rpc CreateFormSection (CreateFormSectionRequest) returns (FormSectionResponse);
+  rpc GetFormSection (GetFormSectionRequest) returns (FormSectionResponse);
+  rpc ListFormSection (ListPaginationRequest) returns (ListFormSectionResponse);
+  rpc UpdateFormSection (UpdateFormSectionRequest) returns (FormSectionResponse);
+  rpc DeleteFormSection (DeleteFormSectionRequest) returns (Empty);
+
+
+rpc CreateApiRegistry(createApiRegistryRequest) returns (ApiRegistryResponse);
+rpc GetApiRegistry(GetRequest) returns (ApiRegistryResponse);
+rpc ListApiRegistry(ListPaginationRequest) returns (ApiRegistryListResponse);
+rpc UpdateApiRegistry(updateApiRegistryRequest)returns (ApiRegistryResponse);
+rpc DeleteApiRegistry(DeleteRequest) returns(Empty);
 }
 
 
@@ -291,7 +308,7 @@ message ParentKeyValue {
   string id = 1;
   string keyName = 2;
 }
-message GetRequest {string id = 1;}
+message GetRequest {string id = 1; RequestMetadata meta =2;}
 
 message ListApiEngineKeyValueStoreRequest {int32 page = 1;int32 limit = 2; string categoryId = 3;string keyName = 4;bool isActive = 5;string createdBy = 6;string updatedBy = 7;bool deleted = 8;string sortBy=9;string sortOrder=10;bool dropdown=11;string parentKeyId=12;string searchTerm=13;bool parent=14;}
 message ApiEngineKeyValueStoreList {
@@ -313,6 +330,7 @@ message UpdateKeyValueStoreRequest {
 
 message DeleteRequest {
   string ids = 1;
+  RequestMetadata meta =2;
 }
 
 
@@ -729,6 +747,66 @@ message IRegistry {
   string gInsurerId = 2;
 }
 
+
+//form section
+
+message FormSection {
+  string id = 1;
+  string name = 2;
+  string displayLabel = 3;
+  string description = 4;
+  repeated string fieldKeys = 5;
+  string gProductId = 6;
+  bool isActive = 7;
+  bool isDeleted = 8;
+  string createdBy = 9;
+  string updatedBy = 10;
+  string deletedBy = 11;
+  string createdAt = 12;
+  string updatedAt = 13;
+  string deletedAt = 14;
+}
+message CreateFormSectionRequest {
+  string name = 1;
+  string displayLabel = 2;
+  string description = 3;
+  repeated string fieldKeys = 4;
+  string gProductId = 5;
+  bool isActive = 6;
+  string createdBy = 7;
+  string metadata = 8;
+}
+
+message GetFormSectionRequest {
+  string id = 1;
+  string metadata = 2;
+}
+message UpdateFormSectionRequest {
+  string id = 1;
+  string name = 2;
+  string displayLabel = 3;
+  string description = 4;
+  repeated string fieldKeys = 5;
+  string gProductId = 6;
+  bool isActive = 7;
+  string updatedBy = 8;
+}
+message DeleteFormSectionRequest {
+  repeated string ids = 1;
+}
+
+message FormSectionResponse {
+  FormSection formSection = 1;
+}
+
+message ListFormSectionResponse {
+  repeated FormSection items = 1;
+  int32 total = 2;
+  int32 currentPage = 3;
+  int32 totalPages = 4;
+}
+
+
 message createSchemaDependencyRequest {
   string schemaId=1;
   string dependsOnSchemaId=2;
@@ -757,21 +835,131 @@ message createSchemaBindingRequest {
   string bindingTargetType=4;
   string environment=5;
   string versionPinned=6;
-  bool isActive=7;
-  string createdBy=8;
+  string apiEngineKeyValueStoreId=7;
+  bool isActive=8;
+  string createdBy=9;
+  RequestMetadata meta =10;
+
+
+}
+message updateSchemaBindingRequest {
+  string id =1;
+  string schemaId = 2;
+  string bindingContext=3;
+  string bindingTargetId=4;
+  string bindingTargetType=5;
+  string environment=6;
+  string versionPinned=7;
+  string apiEngineKeyValueStoreId=8;
+  bool isActive=9;
+  string updatedBy=10;
+  RequestMetadata meta =11;
 
 }
 
 message SchemaBindingResponse {
   string id = 1;
    string schemaId = 2;
-  string bindingContext = 3;
-  string bindingTargetId = 4;
-  string bindingTargetType = 5;
-  string environment = 6;
-  string versionPinned = 7;
-  bool isActive = 8;
-  string createdBy = 9;
-  string createdAt = 10;
-  string updatedAt = 11;
+   schema schema=3;
+  string bindingContext = 4;
+  string bindingTargetId = 5;
+  string bindingTargetType = 6;
+  string apiEngineKeyValueStoreId=7;
+  apiCategory apiCategory=8;
+  string environment = 9;
+  string versionPinned = 10;
+  bool isActive = 11;
+  string createdBy = 12;
+  string createdAt = 13;
+  string updatedAt = 14;
+}
+message schema{
+  string id =1;
+  string name=2;
+}
+message RequestMetadata {
+  string requestId = 1;
+  string correlationId = 2;
+  string ipAddress = 3;
+  string userAgent = 4;
+  string createdBy=5;
+  string updatedBy=6;
+  map<string, string> additional = 7; 
+}
+message SchemaBindingListResponse {
+  repeated SchemaBindingResponse items = 1;
+int32 total = 2;int32 page = 3;int32 limit = 4;
+}
+
+message ListSchemaBindingRequest {int32 page = 1;int32 limit = 2; bool isActive = 3;string createdBy = 4;string updatedBy = 5;bool isDeleted = 6;string sortBy=7;string sortOrder=8;bool dropdown=9;string searchTerm=10;string schemaId=11;string bindingTargetId=12;string apiEngineKeyValueStoreId=13;}
+
+message createApiRegistryRequest {
+  string iRegistryId=1;
+  string name=2;
+  string code=3;
+  string description=4;
+  string gProductId=5;
+  string status=6;
+  bool isActive=7;
+  string createdBy=8;
+  RequestMetadata meta=9;
+  
+
+
+}
+
+message updateApiRegistryRequest {
+  string id=1;
+  string iRegistryId=2;
+  string name=3;
+  string code=4;
+  string description=5;
+  string gProductId=6;
+  string status=7;
+  bool isActive=8;
+  string updatedBy=9;
+  RequestMetadata meta=10;
+  
+
+
+}
+message ApiRegistryResponse {
+  string id=1;
+   string iRegistryId=2;
+  string name=3;
+  string code=4;
+  string description=5;
+  string gProductId=6;
+  string status=7;
+  bool isActive=8;
+  string createdBy=9;
+  string createdAt=10;
+  string updatedAt=11;
+  InsurerDetails insurerDetails = 12;
+  ProductDetails productDetails = 13;
+  
+}
+
+message ProductDetails {
+  string id = 1;
+  string categoryId = 2;
+  string keyName = 3;
+  Category category = 4;
+}
+
+message Category {
+  string id = 1;
+  string categoryName = 2;
+}
+
+message InsurerDetails {
+  string id = 1;
+  string gInsurerId = 2;
+  string lastCheckedAt = 3;
+  
+}
+
+message ApiRegistryListResponse {
+  repeated ApiRegistryResponse items = 1;
+int32 total = 2;int32 page = 3;int32 limit = 4;
 }

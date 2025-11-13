@@ -102,7 +102,7 @@ export const DROPDOWN_FIELDS: Record<string, string[]> = {
   motorkeyvaluestore: ["id", "keyName", "parentKeyId"],
   insurerstate: ["id", "name", "code"],
   insurercountry: ["id", "name",],
-  insurerdistrict: ["id", "name", "stateId"],
+  insurerdistrict: ["id", "name", "code"],
   insurerpincode: ["id", "pinCode",],
   insurercoverage: ["id", "name",],
   insurerdiscount: ["id", "name",],
@@ -122,7 +122,8 @@ export const DROPDOWN_FIELDS: Record<string, string[]> = {
   schema: ["id", "name"],
   insurerkeyvaluecategory: ["id", "categoryName",],
   insurerkeyvaluestore: ["id", "keyName", "parentKeyId"],
-
+  schemabinding:["id","schemaId","bindingTargetType","bindingContext"],
+apiregistry: ["id", "name", "code"],
 };
 
 //  Sortable fields configuration
@@ -163,6 +164,8 @@ export const SORTABLE_FIELDS: Record<string, string[]> = {
   schema: ["createdAt", "updatedAt", "name"],
   insurerkeyvaluecategory:["createdAt", "updatedAt", "categoryName"],
   insurerkeyvaluestore: ["createdAt", "updatedAt", "keyName",],
+  schemabinding:["createdAt", "updatedAt","schemaId","bindingTargetType","bindingContext"],
+apiregistry: ["createdAt", "updatedAt", "name", "code"],
 
 };
 
@@ -204,6 +207,9 @@ export const SEARCHABLE_FIELDS: Record<string, string[]> = {
   schema: ["name", "lobId"],
   insurerkeyvaluecategory:["categoryName", "description"],
   insurerkeyvaluestore: ["keyName",],
+  schemabinding:["versionPinned"],
+  apiregistry: ["name", "code", "description"],
+
 
 
 

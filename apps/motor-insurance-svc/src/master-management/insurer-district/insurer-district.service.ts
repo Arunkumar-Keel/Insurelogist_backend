@@ -13,16 +13,16 @@ export class InsurerDistrictService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
-      private readonly auditHelper: AuditPublisher,
-        @Inject('LOGGER') private readonly logger: Logger,
+    private readonly auditHelper: AuditPublisher,
+    @Inject('LOGGER') private readonly logger: Logger,
   ) {}
 
   /**
-   * Helper method to enrich district data with gRPC names
+   * Helper method to enrich district data with gRPC names and state info
    */
   private async enrichDistrictWithNames(district: any) {
     try {
-      const [insurer, generalDistrict] = await Promise.all([
+      const [insurer, generalDistrict, state] = await Promise.all([
         this.grpcValidator.verify(
           'masters',
           'GetInsurer',
@@ -37,27 +37,42 @@ export class InsurerDistrictService {
           'general district',
           { returnData: true }
         ).catch(() => null),
+        // Fetch state data from database
+        this.prisma.insurerState.findUnique({
+          where: { id: district.iStateId },
+           select: {
+            id: true,
+            name: true,
+            code: true,
+            stateCode: true,
+          }
+        }).catch(() => null),
       ]);
 
       return {
         ...district,
-        gInsurerName: insurer?.name || insurer?.insurerName || null,
+        gInsurerName: insurer?.companyName || null,
         gDistrictName: generalDistrict?.name || generalDistrict?.districtName || null,
+        insurerState: state || null,
       };
     } catch (error) {
-      console.error('Error enriching district data:', error);
+      this.logger.error({ 
+        action: 'ENRICH_DISTRICT_ERROR', 
+        districtId: district?.id, 
+        error: error.message 
+      });
       return {
         ...district,
         gInsurerName: null,
         gDistrictName: null,
+        insurerState: null,
       };
     }
   }
 
   async createDistrict(payload: { meta?: any } & CreateInsurerDistrictDto) {
-        const { meta, ...dto } = payload;
-            try {
-
+    const { meta, ...dto } = payload;
+    try {
       const insurer = await this.grpcValidator.verify(
         'masters',
         'GetInsurer',
@@ -65,7 +80,6 @@ export class InsurerDistrictService {
         'insurer master',
         { returnData: true }
       );
-      console.log('insurerrr', insurer);
 
       const district = await this.grpcValidator.verify(
         'masters',
@@ -74,22 +88,23 @@ export class InsurerDistrictService {
         'general district',
         { returnData: true }
       );
-      console.log('district', district);
 
       const isInsurerStateExists = await this.prisma.insurerState.findFirst({
-        where :{
-          id : dto.iStateId
-        }
-      })
-       if (!isInsurerStateExists) {
-         this.logger.warn({
-          action: 'CREATE_DISTRICT_DUPLICATE',
+        where: {
+          id: dto.iStateId,
+          isDeleted: false,
+        },
+      });
+
+      if (!isInsurerStateExists) {
+        this.logger.warn({
+          action: 'CREATE_DISTRICT_STATE_NOT_FOUND',
           name: dto.name,
           stateId: dto.iStateId,
         });
         throw new RpcException({
           code: status.NOT_FOUND,
-          message: `insurer state do not exists`,
+          message: `Insurer state does not exist`,
         });
       }
 
@@ -119,8 +134,12 @@ export class InsurerDistrictService {
           isDeleted: dto.isDeleted ?? false,
           createdBy: dto.createdBy || null,
         },
-      });      
- this.logger.info({ action: 'CREATE_INSURER_DISTRICT_SUCCESS', id: createdDistrict.id }, 'District created');
+      });
+
+      this.logger.info({ 
+        action: 'CREATE_INSURER_DISTRICT_SUCCESS', 
+        id: createdDistrict.id 
+      }, 'District created');
 
       await this.auditHelper.log({
         entityId: createdDistrict.id,
@@ -133,29 +152,33 @@ export class InsurerDistrictService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       return {
         ...createdDistrict,
-        gInsurerName: insurer?.name || insurer?.insurerName || null,
+        gInsurerName: insurer?.companyName || null,
         gDistrictName: district?.name || district?.districtName || null,
+        insurerState: isInsurerStateExists, // Return full state object
       };
     } catch (err: any) {
-       await this.auditHelper.log({
+      await this.auditHelper.log({
         actionDesc: 'CREATE',
         sourceService: 'insurer-service',
         severity: 'ERROR',
-         requestId: meta?.requestId,
+        requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
         metadata: { error: err.message, stack: err.stack },
-      }).catch(err => console.error('Audit log failed', err));
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       if (err instanceof RpcException) throw err;
-      this.logger.error({ action: 'CREATE_DISTRICT_ERROR', error: err.message, stack: err.stack });
+      this.logger.error({ 
+        action: 'CREATE_DISTRICT_ERROR', 
+        error: err.message, 
+        stack: err.stack 
+      });
 
-     
       throw new RpcException({
         code: status.INTERNAL,
         message: err.message || 'Internal server error',
@@ -164,20 +187,31 @@ export class InsurerDistrictService {
   }
 
   async getDistrict(id: string, meta?: any) {
-    try{
-    const district = await this.prisma.insurerDistrict.findUnique({
-      where: { id },
-    });
-    
-    if (!district) {
-        this.logger.warn({ action: 'GET_INSURER_DISTRICT_NOT_FOUND', id }, 'Insurer District not found');
+    try {
+      const district = await this.prisma.insurerDistrict.findFirst({
+        where: { 
+          id,
+          isDeleted: false 
+        },
+      });
 
-      throw new NotFoundException(`Insurer District with ID ${id} not found`);
-    }
-this.logger.info(
-        { action: 'GET_INSURER_DISTRICT_SUCCESS', id, districtName: district.name },
-        'Insurer District details fetched successfully'
-      );
+      if (!district) {
+        this.logger.warn({ 
+          action: 'GET_INSURER_DISTRICT_NOT_FOUND', 
+          id 
+        }, 'Insurer District not found');
+
+        throw new RpcException({
+          code: status.NOT_FOUND,
+          message: `Insurer District with ID ${id} not found`,
+        });
+      }
+
+      this.logger.info({
+        action: 'GET_INSURER_DISTRICT_SUCCESS', 
+        id, 
+        districtName: district.name 
+      }, 'Insurer District details fetched successfully');
 
       await this.auditHelper.log({
         entityId: id,
@@ -192,13 +226,15 @@ this.logger.info(
         userAgent: meta?.userAgent,
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
-    // Enrich with gRPC names
-    return await this.enrichDistrictWithNames(district);
-  }catch (error) {
-      this.logger.error(
-        { action: 'GET_DISTRICT_ERROR', id, error: error.message, stack: error.stack },
-        'Error while fetching district'
-      );
+      // Enrich with gRPC names and state info
+      return await this.enrichDistrictWithNames(district);
+    } catch (error) {
+      this.logger.error({
+        action: 'GET_DISTRICT_ERROR', 
+        id, 
+        error: error.message, 
+        stack: error.stack 
+      }, 'Error while fetching district');
 
       await this.auditHelper.log({
         actionDesc: 'VIEW',
@@ -210,7 +246,8 @@ this.logger.info(
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
+        metadata: { error: error.message, stack: error.stack },
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
     }
@@ -239,38 +276,51 @@ this.logger.info(
       sortOrder,
       searchTerm,
       page: parsedPage,
-      limit: parsedLimit,
+      limit: dropdown ? 50 : parsedLimit,
       dropdown,
     });
 
+    const finalWhere = {
+      ...where,
+      isDeleted: false,
+    };
+
+    
+
     const [items, total] = await this.prisma.$transaction([
       this.prisma.insurerDistrict.findMany({
-        where,
+        where: finalWhere,
         orderBy,
         take,
         skip,
         select: dropdown ? select : undefined,
       }),
-      this.prisma.insurerDistrict.count({ where }),
+      this.prisma.insurerDistrict.count({ where: finalWhere }),
     ]);
 
-    // Enrich all items with gRPC names
-    const enrichedItems = await Promise.all(
-      items.map(item => this.enrichDistrictWithNames(item))
-    );
+    // Enrich all items with gRPC names and state info
+    const enrichedItems = dropdown 
+      ? items 
+      : await Promise.all(items.map(item => this.enrichDistrictWithNames(item)));
 
     return {
       items: enrichedItems,
       total,
-      currentPage: parsedPage,
-      totalPages: Math.ceil(total / parsedLimit),
-      limit: parsedLimit,
+      currentPage: dropdown ? 0 : parsedPage,
+      totalPages: dropdown ? 0 : Math.ceil(total / parsedLimit),
+      limit: dropdown ? 50 : parsedLimit,
     };
   }
 
-  async updateDistrict(id: string, dto: UpdateInsurerDistrictDto,meta?:any) {
+  async updateDistrict(id: string, dto: UpdateInsurerDistrictDto, meta?: any) {
     try {
-      const existing = await this.prisma.insurerDistrict.findUnique({ where: { id } });
+      const existing = await this.prisma.insurerDistrict.findFirst({ 
+        where: { 
+          id,
+          isDeleted: false 
+        } 
+      });
+
       if (!existing) {
         this.logger.warn({ action: 'UPDATE_DISTRICT_NOT_FOUND', id });
         throw new RpcException({
@@ -280,7 +330,6 @@ this.logger.info(
       }
 
       if (dto.gInsurerId) {
-
         await this.grpcValidator.verify(
           'masters',
           'GetInsurer',
@@ -298,16 +347,20 @@ this.logger.info(
         );
       }
 
+      if (dto.iStateId) {
         const isInsurerStateExists = await this.prisma.insurerState.findFirst({
-        where :{
-          id : dto.iStateId
-        }
-      })
-       if (!isInsurerStateExists) {
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `insurer state do not exists`,
+          where: {
+            id: dto.iStateId,
+            isDeleted: false,
+          }
         });
+
+        if (!isInsurerStateExists) {
+          throw new RpcException({
+            code: status.NOT_FOUND,
+            message: `Insurer state does not exist`,
+          });
+        }
       }
 
       const updatedDistrict = await this.prisma.insurerDistrict.update({
@@ -321,12 +374,16 @@ this.logger.info(
           ...(dto.isActive !== undefined && { isActive: dto.isActive }),
           ...(dto.isDeleted !== undefined && { isDeleted: dto.isDeleted }),
           ...(dto.updatedBy && { updatedBy: dto.updatedBy }),
+          updatedAt: new Date(),
         },
       });
- this.logger.info({ action: 'UPDATE_DISTRICT_SUCCESS', id }, 'District updated successfully');
+
+      this.logger.info({ 
+        action: 'UPDATE_DISTRICT_SUCCESS', 
+        id 
+      }, 'District updated successfully');
 
       await this.auditHelper.log({
-        entityTypeId: 'generalDistrict',
         entityId: updatedDistrict.id,
         actionDesc: 'UPDATE',
         sourceService: 'insurer-service',
@@ -337,19 +394,31 @@ this.logger.info(
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
       return await this.enrichDistrictWithNames(updatedDistrict);
     } catch (err: any) {
-       await this.auditHelper.log({
-        entityTypeId: 'generalDistrict',
+      await this.auditHelper.log({
         entityId: id,
         actionDesc: 'UPDATE',
         sourceService: 'insurer-service',
         severity: 'ERROR',
         metadata: { error: err.message, stack: err.stack },
-      }).catch(err => console.error('Audit log failed', err));
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       if (err instanceof RpcException) throw err;
+      
+      this.logger.error({ 
+        action: 'UPDATE_DISTRICT_ERROR', 
+        id, 
+        error: err.message, 
+        stack: err.stack 
+      });
+
       throw new RpcException({
         code: status.INTERNAL,
         message: err.message || 'Internal server error',
@@ -357,67 +426,80 @@ this.logger.info(
     }
   }
 
-  async deleteDistrict(ids: string[] | string,meta?:any) {
-        try {
-    const idArray = Array.isArray(ids) ? ids : [ids];
-    const validIds = idArray.filter((id) => id && id.trim() !== '');
+  async deleteDistrict(ids: string[] | string, deletedBy?: string, meta?: any) {
+    try {
+      const idArray = Array.isArray(ids) ? ids : [ids];
+      const validIds = idArray.filter((id) => id && id.trim() !== '');
 
-    if (!validIds.length) {
-      throw new RpcException({
-        code: status.INVALID_ARGUMENT,
-        message: 'No valid IDs provided for deletion',
+      if (!validIds.length) {
+        throw new RpcException({
+          code: status.INVALID_ARGUMENT,
+          message: 'No valid IDs provided for deletion',
+        });
+      }
+
+      const existing = await this.prisma.insurerDistrict.findMany({
+        where: { id: { in: validIds }, isDeleted: false },
       });
-    }
 
-    const existing = await this.prisma.insurerDistrict.findMany({
-      where: { id: { in: validIds }, isDeleted: false },
-    });
+      if (!existing.length) {
+        throw new RpcException({
+          code: status.NOT_FOUND,
+          message: 'No valid districts found or already deleted',
+        });
+      }
 
-    if (!existing.length) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: 'No valid districts found or already deleted',
+      await this.prisma.insurerDistrict.updateMany({
+        where: { id: { in: validIds } },
+        data: {
+          isDeleted: true,
+          deletedAt: new Date(),
+          deletedBy,
+        },
       });
-    }
 
-    await this.prisma.insurerDistrict.updateMany({
-      where: { id: { in: validIds } },
-      data: {
-        isDeleted: true,
-        deletedAt: new Date(),
-      },
-    });
- this.logger.info({ action: 'DELETE_DISTRICT_SUCCESS', deletedIds: validIds });
-    
-          this.auditHelper.log({
-            entityId: validIds.join(','),
-            actionDesc: 'DELETE',
-            sourceService: 'insurer-service',
-            severity: 'INFO',
-            requestId: meta?.requestId,
-            correlationId: meta?.correlationId,
-            ipAddress: meta?.ipAddress,
-            userAgent: meta?.userAgent,
-          }).catch(err => console.error('Audit log failed', err));
-        
-    return {
-      deletedCount: existing.length,
-      deletedIds: validIds,
-    };
+      this.logger.info({ 
+        action: 'DELETE_DISTRICT_SUCCESS', 
+        deletedIds: validIds,
+        deletedCount: existing.length 
+      });
 
-  }
-  catch (error) {
-      this.logger.error({ action: 'DELETE_DISTRICT_ERROR', error: error.message, stack: error.stack });
+      await this.auditHelper.log({
+        entityId: validIds.join(','),
+        actionDesc: 'DELETE',
+        sourceService: 'insurer-service',
+        severity: 'INFO',
+        metadata: { deletedIds: validIds },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
+      return {
+        message: 'Deleted successfully',
+        deletedCount: existing.length,
+        deletedIds: validIds,
+      };
+    } catch (error) {
+      this.logger.error({ 
+        action: 'DELETE_DISTRICT_ERROR', 
+        error: error.message, 
+        stack: error.stack 
+      });
 
       await this.auditHelper.log({
         actionDesc: 'DELETE',
         sourceService: 'insurer-service',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
-      }).catch(err => console.error('Audit log failed', err));
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
     }
   }
-
 }

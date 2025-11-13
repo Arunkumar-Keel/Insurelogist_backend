@@ -58,7 +58,8 @@ export class InsurerDiscountController {
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerDiscount')
   async updateInsurerDiscount(data: { id: string,meta?: any } & UpdateInsurerDiscountDto) {
     const { id,meta, ...dto } = data;
-    return this.insurerDiscountService.updateInsurerDiscount(id, dto);
+    const update = await this.insurerDiscountService.updateInsurerDiscount(id, dto);
+    return {discount : update}
   }
  @GrpcMethod('MotorInsuranceService', 'DeleteInsurerDiscount')
   async deleteInsurerDiscount(data: DeleteDiscountDto,meta?: any) {

@@ -39,6 +39,7 @@ export class GeneralFinancerListMasterService {
                 data: {
                     name: dto.name,
                     sortOrder: dto.sortOrder ?? 0,
+                    logo : dto.logo ?? '',
                     isActive: dto.isActive ?? true,
                 },
             });
@@ -96,6 +97,7 @@ export class GeneralFinancerListMasterService {
                 'generalFinancerList',
                 { id, isDeleted: false }
             );
+console.log('getByIddddddddddd', financer);
 
             if (!financer) {
                 this.logger.warn({
@@ -242,6 +244,7 @@ export class GeneralFinancerListMasterService {
                 { id },
                 {
                     name: dto.name ?? existing.name,
+                    logo : dto.logo ?? existing.logo,
                     sortOrder: dto.sortOrder ?? existing.sortOrder,
                     isActive: dto.isActive ?? existing.isActive,
                     updatedAt: new Date(),

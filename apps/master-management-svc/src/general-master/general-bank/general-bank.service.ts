@@ -245,10 +245,6 @@ export class GeneralBankService {
       totalPages: Math.ceil(totalItems / payload.limit),
     };
   }
-
-
-
-
   async deleteGeneralBank(ids: string[] | string,meta?: any) {
     const idArray = Array.isArray(ids) ? ids.filter(Boolean) : [ids].filter(Boolean);
 

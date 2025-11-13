@@ -6,4 +6,7 @@ export const extractMeta = (req: Request) => ({
   correlationId: (req.headers['x-correlation-id'] as string) || RequestIdUtil.generate(),
   ipAddress: (req.headers['x-forwarded-for'] as string) || req.socket?.remoteAddress || req.ip || 'unknown',
   userAgent: req.headers['user-agent'] as string,
+  createdBy: req.headers['x-user-id'] as string || (req as any).user?.id || 'system',
+  updatedBy: req.headers['x-user-id'] as string || (req as any).user?.id || 'system',
+
 });
