@@ -14,6 +14,7 @@ import { SchemaOverlayModule } from './schema-overlay/schema-overlay.module';
 import { SchemaDependencyModule } from './schema-dependency/schema-dependency.module';
 import { SchemaBindingModule } from './schema-binding/schema-binding.module';
 import { ApiRegistryModule } from './api-registry/api-registry.module';
+import { ApiEndpointsModule } from './api-endpoints/api-endpoints.module';
 
 @Module({
   imports: [
@@ -49,6 +50,7 @@ import { ApiRegistryModule } from './api-registry/api-registry.module';
     SchemaDependencyModule,
     SchemaBindingModule,
     ApiRegistryModule,
+    ApiEndpointsModule,
   ],
   exports: [
     ClientsModule,            

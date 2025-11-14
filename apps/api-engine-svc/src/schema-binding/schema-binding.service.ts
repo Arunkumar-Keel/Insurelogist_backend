@@ -90,7 +90,7 @@ export class SchemaBindingService {
 
       return newSchemaBinding;
     } catch (error) {
-      this.logger.error({ action: 'CREATE_DISTRICT_ERROR', error: error.message, stack: error.stack });
+      this.logger.error({ action: 'CREATE_SCHEMA_BINDING_ERROR', error: error.message, stack: error.stack });
 
       await this.auditHelper.log({
         actionDesc: 'CREATE',

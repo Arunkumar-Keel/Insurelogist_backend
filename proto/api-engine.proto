@@ -81,6 +81,14 @@ rpc GetApiRegistry(GetRequest) returns (ApiRegistryResponse);
 rpc ListApiRegistry(ListPaginationRequest) returns (ApiRegistryListResponse);
 rpc UpdateApiRegistry(updateApiRegistryRequest)returns (ApiRegistryResponse);
 rpc DeleteApiRegistry(DeleteRequest) returns(Empty);
+
+rpc CreateApiEndPoint(createApiEndPointRequest) returns (ApiEndPointResponse);
+rpc GetApiEndPoint(GetRequest) returns (ApiEndPointResponse);
+rpc UpdateApiEndPoint(updateApiEndPointRequest) returns (ApiEndPointResponse);
+rpc DeleteApiEndPoint(DeleteRequest) returns (ApiEndPointResponse);
+rpc ListApiEndPoint(listApiEndPointRequest) returns (ApiEndPointListResponse);
+
+
 }
 
 
@@ -961,5 +969,85 @@ message InsurerDetails {
 
 message ApiRegistryListResponse {
   repeated ApiRegistryResponse items = 1;
+int32 total = 2;int32 page = 3;int32 limit = 4;
+}
+
+message createApiEndPointRequest {
+  string apiRegistryId=1;
+  string environment=2;
+  string endpointUrl=3;
+  string protocol=4;
+  string wsdlUrl=5;
+  string graphqlSchemaLocation=6;
+  string openapiSpecUrl=7;
+  string webhookUrl=8;
+  string operationsConfig=9;
+  string authType=10;
+  string authConfig=11;
+  int32 timeoutMs=12;
+  string rateLimitConfig=13;
+  string retryPolicy=14;
+  bool isActive=15;
+  string createdBy=16;
+  RequestMetadata meta=17;
+
+
+}
+
+
+message ApiEndPointResponse {
+  string id=1;
+  string apiRegistryId=2;
+  string environment=3;
+  string endpointUrl=4;
+  string protocol=5;
+  string wsdlUrl=6;
+  string graphqlSchemaLocation=7;
+  string openapiSpecUrl=8;
+  string webhookUrl=9;
+  string operationsConfig=10;
+  string authType=11;
+  string authConfig=12;
+  int32 timeoutMs=13;
+  string rateLimitConfig=14;
+  string retryPolicy=15;
+  bool isActive=16;
+  string createdBy=17;
+  string createdAt=18;
+  string updatedAt=19;
+  apiRegistry apiRegistry=20;
+}
+
+message apiRegistry{
+  string id=1;
+  string name=2;
+  string code=3;
+}
+
+message updateApiEndPointRequest {
+  string id=1;
+  string apiRegistryId=2;
+  string environment=3;
+  string endpointUrl=4;
+  string protocol=5;
+  string wsdlUrl=6;
+  string graphqlSchemaLocation=7;
+  string openapiSpecUrl=8;
+  string webhookUrl=9;
+  string operationsConfig=10;
+  string authType=11;
+  string authConfig=12;
+  int32 timeoutMs=13;
+  string rateLimitConfig=14;
+  string retryPolicy=15;
+  bool isActive=16;
+  string updatedBy=17;
+  RequestMetadata meta=18;
+}
+
+message listApiEndPointRequest {int32 page = 1;int32 limit = 2; bool isActive = 3;string createdBy = 4;string updatedBy = 5;bool isDeleted = 6;string sortBy=7;string sortOrder=8;bool dropdown=9;string searchTerm=10;string apiRegistryId=11;}
+
+message ApiEndPointListResponse {
+  repeated ApiEndPointResponse items = 1;
 int32 total = 2;int32 page = 3;int32 limit = 4;
 }
