@@ -67,6 +67,9 @@ export function buildQueryOptions(options: QueryOptions) {
     ];
   }
 
+
+
+
   //  Sorting
   const validSortFields = SORTABLE_FIELDS[entityKey] || ["createdAt"];
   const actualSortBy = validSortFields.includes(sortBy) ? sortBy : validSortFields[0];
@@ -87,7 +90,7 @@ export function buildQueryOptions(options: QueryOptions) {
 //  Dropdown fields configuration
 export const DROPDOWN_FIELDS: Record<string, string[]> = {
   country: ["id", "displayName",],
-  state: ["id", "name","displayName"],
+  state: ["id", "name", "displayName"],
   city: ["id", "name", "displayName"],
   district: ["id", "name", "displayName"],
   pincode: ["id", "pincode", "cityId"],
@@ -122,9 +125,12 @@ export const DROPDOWN_FIELDS: Record<string, string[]> = {
   schema: ["id", "name"],
   insurerkeyvaluecategory: ["id", "categoryName",],
   insurerkeyvaluestore: ["id", "keyName", "parentKeyId"],
-  schemabinding:["id","schemaId","bindingTargetType","bindingContext"],
-apiregistry: ["id", "name", "code"],
-apiendpoint:[ "id","endpointUrl","environment","protocol","authType"]
+  schemabinding: ["id", "schemaId", "bindingTargetType", "bindingContext"],
+  apiregistry: ["id", "name", "code"],
+  apiendpoint: ["id", "endpointUrl", "environment", "protocol", "authType"],
+  apioperation: ["id", "operationCode", "httpMethod", "protocol", "version", "apiRegistryId", "apiEndpointId", "apiCategoryId"],
+schemadependency: ["id", "schemaId", "dependsOnSchemaId", "dependencyType"],
+
 };
 
 //  Sortable fields configuration
@@ -163,13 +169,13 @@ export const SORTABLE_FIELDS: Record<string, string[]> = {
   generalkeyvaluecategory: ["createdAt", "updatedAt", "categoryName"],
   generalkeyvaluestore: ["createdAt", "updatedAt", "keyName",],
   schema: ["createdAt", "updatedAt", "name"],
-  insurerkeyvaluecategory:["createdAt", "updatedAt", "categoryName"],
+  insurerkeyvaluecategory: ["createdAt", "updatedAt", "categoryName"],
   insurerkeyvaluestore: ["createdAt", "updatedAt", "keyName",],
-  schemabinding:["createdAt", "updatedAt","schemaId","bindingTargetType","bindingContext"],
-apiregistry: ["createdAt", "updatedAt", "name", "code"],
-apiendpoint:[ "createdAt", "updatedAt","endpointUrl","environment","protocol","authType"]
-
-
+  schemabinding: ["createdAt", "updatedAt", "schemaId", "bindingTargetType", "bindingContext"],
+  apiregistry: ["createdAt", "updatedAt", "name", "code"],
+  apiendpoint: ["createdAt", "updatedAt", "endpointUrl", "environment", "protocol", "authType"],
+  apioperation: ["createdAt", "updatedAt", "operationCode", "httpMethod", "protocol", "version"],
+schemadependency: [ "createdAt","updatedAt","schemaId","dependsOnSchemaId","dependencyType","versionConstraint","isRequired","isActive"],
 };
 
 // Searchable fields configuration
@@ -208,13 +214,13 @@ export const SEARCHABLE_FIELDS: Record<string, string[]> = {
   generalkeyvaluecategory: ["categoryName", "description"],
   generalkeyvaluestore: ["keyName",],
   schema: ["name", "lobId"],
-  insurerkeyvaluecategory:["categoryName", "description"],
+  insurerkeyvaluecategory: ["categoryName", "description"],
   insurerkeyvaluestore: ["keyName",],
-  schemabinding:["versionPinned"],
+  schemabinding: ["versionPinned"],
   apiregistry: ["name", "code", "description"],
-  apiendpoint:[ "endpointUrl","environment","protocol","authType"]
-
-
+  apiendpoint: ["endpointUrl", "environment", "protocol", "authType"],
+  apioperation: ["operationCode",  "version", "pathTemplate", "soapAction"],
+  schemadependency: ["schemaId", "dependsOnSchemaId", "dependencyType", "versionConstraint"],
 
 
 
