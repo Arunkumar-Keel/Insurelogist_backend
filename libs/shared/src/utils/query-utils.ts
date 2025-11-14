@@ -124,6 +124,7 @@ export const DROPDOWN_FIELDS: Record<string, string[]> = {
   insurerkeyvaluestore: ["id", "keyName", "parentKeyId"],
   schemabinding:["id","schemaId","bindingTargetType","bindingContext"],
 apiregistry: ["id", "name", "code"],
+apiendpoint:[ "id","endpointUrl","environment","protocol","authType"]
 };
 
 //  Sortable fields configuration
@@ -166,6 +167,8 @@ export const SORTABLE_FIELDS: Record<string, string[]> = {
   insurerkeyvaluestore: ["createdAt", "updatedAt", "keyName",],
   schemabinding:["createdAt", "updatedAt","schemaId","bindingTargetType","bindingContext"],
 apiregistry: ["createdAt", "updatedAt", "name", "code"],
+apiendpoint:[ "createdAt", "updatedAt","endpointUrl","environment","protocol","authType"]
+
 
 };
 
@@ -209,6 +212,8 @@ export const SEARCHABLE_FIELDS: Record<string, string[]> = {
   insurerkeyvaluestore: ["keyName",],
   schemabinding:["versionPinned"],
   apiregistry: ["name", "code", "description"],
+  apiendpoint:[ "endpointUrl","environment","protocol","authType"]
+
 
 
 
