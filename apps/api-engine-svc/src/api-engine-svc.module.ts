@@ -17,6 +17,7 @@ import { SchemaBindingModule } from './schema-binding/schema-binding.module';
 import { AppLoggerModule } from '@app/shared/logger';
 import { ApiRegistryModule } from './api-registry/api-registry.module';
 import { ApiEndpointsModule } from './api-endpoints/api-endpoints.module';
+import { ApiOperationModule } from './api-operation/api-operation.module';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { ApiEndpointsModule } from './api-endpoints/api-endpoints.module';
     AppLoggerModule,
     ApiRegistryModule,
     ApiEndpointsModule,
+    ApiOperationModule,
     
   ],
   providers: [PrismaService],  

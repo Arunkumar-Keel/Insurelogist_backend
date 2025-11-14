@@ -61,7 +61,9 @@ rpc ListSchemaOverlay(ListSchemaOverlayRequest) returns(SchemaOverlayList);
 
 rpc CreateSchemaDependency(createSchemaDependencyRequest) returns(SchemaDependencyResponse);
 rpc GetSchemaDependency(GetRequest)returns (SchemaDependencyResponse);
-
+rpc UpdateSchemaDependency(updateSchemaDependencyRequest) returns(SchemaDependencyResponse);
+rpc DeleteSchemaDependency(DeleteRequest) returns(Empty);
+rpc ListSchemaDependency(listSchemaDependencyRequest) returns(SchemaDependencyListResponse);
 
 rpc CreateSchemaBinding(createSchemaBindingRequest) returns (SchemaBindingResponse);
 rpc GetSchemaBinding(GetRequest) returns (SchemaBindingResponse);
@@ -88,7 +90,11 @@ rpc UpdateApiEndPoint(updateApiEndPointRequest) returns (ApiEndPointResponse);
 rpc DeleteApiEndPoint(DeleteRequest) returns (ApiEndPointResponse);
 rpc ListApiEndPoint(listApiEndPointRequest) returns (ApiEndPointListResponse);
 
-
+rpc CreateApiOperation(createApiOperationRequest) returns (ApiOperationResponse);
+rpc GetApiOperation(GetRequest) returns (ApiOperationResponse);
+rpc UpdateApiOperation(updateApiOperationRequest) returns (ApiOperationResponse);
+rpc ListApiOperation(listApiOperationRequest) returns (ApiOperationListResponse);
+rpc DeleteApiOperation(DeleteRequest) returns (Empty);
 }
 
 
@@ -822,8 +828,21 @@ message createSchemaDependencyRequest {
   string versionConstraint=4;
   bool isRequired=5;
   bool isActive=6;
-}
+  string createdBy=7;
 
+}
+message listSchemaDependencyRequest{
+  int32 page = 1;int32 limit = 2; bool isActive = 3;string createdBy = 4;string updatedBy = 5;bool isDeleted = 6;string sortBy=7;string sortOrder=8;bool dropdown=9;string searchTerm=10;string schemaId=11;string dependsOnSchemaId=12;}
+message updateSchemaDependencyRequest{
+  string id =1;
+  string schemaId=2;
+  string dependsOnSchemaId=3;
+  string dependencyType=4;
+  string versionConstraint=5;
+  bool isRequired=6;
+  bool isActive=7;
+  string updatedBy=8;
+}
 message SchemaDependencyResponse {
   string id=1;
   string schemaId=2;
@@ -835,7 +854,12 @@ message SchemaDependencyResponse {
   BaseSchema schema=8;
   BaseSchema dependsOnSchema=9;
 }
-
+message SchemaDependencyListResponse{
+   repeated SchemaDependencyResponse items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
 message createSchemaBindingRequest {
   string schemaId = 1;
   string bindingContext=2;
@@ -1049,5 +1073,90 @@ message listApiEndPointRequest {int32 page = 1;int32 limit = 2; bool isActive = 
 
 message ApiEndPointListResponse {
   repeated ApiEndPointResponse items = 1;
+int32 total = 2;int32 page = 3;int32 limit = 4;
+}
+
+message createApiOperationRequest {
+string apiRegistryId=1;
+string apiEndpointId=2;
+string operationCode=3;
+string apiCategoryId=4;
+string protocol=5;
+string httpMethod=6;
+string graphqlOperationType=7;
+string soapAction=8;
+string pathTemplate=9;
+string requestSchemaId=10;
+string responseSchemaId=11;
+string notificationSchemaId=12;
+string headersConfig=13;
+string payloadExample=14;
+string version=15;
+bool isActive=16;
+string createdBy=17;
+string createdAt=18;
+
+}
+message updateApiOperationRequest{
+  string id=1;
+  string apiRegistryId=2;
+string apiEndpointId=3;
+string operationCode=4;
+string apiCategoryId=5;
+string protocol=6;
+string httpMethod=7;
+string graphqlOperationType=8;
+string soapAction=9;
+string pathTemplate=10;
+string requestSchemaId=11;
+string responseSchemaId=12;
+string notificationSchemaId=13;
+string headersConfig=14;
+string payloadExample=15;
+string version=16;
+bool isActive=17;
+string updatedBy=18;
+string updatedAt=19;
+}
+message listApiOperationRequest {
+  int32 page = 1;int32 limit = 2; bool isActive = 3;string createdBy = 4;string updatedBy = 5;bool isDeleted = 6;string sortBy=7;string sortOrder=8;bool dropdown=9;string searchTerm=10;string apiRegistryId=11;string apiEndpointId=12;string operationCode=13;string apiCategoryId=14;string requestSchemaId=15;string notificationSchemaId=16;string version=17;
+}
+message ApiOperationResponse {
+string id=1;
+string apiRegistryId=2;
+string apiEndpointId=3;
+string operationCode=4;
+string apiCategoryId=5;
+apiRegistry apiRegistry=6;
+ParentKeyValue apiCategory=7;
+Endpoint endpoint=8;
+string protocol=9;
+string httpMethod=10;
+string graphqlOperationType=11;
+string soapAction=12;
+string pathTemplate=13;
+string requestSchemaId=14;
+string responseSchemaId=15;
+string notificationSchemaId=16;
+string headersConfig=17;
+string payloadExample=18;
+string version=19;
+bool isActive=20;
+string createdBy=21;
+string updatedBy=22;
+string createdAt=23;
+string updatedAt=24;
+
+
+}
+
+message Endpoint{
+ string id=1;
+ string apiRegistryId=2;
+ string environment=3;
+}
+
+message ApiOperationListResponse{
+  repeated ApiOperationResponse items = 1;
 int32 total = 2;int32 page = 3;int32 limit = 4;
 }

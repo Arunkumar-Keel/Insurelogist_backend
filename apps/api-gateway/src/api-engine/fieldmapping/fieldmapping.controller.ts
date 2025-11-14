@@ -7,7 +7,7 @@ import { FieldMapping } from './interface/fieldmapping.interface';
 import { CreateFieldMappingDto, ListFieldMappingDto, UpdateFieldMappingDto } from './dto/fieldmapping.dto';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
-@Controller('reference')
+@Controller()
 export class FieldmappingController {
   constructor(private readonly fieldmappingService: FieldmappingService) { }
 

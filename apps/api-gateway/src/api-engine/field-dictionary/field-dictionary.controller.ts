@@ -7,7 +7,7 @@ import { FieldDictionaryDto, ListFieldDictionaryDto, UpdateFieldDictionaryDto } 
 import { FieldDictionary } from './interface/field-dictionary.interface';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
-@Controller('reference')
+@Controller()
 export class FieldDictionaryController {
   constructor(private readonly fieldDictionaryService: FieldDictionaryService) { }
   @Post("api-engine/field-dictionary")

@@ -226,6 +226,7 @@ export const ResponseMessages = {
   FETCH_SUCCESS: 'Schema retrieved successfully.',
   FETCH_ALL_SUCCESS: 'All schemas retrieved successfully.',
   NOT_FOUND: 'Schema not found.',
+  DEPENDENT_FOUND:'Dependent schema not found',
   ALREADY_EXISTS: 'Schema with this name and version already exists.',
   INVALID_TYPE: 'Invalid schema type provided. Allowed values are request, response, or notification.',
   INVALID_COMPATIBILITY: 'Invalid compatibility mode provided. Allowed values are backward, forward, full, or none.',
@@ -250,6 +251,16 @@ SCHEMA_OVERLAY: {
   INVALID_DATE_RANGE: 'Invalid effective date range. "effectiveTo" must be after "effectiveFrom".',
   VALIDATION_FAILED: 'Schema Overlay validation failed due to invalid or missing fields.',
   OPERATION_FAILED: 'Schema Overlay operation failed due to internal error.',
+},
+
+SCHEMA_DEPENDENCY: {
+  CREATE_SUCCESS: 'Schema Dependency created successfully.',
+  UPDATE_SUCCESS: 'Schema Dependency updated successfully.',
+  DELETE_SUCCESS: 'Schema Dependency deleted successfully.',
+  FETCH_SUCCESS: 'Schema Dependency retrieved successfully.',
+  FETCH_ALL_SUCCESS: 'All Schema Dependency retrieved successfully.',
+  NOT_FOUND: 'Schema Dependency not found.',
+  ALREADY_EXISTS: 'Schema Dependency already exists for this schema',
 },
 SCHEMA_BINDING: {
   NOT_FOUND: 'SchemaBinding not found for the given id',
@@ -283,6 +294,17 @@ API_ENDPOINT: {
     NOT_FOUND: 'API Endpoint not found.',
     ALREADY_EXISTS: 'API Endpoint already exists for this registry, environment, and protocol',
   },
+
+  API_OPERATION: {
+  CREATE_SUCCESS: 'API Operation created successfully.',
+  UPDATE_SUCCESS: 'API Operation updated successfully.',
+  DELETE_SUCCESS: 'API Operation deleted successfully.',
+  FETCH_SUCCESS: 'API Operation retrieved successfully.',
+  LIST_SUCCESS: 'API Operations fetched successfully.',
+  NOT_FOUND: 'API Operation not found.',
+  ALREADY_EXISTS: 'API Operation already exists with the same name and registry.',
+},
+
   GENERIC: {
     OPERATION_SUCCESS: 'Operation successful.',
     OPERATION_FAILED: 'Operation failed.',

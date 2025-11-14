@@ -1,7 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { ApiEndpointsService } from './api-endpoints.service';
 import { GrpcMethod } from '@nestjs/microservices';
-import { CreateApiEndPointDto, ListApiEndPointDto, UpdateApiEndPointDto } from './dto/api-endpoint.dto';
+import { ListApiEndPointDto, UpdateApiEndPointDto } from './dto/api-endpoint.dto';
 
 @Controller('api-endpoints')
 export class ApiEndpointsController {

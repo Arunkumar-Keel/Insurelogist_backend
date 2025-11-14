@@ -1,0 +1,457 @@
+import { RepositoryService } from '@app/shared/repositories/prisma.respository';
+import { Inject, Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma-service/prisma.service';
+import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
+import type { Logger } from 'pino';
+import { CreateApiOperationDto, UpdateApiOperationDto } from './dto/api-operation.dto';
+import { ResponseFactory } from '@app/shared';
+import { ResponseMessages } from '@app/shared/utils/response-messages';
+import { ApiOperationValue } from './interface/api-operation.interface';
+import { buildQueryOptions } from '@app/shared/utils/query-utils';
+
+@Injectable()
+export class ApiOperationService {
+  private readonly repo: RepositoryService;
+  constructor(private readonly prisma: PrismaService,
+    private readonly auditHelper: AuditPublisher,
+    @Inject('LOGGER') private readonly logger: Logger,
+
+  ) {
+    this.repo = new RepositoryService(prisma);
+  }
+
+  async createApiOperation(payload: { meta?: any } & CreateApiOperationDto): Promise<any> {
+    const { meta, ...dto } = payload;
+    try {
+      const registryExists = await this.repo.findFirst('apiRegistry', { id: dto.apiRegistryId, isDeleted: false });
+      if (!registryExists) {
+        this.logger.warn(`apiRegistry not found for apiRegistryId: ${dto.apiRegistryId}`);
+
+        return ResponseFactory.notFound(ResponseMessages.API_REGISTRY.NOT_FOUND);
+      }
+      const endpointsExists = await this.repo.findFirst('apiEndpoint', { id: dto.apiEndpointId, isDeleted: false });
+      if (!endpointsExists) {
+        this.logger.warn(`apiEndpoint not found for apiEndpointID: ${dto.apiEndpointId}`);
+
+        return ResponseFactory.notFound(ResponseMessages.API_ENDPOINT.NOT_FOUND);
+      }
+      const endcategoryExists = await this.repo.findFirst('apiEngineKeyValueStore', { id: dto.apiCategoryId, isDeleted: false });
+      if (!endcategoryExists) {
+        this.logger.warn(`apiCategoryId not found for ApioperationID: ${dto.apiCategoryId}`);
+
+        return ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND);
+      }
+      const endoperationExists = await this.repo.findFirst('apiOperation', {
+        apiRegistryId: dto.apiRegistryId,
+        apiEndpointId: dto.apiEndpointId,
+        operationCode: dto.operationCode,
+        protocol: dto.protocol,
+        version: dto.version,
+        isDeleted: false,
+      });
+
+
+      if (endoperationExists) {
+        this.logger.warn(`ApiOperation already exists for apiRegistryId: ${dto.apiRegistryId}, apiEndpoint: ${dto.apiEndpointId}, operationCode: ${dto.operationCode},protocol: ${dto.protocol},version: ${dto.version}`);
+        return ResponseFactory.conflict(ResponseMessages.API_OPERATION.ALREADY_EXISTS);
+      }
+
+
+      const newApiOperation = await this.repo.create<ApiOperationValue, Partial<ApiOperationValue>>(
+        'apiOperation',
+        {
+          apiRegistryId: dto.apiRegistryId,
+          apiEndpointId: dto.apiEndpointId,
+          operationCode: dto.operationCode,
+          apiCategoryId: dto.apiCategoryId,
+          protocol: dto.protocol,
+          httpMethod: dto.httpMethod,
+          graphqlOperationType: dto.graphqlOperationType,
+          soapAction: dto.soapAction,
+          pathTemplate: dto.pathTemplate,
+          requestSchemaId: dto.requestSchemaId,
+          responseSchemaId: dto.responseSchemaId,
+          notificationSchemaId: dto.notificationSchemaId,
+          headersConfig: dto.headersConfig,
+          payloadExample: dto.payloadExample,
+          version: dto.version,
+          isActive: dto.isActive ?? true,
+          createdBy: meta?.createdBy
+        },
+      );
+
+      this.logger.info(`Api EndPoints created successfully: ${newApiOperation.id}`);
+      await this.auditHelper.log({
+        entityId: newApiOperation.id,
+        actionDesc: 'CREATE',
+        sourceService: 'api-engine-service',
+        severity: 'INFO',
+        fullBeforeData: null,
+        fullAfterData: newApiOperation,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+
+      return newApiOperation;
+    } catch (error) {
+      this.logger.error({ action: 'CREATE_API_ENDPOINT_ERROR', error: error.message, stack: error.stack });
+
+      await this.auditHelper.log({
+        actionDesc: 'CREATE',
+        sourceService: 'api-engine-service',
+        severity: 'ERROR',
+        fullBeforeData: null,
+        fullAfterData: null,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+
+
+      throw error;
+    }
+  }
+
+  async getApiOperation(id: string, meta?: any) {
+    try {
+      const apiOperation = await this.repo.findFirst<ApiOperationValue>(
+        'apiOperation',
+        { id, isDeleted: false },
+        undefined,
+        {
+          apiRegistry: true,
+          endpoint: true,
+          apiCategory: true,
+        }
+      );
+
+      if (!apiOperation) {
+        this.logger.warn(`ApiOperation not found for id: ${id}`);
+        ResponseFactory.notFound(ResponseMessages.API_OPERATION.NOT_FOUND)
+
+      }
+      await this.auditHelper.log({
+        entityId: apiOperation.id,
+        actionDesc: 'VIEW',
+        sourceService: 'api-engine-service',
+        severity: 'INFO',
+        fullBeforeData: null,
+        fullAfterData: apiOperation,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+
+      this.logger.info(`ApiOperation fetched successfully: ${apiOperation.id}`);
+      return apiOperation;
+    } catch (error) {
+      this.logger.error({ action: 'GET_API_OPERATION_ERROR', error: error.message, stack: error.stack });
+
+      await this.auditHelper.log({
+        actionDesc: 'VIEW',
+        sourceService: 'api-engine-service',
+        severity: 'ERROR',
+        fullBeforeData: null,
+        fullAfterData: null,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+
+      throw error;
+    }
+  }
+
+  async updateApiOperation(
+    id: string,
+    dto: UpdateApiOperationDto,
+    meta?: any
+  ) {
+    try {
+      const existing = await this.repo.findFirst<ApiOperationValue>(
+        'apiOperation',
+        { id, isDeleted: false }
+      );
+
+      if (!existing) {
+        this.logger.warn(`ApiOperation not found for id: ${id}`);
+        return ResponseFactory.notFound(ResponseMessages.API_OPERATION.NOT_FOUND);
+      }
+
+      if (dto.apiRegistryId) {
+        const registry = await this.repo.findFirst('apiRegistry', {
+          id: dto.apiRegistryId,
+          isDeleted: false,
+        });
+        if (!registry) {
+          return ResponseFactory.notFound(ResponseMessages.API_REGISTRY.NOT_FOUND);
+        }
+      }
+
+      if (dto.apiEndpointId) {
+        const endpoint = await this.repo.findFirst('apiEndpoint', {
+          id: dto.apiEndpointId,
+          isDeleted: false,
+        });
+        if (!endpoint) {
+          return ResponseFactory.notFound(ResponseMessages.API_ENDPOINT.NOT_FOUND);
+        }
+      }
+
+      if (dto.apiCategoryId) {
+        const category = await this.repo.findFirst('apiEngineKeyValueStore', {
+          id: dto.apiCategoryId,
+          isDeleted: false,
+        });
+        if (!category) {
+          return ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND);
+        }
+      }
+
+      if (
+        dto.apiRegistryId ||
+        dto.apiEndpointId ||
+        dto.operationCode ||
+        dto.protocol ||
+        dto.version
+      ) {
+        const duplicate = await this.repo.findFirst('apiOperation', {
+          apiRegistryId: dto.apiRegistryId ?? existing.apiRegistryId,
+          apiEndpointId: dto.apiEndpointId ?? existing.apiEndpointId,
+          operationCode: dto.operationCode ?? existing.operationCode,
+          protocol: dto.protocol ?? existing.protocol,
+          version: dto.version ?? existing.version,
+          isDeleted: false,
+          NOT: { id }
+        });
+
+        if (duplicate) {
+          this.logger.warn(
+            `Duplicate ApiOperation exists for registry=${dto.apiRegistryId}, endpoint=${dto.apiEndpointId}, operationCode=${dto.operationCode}`
+          );
+          return ResponseFactory.conflict(ResponseMessages.API_OPERATION.ALREADY_EXISTS);
+        }
+      }
+
+      const parsedDto: Partial<ApiOperationValue> = {
+        ...dto,
+        headersConfig:
+          typeof dto.headersConfig === 'string'
+            ? JSON.parse(dto.headersConfig)
+            : dto.headersConfig,
+
+        payloadExample:
+          typeof dto.payloadExample === 'string'
+            ? JSON.parse(dto.payloadExample)
+            : dto.payloadExample,
+      };
+
+      const updated = await this.repo.update<ApiOperationValue, Partial<ApiOperationValue>>(
+        'apiOperation',
+        { id },
+        {
+          ...parsedDto,
+          updatedBy: meta?.updatedBy,
+        }
+      );
+
+      await this.auditHelper
+        .log({
+          entityId: updated.id,
+          actionDesc: 'UPDATE',
+          sourceService: 'api-engine-service',
+          severity: 'INFO',
+          fullBeforeData: existing,
+          fullAfterData: updated,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) => console.error('Audit log failed', err));
+
+      this.logger.info(`ApiOperation updated successfully: ${updated.id}`);
+
+      return updated;
+    } catch (error) {
+      this.logger.error({
+        action: 'UPDATE_API_OPERATION_ERROR',
+        error: error.message,
+        stack: error.stack,
+      });
+
+      await this.auditHelper
+        .log({
+          actionDesc: 'UPDATE',
+          sourceService: 'api-engine-service',
+          severity: 'ERROR',
+          fullBeforeData: null,
+          fullAfterData: null,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) => console.error('Audit log failed', err));
+
+      throw error;
+    }
+  }
+
+  async listApiOperation(pagination: {
+    page?: number;
+    limit?: number;
+    filters?: Record<string, any>;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    searchTerm?: string;
+    dropdown?: boolean;
+  }) {
+    const {
+      page = 1,
+      limit = 10,
+      filters = {},
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      searchTerm,
+      dropdown = false,
+    } = pagination;
+
+    const { where, orderBy, take, skip, select } = buildQueryOptions({
+      entityName: 'apiOperation',
+      filters,
+      searchTerm,
+      sortBy,
+      sortOrder,
+      page,
+      limit,
+      dropdown,
+      deletedField: 'isDeleted',
+    });
+
+    where.isDeleted = false;
+
+    const query: any = {
+      where,
+      orderBy,
+    };
+
+    if (dropdown) {
+      if (select && Object.keys(select).length > 0) {
+        query.select = select;
+      }
+    } else {
+      query.include = {
+        apiRegistry: true,
+        endpoint: true,
+        apiCategory: true,
+      };
+    }
+
+    const disablePagination = !page || !limit || limit <= 0;
+    if (!dropdown && !disablePagination) {
+      query.take = take;
+      query.skip = skip;
+    }
+
+    const [items, total] = await Promise.all([
+      this.repo.findAll<any>('apiOperation', query),
+      this.repo.count<any>('apiOperation', where),
+    ]);
+
+    return {
+      items,
+      total,
+      page,
+      totalPages: Math.ceil(total / (limit || 1)),
+      limit,
+    };
+  }
+
+
+  async deleteApiOperation(ids: string[] | string, meta?: any) {
+    try {
+      const idArray = Array.isArray(ids)
+        ? ids.filter(Boolean)
+        : [ids].filter(Boolean);
+
+      const existingApiOperation = await this.repo.findAll<ApiOperationValue>('apiOperation', {
+        where: { id: { in: idArray }, isDeleted: false },
+      });
+
+      if (!existingApiOperation.length) {
+        return ResponseFactory.notFound(ResponseMessages.API_OPERATION.NOT_FOUND);
+      }
+
+      const foundIds = existingApiOperation.map(a => a.id);
+      const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+
+      if (notFoundIds.length > 0) {
+        this.logger.warn(
+          { action: 'DELETE_API_OPETRATION_NOT_FOUND', notFoundIds },
+          'Some API Operation IDs not found or already deleted'
+        );
+
+        return ResponseFactory.notFound(
+          `API Operation with IDs ${notFoundIds.join(', ')} not found or already deleted.`
+        );
+      }
+
+      await this.repo.updateMany(
+        'apiOperation',
+        { id: { in: foundIds } },
+        {
+          isDeleted: true,
+          deletedAt: new Date(),
+          deletedBy: meta?.createdBy,
+        }
+      );
+
+
+      await this.auditHelper.log({
+        entityId: foundIds.join(','),
+        actionDesc: 'DELETE',
+        sourceService: 'api-engine-service',
+        severity: 'INFO',
+        fullAfterData: { deletedIds: foundIds },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      });
+
+      this.logger.info(
+        { action: 'DELETE_API_OPERATION_SUCCESS', deletedIds: foundIds },
+        `Deleted ${foundIds.length} API EndPoints successfully`
+      );
+
+    } catch (error) {
+      this.logger.error(
+        { action: 'DELETE_APIOPERATION_ERROR', ids, error: error.message, stack: error.stack },
+        'Error occurred while deleting API Operation'
+      );
+
+      await this.auditHelper.log({
+        entityId: Array.isArray(ids) ? ids.join(',') : ids,
+        actionDesc: 'DELETE',
+        sourceService: 'api-engine-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err =>
+        this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
+      );
+
+      throw error;
+    }
+  }
+
+}

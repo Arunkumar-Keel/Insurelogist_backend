@@ -15,6 +15,7 @@ import { SchemaDependencyModule } from './schema-dependency/schema-dependency.mo
 import { SchemaBindingModule } from './schema-binding/schema-binding.module';
 import { ApiRegistryModule } from './api-registry/api-registry.module';
 import { ApiEndpointsModule } from './api-endpoints/api-endpoints.module';
+import { ApiOperationModule } from './api-operation/api-operation.module';
 
 @Module({
   imports: [
@@ -51,6 +52,7 @@ import { ApiEndpointsModule } from './api-endpoints/api-endpoints.module';
     SchemaBindingModule,
     ApiRegistryModule,
     ApiEndpointsModule,
+    ApiOperationModule,
   ],
   exports: [
     ClientsModule,            
