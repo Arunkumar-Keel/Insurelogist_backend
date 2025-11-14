@@ -32,7 +32,7 @@ export class InsurerPreviousInsurerService {
         { returnData: true }
       ).catch(() => null),
     ]);
-
+   
     return {
       ...prevInsurer,
       gInsurerName: insurer?.companyName ?? null,
@@ -61,6 +61,7 @@ export class InsurerPreviousInsurerService {
         { returnData: true }
       ),
     ]);
+console.log('dataaaaaaaaa', dto);
 
     const created = await this.prisma.insurerPreviousInsurer.create({
       data: {
@@ -228,7 +229,14 @@ export class InsurerPreviousInsurerService {
       items.map(item => this.enrichPreviousInsurerData(item))
     );
 
-    return { items: enrichedItems, totalItems };
+    const totalPages = Math.ceil(totalItems / limit);
+
+    return { 
+      prevInsurers: enrichedItems, 
+      totalItems, 
+      totalPages, 
+      currentPage: page 
+    };
   }
 
   async deletePreviousInsurer(ids: string[]) {

@@ -275,6 +275,14 @@ API_REGISTRY: {
   PRODUCT_NOT_FOUND: 'Referenced product not found for the provided gProductId.',
   PRODUCT_VERIFY_FAILED: 'Failed to verify product from master service.',
 },
+API_ENDPOINT: {
+    CREATE_SUCCESS: 'API Endpoint created successfully.',
+    UPDATE_SUCCESS: 'API Endpoint updated successfully.',
+    DELETE_SUCCESS: 'API Endpoint deleted successfully.',
+    FETCH_SUCCESS: 'API Endpoint retrieved successfully.',
+    NOT_FOUND: 'API Endpoint not found.',
+    ALREADY_EXISTS: 'API Endpoint already exists for this registry, environment, and protocol',
+  },
   GENERIC: {
     OPERATION_SUCCESS: 'Operation successful.',
     OPERATION_FAILED: 'Operation failed.',
