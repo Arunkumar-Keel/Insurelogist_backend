@@ -5,4 +5,8 @@ export interface MotorBodyType {
   isDeleted: boolean;
   createdAt: Date;
   updatedAt: Date;
+  deletedAt:Date;
+  createdBy:string;
+  updatedBy:string;
+  deletedBy:string;
 }

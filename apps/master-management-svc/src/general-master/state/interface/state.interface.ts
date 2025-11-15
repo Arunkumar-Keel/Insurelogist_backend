@@ -8,4 +8,8 @@ export interface GeneralState {
   isDeleted: boolean;     
   createdAt: Date;
   updatedAt: Date;
+  deletedAt:Date;
+  deletedBy:string;
+  createdBy:string;
+  updatedBy:string;
 }

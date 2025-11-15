@@ -5,5 +5,9 @@ export interface GeneralPincode {
   isActive: boolean;      
   isDeleted?: boolean;    
   createdAt?: Date;        
-  updatedAt?: Date;        
+  updatedAt?: Date;   
+  deletedAt?:Date;
+  deletedBy:string;
+  updatedBy:string;
+  createdBy:string;     
 }
