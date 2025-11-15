@@ -376,9 +376,13 @@ export class ApiOperationService {
 
   async deleteApiOperation(ids: string[] | string, meta?: any) {
     try {
-      const idArray = Array.isArray(ids)
-        ? ids.filter(Boolean)
-        : [ids].filter(Boolean);
+      let idArray: string[] = [];
+
+    if (Array.isArray(ids)) {
+      idArray = ids.filter(Boolean);
+    } else if (typeof ids === 'string') {
+      idArray = ids.split(',').map(id => id.trim()).filter(Boolean);
+    }
 
       const existingApiOperation = await this.repo.findAll<ApiOperationValue>('apiOperation', {
         where: { id: { in: idArray }, isDeleted: false },

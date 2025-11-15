@@ -2,7 +2,7 @@ import { PaginationDto } from "@app/shared/dtos/pagination.dto";
 import { PartialType } from "@nestjs/mapped-types";
 
 export class FieldDictionaryDto {
-  
+    id:string;
     name: string;
     label: string;
     dataTypeId?: string;

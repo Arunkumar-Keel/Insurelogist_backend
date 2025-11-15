@@ -1,11 +1,12 @@
-import { Controller, Get, Post, Body, Param, Query, Put } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, Put, Req } from '@nestjs/common';
 import { ApiengineKeyValueCategoryService } from './apiengine-key-value-category.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { CreateApiEngineKeyValueCategoryDto, ListApiEngineKeyValueCategoryFilterDto, UpdateApiEngineKeyValueCategoryDto } from './dto/apiengine-key-value-category.dto';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
-
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 @Controller()
 export class ApiengineKeyValueCategoryController {
   constructor(private readonly apiengineKeyValueCategoryService: ApiengineKeyValueCategoryService) {}
@@ -18,9 +19,12 @@ export class ApiengineKeyValueCategoryController {
      type: BaseResponse<CreateApiEngineKeyValueCategoryDto>,
    })
    async createApiEngineKeyValueCategory(
-     @Body() dto: CreateApiEngineKeyValueCategoryDto
+     @Body() dto: CreateApiEngineKeyValueCategoryDto,
+    @Req() req: ExpressRequest,
+     
    ): Promise<BaseResponse<CreateApiEngineKeyValueCategoryDto>> {
-     const category = await this.apiengineKeyValueCategoryService.createApiEngineKeyValueCategory(dto);
+        const meta = extractMeta(req);
+     const category = await this.apiengineKeyValueCategoryService.createApiEngineKeyValueCategory(dto,meta);
      return ResponseFactory.created(category, ResponseMessages.CATEGORY.CREATE_SUCCESS);
    }
  
@@ -33,9 +37,12 @@ export class ApiengineKeyValueCategoryController {
      type: BaseResponse<CreateApiEngineKeyValueCategoryDto>,
    })
    async getApiEngineKeyValueCategory(
-     @Param("id") id: string
+     @Param("id") id: string,
+      @Req() req: ExpressRequest
+
    ): Promise<BaseResponse<CreateApiEngineKeyValueCategoryDto>> {
-     const category = await this.apiengineKeyValueCategoryService.getApiEngineKeyValueCategory(id);
+      const meta = extractMeta(req);
+     const category = await this.apiengineKeyValueCategoryService.getApiEngineKeyValueCategory(id,meta);
      return ResponseFactory.success(category, ResponseMessages.CATEGORY.FETCH_SUCCESS);
    }
  
@@ -87,12 +94,16 @@ export class ApiengineKeyValueCategoryController {
    })
    async updateApiEngineKeyValueCategory(
      @Param("id") id: string,
-     @Body() dto: UpdateApiEngineKeyValueCategoryDto
+     @Body() dto: UpdateApiEngineKeyValueCategoryDto,
+      @Req() req: ExpressRequest
+
    ): Promise<BaseResponse<UpdateApiEngineKeyValueCategoryDto>> {
+      const meta = extractMeta(req);
+
      const updatedApiEngineKeyValueCategory = await this.apiengineKeyValueCategoryService.updateApiEngineKeyValueCategory({
        ...dto,
        id: id,
-     });
+     },meta);
  
      return ResponseFactory.success<UpdateApiEngineKeyValueCategoryDto>(
        updatedApiEngineKeyValueCategory,
@@ -107,9 +118,11 @@ export class ApiengineKeyValueCategoryController {
      description:ResponseMessages.CATEGORY.DELETE_SUCCESS,
      type: BaseResponse<null>,
    })
-   async deleteApiEngineKeyValueCategory(@Body() dto: DeleteDto
+   async deleteApiEngineKeyValueCategory(@Body() dto: DeleteDto, @Req() req: ExpressRequest
    ): Promise<BaseResponse<null>> {
-     await this.apiengineKeyValueCategoryService.deleteApiEngineKeyValueCategory(dto);
+        const meta = extractMeta(req);
+
+     await this.apiengineKeyValueCategoryService.deleteApiEngineKeyValueCategory(dto,meta);
  
      return ResponseFactory.success(null, ResponseMessages.CATEGORY.DELETE_SUCCESS);
    }

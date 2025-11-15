@@ -95,6 +95,13 @@ rpc GetApiOperation(GetRequest) returns (ApiOperationResponse);
 rpc UpdateApiOperation(updateApiOperationRequest) returns (ApiOperationResponse);
 rpc ListApiOperation(listApiOperationRequest) returns (ApiOperationListResponse);
 rpc DeleteApiOperation(DeleteRequest) returns (Empty);
+
+rpc CreateWorkflowBinding(createWorkflowBindingRequest) returns (WorkflowBindingResponse);
+rpc GetWorkflowBinding(GetRequest) returns (WorkflowBindingResponse);
+rpc UpdateWorkflowBinding(updateWorkflowBindingRequest) returns (WorkflowBindingResponse);
+rpc DeleteWorkflowBinding(DeleteRequest) returns (Empty);
+rpc ListWorkflowBinding(ListWorkflowBindingRequest) returns (WorkflowBindingListResponse);
+
 }
 
 
@@ -1095,6 +1102,8 @@ string version=15;
 bool isActive=16;
 string createdBy=17;
 string createdAt=18;
+RequestMetadata meta=19;
+
 
 }
 message updateApiOperationRequest{
@@ -1117,6 +1126,8 @@ string version=16;
 bool isActive=17;
 string updatedBy=18;
 string updatedAt=19;
+ RequestMetadata meta=20;
+
 }
 message listApiOperationRequest {
   int32 page = 1;int32 limit = 2; bool isActive = 3;string createdBy = 4;string updatedBy = 5;bool isDeleted = 6;string sortBy=7;string sortOrder=8;bool dropdown=9;string searchTerm=10;string apiRegistryId=11;string apiEndpointId=12;string operationCode=13;string apiCategoryId=14;string requestSchemaId=15;string notificationSchemaId=16;string version=17;
@@ -1158,5 +1169,64 @@ message Endpoint{
 
 message ApiOperationListResponse{
   repeated ApiOperationResponse items = 1;
+int32 total = 2;int32 page = 3;int32 limit = 4;
+}
+
+message createWorkflowBindingRequest{
+  string workflowStepId=1;
+  string bindingType=2;
+  string bindingId=3;
+  string bindingConfig=4;
+  string environment=5;
+  bool isActive=6;
+  string createdBy=7;
+  string createdAt=8;
+  RequestMetadata meta=9;
+
+}
+
+message updateWorkflowBindingRequest{
+  string id=1;
+string workflowStepId=2;
+  string bindingType=3;
+  string bindingId=4;
+  string bindingConfig=5;
+  string environment=6;
+  bool isActive=7;
+  string createdBy=8;
+  string createdAt=9;
+  RequestMetadata meta=10;
+
+}
+message WorkflowBindingResponse{
+  string id =1;
+  string workflowStepId=2;
+  workflowStep workflowStep=3;
+  string bindingType=4;
+  string bindingId=5;
+  string bindingConfig=6;
+  string environment=7;
+  bool isActive=8;
+  string createdBy=9;
+  string updatedBy=10;
+    string createdAt=11;
+    string updatedAt=12;
+
+}
+
+message workflowStep{
+  string id =1;
+  string stepCode=2;
+  string stepName=3;
+  string stepType=4;
+}
+
+message ListWorkflowBindingRequest{
+    int32 page = 1;int32 limit = 2; bool isActive = 3;string createdBy = 4;string updatedBy = 5;bool isDeleted = 6;string sortBy=7;string sortOrder=8;bool dropdown=9;string searchTerm=10;string workflowStepId=11;string bindingId=12;
+
+}
+
+message WorkflowBindingListResponse{
+   repeated WorkflowBindingResponse items = 1;
 int32 total = 2;int32 page = 3;int32 limit = 4;
 }

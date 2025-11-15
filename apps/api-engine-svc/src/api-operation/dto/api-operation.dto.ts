@@ -1,5 +1,4 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
-import { ApiProtocol, GraphqlOperationType, HttpMethod } from "@app/shared/enums/api-engine-svc.enums";
 
 export class CreateApiOperationDto {
 
