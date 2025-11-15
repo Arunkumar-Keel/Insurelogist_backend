@@ -7,5 +7,9 @@ export interface GeneralKeyValueStore {
   isActive: boolean;              
   isDeleted: boolean;             
   createdAt: Date;                
-  updatedAt: Date;               
+  updatedAt: Date;  
+  deletedAt:Date;
+  updatedBy:string;
+  createdBy:string;
+  deletedBy:string;             
 }

@@ -59,6 +59,7 @@ export class MotorKeyValueStoreService {
           parentKeyId: dto.parentKeyId ?? null,
           sortOrder: dto.sortOrder ?? 0,
           isActive: dto.isActive ?? true,
+          createdBy:meta?.createdBy,
         }
       );
       this.logger.info({
@@ -414,6 +415,8 @@ export class MotorKeyValueStoreService {
             parentKeyId: dto.parentKeyId ?? existing.parentKeyId,
             sortOrder: dto.sortOrder ?? existing.sortOrder,
             isActive: dto.isActive ?? existing.isActive,
+            updatedAt:new Date(),
+            updatedBy:meta?.createdBy,
           }
         );
         this.logger.info(
@@ -481,15 +484,15 @@ export class MotorKeyValueStoreService {
         );
       }
 
-      await Promise.all(
-        foundIds.map((id) => {
-          console.log('Updating ID:', id);
-          return this.repo.update<MotorKeyValueStore, Partial<MotorKeyValueStore>>(
-            'motorKeyValueStore',
-            { id },
-            { isDeleted: true, updatedAt: new Date() }
-          );
-        })
+     
+      await this.repo.updateMany(
+        'motorKeyValueStore',
+        { id: { in: foundIds } },
+        {
+          isDeleted: true,
+          deletedAt: new Date(),
+          deletedBy: meta?.createdBy,
+        }
       );
       this.logger.info(
         { action: 'DELETE_KEY_VALUE_STORE_SUCCESS', ids: foundIds },

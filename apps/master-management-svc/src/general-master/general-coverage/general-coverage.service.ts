@@ -79,6 +79,8 @@ export class GeneralCoverageService {
           mandatory: dto.mandatory ?? false,
           coverageTypeId: coverageType.id,
           isActive: dto.isActive ?? true,
+          createdBy: meta?.createdBy,
+
         },
       );
 
@@ -488,6 +490,8 @@ export class GeneralCoverageService {
           mandatory: dto.mandatory ?? existing.mandatory,
           isActive: dto.isActive ?? existing.isActive,
           updatedAt: new Date(),
+          updatedBy: meta?.createdBy,
+
         }
       );
 
@@ -639,7 +643,8 @@ export class GeneralCoverageService {
       await this.repo.updateMany(
         'generalProductCoverageMap',
         { coverageId: { in: foundIds } },
-        { isDeleted: true, updatedAt: new Date() }
+        { isDeleted: true, deletedAt: new Date() ,deletedBy: meta?.createdBy,
+}
       );
 
       // Soft delete the coverages

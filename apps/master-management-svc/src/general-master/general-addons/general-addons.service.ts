@@ -426,6 +426,7 @@ export class GeneralAddonsService {
           mandatory: dto.mandatory ?? existing.mandatory,
           isActive: dto.isActive ?? existing.isActive,
           updatedAt: new Date(),
+          updatedBy:meta.createdBy
         }
       );
       if (dto.productId || dto.policyTypeId) {
@@ -548,7 +549,7 @@ export class GeneralAddonsService {
       await this.repo.updateMany(
         'generalProductAddonMap',
         { addonId: { in: foundIds } },
-        { isDeleted: true, isActive: false, updatedAt: new Date() }
+        { isDeleted: true, isActive: false, deletedAt: new Date(),deletedBy: meta?.createdBy, }
       );
 
 

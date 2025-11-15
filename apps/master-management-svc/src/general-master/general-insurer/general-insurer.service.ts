@@ -49,7 +49,7 @@ export class GeneralInsurerService {
         sortOrder: dto.sortOrder ?? 0,
         isActive: dto.isActive ?? true,
         isDeleted: dto.deleted ?? false,
-        createdBy: dto.createdBy,
+        createdBy: meta?.createdBy,
         createdAt: new Date(),
       });
 
@@ -176,7 +176,7 @@ export class GeneralInsurerService {
           sortOrder: dto.sortOrder ?? existing.sortOrder,
           isActive: dto.isActive ?? existing.isActive,
           isDeleted: dto.deleted ?? existing.isDeleted,
-          updatedBy: dto.updatedBy,
+          updatedBy: meta?.updatedBy,
           updatedAt: new Date(),
         }
       );
@@ -316,7 +316,7 @@ export class GeneralInsurerService {
           this.repo.update<GeneralInsurer, Partial<GeneralInsurer>>(
             'generalInsurer',
             { id },
-            { isDeleted: true, updatedAt: new Date() }
+            { isDeleted: true, deletedAt: new Date(),deletedBy: meta?.createdBy, }
           )
         )
       );

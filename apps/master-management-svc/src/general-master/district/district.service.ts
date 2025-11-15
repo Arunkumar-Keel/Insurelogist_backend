@@ -432,6 +432,8 @@ export class DistrictService {
           name: finalName,
           displayName,
           isActive: dto.isActive ?? existing.isActive,
+          updatedAt:new Date(),
+          updatedBy:meta?.createdBy
         },
       );
 
@@ -495,14 +497,15 @@ export class DistrictService {
         );
       }
       
-      await Promise.all(
-        foundIds.map(id =>
-          this.repo.update<GeneralDistrict, Partial<GeneralDistrict>>(
-            'generalDistrict',
-            { id },
-            { isDeleted: true, updatedAt: new Date() }
-          )
-        )
+      
+      await this.repo.updateMany(
+        'generalDistrict',
+        { id: { in: foundIds } },
+        {
+          isDeleted: true,
+          deletedAt: new Date(),
+          deletedBy: meta?.createdBy,
+        }
       );
       this.logger.info({ action: 'DELETE_DISTRICT_SUCCESS', deletedIds: foundIds });
     

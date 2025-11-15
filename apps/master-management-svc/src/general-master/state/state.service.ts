@@ -61,6 +61,7 @@ export class StateService {
           code: dto.code ?? '',
           displayName,
           isActive: dto.isActive ?? true,
+          createdBy:meta?.createdBy,
         }
       );
 
@@ -340,6 +341,8 @@ export class StateService {
           code: finalCode,
           displayName,
           isActive: dto.isActive ?? existing.isActive,
+          updatedAt:new Date(),
+          updatedBy:meta?.createdBy
         }
       );
       this.logger.info(
@@ -417,15 +420,17 @@ export class StateService {
         );
       }
 
-      await Promise.all(
-        foundIds.map(id =>
-          this.repo.update<GeneralState, Partial<GeneralState>>(
-            'generalState',
-            { id },
-            { isDeleted: true, updatedAt: new Date() }
-          )
-        )
+      await this.repo.updateMany(
+        'generalState',
+        { id: { in: foundIds } },
+        {
+          isDeleted: true,
+          deletedAt: new Date(),
+          deletedBy: meta?.createdBy,
+        }
       );
+
+
       this.logger.info(
         {
           action: 'DELETE_STATE_SUCCESS',
@@ -434,22 +439,19 @@ export class StateService {
         },
         'States deleted successfully'
       );
-      await Promise.all(
-        existing.map(state =>
-          this.auditHelper.log({
-            entityId: state.id,
-            actionDesc: 'DELETE',
-            sourceService: 'master-service',
-            severity: 'INFO',
-            fullBeforeData: state,
-            fullAfterData: null,
-            requestId: meta?.requestId,
-            correlationId: meta?.correlationId,
-            ipAddress: meta?.ipAddress,
-            userAgent: meta?.userAgent,
-          })
-        )
-      );
+       await this.auditHelper
+        .log({
+          entityId: foundIds.join(','),
+          actionDesc: 'DELETE',
+          sourceService: 'master-service',
+          severity: 'INFO',
+          fullAfterData: { deletedIds: foundIds },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch(err => console.error('Audit log failed', err));
     } catch (error) {
       this.logger.error(
         {

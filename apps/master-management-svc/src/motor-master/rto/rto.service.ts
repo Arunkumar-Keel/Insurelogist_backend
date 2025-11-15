@@ -50,22 +50,19 @@ export class RtoService {
         return ResponseFactory.conflict(ResponseMessages.MOTOR_RTO.ALREADY_EXISTS
         );
       }
-      const rtoData = {
-        name: dto.name,
+     
+
+      const rto = await this.repo.create<MOTORRTO, Partial<MOTORRTO>>(
+        'motorRto',
+        {
+          name: dto.name,
         rtoCode: dto.rtoCode,
         cityId: dto.cityId,
         displayName: `${dto.name} - ${city.name}`,
         rtoRegionId: dto.rtoRegionId,
         rtoZoneId: dto.rtoZoneId,
         isActive: dto.isActive ?? true,
-        isDeleted: false,
-      };
-
-      const rto = await this.repo.create<MOTORRTO, Partial<MOTORRTO>>(
-        'motorRto',
-        {
-          name: dto.name,
-          isActive: dto.isActive ?? true,
+        createdBy:meta?.createdBy,
         }
       );
 
@@ -437,7 +434,10 @@ export class RtoService {
         displayName: updatedDisplayName,
         cityId: cityIdToUse,
         isActive: dto.isActive ?? existing.isActive,
+         rtoRegionId: dto.rtoRegionId??existing.rtoRegionId,
+        rtoZoneId: dto.rtoZoneId??existing.rtoZoneId,
         updatedAt: new Date(),
+        updatedBy:meta?.createdBy,
       };
 
       const updatedRTO = await this.repo.update<any, Partial<any>>(
@@ -514,15 +514,17 @@ export class RtoService {
           `RTOs with IDs ${notFoundIds.join(', ')} not found or already deleted`
         );
       }
-      await Promise.all(
-        foundIds.map(id =>
-          this.repo.update<any, Partial<any>>(
-            'motorRto',
-            { id },
-            { isDeleted: true, updatedAt: new Date() }
-          )
-        )
+     
+      await this.repo.updateMany(
+        'motorRto',
+        { id: { in: foundIds } },
+        {
+          isDeleted: true,
+          deletedAt: new Date(),
+          deletedBy: meta?.createdBy,
+        }
       );
+
       this.logger.info(
         { action: 'DELETE_RTO_SUCCESS', ids: foundIds },
         'RTO(s) marked as deleted successfully',

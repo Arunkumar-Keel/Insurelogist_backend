@@ -41,6 +41,7 @@ export class GeneralFinancerListMasterService {
                     sortOrder: dto.sortOrder ?? 0,
                     logo : dto.logo ?? '',
                     isActive: dto.isActive ?? true,
+                    createdBy: meta?.createdBy,
                 },
             });
             this.logger.info(
@@ -97,7 +98,6 @@ export class GeneralFinancerListMasterService {
                 'generalFinancerList',
                 { id, isDeleted: false }
             );
-console.log('getByIddddddddddd', financer);
 
             if (!financer) {
                 this.logger.warn({
@@ -248,6 +248,7 @@ console.log('getByIddddddddddd', financer);
                     sortOrder: dto.sortOrder ?? existing.sortOrder,
                     isActive: dto.isActive ?? existing.isActive,
                     updatedAt: new Date(),
+                    updatedBy: meta?.createdBy,
                 },
             );
             this.logger.info({
@@ -334,7 +335,8 @@ console.log('getByIddddddddddd', financer);
                 },
                 {
                     isDeleted: true,
-                    updatedAt: new Date(),
+                    deletedAt: new Date(),
+                    deletedBy: meta?.createdBy,
                 },
             );
             this.logger.info({

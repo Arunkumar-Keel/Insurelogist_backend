@@ -8,6 +8,10 @@ export interface MotorKeyValueStore {
   isDeleted?: boolean;
   createdAt?: Date;
   updatedAt?: Date;
+  createdBy:string;
+  updatedBy:string;
+  deletedBy:string;
+  deletedAt?:Date;
   category?: { id: string; categoryName: string };
   parent?: { id: string; keyName: string };
 }
