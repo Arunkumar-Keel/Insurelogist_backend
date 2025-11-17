@@ -30,9 +30,6 @@ export class CreateInsVehBodyStyleDto {
 }
 
 export class UpdateInsVehBodyStyleDto {
-  @ApiProperty({ example: 'uuid-bodystyle-1234', description: 'Primary ID of the body style' })
-  @IsString()
-  id: string;
 
   @ApiPropertyOptional({ example: 'uuid-insurer-1234', description: 'Updated insurer reference ID (g_insurer_id)' })
   @IsOptional()
