@@ -110,8 +110,8 @@ export class InsurerCountryService {
           name: dto.name,
           countryCode: dto.countryCode,
           isActive: dto.isActive ?? true,
-          isDeleted: dto.isDeleted ?? false,
-          createdBy: dto.createdBy ?? null,
+          isDeleted: false,
+          createdBy: 'user001',
         },
       });
 

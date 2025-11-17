@@ -12,4 +12,6 @@ export interface GeneralInsurer {
   updatedBy?: string;
   createdAt?: Date;
   updatedAt?: Date;
+  deletedAt?:Date;
+  deletedBy:string
 }

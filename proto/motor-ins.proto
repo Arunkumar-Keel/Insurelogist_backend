@@ -1207,6 +1207,8 @@ message Coverage {
   string gInsurerName = 14;
   string gCoverageName = 15;
   string gCoverageTypeName = 16;
+  string gProductName = 17;
+  string gPolicyTypeName = 18;
 }
 message CreateInsurerCoverageResponse { Coverage coverage = 1; }
 message GetInsurerCoverageResponse { Coverage coverage = 1; }

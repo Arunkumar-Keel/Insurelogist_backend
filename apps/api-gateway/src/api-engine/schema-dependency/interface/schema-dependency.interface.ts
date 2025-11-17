@@ -1,8 +1,10 @@
+import { SchemaDependencyType } from "@app/shared/enums/api-engine-svc.enums";
+
 export interface SchemaDependency {
   id: string;
   schemaId: string;
   dependsOnSchemaId: string;
-  dependencyType: string;
+  dependencyType: SchemaDependencyType;
   versionConstraint?: string;
   isRequired: boolean;
   isActive: boolean;

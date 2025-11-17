@@ -6,5 +6,11 @@ export class MOTORRTO {
     isActive?: boolean;
     rtoRegionId: string;
     rtoZoneId: string;
-    iplRtoZoneId: string;
+    displayName:string;
+    createdAt:Date;
+    updatedAt:Date;
+    deletedAt:Date;
+    createdBy:string;
+    updatedBy:string;
+    deletedBy:string;
 }

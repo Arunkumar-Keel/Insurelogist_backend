@@ -1,15 +1,18 @@
-import { Injectable } from '@nestjs/common';
+import {Inject, Injectable } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateInsurerMakeDto, UpdateInsurerMakeDto } from '../model/dtos/insurer-make.dto';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
-
+import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
+import type { Logger } from 'pino';
 @Injectable()
 export class InsurerMakeService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
-  ) { }
+      private readonly auditHelper: AuditPublisher,
+        @Inject('LOGGER') private readonly logger: Logger,
+  ) {}
 
   private async fetchGrpcNames(gInsurerId: string, mMakeId: string) {
     const [insurer, make] = await Promise.all([
@@ -29,7 +32,7 @@ export class InsurerMakeService {
     return { ...item, ...grpcData };
   }
 
-  async createMake(dto: CreateInsurerMakeDto) {
+  async createMake(dto: CreateInsurerMakeDto,meta?: any) {
     try {
       const created = await this.prisma.insurerMake.create({
         data: {
@@ -41,6 +44,23 @@ export class InsurerMakeService {
           createdAt: new Date(),
         },
       });
+       this.logger.info(
+        { action: 'CREATE_MAKE_SUCCESS', cityId: created.id, name: created.name },
+        'Make created successfully'
+      );
+
+      await this.auditHelper.log({
+        entityId: created.id,
+        actionDesc: 'CREATE',
+        sourceService: 'master-service',
+        severity: 'INFO',
+        fullAfterData: created,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+
       return await this.enrichMake(created);
     } catch (error) {
       throw new RpcException(error.message);

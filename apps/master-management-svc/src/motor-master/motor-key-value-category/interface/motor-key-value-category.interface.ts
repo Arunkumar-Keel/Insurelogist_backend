@@ -7,6 +7,10 @@ export interface MotorKeyValueCategory {
   isDeleted?: boolean;
   createdAt?: Date;
   updatedAt?: Date;
+  deletedAt?:Date;
+  updatedBy:string;
+  deletedBy:string;
+  createdBy:string;
 }
 
 export interface MotorCategoryRelation {
@@ -16,4 +20,8 @@ export interface MotorCategoryRelation {
    isDeleted?: boolean;
   createdAt?: Date;
   updatedAt?: Date;
+  deletedAt?:Date;
+  updatedBy:string;
+  deletedBy:string;
+  createdBy:string;
 }

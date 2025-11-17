@@ -42,6 +42,7 @@ export class MmvService {
         name: dto.name,
         logo: dto.logo,
         isActive: dto.isActive ?? true,
+        createdBy: meta?.createdBy,
       });
       this.logger.info({ action: 'CREATE_MAKE_SUCCESS', id: make.id });
       await this.auditHelper.log({
@@ -606,6 +607,7 @@ export class MmvService {
         ...(dto.motorMakeId && { motorMakeId: dto.motorMakeId }),
         ...(dto.isActive !== undefined && { isActive: dto.isActive }),
         updatedAt: new Date(),
+        updatedBy: meta?.createdBy,
       };
 
       const updatedModel = await this.repo.update("motorModel", { id: dto.id }, updateData);
@@ -774,13 +776,16 @@ export class MmvService {
           `Model with ID(s) ${notFoundIds.join(', ')} not found or already deleted`
         );
       }
-      for (const id of foundIds) {
-        await this.repo.update<MotorModel, Partial<MotorModel>>(
-          'motorModel',
-          { id },
-          { isDeleted: true, isActive: false, updatedAt: new Date() }
-        );
-      }
+
+      await this.repo.updateMany(
+        'motorModel',
+        { id: { in: foundIds } },
+        {
+          isDeleted: true,
+          deletedAt: new Date(),
+          deletedBy: meta?.createdBy,
+        }
+      );
       this.logger.info(
         { action: 'DELETE_MODEL_SUCCESS', ids: foundIds },
         'Model(s) marked as deleted successfully',
@@ -907,6 +912,7 @@ export class MmvService {
         iibCode: dto.iibCode,
         wheels: dto.wheels,
         isActive: dto.isActive ?? true,
+        createdBy: meta?.createdBy,
       };
 
       const createdVariant = await this.repo.create<VehicleVariant, typeof variantData>("motorVariant", variantData);
@@ -1147,6 +1153,7 @@ export class MmvService {
         normalizedMmv: normalizedMmv, // Always update normalizedMmv with generated value
         ...(dto.isActive !== undefined && { isActive: dto.isActive }),
         updatedAt: new Date(),
+        updatedBy: meta?.createdBy,
       };
 
       const updatedVariant = await this.repo.update(
@@ -1341,14 +1348,16 @@ export class MmvService {
       }
 
       // Soft delete each variant
-      for (const id of foundIds) {
-        await this.repo.update<VehicleVariant, Partial<VehicleVariant>>(
-          'motorVariant',
-          { id },
-          { isDeleted: true, isActive: false, updatedAt: new Date() }
-        );
-      }
 
+      await this.repo.updateMany(
+        'motorVariant',
+        { id: { in: foundIds } },
+        {
+          isDeleted: true,
+          deletedAt: new Date(),
+          deletedBy: meta?.createdBy,
+        }
+      );
       this.logger.info(
         { action: 'DELETE_VARIANT_SUCCESS', ids: foundIds },
         'Variant(s) marked as deleted successfully',

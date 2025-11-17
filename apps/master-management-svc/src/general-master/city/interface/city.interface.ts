@@ -9,4 +9,6 @@ export interface GeneralCity {
   updatedBy?: string;
   createdAt?: Date;
   updatedAt?: Date;
+  deletedAt?:Date;
+  deletedBy?:string;
 }

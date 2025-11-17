@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
 import { SchemaOverlayService } from './schema-overlay.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
@@ -6,7 +6,7 @@ import { BaseResponse, ResponseFactory } from '@app/shared';
 import { CreateSchemaOverlayDto, ListSchemaoverlay, UpdateSchemaOverlayDto } from './dto/schema-overlay.dto';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
-@Controller('reference')
+@Controller()
 export class SchemaOverlayController {
   constructor(private readonly schemaOverlayService: SchemaOverlayService) {}
 
@@ -14,35 +14,35 @@ export class SchemaOverlayController {
      @ApiOperation({ summary: "Create a new Schema Overalay" })
      @ApiResponse({
        status: 201,
-       description:ResponseMessages.CATEGORY.CREATE_SUCCESS,
+       description:ResponseMessages.SCHEMA_OVERLAY.CREATE_SUCCESS,
        type: BaseResponse<CreateSchemaOverlayDto>,
      })
      async createSchemaOverlay(
        @Body() dto: CreateSchemaOverlayDto
      ): Promise<BaseResponse<CreateSchemaOverlayDto>> {
        const category = await this.schemaOverlayService.createSchemaOverlay(dto);
-       return ResponseFactory.created(category, ResponseMessages.CATEGORY.CREATE_SUCCESS);
+       return ResponseFactory.created(category, ResponseMessages.SCHEMA_OVERLAY.CREATE_SUCCESS);
      }
    
    @Get("api-engine/schema-overlay/:id")
-     @ApiOperation({ summary: "Get a  Key Value Category by ID" })
+     @ApiOperation({ summary: "Get a  Schema Overlay by ID" })
      @ApiResponse({
        status: 200,
-       description: ResponseMessages.CATEGORY.CREATE_SUCCESS,
+       description: ResponseMessages.SCHEMA_OVERLAY.CREATE_SUCCESS,
        type: BaseResponse<CreateSchemaOverlayDto>,
      })
      async getSchemaOveralay(
        @Param("id") id: string
      ): Promise<BaseResponse<CreateSchemaOverlayDto>> {
        const category = await this.schemaOverlayService.getSchemaOverlay(id);
-       return ResponseFactory.success(category, ResponseMessages.CATEGORY.FETCH_SUCCESS);
+       return ResponseFactory.success(category, ResponseMessages.SCHEMA_OVERLAY.FETCH_SUCCESS);
      }
    
      @Get("api-engine/schema-overlay")
      @ApiOperation({ summary: "List Schema Overalay with filters, pagination and sort" })
      @ApiResponse({
        status: 200,
-       description: ResponseMessages.CATEGORY.FETCH_SUCCESS,
+       description: ResponseMessages.SCHEMA_OVERLAY.FETCH_SUCCESS,
        type: BaseResponse<{ items: CreateSchemaOverlayDto[]; total: number }>,
      })
      async listSchemaOveralay(
@@ -81,7 +81,7 @@ export class SchemaOverlayController {
      @ApiOperation({ summary: "Update a Schema Overalay  by ID" })
      @ApiResponse({
        status: 200,
-       description:ResponseMessages.CATEGORY.UPDATE_SUCCESS,
+       description:ResponseMessages.SCHEMA_OVERLAY.UPDATE_SUCCESS,
        type: BaseResponse<UpdateSchemaOverlayDto>,
      })
      async updateSchemaOveralay(
@@ -95,7 +95,7 @@ export class SchemaOverlayController {
    
        return ResponseFactory.success<UpdateSchemaOverlayDto>(
          updatedSchemaOveralay,
-         ResponseMessages.CATEGORY.UPDATE_SUCCESS
+         ResponseMessages.SCHEMA_OVERLAY.UPDATE_SUCCESS
        );
      }
    
@@ -103,14 +103,14 @@ export class SchemaOverlayController {
      @ApiOperation({ summary: "Delete a Schema Overalay by ID" })
      @ApiResponse({
        status: 200,
-       description:ResponseMessages.CATEGORY.DELETE_SUCCESS,
+       description:ResponseMessages.SCHEMA_OVERLAY.DELETE_SUCCESS,
        type: BaseResponse<null>,
      })
      async deleteSchemaOveralay(@Body() dto: DeleteDto
      ): Promise<BaseResponse<null>> {
        await this.schemaOverlayService.deleteSchemaOverlay(dto);
    
-       return ResponseFactory.success(null, ResponseMessages.CATEGORY.DELETE_SUCCESS);
+       return ResponseFactory.success(null, ResponseMessages.SCHEMA_OVERLAY.DELETE_SUCCESS);
      }
    
 }
