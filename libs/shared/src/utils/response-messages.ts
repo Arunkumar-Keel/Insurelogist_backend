@@ -304,6 +304,21 @@ API_ENDPOINT: {
   NOT_FOUND: 'API Operation not found.',
   ALREADY_EXISTS: 'API Operation already exists with the same name and registry.',
 },
+WORKFLOW_BINDING: {
+  CREATE_SUCCESS: 'Workflow Binding created successfully.',
+  UPDATE_SUCCESS: 'Workflow Binding updated successfully.',
+  DELETE_SUCCESS: 'Workflow Binding deleted successfully.',
+  FETCH_SUCCESS: 'Workflow Binding retrieved successfully.',
+  FETCH_ALL_SUCCESS: 'All Workflow Bindings retrieved successfully.',
+  NOT_FOUND: 'Workflow Binding not found.',
+  ALREADY_EXISTS: 'Workflow Binding already exists for the given configuration.',
+  INVALID_CONFIG: 'Invalid binding configuration provided.',
+  NO_IDS: 'No valid Workflow Binding IDs provided for deletion.',
+  WORKFLOW_STEP_NOT_FOUND: 'Workflow Step not found.',
+  BINDING_TARGET_NOT_FOUND: 'Binding target not found for the provided bindingId.',
+
+
+},
 
   GENERIC: {
     OPERATION_SUCCESS: 'Operation successful.',

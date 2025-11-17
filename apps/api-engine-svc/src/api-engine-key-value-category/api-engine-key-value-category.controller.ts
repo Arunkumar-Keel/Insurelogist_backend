@@ -7,14 +7,15 @@ import { CreateApiEngineKeyValueCategoryDto, ListApiEngineKeyValueCategoryDto, U
 export class ApiEngineKeyValueCategoryController {
   constructor(private readonly apiEngineKeyValueCategoryService: ApiEngineKeyValueCategoryService) { }
   @GrpcMethod('ApiEngineService', 'CreateApiEngineKeyValueCategory')
-  async createApiEngineKeyValueCategory(data: CreateApiEngineKeyValueCategoryDto) {
+  async createApiEngineKeyValueCategory(data: CreateApiEngineKeyValueCategoryDto & { meta?: any }) {
     return this.apiEngineKeyValueCategoryService.createApiEngineKeyValueCategory(data);
   }
 
 
   @GrpcMethod('ApiEngineService', 'GetApiEngineKeyValueCategory')
-  async getApiEngineKeyValueCategory({ id }: { id: string }) {
-    const category = await this.apiEngineKeyValueCategoryService.getApiEngineKeyValueCategory(id);
+  async getApiEngineKeyValueCategory(payload: { id: string; meta?: any }) {
+    const { id, meta } = payload;
+    const category = await this.apiEngineKeyValueCategoryService.getApiEngineKeyValueCategory(id, meta);
     return category;
   }
 
@@ -68,14 +69,14 @@ export class ApiEngineKeyValueCategoryController {
     };
   }
 
-   @GrpcMethod('ApiEngineService', 'UpdateApiEngineKeyValueCategory')
-   async updateApiEngineKeyValueCategory(data: { id: string } & UpdateApiEngineKeyValueCategoryDto) {
-     const { id, ...dto } = data;
-     return this.apiEngineKeyValueCategoryService.updateApiEngineKeyValueCategory(id, dto);
-   }
-   @GrpcMethod('ApiEngineService', 'DeleteApiEngineKeyValueCategory')
-   async deleteApiEnginekeyValueCategory(data: { ids: string[] }) {
-     await this.apiEngineKeyValueCategoryService.deleteApiEnginekeyValueCategory(data.ids); return {};
+  @GrpcMethod('ApiEngineService', 'UpdateApiEngineKeyValueCategory')
+  async updateApiEngineKeyValueCategory(data: { id: string,meta?: any } & UpdateApiEngineKeyValueCategoryDto) {
+    const { id,meta, ...dto } = data;
+    return this.apiEngineKeyValueCategoryService.updateApiEngineKeyValueCategory(id, dto,meta);
+  }
+  @GrpcMethod('ApiEngineService', 'DeleteApiEngineKeyValueCategory')
+  async deleteApiEnginekeyValueCategory(data: { ids: string[],meta?:any }) {
+    await this.apiEngineKeyValueCategoryService.deleteApiEnginekeyValueCategory(data.ids,data.meta); return {};
 
-   }
+  }
 }

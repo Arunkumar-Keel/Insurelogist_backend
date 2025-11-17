@@ -4,6 +4,31 @@ import { ResponseMessages } from "@app/shared/utils/response-messages";
 
 export async function createBodyStyle(prisma: PrismaService, row: any) {
 
+   if (!row.motorBodyTypeId) {
+    throw new Error("motorBodyTypeId is required for body style");
+  }
+
+  // Validate body type exists
+  const bodyType = await prisma.motorBodyType.findFirst({
+    where: { id: row.motorBodyTypeId, isDeleted: false },
+  });
+
+  if (!bodyType) {
+    throw new Error(`Motor body type not found for id=${row.motorBodyTypeId}`);
+  }
+
+  // Check for existing style under the same body type
+  const existing = await prisma.motorBodyStyle.findFirst({
+    where: {
+      name:row.name,
+      motorBodyTypeId: row.motorBodyTypeId,
+      isDeleted: false,
+    },
+  });
+
+  if (existing) {
+    throw new Error(`Body style already exists with name: ${row.name} for body type ${row.motorBodyTypeId}`);
+  }
 
   return prisma.motorBodyStyle.create({
     data: {
@@ -16,7 +41,13 @@ export async function createBodyStyle(prisma: PrismaService, row: any) {
 }
 
 export async function createBodyType(prisma: PrismaService, row: any) {
+ const existing = await prisma.motorBodyType.findFirst({
+    where: { name: row.name, isDeleted: false },
+  });
 
+  if (existing) {
+    throw new Error(`Body type already exists with name: ${row.name}`);
+  }
   return prisma.motorBodyType.create({
     data: {
       name: row.name,
@@ -70,11 +101,21 @@ export async function createMotorKeyValue(prisma: PrismaService, row: any) {
  */
 
 export async function createGeneralCountry(prisma: PrismaService, row: any) {
+  const existing = await prisma.generalCountry.findFirst({
+    where: {
+      name: row.name,
+      code: row.code,
+      isDeleted: false,
+    },
+  });
+
+  if (existing) {
+    return ResponseFactory.conflict(ResponseMessages.GENERAL_COUNTRY.ALREADY_EXISTS)
+  }
+
   const displayName = row.code
-    ? `${row.name} - ${row.code}`
+    ? `${row.name} (${row.code})`
     : row.name;
-
-
 
   return prisma.generalCountry.create({
     data: {
@@ -94,20 +135,33 @@ export async function createGeneralCountry(prisma: PrismaService, row: any) {
  */
 export async function createGeneralState(prisma: PrismaService, row: any) {
   const country = await prisma.generalCountry.findFirst({
-    where: { id: row.countryId },
+    where: { id: row.countryId, isDeleted: false },
   });
 
   if (!country) {
-    throw new Error(`Country not found =${row.countryId}`);
+    throw new Error(`Country not found = ${row.countryId}`);
   }
 
+  const existing = await prisma.generalState.findFirst({
+    where: {
+      countryId: row.countryId,
+      name: row.name,
+      code: row.code,
+      isDeleted: false,
+    },
+  });
 
+  if (existing) {
+    throw new Error(
+      `State already exists: ${row.name} (${row.code}) for country = ${row.countryId}`,
+    );
+  }
 
-  const displayName = row.code ? `${row.name} - ${row.code}` : row.name;
+  const displayName = row.code ? `${row.name} (${row.code})` : row.name;
 
   return prisma.generalState.create({
     data: {
-      countryId: country.id,
+      countryId: row.countryId,
       name: row.name,
       code: row.code,
       displayName,
@@ -122,44 +176,73 @@ export async function createGeneralState(prisma: PrismaService, row: any) {
  */
 export async function createGeneralDistrict(prisma: PrismaService, row: any) {
   const state = await prisma.generalState.findFirst({
-    where: { id: row.stateId },
+    where: { id: row.stateId, isDeleted: false },
   });
 
   if (!state) {
     throw new Error(`State not found for stateId=${row.stateId}`);
   }
 
+  const existing = await prisma.generalDistrict.findFirst({
+    where: {
+      stateId: row.stateId,
+      name: row.name,
+      isDeleted: false,
+    },
+  });
+
+  if (existing) {
+    throw new Error(
+      `District already exists: ${row.name} for state=${row.stateId}`,
+    );
+  }
 
   const displayName = row.name;
 
   return prisma.generalDistrict.create({
     data: {
-      stateId: state.id,
+      stateId: row.stateId,
       name: row.name,
       displayName,
       isActive: row.isActive ?? true,
       isDeleted: row.isDeleted ?? false,
+
     },
   });
 }
+
 
 /**
  *  City
  */
 export async function createGeneralCity(prisma: PrismaService, row: any) {
   const district = await prisma.generalDistrict.findFirst({
-    where: { id: row.districtId },
+    where: { id: row.districtId, isDeleted: false },
   });
 
   if (!district) {
     throw new Error(`District not found for districtId=${row.districtId}`);
   }
 
+  const existing = await prisma.generalCity.findFirst({
+    where: {
+      districtId: row.districtId,
+      name: row.name,
+      isDeleted: false,
+    },
+  });
+
+  if (existing) {
+    throw new Error(
+      `City already exists: ${row.name} for districtId=${row.districtId}`,
+    );
+  }
+
   const displayName = row.name;
 
   return prisma.generalCity.create({
     data: {
-      districtId: district.id,
+      districtId: row.districtId,
       name: row.name,
       displayName,
       isActive: row.isActive ?? true,
@@ -168,32 +251,62 @@ export async function createGeneralCity(prisma: PrismaService, row: any) {
   });
 }
 
+
 /**
  *  Pin Code
  */
 export async function createGeneralPinCode(prisma: PrismaService, row: any) {
-  const [city] = await Promise.all([
-    prisma.generalCity.findFirst({ where: { id: row.cityId } }),
+  const city = await prisma.generalCity.findFirst({
+    where: { id: row.cityId, isDeleted: false },
+  });
 
-  ]);
+  if (!city) {
+    throw new Error(`City not found for cityId=${row.cityId}`);
+  }
 
-  if (!city) throw new Error(`City not found for iplCityId=${row.iplCityId}`);
+  const pincode = String(row.pincode ?? row.code ?? "").trim();
+
+  if (!pincode) {
+    throw new Error(`Invalid pincode value for row: ${JSON.stringify(row)}`);
+  }
+
+  const existing = await prisma.generalPincode.findFirst({
+    where: { pincode, isDeleted: false },
+  });
+
+  if (existing) {
+    throw new Error(`Pincode already exists: ${pincode}`);
+  }
 
   return prisma.generalPincode.create({
     data: {
-      cityId: city.id,
-      pincode: String(row.code),
+      cityId: row.cityId,
+      pincode,  
       isActive: row.isActive ?? true,
       isDeleted: row.isDeleted ?? false,
+      createdBy: row.createdBy ?? null,
+      updatedBy: row.updatedBy ?? null,
     },
   });
 }
+
+
+
 
 /**
  *  Financer List Master
  */
 export async function createGeneralfinancerList(prisma: PrismaService, row: any) {
+const existing = await prisma.generalFinancerList.findFirst({
+    where: {
+      name:row.name,
+      isDeleted: false,
+    },
+  });
 
+  if (existing) {
+    throw new Error(`Financer already exists with name: ${row.name}`);
+  }
 
   return prisma.generalFinancerList.create({
     data: {

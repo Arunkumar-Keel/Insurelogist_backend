@@ -129,7 +129,9 @@ export const DROPDOWN_FIELDS: Record<string, string[]> = {
   apiregistry: ["id", "name", "code"],
   apiendpoint: ["id", "endpointUrl", "environment", "protocol", "authType"],
   apioperation: ["id", "operationCode", "httpMethod", "protocol", "version", "apiRegistryId", "apiEndpointId", "apiCategoryId"],
-schemadependency: ["id", "schemaId", "dependsOnSchemaId", "dependencyType"],
+  schemadependency: ["id", "schemaId", "dependsOnSchemaId", "dependencyType"],
+  apienginekeyvaluestore: ["id", "keyName", "parentKeyId"],
+  workflowbinding: ["id", "environment"]
 
 };
 
@@ -175,7 +177,7 @@ export const SORTABLE_FIELDS: Record<string, string[]> = {
   apiregistry: ["createdAt", "updatedAt", "name", "code"],
   apiendpoint: ["createdAt", "updatedAt", "endpointUrl", "environment", "protocol", "authType"],
   apioperation: ["createdAt", "updatedAt", "operationCode", "httpMethod", "protocol", "version"],
-schemadependency: [ "createdAt","updatedAt","schemaId","dependsOnSchemaId","dependencyType","versionConstraint","isRequired","isActive"],
+  schemadependency: ["createdAt", "updatedAt", "schemaId", "dependsOnSchemaId", "dependencyType", "versionConstraint", "isRequired", "isActive"],
 };
 
 // Searchable fields configuration
@@ -219,7 +221,7 @@ export const SEARCHABLE_FIELDS: Record<string, string[]> = {
   schemabinding: ["versionPinned"],
   apiregistry: ["name", "code", "description"],
   apiendpoint: ["endpointUrl", "environment", "protocol", "authType"],
-  apioperation: ["operationCode",  "version", "pathTemplate", "soapAction"],
+  apioperation: ["operationCode", "version", "pathTemplate", "soapAction"],
   schemadependency: ["schemaId", "dependsOnSchemaId", "dependencyType", "versionConstraint"],
 
 

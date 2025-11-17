@@ -8,45 +8,30 @@ export class FieldDictionaryController {
   constructor(private readonly fieldDictionaryService: FieldDictionaryService) { }
 
   @GrpcMethod('ApiEngineService', 'CreateFieldDictionary')
- async createFieldDictionary(data: any) {
-  let parsedConstraints: Record<string, any> = {};
-  if (typeof data.constraints === 'string') {
-    try {
-      parsedConstraints = JSON.parse(data.constraints);
-    } catch {
-      parsedConstraints = {};
-    }
-  } else {
-    parsedConstraints = data.constraints ?? {};
-  }
+ async createFieldDictionary(data: any & { meta?: any }) {
+    const parsedData = {
+       ...data,
+       parsedConstraints: data.parsedConstraints ? JSON.parse(data.parsedConstraints) : {},
+       parsedWidgetOptions: data.parsedWidgetOptions ? JSON.parse(data.parsedWidgetOptions) : {},
 
-  let parsedWidgetOptions: Record<string, any> = {};
-  if (typeof data.widgetOptions === 'string') {
-    try {
-      parsedWidgetOptions = JSON.parse(data.widgetOptions);
-    } catch {
-      parsedWidgetOptions = {};
-    }
-  } else {
-    parsedWidgetOptions = data.widgetOptions ?? {};
-  }
+ 
+     };
+ 
 
-  const newField = await this.fieldDictionaryService.createFieldDictionary({
-    ...data,
-    constraints: parsedConstraints,
-    widgetOptions: parsedWidgetOptions,
-  });
+  const newField = await this.fieldDictionaryService.createFieldDictionary(parsedData);
 
   return {
     ...newField,
-    constraints: JSON.stringify(newField.constraints ?? {}),
-    widgetOptions: JSON.stringify(newField.widgetOptions ?? {}),
+    constraints: JSON.stringify(newField.constraints),
+    widgetOptions: JSON.stringify(newField.widgetOptions),
   };
 }
 
   @GrpcMethod('ApiEngineService', 'GetFieldDictionary')
- async getFieldDictionary({ id }: { id: string }) {
-  const dictionary = await this.fieldDictionaryService.getFieldDictionary(id)as any;
+ async getFieldDictionary(payload: { id: string; meta?: any }) {
+  const { id, meta } = payload;
+
+  const dictionary = await this.fieldDictionaryService.getFieldDictionary(id,meta)as any;
   return {
     ...dictionary,
     constraints: JSON.stringify(dictionary.constraints || {}),
@@ -54,9 +39,15 @@ export class FieldDictionaryController {
   };
 }
 @GrpcMethod('ApiEngineService', 'UpdateFieldDictionary')
-async updateFieldDictionary(data: { id: string } & UpdateFieldDictionaryDto) {
-  const { id, ...dto } = data;
-  const field = await this.fieldDictionaryService.updateFieldDictionary(id, dto);
+async updateFieldDictionary(data: { id: string,meta?: any  } & UpdateFieldDictionaryDto) {
+  const { id,meta ,...dto } = data;
+  const parsedDto = {
+     ...dto,
+     constraints: typeof dto.constraints === 'string' ? JSON.parse(dto.constraints) : dto.constraints ,
+     widgetOptions: typeof dto.widgetOptions === 'string' ? JSON.parse(dto.widgetOptions) : dto.widgetOptions ,
+
+   };
+  const field = await this.fieldDictionaryService.updateFieldDictionary(id, parsedDto,meta);
  return {
     ...field,
     constraints: JSON.stringify(field.constraints || {}),
@@ -65,8 +56,8 @@ async updateFieldDictionary(data: { id: string } & UpdateFieldDictionaryDto) {
 }
 
  @GrpcMethod('ApiEngineService', 'DeleteFieldDictionary')
-  async deleteFieldDictionary(data: { ids: string[] }) {
-    await this.fieldDictionaryService.deleteFieldDictionary(data.ids); return {};
+  async deleteFieldDictionary(data: { ids: string[],meta?:any }) {
+    await this.fieldDictionaryService.deleteFieldDictionary(data.ids,data.meta); return {};
   }
 
  @GrpcMethod('ApiEngineService', 'ListFieldDictionary')

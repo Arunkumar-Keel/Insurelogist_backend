@@ -7,16 +7,16 @@ import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 
 interface IApiEngineServiceGrpc {
-  createApiEngineKeyValueCategory(data: CreateApiEngineKeyValueCategoryDto): Observable<ApiEnginekeyValueCategory>;
-  getApiEngineKeyValueCategory(data: { id: string }): Observable<ApiEnginekeyValueCategory>;
+  createApiEngineKeyValueCategory(data: CreateApiEngineKeyValueCategoryDto,meta?: Record<string, any>): Observable<ApiEnginekeyValueCategory>;
+  getApiEngineKeyValueCategory(data: { id: string ,meta?: Record<string, any>}): Observable<ApiEnginekeyValueCategory>;
   listApiEngineKeyValueCategory(data: { page: number; limit: number }): Observable<{
     items: ApiEnginekeyValueCategory[];
     total: number;
     currentPage: number;
     page: number;
   }>;
-  updateApiEngineKeyValueCategory(data: { id: string } & UpdateApiEngineKeyValueCategoryDto): Observable<ApiEnginekeyValueCategory>;
-  deleteApiEngineKeyValueCategory(data: { ids: string[] }): Observable<{}>;
+  updateApiEngineKeyValueCategory(data: { id: string,meta?: Record<string, any>} & UpdateApiEngineKeyValueCategoryDto): Observable<ApiEnginekeyValueCategory>;
+  deleteApiEngineKeyValueCategory(data: { ids: string[],meta?: Record<string, any> }): Observable<{}>;
 }
 @Injectable()
 export class ApiengineKeyValueCategoryService {
@@ -27,14 +27,15 @@ export class ApiengineKeyValueCategoryService {
   onModuleInit() {
     this.grpcService = this.client.getService<IApiEngineServiceGrpc>('ApiEngineService');
   }
-  async createApiEngineKeyValueCategory(dto: CreateApiEngineKeyValueCategoryDto) {
-    return await firstValueFrom(this.grpcService.createApiEngineKeyValueCategory(dto));
+  async createApiEngineKeyValueCategory(dto: CreateApiEngineKeyValueCategoryDto,meta?: Record<string, any>) {
+          const payload = { ...dto, meta };  
+    return await firstValueFrom(this.grpcService.createApiEngineKeyValueCategory(payload));
 
   }
 
 
-  async getApiEngineKeyValueCategory(id: string) {
-    return await firstValueFrom(this.grpcService.getApiEngineKeyValueCategory({ id }));
+  async getApiEngineKeyValueCategory(id: string,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.getApiEngineKeyValueCategory({ id ,meta}));
   }
   async listApiEngineKeyValueCategory(pagination: {
     page: number;
@@ -77,13 +78,13 @@ export class ApiengineKeyValueCategoryService {
     };
   }
 
-  async updateApiEngineKeyValueCategory(dto: UpdateApiEngineKeyValueCategoryDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.updateApiEngineKeyValueCategory(dto));
+  async updateApiEngineKeyValueCategory(dto: UpdateApiEngineKeyValueCategoryDto & { id: string },meta?: any) {
+    return await firstValueFrom(this.grpcService.updateApiEngineKeyValueCategory({ ...dto, meta }));
   }
 
-  async deleteApiEngineKeyValueCategory(dto: DeleteDto) {
+  async deleteApiEngineKeyValueCategory(dto: DeleteDto,meta?: Record<string, any>) {
     return await firstValueFrom(
-      this.grpcService.deleteApiEngineKeyValueCategory({ ids: dto.ids })
+      this.grpcService.deleteApiEngineKeyValueCategory({ ids: dto.ids,meta })
     );
   }
 }

@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/common';
 import { ApiEngineKeyValueStoreService } from './api-engine-key-value-store.service';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 import { BaseResponse, ResponseFactory } from '@app/shared';
@@ -6,7 +6,8 @@ import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { CreateApiEngineKeyValueStoreDto, ListApiEngineKeyValueStoreDto, UpdateApiEngineKeyValueStoreDto } from './dto/key-value-store.dto';
 import { ApiEngineKeyValueStore } from './interface/api-engine-key-value-store.interface';
-
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 @Controller()
 export class ApiEngineKeyValueStoreController {
   constructor(private readonly apiEngineKeyValueStoreService: ApiEngineKeyValueStoreService) { }
@@ -19,9 +20,12 @@ export class ApiEngineKeyValueStoreController {
     type: BaseResponse<ApiEngineKeyValueStore>,
   })
  async createApiEngineKeyValueStore(
-  @Body() dto: CreateApiEngineKeyValueStoreDto
+  @Body() dto: CreateApiEngineKeyValueStoreDto,
+  @Req() req: ExpressRequest,
+  
 ): Promise<BaseResponse<ApiEngineKeyValueStore>> {
-  const keyValue = await this.apiEngineKeyValueStoreService.createApiEngineKeyValueStore(dto);
+  const meta = extractMeta(req);
+  const keyValue = await this.apiEngineKeyValueStoreService.createApiEngineKeyValueStore(dto,meta);
   const parsedResponse = {
     ...keyValue,
     metadata: typeof keyValue.metadata === 'string'
@@ -42,9 +46,13 @@ export class ApiEngineKeyValueStoreController {
     type: BaseResponse<ApiEngineKeyValueStore>,
   })
   async getApiEngineKeyValueStore(
-    @Param("id") id: string
+    @Param("id") id: string,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<ApiEngineKeyValueStore>> {
-    const keyValue = await this.apiEngineKeyValueStoreService.getApiEngineKeyValueStore(id);
+    const meta = extractMeta(req);
+
+    const keyValue = await this.apiEngineKeyValueStoreService.getApiEngineKeyValueStore(id,meta);
      const parsedResponse = {
     ...keyValue,
     metadata: typeof keyValue.metadata === 'string'
@@ -83,7 +91,14 @@ export class ApiEngineKeyValueStoreController {
       sortOrder,
       dropdown,
     });
-
+ const parsedItems = result.items.map((item: any) => ({
+      ...item,
+      metadata:
+        typeof item.metadata === 'string'
+          ? JSON.parse(item.metadata)
+          : item.metadata,
+    
+    }));
     const {
       items = [],
       total = 0,
@@ -93,7 +108,7 @@ export class ApiEngineKeyValueStoreController {
     const totalPages = Math.ceil(total / Number(limit));
 
     return ResponseFactory.success(
-      { items, total, page: currentPage, limit: Number(limit), totalPages },
+      { items:parsedItems, total, page: currentPage, limit: Number(limit), totalPages },
       ResponseMessages.KEY_VALUE.FETCH_SUCCESS
     );
   }
@@ -111,9 +126,11 @@ export class ApiEngineKeyValueStoreController {
   })
   async updateApiEngineKeyValueStore(
     @Param("id") id: string,
+    @Req() req: ExpressRequest,
     @Body() dto: UpdateApiEngineKeyValueStoreDto
   ): Promise<BaseResponse<ApiEngineKeyValueStore>> {
-    const updated = await this.apiEngineKeyValueStoreService.updateApiEngineKeyValueStore({ ...dto, id });
+    const meta = extractMeta(req);
+    const updated = await this.apiEngineKeyValueStoreService.updateApiEngineKeyValueStore({ ...dto, id },meta);
     const parsedResponse = {
     ...updated,
     metadata: typeof updated.metadata === 'string'
@@ -133,9 +150,10 @@ export class ApiEngineKeyValueStoreController {
     type: BaseResponse<null>,
   })
   async deleteApiEngineKeyValueStore(
-    @Body() dto: DeleteDto
+    @Body() dto: DeleteDto,@Req() req: ExpressRequest
   ): Promise<BaseResponse<null>> {
-    await this.apiEngineKeyValueStoreService.deleteApiEngineKeyStoreCategory(dto);
+    const meta = extractMeta(req);
+    await this.apiEngineKeyValueStoreService.deleteApiEngineKeyStoreCategory(dto,meta);
     return ResponseFactory.success(null, ResponseMessages.KEY_VALUE.DELETE_SUCCESS);
   }
 

@@ -1,5 +1,6 @@
 
 export class FieldDictionary {
+    id:string;
     name: string;
     label: string;
     dataTypeId?: string;
@@ -11,4 +12,5 @@ export class FieldDictionary {
     gProductId?: string;
     description?: string;
     isActive?: boolean;
+    isDeleted?:boolean;
 }
