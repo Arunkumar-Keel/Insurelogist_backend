@@ -116,9 +116,19 @@ this.logger.info({
   async getVehicleBodyStyle(id: string,meta?: any) {
         try {
 
-    const bodyStyle = await this.prisma.insurerBodyStyle.findUnique({
-      where: { id, isDeleted: false },
-    });
+ const bodyStyle = await this.prisma.insurerBodyStyle.findUnique({
+  where: { id, isDeleted: false },
+  include: {
+    insurerBodyType: {
+      select: {
+        id: true,
+        name: true,
+        code: true,
+      },
+    },
+  },
+});
+
     if (!bodyStyle) {
       throw new NotFoundException(`Vehicle body style with ID ${id} not found`);
     }
@@ -216,6 +226,7 @@ this.logger.info({
       await this.auditHelper.log({
         actionDesc: 'UPDATE',
         entityId: updated.id,
+        entityTypeId: 'insurerBodyStyle',
         sourceService: 'insurer-service',
         severity: 'INFO',
         fullBeforeData: existing,
@@ -237,6 +248,7 @@ this.logger.info({
       await this.auditHelper.log({
         actionDesc: 'UPDATE',
         entityId: id,
+        entityTypeId: 'insurerBodyStyle',
         sourceService: 'master-service',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },

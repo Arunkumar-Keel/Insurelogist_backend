@@ -529,36 +529,57 @@ this.logger.info(
        }
      }
 
-  private async enrichWithNames(coverage: any) {
-    try {
-      const [insurer, generalCoverage] = await Promise.all([
-        this.grpcValidator.verify(
-          'masters',
-          'GetInsurer',
-          { id: coverage.gInsurerId },
-          'insurer master',
-          { returnData: true }
-        ).catch(() => null),
-        this.grpcValidator.verify(
-          'masters',
-          'GetGeneralCoverage',
-          { id: coverage.gCoverageId },
-          'general coverage',
-          { returnData: true }
-        ).catch(() => null),
-      ]);
+private async enrichWithNames(coverage: any) {
+  console.log('coverage', coverage);
+  
+  try {
+    // First, fetch the mapping to get gProductId and gPolicyTypeId
+    const mapping = await this.prisma.insurerCoverageMap.findFirst({
+      where: {
+        iCoverageId: coverage.id,
+        isDeleted: false,
+      },
+    });
 
-      return {
-        ...coverage,
-        gInsurerName: insurer?.companyName || null,
-        gCoverageName: generalCoverage?.name || null,
-      };
-    } catch (error) {
-      return {
-        ...coverage,
-        gInsurerName: null,
-        gCoverageName: null,
-      };
-    }
+    console.log('mapping found:', mapping);
+
+    const [insurer, generalCoverage, coverageType, product, policyType] = await Promise.all([
+      this.grpcValidator.verify('masters', 'GetInsurer', { id: coverage.gInsurerId }, 'insurer master', { returnData: true }).catch(() => null),
+      this.grpcValidator.verify('masters', 'GetGeneralCoverage', { id: coverage.gCoverageId }, 'general coverage', { returnData: true }).catch(() => null),
+      coverage.gCoverageTypeId ? this.grpcValidator.verify('masters', 'GetGeneralKeyValueStore', { id: coverage.gCoverageTypeId }, 'coverage type', { returnData: true }).catch(() => null) : null,
+      // Use mapping.gProductId instead of coverage.gProductId
+      mapping?.gProductId ? this.grpcValidator.verify('masters', 'GetGeneralKeyValueStore', { id: mapping.gProductId }, 'product', { returnData: true }).catch(() => null) : null,
+      // Use mapping.gPolicyTypeId instead of coverage.gPolicyTypeId
+      mapping?.gPolicyTypeId ? this.grpcValidator.verify('masters', 'GetGeneralKeyValueStore', { id: mapping.gPolicyTypeId }, 'policy type', { returnData: true }).catch(() => null) : null,
+    ]);
+    
+    console.log('coverageType:', coverageType, 'product:', product, 'policyType:', policyType, 'generalCoverage', generalCoverage);
+    
+    return {
+      ...coverage,
+      gInsurerName: insurer?.companyName || null,
+      gCoverageName: generalCoverage?.coverage?.name || null,
+      gCoverageTypeName: coverageType?.keyName || null,
+      gProductName: product?.keyName || null,
+      gPolicyTypeName: policyType?.keyName || null,
+      // Optionally include the IDs as well
+      gProductId: mapping?.gProductId || null,
+      gPolicyTypeId: mapping?.gPolicyTypeId || null,
+    };
+  } catch (error) {
+    console.error('Error enriching coverage:', error);
+    return {
+      ...coverage,
+      gInsurerName: null,
+      gCoverageName: null,
+      gCoverageTypeName: null,
+      gProductName: null,
+      gPolicyTypeName: null,
+      gProductId: null,
+      gPolicyTypeId: null,
+    };
   }
+}
+
+
 }

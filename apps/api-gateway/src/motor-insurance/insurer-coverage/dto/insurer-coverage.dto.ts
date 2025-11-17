@@ -56,16 +56,6 @@ export class CreateInsurerCoverageDto {
   @Transform(({ value }) => value === "true" || value === true)
   @IsBoolean()
   isActive?: boolean = true;
-
-  @ApiPropertyOptional({ example: false, description: "Whether the coverage is deleted" })
-  @IsOptional()
-  @IsBoolean()
-  isDeleted?: boolean = false;
-
-  @ApiPropertyOptional({ example: "uuid-of-user", description: "User ID who created the record" })
-  @IsOptional()
-  @IsString()
-  createdBy?: string;
 }
 
 export class UpdateInsurerCoverageDto extends PartialType(CreateInsurerCoverageDto) {}
