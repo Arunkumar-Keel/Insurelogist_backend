@@ -1,4 +1,4 @@
-import {Inject, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { CreateGeneralCountryDto, UpdateGeneralCountryDto } from './dto/country.dto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RpcException } from '@nestjs/microservices';
@@ -235,7 +235,7 @@ export class CountryService {
           {
             isDeleted: true,
             isActive: false,
-            updatedAt: new Date()
+            deletedAt: new Date()
           }
         );
 

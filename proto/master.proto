@@ -575,16 +575,18 @@ message RequestMetadata {
   string correlationId = 2;
   string ipAddress = 3;
   string userAgent = 4;
-  map<string, string> additional = 5; 
+   string createdBy=5;
+  string updatedBy=6;
+  map<string, string> additional = 7; 
 }
-message CreateGeneralCountryRequest {string name = 2;string code = 3;string displayName = 4;bool isActive = 5;RequestMetadata meta = 6;}
+message CreateGeneralCountryRequest {string name = 2;string code = 3;string displayName = 4;bool isActive = 5;RequestMetadata meta = 6;string logo = 7;}
 message ListGeneralCountryRequest{int32 page = 1;int32 limit = 2;  string name = 3;string code = 4;string displayName = 5;bool isActive = 6;string createdBy = 7;string updatedBy = 8;bool isDeleted = 9;string sortBy = 10;string sortOrder = 11;
   string searchTerm = 12;        
   bool dropdown = 13;  }
 message GetGeneralCountryRequest {string id = 1;RequestMetadata meta = 2;}
 message GeneralCountryResponse { string id = 1;  string name = 2; string code = 3; string displayName = 4;bool isActive = 5;string createdAt=6;string updatedAt=7; string logo=8;}
 message ListGeneralCountryResponse { repeated CountryValue items = 1; int32 total = 2;int32 page = 3;int32 limit = 4;}
-message UpdateGeneralCountryRequest {string id = 1;string name = 2;string code = 3;string displayName = 4;bool isActive = 5;RequestMetadata meta =6;}
+message UpdateGeneralCountryRequest {string id = 1;string name = 2;string code = 3;string displayName = 4;bool isActive = 5;RequestMetadata meta =6; string logo = 7;}
 message DeleteGeneralCountryRequest   {repeated string ids = 1;RequestMetadata meta =2;}
 
 message GeneralCountryRequest { int32 page = 1;int32 limit = 2;string search = 3;}
@@ -827,6 +829,7 @@ message GeneralInsurer {
   string updatedBy = 9;
   string createdAt = 10;
   string updatedAt = 11;
+  string logo = 12;
 }
 
 // ---------------- Insurer Requests ----------------
@@ -838,7 +841,7 @@ message CreateInsurerRequest {
   int32 sortOrder = 5;
   bool isActive = 6;
   RequestMetadata meta =7;
-
+   string logo = 8;
 }
 
 message UpdateInsurerRequest {
@@ -850,7 +853,7 @@ message UpdateInsurerRequest {
   int32 sortOrder = 6;
   bool isActive = 7;
   RequestMetadata meta =8;
-
+  string logo = 9;
 }
 
 message DeleteInsurerRequest { string ids = 1;  RequestMetadata meta =2;
@@ -991,6 +994,7 @@ message GeneralFinancerListMaster {
   string updatedBy = 6;
   string createdAt = 7;
   string updatedAt = 8;
+  string logo = 9;
 }
 
 
@@ -1000,7 +1004,7 @@ message CreateGeneralFinancerListMasterRequest {
   bool isActive = 3;
   string createdBy = 4;
   RequestMetadata meta =5;
-
+  string logo = 6;
 }
 
 message UpdateGeneralFinancerListMasterRequest {
@@ -1010,7 +1014,7 @@ message UpdateGeneralFinancerListMasterRequest {
   bool isActive = 4;
   string updatedBy = 5;
   RequestMetadata meta =6;
-
+  string logo = 7;
 }
 
 message GetGeneralFinancerListMasterRequest {

@@ -6,7 +6,7 @@ import { CreateApiEngineKeyValueCategoryDto, ListApiEngineKeyValueCategoryFilter
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 
-@Controller('reference')
+@Controller()
 export class ApiengineKeyValueCategoryController {
   constructor(private readonly apiengineKeyValueCategoryService: ApiengineKeyValueCategoryService) {}
 

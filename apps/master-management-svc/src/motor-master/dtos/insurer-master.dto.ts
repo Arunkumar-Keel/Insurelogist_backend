@@ -1,9 +1,9 @@
 export class CreateInsurerDto {
-  iplInsurerId: string;
+  id: string;
   companyName: string;
   companyCode?: string;
   companyType: string;
-  iplIntegrated?: boolean;
+  logo?: string;
   websiteUrl?: string;
   sortOrder?: number;
   isActive?: boolean;
@@ -16,7 +16,7 @@ export class UpdateInsurerDto {
   companyName?: string;
   companyCode?: string;
   companyType?: string;
-  iplIntegrated?: boolean;
+  logo?: string;
   websiteUrl?: string;
   sortOrder?: number;
   isActive?: boolean;

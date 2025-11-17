@@ -40,6 +40,7 @@ export class BodyTypeService {
         {
           name: dto.name,
           isActive: dto.isActive ?? true,
+          createdBy:meta?.createdBy,
         }
       );
 
@@ -182,6 +183,8 @@ export class BodyTypeService {
         {
           name: dto.name ?? existing.name,
           isActive: dto.isActive ?? existing.isActive,
+          updatedAt:new Date(),
+          updatedBy:meta?.updatedBy
         }
       );
       this.logger.info({
@@ -314,14 +317,15 @@ export class BodyTypeService {
         );
       }
 
-      await Promise.all(
-        foundIds.map((id) =>
-          this.repo.update<MotorBodyType, Partial<MotorBodyType>>(
-            'motorBodyType',
-            { id },
-            { isDeleted: true, updatedAt: new Date() }
-          )
-        )
+    
+        await this.repo.updateMany(
+        'motorBodyType',
+        { id: { in: foundIds } },
+        {
+          isDeleted: true,
+          deletedAt: new Date(),
+          deletedBy: meta?.createdBy,
+        }
       );
       this.logger.info(
         { action: 'DELETE_BODY_TYPE_SUCCESS', ids: foundIds },

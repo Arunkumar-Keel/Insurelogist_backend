@@ -13,22 +13,22 @@ import {
 } from "class-validator";
 
 export class CreateInsurerCountryDto {
-  @ApiProperty({ example: "uuid-insurer-id", description: "Insurer global ID (foreign key)" })
+  @ApiProperty({ example: "4737726e-eb5e-4a04-94e3-ee2b439ae270", description: "Insurer global ID (foreign key)" })
   @IsString()
   @IsNotEmpty()
   gInsurerId: string;
 
-  @ApiProperty({ example: "uuid-country-id", description: "Country global ID (foreign key)" })
+  @ApiProperty({ example : '4737726e-eb5e-4a04-94e3-ee2b439ae270', description: "Country global ID (foreign key)" })
   @IsString()
   @IsNotEmpty()
   gCountryId: string;
 
-  @ApiProperty({ example: "IN001", description: "Insurer-specific country code" })
+  @ApiProperty({example : '4737726e-eb5e-4a04-94e3-ee2b439ae270',  description: "Insurer-specific country code" })
   @IsString()
   @MaxLength(50)
   code: string;
 
-  @ApiProperty({ example: "India", description: "Country name" })
+  @ApiProperty({ example: 'India', description: 'Country name' })
   @IsString()
   @MaxLength(100)
   name: string;
@@ -82,22 +82,22 @@ export class PaginationDto {
   @IsBoolean()
   isActive?: boolean;
 
-  @ApiPropertyOptional({ example: "asc", description: "Sort order" })
+  @ApiPropertyOptional({  description: "Sort order (asc, desc)"  })
   @IsOptional()
   @IsIn(["asc", "desc"])
   sortOrder?: "asc" | "desc";
 
-  @ApiPropertyOptional({ example: "search text", description: "Search term" })
+  @ApiPropertyOptional({ description: "Search term" })
   @IsOptional()
   @IsString()
   searchTerm?: string;
 
-  @ApiPropertyOptional({ example: "createdAt", description: "Sort by field" })
+  @ApiPropertyOptional({description: "Sort by field (ex: createdAt)" })
   @IsOptional()
   @IsString()
   sortBy?: string;
 
-  @ApiPropertyOptional({ example: false, description: "Dropdown flag" })
+  @ApiPropertyOptional({  description: "Dropdown flag" })
   @IsOptional()
   @Transform(({ value }) => value === "true" || value === true)
   @IsBoolean()

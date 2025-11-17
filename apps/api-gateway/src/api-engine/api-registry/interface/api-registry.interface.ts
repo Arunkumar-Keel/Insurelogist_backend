@@ -1,0 +1,12 @@
+import { ApiStatus } from "@app/shared/enums/api-engine-svc.enums";
+
+export class ApiRegistry{
+    id:string;
+    iRegistryId:string;
+    name:string;
+    code:string;
+    gProductId:string;
+    description?:string;
+    status:ApiStatus
+    isActive:boolean
+}

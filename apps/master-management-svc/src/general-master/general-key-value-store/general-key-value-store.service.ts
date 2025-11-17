@@ -84,6 +84,7 @@ export class GeneralKeyValueStoreService {
           parentKeyId: dto.parentKeyId ?? null,
           sortOrder: dto.sortOrder ?? 0,
           isActive: dto.isActive ?? true,
+          createdBy:meta?.createdBy,
         }
       );
       this.logger.info({
@@ -532,6 +533,7 @@ export class GeneralKeyValueStoreService {
           sortOrder: dto.sortOrder ?? existing.sortOrder,
           isActive: dto.isActive ?? existing.isActive,
           updatedAt: new Date(),
+          updatedBy:meta?.createdBy
         }
       );
       this.logger.info(
@@ -603,7 +605,7 @@ export class GeneralKeyValueStoreService {
           return this.repo.update<GeneralKeyValueStore, Partial<GeneralKeyValueStore>>(
             'generalKeyValueStore',
             { id },
-            { isDeleted: true, updatedAt: new Date() }
+            { isDeleted: true, deletedAt: new Date(),deletedBy:meta?.createdBy }
           );
         })
       );

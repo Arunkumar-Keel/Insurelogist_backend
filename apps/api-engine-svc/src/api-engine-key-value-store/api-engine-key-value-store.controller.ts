@@ -8,23 +8,38 @@ export class ApiEngineKeyValueStoreController {
   constructor(private readonly apiEngineKeyValueStoreService: ApiEngineKeyValueStoreService) { }
 
   @GrpcMethod('ApiEngineService', 'createApiEngineKeyValueStore')
-  async createApiEngineKeyValueStore(data: any) {
+async createApiEngineKeyValueStore(data: any) {
+  const parsedData = {
+    ...data,
+    metadata: data.metadata ? JSON.parse(data.metadata) : {},
+    isActive: data.active 
+  };
 
-    const newStore = await this.apiEngineKeyValueStoreService.createApiEngineKeyValueStore({
-      ...data,
-      
-    });
-    return {
-      ...newStore,
-    };
-  }
+
+  const newStore = await this.apiEngineKeyValueStoreService.createApiEngineKeyValueStore(parsedData);
+  
+  const response = {
+    ...newStore,
+    metadata: JSON.stringify(newStore.metadata), 
+    active: newStore.isActive 
+  };
+  
+  return response;
+}
 
 
   @GrpcMethod('ApiEngineService', 'GetApiEngineKeyValueStore')
-  async getApiEngineKeyValueStore({ id }: { id: string }) {
-    const category = await this.apiEngineKeyValueStoreService.getApiEngineKeyValueStore(id);
-    return category;
+ async getApiEngineKeyValueStoreGrpc({ id }: { id: string }) {
+  const store = await this.apiEngineKeyValueStoreService.getApiEngineKeyValueStore(id);
+  if (!store) {
+    return null;
   }
+  return {
+    ...store,
+    metadata: JSON.stringify(store.metadata), 
+  };
+}
+
 
   @GrpcMethod('ApiEngineService', 'ListApiEngineKeyValueStore')
   async listApiEngineKeyValueStore(payload: ListApiEngineKeyValueStoreDto): Promise<{

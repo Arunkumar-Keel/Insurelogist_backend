@@ -7,6 +7,10 @@ export interface GeneralKeyValueCategory {
   isDeleted?: boolean;
   createdAt?: Date;
   updatedAt?: Date;
+  deletedAt?:Date;
+  createdBy:string;
+  updateBy:string;
+  deletedBy:string;
 }
 
 export interface GeneralCategoryRelation {
@@ -16,4 +20,7 @@ export interface GeneralCategoryRelation {
    isDeleted?: boolean;
   createdAt?: Date;
   updatedAt?: Date;
+  createdBy:string;
+  updatedBy:string;
+  deletedAt?:Date;
 }

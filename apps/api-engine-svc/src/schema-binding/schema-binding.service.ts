@@ -1,31 +1,410 @@
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma-service/prisma.service';
-import { CreateSchemaBindingDto } from './dto/schema-binding.dto';
+import { CreateSchemaBindingDto, UpdateSchemaBindingDto } from './dto/schema-binding.dto';
+import { ResponseFactory } from '@app/shared';
+import { ResponseMessages } from '@app/shared/utils/response-messages';
+import type { Logger } from 'pino';
+import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
+import { SchemaBinding } from './interface/schema-binding.interface';
+import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
 export class SchemaBindingService {
-    private readonly repo: RepositoryService;
-    constructor(private readonly prisma: PrismaService,
-      
-    ) {
-      this.repo = new RepositoryService(prisma);
-    }
+  private readonly repo: RepositoryService;
+  constructor(private readonly prisma: PrismaService,
+    private readonly auditHelper: AuditPublisher,
+    @Inject('LOGGER') private readonly logger: Logger,
 
-    async createSchemaBinding(dto: CreateSchemaBindingDto): Promise<any> {
-       
-        const newSchemaBinding = await this.repo.create('schemaBinding', {
+  ) {
+    this.repo = new RepositoryService(prisma);
+  }
+
+  async createSchemaBinding(payload: { meta?: any } & CreateSchemaBindingDto): Promise<any> {
+    const { meta, ...dto } = payload;
+
+    try {
+      const schemaExists = await this.repo.findFirst('schema', { id: dto.schemaId, isDeleted: false });
+      if (!schemaExists) {
+        this.logger.warn(`Schema not found for schemaId: ${dto.schemaId}`);
+
+        return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
+      }
+
+      if (dto.apiEngineKeyValueStoreId) {
+        const kvExists = await this.repo.findFirst('apiEngineKeyValueStore', {
+          id: dto.apiEngineKeyValueStoreId,
+          isDeleted: false,
+        });
+        if (!kvExists) {
+          this.logger.warn(`Invalid apiEngineKeyValueStoreId: ${dto.apiEngineKeyValueStoreId}`);
+          return ResponseFactory.notFound('Invalid apiEngineKeyValueStoreId provided');
+        }
+        const existingBinding = await this.repo.findFirst('schemaBinding', {
           schemaId: dto.schemaId,
           bindingContext: dto.bindingContext,
-          bindingTargetId:dto.bindingTargetId,
+          bindingTargetId: dto.bindingTargetId,
+          environment: dto.environment,
+          isDeleted: false,
+
+        });
+
+        if (existingBinding) {
+          this.logger.warn(
+            `Duplicate SchemaBinding detected for schemaId: ${dto.schemaId}, targetId: ${dto.bindingTargetId}, context: ${dto.bindingContext}, env: ${dto.environment}`
+          );
+          return ResponseFactory.conflict(
+            ResponseMessages.SCHEMA_BINDING.DUPLICATE
+          );
+        }
+      }
+
+      const newSchemaBinding = await this.repo.create<SchemaBinding, Partial<SchemaBinding>>(
+        'schemaBinding',
+        {
+          schemaId: dto.schemaId,
+          bindingContext: dto.bindingContext,
+          bindingTargetId: dto.bindingTargetId,
           bindingTargetType: dto.bindingTargetType,
           environment: dto.environment,
           versionPinned: dto.versionPinned,
-          apiEngineKeyValueStoreId:dto.apiEngineKeyValueStoreId,
+          apiEngineKeyValueStoreId: dto.apiEngineKeyValueStoreId,
           isActive: dto.isActive ?? true,
-    
-        });
-    
-        return newSchemaBinding;
+          createdBy: meta?.createdBy
+        },
+      );
+
+      this.logger.info(`SchemaBinding created successfully: ${newSchemaBinding.id}`);
+      await this.auditHelper.log({
+        entityId: newSchemaBinding.id,
+        actionDesc: 'CREATE',
+        sourceService: 'api-engine-service',
+        severity: 'INFO',
+        fullBeforeData: null,
+        fullAfterData: newSchemaBinding,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+
+      return newSchemaBinding;
+    } catch (error) {
+      this.logger.error({ action: 'CREATE_SCHEMA_BINDING_ERROR', error: error.message, stack: error.stack });
+
+      await this.auditHelper.log({
+        actionDesc: 'CREATE',
+        sourceService: 'api-engine-service',
+        severity: 'ERROR',
+        fullBeforeData: null,
+        fullAfterData: null,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+
+
+      throw error;
+    }
+  }
+
+  async getSchemaBinding(id: string, meta?: any) {
+    try {
+
+      const field = await this.repo.findFirst<any>('schemaBinding', {
+        id,
+        isDeleted: false,
+      });
+
+      if (!field) {
+        this.logger.warn(
+          { action: 'GET_SCHEMA_BINDING_NOT_FOUND', id },
+          'Schema binding not found'
+        );
+        return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
       }
+
+      const apiCategory = field.apiEngineKeyValueStoreId
+        ? await this.repo.findFirst<any>('apiEngineKeyValueStore', { id: field.apiCategoryId })
+        : null;
+      const schema = field.schemaId
+        ? await this.repo.findFirst<any>('schema', { id: field.schemaId })
+        : null;
+
+      const result = {
+        ...field,
+
+        apiCategory,
+        schema,
+      };
+      this.logger.info(
+        { action: 'GET_SCHEMA_BINDING_SUCCESS', id, },
+        'Schema binding details fetched successfully'
+      );
+
+      await this.auditHelper.log({
+        entityId: id,
+        actionDesc: 'VIEW',
+        sourceService: 'api-engine-service',
+        severity: 'INFO',
+        fullBeforeData: null,
+        fullAfterData: result,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
+      return result;
+    } catch (error) {
+      this.logger.error(
+        { action: 'GET_SCHEMA_BINDING_ERROR', id, error: error.message, stack: error.stack },
+        'Error while fetching binding'
+      );
+
+      await this.auditHelper.log({
+        actionDesc: 'GET',
+        sourceService: 'api-engine-service',
+        severity: 'ERROR',
+        fullBeforeData: null,
+        fullAfterData: null,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+
+      throw error;
+    }
+  }
+
+  async updateSchemaBinding(id: string, dto: UpdateSchemaBindingDto, meta?: any) {
+
+    try {
+      const existing = await this.repo.findFirst('schemaBinding', { id, isDeleted: false });
+      if (!existing) {
+        this.logger.warn(`SchemaBinding not found for id: ${id}`);
+        return ResponseFactory.notFound(ResponseMessages.SCHEMA_BINDING.NOT_FOUND);
+      }
+      if (dto.schemaId) {
+        const schemaExists = await this.repo.findFirst('schema', {
+          id: dto.schemaId,
+          isDeleted: false,
+        });
+        if (!schemaExists) {
+          this.logger.warn(`Invalid schemaId: ${dto.schemaId}`);
+          return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
+        }
+      }
+
+      if (dto.apiEngineKeyValueStoreId) {
+        const kvExists = await this.repo.findFirst('apiEngineKeyValueStore', {
+          id: dto.apiEngineKeyValueStoreId,
+          isDeleted: false,
+        });
+        if (!kvExists) {
+          this.logger.warn(`Invalid apiEngineKeyValueStoreId: ${dto.apiEngineKeyValueStoreId}`);
+          return ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND);
+        }
+      }
+      if (
+        dto.schemaId &&
+        dto.bindingContext &&
+        dto.bindingTargetId &&
+        dto.environment
+      ) {
+        const duplicate = await this.repo.findFirst('schemaBinding', {
+          id: { not: id },
+          schemaId: dto.schemaId,
+          bindingContext: dto.bindingContext,
+          bindingTargetId: dto.bindingTargetId,
+          environment: dto.environment,
+          isDeleted: false,
+        });
+
+        if (duplicate) {
+          this.logger.warn(
+            `Duplicate SchemaBinding found for schemaId: ${dto.schemaId}, targetId: ${dto.bindingTargetId}, context: ${dto.bindingContext}, env: ${dto.environment}`
+          );
+          return ResponseFactory.conflict(
+           ResponseMessages.SCHEMA_BINDING.DUPLICATE
+          );
+        }
+      }
+
+      const updated = await this.repo.update<SchemaBinding, Partial<SchemaBinding>>(
+        'schemaBinding',
+        { id },
+        {
+          ...dto,
+          updatedBy: meta?.updatedBy,
+        }
+      );
+
+      this.logger.info(`SchemaBinding updated successfully: ${id}`);
+
+      await this.auditHelper
+        .log({
+          entityId: id,
+          actionDesc: 'UPDATE',
+          sourceService: 'api-engine-service',
+          severity: 'INFO',
+          fullBeforeData: existing,
+          fullAfterData: updated,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch(err => this.logger.error('Audit log failed', err));
+
+      return updated;
+    } catch (error) {
+      this.logger.error(
+        { action: 'UPDATE_SCHEMA_BINDING_ERROR', error: error.message, stack: error.stack },
+        'Error while updating SchemaBinding'
+      );
+
+      await this.auditHelper
+        .log({
+          actionDesc: 'UPDATE',
+          sourceService: 'api-engine-service',
+          severity: 'ERROR',
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch(err => this.logger.error('Audit log failed', err));
+
+      throw error;
+    }
+  }
+
+  async deleteSchemaBinding(ids: string[] | string, meta?: any) {
+    try {
+      const idArray = Array.isArray(ids)
+        ? ids.filter(Boolean)
+        : ids.split(',').map(id => id.trim()).filter(Boolean);
+
+      if (idArray.length === 0) {
+        return ResponseFactory.validationError([
+          { code: 'INVALID_ARGUMENT', message: 'No valid IDs provided for deletion' },
+        ]);
+      }
+
+      const existing = await this.repo.findAll<SchemaBinding>('schemaBinding', {
+        where: { id: { in: idArray }, isDeleted: false },
+      });
+
+      const foundIds = existing.map(d => d.id);
+      const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+
+      if (notFoundIds.length > 0) {
+        this.logger.warn({ action: 'DELETE_BINDING_NOT_FOUND', notFoundIds });
+        return ResponseFactory.notFound(
+          `Schema Binding with IDs ${notFoundIds.join(', ')} not found or already deleted`
+        );
+      }
+
+      await Promise.all(
+        foundIds.map(id =>
+          this.repo.update<SchemaBinding, Partial<SchemaBinding>>(
+            'schemaBinding',
+            { id },
+            { isDeleted: true, deletedAt: new Date() }
+          )
+        )
+      );
+      this.logger.info({ action: 'DELETE_SCHEMA_BINDING_SUCCESS', deletedIds: foundIds });
+
+      this.auditHelper.log({
+        entityId: foundIds.join(','),
+        actionDesc: 'DELETE',
+        sourceService: 'api-engine-service',
+        severity: 'INFO',
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+
+    } catch (error) {
+      this.logger.error({ action: 'DELETE_SCHEMA_BINDING_ERROR', error: error.message, stack: error.stack });
+
+      await this.auditHelper.log({
+        actionDesc: 'DELETE',
+        sourceService: 'api-engine-service',
+        severity: 'ERROR',
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => console.error('Audit log failed', err));
+
+      throw error;
+    }
+
+  }
+
+ async listSchemaBinding(pagination: {
+  page?: number;
+  limit?: number;
+  filters?: Record<string, any>;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  searchTerm?: string;
+  dropdown?: boolean;
+}) {
+  const {
+    page = 1,
+    limit = 10,
+    filters = {},
+    sortBy = 'createdAt',
+    sortOrder = 'desc',
+    searchTerm,
+    dropdown = false,
+  } = pagination;
+  const { where, orderBy, take, skip, select } = buildQueryOptions({
+    entityName: 'schemabinding',
+    filters,
+    searchTerm,
+    sortBy,
+    sortOrder,
+    page,
+    limit,
+    dropdown,
+    deletedField: 'isDeleted',
+  });
+
+  where.isDeleted = false;
+
+  const query: any = { where, orderBy };
+  if (select && Object.keys(select).length > 0) query.select = select;
+  else query.include = { schema: true };
+
+  const disablePagination = !page || !limit || limit <= 0;
+  if (!dropdown && !disablePagination) {
+    query.take = take;
+    query.skip = skip;
+  }
+
+
+  const [items, total] = await Promise.all([
+    this.repo.findAll<any>('schemaBinding', query),
+    this.repo.count<any>('schemaBinding', where),
+  ]);
+  return {
+    items: items,
+    total,
+    page,
+    totalPages: Math.ceil(total / (limit || 1)),
+    limit,
+  };
+}
+
+
+
+
 }

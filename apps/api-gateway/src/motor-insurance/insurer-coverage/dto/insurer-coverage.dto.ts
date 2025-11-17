@@ -77,12 +77,12 @@ export class ListInsurerCoverageDto extends PaginationDto {
   @IsUUID()
   gInsurerId?: string;
 
-  @ApiProperty({example : ' c1134688-9032-40e2-bc0e-c5f04fb3b984', description : 'general product id'})
+  @ApiPropertyOptional({ description : 'general product id'})
   @IsOptional()
   @IsString()
   gProductId : string;
 
-  @ApiProperty({example : ' c1134688-9032-40e2-bc0e-c5f04fb3b984', description : 'general policy Type id'})
+  @ApiPropertyOptional({ description : 'general policy Type id'})
   @IsOptional()
    @IsString()
   gPolicyTypeId : string;

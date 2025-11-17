@@ -61,6 +61,7 @@ ResponseMessages.GENERAL_PINCODE.ALREADY_EXISTS    );
     cityId: dto.cityId,
     pincode: dto.pincode,
     isActive: dto.isActive ?? true,
+    createdBy:meta?.createdBy,
   };
 
   const newPincode = await this.repo.create<GeneralPincode, Partial<GeneralPincode>>(
@@ -404,6 +405,8 @@ return newPincode
           pincode: finalPincode,
           cityId: finalCityId,
           isActive: dto.isActive ?? existing.isActive,
+          updatedAt:new Date(),
+          updatedBy:meta?.updatedBy
         }
       );
       this.logger.info({ action: 'UPDATE_PINCODE_SUCCESS', pincodeId: id }, 'Pincode updated successfully');
@@ -467,14 +470,15 @@ return newPincode
       }
 
       // Soft delete all found pincodes
-      await Promise.all(
-        foundIds.map(id =>
-          this.repo.update<GeneralPincode, Partial<GeneralPincode>>(
-            'generalPincode',
-            { id },
-            { isDeleted: true, updatedAt: new Date() }
-          )
-        )
+      
+      await this.repo.updateMany(
+        'generalPincode',
+        { id: { in: foundIds } },
+        {
+          isDeleted: true,
+          deletedAt: new Date(),
+          deletedBy: meta?.createdBy,
+        }
       );
     }
     catch (error) {

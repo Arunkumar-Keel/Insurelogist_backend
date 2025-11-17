@@ -47,6 +47,7 @@ export class GeneralKeyValueCategoryService {
           code: dto.code,
           description: dto.description,
           isActive: dto.isActive ?? true,
+          createdBy:meta?.createdBy
         }
       );
       this.logger.info(
@@ -122,6 +123,7 @@ export class GeneralKeyValueCategoryService {
             childCategoryId: newCategory.id,
             parentCategoryId: dto.parentCategoryId,
             isActive: true,
+            createdBy:meta?.createdBy,
           }
         );
       }
@@ -508,6 +510,8 @@ export class GeneralKeyValueCategoryService {
           description: dto.description ?? existing.description,
           code: dto.code ?? existing.code,
           isActive: dto.isActive ?? existing.isActive,
+          updatedAt:new Date(),
+          updateBy:meta?.updatedBy,
         },
       );
       this.logger.info(
@@ -599,7 +603,7 @@ export class GeneralKeyValueCategoryService {
             { childCategoryId: { in: foundIds } },
           ],
         },
-        { isDeleted: true, isActive: false, updatedAt: new Date() }
+        { isDeleted: true, isActive: false, deletedAt: new Date(),deletedBy:meta?.createdBy }
       );
       this.logger.info({
         action: 'DELETE_GENERAL_KEY_VALUE_CATEGORY_SUCCESS',
@@ -609,7 +613,7 @@ export class GeneralKeyValueCategoryService {
       await this.repo.updateMany(
         'generalKeyValueCategory',
         { id: { in: foundIds } },
-        { isDeleted: true, isActive: false, updatedAt: new Date() }
+        { isDeleted: true, isActive: false, deletedAt: new Date(),deletedBy:meta?.createdBy }
       );
       this.logger.info({
         action: 'DELETE_GENERAL_KEY_VALUE_CATEGORY_SUCCESS',

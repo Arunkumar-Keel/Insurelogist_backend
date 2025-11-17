@@ -12,12 +12,14 @@ import type { Logger } from 'pino';
 export class GeneralInsurerService {
   private readonly repo: RepositoryService;
 
-  constructor(private readonly prisma: PrismaService,
+  constructor(
+    private readonly prisma: PrismaService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
   ) {
     this.repo = new RepositoryService(prisma);
   }
+
   async createInsurerMaster(payload: { meta?: any } & CreateInsurerDto) {
     const { meta, ...dto } = payload;
     try {
@@ -42,12 +44,15 @@ export class GeneralInsurerService {
         companyName: dto.companyName,
         companyCode: dto.companyCode,
         companyType: dto.companyType,
+        logo: dto.logo,
         websiteUrl: dto.websiteUrl,
         sortOrder: dto.sortOrder ?? 0,
         isActive: dto.isActive ?? true,
         isDeleted: dto.deleted ?? false,
-        createdBy: dto.createdBy,
+        createdBy: meta?.createdBy,
+        createdAt: new Date(),
       });
+
       this.logger.info(
         {
           action: 'CREATE_INSURER_SUCCESS',
@@ -55,8 +60,8 @@ export class GeneralInsurerService {
         },
         'New insurer created successfully'
       );
+
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
         entityId: newInsurer.id,
         actionDesc: 'CREATE',
         sourceService: 'master-service',
@@ -67,14 +72,15 @@ export class GeneralInsurerService {
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
       }).catch(err => console.error('Audit log failed', err));
+
       return newInsurer;
     } catch (error) {
       this.logger.error(
         { action: 'CREATE_INSURER_ERROR', error: error.message },
         'Failed to create insurer',
       );
+
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
         actionDesc: 'CREATE',
         sourceService: 'master-service',
         severity: 'ERROR',
@@ -103,12 +109,13 @@ export class GeneralInsurerService {
         );
         return ResponseFactory.notFound(`Insurer master with ID ${id} not found`);
       }
+
       this.logger.info(
         { action: 'GET_INSURER_SUCCESS', insurerId: id },
         'Insurer fetched successfully',
       );
+
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
         entityId: insurer.id,
         actionDesc: 'VIEW',
         sourceService: 'master-service',
@@ -119,14 +126,15 @@ export class GeneralInsurerService {
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
       }).catch(err => console.error('Audit log failed', err));
+
       return insurer;
     } catch (error) {
       this.logger.error(
         { action: 'GET_INSURER_ERROR', insurerId: id, error: error.message },
         'Failed to fetch insurer',
       );
+
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
         actionDesc: 'VIEW',
         sourceService: 'master-service',
         severity: 'ERROR',
@@ -136,50 +144,50 @@ export class GeneralInsurerService {
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
       }).catch(err => console.error('Audit log failed', err));
+
       throw error;
-
-
     }
   }
 
-
-  async updateInsurerMaster(dto: { id: string } & UpdateInsurerDto, meta?: any) {
+  async updateInsurerMaster(id: string, dto: UpdateInsurerDto, meta?: any) {
     try {
       const existing = await this.repo.findFirst<GeneralInsurer>('generalInsurer', {
-        id: dto.id,
+        id,
         isDeleted: false,
       });
 
       if (!existing) {
         this.logger.warn(
-          { action: 'UPDATE_INSURER_NOT_FOUND', insurerId: dto.id },
-          `Insurer with ID ${dto.id} not found`,
+          { action: 'UPDATE_INSURER_NOT_FOUND', insurerId: id },
+          `Insurer with ID ${id} not found`,
         );
-        return ResponseFactory.notFound(`Insurer master with ID ${dto.id} not found`);
+        return ResponseFactory.notFound(`Insurer master with ID ${id} not found`);
       }
 
       const updated = await this.repo.update<GeneralInsurer, Partial<GeneralInsurer>>(
         'generalInsurer',
-        { id: dto.id },
+        { id },
         {
           companyName: dto.companyName ?? existing.companyName,
           companyCode: dto.companyCode ?? existing.companyCode,
           companyType: dto.companyType ?? existing.companyType,
+          logo: dto.logo ?? existing.logo,
           websiteUrl: dto.websiteUrl ?? existing.websiteUrl,
           sortOrder: dto.sortOrder ?? existing.sortOrder,
           isActive: dto.isActive ?? existing.isActive,
           isDeleted: dto.deleted ?? existing.isDeleted,
-          updatedBy: dto.updatedBy,
+          updatedBy: meta?.updatedBy,
           updatedAt: new Date(),
         }
       );
+
       this.logger.info(
         { action: 'UPDATE_INSURER_SUCCESS', insurerId: updated.id },
         'Insurer updated successfully',
       );
+
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
-        entityId: dto.id,
+        entityId: id,
         actionDesc: 'UPDATE',
         sourceService: 'master-service',
         severity: 'INFO',
@@ -190,15 +198,15 @@ export class GeneralInsurerService {
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
       }).catch(err => console.error('Audit log failed', err));
+
       return updated;
-    }
-    catch (error) {
+    } catch (error) {
       this.logger.error(
         { action: 'UPDATE_INSURER_ERROR', error: error.message },
         'Failed to update insurer',
       );
+
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
         actionDesc: 'UPDATE',
         sourceService: 'master-service',
         severity: 'ERROR',
@@ -280,7 +288,6 @@ export class GeneralInsurerService {
     };
   }
 
-
   async deleteInsurerMaster(ids: string[] | string, meta?: any) {
     try {
       const idArray = Array.isArray(ids)
@@ -309,16 +316,17 @@ export class GeneralInsurerService {
           this.repo.update<GeneralInsurer, Partial<GeneralInsurer>>(
             'generalInsurer',
             { id },
-            { isDeleted: true, updatedAt: new Date() }
+            { isDeleted: true, deletedAt: new Date(),deletedBy: meta?.createdBy, }
           )
         )
       );
+
       this.logger.info(
         { action: 'DELETE_INSURER_SUCCESS', ids: foundIds },
         'Insurer(s) marked as deleted successfully',
       );
+
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
         entityId: foundIds.join(','),
         actionDesc: 'DELETE',
         sourceService: 'master-service',
@@ -334,6 +342,7 @@ export class GeneralInsurerService {
         { action: 'DELETE_INSURER_ERROR', error: error.message, stack: error.stack },
         'Error occurred while deleting insurer'
       );
+
       await this.auditHelper.log({
         actionDesc: 'DELETE',
         sourceService: 'master-service',
@@ -344,8 +353,8 @@ export class GeneralInsurerService {
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
       }).catch(err => console.error('Audit log failed', err));
+
       throw error;
     }
   }
-
 }

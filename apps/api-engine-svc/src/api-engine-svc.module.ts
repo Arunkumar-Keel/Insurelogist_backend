@@ -14,6 +14,10 @@ import { FormOverLayModule } from './form-overlay/form-overlay-model';
 import { SchemaOverlayModule } from './schema-overlay/schema-overlay.module';
 import { SchemaDependencyModule } from './schema-dependency/schema-dependency.module';
 import { SchemaBindingModule } from './schema-binding/schema-binding.module';
+import { AppLoggerModule } from '@app/shared/logger';
+import { ApiRegistryModule } from './api-registry/api-registry.module';
+import { ApiEndpointsModule } from './api-endpoints/api-endpoints.module';
+import { ApiOperationModule } from './api-operation/api-operation.module';
 
 @Module({
   imports: [
@@ -30,6 +34,11 @@ import { SchemaBindingModule } from './schema-binding/schema-binding.module';
     SchemaOverlayModule,
     SchemaDependencyModule,
     SchemaBindingModule,
+    AppLoggerModule,
+    ApiRegistryModule,
+    ApiEndpointsModule,
+    ApiOperationModule,
+    
   ],
   providers: [PrismaService],  
   

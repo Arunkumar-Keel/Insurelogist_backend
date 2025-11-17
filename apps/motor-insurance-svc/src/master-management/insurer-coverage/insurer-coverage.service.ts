@@ -22,6 +22,8 @@ export class InsurerCoverageService {
 
   async createInsurerCoverage(payload: { meta?: any } & CreateInsurerCoverageDto) {
    const { meta, ...dto } = payload;
+   console.log('dtoooo', dto);
+   
 
     try {
       const existing = await this.prisma.insurerCoverage.findFirst({
