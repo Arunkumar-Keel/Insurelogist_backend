@@ -229,7 +229,7 @@ enum TransformFnCategory {
   object
 }
 
-model transformFnDictionary {
+model TransformFnDictionary {
   id           String              @id @default(uuid())
   code         String //"to_upper", "date_fmt"
   name         String
@@ -319,7 +319,7 @@ model FieldMapping {
   fieldDictionary FieldDictionary         @relation("FieldMappingsRef", fields: [fieldId], references: [id])
   insurerRegistry InsurerRegistry         @relation("InsurerRegistryFieldMappings", fields: [iRegistryId], references: [id])
   apiCategory     ApiEngineKeyValueStore? @relation("FieldApiOperationRef", fields: [apiCategoryId], references: [id])
-  transformFns    transformFnDictionary?  @relation(fields: [transformFnId], references: [id])
+  transformFns    TransformFnDictionary?  @relation(fields: [transformFnId], references: [id])
   dataDirection   ApiEngineKeyValueStore  @relation("DataDirectionRef", fields: [dataDirectionId], references: [id])
 
   //@@unique([fieldId, iRegistryId, apiCategoryId, version, dataDirection, isDeleted])
