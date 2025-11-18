@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/common';
 import { FieldmappingService } from './fieldmapping.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
@@ -6,7 +6,8 @@ import { BaseResponse, ResponseFactory } from '@app/shared';
 import { FieldMapping } from './interface/fieldmapping.interface';
 import { CreateFieldMappingDto, ListFieldMappingDto, UpdateFieldMappingDto } from './dto/fieldmapping.dto';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
-
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 @Controller()
 export class FieldmappingController {
   constructor(private readonly fieldmappingService: FieldmappingService) { }
@@ -19,9 +20,12 @@ export class FieldmappingController {
     type: BaseResponse<FieldMapping>,
   })
   async createFieldMapping(
-    @Body() dto: CreateFieldMappingDto
+    @Body() dto: CreateFieldMappingDto,
+     @Req() req: ExpressRequest,
   ): Promise<BaseResponse<FieldMapping>> {
-    const field = await this.fieldmappingService.createFieldMapping(dto);
+      const meta = extractMeta(req);
+
+    const field = await this.fieldmappingService.createFieldMapping(dto,meta);
     const parsedResponse = {
       ...field,
       mappingConfig:
@@ -40,9 +44,12 @@ export class FieldmappingController {
     type: BaseResponse<FieldMapping>,
   })
   async getFieldMapping(
-    @Param("id") id: string
+    @Param("id") id: string,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<FieldMapping>> {
-    const keyValue = await this.fieldmappingService.getFieldMapping(id) as any;
+    const meta = extractMeta(req);
+    const keyValue = await this.fieldmappingService.getFieldMapping(id,meta) as any;
     return ResponseFactory.success({
       ...keyValue,
       mappingConfig: keyValue.mappingConfig ? JSON.parse(keyValue.mappingConfig) : {},
@@ -57,24 +64,24 @@ export class FieldmappingController {
   })
   async updateFieldMapping(
     @Param("id") id: string,
-    @Body() dto: UpdateFieldMappingDto
-  ): Promise<BaseResponse<FieldMapping>> {
-    const field = await this.fieldmappingService.updateFieldMapping({ ...dto, id });
-    const parseConfig = (config: any) => {
-      try {
-        if (typeof config === 'string') {
-          const first = JSON.parse(config);
-          return typeof first === 'string' ? JSON.parse(first) : first;
-        }
-        return config;
-      } catch {
-        return config;
-      }
-    };
+    @Body() dto: UpdateFieldMappingDto,
+    @Req() req: ExpressRequest
 
-    const parsedResponse = {
+  ): Promise<BaseResponse<FieldMapping>> {
+        const meta = extractMeta(req);
+   
+    const parsedDto = {
+      ...dto,
+      mappingConfig: typeof dto.mappingConfig === "string"
+          ? JSON.parse(dto.mappingConfig)
+          : dto.mappingConfig,
+    };
+        const field = await this.fieldmappingService.updateFieldMapping({ ...parsedDto, id },meta);
+ const parsedResponse = {
       ...field,
-      mappingConfig: parseConfig(field.mappingConfig),
+      mappingConfig:
+        typeof field.mappingConfig === "string" ? JSON.parse(field.mappingConfig) : field.mappingConfig,
+      
     };
     return ResponseFactory.success(parsedResponse, ResponseMessages.FIELD_MAPPING.UPDATED_SUCCESS);
   }
@@ -86,9 +93,11 @@ export class FieldmappingController {
     description: ResponseMessages.FIELD_MAPPING.DELETED_SUCCESS,
     type: BaseResponse<null>,
   })
-  async deleteFieldMapping(@Body() dto: DeleteDto
+  async deleteFieldMapping(@Body() dto: DeleteDto,
+    @Req() req: ExpressRequest
   ): Promise<BaseResponse<null>> {
-    await this.fieldmappingService.deleteFieldMapping(dto);
+    const meta = extractMeta(req);
+    await this.fieldmappingService.deleteFieldMapping(dto,meta);
 
     return ResponseFactory.success(null, ResponseMessages.FIELD_MAPPING.DELETED_SUCCESS);
   }

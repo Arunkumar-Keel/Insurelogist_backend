@@ -24,7 +24,6 @@ export class FieldDictionaryService {
 
  async createFieldDictionary(payload: { meta?: any } & FieldDictionaryDto) {
   const { meta, ...dto } = payload;
-console.log(dto,"jnmkjkm")
   try {
     const dataType = await this.repo.findFirst('apiEngineKeyValueStore', {
       id: dto.dataTypeId,
@@ -365,7 +364,6 @@ async updateFieldDictionary(
       'fieldDictionary',
       { id, isDeleted: false },
     );
-console.log(dto,"jjujjuh")
     if (!existing) {
       this.logger.warn(
         { action: 'UPDATE_FIELD_DICTIONARY_NOT_FOUND', fieldId: id },

@@ -17,6 +17,7 @@ import { ApiRegistryModule } from './api-registry/api-registry.module';
 import { ApiEndpointsModule } from './api-endpoints/api-endpoints.module';
 import { ApiOperationModule } from './api-operation/api-operation.module';
 import { WorkflowBindingModule } from './workflow-binding/workflow-binding.module';
+import { WorkflowStepFieldMappingModule } from './workflow-step-field-mapping/workflow-step-field-mapping.module';
 
 @Module({
   imports: [
@@ -54,7 +55,8 @@ import { WorkflowBindingModule } from './workflow-binding/workflow-binding.modul
     ApiRegistryModule,
     ApiEndpointsModule,
     ApiOperationModule,
-    WorkflowBindingModule
+    WorkflowBindingModule,
+    WorkflowStepFieldMappingModule
   ],
   exports: [
     ClientsModule,            

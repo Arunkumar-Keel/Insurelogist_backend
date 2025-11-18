@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CreateSchemaBindingDto, ListSchemaBindingDto, UpdateSchemaBindingDto } from './dto/schema-binding.dto';
+import { CreateSchemaBindingDto, UpdateSchemaBindingDto } from './dto/schema-binding.dto';
 import { firstValueFrom, Observable } from 'rxjs';
 import { SchemaBinding } from './interface/schema-binding.interface';
 import type { ClientGrpc } from '@nestjs/microservices';

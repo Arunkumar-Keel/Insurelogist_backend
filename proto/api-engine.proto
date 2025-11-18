@@ -102,6 +102,11 @@ rpc UpdateWorkflowBinding(updateWorkflowBindingRequest) returns (WorkflowBinding
 rpc DeleteWorkflowBinding(DeleteRequest) returns (Empty);
 rpc ListWorkflowBinding(ListWorkflowBindingRequest) returns (WorkflowBindingListResponse);
 
+rpc CreateWorkflowStepFieldMapping(createWorkflowStepFieldMappingRequest) returns (WorkflowStepFieldMappingResponse);
+rpc GetWorkflowStepFieldMapping(GetRequest) returns (WorkflowStepFieldMappingResponse);
+rpc UpdateWorkflowStepFieldMapping(updateWorkflowStepFieldMappingRequest) returns (WorkflowStepFieldMappingResponse);
+rpc DeleteWorkflowStepFieldMapping(DeleteRequest) returns (Empty);
+rpc ListWorkflowStepFieldMapping(ListWorkflowStepMappingRequest) returns(WorkflowStepFieldMappingListResponse);
 }
 
 
@@ -409,6 +414,8 @@ message CreateFieldDictionaryRequest {
   string gProductId = 9;
   string description = 10;
   bool isActive = 11;
+ RequestMetadata meta =12;
+
 }
 
 message UpdateFieldDictionaryRequest {
@@ -424,6 +431,8 @@ message UpdateFieldDictionaryRequest {
   string gProductId = 10;
   string description = 11;
   bool isActive = 12;
+    RequestMetadata meta =13;
+
 }
 
 message ListFieldDictionaryRequest {int32 page = 1;int32 limit = 2; bool isActive = 3;string createdBy = 4;string updatedBy = 5;bool isDeleted = 6;string sortBy=7;string sortOrder=8;bool dropdown=9;string searchTerm=10;string fieldCategoryId=11;string gProductId=12;string widgetTypeId=13;string dataTypeId=14;}
@@ -450,6 +459,8 @@ message CreateFieldMappingRequest {
   string mappingConfig = 7;
   string version = 8;
   bool isActive = 9;
+  RequestMetadata meta =10;
+
 }
 message UpdateFieldMappingRequest {
   string id=1;
@@ -462,6 +473,8 @@ message UpdateFieldMappingRequest {
   string mappingConfig = 8;
   string version = 9;
   bool isActive = 10;
+  RequestMetadata meta =11;
+
 }
 message FieldMappingResponse {
   string id = 1;
@@ -509,6 +522,8 @@ message CreateSchemaRequest {
   string effectiveFrom = 8;
   string effectiveTo=9;
   bool isActive = 10;
+  RequestMetadata meta =11;
+
 }
 message UpdateSchemaRequest {
   string id=1;
@@ -522,6 +537,8 @@ message UpdateSchemaRequest {
   string effectiveFrom = 9;
   string effectiveTo=10;
   bool isActive = 11;
+  RequestMetadata meta =13;
+
 }
 message ListSchemaRequest {int32 page = 1;int32 limit = 2; bool isActive = 3;string createdBy = 4;string updatedBy = 5;bool isDeleted = 6;string sortBy=7;string sortOrder=8;bool dropdown=9;string searchTerm=10;string apiCategoryId=11;}
 message SchemaList {
@@ -1228,5 +1245,66 @@ message ListWorkflowBindingRequest{
 
 message WorkflowBindingListResponse{
    repeated WorkflowBindingResponse items = 1;
+int32 total = 2;int32 page = 3;int32 limit = 4;
+}
+
+message createWorkflowStepFieldMappingRequest{
+  string workflowStepId=1;
+  string fieldId=2;
+  string externalField=3;
+  string direction=4;
+  string  mappingConfig=5;
+  bool isActive=6;
+  string createdBy=7;
+  string createdAt=8;
+  RequestMetadata meta=9;
+  
+}
+message updateWorkflowStepFieldMappingRequest{
+  string id=1;
+  string workflowStepId=2;
+  string fieldId=3;
+  string externalField=4;
+  string direction=5;
+  string  mappingConfig=6;
+  bool isActive=7;
+  string createdBy=8;
+  string createdAt=9;
+  RequestMetadata meta=10;
+}
+message WorkflowStepFieldMappingResponse{
+  string id =1;
+  string workflowStepId=2;
+  workflowStep workflowStep=3;
+ string fieldId=4;
+ fieldDictionary field=5;
+  string externalField=6;
+  string direction=7;
+  string  mappingConfig=8;
+  bool isActive=9;
+  string createdBy=10;
+  string updatedBy=11;
+  string createdAt=12;
+  string updatedAt=13;
+
+}
+message ListWorkflowStepMappingRequest{
+   int32 page = 1;
+   int32 limit = 2;
+    bool isActive = 3;
+    string createdBy = 4;
+    string updatedBy = 5;
+    bool isDeleted = 6;
+    string sortBy=7;
+    string sortOrder=8;
+    bool dropdown=9;
+    string searchTerm=10;
+    string workflowStepId=11;
+    string fieldId=12;
+
+}
+
+message WorkflowStepFieldMappingListResponse{
+   repeated WorkflowStepFieldMappingResponse items = 1;
 int32 total = 2;int32 page = 3;int32 limit = 4;
 }
