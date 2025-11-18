@@ -2,6 +2,7 @@ import { PaginationDto } from "@app/shared/dtos/pagination.dto";
 import { Transform } from "class-transformer";
 import { IsOptional, IsBoolean, IsString, IsEnum } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger/dist";
+import { DataDirection } from "@app/shared/enums/api-engine-svc.enums";
 
 export class CreateFieldMappingDto {
     @ApiProperty({
@@ -46,8 +47,14 @@ export class CreateFieldMappingDto {
         }
         return value;
     })
-    mappingConfig?:Record<string, any>;
-
+    mappingConfig?:string;
+ @ApiProperty({
+    description: 'Data direction',
+    example: "request"
+  })
+  @IsEnum(DataDirection)
+  @IsString()
+  dataDirection: DataDirection;
     @ApiProperty({
         example: "proposalRequest.customer.name",
         required: false,
@@ -135,7 +142,7 @@ export class UpdateFieldMappingDto {
         }
         return value;
     })
-    mappingConfig?: Record<string, any>;
+    mappingConfig?: string;
 
     @ApiPropertyOptional({
         example: "proposalRequest.customer.name",

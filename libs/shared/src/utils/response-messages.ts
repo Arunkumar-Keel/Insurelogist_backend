@@ -319,6 +319,26 @@ WORKFLOW_BINDING: {
 
 
 },
+WORKFLOW_STEP_FIELD_MAPPING: {
+  CREATE_SUCCESS: 'Workflow Step Field Mapping created successfully.',
+  UPDATE_SUCCESS: 'Workflow Step Field Mapping updated successfully.',
+  DELETE_SUCCESS: 'Workflow Step Field Mapping deleted successfully.',
+
+  FETCH_SUCCESS: 'Workflow Step Field Mapping retrieved successfully.',
+  FETCH_ALL_SUCCESS: 'All Workflow Step Field Mappings retrieved successfully.',
+
+  NOT_FOUND: 'Workflow Step Field Mapping not found.',
+  ALREADY_EXISTS: 'Workflow Step Field Mapping already exists for the given workflow step, field, and direction.',
+
+  WORKFLOW_STEP_NOT_FOUND: 'Workflow Step not found.',
+  FIELD_NOT_FOUND: 'Field Dictionary entry not found.',
+  
+  INVALID_DIRECTION: 'Invalid direction provided. Allowed values are "INBOUND" or "OUTBOUND".',
+  INVALID_CONFIG: 'Invalid mapping configuration provided.',
+
+  INTERNAL_ERROR: 'An unexpected error occurred while processing Workflow Step Field Mapping.',
+  NO_IDS: 'No valid Workflow Step Field Mapping IDs provided for deletion.',
+},
 
   GENERIC: {
     OPERATION_SUCCESS: 'Operation successful.',

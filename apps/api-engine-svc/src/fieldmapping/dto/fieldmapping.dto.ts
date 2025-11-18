@@ -1,14 +1,14 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
-import { Prisma, DataDirection } from "@prisma/client-api-engine";
+import { DataDirection } from "@app/shared/enums/api-engine-svc.enums";
 import { PartialType } from "@nestjs/mapped-types";
 
 export class CreateFieldMappingDto {
     fieldId: string;
     iRegistryId: string;
     apiCategoryId: string;
-    mappingConfig?: Prisma.JsonValue;
+    mappingConfig?: Record<string, any>;
     externalFieldPath?: string;
-    dataDirection: DataDirection;
+    dataDirection: DataDirection ;
     transformFnId?: string;
     version: string;
     isActive?: boolean;

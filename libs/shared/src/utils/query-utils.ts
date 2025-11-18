@@ -131,7 +131,8 @@ export const DROPDOWN_FIELDS: Record<string, string[]> = {
   apioperation: ["id", "operationCode", "httpMethod", "protocol", "version", "apiRegistryId", "apiEndpointId", "apiCategoryId"],
   schemadependency: ["id", "schemaId", "dependsOnSchemaId", "dependencyType"],
   apienginekeyvaluestore: ["id", "keyName", "parentKeyId"],
-  workflowbinding: ["id", "environment"]
+  workflowbinding: ["id", "environment"],
+  workflowstepfieldmapping: ["id", "workflowStepId", "fieldId", "externalField"]
 
 };
 
@@ -178,6 +179,7 @@ export const SORTABLE_FIELDS: Record<string, string[]> = {
   apiendpoint: ["createdAt", "updatedAt", "endpointUrl", "environment", "protocol", "authType"],
   apioperation: ["createdAt", "updatedAt", "operationCode", "httpMethod", "protocol", "version"],
   schemadependency: ["createdAt", "updatedAt", "schemaId", "dependsOnSchemaId", "dependencyType", "versionConstraint", "isRequired", "isActive"],
+  workflowstepfieldmapping: ["createdAt", "updatedAt", "workflowStepId", "fieldId", "externalField"],
 };
 
 // Searchable fields configuration
@@ -223,6 +225,7 @@ export const SEARCHABLE_FIELDS: Record<string, string[]> = {
   apiendpoint: ["endpointUrl", "environment", "protocol", "authType"],
   apioperation: ["operationCode", "version", "pathTemplate", "soapAction"],
   schemadependency: ["schemaId", "dependsOnSchemaId", "dependencyType", "versionConstraint"],
+  workflowstepfieldmapping: ["externalField", "direction"],
 
 
 
