@@ -12,13 +12,11 @@ const SCHEMA_PATH = path.join(
   "schema.prisma"
 );
 
-
 function getModelFieldsFromSchema(modelName: string): string[] {
   const schema = fs.readFileSync(SCHEMA_PATH, "utf8");
 
   const className = modelName.charAt(0).toUpperCase() + modelName.slice(1);
 
-  // Find the model block
   const regex = new RegExp(`model\\s+${className}\\s+{([\\s\\S]*?)}`, "m");
   const match = schema.match(regex);
 
@@ -29,7 +27,6 @@ function getModelFieldsFromSchema(modelName: string): string[] {
 
   const body = match[1];
 
-  // Extract fields (ignore relations, indexes, comments)
   return body
     .split("\n")
     .map((l) => l.trim())
@@ -40,16 +37,13 @@ function getModelFieldsFromSchema(modelName: string): string[] {
         !l.startsWith("///") &&
         !l.startsWith("@") &&
         !l.startsWith("}") &&
-        !l.includes("[]") && // skip relation arrays
+        !l.includes("[]") &&
         !l.includes("@relation") &&
-        !l.includes("@@") // skip indexes & constraints
+        !l.includes("@@")
     )
-    .map((l) => l.split(" ")[0]); // return only field name
+    .map((l) => l.split(" ")[0]);
 }
 
-// ---------------------------------------------
-// 🔍 Extract all models from schema.prisma
-// ---------------------------------------------
 async function getAllModelNames() {
   const schema = fs.readFileSync(SCHEMA_PATH, "utf8");
 
@@ -61,9 +55,6 @@ async function getAllModelNames() {
   });
 }
 
-// ---------------------------------------------
-// 📤 Export ALL models into CSV files
-// ---------------------------------------------
 async function exportAllToCSV() {
   const models = await getAllModelNames();
 
@@ -87,14 +78,18 @@ async function exportAllToCSV() {
 
       const csvLines: string[] = [];
 
-      // CSV header row always included
       csvLines.push(headers.join(","));
 
-      // CSV data rows
       for (const row of rows) {
         const values = headers.map((h) => {
           const value = row[h];
+
           if (value === null || value === undefined) return "";
+
+          if (typeof value === "object") {
+            return `"${JSON.stringify(value).replace(/"/g, '""')}"`;
+          }
+
           return `"${String(value).replace(/"/g, '""')}"`;
         });
 
