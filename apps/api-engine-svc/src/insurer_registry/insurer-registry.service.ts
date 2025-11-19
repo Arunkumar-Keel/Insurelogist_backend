@@ -3,8 +3,10 @@ import { RpcException } from '@nestjs/microservices';
 import { PrismaService } from '../prisma-service/prisma.service';
 import { DynamicGrpcValidationService } from '../../../../libs/grpc/dynamic-grpc-validation.service';
 
-function toGrpcTimestamp(date: Date | null) {
-  return date ? { seconds: Math.floor(date.getTime() / 1000), nanos: 0 } : null;
+function toGrpcTimestamp(date: Date | null | undefined) {
+  if (!date) return null;
+  const seconds = Math.floor(date.getTime() / 1000);
+  return { seconds, nanos: 0 };
 }
 
 @Injectable()
@@ -41,6 +43,7 @@ export class InsurerRegistryService {
 
       let registry: any;
       let product: any;
+      let productEnv: any;
 
       if (existingRegistry) {
         console.log('Service - Registry already exists, checking product...');
@@ -53,49 +56,82 @@ export class InsurerRegistryService {
             gProductId: dto.gProductId || '',
             gSubProductId: dto.gSubProductId || '',
             gVehicleCategoryId: dto.gVehicleCategoryId || '',
-            environment: dto.environment || 'dev',
             isDeleted: false,
           },
         });
 
         if (existingProduct) {
-          throw new RpcException(
-            'Product configuration already exists for this insurer.'
-          );
-        }
+          // Check if environment config already exists
+          const existingEnv = await this.prisma.insurerProductRegistryEnv.findFirst({
+            where: {
+              insurerProductRegistryId: existingProduct.id,
+              environment: dto.environment || 'dev',
+              isDeleted: false,
+            },
+          });
 
-        registry = existingRegistry;
-        
-        // Create new product for existing registry
-        product = await this.prisma.insurerProductRegistry.create({
-          data: {
-            iRegistryId: registry.id,
-            gLobId: dto.gLobId || '',
-            gProductId: dto.gProductId || '',
-            gSubProductId: dto.gSubProductId || '',
-            gVehicleCategoryId: dto.gVehicleCategoryId || '',
-            environment: dto.environment || 'dev',
-            integrationStatus: dto.integrationStatus || 'pending',
-            onboardedAt: dto.onboardedAt ? new Date(dto.onboardedAt) : null,
-            notes: dto.notes || '',
-            isActive: dto.isActive ?? true,
-            createdBy: dto.createdBy || '',
-          },
-        });
+          if (existingEnv) {
+            throw new RpcException(
+              'Product configuration with this environment already exists for this insurer.'
+            );
+          }
+
+          // Create new environment for existing product
+          registry = existingRegistry;
+          product = existingProduct;
+          
+          productEnv = await this.prisma.insurerProductRegistryEnv.create({
+            data: {
+              insurerProductRegistryId: product.id,
+              environment: dto.environment || 'dev',
+              integrationStatus: dto.integrationStatus || 'pending',
+              onboardedAt: dto.onboardedAt ? new Date(dto.onboardedAt) : null,
+              notes: dto.notes || '',
+              isActive: dto.isActive ?? true,
+              createdBy: dto.createdBy || 'system',
+            },
+          });
+        } else {
+          // Create new product for existing registry
+          registry = existingRegistry;
+          
+          product = await this.prisma.insurerProductRegistry.create({
+            data: {
+              iRegistryId: registry.id,
+              gLobId: dto.gLobId || '',
+              gProductId: dto.gProductId || '',
+              gSubProductId: dto.gSubProductId || '',
+              gVehicleCategoryId: dto.gVehicleCategoryId || '',
+              isActive: dto.isActive ?? true,
+              createdBy: dto.createdBy || 'system',
+            },
+          });
+
+          productEnv = await this.prisma.insurerProductRegistryEnv.create({
+            data: {
+              insurerProductRegistryId: product.id,
+              environment: dto.environment || 'dev',
+              integrationStatus: dto.integrationStatus || 'pending',
+              onboardedAt: dto.onboardedAt ? new Date(dto.onboardedAt) : null,
+              notes: dto.notes || '',
+              isActive: dto.isActive ?? true,
+              createdBy: dto.createdBy || 'system',
+            },
+          });
+        }
       } else {
-        // Create new registry
+        // Create new registry, product, and environment
         registry = await this.prisma.insurerRegistry.create({
           data: {
             gInsurerId: dto.gInsurerId,
             lastCheckedAt: dto.lastCheckedAt ? new Date(dto.lastCheckedAt) : null,
             isActive: dto.isActive ?? true,
-            createdBy: dto.createdBy || '',
+            createdBy: dto.createdBy || 'system',
           },
         });
 
         console.log('Service - Registry created:', registry.id);
 
-        // Create linked insurer product registry
         product = await this.prisma.insurerProductRegistry.create({
           data: {
             iRegistryId: registry.id,
@@ -103,21 +139,28 @@ export class InsurerRegistryService {
             gProductId: dto.gProductId || '',
             gSubProductId: dto.gSubProductId || '',
             gVehicleCategoryId: dto.gVehicleCategoryId || '',
+            isActive: dto.isActive ?? true,
+            createdBy: dto.createdBy || 'system',
+          },
+        });
+
+        productEnv = await this.prisma.insurerProductRegistryEnv.create({
+          data: {
+            insurerProductRegistryId: product.id,
             environment: dto.environment || 'dev',
             integrationStatus: dto.integrationStatus || 'pending',
             onboardedAt: dto.onboardedAt ? new Date(dto.onboardedAt) : null,
             notes: dto.notes || '',
             isActive: dto.isActive ?? true,
-            createdBy: dto.createdBy || '',
+            createdBy: dto.createdBy || 'system',
           },
         });
       }
 
-
-      const response = this.mapToResponse(registry, product);
+      const response = this.mapToResponse(registry, product, productEnv);
       console.log('Service - Mapped response:', JSON.stringify(response, null, 2));
       
-      return response;
+      return { insurer_registry: response };
     } catch (error) {
       console.error('Service - Create Error:', error);
       throw new RpcException(error.message || 'Create operation failed.');
@@ -129,21 +172,27 @@ export class InsurerRegistryService {
     try {
       console.log('Service - Get by ID:', id);
 
+      if (!id || !id.trim()) {
+        throw new RpcException('Invalid ID provided');
+      }
+
       const registry = await this.prisma.insurerRegistry.findFirst({
-       where: {
-    id: id?.trim(), 
-    isDeleted: false,
-  },
+        where: {
+          id: id.trim(), 
+          isDeleted: false,
+        },
       });      
-            console.log('existingexisting', registry);
+      
+      console.log('Service - Registry found:', registry);
 
       if (!registry) {
         throw new RpcException(`InsurerRegistry with ID ${id} not found.`);
       }
 
+      // FIX: Query products by iRegistryId matching the registry.id
       const product = await this.prisma.insurerProductRegistry.findFirst({
         where: { 
-          iRegistryId: id, 
+          iRegistryId: registry.id,  // This should match the registry ID
           isDeleted: false 
         },
         orderBy: {
@@ -151,9 +200,26 @@ export class InsurerRegistryService {
         }
       });
 
-      const response = this.mapToResponse(registry, product);
-      return response;
+      console.log('Service - Product found:', product);
+
+      const productEnv = product ? await this.prisma.insurerProductRegistryEnv.findFirst({
+        where: { 
+          insurerProductRegistryId: product.id, 
+          isDeleted: false 
+        },
+        orderBy: {
+          createdAt: 'desc'
+        }
+      }) : null;
+
+      console.log('Service - ProductEnv found:', productEnv);
+
+      const response = this.mapToResponse(registry, product, productEnv);
+      console.log('Service - Final mapped response:', JSON.stringify(response, null, 2));
+      
+      return { insurer_registry: response };
     } catch (error) {
+      console.error('Service - Get Error:', error);
       throw new RpcException(error.message || 'Get operation failed.');
     }
   }
@@ -161,6 +227,10 @@ export class InsurerRegistryService {
   async updateInsurerRegistry(dto: any) {
     try {
       console.log('Service - Update DTO received:', JSON.stringify(dto, null, 2));
+
+      if (!dto.id) {
+        throw new RpcException('ID is required for update');
+      }
 
       const existing = await this.prisma.insurerRegistry.findUnique({ 
         where: { id: dto.id } 
@@ -171,7 +241,7 @@ export class InsurerRegistryService {
       }
 
       const updateData: any = {
-        updatedBy: dto.updated_by || '',
+        updatedBy: dto.updated_by || 'system',
         updatedAt: new Date(),
       };
 
@@ -183,8 +253,8 @@ export class InsurerRegistryService {
         updateData.isActive = dto.isActive;
       }
 
-      if (dto.last_checked_at) {
-        updateData.lastCheckedAt = new Date(dto.last_checked_at.seconds * 1000);
+      if (dto.lastCheckedAt) {
+        updateData.lastCheckedAt = new Date(dto.lastCheckedAt.seconds * 1000);
       }
 
       const updatedRegistry = await this.prisma.insurerRegistry.update({
@@ -196,7 +266,7 @@ export class InsurerRegistryService {
 
       const updatedProduct = await this.prisma.insurerProductRegistry.findFirst({
         where: { 
-          iRegistryId: dto.id, 
+          iRegistryId: updatedRegistry.id,  // Fixed: use updatedRegistry.id
           isDeleted: false 
         },
         orderBy: {
@@ -204,10 +274,20 @@ export class InsurerRegistryService {
         }
       });
 
-      const response = this.mapToResponse(updatedRegistry, updatedProduct);
+      const productEnv = updatedProduct ? await this.prisma.insurerProductRegistryEnv.findFirst({
+        where: { 
+          insurerProductRegistryId: updatedProduct.id, 
+          isDeleted: false 
+        },
+        orderBy: {
+          createdAt: 'desc'
+        }
+      }) : null;
+
+      const response = this.mapToResponse(updatedRegistry, updatedProduct, productEnv);
       console.log('Service - Mapped update response:', JSON.stringify(response, null, 2));
 
-      return response;
+      return { insurer_registry: response };
     } catch (error) {
       console.error('Service - Update Error:', error);
       throw new RpcException(error.message || 'Update operation failed.');
@@ -215,62 +295,102 @@ export class InsurerRegistryService {
   }
 
   /** LIST */
-  async listInsurerRegistry(filters: {
-    page: number;
-    limit: number;
-    isActive?: boolean;
+async listInsurerRegistry(filters: {
+  page: number;
+  limit: number;
+  isActive?: boolean;
   isDeleted?: boolean;
+  dropdown?: boolean;
   [key: string]: any;
-  }) {
-    try {
-      console.log('Service - List filters received:', JSON.stringify(filters, null, 2));
+}) {
+  try {
+    console.log('Service - List filters received:', JSON.stringify(filters, null, 2));
 
-        const { page, limit, isActive, isDeleted = false, ...otherFilters } = filters;
+    const { page, limit, isActive, isDeleted = false, dropdown, ...otherFilters } = filters;
 
-      const skip = (page - 1) * limit;
+    const where: any = { isDeleted };
+    
+    if (isActive !== undefined) {
+      where.isActive = isActive;
+    }
 
-      // Build where clause
-      const where: any = { isDeleted };
-      
-      if (isActive !== undefined) {
-        where.isActive = isActive;
-      }
-      const [registries, totalItems] = await Promise.all([
-        this.prisma.insurerRegistry.findMany({
-          skip,
-          take: limit,
-          where,
-          orderBy: { createdAt: 'desc' },
-          include: {
-            InsurerProductRegistry: {
-              where: { isDeleted: false },
-              orderBy: { createdAt: 'desc' },
-              take: 1, 
-            }
-          }
-        }),
-        this.prisma.insurerRegistry.count({ where }),
-      ]);
-
-      const items = registries.map((reg) => {
-        const product = reg.InsurerProductRegistry?.[0] || null;
-        return this.mapToResponse(reg, product);
+    if (dropdown === true) {
+      const registries = await this.prisma.insurerRegistry.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          gInsurerId: true,
+          isActive: true,
+        }
       });
-       console.log('items', items)
-       
+
+      console.log('Service - Dropdown mode - Found registries:', registries.length);
+
+      const items = registries.map((reg) => ({
+        id: reg.id,
+        gInsurerId: reg.gInsurerId,
+        isActive: reg.isActive,
+      }));
+
       return {
         insurer_registries: items,
-        total_count: totalItems,
-        page,
-        page_size: limit,
+        total_count: items.length,
+        page: 1,
+        page_size: items.length,
       };
-    } catch (error) {
-      console.error('Service - List Error:', error);
-      throw new RpcException(error.message || 'List operation failed.');
     }
-  }
 
-  async deleteInsurerRegistries(ids: string[], deletedBy? :'user001') {
+    const skip = (page - 1) * limit;
+
+    const [registries, totalItems] = await Promise.all([
+      this.prisma.insurerRegistry.findMany({
+        skip,
+        take: limit,
+        where,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          InsurerProductRegistry: {
+            where: { isDeleted: false },
+            orderBy: { createdAt: 'desc' },
+            take: 1,
+            include: {
+              insurerProductRegistryEnvs: {
+                where: { isDeleted: false },
+                orderBy: { createdAt: 'desc' },
+                take: 1,
+              }
+            }
+          }
+        }
+      }),
+      this.prisma.insurerRegistry.count({ where }),
+    ]);
+
+    console.log('Service - Found registries:', registries.length);
+
+    const items = registries.map((reg) => {
+      const product = reg.InsurerProductRegistry?.[0] || null;
+      const productEnv = product?.insurerProductRegistryEnvs?.[0] || null;
+      return this.mapToResponse(reg, product, productEnv);
+    });
+    
+    console.log('Service - Mapped items:', items.length);
+    
+    return {
+      insurer_registries: items,
+      total: totalItems,
+      page,
+      limit: limit,
+    };
+    
+  } catch (error) {
+    console.error('Service - List Error:', error);
+    throw new RpcException(error.message || 'List operation failed.');
+  }
+}
+
+  async deleteInsurerRegistries(ids: string[], deletedBy?: string) {
     try {
       console.log('Service - Delete IDs received:', ids);
       console.log('Service - Deleted by:', deletedBy);
@@ -290,24 +410,46 @@ export class InsurerRegistryService {
             continue;
           }
 
-          await this.prisma.$transaction([
-            this.prisma.insurerRegistry.update({
+          await this.prisma.$transaction(async (tx) => {
+            // Soft delete registry
+            await tx.insurerRegistry.update({
               where: { id },
               data: { 
                 isDeleted: true,
-                deletedBy: deletedBy || '',
+                deletedBy: deletedBy || 'system',
                 deletedAt: new Date()
               },
-            }),
-            this.prisma.insurerProductRegistry.updateMany({
-              where: { iRegistryId: id },
-              data: { 
-                isDeleted: true,
-                deletedBy: deletedBy || '',
-                deletedAt: new Date()
-              },
-            }),
-          ]);
+            });
+
+            // Get all products for this registry
+            const products = await tx.insurerProductRegistry.findMany({
+              where: { iRegistryId: id, isDeleted: false }
+            });
+
+            // Soft delete all products
+            if (products.length > 0) {
+              await tx.insurerProductRegistry.updateMany({
+                where: { iRegistryId: id },
+                data: { 
+                  isDeleted: true,
+                  deletedBy: deletedBy || 'system',
+                  deletedAt: new Date()
+                },
+              });
+
+              // Soft delete all environment configs
+              await tx.insurerProductRegistryEnv.updateMany({
+                where: { 
+                  insurerProductRegistryId: { in: products.map(p => p.id) }
+                },
+                data: { 
+                  isDeleted: true,
+                  deletedBy: deletedBy || 'system',
+                  deletedAt: new Date()
+                },
+              });
+            }
+          });
           
           deletedCount++;
           console.log('Service - Successfully deleted:', id);
@@ -331,28 +473,35 @@ export class InsurerRegistryService {
     }
   }
 
-  private mapToResponse(reg: any, product: any | null) {
+  private mapToResponse(reg: any, product: any | null, productEnv: any | null) {
     const response = {
-      id: reg.id,
-      gInsurerId: reg.gInsurerId,
+      id: reg.id || '',
+      gInsurerId: reg.gInsurerId || '',
       gLobId: product?.gLobId || '',
       gProductId: product?.gProductId || '',
       gSubProductId: product?.gSubProductId || '',
       gVehicleCategoryId: product?.gVehicleCategoryId || '',
-      environment: product?.environment || 'dev',
-      integrationStatus: product?.integrationStatus || 'pending',
-      onboardedAt: product?.onboardedAt?.toISOString?.() || '',
-      notes: product?.notes || '',
-      last_checked_at: toGrpcTimestamp(reg.lastCheckedAt),
-      isActive: reg.isActive,
-      isDeleted: reg.isDeleted,
-      created_by: reg.createdBy || '',
-      updated_by: reg.updatedBy || '',
-      deleted_by: reg.deletedBy || '',
-      created_at: toGrpcTimestamp(reg.createdAt),
-      updated_at: toGrpcTimestamp(reg.updatedAt),
-      deleted_at: toGrpcTimestamp(reg.deletedAt),
+      environment: productEnv?.environment || 'dev',
+      integrationStatus: productEnv?.integrationStatus || 'pending',
+      onboardedAt: productEnv?.onboardedAt ? productEnv.onboardedAt.toISOString() : '',
+      notes: productEnv?.notes || '',
+      lastCheckedAt:  reg.lastCheckedAt ? reg.lastCheckedAt.toISOString() : '',
+      isActive: reg.isActive ?? true,
+      isDeleted: reg.isDeleted ?? false,
+      createdBy: reg.createdBy || '',
+      updatedBy: reg.updatedBy || '',
+      deletedBy: reg.deletedBy || '',
+      createdAt:reg.createdAt ? reg.createdAt.toISOString() : '',
+      updatedAt: reg.updatedAt ? reg.updatedAt.toISOString() : '',
+      deletedAt: reg.deleted_at ?  reg.deletedAt.toISOString() : '',
     };
+
+    console.log('Service - Mapping response:', {
+      registryId: reg.id,
+      hasProduct: !!product,
+      hasProductEnv: !!productEnv,
+      response
+    });
 
     return response;
   }

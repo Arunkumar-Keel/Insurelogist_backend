@@ -7,20 +7,20 @@ import { CreateFormSectionDto, UpdateFormSectionDto } from '../dtos/form-section
 export class FormSectionController {
   constructor(private readonly formSectionService: FormSectionService) {}
 
-  @GrpcMethod('MasterManagementService', 'CreateFormSection')
+  @GrpcMethod('ApiEngineService', 'CreateFormSection')
   async createFormSection(data: CreateFormSectionDto & { meta?: any }) {
     const formSection = await this.formSectionService.createFormSection(data);
     return { formSection };
   }
 
-  @GrpcMethod('MasterManagementService', 'GetFormSection')
+  @GrpcMethod('ApiEngineService', 'GetFormSection')
   async getFormSection(payload: { id: string; meta?: any }) {
     const { id, meta } = payload;
     const formSection = await this.formSectionService.getFormSection(id, meta);
     return { formSection };
   }
 
-  @GrpcMethod('MasterManagementService', 'ListFormSection')
+  @GrpcMethod('ApiEngineService', 'ListFormSection')
   async listFormSection(payload: {
     page?: number;
     limit?: number;
@@ -76,20 +76,20 @@ export class FormSectionController {
     };
   }
 
-  @GrpcMethod('MasterManagementService', 'UpdateFormSection')
+  @GrpcMethod('ApiEngineService', 'UpdateFormSection')
   async updateFormSection(data: { id: string; meta?: any } & UpdateFormSectionDto) {
     const { id, meta, ...dto } = data;
     const formSection = await this.formSectionService.updateFormSection(id, dto, meta);
     return { formSection };
   }
 
-  @GrpcMethod('MasterManagementService', 'DeleteFormSection')
+  @GrpcMethod('ApiEngineService', 'DeleteFormSection')
   async deleteFormSection(data: { ids: string[]; meta?: any }) {
     await this.formSectionService.deleteFormSection(data.ids, data.meta);
     return {};
   }
 
-  @GrpcMethod('MasterManagementService', 'SearchFormSection')
+  @GrpcMethod('ApiEngineService', 'SearchFormSection')
   async searchFormSection(payload: {
     page?: number;
     limit?: number;

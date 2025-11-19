@@ -15,6 +15,10 @@ import { SchemaOverlayModule } from './schema-overlay/schema-overlay.module';
 import { SchemaDependencyModule } from './schema-dependency/schema-dependency.module';
 import { SchemaBindingModule } from './schema-binding/schema-binding.module';
 import { AppLoggerModule } from '@app/shared/logger';
+import { FormSectionModule } from './form-section/form-section-module';
+import { FormTemplateModule } from './form-template/form-template.module';
+import { FormuiSchemaModule } from './form-ui-schema/form-ui-schema.module';
+import { FormBindingModule } from './form-binding/form-binding.module';
 import { ApiRegistryModule } from './api-registry/api-registry.module';
 import { ApiEndpointsModule } from './api-endpoints/api-endpoints.module';
 import { ApiOperationModule } from './api-operation/api-operation.module';
@@ -37,6 +41,10 @@ import { WorkflowStepFieldMappingModule } from './workflow-step-field-mapping/wo
     SchemaDependencyModule,
     SchemaBindingModule,
     AppLoggerModule,
+    FormSectionModule,
+    FormTemplateModule,
+    FormuiSchemaModule,
+    FormBindingModule
     ApiRegistryModule,
     ApiEndpointsModule,
     ApiOperationModule,

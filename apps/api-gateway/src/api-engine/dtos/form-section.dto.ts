@@ -8,7 +8,8 @@ import {
   IsUUID,
   MaxLength,
   MinLength,
-  ArrayMinSize
+  ArrayMinSize,
+  ArrayNotEmpty
 } from 'class-validator';
 import { Type, Transform } from 'class-transformer';
 import { PaginationDto } from '@app/shared/dtos/pagination.dto';
@@ -86,15 +87,6 @@ export class CreateFormSectionDto {
     return value;
   })
   isActive?: boolean;
-
-  @ApiPropertyOptional({
-    description: 'ID of the user who created this record',
-    example: '123e4567-e89b-12d3-a456-426614174000',
-  })
-  @IsString()
-  @IsOptional()
-  @IsUUID('4')
-  createdBy?: string;
 }
 
 /**
@@ -164,14 +156,6 @@ export class UpdateFormSectionDto extends PartialType(CreateFormSectionDto) {
   })
   isActive?: boolean;
 
-  @ApiPropertyOptional({
-    description: 'ID of the user who updated this record',
-    example: '123e4567-e89b-12d3-a456-426614174000',
-  })
-  @IsString()
-  @IsOptional()
-  @IsUUID('4')
-  updatedBy?: string;
 }
 
 /**
@@ -182,7 +166,6 @@ export class ListFormSectionDto extends PaginationDto {
 
   @ApiPropertyOptional({
     description: 'Filter by General Product ID',
-    example: '123e4567-e89b-12d3-a456-426614174000',
   })
   @IsOptional()
   @IsString()
@@ -191,7 +174,6 @@ export class ListFormSectionDto extends PaginationDto {
 
   @ApiPropertyOptional({
     description: 'Filter by form section name',
-    example: 'personal_information',
   })
   @IsOptional()
   @IsString()
@@ -199,8 +181,6 @@ export class ListFormSectionDto extends PaginationDto {
 
   @ApiPropertyOptional({
     description: 'Field to sort by',
-    example: 'createdAt',
-    default: 'createdAt',
     enum: ['name', 'displayLabel', 'createdAt', 'updatedAt', 'gProductId'],
   })
   @IsOptional()
@@ -209,7 +189,6 @@ export class ListFormSectionDto extends PaginationDto {
 
   @ApiPropertyOptional({
     description: 'Sort order',
-    example: 'desc',
     default: 'desc',
     enum: ['asc', 'desc'],
   })
@@ -361,4 +340,12 @@ export class FormSectionResponseDto {
     example: '2025-11-12T10:51:14.433Z',
   })
   deletedAt?: Date;
+}
+
+export class DeleteFormSectionDto {
+  @ApiProperty({ description: 'Array of IDs to delete', type: [String] })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  ids: string[];
 }
