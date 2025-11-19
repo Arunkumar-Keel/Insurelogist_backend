@@ -304,7 +304,7 @@ model FieldMapping {
   apiCategoryId     String    @map("api_category_id") //quote_req, proposal_resp
   externalFieldPath String    @map("external_field_path") // dot notation path
   dataDirectionId   String    @map("data_direction_id")
-  transformFnId     String?   @map("transform_fn") // date_fmt, to_upper, custom
+  transformFnId     String?   @map("transform_fn_id") // date_fmt, to_upper, custom
   mappingConfig     Json?     @map("mapping_config") // enum maps, transforms
   version           String    @default("0.1")
   isActive          Boolean   @default(true) @map("is_active")
@@ -509,7 +509,7 @@ model Schema {
   name                String //"motor_quote_request"
   gProductId          String    @map("g_product_id")
   apiCategoryId       String?   @map("api_category_id") // quote, proposal, payment (optional, NULL means all)
-  schemaTypeId        String    @map("schema_type") // request, response, notification
+  schemaTypeId        String    @map("schema_type_id") // request, response, notification
   version             String // (1.2.0)
   jsonSchema          Json      @map("json_schema") // full JSON Schema definition
   compatibilityModeId String?   @map("compatibility_mode_id")
@@ -552,7 +552,7 @@ model SchemaVersion {
   compatibilityCheckResult Json?     @map("compatibility_check_result") //validation results from compatibility engine
   breakingChanges          String[]  @map("breaking_changes") //list of breaking changes from parent
   migrationScript          String?   @map("migration_script")
-  productionReady          Boolean   @default(false) @map("is_production_ready")
+  isProductionReady          Boolean?   @default(false) @map("is_production_ready")
   isActive                 Boolean   @default(true) @map("is_active")
   isDeleted                Boolean   @default(false) @map("is_deleted")
   createdBy                String?   @map("created_by")
@@ -702,7 +702,7 @@ model SchemaValidation {
   validationStatusId String    @map("validation_status_id")
   validationResults  Json      @map("validation_results") // detailed results, errors, warnings
   testDataSample     Json?     @map("test_data_sample") // sample data used for validation
-  performanceMetrics Json?     @map("performance_metricts") // validation time, memory usage
+  performanceMetrics Json?     @map("performance_metrics") // validation time, memory usage
   isActive           Boolean   @default(true) @map("is_active")
   isDeleted          Boolean   @default(false) @map("is_deleted")
   createdBy          String?   @map("created_by")
@@ -910,7 +910,7 @@ model WorkflowDictionary {
   name               String
   gProductId         String    @map("g_product_id")
   iRegistryId        String    @map("i_registry_id")
-  workflowCategoryId String?   @map("workflow_category") // quote, proposal, policy, claim
+  workflowCategoryId String?   @map("workflow_category_id") // quote, proposal, policy, claim
   description        String?
   version            String
   effectiveFrom      DateTime? @map("effective_from")
@@ -1157,7 +1157,7 @@ model WorkflowStepInstance {
   id                 String    @id @default(uuid())
   workflowInstanceId String    @map("workflow_instance_id")
   workflowStepId     String    @map("workflow_step_id")
-  stepStatusId       String    @map("status_id")
+  stepStatusId       String    @map("step_status_id")
   inputData          Json?     @map("input_data")
   outputData         Json?     @map("output_data")
   errorMessage       String?   @map("error_message")
