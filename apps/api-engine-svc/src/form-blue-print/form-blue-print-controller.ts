@@ -10,28 +10,42 @@ export class FormBlueprintController {
   @GrpcMethod('ApiEngineService', 'CreateFormBlueprint')
   async createFormBlueprint(data: CreateFormBlueprintDto) {
     const create = await this.formBlueprintService.createFormBlueprint(data);
-        console.log('Server - Service returned:', JSON.stringify(create, null, 2));
-
-    return {form_blueprint : create}
+    const response = { form_blueprint: create };    
+    return response;
   }
 
   @GrpcMethod('ApiEngineService', 'GetFormBlueprint')
   async getFormBlueprint(data: { id: string }) {
-    const getById = await this.formBlueprintService.getFormBlueprint(data.id);
-    return {form_blueprint : getById}
+    
+  const getById = await this.formBlueprintService.getFormBlueprint(data.id);
+      
+ const response = { form_blueprint: getById };    
+ return response;
   }
 
   @GrpcMethod('ApiEngineService', 'UpdateFormBlueprint')
   async updateFormBlueprint(data: { id: string } & UpdateFormBlueprintDto) {
+    
     const update = await this.formBlueprintService.updateFormBlueprint(data);
-    return {form_blueprint : update}
+    
+    console.log('Service returned:', JSON.stringify(update, null, 2));
+    
+    const response = { form_blueprint: update };    
+    return response;
   }
 
   @GrpcMethod('ApiEngineService', 'ListFormBlueprints')
-  async listFormBlueprints(data: { page: number; limit: number; filters?: Record<string, string> }) {
-    const page = data.page || 1;
-    const limit = data.limit || 10;
-    const filterMap = data.filters || {};
+  async listFormBlueprints(data: { 
+    pagination?: { 
+      page?: number; 
+      limit?: number; 
+      filters?: Record<string, string> 
+    } 
+  }) {
+        const pagination = data.pagination || {};
+    const page = pagination.page || 1;
+    const limit = pagination.limit || 10;
+    const filterMap = pagination.filters || {};
 
     const servicePayload = {
       page,
@@ -44,24 +58,34 @@ export class FormBlueprintController {
       apiCategoryId: filterMap.apiCategoryId,
       dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
     };
-
+    
     const result = await this.formBlueprintService.listFormBlueprints(servicePayload);
-
-    return {
-      form_blueprints: result.items,
-      total_count: result.totalItems,
+  
+    const response = {
+      items: result.items,
+      total: result.totalItems,
       page: result.currentPage,
-      page_size: result.totalPages,
-    };
+      limit: result.limit,
+    };    
+    return response;
   }
 
   @GrpcMethod('ApiEngineService', 'DeleteFormBlueprint')
-  async deleteFormBlueprint(data: { ids: string[]; deleted_by?: string }) {
-    const result = await this.formBlueprintService.deleteFormBlueprints(data.ids, data.deleted_by);
-    return {
+  async deleteFormBlueprint(data: { ids: string[]; deletedBy?: string }) {
+    console.log('=== gRPC Controller - DELETE ===');
+    console.log('Request data:', JSON.stringify(data, null, 2));
+    
+    const result = await this.formBlueprintService.deleteFormBlueprints(
+      data.ids, 
+      data.deletedBy
+    );
+
+    const response = {
       success: result.deletedIds.length > 0,
       deleted_count: result.deletedIds.length,
       failed_ids: [],
     };
+      
+    return response;
   }
 }

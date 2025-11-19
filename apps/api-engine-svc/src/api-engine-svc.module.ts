@@ -15,6 +15,10 @@ import { SchemaOverlayModule } from './schema-overlay/schema-overlay.module';
 import { SchemaDependencyModule } from './schema-dependency/schema-dependency.module';
 import { SchemaBindingModule } from './schema-binding/schema-binding.module';
 import { AppLoggerModule } from '@app/shared/logger';
+import { FormSectionModule } from './form-section/form-section-module';
+import { FormTemplateModule } from './form-template/form-template.module';
+import { FormuiSchemaModule } from './form-ui-schema/form-ui-schema.module';
+import { FormBindingModule } from './form-binding/form-binding.module';
 
 @Module({
   imports: [
@@ -32,7 +36,10 @@ import { AppLoggerModule } from '@app/shared/logger';
     SchemaDependencyModule,
     SchemaBindingModule,
     AppLoggerModule,
-    
+    FormSectionModule,
+    FormTemplateModule,
+    FormuiSchemaModule,
+    FormBindingModule
   ],
   providers: [PrismaService],  
   

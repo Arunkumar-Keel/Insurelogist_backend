@@ -67,7 +67,7 @@ rpc CreateSchemaBinding(createSchemaBindingRequest) returns (SchemaBindingRespon
 rpc GetSchemaBinding(GetRequest) returns (SchemaBindingResponse);
 rpc UpdateSchemaBinding(updateSchemaBindingRequest) returns (SchemaBindingResponse);
 rpc DeleteSchemaBinding (DeleteRequest) returns (Empty);
-rpc ListSchemaBinding(ListSchemaBindingRequest) returns(SchemaBindingListResponse);
+rpc ListScPhemaBinding(ListSchemaBindingRequest) returns(SchemaBindingListResponse);
 
   rpc CreateFormSection (CreateFormSectionRequest) returns (FormSectionResponse);
   rpc GetFormSection (GetFormSectionRequest) returns (FormSectionResponse);
@@ -75,13 +75,26 @@ rpc ListSchemaBinding(ListSchemaBindingRequest) returns(SchemaBindingListRespons
   rpc UpdateFormSection (UpdateFormSectionRequest) returns (FormSectionResponse);
   rpc DeleteFormSection (DeleteFormSectionRequest) returns (Empty);
 
+ rpc CreateFormTemplate (CreateFormTemplateRequest) returns (FormTemplateResponse);
+  rpc GetFormTemplate (GetFormTemplateRequest) returns (FormTemplateResponse);
+  rpc ListFormTemplate (ListFormTemplateRequest) returns (ListFormTemplateResponse);
+  rpc UpdateFormTemplate (UpdateFormTemplateRequest) returns (FormTemplateResponse);
+  rpc DeleteFormTemplate (DeleteFormTemplateRequest) returns (DeleteFormTemplateResponse);
 
+   rpc CreateFormUiSchema (CreateFormUiSchemaRequest) returns (FormUiSchemaResponse);
+  rpc GetFormUiSchema (GetFormUiSchemaRequest) returns (FormUiSchemaResponse);
+  rpc ListFormUiSchema (UpdateFormUiSchemaRequest) returns (ListFormUiSchemaResponse);
+  rpc UpdateFormUiSchema (UpdateFormTemplateRequest) returns (FormUiSchemaResponse);
+  rpc DeleteFormUiSchema (DeleteFormUiSchemaRequest) returns (DeleteFormUiSchemaResponse);
+
+  
+  rpc CreateFormBinding (CreateFormBindingRequest) returns (FormBindingResponse);
+  rpc GetFormBinding (GetFormBindingRequest) returns (FormBindingResponse);
+  rpc ListFormBinding (ListFormBindingRequest) returns (ListFormBindingResponse);
+  rpc UpdateFormBinding (UpdateFormBindingRequest) returns (FormBindingResponse);
+  rpc DeleteFormBinding (DeleteFormBindingRequest) returns (DeleteFormBindingResponse);
 
 }
-
-
-
-
 
 //-------------------Insurer-registry -----------------------
 
@@ -96,15 +109,15 @@ message InsurerRegistry {
   string integrationStatus = 8;
   string onboardedAt = 9;
   string notes = 10;
-  google.protobuf.Timestamp last_checked_at = 11;
+  string lastCheckedAt = 11;
   bool isActive = 12;
   bool isDeleted = 13;
-  string created_by = 14;
-  string updated_by = 15;
-  string deleted_by = 16;
-  google.protobuf.Timestamp created_at = 17;
-  google.protobuf.Timestamp updated_at = 18;
-  google.protobuf.Timestamp deleted_at = 19;
+  string createdBy = 14;
+  string updatedBy = 15;
+  string deletedBy = 16;
+  string createdAt = 17;
+  string updatedAt = 18;
+  string deletedAt = 19;
 }
 
 //request and response
@@ -118,8 +131,7 @@ message CreateInsurerRegistryRequest {
   string integrationStatus = 7;
   string onboardedAt = 8;
   string notes = 9;
-  string lastCheckedAt = 10;
-  bool isActive = 11;
+  bool isActive = 10;
 }
 
 message CreateInsurerRegistryResponse {
@@ -143,8 +155,8 @@ message UpdateInsurerRegistryRequest {
   string id = 1;
   string gInsurerId = 2;
   bool active = 3;
-  string updated_by = 4;
-  google.protobuf.Timestamp last_checked_at = 5;  
+  string updatedBy = 4;
+  google.protobuf.Timestamp lastCheckedAt = 5;  
 }
 
 message UpdateInsurerRegistryResponse {
@@ -153,7 +165,7 @@ message UpdateInsurerRegistryResponse {
 
 message DeleteInsurerRegistryRequest {
   repeated string ids = 1; 
-  string deleted_by = 2;
+  string deletedBy = 2;
 }
 
 message DeleteInsurerRegistryResponse {
@@ -163,9 +175,9 @@ message DeleteInsurerRegistryResponse {
 }
 message ListInsurerRegistriesResponse {
   repeated InsurerRegistry insurer_registries = 1;
-  int32 total_count = 2;
+  int32 total = 2;
   int32 page = 3;
-  int32 page_size = 4;
+  int32 limit = 4;
 }
 
 message CreateKeyValueCategoryRequest {
@@ -174,7 +186,8 @@ message CreateKeyValueCategoryRequest {
   bool isActive = 3;
   string parentCategoryId =4;
   string code=5;
-}message GetApiEngineKeyValueCategoryRequest {string id = 1;}
+}
+message GetApiEngineKeyValueCategoryRequest {string id = 1;}
 
 
 message CreateKeyValueCategoryResponse {
@@ -761,6 +774,7 @@ message FormSection {
   string createdAt = 12;
   string updatedAt = 13;
   string deletedAt = 14;
+  string  gProductName = 15;
 }
 message CreateFormSectionRequest {
   string name = 1;
@@ -835,8 +849,6 @@ message createSchemaBindingRequest {
   bool isActive=8;
   string createdBy=9;
   RequestMetadata meta =10;
-
-
 }
 message updateSchemaBindingRequest {
   string id =1;
@@ -889,3 +901,240 @@ int32 total = 2;int32 page = 3;int32 limit = 4;
 
 message ListSchemaBindingRequest {int32 page = 1;int32 limit = 2; bool isActive = 3;string createdBy = 4;string updatedBy = 5;bool isDeleted = 6;string sortBy=7;string sortOrder=8;bool dropdown=9;string searchTerm=10;string schemaId=11;string bindingTargetId=12;string apiEngineKeyValueStoreId=13;}
 
+
+// form template
+
+message FormTemplate {
+  string id = 1;
+  string blueprintId = 2;
+  string uiSchemaId = 3;
+  repeated string sectionIds = 4;
+  string name = 5;
+  string displayLabel = 6;
+  google.protobuf.Struct validationRules = 7;
+  google.protobuf.Struct conditionalLogic = 8;
+  string version = 9;
+  bool isActive = 10;
+  bool isDeleted = 11;
+  string createdBy = 12;
+  string updatedBy = 13;
+  string deletedBy = 14;
+  string createdAt = 15;
+  string updatedAt = 16;
+  string deletedAt = 17;
+  string blueprintVersion = 18;
+  string uiSchemaVersion = 19;
+}
+
+// ============================================
+// Request Messages
+// ============================================
+message CreateFormTemplateRequest {
+  string blueprintId = 1;
+  string uiSchemaId = 2;
+  repeated string sectionIds = 3;
+  string name = 4;
+  string displayLabel = 5;
+  google.protobuf.Struct validationRules = 6;
+  google.protobuf.Struct conditionalLogic = 7;
+  string version = 8;
+  bool isActive = 9;
+  string createdBy = 10;
+  RequestMetadata meta = 11;
+}
+
+message GetFormTemplateRequest {
+  string id = 1;
+  RequestMetadata meta = 2;
+}
+
+message UpdateFormTemplateRequest {
+  string id = 1;
+  optional string blueprintId = 2;
+  optional string uiSchemaId = 3;
+  repeated string sectionIds = 4;
+  optional string name = 5;
+  optional string displayLabel = 6;
+  optional google.protobuf.Struct validationRules = 7;
+  optional google.protobuf.Struct conditionalLogic = 8;
+  optional string version = 9;
+  optional bool isActive = 10;
+  optional string updatedBy = 11;
+  RequestMetadata meta = 12;
+}
+
+message DeleteFormTemplateRequest {
+  repeated string ids = 1;
+  RequestMetadata meta = 2;
+}
+
+message ListFormTemplateRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  map<string, string> filters = 3;
+}
+
+// ============================================
+// Response Messages
+// ============================================
+message FormTemplateResponse {
+  FormTemplate formTemplate = 1;
+}
+
+message ListFormTemplateResponse {
+  repeated FormTemplate items = 1;
+  int32 total = 2;
+  int32 currentPage = 3;
+  int32 totalPages = 4;
+}
+
+message DeleteFormTemplateResponse {
+  bool success = 1;
+  int32 deletedCount = 2;
+  repeated string failedIds = 3;
+}
+
+// form ui schema
+
+message FormUiSchema {
+  string id = 1;
+  string blueprintId = 2;
+  string version = 3;
+  google.protobuf.Struct uiSchema = 4;
+  bool isActive = 5;
+  bool isDeleted = 6;
+  string createdBy = 7;
+  string updatedBy = 8;
+  string deletedBy = 9;
+  string createdAt = 10;
+  string updatedAt = 11;
+  string deletedAt = 12;
+  string blueprintVersion = 13;
+}
+
+message CreateFormUiSchemaRequest {
+  string blueprintId = 1;
+  string version = 2;
+  google.protobuf.Struct uiSchema = 3;
+  bool isActive = 4;
+  string createdBy = 5;
+  RequestMetadata meta = 6;
+}
+
+message GetFormUiSchemaRequest {
+  string id = 1;
+  RequestMetadata meta = 2;
+}
+
+message UpdateFormUiSchemaRequest {
+  string id = 1;
+  optional string blueprintId = 2;
+  optional string version = 3;
+  optional google.protobuf.Struct uiSchema = 4;
+  optional bool isActive = 5;
+  optional string updatedBy = 6;
+  RequestMetadata meta = 7;
+}
+
+message DeleteFormUiSchemaRequest {
+  repeated string ids = 1;
+  RequestMetadata meta = 2;
+}
+
+message ListFormUiSchemaRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  map<string, string> filters = 3;
+}
+
+message FormUiSchemaResponse {
+  FormUiSchema formUiSchema = 1;
+}
+
+message ListFormUiSchemaResponse {
+  repeated FormUiSchema items = 1;
+  int32 total = 2;
+  int32 currentPage = 3;
+  int32 totalPages = 4;
+}
+
+message DeleteFormUiSchemaResponse {
+  bool success = 1;
+  int32 deletedCount = 2;
+  repeated string failedIds = 3;
+}
+
+//form binding
+
+message FormBinding {
+  string id = 1;
+  string templateId = 2;
+  string workflowStepId = 3;
+  string iRegistryId = 4;
+  string environment = 5;
+  string bindingKey = 6;
+  bool isActive = 7;
+  bool isDeleted = 8;
+  string createdBy = 9;
+  string updatedBy = 10;
+  string deletedBy = 11;
+  string createdAt = 12;
+  string updatedAt = 13;
+  string deletedAt = 14;
+}
+
+message CreateFormBindingRequest {
+  string templateId = 1;
+  string workflowStepId = 2;
+  string iRegistryId = 3;
+  string environment = 4;
+  string bindingKey = 5;
+  bool isActive = 6;
+  string createdBy = 7;
+  RequestMetadata meta = 8;
+}
+
+message GetFormBindingRequest {
+  string id = 1;
+  RequestMetadata meta = 2;
+}
+
+message UpdateFormBindingRequest {
+  string id = 1;
+  optional string templateId = 2;
+  optional string workflowStepId = 3;
+  optional string iRegistryId = 4;
+  optional string environment =5;
+  optional string bindingKey = 6;
+  optional bool isActive = 7;
+  optional string updatedBy = 8;
+  RequestMetadata meta = 9;
+}
+
+message DeleteFormBindingRequest {
+  repeated string ids = 1;
+  RequestMetadata meta = 2;
+}
+
+message ListFormBindingRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  map<string, string> filters = 3;
+}
+
+message FormBindingResponse {
+  FormUiSchema formUiSchema = 1;
+}
+
+message ListFormBindingResponse {
+  repeated FormUiSchema items = 1;
+  int32 total = 2;
+  int32 currentPage = 3;
+  int32 totalPages = 4;
+}
+
+message DeleteFormBindingResponse {
+  bool success = 1;
+  int32 deletedCount = 2;
+  repeated string failedIds = 3;
+}

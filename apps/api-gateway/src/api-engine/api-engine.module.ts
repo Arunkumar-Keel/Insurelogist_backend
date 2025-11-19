@@ -13,6 +13,10 @@ import { InsurerOverlayModule } from './form-overlay/form-overlay-module';
 import { SchemaOverlayModule } from './schema-overlay/schema-overlay.module';
 import { SchemaDependencyModule } from './schema-dependency/schema-dependency.module';
 import { SchemaBindingModule } from './schema-binding/schema-binding.module';
+import { FormSectionModule } from './form-section/form-section-module';
+import { FormTemplateModule } from './form-template/form-template.module';
+import { FormUiSchemaModule } from './form-ui-schema/form-ui-schema.module';
+import { formBindingModule } from './form-binding/form-binding.module';
 
 @Module({
   imports: [
@@ -47,6 +51,10 @@ import { SchemaBindingModule } from './schema-binding/schema-binding.module';
     SchemaOverlayModule,
     SchemaDependencyModule,
     SchemaBindingModule,
+    FormSectionModule,
+    FormTemplateModule,
+    FormUiSchemaModule,
+    formBindingModule
   ],
   exports: [
     ClientsModule,            

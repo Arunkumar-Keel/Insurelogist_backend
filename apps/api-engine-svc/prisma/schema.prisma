@@ -856,28 +856,29 @@ model ApiOperation {
 }
 
 model WorkflowDictionary {
-  id               String    @id @default(uuid())
-  code             String
-  name             String
-  gProductId       String    @map("g_product_id")
-  iRegistryId      String    @map("i_registry_id")
-  workflowCategory String?   @map("workflow_category") // quote, proposal, policy, claim
-  description      String?
-  version          String
-  effectiveFrom    DateTime? @map("effective_from")
-  effectiveTo      DateTime? @map("effective_to")
-  isActive         Boolean   @default(true) @map("is_active")
-  isDeleted        Boolean   @default(false) @map("is_deleted")
-  createdBy        String?   @map("created_by")
-  updatedBy        String?   @map("updated_by")
-  deletedBy        String?   @map("deleted_by")
-  createdAt        DateTime  @default(now()) @map("created_at")
-  updatedAt        DateTime  @updatedAt @map("updated_at")
-  deletedAt        DateTime? @map("deleted_at")
+  id                 String    @id @default(uuid())
+  code               String
+  name               String
+  gProductId         String    @map("g_product_id")
+  iRegistryId        String    @map("i_registry_id")
+  workflowCategoryId String?   @map("workflow_category") // quote, proposal, policy, claim
+  description        String?
+  version            String
+  effectiveFrom      DateTime? @map("effective_from")
+  effectiveTo        DateTime? @map("effective_to")
+  isActive           Boolean   @default(true) @map("is_active")
+  isDeleted          Boolean   @default(false) @map("is_deleted")
+  createdBy          String?   @map("created_by")
+  updatedBy          String?   @map("updated_by")
+  deletedBy          String?   @map("deleted_by")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+  deletedAt          DateTime? @map("deleted_at")
 
-  insurerRegistry InsurerRegistry    @relation("InsurerRegistryWorkFlowDict", fields: [iRegistryId], references: [id])
-  steps           WorkflowStep[]
-  instances       WorkflowInstance[]
+  insurerRegistry  InsurerRegistry         @relation("InsurerRegistryWorkFlowDict", fields: [iRegistryId], references: [id])
+  steps            WorkflowStep[]
+  instances        WorkflowInstance[]
+  workflowCategory ApiEngineKeyValueStore? @relation("WorkflowCategoryRef", fields: [workflowCategoryId], references: [id])
 
   //@@unique([code, gProductId, iRegistryId, version, isDeleted])
   @@index([iRegistryId])

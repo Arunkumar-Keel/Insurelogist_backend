@@ -8,22 +8,28 @@ import { PrismaExceptionFilter } from '@app/shared/helpers/prisma-error.helper';
 
 async function bootstrap() {
   const appContext = await NestFactory.createApplicationContext(ApiEngineSvcModule);
-    const configService = appContext.get(ConfigService);
+  const configService = appContext.get(ConfigService);
 
-    const port = configService.get<string>('GRPC_MOTOR_API_ENGINE_PORT') || '50054';
-     
-     const app = await NestFactory.createMicroservice<MicroserviceOptions>(ApiEngineSvcModule, {
-        transport: Transport.GRPC,
-        options: {
-          package: 'api_engine',
-          protoPath: join(cwd(), 'proto/api-engine.proto'),
-          url: `0.0.0.0:${port}`,
-        },
-      });
+  const port = configService.get<string>('GRPC_MOTOR_API_ENGINE_PORT') || '50054';
 
-        app.useGlobalFilters(new PrismaExceptionFilter());
-      
-    await app.listen();
-    console.log(`Api Engine Service running on port ${port}`);
+  const app = await NestFactory.createMicroservice<MicroserviceOptions>(ApiEngineSvcModule, {
+    transport: Transport.GRPC,
+    options: {
+      package: 'api_engine',
+      protoPath: join(cwd(), 'proto/api-engine.proto'),
+      url: `0.0.0.0:${port}`,
+      loader: {
+        keepCase: true,
+        arrays: true,
+        objects: true,
+        defaults: true,
+      },
+    },
+  });
+
+  app.useGlobalFilters(new PrismaExceptionFilter());
+
+  await app.listen();
+  console.log(`Api Engine Service running on port ${port}`);
 }
 bootstrap();
