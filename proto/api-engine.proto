@@ -61,7 +61,9 @@ rpc ListSchemaOverlay(ListSchemaOverlayRequest) returns(SchemaOverlayList);
 
 rpc CreateSchemaDependency(createSchemaDependencyRequest) returns(SchemaDependencyResponse);
 rpc GetSchemaDependency(GetRequest)returns (SchemaDependencyResponse);
-
+rpc UpdateSchemaDependency(updateSchemaDependencyRequest) returns(SchemaDependencyResponse);
+rpc DeleteSchemaDependency(DeleteRequest) returns(Empty);
+rpc ListSchemaDependency(listSchemaDependencyRequest) returns(SchemaDependencyListResponse);
 
 rpc CreateSchemaBinding(createSchemaBindingRequest) returns (SchemaBindingResponse);
 rpc GetSchemaBinding(GetRequest) returns (SchemaBindingResponse);
@@ -93,6 +95,39 @@ rpc ListScPhemaBinding(ListSchemaBindingRequest) returns(SchemaBindingListRespon
   rpc ListFormBinding (ListFormBindingRequest) returns (ListFormBindingResponse);
   rpc UpdateFormBinding (UpdateFormBindingRequest) returns (FormBindingResponse);
   rpc DeleteFormBinding (DeleteFormBindingRequest) returns (DeleteFormBindingResponse);
+rpc CreateApiRegistry(createApiRegistryRequest) returns (ApiRegistryResponse);
+rpc GetApiRegistry(GetRequest) returns (ApiRegistryResponse);
+rpc ListApiRegistry(ListPaginationRequest) returns (ApiRegistryListResponse);
+rpc UpdateApiRegistry(updateApiRegistryRequest)returns (ApiRegistryResponse);
+rpc DeleteApiRegistry(DeleteRequest) returns(Empty);
+
+rpc CreateApiEndPoint(createApiEndPointRequest) returns (ApiEndPointResponse);
+rpc GetApiEndPoint(GetRequest) returns (ApiEndPointResponse);
+rpc UpdateApiEndPoint(updateApiEndPointRequest) returns (ApiEndPointResponse);
+rpc DeleteApiEndPoint(DeleteRequest) returns (ApiEndPointResponse);
+rpc ListApiEndPoint(listApiEndPointRequest) returns (ApiEndPointListResponse);
+
+rpc CreateApiOperation(createApiOperationRequest) returns (ApiOperationResponse);
+rpc GetApiOperation(GetRequest) returns (ApiOperationResponse);
+rpc UpdateApiOperation(updateApiOperationRequest) returns (ApiOperationResponse);
+rpc ListApiOperation(listApiOperationRequest) returns (ApiOperationListResponse);
+rpc DeleteApiOperation(DeleteRequest) returns (Empty);
+
+rpc CreateWorkflowBinding(createWorkflowBindingRequest) returns (WorkflowBindingResponse);
+rpc GetWorkflowBinding(GetRequest) returns (WorkflowBindingResponse);
+rpc UpdateWorkflowBinding(updateWorkflowBindingRequest) returns (WorkflowBindingResponse);
+rpc DeleteWorkflowBinding(DeleteRequest) returns (Empty);
+rpc ListWorkflowBinding(ListWorkflowBindingRequest) returns (WorkflowBindingListResponse);
+
+rpc CreateWorkflowStepFieldMapping(createWorkflowStepFieldMappingRequest) returns (WorkflowStepFieldMappingResponse);
+rpc GetWorkflowStepFieldMapping(GetRequest) returns (WorkflowStepFieldMappingResponse);
+rpc UpdateWorkflowStepFieldMapping(updateWorkflowStepFieldMappingRequest) returns (WorkflowStepFieldMappingResponse);
+rpc DeleteWorkflowStepFieldMapping(DeleteRequest) returns (Empty);
+rpc ListWorkflowStepFieldMapping(ListWorkflowStepMappingRequest) returns(WorkflowStepFieldMappingListResponse);
+}
+
+
+
 
 }
 
@@ -397,6 +432,8 @@ message CreateFieldDictionaryRequest {
   string gProductId = 9;
   string description = 10;
   bool isActive = 11;
+ RequestMetadata meta =12;
+
 }
 
 message UpdateFieldDictionaryRequest {
@@ -412,6 +449,8 @@ message UpdateFieldDictionaryRequest {
   string gProductId = 10;
   string description = 11;
   bool isActive = 12;
+    RequestMetadata meta =13;
+
 }
 
 message ListFieldDictionaryRequest {int32 page = 1;int32 limit = 2; bool isActive = 3;string createdBy = 4;string updatedBy = 5;bool isDeleted = 6;string sortBy=7;string sortOrder=8;bool dropdown=9;string searchTerm=10;string fieldCategoryId=11;string gProductId=12;string widgetTypeId=13;string dataTypeId=14;}
@@ -438,6 +477,8 @@ message CreateFieldMappingRequest {
   string mappingConfig = 7;
   string version = 8;
   bool isActive = 9;
+  RequestMetadata meta =10;
+
 }
 message UpdateFieldMappingRequest {
   string id=1;
@@ -450,6 +491,8 @@ message UpdateFieldMappingRequest {
   string mappingConfig = 8;
   string version = 9;
   bool isActive = 10;
+  RequestMetadata meta =11;
+
 }
 message FieldMappingResponse {
   string id = 1;
@@ -497,6 +540,8 @@ message CreateSchemaRequest {
   string effectiveFrom = 8;
   string effectiveTo=9;
   bool isActive = 10;
+  RequestMetadata meta =11;
+
 }
 message UpdateSchemaRequest {
   string id=1;
@@ -510,6 +555,8 @@ message UpdateSchemaRequest {
   string effectiveFrom = 9;
   string effectiveTo=10;
   bool isActive = 11;
+  RequestMetadata meta =13;
+
 }
 message ListSchemaRequest {int32 page = 1;int32 limit = 2; bool isActive = 3;string createdBy = 4;string updatedBy = 5;bool isDeleted = 6;string sortBy=7;string sortOrder=8;bool dropdown=9;string searchTerm=10;string apiCategoryId=11;}
 message SchemaList {
@@ -824,8 +871,21 @@ message createSchemaDependencyRequest {
   string versionConstraint=4;
   bool isRequired=5;
   bool isActive=6;
-}
+  string createdBy=7;
 
+}
+message listSchemaDependencyRequest{
+  int32 page = 1;int32 limit = 2; bool isActive = 3;string createdBy = 4;string updatedBy = 5;bool isDeleted = 6;string sortBy=7;string sortOrder=8;bool dropdown=9;string searchTerm=10;string schemaId=11;string dependsOnSchemaId=12;}
+message updateSchemaDependencyRequest{
+  string id =1;
+  string schemaId=2;
+  string dependsOnSchemaId=3;
+  string dependencyType=4;
+  string versionConstraint=5;
+  bool isRequired=6;
+  bool isActive=7;
+  string updatedBy=8;
+}
 message SchemaDependencyResponse {
   string id=1;
   string schemaId=2;
@@ -837,7 +897,12 @@ message SchemaDependencyResponse {
   BaseSchema schema=8;
   BaseSchema dependsOnSchema=9;
 }
-
+message SchemaDependencyListResponse{
+   repeated SchemaDependencyResponse items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
 message createSchemaBindingRequest {
   string schemaId = 1;
   string bindingContext=2;
@@ -1137,4 +1202,362 @@ message DeleteFormBindingResponse {
   bool success = 1;
   int32 deletedCount = 2;
   repeated string failedIds = 3;
+message createApiRegistryRequest {
+  string iRegistryId=1;
+  string name=2;
+  string code=3;
+  string description=4;
+  string gProductId=5;
+  string status=6;
+  bool isActive=7;
+  string createdBy=8;
+  RequestMetadata meta=9;
+  
+
+
+}
+
+message updateApiRegistryRequest {
+  string id=1;
+  string iRegistryId=2;
+  string name=3;
+  string code=4;
+  string description=5;
+  string gProductId=6;
+  string status=7;
+  bool isActive=8;
+  string updatedBy=9;
+  RequestMetadata meta=10;
+  
+
+
+}
+message ApiRegistryResponse {
+  string id=1;
+   string iRegistryId=2;
+  string name=3;
+  string code=4;
+  string description=5;
+  string gProductId=6;
+  string status=7;
+  bool isActive=8;
+  string createdBy=9;
+  string createdAt=10;
+  string updatedAt=11;
+  InsurerDetails insurerDetails = 12;
+  ProductDetails productDetails = 13;
+  
+}
+
+message ProductDetails {
+  string id = 1;
+  string categoryId = 2;
+  string keyName = 3;
+  Category category = 4;
+}
+
+message Category {
+  string id = 1;
+  string categoryName = 2;
+}
+
+message InsurerDetails {
+  string id = 1;
+  string gInsurerId = 2;
+  string lastCheckedAt = 3;
+  
+}
+
+message ApiRegistryListResponse {
+  repeated ApiRegistryResponse items = 1;
+int32 total = 2;int32 page = 3;int32 limit = 4;
+}
+
+message createApiEndPointRequest {
+  string apiRegistryId=1;
+  string environment=2;
+  string endpointUrl=3;
+  string protocol=4;
+  string wsdlUrl=5;
+  string graphqlSchemaLocation=6;
+  string openapiSpecUrl=7;
+  string webhookUrl=8;
+  string operationsConfig=9;
+  string authType=10;
+  string authConfig=11;
+  int32 timeoutMs=12;
+  string rateLimitConfig=13;
+  string retryPolicy=14;
+  bool isActive=15;
+  string createdBy=16;
+  RequestMetadata meta=17;
+
+
+}
+
+
+message ApiEndPointResponse {
+  string id=1;
+  string apiRegistryId=2;
+  string environment=3;
+  string endpointUrl=4;
+  string protocol=5;
+  string wsdlUrl=6;
+  string graphqlSchemaLocation=7;
+  string openapiSpecUrl=8;
+  string webhookUrl=9;
+  string operationsConfig=10;
+  string authType=11;
+  string authConfig=12;
+  int32 timeoutMs=13;
+  string rateLimitConfig=14;
+  string retryPolicy=15;
+  bool isActive=16;
+  string createdBy=17;
+  string createdAt=18;
+  string updatedAt=19;
+  apiRegistry apiRegistry=20;
+}
+
+message apiRegistry{
+  string id=1;
+  string name=2;
+  string code=3;
+}
+
+message updateApiEndPointRequest {
+  string id=1;
+  string apiRegistryId=2;
+  string environment=3;
+  string endpointUrl=4;
+  string protocol=5;
+  string wsdlUrl=6;
+  string graphqlSchemaLocation=7;
+  string openapiSpecUrl=8;
+  string webhookUrl=9;
+  string operationsConfig=10;
+  string authType=11;
+  string authConfig=12;
+  int32 timeoutMs=13;
+  string rateLimitConfig=14;
+  string retryPolicy=15;
+  bool isActive=16;
+  string updatedBy=17;
+  RequestMetadata meta=18;
+}
+
+message listApiEndPointRequest {int32 page = 1;int32 limit = 2; bool isActive = 3;string createdBy = 4;string updatedBy = 5;bool isDeleted = 6;string sortBy=7;string sortOrder=8;bool dropdown=9;string searchTerm=10;string apiRegistryId=11;}
+
+message ApiEndPointListResponse {
+  repeated ApiEndPointResponse items = 1;
+int32 total = 2;int32 page = 3;int32 limit = 4;
+}
+
+message createApiOperationRequest {
+string apiRegistryId=1;
+string apiEndpointId=2;
+string operationCode=3;
+string apiCategoryId=4;
+string protocol=5;
+string httpMethod=6;
+string graphqlOperationType=7;
+string soapAction=8;
+string pathTemplate=9;
+string requestSchemaId=10;
+string responseSchemaId=11;
+string notificationSchemaId=12;
+string headersConfig=13;
+string payloadExample=14;
+string version=15;
+bool isActive=16;
+string createdBy=17;
+string createdAt=18;
+RequestMetadata meta=19;
+
+
+}
+message updateApiOperationRequest{
+  string id=1;
+  string apiRegistryId=2;
+string apiEndpointId=3;
+string operationCode=4;
+string apiCategoryId=5;
+string protocol=6;
+string httpMethod=7;
+string graphqlOperationType=8;
+string soapAction=9;
+string pathTemplate=10;
+string requestSchemaId=11;
+string responseSchemaId=12;
+string notificationSchemaId=13;
+string headersConfig=14;
+string payloadExample=15;
+string version=16;
+bool isActive=17;
+string updatedBy=18;
+string updatedAt=19;
+ RequestMetadata meta=20;
+
+}
+message listApiOperationRequest {
+  int32 page = 1;int32 limit = 2; bool isActive = 3;string createdBy = 4;string updatedBy = 5;bool isDeleted = 6;string sortBy=7;string sortOrder=8;bool dropdown=9;string searchTerm=10;string apiRegistryId=11;string apiEndpointId=12;string operationCode=13;string apiCategoryId=14;string requestSchemaId=15;string notificationSchemaId=16;string version=17;
+}
+message ApiOperationResponse {
+string id=1;
+string apiRegistryId=2;
+string apiEndpointId=3;
+string operationCode=4;
+string apiCategoryId=5;
+apiRegistry apiRegistry=6;
+ParentKeyValue apiCategory=7;
+Endpoint endpoint=8;
+string protocol=9;
+string httpMethod=10;
+string graphqlOperationType=11;
+string soapAction=12;
+string pathTemplate=13;
+string requestSchemaId=14;
+string responseSchemaId=15;
+string notificationSchemaId=16;
+string headersConfig=17;
+string payloadExample=18;
+string version=19;
+bool isActive=20;
+string createdBy=21;
+string updatedBy=22;
+string createdAt=23;
+string updatedAt=24;
+
+
+}
+
+message Endpoint{
+ string id=1;
+ string apiRegistryId=2;
+ string environment=3;
+}
+
+message ApiOperationListResponse{
+  repeated ApiOperationResponse items = 1;
+int32 total = 2;int32 page = 3;int32 limit = 4;
+}
+
+message createWorkflowBindingRequest{
+  string workflowStepId=1;
+  string bindingType=2;
+  string bindingId=3;
+  string bindingConfig=4;
+  string environment=5;
+  bool isActive=6;
+  string createdBy=7;
+  string createdAt=8;
+  RequestMetadata meta=9;
+
+}
+
+message updateWorkflowBindingRequest{
+  string id=1;
+string workflowStepId=2;
+  string bindingType=3;
+  string bindingId=4;
+  string bindingConfig=5;
+  string environment=6;
+  bool isActive=7;
+  string createdBy=8;
+  string createdAt=9;
+  RequestMetadata meta=10;
+
+}
+message WorkflowBindingResponse{
+  string id =1;
+  string workflowStepId=2;
+  workflowStep workflowStep=3;
+  string bindingType=4;
+  string bindingId=5;
+  string bindingConfig=6;
+  string environment=7;
+  bool isActive=8;
+  string createdBy=9;
+  string updatedBy=10;
+    string createdAt=11;
+    string updatedAt=12;
+
+}
+
+message workflowStep{
+  string id =1;
+  string stepCode=2;
+  string stepName=3;
+  string stepType=4;
+}
+
+message ListWorkflowBindingRequest{
+    int32 page = 1;int32 limit = 2; bool isActive = 3;string createdBy = 4;string updatedBy = 5;bool isDeleted = 6;string sortBy=7;string sortOrder=8;bool dropdown=9;string searchTerm=10;string workflowStepId=11;string bindingId=12;
+
+}
+
+message WorkflowBindingListResponse{
+   repeated WorkflowBindingResponse items = 1;
+int32 total = 2;int32 page = 3;int32 limit = 4;
+}
+
+message createWorkflowStepFieldMappingRequest{
+  string workflowStepId=1;
+  string fieldId=2;
+  string externalField=3;
+  string direction=4;
+  string  mappingConfig=5;
+  bool isActive=6;
+  string createdBy=7;
+  string createdAt=8;
+  RequestMetadata meta=9;
+  
+}
+message updateWorkflowStepFieldMappingRequest{
+  string id=1;
+  string workflowStepId=2;
+  string fieldId=3;
+  string externalField=4;
+  string direction=5;
+  string  mappingConfig=6;
+  bool isActive=7;
+  string createdBy=8;
+  string createdAt=9;
+  RequestMetadata meta=10;
+}
+message WorkflowStepFieldMappingResponse{
+  string id =1;
+  string workflowStepId=2;
+  workflowStep workflowStep=3;
+ string fieldId=4;
+ fieldDictionary field=5;
+  string externalField=6;
+  string direction=7;
+  string  mappingConfig=8;
+  bool isActive=9;
+  string createdBy=10;
+  string updatedBy=11;
+  string createdAt=12;
+  string updatedAt=13;
+
+}
+message ListWorkflowStepMappingRequest{
+   int32 page = 1;
+   int32 limit = 2;
+    bool isActive = 3;
+    string createdBy = 4;
+    string updatedBy = 5;
+    bool isDeleted = 6;
+    string sortBy=7;
+    string sortOrder=8;
+    bool dropdown=9;
+    string searchTerm=10;
+    string workflowStepId=11;
+    string fieldId=12;
+
+}
+
+message WorkflowStepFieldMappingListResponse{
+   repeated WorkflowStepFieldMappingResponse items = 1;
+int32 total = 2;int32 page = 3;int32 limit = 4;
 }

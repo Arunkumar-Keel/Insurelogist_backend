@@ -19,6 +19,11 @@ import { FormSectionModule } from './form-section/form-section-module';
 import { FormTemplateModule } from './form-template/form-template.module';
 import { FormuiSchemaModule } from './form-ui-schema/form-ui-schema.module';
 import { FormBindingModule } from './form-binding/form-binding.module';
+import { ApiRegistryModule } from './api-registry/api-registry.module';
+import { ApiEndpointsModule } from './api-endpoints/api-endpoints.module';
+import { ApiOperationModule } from './api-operation/api-operation.module';
+import { WorkflowBindingModule } from './workflow-binding/workflow-binding.module';
+import { WorkflowStepFieldMappingModule } from './workflow-step-field-mapping/workflow-step-field-mapping.module';
 
 @Module({
   imports: [
@@ -40,6 +45,12 @@ import { FormBindingModule } from './form-binding/form-binding.module';
     FormTemplateModule,
     FormuiSchemaModule,
     FormBindingModule
+    ApiRegistryModule,
+    ApiEndpointsModule,
+    ApiOperationModule,
+    WorkflowBindingModule,
+    WorkflowStepFieldMappingModule,
+    
   ],
   providers: [PrismaService],  
   

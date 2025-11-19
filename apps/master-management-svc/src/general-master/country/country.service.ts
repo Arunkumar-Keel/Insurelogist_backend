@@ -1,4 +1,4 @@
-import {Inject, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { CreateGeneralCountryDto, UpdateGeneralCountryDto } from './dto/country.dto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RpcException } from '@nestjs/microservices';
@@ -9,6 +9,7 @@ import { GeneralCountry } from './interface/country.interface';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import { FileUploadService } from '@app/shared/uploads/file-upload/file-upload.service';
+import { ResponseFactory } from '@app/shared';
 
 @Injectable()
 export class CountryService {
@@ -32,10 +33,10 @@ export class CountryService {
       });
 
       if (existingCountry) {
-        throw new RpcException(`Country with name '${dto.name}' already exists`);
+        return ResponseFactory.conflict(ResponseMessages.GENERAL_COUNTRY.ALREADY_EXISTS)
       }
 
-      const displayName = dto.code ? `${dto.name} - ${dto.code}` : dto.name;
+      const displayName = dto.code ? `${dto.name} (${dto.code})` : dto.name;
 
       const newCountry = await this.repo.create<GeneralCountry, Partial<GeneralCountry>>(
         'generalCountry',
@@ -235,7 +236,7 @@ export class CountryService {
           {
             isDeleted: true,
             isActive: false,
-            updatedAt: new Date()
+            deletedAt: new Date()
           }
         );
 

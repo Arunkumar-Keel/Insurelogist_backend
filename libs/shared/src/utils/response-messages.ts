@@ -226,6 +226,7 @@ export const ResponseMessages = {
   FETCH_SUCCESS: 'Schema retrieved successfully.',
   FETCH_ALL_SUCCESS: 'All schemas retrieved successfully.',
   NOT_FOUND: 'Schema not found.',
+  DEPENDENT_FOUND:'Dependent schema not found',
   ALREADY_EXISTS: 'Schema with this name and version already exists.',
   INVALID_TYPE: 'Invalid schema type provided. Allowed values are request, response, or notification.',
   INVALID_COMPATIBILITY: 'Invalid compatibility mode provided. Allowed values are backward, forward, full, or none.',
@@ -251,6 +252,16 @@ SCHEMA_OVERLAY: {
   VALIDATION_FAILED: 'Schema Overlay validation failed due to invalid or missing fields.',
   OPERATION_FAILED: 'Schema Overlay operation failed due to internal error.',
 },
+
+SCHEMA_DEPENDENCY: {
+  CREATE_SUCCESS: 'Schema Dependency created successfully.',
+  UPDATE_SUCCESS: 'Schema Dependency updated successfully.',
+  DELETE_SUCCESS: 'Schema Dependency deleted successfully.',
+  FETCH_SUCCESS: 'Schema Dependency retrieved successfully.',
+  FETCH_ALL_SUCCESS: 'All Schema Dependency retrieved successfully.',
+  NOT_FOUND: 'Schema Dependency not found.',
+  ALREADY_EXISTS: 'Schema Dependency already exists for this schema',
+},
 SCHEMA_BINDING: {
   NOT_FOUND: 'SchemaBinding not found for the given id',
   DUPLICATE: 'A SchemaBinding with these details already exists',
@@ -261,6 +272,72 @@ SCHEMA_BINDING: {
   DELETE_SUCCESS: 'SchemaBinding deleted successfully.',
   FETCH_SUCCESS: 'SchemaBinding retrieved successfully.',
   FETCH_ALL_SUCCESS: 'All SchemaBindings retrieved successfully.',
+},
+API_REGISTRY: {
+  CREATE_SUCCESS: 'API Registry created successfully.',
+  UPDATE_SUCCESS: 'API Registry updated successfully.',
+  DELETE_SUCCESS: 'API Registry deleted successfully.',
+  FETCH_SUCCESS: 'API Registry retrieved successfully.',
+  FETCH_ALL_SUCCESS: 'All API Registries retrieved successfully.',
+  NOT_FOUND: 'API Registry not found.',
+  ALREADY_EXISTS: 'API Registry already exists for the given insurer and code.',
+  INSURER_NOT_FOUND: 'Referenced insurer not found for the provided iRegistryId.',
+  CREATE_FAILED: 'Failed to create API Registry.',
+  PRODUCT_NOT_FOUND: 'Referenced product not found for the provided gProductId.',
+  PRODUCT_VERIFY_FAILED: 'Failed to verify product from master service.',
+},
+API_ENDPOINT: {
+    CREATE_SUCCESS: 'API Endpoint created successfully.',
+    UPDATE_SUCCESS: 'API Endpoint updated successfully.',
+    DELETE_SUCCESS: 'API Endpoint deleted successfully.',
+    FETCH_SUCCESS: 'API Endpoint retrieved successfully.',
+    NOT_FOUND: 'API Endpoint not found.',
+    ALREADY_EXISTS: 'API Endpoint already exists for this registry, environment, and protocol',
+  },
+
+  API_OPERATION: {
+  CREATE_SUCCESS: 'API Operation created successfully.',
+  UPDATE_SUCCESS: 'API Operation updated successfully.',
+  DELETE_SUCCESS: 'API Operation deleted successfully.',
+  FETCH_SUCCESS: 'API Operation retrieved successfully.',
+  LIST_SUCCESS: 'API Operations fetched successfully.',
+  NOT_FOUND: 'API Operation not found.',
+  ALREADY_EXISTS: 'API Operation already exists with the same name and registry.',
+},
+WORKFLOW_BINDING: {
+  CREATE_SUCCESS: 'Workflow Binding created successfully.',
+  UPDATE_SUCCESS: 'Workflow Binding updated successfully.',
+  DELETE_SUCCESS: 'Workflow Binding deleted successfully.',
+  FETCH_SUCCESS: 'Workflow Binding retrieved successfully.',
+  FETCH_ALL_SUCCESS: 'All Workflow Bindings retrieved successfully.',
+  NOT_FOUND: 'Workflow Binding not found.',
+  ALREADY_EXISTS: 'Workflow Binding already exists for the given configuration.',
+  INVALID_CONFIG: 'Invalid binding configuration provided.',
+  NO_IDS: 'No valid Workflow Binding IDs provided for deletion.',
+  WORKFLOW_STEP_NOT_FOUND: 'Workflow Step not found.',
+  BINDING_TARGET_NOT_FOUND: 'Binding target not found for the provided bindingId.',
+
+
+},
+WORKFLOW_STEP_FIELD_MAPPING: {
+  CREATE_SUCCESS: 'Workflow Step Field Mapping created successfully.',
+  UPDATE_SUCCESS: 'Workflow Step Field Mapping updated successfully.',
+  DELETE_SUCCESS: 'Workflow Step Field Mapping deleted successfully.',
+
+  FETCH_SUCCESS: 'Workflow Step Field Mapping retrieved successfully.',
+  FETCH_ALL_SUCCESS: 'All Workflow Step Field Mappings retrieved successfully.',
+
+  NOT_FOUND: 'Workflow Step Field Mapping not found.',
+  ALREADY_EXISTS: 'Workflow Step Field Mapping already exists for the given workflow step, field, and direction.',
+
+  WORKFLOW_STEP_NOT_FOUND: 'Workflow Step not found.',
+  FIELD_NOT_FOUND: 'Field Dictionary entry not found.',
+  
+  INVALID_DIRECTION: 'Invalid direction provided. Allowed values are "INBOUND" or "OUTBOUND".',
+  INVALID_CONFIG: 'Invalid mapping configuration provided.',
+
+  INTERNAL_ERROR: 'An unexpected error occurred while processing Workflow Step Field Mapping.',
+  NO_IDS: 'No valid Workflow Step Field Mapping IDs provided for deletion.',
 },
 
   GENERIC: {

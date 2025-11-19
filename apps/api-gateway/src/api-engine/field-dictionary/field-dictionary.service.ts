@@ -7,10 +7,10 @@ import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface IApiEngineServiceGrpc {
 
-  createFieldDictionary(data: FieldDictionaryDto): Observable<FieldDictionary>;
-  getFieldDictionary(data: { id: string }): Observable<FieldDictionary>;
-  updateFieldDictionary(data: { id: string } & UpdateFieldDictionaryDto): Observable<FieldDictionary>;
-  deleteFieldDictionary(data: { ids: string[] }): Observable<{}>;
+  createFieldDictionary(data: FieldDictionaryDto,meta?: Record<string, any>): Observable<FieldDictionary>;
+  getFieldDictionary(data: { id: string,meta?: Record<string, any> }): Observable<FieldDictionary>;
+  updateFieldDictionary(data: { id: string ,meta?: Record<string, any>} & UpdateFieldDictionaryDto): Observable<FieldDictionary>;
+  deleteFieldDictionary(data: { ids: string[],meta?: Record<string, any> }): Observable<{}>;
    listFieldDictionary(data: { page: number; limit: number }): Observable<{
       items: FieldDictionary[];
       total: number;
@@ -29,29 +29,34 @@ export class FieldDictionaryService {
   }
 
 
-  async createFieldDictionary(dto: FieldDictionaryDto) {
+  async createFieldDictionary(dto: FieldDictionaryDto,meta?: Record<string, any>) {
      const payload = {
   ...dto,
- 
+  constraints: JSON.stringify(dto.constraints || {}),
+  widgetOptions: JSON.stringify(dto.widgetOptions || {}),
+ meta
 
 };
     return await firstValueFrom(this.grpcService.createFieldDictionary(payload));
   }
 
-  async getFieldDictionary(id: string) {
-    return await firstValueFrom(this.grpcService.getFieldDictionary({ id }));
+  async getFieldDictionary(id: string,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.getFieldDictionary({ id,meta }));
   }
 
-   async updateFieldDictionary(dto: UpdateFieldDictionaryDto & { id: string }) {
+   async updateFieldDictionary(dto: UpdateFieldDictionaryDto & { id: string },meta?: Record<string, any>) {
        const payload = {
     ...dto,
+      constraints: JSON.stringify(dto.constraints), 
+       widgetOptions: JSON.stringify(dto.widgetOptions),
+    meta
   };
       return await firstValueFrom(this.grpcService.updateFieldDictionary(payload));
     }
   
- async deleteFieldDictionary(dto: DeleteDto) {
+ async deleteFieldDictionary(dto: DeleteDto,meta?: Record<string, any>) {
     return await firstValueFrom(
-      this.grpcService.deleteFieldDictionary({ ids: dto.ids })
+      this.grpcService.deleteFieldDictionary({ ids: dto.ids,meta })
     );
   }
 

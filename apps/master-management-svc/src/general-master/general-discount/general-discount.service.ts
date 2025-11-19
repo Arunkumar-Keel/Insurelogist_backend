@@ -81,6 +81,8 @@ export class GeneralDiscountService {
           autoApply: dto.autoApply ?? false,
           mandatory: dto.mandatory ?? false,
           isActive: dto.isActive ?? true,
+          createdBy: meta?.createdBy,
+
         }
       );
 
@@ -400,6 +402,8 @@ export class GeneralDiscountService {
         mandatory: dto.mandatory ?? existing.mandatory,
         isActive: dto.isActive ?? existing.isActive,
         updatedAt: new Date(),
+        updatedBy: meta?.createdBy,
+
       }
     );
 
@@ -515,7 +519,7 @@ export class GeneralDiscountService {
     await this.repo.updateMany(
       'generalDiscount',
       { id: { in: foundIds } },
-      { isDeleted: true, isActive: false, updatedAt: new Date() }
+      { isDeleted: true, isActive: false, deletedAt: new Date(),deletedBy: meta?.createdBy, }
     );
      this.logger.info(
       { action: 'DELETE_DISCOUNT_SUCCESS', deletedCount: foundIds.length, ids: foundIds },

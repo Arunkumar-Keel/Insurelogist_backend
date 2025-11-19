@@ -59,6 +59,7 @@ export class CityService {
         name: dto.name,
         displayName: `${dto.name} (${district.name})`,
         isActive: dto.isActive ?? true,
+        createdBy:meta?.createdBy,
       };
       const newCity = await this.repo.create<GeneralCity, Partial<GeneralCity>>(
         'generalCity',
@@ -390,6 +391,8 @@ export class CityService {
           name: finalName,
           displayName,
           isActive: dto.isActive ?? existing.isActive,
+          updatedAt:new Date(),
+          updatedBy:meta?.updatedBy
         }
       );
       this.logger.info(
@@ -462,16 +465,16 @@ export class CityService {
           `Cities with IDs ${notFoundIds.join(', ')} not found or already deleted`
         );
       }
-
-      await Promise.all(
-        foundIds.map(id =>
-          this.repo.update<GeneralCity, Partial<GeneralCity>>(
-            'generalCity',
-            { id },
-            { isDeleted: true, updatedAt: new Date() }
-          )
-        )
+       await this.repo.updateMany(
+        'generalCity',
+        { id: { in: foundIds } },
+        {
+          isDeleted: true,
+          deletedAt: new Date(),
+          deletedBy: meta?.createdBy,
+        }
       );
+
 
       this.logger.info(
         { userId: meta?.userId, deletedIds: foundIds },
@@ -480,7 +483,6 @@ export class CityService {
 
       await this.auditHelper
         .log({
-          entityTypeId: 'generalCity',
           entityId: foundIds.join(','),
           actionDesc: 'DELETE',
           sourceService: 'master-service',

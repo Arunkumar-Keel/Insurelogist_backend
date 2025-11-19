@@ -51,6 +51,7 @@ export class MotorKeyValueCategoryService {
           code: dto.code,
           description: dto.description,
           isActive: dto.isActive ?? true,
+          createdBy:meta?.createdBy,
         }
       );
       this.logger.info(
@@ -125,6 +126,7 @@ export class MotorKeyValueCategoryService {
             childCategoryId: newCategory.id,
             parentCategoryId: dto.parentCategoryId,
             isActive: true,
+            createdBy:meta?.createdby
           }
         );
       }
@@ -475,7 +477,7 @@ export class MotorKeyValueCategoryService {
         } else {
           await this.repo.create<MotorCategoryRelation, Partial<MotorCategoryRelation>>(
             'motorCategoryRelation',
-            { childCategoryId: id, parentCategoryId: dto.parentCategoryId, isActive: true }
+            { childCategoryId: id, parentCategoryId: dto.parentCategoryId, isActive: true, }
           );
         }
       } else {
@@ -508,6 +510,7 @@ export class MotorKeyValueCategoryService {
           description: dto.description ?? existingCategory.description,
           isActive: typeof dto.isActive === 'boolean' ? dto.isActive : existingCategory.isActive,
           updatedAt: new Date(),
+          updatedBy:meta?.createdBy
         }
       );
       this.logger.info(
@@ -615,7 +618,8 @@ export class MotorKeyValueCategoryService {
         {
           isDeleted: true,
           isActive: false,
-          updatedAt: new Date(),
+          deletedAt: new Date(),
+          deletedBy:meta?.createdBy,
         }
       );
 

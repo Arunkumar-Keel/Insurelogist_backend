@@ -8,6 +8,10 @@ export class CreateSchemaDependencyDto {
   versionConstraint?: string;
   isRequired?: boolean;
   isActive?: boolean;
+  updatedAt:Date;
+  updatedBy:string;
+  createdBy:string;
+  deletedAt:string;
 }
 
 export class UpdateSchemaDependencyDto extends PartialType(CreateSchemaDependencyDto) {}

@@ -1,93 +1,162 @@
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma-service/prisma.service';
 import { CreateApiEngineKeyValueCategoryDto, UpdateApiEngineKeyValueCategoryDto } from './dto/api-engine-key-value-category.dto';
 import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { ApiEngineCategoryRelation, ApiEngineKeyValueCategory } from './interface/api-engine-key-value-category.interface';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
-
+import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
+import type { Logger } from 'pino';
 @Injectable()
 export class ApiEngineKeyValueCategoryService {
   private readonly repo: RepositoryService;
 
-  constructor(private readonly prisma: PrismaService) {
+  constructor(private readonly prisma: PrismaService,
+    private readonly auditHelper: AuditPublisher,
+    @Inject('LOGGER') private readonly logger: Logger,
+  ) {
     this.repo = new RepositoryService(prisma);
   }
-  async createApiEngineKeyValueCategory(dto: CreateApiEngineKeyValueCategoryDto) {
-    const existingCategory = await this.repo.findFirst<ApiEngineKeyValueCategory>(
-      'apiEngineKeyValueCategory',
-      { categoryName: dto.categoryName, isDeleted: false }
-    );
-
-    if (existingCategory) {
-      return ResponseFactory.conflict(
-        ResponseMessages.CATEGORY.ALREADY_EXISTS);
-    }
-    const newCategory = await this.repo.create<ApiEngineKeyValueCategory, Partial<ApiEngineKeyValueCategory>>(
-      'apiEngineKeyValueCategory',
-      {
-        categoryName: dto.categoryName,
-        code:dto.code,
-        description: dto.description,
-        isActive: dto.isActive ?? true,
-      }
-    );
-
-    if (dto.parentCategoryId) {
-      if (dto.parentCategoryId === newCategory.id) {
-        return ResponseFactory.conflict(
-          ResponseMessages.CATEGORY.SELF_PARENT
-        );
-      }
-
-      const parentExists = await this.repo.findFirst<ApiEngineKeyValueCategory>(
+  async createApiEngineKeyValueCategory(payload: { meta?: any } & CreateApiEngineKeyValueCategoryDto) {
+    const { meta, ...dto } = payload;
+    try {
+      const existingCategory = await this.repo.findFirst<ApiEngineKeyValueCategory>(
         'apiEngineKeyValueCategory',
-        { id: dto.parentCategoryId, isDeleted: false }
+        { categoryName: dto.categoryName, isDeleted: false }
       );
 
-      if (!parentExists) {
-        return ResponseFactory.notFound(
-          ResponseMessages.CATEGORY.NOT_FOUND);
+      if (existingCategory) {
+        this.logger.warn(
+          {
+            action: 'CREATE_CATEGORY_DUPLICATE',
+            categoryName: dto.categoryName,
+          },
+          `Category "${dto.categoryName}" already exists`,
+        );
+        return ResponseFactory.conflict(
+          ResponseMessages.CATEGORY.ALREADY_EXISTS);
       }
+      const newCategory = await this.repo.create<ApiEngineKeyValueCategory, Partial<ApiEngineKeyValueCategory>>(
+        'apiEngineKeyValueCategory',
+        {
+          categoryName: dto.categoryName,
+          code: dto.code,
+          description: dto.description,
+          isActive: dto.isActive ?? true,
+        }
+      );
+      this.logger.info(
+        { action: 'CREATE_CATEGORY_SUCCESS', categoryId: newCategory.id },
+        `Category "${dto.categoryName}" created successfully`,
+      );
+      if (dto.parentCategoryId) {
+        if (dto.parentCategoryId === newCategory.id) {
+          this.logger.warn(
+            {
+              action: 'CREATE_CATEGORY_SELF_PARENT',
+              categoryId: newCategory.id,
+            },
+            'Category cannot be its own parent',
+          );
+          return ResponseFactory.conflict(
+            ResponseMessages.CATEGORY.SELF_PARENT
+          );
+        }
 
-      const descendants: string[] = [];
-      const queue: string[] = [newCategory.id];
-
-      while (queue.length > 0) {
-        const currentId = queue.shift()!;
-        const children = await this.repo.findAll<ApiEngineCategoryRelation>(
-          'apiEngineCategoryRelation',
-          { where: { parentCategoryId: currentId, isActive: true } }
+        const parentExists = await this.repo.findFirst<ApiEngineKeyValueCategory>(
+          'apiEngineKeyValueCategory',
+          { id: dto.parentCategoryId, isDeleted: false }
         );
 
-        for (const child of children) {
-          if (!descendants.includes(child.childCategoryId)) {
-            descendants.push(child.childCategoryId);
-            queue.push(child.childCategoryId);
+        if (!parentExists) {
+          this.logger.warn(
+            {
+              action: 'CREATE_CATEGORY_PARENT_NOT_FOUND',
+              parentCategoryId: dto.parentCategoryId,
+            },
+            `Parent category ID ${dto.parentCategoryId} not found`,
+          );
+          return ResponseFactory.notFound(
+            ResponseMessages.CATEGORY.NOT_FOUND);
+        }
+
+        const descendants: string[] = [];
+        const queue: string[] = [newCategory.id];
+
+        while (queue.length > 0) {
+          const currentId = queue.shift()!;
+          const children = await this.repo.findAll<ApiEngineCategoryRelation>(
+            'apiEngineCategoryRelation',
+            { where: { parentCategoryId: currentId, isActive: true } }
+          );
+
+          for (const child of children) {
+            if (!descendants.includes(child.childCategoryId)) {
+              descendants.push(child.childCategoryId);
+              queue.push(child.childCategoryId);
+            }
           }
         }
-      }
 
-      if (descendants.includes(dto.parentCategoryId)) {
-        return ResponseFactory.conflict(ResponseMessages.CATEGORY.CIRCULAR_RELATION)
-      }
-      await this.repo.create<ApiEngineCategoryRelation, Partial<ApiEngineCategoryRelation>>(
-        'apiEngineCategoryRelation',
-        {
-          childCategoryId: newCategory.id,
-          parentCategoryId: dto.parentCategoryId,
-          isActive: true,
+        if (descendants.includes(dto.parentCategoryId)) {
+          this.logger.error(
+            {
+              action: 'CREATE_CATEGORY_CIRCULAR_RELATION',
+              categoryId: newCategory.id,
+              parentCategoryId: dto.parentCategoryId,
+            },
+            'Circular relation detected between category and parent',
+          );
+          return ResponseFactory.conflict(ResponseMessages.CATEGORY.CIRCULAR_RELATION)
         }
+        await this.repo.create<ApiEngineCategoryRelation, Partial<ApiEngineCategoryRelation>>(
+          'apiEngineCategoryRelation',
+          {
+            childCategoryId: newCategory.id,
+            parentCategoryId: dto.parentCategoryId,
+            isActive: true,
+          }
+        );
+      }
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+        entityId: newCategory.id,
+        actionDesc: 'CREATE',
+        sourceService: 'api-engine-service',
+        severity: 'INFO',
+        fullAfterData: newCategory,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      return newCategory
+    } catch (error) {
+      this.logger.error(
+        { action: 'CREATE_CATEGORY_ERROR', error: error.message },
+        'Failed to create category',
       );
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+        actionDesc: 'CREATE',
+        sourceService: 'api-engine-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      throw error;
     }
-
-    return newCategory
   }
 
 
 
-  async getApiEngineKeyValueCategory(id: string) {
+  async getApiEngineKeyValueCategory(id: string,meta?: any) {
+       try {
+ 
     const category = await this.repo.findFirst<ApiEngineKeyValueCategory>(
       'apiEngineKeyValueCategory',
       { id, isDeleted: false }
@@ -125,17 +194,17 @@ export class ApiEngineKeyValueCategoryService {
       )
     );
 
-    return {
+    const result= {
       id: category.id,
       categoryName: category.categoryName,
       description: category.description,
       isActive: category.isActive,
       isDeleted: category.isDeleted,
-      code:category.code,
+      code: category.code,
       createdAt: category.createdAt?.toISOString?.() || '',
       updatedAt: category.updatedAt?.toISOString?.() || '',
       parentCategoryId: parentCategory?.id || null,
-      parent: parentCategory
+      parentCategory: parentCategory
         ? {
           id: parentCategory.id,
           categoryName: parentCategory.categoryName,
@@ -146,6 +215,43 @@ export class ApiEngineKeyValueCategoryService {
         categoryName: c?.categoryName,
       })),
     };
+     this.logger.info({
+      action: 'GET_GENERAL_KEY_VALUE_CATEGORY_SUCCESS',
+      categoryId: id,
+    }, 'Successfully fetched general key value category details');
+      await this.auditHelper.log({
+      // entityTypeId: await this.entityTypeService.getEntityTypeId('generalKeyValueCategory'),
+      entityId: id,
+      actionDesc: 'VIEW',
+      sourceService: 'api-engine-service',
+      severity: 'INFO',
+      fullAfterData: result,
+      requestId: meta?.requestId,
+      correlationId: meta?.correlationId,
+      ipAddress: meta?.ipAddress,
+      userAgent: meta?.userAgent,
+    }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+    return result;
+  }catch (error) {
+      this.logger.error({
+        action: 'VIEW',
+        financerId: id,
+        error: error.message,
+        stack: error.stack,
+      }, 'Error fetching general key value category details');
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+        actionDesc: 'VIEW',
+        sourceService: 'api-engine-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      throw error;
+    }
   }
 
 
@@ -266,7 +372,7 @@ export class ApiEngineKeyValueCategoryService {
         return {
           ...item,
           parentCategoryId: parent?.id || null,
-          parent: parent ? { id: parent.id, categoryName: parent.categoryName } : null,
+          parentCategory: parent ? { id: parent.id, categoryName: parent.categoryName } : null,
           children: children.map((c) => ({ id: c?.id, categoryName: c?.categoryName })),
         };
       })
@@ -287,13 +393,20 @@ export class ApiEngineKeyValueCategoryService {
   async updateApiEngineKeyValueCategory(
     id: string,
     dto: UpdateApiEngineKeyValueCategoryDto,
+   meta?: any
+
   ) {
+     try {
     const existing = await this.repo.findFirst<ApiEngineKeyValueCategory>(
       'apiEngineKeyValueCategory',
       { id, isDeleted: false },
     );
 
     if (!existing) {
+        this.logger.warn({
+          action: 'UPDATE_APIL_KEY_VALUE_CATEGORY_NOT_FOUND',
+          financerId: id,
+        }, 'Api key value category not found for update');
       return ResponseFactory.notFound(ResponseMessages.CATEGORY.NOT_FOUND);
     }
 
@@ -303,12 +416,20 @@ export class ApiEngineKeyValueCategoryService {
         { categoryName: dto.categoryName, isDeleted: false },
       );
       if (duplicate) {
+         this.logger.warn(
+            { action: 'UPDATE_CATEGORY_DUPLICATE', categoryName: dto.categoryName },
+            `Category name "${dto.categoryName}" already exists`
+          );
         return ResponseFactory.conflict(ResponseMessages.CATEGORY.ALREADY_EXISTS);
       }
     }
 
     if (dto.parentCategoryId) {
       if (dto.parentCategoryId === id) {
+          this.logger.warn(
+            { action: 'UPDATE_CATEGORY_SELF_PARENT', categoryId: id },
+            'Category cannot be its own parent'
+          );
         return ResponseFactory.conflict(ResponseMessages.CATEGORY.SELF_PARENT);
       }
 
@@ -318,6 +439,10 @@ export class ApiEngineKeyValueCategoryService {
       );
 
       if (!parentExists) {
+          this.logger.warn(
+            { action: 'UPDATE_CATEGORY_PARENT_NOT_FOUND', parentCategoryId: dto.parentCategoryId },
+            'Parent category not found'
+          );
         return ResponseFactory.notFound(ResponseMessages.CATEGORY.NOT_FOUND);
       }
 
@@ -340,6 +465,10 @@ export class ApiEngineKeyValueCategoryService {
       }
 
       if (descendants.includes(dto.parentCategoryId)) {
+         this.logger.error(
+            { action: 'UPDATE_CATEGORY_CIRCULAR_RELATION', categoryId: id },
+            'Circular relation detected between category and parent'
+          );
         return ResponseFactory.conflict(ResponseMessages.CATEGORY.CIRCULAR_RELATION);
       }
 
@@ -359,6 +488,14 @@ export class ApiEngineKeyValueCategoryService {
           'apiEngineCategoryRelation',
           { childCategoryId: id, parentCategoryId: dto.parentCategoryId, isActive: true },
         );
+        this.logger.info(
+            {
+              action: 'CREATE_CATEGORY_RELATION_SUCCESS',
+              childCategoryId: id,
+              parentCategoryId: dto.parentCategoryId,
+            },
+            'Created new parent-child category relation'
+          );
       }
     }
 
@@ -372,13 +509,50 @@ export class ApiEngineKeyValueCategoryService {
         isActive: dto.isActive ?? existing.isActive,
       },
     );
-
+  this.logger.info(
+        { action: 'UPDATE_CATEGORY_SUCCESS', categoryId: updated.id },
+        `Category "${updated.categoryName}" updated successfully`
+      );
+      await this.auditHelper.log({
+        entityId: updated.id,
+        actionDesc: 'UPDATE',
+        sourceService: 'api-engine-service',
+        severity: 'INFO',
+        fullBeforeData: existing,
+        fullAfterData: {
+          ...updated,
+        },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
     return updated
+  } catch (error) {
+      this.logger.error(
+        { action: 'UPDATE_CATEGORY_ERROR', error: error.message },
+        'Failed to update category'
+      );
+      await this.auditHelper.log({
+        actionDesc: 'UPDATE',
+        sourceService: 'api-engine-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      throw error;
+    }
   }
 
 
 
-  async deleteApiEnginekeyValueCategory(ids: string[] | string) {
+
+
+  async deleteApiEnginekeyValueCategory(ids: string[] | string,meta?:any) {
+       try {
     const idArray = Array.isArray(ids) ? ids.filter(Boolean) : [ids].filter(Boolean);
 
     const existingCategories = await this.repo.findAll<ApiEngineKeyValueCategory>(
@@ -394,6 +568,11 @@ export class ApiEngineKeyValueCategoryService {
     const notFoundIds = idArray.filter(id => !foundIds.includes(id));
 
     if (notFoundIds.length > 0) {
+       this.logger.warn({
+          action: 'DELETE_API_ENGINE_KEY_VALUE_CATEGORY_PARTIAL_NOT_FOUND',
+          notFoundIds,
+        }, `Some key value category not found: ${notFoundIds.join(', ')}`);
+
       return ResponseFactory.notFound(
         `Categories with IDs ${notFoundIds.join(', ')} not found or already deleted.`
       );
@@ -424,11 +603,45 @@ export class ApiEngineKeyValueCategoryService {
       },
       { isDeleted: true, isActive: false, updatedAt: new Date() }
     );
+  this.logger.info({
+        action: 'DELETE_API_ENGINE_KEY_VALUE_CATEGORY_SUCCESS',
+        deletedIds: foundIds,
+      }, 'key value category soft deleted successfully');
 
     await this.repo.updateMany(
       'apiEngineKeyValueCategory',
       { id: { in: foundIds } },
       { isDeleted: true, isActive: false, updatedAt: new Date() }
     );
+    this.logger.info({
+        action: 'DELETE_API_ENGINE_KEY_VALUE_CATEGORY_SUCCESS',
+        deletedIds: foundIds,
+      }, 'Api engine key value category(s) soft deleted successfully');
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityId: foundIds.join(','),
+        actionDesc: 'DELETE',
+        sourceService: 'api-engine-service',
+        severity: 'INFO',
+        metadata: { deletedIds: foundIds },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+  }catch (error) {
+      await this.auditHelper.log({
+        actionDesc: 'DELETE',
+        sourceService: 'api-engine-service',
+        severity: 'ERROR',
+        metadata: { error: error.message },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      throw error;
+    }
   }
+  
 }

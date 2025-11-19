@@ -5,9 +5,6 @@ import { CreateGeneralBankDto, UpdateGeneralBankDto } from './dto/general-bank.d
 import { GeneralBank } from './interface/general-bank.interface';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
-import { RpcException } from '@nestjs/microservices';
-import { status } from '@grpc/grpc-js';
-import { FileUploadService } from '@app/shared/uploads/file-upload/file-upload.service';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
 import { ResponseFactory } from '@app/shared';
@@ -49,6 +46,7 @@ export class GeneralBankService {
           isActive: dto.isActive ?? true,
           isDeleted: false,
           createdAt: new Date(),
+          createdBy:meta?.createdBy,
         }
       );
       this.logger.info(
@@ -280,7 +278,7 @@ export class GeneralBankService {
     await this.repo.updateMany(
       'generalBank',
       { id: { in: foundIds } },
-      { isDeleted: true, updatedAt: new Date() },
+      { isDeleted: true, deletedAt: new Date(),deletedBy: meta?.createdBy, },
     );
 
  this.logger.info(

@@ -24,6 +24,7 @@ export class CreateApiEngineKeyValueStoreDto {
     })
     metadata?: Record<string, any>;
     isActive?: boolean;
+    createdBy:string;
 }
 
 export class UpdateApiEngineKeyValueStoreDto extends PartialType(CreateApiEngineKeyValueStoreDto) { }
