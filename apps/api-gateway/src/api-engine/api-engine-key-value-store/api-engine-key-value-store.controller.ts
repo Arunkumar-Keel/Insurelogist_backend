@@ -74,15 +74,18 @@ export class ApiEngineKeyValueStoreController {
   async listApiEngineKeyValueStore(
     @Query() query: ListApiEngineKeyValueStoreDto,
   ) {
-    const {
+    let {
       page,
       limit,
       sortBy,
       sortOrder,
       dropdown = false,
+       isActive,
       ...filters
     } = query;
+ isActive ??= true;
 
+    (filters as any).isActive = isActive;
     const result = await this.apiEngineKeyValueStoreService.listApiEngineKeyValueStore({
       page: Number(page),
       limit: Number(limit),

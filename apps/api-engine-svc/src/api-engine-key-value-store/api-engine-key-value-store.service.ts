@@ -60,27 +60,22 @@ export class ApiEngineKeyValueStoreService {
 
         return ResponseFactory.conflict(ResponseMessages.KEY_VALUE.ALREADY_EXISTS);
       }
+    const parentKeyId = dto.parentKeyId?.trim() || null;
+console.log(parentKeyId,"parentKeyId")
+      if (parentKeyId) {
+      const parentKey = await this.repo.findFirst<ApiEngineKeyValueStore>(
+        'apiEngineKeyValueStore',
+        { id: parentKeyId, isDeleted: false, isActive: true }
+      );
 
-      if (dto.parentKeyId) {
-        const parentKey = await this.repo.findFirst<ApiEngineKeyValueStore>(
-          'apiEngineKeyValueStore',
-          { id: dto.parentKeyId, isDeleted: false, isActive: true }
+      if (!parentKey) {
+        this.logger.warn(
+          { action: 'CREATE_API_ENGINE_KEY_VALUE_STORE_PARENT_NOT_FOUND', parentKeyId },
+          'Parent key not found or inactive'
         );
-
-        if (!parentKey) {
-          this.logger.warn(
-            {
-              action: 'CREATE_API_ENGINE_KEY_VALUE_STORE_PARENT_NOT_FOUND',
-              parentKeyId: dto.parentKeyId,
-            },
-            'Parent key not found or inactive'
-          );
-
-          return ResponseFactory.notFound(
-            `Parent key with ID ${dto.parentKeyId} does not exist or is inactive`
-          );
-        }
+        return ResponseFactory.notFound(`Parent key with ID ${parentKeyId} does not exist or is inactive`);
       }
+    }
 
       const newStore = await this.repo.create<
         ApiEngineKeyValueStore,
@@ -88,7 +83,7 @@ export class ApiEngineKeyValueStoreService {
       >('apiEngineKeyValueStore', {
         categoryId: dto.categoryId,
         keyName: dto.keyName,
-        parentKeyId: dto.parentKeyId ?? null,
+        parentKeyId: parentKeyId,
         metadata: dto.metadata,
         isActive: dto.isActive ?? true,
         createdBy: meta?.createdBy,
@@ -260,7 +255,6 @@ export class ApiEngineKeyValueStoreService {
   ) {
     const parsedPage = page && page > 0 ? Number(page) : 1;
     const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
-
     const { parentKeyId, categoryId, code, keyName, isActive, isDeleted, createdBy, updatedBy } = filters;
     let items: any[] = [];
     let total = 0;

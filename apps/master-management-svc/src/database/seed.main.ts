@@ -34,7 +34,7 @@ async function bootstrap() {
   const app = await NestFactory.createApplicationContext(SeedModule);
   const seeder = app.get(SeederService);
 
-  const modules = ['generalCountry', 'generalState','generalDistrict','generalCity','generalPincode','generalBank','generalKeyValueCategory','generalFinancierList'];
+  const modules = ['generalCountry', 'generalState','generalDistrict','generalCity','generalPincode','generalBank','generalKeyValueCategory','generalFinancierList','generalInsurer'];
 
   for (const moduleName of modules) {
     console.log(`Running seeder for ${moduleName}...`);

@@ -42,14 +42,15 @@
 
 export const SEEDER_MAP = {
   master: {
-    generalCountry: {file: 'generalCountry.xlsx',table: 'generalCountry',},
-    generalState: {file: 'generalState.xlsx',table: 'generalState',},
+    generalCountry: { file: 'generalCountry.xlsx', table: 'generalCountry', },
+    generalState: { file: 'generalState.xlsx', table: 'generalState', },
     generalDistrict: { file: 'generalDistrict.xlsx', table: 'generalDistrict' },
     generalCity: { file: 'generalCity.xlsx', table: 'generalCity' },
     generalPincode: { file: 'generalPincode.xlsx', handler: 'generalPincode' },
-    generalBank:{ file: 'generalBank.xlsx', table: 'generalBank' },
-    generalKeyValueCategory:{ file: 'generalKeyValueCategory.xlsx', handler: 'createKeyValueCategory' },
-  generalFinancierList: { file: 'generalFinancierList.xlsx', table: 'generalFinancerList' },
+    generalBank: { file: 'generalBank.xlsx', table: 'generalBank' },
+    generalKeyValueCategory: { file: 'generalKeyValueCategory.xlsx', handler: 'createKeyValueCategory' },
+    generalFinancierList: { file: 'generalFinancierList.xlsx', table: 'generalFinancerList' },
+    generalInsurer: { file: 'generalInsurer.xlsx', table: 'generalInsurer' }
   },
 
   user: {
