@@ -3,6 +3,6 @@ export interface ApiEnginekeyValueCategory {
   categoryName: string;
   code:string;
   description: string;
-  parentId: string;
-  active: boolean;
+  parentCategoryId: string;
+  isActive: boolean;
 }

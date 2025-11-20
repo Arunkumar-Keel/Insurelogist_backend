@@ -1,4 +1,5 @@
-import { PartialType } from "@nestjs/swagger";
+import { PaginationDto } from "@app/shared/dtos/pagination.dto";
+import { PartialType } from "@nestjs/mapped-types";
 
 export class CreateApiEngineKeyValueCategoryDto {
  
@@ -10,17 +11,8 @@ export class CreateApiEngineKeyValueCategoryDto {
 }
 export class UpdateApiEngineKeyValueCategoryDto extends PartialType(CreateApiEngineKeyValueCategoryDto) {}
 
-export class ListApiEngineKeyValueCategoryDto {
-   page?: number;
-   limit?: number;
-  categoryName?: string;
-   isActive?: boolean;
-  deleted?: boolean;
-  createdBy?: string;
-   updatedBy?: string;
+export class ListApiEngineKeyValueCategoryDto extends PaginationDto {
+   
   parentCategoryId?: string;
-  sortBy?: string;
-   sortOrder?: 'asc' | 'desc';
-   searchTerm?: string;
-  dropdown?: boolean;
+  
 }

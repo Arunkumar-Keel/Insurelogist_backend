@@ -273,14 +273,19 @@ export class ApiEngineKeyValueCategoryService {
       searchTerm,
       dropdown = false,
     } = pagination;
-
     const { parentCategoryId, ...otherFilters } = filters;
+    
     let childIds: string[] | undefined;
 
+const cleanedFilters = Object.fromEntries(
+  Object.entries(otherFilters).filter(
+    ([_, v]) => v !== '' && v !== null && v !== undefined
+  )
+);
     if (parentCategoryId) {
       const parentRelations = await this.repo.findAll<ApiEngineCategoryRelation>(
         'apiEngineCategoryRelation',
-        { where: { parentCategoryId, isActive: true, isDeleted: false } }
+        { where: { parentCategoryId, isDeleted: false } }
       );
 
       childIds = parentRelations.map((r) => r.childCategoryId);
@@ -291,7 +296,7 @@ export class ApiEngineKeyValueCategoryService {
 
     const { where, orderBy, take, skip, select } = buildQueryOptions({
       entityName: 'apiEngineKeyValueCategory',
-      filters: otherFilters,
+      filters: cleanedFilters,
       searchTerm,
       sortBy,
       sortOrder,
@@ -335,7 +340,6 @@ export class ApiEngineKeyValueCategoryService {
       {
         where: {
           childCategoryId: { in: items.map((i) => i.id) },
-          isActive: true,
           isDeleted: false,
         },
       }
@@ -357,7 +361,7 @@ export class ApiEngineKeyValueCategoryService {
 
         const childRelations = await this.repo.findAll<ApiEngineCategoryRelation>(
           'apiEngineCategoryRelation',
-          { where: { parentCategoryId: item.id, isActive: true, isDeleted: false } }
+          { where: { parentCategoryId: item.id,  isDeleted: false } }
         );
 
         const children = await Promise.all(

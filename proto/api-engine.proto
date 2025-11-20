@@ -283,17 +283,14 @@ message DeleteKeyValueCategoryRequest {
 message ListApiEngineKeyValueCategoryRequest {
   int32 page = 1;
   int32 limit = 2;
-  string categoryName = 3;
-  bool isActive = 4;
-  string keyValues = 5;
-  string createdBy = 6;
-  string updatedBy = 7;
-  bool deleted = 8;
-  bool dropdown = 9;
-  string searchTerm = 10;
-  string sortBy = 11;
-  string sortOrder = 12;
-  string parentCategoryId=13;
+  bool isActive = 3;
+  string createdBy = 4;
+  string updatedBy = 5;
+  bool dropdown = 6;
+  string searchTerm = 7;
+  string sortBy = 8;
+  string sortOrder = 9;
+  string parentCategoryId=10;
 }
 
 message ApiEngineKeyValueCategoryList {repeated CreateKeyValueCategoryResponse items = 1;int32 total = 2;int32 page = 3;int32 limit = 4;}

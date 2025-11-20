@@ -9,7 +9,7 @@ import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 interface IApiEngineServiceGrpc {
   createApiEngineKeyValueCategory(data: CreateApiEngineKeyValueCategoryDto,meta?: Record<string, any>): Observable<ApiEnginekeyValueCategory>;
   getApiEngineKeyValueCategory(data: { id: string ,meta?: Record<string, any>}): Observable<ApiEnginekeyValueCategory>;
-  listApiEngineKeyValueCategory(data: { page: number; limit: number }): Observable<{
+  ListApiEngineKeyValueCategory(data: { page: number; limit: number }): Observable<{
     items: ApiEnginekeyValueCategory[];
     total: number;
     currentPage: number;
@@ -46,6 +46,7 @@ export class ApiengineKeyValueCategoryService {
     searchTerm?: string;
     dropdown?: boolean;
   }) {
+    
     const {
       page = 1,
       limit = 10,
@@ -65,8 +66,9 @@ export class ApiengineKeyValueCategoryService {
       dropdown,
       ...filters,
     };
+    
     const res = await firstValueFrom(
-      this.grpcService.listApiEngineKeyValueCategory(grpcPayload)
+      this.grpcService.ListApiEngineKeyValueCategory(grpcPayload)
     );
     const total = res.total ?? 0;
     return {

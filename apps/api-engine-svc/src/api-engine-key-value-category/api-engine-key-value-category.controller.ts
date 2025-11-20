@@ -32,8 +32,6 @@ export class ApiEngineKeyValueCategoryController {
       page = 1,
       limit = 10,
       isActive,
-      deleted,
-      categoryName,
       createdBy,
       updatedBy,
       parentCategoryId,
@@ -45,8 +43,6 @@ export class ApiEngineKeyValueCategoryController {
 
     const filters: Record<string, any> = {};
     if (isActive !== undefined) filters.isActive = isActive;
-    if (deleted !== undefined) filters.deleted = deleted;
-    if (categoryName) filters.categoryName = categoryName;
     if (createdBy) filters.createdBy = createdBy;
     if (updatedBy) filters.updatedBy = updatedBy;
     if (parentCategoryId !== undefined) filters.parentCategoryId = parentCategoryId;
