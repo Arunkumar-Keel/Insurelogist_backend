@@ -810,10 +810,6 @@ message BulkUploadRequest {
   bytes file = 2;   // file as raw bytes
   string filename = 3; // original filename (to detect CSV vs XLSX)
 }
-
-message BulkUploadResponse {
-  int32 insertedCount = 1;
-}
 message BulkUploadError {
   int32 row = 1;
   string message = 2;

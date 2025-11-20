@@ -1,9 +1,0 @@
-syntax = "proto3";
-
-package operation;
-
-import "google/protobuf/timestamp.proto";
-import "google/protobuf/struct.proto";
-service OperationService {
-
-}

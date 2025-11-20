@@ -126,11 +126,6 @@ rpc DeleteWorkflowStepFieldMapping(DeleteRequest) returns (Empty);
 rpc ListWorkflowStepFieldMapping(ListWorkflowStepMappingRequest) returns(WorkflowStepFieldMappingListResponse);
 }
 
-
-
-
-}
-
 //-------------------Insurer-registry -----------------------
 
 message InsurerRegistry {
@@ -1202,6 +1197,7 @@ message DeleteFormBindingResponse {
   bool success = 1;
   int32 deletedCount = 2;
   repeated string failedIds = 3;
+}
 message createApiRegistryRequest {
   string iRegistryId=1;
   string name=2;

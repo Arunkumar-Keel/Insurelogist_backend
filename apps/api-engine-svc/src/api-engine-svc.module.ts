@@ -44,7 +44,7 @@ import { WorkflowStepFieldMappingModule } from './workflow-step-field-mapping/wo
     FormSectionModule,
     FormTemplateModule,
     FormuiSchemaModule,
-    FormBindingModule
+    FormBindingModule,
     ApiRegistryModule,
     ApiEndpointsModule,
     ApiOperationModule,
