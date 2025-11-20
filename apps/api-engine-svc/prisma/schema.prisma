@@ -84,6 +84,7 @@ model ApiEngineKeyValueStore {
   schemaApiCategories        Schema[]                  @relation("SchemaApiOperationsRef")
   apiRegistries              ApiOperation[]            @relation("ApiOperationApiCatRef")
   schemaTypes                Schema[]                  @relation("SchemaTypeRef")
+  workflowDictionaries WorkflowDictionary[] @relation("WorkflowCategoryRef")
 
   //@@unique([categoryId, keyName, parentKeyId, isDeleted])
   @@index([categoryId, parentKeyId])

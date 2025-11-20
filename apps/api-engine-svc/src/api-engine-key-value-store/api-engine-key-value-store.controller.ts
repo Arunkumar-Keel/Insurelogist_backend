@@ -52,7 +52,6 @@ async createApiEngineKeyValueStore(data: any & { meta?: any }) {
       page = 1,
       limit = 10,
       isActive,
-      deleted,
       categoryId,
       parentKeyId,
       keyName,
@@ -67,7 +66,6 @@ async createApiEngineKeyValueStore(data: any & { meta?: any }) {
     } = payload;
     const filters = {
       isActive,
-      deleted,
       categoryId,
       parentKeyId,
       keyName,

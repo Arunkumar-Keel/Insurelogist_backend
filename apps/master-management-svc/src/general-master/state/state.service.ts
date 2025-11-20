@@ -51,7 +51,7 @@ export class StateService {
           ResponseMessages.GENERAL_STATE.ALREADY_EXISTS);
       }
 
-      const displayName = dto.code ? `${dto.name} - ${dto.code}` : dto.name;
+      const displayName = dto.code ? `${dto.name} (${dto.code})` : dto.name;
 
       const newState = await this.repo.create<GeneralState, Partial<GeneralState>>(
         'generalState',
@@ -331,7 +331,7 @@ export class StateService {
 
       const finalName = dto.name ?? existing.name;
       const finalCode = dto.code ?? existing.code;
-      const displayName = finalCode ? `${finalName} - ${finalCode}` : finalName;
+      const displayName = finalCode ? `${finalName} (${finalCode})` : finalName;
 
       const updated = await this.repo.update<GeneralState, Partial<GeneralState>>(
         'generalState',
