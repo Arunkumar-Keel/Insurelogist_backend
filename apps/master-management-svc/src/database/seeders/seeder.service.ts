@@ -20,6 +20,7 @@ export class SeederService {
    * Run a seeder module (countries, states, etc.)
    */
  async run(module: string) {
+  console.log(module,"module")
   const config = SEEDER_MAP.master[module];
   if (!config) throw new Error(`No config found for ${module}`);
 
@@ -132,6 +133,21 @@ async genericInsert(table: string, row: any): Promise<boolean> {
  */
 async createKeyValueCategory(row: any): Promise<boolean> {
   try {
+    const existing = await this.repo.findFirst(
+      'generalKeyValueCategory',
+      {
+        OR: [
+          { categoryName: row.categoryName },
+          { code: row.code }
+        ],
+        isDeleted: false,
+      }
+    );
+
+    if (existing) {
+      console.log(`SKIPPED → Already exists: ${row.categoryName} / ${row.code}`);
+      return false;  // skip storing
+    }
    const newCategory = await this.repo.create(
   'generalKeyValueCategory',
   {

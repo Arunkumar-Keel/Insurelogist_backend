@@ -49,7 +49,7 @@ export const SEEDER_MAP = {
     generalPincode: { file: 'generalPincode.xlsx', handler: 'generalPincode' },
     generalBank:{ file: 'generalBank.xlsx', table: 'generalBank' },
     generalKeyValueCategory:{ file: 'generalKeyValueCategory.xlsx', handler: 'createKeyValueCategory' },
-
+  generalFinancierList: { file: 'generalFinancierList.xlsx', table: 'generalFinancerList' },
   },
 
   user: {
