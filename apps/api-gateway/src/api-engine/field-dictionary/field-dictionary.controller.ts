@@ -122,15 +122,19 @@ export class FieldDictionaryController {
   async listFieldDictionary(
     @Query() query: ListFieldDictionaryDto
   ): Promise<BaseResponse<any>> {
-    const {
+    let {
       page,
       limit,
       sortBy,
       sortOrder,
       dropdown = false,
+      isActive=true,
       ...filters
     } = query;
+    
 
+    
+    (filters as any).isActive = isActive;
     const result = await this.fieldDictionaryService.listFieldDictionary({
       page: Number(page),
       limit: Number(limit),
