@@ -4,7 +4,7 @@ import { ResponseMessages } from "@app/shared/utils/response-messages";
 
 export async function createBodyStyle(prisma: PrismaService, row: any) {
 
-   if (!row.motorBodyTypeId) {
+  if (!row.motorBodyTypeId) {
     throw new Error("motorBodyTypeId is required for body style");
   }
 
@@ -20,7 +20,7 @@ export async function createBodyStyle(prisma: PrismaService, row: any) {
   // Check for existing style under the same body type
   const existing = await prisma.motorBodyStyle.findFirst({
     where: {
-      name:row.name,
+      name: row.name,
       motorBodyTypeId: row.motorBodyTypeId,
       isDeleted: false,
     },
@@ -41,7 +41,7 @@ export async function createBodyStyle(prisma: PrismaService, row: any) {
 }
 
 export async function createBodyType(prisma: PrismaService, row: any) {
- const existing = await prisma.motorBodyType.findFirst({
+  const existing = await prisma.motorBodyType.findFirst({
     where: { name: row.name, isDeleted: false },
   });
 
@@ -281,7 +281,7 @@ export async function createGeneralPinCode(prisma: PrismaService, row: any) {
   return prisma.generalPincode.create({
     data: {
       cityId: row.cityId,
-      pincode,  
+      pincode,
       isActive: row.isActive ?? true,
       isDeleted: row.isDeleted ?? false,
       createdBy: row.createdBy ?? null,
@@ -297,9 +297,9 @@ export async function createGeneralPinCode(prisma: PrismaService, row: any) {
  *  Financer List Master
  */
 export async function createGeneralfinancerList(prisma: PrismaService, row: any) {
-const existing = await prisma.generalFinancerList.findFirst({
+  const existing = await prisma.generalFinancerList.findFirst({
     where: {
-      name:row.name,
+      name: row.name,
       isDeleted: false,
     },
   });
@@ -323,8 +323,6 @@ const existing = await prisma.generalFinancerList.findFirst({
  *  Addon
  */
 export async function createGeneralAddonWithMapping(prisma: PrismaService, row: any) {
-
-
   const addon = await prisma.generalAddon.create({
     data: {
       name: row.name,
@@ -336,7 +334,6 @@ export async function createGeneralAddonWithMapping(prisma: PrismaService, row: 
     },
   });
 
-  // Step 2: Validate FK references for mapping
   if (!row.productId) throw new Error('Missing productId');
   if (!row.policyTypeId) throw new Error('Missing policyTypeId');
 
@@ -362,8 +359,6 @@ export async function createGeneralAddonWithMapping(prisma: PrismaService, row: 
  *  Discount
  */
 export async function createGeneralDiscountWithMapping(prisma: PrismaService, row: any) {
-
-
   const discount = await prisma.generalDiscount.create({
     data: {
       name: row.name,
@@ -376,7 +371,6 @@ export async function createGeneralDiscountWithMapping(prisma: PrismaService, ro
     },
   });
 
-  // Step 2: Validate FK references for mapping
   if (!row.productId) throw new Error('Missing productId');
   if (!row.policyTypeId) throw new Error('Missing policyTypeId');
 
@@ -469,7 +463,6 @@ export async function createGeneralKeyValue(prisma: PrismaService, row: any) {
     },
   });
 }
-
 
 export async function createGeneralCoverageWithMapping(
   prisma: PrismaService,
@@ -636,5 +629,372 @@ export async function createBranchWithAddress(
 
   return results;
 }
+
+export async function createGeneralBank(prisma: PrismaService, row: any) {
+  const existing = await prisma.generalBank.findFirst({
+    where: { name: row.name, isDeleted: false },
+  });
+
+  if (existing) {
+    return ResponseFactory.conflict(ResponseMessages.GENERALBANK.ALREADY_EXISTS);
+  }
+
+  return prisma.generalBank.create({
+    data: {
+      name: row.name,
+      logo: row.logo ?? null,
+      isActive: row.isActive ?? true,
+      isDeleted: false,
+      createdBy: row.createdBy ?? null,
+    },
+  });
+}
+
+export async function createInsurerMaster(prisma: any, row: any) {
+  const existing = await prisma.generalInsurer.findFirst({
+    where: {
+      companyName: row.companyName,
+      isDeleted: false,
+    },
+  });
+
+  if (existing) {
+    return ResponseFactory.conflict(
+      `Insurer with name "${row.companyName}" already exists`
+    );
+  }
+
+  const newInsurer = await prisma.generalInsurer.create({
+    data: {
+      companyName: row.companyName,
+      companyCode: row.companyCode,
+      companyType: row.companyType,
+      logo: row.logo ?? null,
+      websiteUrl: row.websiteUrl ?? null,
+      sortOrder: row.sortOrder ?? 0,
+      isActive: row.isActive ?? true,
+      isDeleted: false,
+      createdBy: row.createdBy ?? "system",
+      createdAt: new Date(),
+    },
+  });
+
+  return newInsurer;
+}
+
+export async function createmake(prisma: any, row: any) {
+  if (!row.name) {
+    return ResponseFactory.conflict("Make name is required");
+  }
+
+  const existing = await prisma.motorMake.findFirst({
+    where: {
+      name: row.name,
+      isDeleted: false,
+    },
+  });
+
+  if (existing) {
+    return ResponseFactory.conflict(
+      `Make with name "${row.name}" already exists`
+    );
+  }
+
+  const newMake = await prisma.motorMake.create({
+    data: {
+      name: row.name,
+      logo: row.logo ?? null,
+      isActive: row.isActive ?? true,
+      isDeleted: false,
+      createdBy: row.createdBy ?? "system",
+      createdAt: new Date(),
+    },
+  });
+
+  return newMake;
+}
+
+export async function createmodel(prisma: any, row: any) {
+  if (!row.name || !row.motorMakeId || !row.motorCategoryId) {
+    return ResponseFactory.conflict("Missing required fields for model");
+  }
+
+  const make = await prisma.motorMake.findFirst({
+    where: { id: row.motorMakeId, isDeleted: false },
+  });
+  if (!make) {
+    return ResponseFactory.notFound(`Motor make not found for id "${row.motorMakeId}"`);
+  }
+
+  const category = await prisma.generalKeyValueStore.findFirst({
+    where: { id: row.motorCategoryId, isDeleted: false },
+  });
+  if (!category) {
+    return ResponseFactory.notFound(`Motor category not found for id "${row.motorCategoryId}"`);
+  }
+
+  const existing = await prisma.motorModel.findFirst({
+    where: {
+      name: row.name,
+      motorMakeId: row.motorMakeId,
+      isDeleted: false,
+    },
+  });
+
+  if (existing) {
+    return ResponseFactory.conflict(
+      `Model "${row.name}" already exists for make "${row.motorMakeId}"`
+    );
+  }
+
+  const newModel = await prisma.motorModel.create({
+    data: {
+      name: row.name,
+      motorMakeId: row.motorMakeId,
+      motorCategoryId: row.motorCategoryId,
+      isActive: row.isActive ?? true,
+      isDeleted: false,
+      createdBy: row.createdBy ?? "system",
+      createdAt: new Date(),
+    },
+  });
+
+  return newModel;
+}
+
+export async function createVariant(prisma: any, row: any) {
+  try {
+    if (!row.name || !row.motorModelId || !row.motorCategoryId) {
+      return ResponseFactory.conflict("Missing required fields for variant");
+    }
+
+    const model = await prisma.motorModel.findFirst({
+      where: { id: row.motorModelId, isDeleted: false },
+    });
+    if (!model) {
+      return ResponseFactory.notFound(
+        `Motor model not found for id "${row.motorModelId}"`
+      );
+    }
+
+    const category = await prisma.generalKeyValueStore.findFirst({
+      where: { id: row.motorCategoryId, isDeleted: false },
+    });
+    if (!category) {
+      return ResponseFactory.notFound(
+        `Motor category not found for id "${row.motorCategoryId}"`
+      );
+    }
+
+    const existing = await prisma.motorVariant.findFirst({
+      where: {
+        name: row.name,
+        motorModelId: row.motorModelId,
+        isDeleted: false,
+      },
+    });
+
+    if (existing) {
+      return ResponseFactory.conflict(
+        `Variant "${row.name}" already exists for model "${row.motorModelId}"`
+      );
+    }
+
+    const newVariant = await prisma.motorVariant.create({
+      data: {
+        name: row.name,
+        motorModelId: row.motorModelId,
+        motorCategoryId: row.motorCategoryId,
+        fuelTypeId: row.fuelTypeId ?? null,
+        bodyTypeId: row.bodyTypeId,
+        bodyStyleId: row.bodyStyleId,
+        engineCapacity:row.engineCapacity,
+        seatCapacity: row.seatCapacity,
+        carryingCapacity: row.carryingCapacity,
+        normalizedMmv:row.normalizedMmv,
+        iibCode: row.iibCode,
+        wheels: row.wheels,
+        launchYear: row.launchYear,
+        isActive: row.isActive ?? true,
+        isDeleted: false,
+        createdBy: row.createdBy ?? "system",
+        createdAt: new Date(),
+      },
+    });
+
+    return newVariant;
+  } catch (error) {
+    console.log(error, "err")
+  }
+}
+
+export async function createGeneralKeyValueCategory(prisma: any, row: any) {
+  if (!row.categoryName) {
+    throw new Error(`categoryName is required`);
+  }
+  if (!row.code) {
+    throw new Error(`code is required`);
+  }
+
+  const existing = await prisma.generalKeyValueCategory.findFirst({
+    where: {
+      OR: [
+        { categoryName: row.categoryName, isDeleted: false },
+        { code: row.code, isDeleted: false },
+      ],
+    },
+  });
+
+  if (existing) {
+    throw new Error(`Category "${row.categoryName}" already exists`);
+  }
+
+  const newCategory = await prisma.generalKeyValueCategory.create({
+    data: {
+      categoryName: row.categoryName,
+      code: row.code,
+      description: row.description ?? null,
+      isActive: row.isActive ?? true,
+      isDeleted: false,
+      createdBy: row.createdBy ?? "system",
+    },
+  });
+
+  if (row.parentCategoryId) {
+    if (row.parentCategoryId === newCategory.id) {
+      throw new Error(`Category cannot be parent of itself`);
+    }
+
+    const parentExists = await prisma.generalKeyValueCategory.findFirst({
+      where: {
+        id: row.parentCategoryId,
+        isDeleted: false,
+      },
+    });
+
+    if (!parentExists) {
+      throw new Error(`Parent category not found: ${row.parentCategoryId}`);
+    }
+
+    const descendants: string[] = [];
+    const queue: string[] = [newCategory.id];
+
+    while (queue.length > 0) {
+      const currentId = queue.shift()!;
+      const children = await prisma.generalCategoryRelation.findMany({
+        where: { parentCategoryId: currentId, isActive: true },
+      });
+
+      for (const child of children) {
+        if (!descendants.includes(child.childCategoryId)) {
+          descendants.push(child.childCategoryId);
+          queue.push(child.childCategoryId);
+        }
+      }
+    }
+
+    if (descendants.includes(row.parentCategoryId)) {
+      throw new Error(
+        `Circular relation detected: cannot assign parentCategoryId=${row.parentCategoryId}`
+      );
+    }
+
+    await prisma.generalCategoryRelation.create({
+      data: {
+        childCategoryId: newCategory.id,
+        parentCategoryId: row.parentCategoryId,
+        isActive: true,
+        createdBy: row.createdBy ?? "system",
+      },
+    });
+  }
+
+  return newCategory;
+}
+
+export async function createMotorKeyValueCategory(prisma: any, row: any) {
+  if (!row.categoryName) {
+    throw new Error(`categoryName is required`);
+  }
+  if (!row.code) {
+    throw new Error(`code is required`);
+  }
+
+  const existing = await prisma.motorKeyValueCategory.findFirst({
+    where: {
+      OR: [
+        { categoryName: row.categoryName, isDeleted: false },
+        { code: row.code, isDeleted: false },
+      ],
+    },
+  });
+
+  if (existing) {
+    throw new Error(`Category "${row.categoryName}" already exists`);
+  }
+
+  const newCategory = await prisma.motorKeyValueCategory.create({
+    data: {
+      categoryName: row.categoryName,
+      code: row.code,
+      description: row.description ?? null,
+      isActive: row.isActive ?? true,
+      isDeleted: false,
+      createdBy: row.createdBy ?? "system",
+    },
+  });
+
+  if (row.parentCategoryId) {
+    if (row.parentCategoryId === newCategory.id) {
+      throw new Error(`Category cannot be parent of itself`);
+    }
+
+    const parentExists = await prisma.motorKeyValueCategory.findFirst({
+      where: {
+        id: row.parentCategoryId,
+        isDeleted: false,
+      },
+    });
+
+    if (!parentExists) {
+      throw new Error(`Parent category not found: ${row.parentCategoryId}`);
+    }
+
+    const descendants: string[] = [];
+    const queue: string[] = [newCategory.id];
+
+    while (queue.length > 0) {
+      const currentId = queue.shift()!;
+      const children = await prisma.generalCategoryRelation.findMany({
+        where: { parentCategoryId: currentId, isActive: true },
+      });
+
+      for (const child of children) {
+        if (!descendants.includes(child.childCategoryId)) {
+          descendants.push(child.childCategoryId);
+          queue.push(child.childCategoryId);
+        }
+      }
+    }
+
+    if (descendants.includes(row.parentCategoryId)) {
+      throw new Error(
+        `Circular relation detected: cannot assign parentCategoryId=${row.parentCategoryId}`
+      );
+    }
+
+    await prisma.motorCategoryRelation.create({
+      data: {
+        childCategoryId: newCategory.id,
+        parentCategoryId: row.parentCategoryId,
+        isActive: true,
+        createdBy: row.createdBy ?? "system",
+      },
+    });
+  }
+
+  return newCategory;
+}
+
 
 
