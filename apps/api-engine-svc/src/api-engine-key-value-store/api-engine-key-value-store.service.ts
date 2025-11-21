@@ -61,7 +61,6 @@ export class ApiEngineKeyValueStoreService {
         return ResponseFactory.conflict(ResponseMessages.KEY_VALUE.ALREADY_EXISTS);
       }
     const parentKeyId = dto.parentKeyId?.trim() || null;
-console.log(parentKeyId,"parentKeyId")
       if (parentKeyId) {
       const parentKey = await this.repo.findFirst<ApiEngineKeyValueStore>(
         'apiEngineKeyValueStore',
