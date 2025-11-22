@@ -70,6 +70,7 @@ export class CreateApiEndPointDto {
   authConfig?: string;
 
   @ApiProperty({ description: 'Timeout in milliseconds', example: 5000 })
+  @IsOptional()
   @IsNumber()
   timeoutMs: number;
 
@@ -92,6 +93,7 @@ export class CreateApiEndPointDto {
   
 
   @ApiProperty({ description: 'Active status of the endpoint', example: true })
+ @IsOptional()
   @IsBoolean()
   isActive: boolean;
 }

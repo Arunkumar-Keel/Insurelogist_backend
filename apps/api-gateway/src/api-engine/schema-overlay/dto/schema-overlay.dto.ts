@@ -23,7 +23,7 @@ export class CreateSchemaOverlayDto {
         example: { fields: ['policyNumber', 'insuredName'] },
     })
     @IsObject()
-    overlaySchema: Record<string, any>;
+    overlaySchema: string;
 
     @ApiProperty({
         description: 'API version for the overlay',
@@ -89,7 +89,7 @@ export class UpdateSchemaOverlayDto {
     @IsOptional()
 
     @IsObject()
-    overlaySchema: Record<string, any>;
+    overlaySchema: string;
 
     @ApiProperty({
         description: 'API version for the overlay',

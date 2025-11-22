@@ -51,7 +51,7 @@ export class CreateSchemaDto {
     additionalProperties: true,
   })
   @IsObject()
-  jsonSchema: Record<string, any>;
+  jsonSchema: string;
 
   @ApiProperty({ example: 'backward' })
   @IsOptional()
@@ -97,9 +97,8 @@ export class UpdateSchemaDto {
   @IsString()
   version: string;
 
-  
+   @IsOptional()
   @IsObject()
- @IsOptional()
   jsonSchema: string
 
   @ApiProperty({example:'backward'

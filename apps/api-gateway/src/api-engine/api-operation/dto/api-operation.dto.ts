@@ -117,6 +117,7 @@ export class CreateApiOperationDto {
         example: true
     })
     @IsBoolean()
+    @IsOptional()
     isActive: boolean;
 
 

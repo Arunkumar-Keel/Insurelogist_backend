@@ -36,7 +36,8 @@ export class FieldmappingController {
 
   @GrpcMethod('ApiEngineService', 'UpdateFieldMapping')
   async updateFieldMapping(data: { id: string ,meta?: any } & UpdateFieldMappingDto) {
-    const { id,meta, ...dto } = data;
+    let { id,meta, ...dto } = data;
+
     const parsedDto = {
      ...dto,
      mappingConfig: typeof dto.mappingConfig === 'string' ? JSON.parse(dto.mappingConfig) : dto.mappingConfig ,
@@ -45,7 +46,7 @@ export class FieldmappingController {
     const field = await this.fieldmappingService.updateFieldMapping(id, parsedDto,meta);
    return {
       ...field,
-      mappingConfig: JSON.stringify(field.mappingConfig || {}),
+      mappingConfig: JSON.stringify(field.mappingConfig),
     };
   }
 
@@ -77,7 +78,7 @@ export class FieldmappingController {
       searchTerm,
       dropdown = false,
     } = payload;
-  
+
     const filters = {
       isActive,
       fieldId,

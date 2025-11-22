@@ -136,7 +136,7 @@ export class FieldDictionaryService {
 
    
 
-    const newField = await this.repo.create< FieldDictionaryDto, Partial<FieldDictionaryDto> >(
+    const newField = await this.repo.create< FieldDictionary, Partial<FieldDictionary> >(
       'fieldDictionary',
       {
         name: dto.name,

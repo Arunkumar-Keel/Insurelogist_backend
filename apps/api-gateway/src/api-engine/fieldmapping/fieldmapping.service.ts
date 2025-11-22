@@ -47,7 +47,7 @@ export class FieldmappingService {
   async updateFieldMapping(dto: UpdateFieldMappingDto & { id: string },meta?: Record<string, any>) {
     const payload = {
       ...dto,
-    mappingConfig: JSON.stringify(dto.mappingConfig || {}),
+    mappingConfig: JSON.stringify(dto.mappingConfig ),
     meta
     };
     return await firstValueFrom(this.grpcService.updateFieldMapping(payload));

@@ -13,7 +13,8 @@ export class SchemaOverlayService {
   constructor(private readonly prisma: PrismaService) {
      this.repo = new RepositoryService(prisma);
    }
-    async createSchemaOverlay(dto: CreateSchemaOverlayDto) {
+    async createSchemaOverlay(payload: { meta?: any } & CreateSchemaOverlayDto) {
+    const { meta, ...dto } = payload;
     const baseSchema = await this.repo.findFirst('schema', {
       id: dto.baseSchemaId,
       isDeleted: false,
@@ -40,10 +41,16 @@ export class SchemaOverlayService {
       return ResponseFactory.conflict(ResponseMessages.SCHEMA_OVERLAY.ALREADY_EXISTS);
     }
 
-    const overlay = await this.repo.create('schemaOverlay', dto);
+const overlay = await this.repo.create<SchemaOverlay, Partial<SchemaOverlay>>(
+  'schemaOverlay',
+  {
+    ...dto,
+    isActive: dto.isActive ?? true, 
+ },
+); 
     return overlay;
   } 
-  async getSchemaOverlay(id: string) {
+   async getSchemaOverlay(id: string): Promise<any> {   
     const overlay = await this.repo.findFirst(
       'schemaOverlay',
       { id, isDeleted: false }, 
@@ -181,22 +188,10 @@ async listSchema(pagination: {
     this.repo.count<any>('schemaOverlay', where),
   ]);
 
-  const parsedItems = items.map((item) => ({
-    ...item,
-    jsonSchema:
-      typeof item.jsonSchema === 'string'
-        ? (() => {
-            try {
-              return JSON.parse(item.jsonSchema);
-            } catch {
-              return item.jsonSchema;
-            }
-          })()
-        : item.jsonSchema,
-  }));
+ 
 
   return {
-    items: parsedItems.map((i) => ({
+    items: items.map((i) => ({
       id: i.id,
       name: i.name,
       overlayType: i.overlayType,
@@ -204,6 +199,7 @@ async listSchema(pagination: {
       isActive: i.isActive,
       effectiveFrom: i.effectiveFrom,
       effectiveTo: i.effectiveTo,
+      overlaySchema:i.overlaySchema,
       baseSchema: i.baseSchema ? { id: i.baseSchema.id, name: i.baseSchema.name } : null,
       insurerRegistry: i.insurerRegistry
         ? { id: i.insurerRegistry.id, gInsurerId: i.insurerRegistry.gInsurerId }

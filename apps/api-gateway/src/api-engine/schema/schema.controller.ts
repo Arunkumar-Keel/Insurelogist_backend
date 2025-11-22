@@ -21,8 +21,16 @@ export class SchemaController {
     @Body() dto: CreateSchemaDto
   ): Promise<BaseResponse<SchemaBase>> {
     const field = await this.schemaService.createSchema(dto);
-   
-    return ResponseFactory.created(field, ResponseMessages.SCHEMA.CREATE_SUCCESS);
+    console.log(field,"njnnjjnnjjnjnnj")
+     const parsedResponse = {
+      ...field,
+     jsonSchema:
+  typeof field.jsonSchema === "string"
+    ? JSON.parse(field.jsonSchema)
+    : field.jsonSchema,
+
+    };
+    return ResponseFactory.created(parsedResponse, ResponseMessages.SCHEMA.CREATE_SUCCESS);
   }
 
 
@@ -39,7 +47,9 @@ export class SchemaController {
     const keyValue = await this.schemaService.getSchema(id) as any;
     return ResponseFactory.success({
       ...keyValue,
-      jsonSchema: keyValue.jsonSchema ? JSON.parse(keyValue.jsonSchema) : {},
+      jsonSchema:  typeof keyValue.jsonSchema === 'string'
+        ? JSON.parse(keyValue.jsonSchema)
+        : keyValue.jsonSchema,
     }, ResponseMessages.SCHEMA.FETCH_SUCCESS);
   }
   @Put("api-engine/schema/:id")
@@ -53,7 +63,17 @@ export class SchemaController {
     @Param("id") id: string,
     @Body() dto: UpdateSchemaDto
   ): Promise<BaseResponse<SchemaBase>> {
-    const field = await this.schemaService.updateSchema({ ...dto, id });
+    
+    const parsedDto = {
+      ...dto,
+      jsonSchema:
+        typeof dto.jsonSchema === "string"
+          ? JSON.parse(dto.jsonSchema)
+          : dto.jsonSchema,
+    
+
+    };
+    const field = await this.schemaService.updateSchema({ ...parsedDto, id });
 
     const parsedResponse = {
       ...field,

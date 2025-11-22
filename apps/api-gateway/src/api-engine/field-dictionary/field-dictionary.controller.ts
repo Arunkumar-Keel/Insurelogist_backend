@@ -71,6 +71,7 @@ export class FieldDictionaryController {
 
   ): Promise<BaseResponse<FieldDictionary>> {
     const meta = extractMeta(req);
+
     const parsedDto = {
       ...dto,
       constraints:
@@ -83,6 +84,8 @@ export class FieldDictionaryController {
           : dto.widgetOptions,
 
     };
+
+    console.log(parsedDto,"hbhbgvbhhbhb");
     const field = await this.fieldDictionaryService.updateFieldDictionary({ ...parsedDto, id },meta);
 
     const parsedResponse = {
