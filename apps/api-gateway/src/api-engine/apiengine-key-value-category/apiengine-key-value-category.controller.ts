@@ -63,13 +63,10 @@ export class ApiengineKeyValueCategoryController {
       sortBy,
       sortOrder,
       dropdown = false,
-      isActive,
       ...filters
     } = query;
 
-    isActive ??= true;
 
-    (filters as any).isActive = isActive;
 
     const result = await this.apiengineKeyValueCategoryService.listApiEngineKeyValueCategory({
       page: Number(page),

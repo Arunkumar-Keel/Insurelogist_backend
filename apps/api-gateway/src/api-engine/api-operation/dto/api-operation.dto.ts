@@ -117,6 +117,7 @@ export class CreateApiOperationDto {
         example: true
     })
     @IsBoolean()
+    @IsOptional()
     isActive: boolean;
 
 
@@ -277,7 +278,7 @@ export class ListApiOperationDto extends PaginationDto {
 
     @ApiPropertyOptional({
         description: 'Unique operation code',
-        example: 'CREATE_USER',
+        
     })
     @IsOptional()
     operationCode?: string;
@@ -310,7 +311,6 @@ export class ListApiOperationDto extends PaginationDto {
     @ApiPropertyOptional({
         type: String,
         description: 'Version of the operation',
-        example: '1.0.0',
     })
     @IsOptional()
     @IsString()

@@ -31,6 +31,7 @@ export class CreateApiRegistryDto {
   status?: ApiStatus;
 
   @ApiProperty({ example: true, required: false })
+  @IsOptional()
   @IsBoolean()
   isActive?: boolean;
 }
@@ -64,6 +65,11 @@ export class UpdateApiRegistryDto {
   @IsOptional()
   @IsEnum(ApiStatus)
   status?: ApiStatus;
+  
+   @ApiProperty({ example: true, required: false })
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
 }
 
 export class ListApiRegistryDto extends PaginationDto {

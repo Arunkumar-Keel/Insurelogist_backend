@@ -83,9 +83,7 @@ export class ApiEngineKeyValueStoreController {
        isActive,
       ...filters
     } = query;
- isActive ??= true;
 
-    (filters as any).isActive = isActive;
     const result = await this.apiEngineKeyValueStoreService.listApiEngineKeyValueStore({
       page: Number(page),
       limit: Number(limit),

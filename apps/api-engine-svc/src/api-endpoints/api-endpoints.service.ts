@@ -346,7 +346,15 @@ async listApiEndpoint(pagination: {
 
   const query: any = { where, orderBy };
   if (select && Object.keys(select).length > 0) query.select = select;
-
+ if (dropdown) {
+      if (select && Object.keys(select).length > 0) {
+        query.select = select;
+      }
+    } else {
+      query.include = {
+        apiRegistry: true,
+      };
+    }
   const disablePagination = !page || !limit || limit <= 0;
   if (!dropdown && !disablePagination) {
     query.take = take;

@@ -64,6 +64,7 @@ export class CreateSchemaBindingDto {
     description: 'Indicates whether the binding is currently active',
     example: true,
   })
+  @IsOptional()
   @IsBoolean()
   isActive: boolean;
 }

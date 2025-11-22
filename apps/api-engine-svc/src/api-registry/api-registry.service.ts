@@ -302,25 +302,10 @@ async listApiRegistry(pagination: {
     actualSearchTerm = undefined;
   }
 
-  const cleanFilters = { ...filters };
-  delete cleanFilters.searchTerm;
-  delete cleanFilters.dropdown;
-  if (cleanFilters.filters) {
-    delete cleanFilters.filters.searchTerm;
-    delete cleanFilters.filters.dropdown;
-    if (Object.keys(cleanFilters.filters).length === 0) delete cleanFilters.filters;
-  }
-
-  Object.keys(cleanFilters).forEach((key) => {
-    const value = cleanFilters[key];
-    if (value === 'undefined' || value === '' || value === null || value === undefined) {
-      delete cleanFilters[key];
-    }
-  });
-
+  
   const { where, orderBy, take, skip } = buildQueryOptions({
     entityName: 'apiregistry',
-    filters: cleanFilters,
+    filters: filters,
     searchTerm: actualSearchTerm,
     sortBy,
     sortOrder,
@@ -349,6 +334,7 @@ async listApiRegistry(pagination: {
   });
 
   const query: any = { where: flatWhere, orderBy };
+ 
   if (!dropdown) {
     query.skip = skip;
     query.take = take;

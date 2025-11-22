@@ -28,7 +28,13 @@ export class SchemaOverlayService {
    }
 
    async createSchemaOverlay(dto: CreateSchemaOverlayDto) {
-       return await firstValueFrom(this.grpcService.createSchemaOverlay(dto));
+    const payload = {
+    ...dto,
+    overlaySchema: JSON.stringify(dto.overlaySchema), 
+    
+
+  };  
+    return await firstValueFrom(this.grpcService.createSchemaOverlay(payload));
    
      }
 
@@ -77,7 +83,12 @@ export class SchemaOverlayService {
        }
      
        async updateSchemaOverlay(dto: UpdateSchemaOverlayDto & { id: string }) {
-         return await firstValueFrom(this.grpcService.updateSchemaOverlay(dto));
+          const payload = {
+       ...dto,
+       overlaySchema: JSON.stringify(dto.overlaySchema), 
+   
+     };    
+         return await firstValueFrom(this.grpcService.updateSchemaOverlay(payload));
        }
      
        async deleteSchemaOverlay(dto: DeleteDto) {
