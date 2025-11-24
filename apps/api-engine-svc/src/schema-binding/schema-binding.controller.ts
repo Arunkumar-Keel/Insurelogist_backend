@@ -49,6 +49,9 @@ export class SchemaBindingController {
         schemaId,
         apiEngineKeyValueStoreId,
         bindingTargetId,
+        environmentId,
+        bindingTargetTypeId,
+        bindingContextId,
         createdBy,
         updatedBy,
         sortBy = 'createdAt',
@@ -58,7 +61,7 @@ export class SchemaBindingController {
   
       } = payload;
   
-      const filters = { isActive, createdBy, updatedBy, schemaId,apiEngineKeyValueStoreId,bindingTargetId };
+      const filters = { isActive, createdBy, updatedBy, schemaId,apiEngineKeyValueStoreId,bindingTargetId,environmentId,bindingTargetTypeId,bindingContextId};
   
       const result = await this.schemaBindingService.listSchemaBinding({
         page,

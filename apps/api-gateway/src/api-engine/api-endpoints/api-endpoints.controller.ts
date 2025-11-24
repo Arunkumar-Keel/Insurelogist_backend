@@ -24,6 +24,7 @@ export class ApiEndpointsController {
     @Req() req: ExpressRequest,
   ): Promise<BaseResponse<ApiEndPoint>> {
     const meta = extractMeta(req);
+    console.log(dto,"hbbbbjjbh")
     const field = await this.apiEndpointsService.createApiEndPoint(dto, meta);
     const parsedResponse = {
       ...field,
@@ -178,7 +179,6 @@ export class ApiEndpointsController {
       dropdown = false,
       ...filters
     } = query;
-
     const result = await this.apiEndpointsService.listApiEndPoint({
       page: Number(page),
       limit: Number(limit),

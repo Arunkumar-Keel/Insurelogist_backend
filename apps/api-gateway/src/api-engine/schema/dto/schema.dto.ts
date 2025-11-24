@@ -3,11 +3,9 @@ import {
   IsString,
   IsOptional,
   IsBoolean,
-  IsEnum,
   IsDateString,
   IsObject,
 } from 'class-validator';
-import { Type } from 'class-transformer';
 import { PaginationDto } from '@app/shared/dtos/pagination.dto';
 
 
@@ -27,7 +25,7 @@ export class CreateSchemaDto {
   apiCategoryId?: string;
 
   @ApiProperty({ example: 'uuid-of-schemaTypeId' })
-  @IsString() 
+  @IsString()
   schemaTypeId: string;
 
   @ApiProperty({
@@ -56,7 +54,7 @@ export class CreateSchemaDto {
   @ApiProperty({ example: 'backward' })
   @IsOptional()
   @IsString()
-  compatibilityMode?: string;
+  compatibilityModeId?: string;
 
   @ApiProperty({ example: '2025-01-01T00:00:00.000Z' })
   @IsDateString()
@@ -81,33 +79,35 @@ export class UpdateSchemaDto {
   @IsOptional()
   name: string;
 
- 
+
 
   @ApiProperty({ example: 'uuid-of-api-category', required: false })
   @IsOptional()
   @IsString()
   apiCategoryId?: string;
 
-  @ApiProperty({  example: "uuid-of-schemaTypeId" })
+  @ApiProperty({ example: "uuid-of-schemaTypeId" })
   @IsOptional()
   schemaTypeId: string;
 
   @ApiProperty({ example: '1.0.0', description: 'Semantic versioning format' })
- @IsOptional()
+  @IsOptional()
   @IsString()
   version: string;
 
-   @IsOptional()
+  @IsOptional()
   @IsObject()
   jsonSchema: string
 
-  @ApiProperty({example:'backward'
+  @ApiProperty({
+    example: 'backward'
   })
   @IsOptional()
-  compatibilityMode?: string;
+  @IsString()
+  compatibilityModeId?: string;
 
   @ApiProperty({ example: '2025-01-01T00:00:00.000Z' })
-   @IsOptional()
+  @IsOptional()
   @IsDateString()
   effectiveFrom: string;
 
@@ -119,17 +119,19 @@ export class UpdateSchemaDto {
   @ApiProperty({ example: true, default: true })
   @IsOptional()
   @IsBoolean()
-  isActive?: boolean ;
+  isActive?: boolean;
 
 }
 
-export class ListSchemaDto extends PaginationDto{
- 
-  @ApiProperty({  description: 'apiCategoryId', required: false })
+export class ListSchemaDto extends PaginationDto {
+
+  @ApiProperty({ description: 'apiCategoryId', required: false })
   @IsString()
   @IsOptional()
   apiCategoryId?: string;
- 
- 
 
+  @ApiProperty({ description: 'compatibilityModeId', required: false })
+  @IsString()
+  @IsOptional()
+  compatibilityModeId?: string;
 }

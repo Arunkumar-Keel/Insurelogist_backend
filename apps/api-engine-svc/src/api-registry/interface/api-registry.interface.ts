@@ -1,5 +1,3 @@
-import { ApiStatus } from "@app/shared/enums/api-engine-svc.enums";
-import { InsurerRegistry } from "../../insurer_registry/interface/insurer-registry.interface";
 
 export class ApiRegistry{
     id:string;
@@ -8,10 +6,9 @@ export class ApiRegistry{
     code:string;
     gProductId:string;
     description?:string;
-    status:ApiStatus;
+    apiStatusId:string;
     isActive:boolean;
     createdBy?:string;
     updatedBy?:string;
     isDeleted:boolean;
-    insurerRegistry?: InsurerRegistry | null;
 }

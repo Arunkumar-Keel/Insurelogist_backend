@@ -1,4 +1,3 @@
-import { ApiProtocol, GraphqlOperationType, HttpMethod } from "@app/shared/enums/api-engine-svc.enums";
 
 export class ApiOperationValue{
     id:string;
@@ -6,9 +5,9 @@ export class ApiOperationValue{
     apiEndpointId:string;
     operationCode:string;
     apiCategoryId:string;
-    protocol:ApiProtocol;
-    httpMethod:HttpMethod;
-    graphqlOperationType:GraphqlOperationType
+    protocolId:string;
+    httpMethodId:string;
+    graphqlOperationTypeId:string;
     soapAction?:string;
     pathTemplate?:string;
     requestSchemaId?:string;

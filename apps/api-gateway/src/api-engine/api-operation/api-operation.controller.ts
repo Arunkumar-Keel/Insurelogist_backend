@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Delete, Req, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Req, Put, Query } from '@nestjs/common';
 import { ApiOperationService } from './api-operation.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { ResponseMessages } from '@app/shared/utils/response-messages';

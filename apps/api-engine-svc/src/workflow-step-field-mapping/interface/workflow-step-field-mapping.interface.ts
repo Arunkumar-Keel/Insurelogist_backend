@@ -4,7 +4,7 @@ export class WorkflowStepFieldMapping{
     workflowStepId:string;
     fieldId:string;
     externalField?:string;
-    direction:string;
+    dataDirectionId:string;
     mappingConfig?:Record<string, any>;
     isActive:boolean;
     isDeleted:boolean;

@@ -1,11 +1,10 @@
-import { DataDirection } from "@app/shared/enums/api-engine-svc.enums";
 
 export class WorkflowStepFieldMapping{
     id:string;
     workflowStepId:string;
     fieldId:string;
     externalField?:string;
-    direction:DataDirection;
+    dataDirectionId:string;
     mappingConfig?:Record<string, any>;
     isActive:boolean;
     isDeleted:boolean;

@@ -64,6 +64,7 @@ export class SchemaOverlayController {
       limit,
       isActive,
       apiCategoryId,
+      overlayTypeId,
       deleted,
       createdBy,
       updatedBy,
@@ -74,7 +75,7 @@ export class SchemaOverlayController {
 
     } = payload;
 
-    const filters = { isActive, deleted, createdBy, updatedBy, apiCategoryId };
+    const filters = { isActive, deleted, createdBy, updatedBy, apiCategoryId,overlayTypeId };
 
     const result = await this.schemaOverlayService.listSchema({
       page,

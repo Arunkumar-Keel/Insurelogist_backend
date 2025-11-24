@@ -4,7 +4,7 @@ export interface SchemaDependency {
   id: string;
   schemaId: string;
   dependsOnSchemaId: string;
-  dependencyType: SchemaDependencyType;
+  dependencyTypeId: string;
   versionConstraint?: string;
   isRequired: boolean;
   isActive: boolean;

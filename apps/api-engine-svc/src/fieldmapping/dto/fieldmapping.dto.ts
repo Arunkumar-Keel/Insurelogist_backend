@@ -1,5 +1,4 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
-import { DataDirection } from "@app/shared/enums/api-engine-svc.enums";
 import { PartialType } from "@nestjs/mapped-types";
 
 export class CreateFieldMappingDto {
@@ -8,7 +7,7 @@ export class CreateFieldMappingDto {
     apiCategoryId: string;
     mappingConfig?: Record<string, any>;
     externalFieldPath?: string;
-    dataDirection: DataDirection ;
+    dataDirectionId: string ;
     transformFnId?: string;
     version: string;
     isActive?: boolean;
@@ -25,7 +24,7 @@ export class ListFieldMappingDto extends PaginationDto{
   iRegistryId?: string;
   apiCategoryId?: string;
   transformFnId?: string;
- 
+ dataDirectionId?:string;
 
 }
 

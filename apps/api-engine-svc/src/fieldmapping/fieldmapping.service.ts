@@ -43,6 +43,13 @@ export class FieldmappingService {
             })
             : Promise.resolve(true),
         ]);
+      if (dto.dataDirectionId) {
+        const dataDirection = await this.repo.findFirst('apiEngineKeyValueStore', { id: dto.dataDirectionId, isDeleted: false });
+        if (!dataDirection) {
+          this.logger.warn(`Invalid dataDirectionId: ${dto.dataDirectionId}`);
+          return ResponseFactory.notFound(ResponseMessages.API_ENDPOINT.DATA_DIRECTION_NOT_FOUND);
+        }
+      }
       this.logger.debug(
         {
           action: 'FIELD_MAPPING_VALIDATION_SUCCESS',
@@ -101,7 +108,7 @@ export class FieldmappingService {
           iRegistryId: dto.iRegistryId,
           apiCategoryId: dto.apiCategoryId,
           version: dto.version,
-          dataDirection: dto.dataDirection,
+          dataDirectionId: dto.dataDirectionId,
           isDeleted: false,
         },
       });
@@ -126,7 +133,7 @@ export class FieldmappingService {
           iRegistryId: dto.iRegistryId,
           apiCategoryId: dto.apiCategoryId,
           externalFieldPath: dto.externalFieldPath,
-          dataDirection: dto.dataDirection,
+          dataDirectionId: dto.dataDirectionId,
           transformFnId: dto.transformFnId,
           mappingConfig: dto.mappingConfig,
           version: dto.version,
@@ -219,6 +226,8 @@ export class FieldmappingService {
         insurerRegistry,
         apiCategory,
         transformFns,
+        dataDirection,
+
       ] = await Promise.all([
         field.fieldId
           ? this.repo.findFirst<any>('fieldDictionary', { id: field.fieldId })
@@ -232,6 +241,9 @@ export class FieldmappingService {
         field.transformFnId
           ? this.repo.findFirst<any>('transformFnDictionary', { id: field.transformFnId })
           : null,
+           field.dataDirectionId
+    ? this.repo.findFirst<any>('apiEngineKeyValueStore', { id: field.dataDirectionId })
+    : null,
       ]);
 
       const result = {
@@ -240,6 +252,8 @@ export class FieldmappingService {
         insurerRegistry,
         apiCategory,
         transformFns,
+        dataDirection,
+
       };
       this.logger.info(
         {
@@ -267,7 +281,6 @@ export class FieldmappingService {
             error: err.message,
           }),
         );
-
       return result
 
     } catch (error) {
@@ -318,7 +331,13 @@ export class FieldmappingService {
           ResponseMessages.FIELD_MAPPING.NOT_FOUND,
         );
       }
-
+      if (dto.dataDirectionId) {
+        const dataDirection = await this.repo.findFirst('apiEngineKeyValueStore', { id: dto.dataDirectionId, isDeleted: false });
+        if (!dataDirection) {
+          this.logger.warn(`Invalid dataDirectionId: ${dto.dataDirectionId}`);
+          return ResponseFactory.notFound(ResponseMessages.API_ENDPOINT.DATA_DIRECTION_NOT_FOUND);
+        }
+      }
       const [fieldExists, registryExists, apiCategoryExists, transformFnExists] =
         await Promise.all([
           dto.fieldId
@@ -377,7 +396,7 @@ export class FieldmappingService {
           iRegistryId: dto.iRegistryId ?? existing.iRegistryId,
           apiCategoryId: dto.apiCategoryId ?? existing.apiCategoryId,
           externalFieldPath: dto.externalFieldPath ?? existing.externalFieldPath,
-          dataDirection: dto.dataDirection ?? existing.dataDirection,
+          dataDirectionId: dto.dataDirectionId ?? existing.dataDirection,
           transformFnId: dto.transformFnId ?? existing.transformFnId,
           mappingConfig: dto.mappingConfig ?? existing.mappingConfig,
           version: dto.version ?? existing.version,
@@ -601,6 +620,9 @@ export class FieldmappingService {
         fieldDictionary: {
           select: { id: true, name: true, label: true },
         },
+        dataDirection: {
+          select: { id: true, keyName: true,  },
+        },
         insurerRegistry: {
           select: { id: true, },
         },
@@ -616,6 +638,7 @@ export class FieldmappingService {
         insurerRegistry: true,
         apiCategory: true,
         transformFns: true,
+        dataDirection:true
       };
     }
 
@@ -653,7 +676,6 @@ export class FieldmappingService {
         limit,
       };
     }
-
     return {
       items,
       total,

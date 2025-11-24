@@ -72,6 +72,7 @@ export class WorkflowStepFieldMappingController {
       limit,
       isActive,
       workflowStepId,
+      dataDirectionId,
       fieldId,
       createdBy,
       updatedBy,
@@ -82,7 +83,7 @@ export class WorkflowStepFieldMappingController {
 
     } = payload;
 
-    const filters = { isActive, createdBy, updatedBy, workflowStepId, fieldId };
+    const filters = { isActive, createdBy, updatedBy, workflowStepId, fieldId ,dataDirectionId};
 
     const result = await this.workflowStepFieldMappingService.listWorkflowStepFieldMapping({
       page,
