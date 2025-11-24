@@ -488,10 +488,9 @@ export class InsurerCoverageService {
         );
       }
 
-      throw new RpcException({
-        code: status.INTERNAL,
-        message: error.message || "Failed to update insurer coverage",
-      });
+      ResponseFactory.internalError(
+       error.message || "Failed to update insurer coverage",
+      );
     }
   }
 

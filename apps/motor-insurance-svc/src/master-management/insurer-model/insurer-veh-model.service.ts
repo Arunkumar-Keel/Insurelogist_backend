@@ -1,10 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { RpcException } from '@nestjs/microservices';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateInsurerModelDto, UpdateInsurerModelDto } from '../model/dtos/insurer-veh-model.dto';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
-import { status } from '@grpc/grpc-js/build/src';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
+import { ResponseFactory } from '@app/shared';
 
 @Injectable()
 export class InsurerModelService {
@@ -150,10 +149,9 @@ export class InsurerModelService {
     ]);
 
     if (!insurerMake) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Insurer make does not exist`,
-      });
+      ResponseFactory.notFound(
+       `Insurer make does not exist`,
+      );
     }
 
     return { insurer, motorModel, insurerMake };
@@ -188,13 +186,13 @@ export class InsurerModelService {
         iMakeName: insurerMake.name || null,
       };
     } catch (error) {
-      throw new RpcException(error.message);
+      ResponseFactory.error(error.message);
     }
   }
 
   async getModel(id: string) {
     const model = await this.repo.findUnique('insurerModel',{ where: { id } });
-    if (!model) throw new RpcException(`Insurer Model with ID ${id} not found`);
+    if (!model) ResponseFactory.notFound(`Insurer Model with ID ${id} not found`);
 
     const [enrichedModel] = await this.enrichItemsWithNames([model]);
     return enrichedModel;
@@ -250,7 +248,7 @@ export class InsurerModelService {
 
   async updateModel(id: string, dto: UpdateInsurerModelDto) {
     const existing = await this.repo.findUnique('insurerModel',{ where: { id } });
-    if (!existing) throw new RpcException(`Insurer Model with ID ${id} not found`);
+    if (!existing) ResponseFactory.notFound(`Insurer Model with ID ${id} not found`);
 
     try {
       const { insurer, motorModel, insurerMake } = await this.validateRelatedEntities(dto);
@@ -267,7 +265,7 @@ export class InsurerModelService {
         iMakeName: insurerMake?.name || null,
       };
     } catch (error) {
-      throw new RpcException(error.message);
+      ResponseFactory.error(error.message);
     }
   }
 
@@ -280,7 +278,7 @@ export class InsurerModelService {
     if (existing.length !== ids.length) {
       const foundIds = existing.map((item) => item.id);
       const notFound = ids.filter((id) => !foundIds.includes(id));
-      throw new RpcException(`Insurer Model(s) with ID(s) ${notFound.join(', ')} not found`);
+      ResponseFactory.notFound(`Insurer Model(s) with ID(s) ${notFound.join(', ')} not found`);
     }
 
     const result = await this.repo.updateMany('insurerModel',

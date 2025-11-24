@@ -1,10 +1,9 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 import {
   CreateInsurerVariantDto,
   UpdateInsurerVariantDto,
 } from "../model/dtos/insurer-vehicle-variant.dto";
-import { RpcException } from "@nestjs/microservices";
 import { DynamicGrpcValidationService } from "../../../../../libs/grpc/dynamic-grpc-validation.service";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { ResponseFactory } from "@app/shared";
@@ -42,13 +41,13 @@ export class InsurerVariantService {
     ]);
 
     if (!model)
-      throw new RpcException(`Insurer Model with ID ${dto.iModelId} not found`);
+      ResponseFactory.notFound(`Insurer Model with ID ${dto.iModelId} not found`);
     if (!fuelType)
-      throw new RpcException(`Fuel Type with ID ${dto.iFuelTypeId} not found`);
+    ResponseFactory.notFound(`Fuel Type with ID ${dto.iFuelTypeId} not found`);
     if (dto.iBodyTypeId && !bodyType)
-      throw new RpcException(`Body Type with ID ${dto.iBodyTypeId} not found`);
+    ResponseFactory.notFound(`Body Type with ID ${dto.iBodyTypeId} not found`);
     if (dto.iBodyStyleId && !bodyStyle)
-      throw new RpcException(
+    ResponseFactory.notFound(
         `Body Style with ID ${dto.iBodyStyleId} not found`
       );
 
@@ -111,7 +110,7 @@ export class InsurerVariantService {
       },
     });
 
-    if (!variant) throw new RpcException(`Variant with ID ${id} not found`);
+    if (!variant) ResponseFactory.notFound(`Variant with ID ${id} not found`);
 
     const [insurer, masterVariant] = await Promise.all([
       this.grpcValidator.verify(
@@ -404,7 +403,7 @@ export class InsurerVariantService {
     if (existing.length !== ids.length) {
       const foundIds = existing.map((item) => item.id);
       const notFoundIds = ids.filter((id) => !foundIds.includes(id));
-      throw new RpcException(
+      throw ResponseFactory.badRequest(
         `Variant(s) with ID(s) ${notFoundIds.join(", ")} not found or already deleted`
       );
     }

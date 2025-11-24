@@ -1,11 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { RpcException } from '@nestjs/microservices';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateInsurerFinancerDto, UpdateInsurerFinancerDto } from '../model/dtos/insurer-financer.dto';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
+import { ResponseFactory } from '@app/shared';
 @Injectable()
 export class InsurerFinancerService {
     private readonly repo: RepositoryService;
@@ -125,10 +125,9 @@ export class InsurerFinancerService {
       });
 
       if (!financer) {
-        throw new RpcException({
-          code: 'NOT_FOUND',
-          message: `Financer with ID ${id} not found`,
-        });
+       ResponseFactory.notFound(
+         `Financer with ID ${id} not found`,
+        );
       }
 
       return this.enrichFinancerData(financer);
@@ -162,10 +161,9 @@ export class InsurerFinancerService {
       });
 
       if (!existing) {
-        throw new RpcException({
-          code: 'NOT_FOUND',
-          message: `Financer with ID ${dto.id} not found`,
-        });
+        ResponseFactory.notFound(
+       `Financer with ID ${dto.id} not found`,
+        );
       }
 
       // Validate gInsurerId if provided
@@ -332,10 +330,9 @@ export class InsurerFinancerService {
 
       return { items: enrichedItems, totalItems };
     } catch (error) {
-      throw new RpcException({
-        code: 'INTERNAL_ERROR',
-        message: `Failed to list financers: ${error.message}`,
-      });
+      ResponseFactory.internalError(
+       `Failed to list financers: ${error.message}`,
+      );
     }
   }
 
@@ -352,10 +349,9 @@ export class InsurerFinancerService {
 
       if (existing.length !== ids.length) {
         const notFoundIds = ids.filter(id => !foundIds.includes(id));
-        throw new RpcException({
-          code: 'NOT_FOUND',
-          message: `Financer(s) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`,
-        });
+        ResponseFactory.notFound(
+         `Financer(s) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`,
+        );
       }
 
       // Soft delete by setting isDeleted to true

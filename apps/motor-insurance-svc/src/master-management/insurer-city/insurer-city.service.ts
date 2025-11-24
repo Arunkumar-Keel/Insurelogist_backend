@@ -3,8 +3,6 @@ import {
   CreateInsurerCityDto,
   UpdateInsurerCityDto,
 } from "./dto/insurer-city.dto";
-import { RpcException } from "@nestjs/microservices";
-import { status } from "@grpc/grpc-js/build/src";
 import { DynamicGrpcValidationService } from "../../../../../libs/grpc/dynamic-grpc-validation.service";
 import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 import type { Logger } from "pino";
@@ -86,10 +84,9 @@ export class InsurerCityService {
       );
 
       if (!isInsurerDistrictIdExists) {
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `insurer district do not exists`,
-        });
+        ResponseFactory.notFound(
+           `insurer district do not exists`,
+        );
       }
 
       const created = await this.repo.create<CityValue, Partial<CityValue>>(
@@ -142,23 +139,20 @@ export class InsurerCityService {
         .catch((err) => console.error("Audit log failed", err));
 
       if (error.code === "P2002") {
-        throw new RpcException({
-          code: status.ALREADY_EXISTS,
-          message: "City with this code or name already exists",
-        });
+       ResponseFactory.badRequest(
+         "City with this code or name already exists",
+        );
       }
 
       if (error.code === "P2003") {
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `Referenced entity not found: ${error.meta?.field_name || "unknown field"}`,
-        });
+         ResponseFactory.notFound(
+         `Referenced entity not found: ${error.meta?.field_name || "unknown field"}`,
+        );
       }
 
-      throw new RpcException({
-        code: status.INTERNAL,
-        message: error.message || "Internal server error",
-      });
+      ResponseFactory.internalError(
+         error.message || "Internal server error",
+      );
     }
   }
 
@@ -185,10 +179,9 @@ export class InsurerCityService {
           `City with ID ${id} not found`
         );
 
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `City with ID ${id} not found`,
-        });
+        ResponseFactory.notFound(
+          `City with ID ${id} not found`,
+        );
       }
       this.logger.info(
         { action: "GET_INSURER_CITY_SUCCESS", cityId: id },

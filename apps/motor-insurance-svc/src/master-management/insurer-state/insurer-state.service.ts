@@ -1,13 +1,12 @@
-import { Inject, Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import { CreateInsurerStateDto, UpdateInsurerStateDto } from './dto/insurer-state.dto';
-import { RpcException } from '@nestjs/microservices';
-import { status } from '@grpc/grpc-js/build/src';
 import { PrismaService } from '../../prisma/prisma.service';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
+import { ResponseFactory } from '@app/shared';
 @Injectable()
 export class InsurerStateService implements OnModuleInit {
           private readonly repo: RepositoryService;
@@ -70,10 +69,9 @@ export class InsurerStateService implements OnModuleInit {
       });
 
       if (!countryExists) {
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `Country with ID ${dto.iCountryId} does not exist`,
-        });
+        ResponseFactory.notFound(
+         `Country with ID ${dto.iCountryId} does not exist`,
+        );
       }
 
       const existingState: any = await this.repo.findFirst('insurerState',{
@@ -85,10 +83,9 @@ export class InsurerStateService implements OnModuleInit {
 
       if (existingState) {
         const field = existingState.name === dto.name ? 'name' : 'code';
-        throw new RpcException({
-          code: status.ALREADY_EXISTS,
-          message: `State with ${field} "${dto[field]}" already exists`,
-        });
+        ResponseFactory.badRequest(
+           `State with ${field} "${dto[field]}" already exists`,
+        );
       }
 
       const created : any = await this.repo.create('insurerState',{
@@ -161,7 +158,7 @@ export class InsurerStateService implements OnModuleInit {
         this.logger.warn(
           { action: 'VIEW', stateId: id },
           'State not found'
-        ); throw new NotFoundException(`State with ID ${id} not found`);
+        ); ResponseFactory.notFound(`State with ID ${id} not found`);
       }
       const { gInsurerName, gStateName } = await this.fetchExternalNames(
         state.gInsurerId,
@@ -346,10 +343,9 @@ export class InsurerStateService implements OnModuleInit {
       if (!existing) {
         this.logger.warn({ action: 'UPDATE_STATE_NOT_FOUND', stateId: id }, 'State not found');
 
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `State with ID ${id} not found`,
-        });
+        ResponseFactory.notFound(
+       `State with ID ${id} not found`,
+        );
       }
 
       if (dto.gInsurerId) {
@@ -378,10 +374,9 @@ export class InsurerStateService implements OnModuleInit {
         });
 
         if (!countryExists) {
-          throw new RpcException({
-            code: status.NOT_FOUND,
-            message: `Country with ID ${dto.iCountryId} does not exist`,
-          });
+          ResponseFactory.notFound(
+            `Country with ID ${dto.iCountryId} does not exist`,
+          );
         }
       }
 
@@ -401,10 +396,9 @@ export class InsurerStateService implements OnModuleInit {
 
         if (duplicate) {
           const field = dto.name && duplicate.name === dto.name ? 'name' : 'code';
-          throw new RpcException({
-            code: status.ALREADY_EXISTS,
-            message: `State with ${field} "${dto[field]}" already exists in this country`,
-          });
+          ResponseFactory.badRequest(
+           `State with ${field} "${dto[field]}" already exists in this country`,
+          );
         }
       }
 
@@ -498,10 +492,9 @@ export class InsurerStateService implements OnModuleInit {
           },
           `States not found or already deleted: ${notFoundIds.join(', ')}`
         );
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `Insurer States with IDs ${notFoundIds.join(', ')} not found or already deleted`,
-        });
+        ResponseFactory.notFound(
+      `Insurer States with IDs ${notFoundIds.join(', ')} not found or already deleted`,
+        );
       }
 
       await this.repo.updateMany(

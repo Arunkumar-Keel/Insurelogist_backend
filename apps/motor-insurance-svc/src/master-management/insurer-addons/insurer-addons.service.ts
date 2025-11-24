@@ -1,6 +1,4 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { RpcException } from '@nestjs/microservices';
-import { status } from '@grpc/grpc-js/build/src';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateAddonsDto, UpdateAddonsDto } from './dto/insurer-addon.dto';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
@@ -166,10 +164,9 @@ export class InsurerAddonsService {
           { action: 'VIEW', addonId: id },
           `Addon with ID ${id} not found`
         );
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `Addon with ID ${id} not found.`,
-        });
+        ResponseFactory.notFound(
+           `Addon with ID ${id} not found.`,
+        );
       }
 
       const mapping = await this.repo.findFirst<InsurerProductAddonMap>(
@@ -240,10 +237,9 @@ export class InsurerAddonsService {
     try {
       const existing = await this.repo.findOne<InsurerAddon>('insurerAddon', { id });
       if (!existing || existing.isDeleted) {
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `Addon with ID ${id} not found.`,
-        });
+        ResponseFactory.notFound(
+         `Addon with ID ${id} not found.`,
+        );
       }
 
       let insurer: any = null;
@@ -272,10 +268,9 @@ export class InsurerAddonsService {
           dto.gInsurerId &&
           generalAddon.gInsurerId !== dto.gInsurerId
         ) {
-          throw new RpcException({
-            code: status.INVALID_ARGUMENT,
-            message: `Addon does not belong to the selected insurer. Expected insurerId ${generalAddon.gInsurerId}, received ${dto.gInsurerId}`,
-          });
+          ResponseFactory.badRequest(
+         `Addon does not belong to the selected insurer. Expected insurerId ${generalAddon.gInsurerId}, received ${dto.gInsurerId}`,
+          );
         }
       }
 
@@ -314,10 +309,9 @@ export class InsurerAddonsService {
 
         const duplicate = duplicates.find((d) => d.id !== id);
         if (duplicate) {
-          throw new RpcException({
-            code: status.ALREADY_EXISTS,
-            message: 'Addon with the same name or code already exists.',
-          });
+          ResponseFactory.conflict(
+            'Addon with the same name or code already exists.',
+          );
         }
       }
 
@@ -586,10 +580,9 @@ export class InsurerAddonsService {
         limit,
       };
     } catch (error) {
-      throw new RpcException({
-        code: status.INTERNAL,
-        message: error.message || 'Failed to list insurer addons.',
-      });
+      ResponseFactory.internalError(
+      error.message || 'Failed to list insurer addons.',
+      );
     }
   }
 
@@ -606,10 +599,9 @@ export class InsurerAddonsService {
       const notFound = idArray.filter((id) => !foundIds.includes(id));
 
       if (notFound.length) {
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `Addon(s) with ID(s) ${notFound.join(', ')} not found or already deleted.`,
-        });
+        ResponseFactory.notFound(
+      `Addon(s) with ID(s) ${notFound.join(', ')} not found or already deleted.`,
+        );
       }
 
       await this.prisma.insurerAddonMap.updateMany({
