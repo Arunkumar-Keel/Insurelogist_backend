@@ -4,8 +4,11 @@ import { CreateInsurerVehBodyStyleDto, UpdateInsurerVehBodyStyleDto } from '../m
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
+import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 @Injectable()
 export class InsurerVehicleBodyStyleService {
+    private readonly repo: RepositoryService;
+  
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
@@ -59,7 +62,7 @@ export class InsurerVehicleBodyStyleService {
       ),
     ]);
 
-    const create = await this.prisma.insurerBodyStyle.create({
+    const create: any = await this.repo.create('insurerBodyStyle',{
       data: {
         gInsurerId: dto.gInsurerId,
         mBodyStyleId: dto.mBodyStyleId,
@@ -116,7 +119,7 @@ this.logger.info({
   async getVehicleBodyStyle(id: string,meta?: any) {
         try {
 
- const bodyStyle = await this.prisma.insurerBodyStyle.findUnique({
+ const bodyStyle : any= await this.repo.findUnique('insurerBodyStyle',{
   where: { id, isDeleted: false },
   include: {
     insurerBodyType: {
@@ -205,9 +208,9 @@ this.logger.info({
       );
     }
 
-    const updated = await this.prisma.insurerBodyStyle.update({
-      where: { id: dto.id },
-      data: {
+    const updated: any = await this.repo.update('insurerBodyStyle',
+      { id: dto.id },
+     {
         gInsurerId: dto.gInsurerId,
         mBodyStyleId: dto.mBodyStyleId,
         code: dto.code,
@@ -217,7 +220,7 @@ this.logger.info({
         updatedBy: 'useroo2',
         updatedAt: new Date(),
       },
-    });
+    );
  this.logger.info({
         action: 'UPDATE_BODY_STYLE_SUCCESS',
         id: updated.id,
@@ -249,7 +252,7 @@ this.logger.info({
         actionDesc: 'UPDATE',
         entityId: id,
         entityTypeId: 'insurerBodyStyle',
-        sourceService: 'master-service',
+        sourceService: 'insurer-service',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
@@ -335,15 +338,15 @@ this.logger.info({
           insurerBodyType: { select: { id: true, name: true, code: true } },
         };
 
-    const [items, totalItems] = await Promise.all([
-      this.prisma.insurerBodyStyle.findMany({
+    const [items, totalItems] : any = await Promise.all([
+      this.repo.findAll('insurerBodyStyle',{
         skip,
         take: limit,
         where,
         orderBy: { [orderField]: orderDirection },
         select: selectFields,
       }),
-      this.prisma.insurerBodyStyle.count({ where }),
+      this.repo.count('insurerBodyStyle',{ where }),
     ]);
 
     const enrichedItems = await Promise.all(
@@ -356,7 +359,7 @@ this.logger.info({
   async deleteVehicleBodyStyle(ids: string[],meta?: any) {
         try {
 
-    const existing = await this.prisma.insurerBodyStyle.findMany({
+    const existing: any = await this.repo.findAll('insurerBodyStyle',{
       where: {
         id: { in: ids },
         isDeleted: false,
@@ -372,14 +375,14 @@ this.logger.info({
       );
     }
 
-    await this.prisma.insurerBodyStyle.updateMany({
-      where: { id: { in: ids } },
-      data: {
+    await this.repo.updateMany('insurerBodyStyle',
+       { id: { in: ids } },
+       {
         isDeleted: true,
         deletedAt: new Date(),
         deletedBy: 'user001',
       },
-    });
+    );
  this.logger.info(
         { action: 'DELETE_BODY_TYPE_SUCCESS', ids: foundIds },
         'body type(s) marked as deleted successfully',

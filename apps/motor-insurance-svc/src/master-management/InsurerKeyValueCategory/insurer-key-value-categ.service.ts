@@ -9,8 +9,11 @@ import {
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
+import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 @Injectable()
 export class InsurerKeyValueCategoryService {
+    private readonly repo: RepositoryService;
+  
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
@@ -165,7 +168,7 @@ export class InsurerKeyValueCategoryService {
   async getCategory(id: string, meta?: any) {
     try {
 
-      const category = await this.prisma.insurerKeyValueCategory.findUnique({
+      const category : any = await this.repo.findUnique('insurerKeyValueCategory',{
         where: { id, isDeleted: false },
       });
 
@@ -393,7 +396,7 @@ export class InsurerKeyValueCategoryService {
     searchTerm?: string;
     sortBy?: string;
     sortOrder?: 'asc' | 'desc';
-    active?: boolean;
+    isActive?: boolean;
     dropdown?: boolean;
   }) {
     try {
@@ -403,7 +406,7 @@ export class InsurerKeyValueCategoryService {
         searchTerm,
         sortBy = 'createdAt',
         sortOrder = 'desc',
-        active,
+        isActive,
         dropdown = false,
       } = filters;
 
@@ -415,7 +418,7 @@ export class InsurerKeyValueCategoryService {
       const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
 
       const where: any = { isDeleted: false };
-      if (active !== undefined) where.isActive = active;
+      if (isActive !== undefined) where.isActive = isActive;
       if (searchTerm) {
         where.OR = [
           { categoryName: { contains: searchTerm, mode: 'insensitive' } },
@@ -427,15 +430,15 @@ export class InsurerKeyValueCategoryService {
         ? { id: true, categoryName: true, description: true, gInsurerId: true }
         : undefined;
 
-      const [items, totalItems] = await Promise.all([
-        this.prisma.insurerKeyValueCategory.findMany({
+      const [items, totalItems] : any = await Promise.all([
+        this.repo.findAll('insurerKeyValueCategory',{
           skip,
           take: limit,
           where,
           orderBy: { [orderField]: orderDirection },
           select: selectFields,
         }),
-        this.prisma.insurerKeyValueCategory.count({ where }),
+        this.repo.count('insurerKeyValueCategory',{ where }),
       ]);
 
       const enrichedItems = await Promise.all(
@@ -472,7 +475,7 @@ export class InsurerKeyValueCategoryService {
 
   async deleteCategory(ids: string[], meta?: any) {
     try {
-      const existingCategories = await this.prisma.insurerKeyValueCategory.findMany({
+      const existingCategories : any = await this.repo.findAll('insurerKeyValueCategory',{
         where: { id: { in: ids }, isDeleted: false },
       });
 

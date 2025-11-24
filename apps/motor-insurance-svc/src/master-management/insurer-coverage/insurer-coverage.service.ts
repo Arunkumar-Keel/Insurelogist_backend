@@ -1,32 +1,36 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
-import { RpcException } from '@nestjs/microservices';
-import { status } from '@grpc/grpc-js/build/src';
+import { Inject, Injectable } from "@nestjs/common";
+import { PrismaService } from "../../prisma/prisma.service";
+import { RpcException } from "@nestjs/microservices";
+import { status } from "@grpc/grpc-js/build/src";
 import {
   CreateInsurerCoverageDto,
   UpdateInsurerCoverageDto,
-} from './dto/insurer-coverage.dto';
-import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
-import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
-import type { Logger } from 'pino';
-import { ResponseFactory } from '@app/shared';
+} from "./dto/insurer-coverage.dto";
+import { DynamicGrpcValidationService } from "../../../../../libs/grpc/dynamic-grpc-validation.service";
+import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
+import type { Logger } from "pino";
+import { ResponseFactory } from "@app/shared";
+import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 
 @Injectable()
 export class InsurerCoverageService {
+  private readonly repo: RepositoryService;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
-     private readonly auditHelper: AuditPublisher,
-        @Inject('LOGGER') private readonly logger: Logger,
+    private readonly auditHelper: AuditPublisher,
+    @Inject("LOGGER") private readonly logger: Logger
   ) {}
 
-  async createInsurerCoverage(payload: { meta?: any } & CreateInsurerCoverageDto) {
-   const { meta, ...dto } = payload;
-   console.log('dtoooo', dto);
-   
+  async createInsurerCoverage(
+    payload: { meta?: any } & CreateInsurerCoverageDto
+  ) {
+    const { meta, ...dto } = payload;
+    console.log("dtoooo", dto);
 
     try {
-      const existing = await this.prisma.insurerCoverage.findFirst({
+      const existing = await this.repo.findFirst("insurerCoverage", {
         where: {
           isDeleted: false,
           name: dto.name,
@@ -36,55 +40,54 @@ export class InsurerCoverageService {
       });
 
       if (existing) {
-         this.logger.warn(
-          { action: 'CREATE_COVERAGE_ALREADY_EXISTS', coverageName: dto.name },
+        this.logger.warn(
+          { action: "CREATE_COVERAGE_ALREADY_EXISTS", coverageName: dto.name },
           `Coverage with name "${dto.name}" already exists`
         );
-        throw new RpcException({
-          code: status.ALREADY_EXISTS,
-          message: `Coverage "${dto.name}" already exists for this insurer.`,
-        });
+       ResponseFactory.conflict(
+         `Coverage "${dto.name}" already exists for this insurer.`,
+        );
       }
 
       const insurer = await this.grpcValidator.verify(
-        'masters',
-        'GetInsurer',
+        "masters",
+        "GetInsurer",
         { id: dto.gInsurerId },
-        'insurer master',
+        "insurer master",
         { returnData: true }
       );
 
       const coverage = await this.grpcValidator.verify(
-        'masters',
-        'GetGeneralCoverage',
+        "masters",
+        "GetGeneralCoverage",
         { id: dto.gCoverageId },
-        'general coverage',
+        "general coverage",
         { returnData: true }
       );
 
       if (dto.gCoverageTypeId) {
         await this.grpcValidator.verify(
-          'masters',
-          'GetGeneralKeyValueStore',
+          "masters",
+          "GetGeneralKeyValueStore",
           { id: dto.gCoverageTypeId },
-          'coverage type',
+          "coverage type",
           { returnData: true }
         );
       }
 
       await this.grpcValidator.verify(
-        'masters',
-        'GetGeneralKeyValueStore',
+        "masters",
+        "GetGeneralKeyValueStore",
         { id: dto.gProductId },
-        'product',
+        "product",
         { returnData: true }
       );
 
       await this.grpcValidator.verify(
-        'masters',
-        'GetGeneralKeyValueStore',
+        "masters",
+        "GetGeneralKeyValueStore",
         { id: dto.gPolicyTypeId },
-        'policy type',
+        "policy type",
         { returnData: true }
       );
 
@@ -108,22 +111,29 @@ export class InsurerCoverageService {
             isActive: true,
           },
         });
-      this.logger.info(
-        { action: 'CREATE_COVERAGE_SUCCESS', coverageId: create.id },
-        'Coverage created successfully'
-      );
-      await this.auditHelper.log({
-        entityId: create.id,
-        actionDesc: 'CREATE',
-        sourceService: 'insurer-service',
-        severity: 'INFO',
-        fullAfterData: create,
-        metadata: { mappingId: create.id },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+        this.logger.info(
+          { action: "CREATE_COVERAGE_SUCCESS", coverageId: create.id },
+          "Coverage created successfully"
+        );
+        await this.auditHelper
+          .log({
+            entityId: create.id,
+            actionDesc: "CREATE",
+            sourceService: "insurer-service",
+            severity: "INFO",
+            fullAfterData: create,
+            metadata: { mappingId: create.id },
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+          })
+          .catch((err) =>
+            this.logger.error({
+              action: "AUDIT_LOG_FAILED",
+              error: err.message,
+            })
+          );
 
         return create;
       });
@@ -135,81 +145,98 @@ export class InsurerCoverageService {
       };
     } catch (error: any) {
       this.logger.error(
-        { action: 'CREATE_COVERAGE_ERROR', coverageName: dto.name, error: error.message},
-        'Error occurred while creating coverage'
+        {
+          action: "CREATE_COVERAGE_ERROR",
+          coverageName: dto.name,
+          error: error.message,
+        },
+        "Error occurred while creating coverage"
       );
 
-      await this.auditHelper.log({
-        actionDesc: 'CREATE',
-        sourceService: 'insurer-service',
-        severity: 'ERROR',
-        metadata: { error: error.message },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      await this.auditHelper
+        .log({
+          actionDesc: "CREATE",
+          sourceService: "insurer-service",
+          severity: "ERROR",
+          metadata: { error: error.message },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) =>
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+        );
 
-      
-      if (error.code === 'P2002') {
-        throw new RpcException({
-          code: status.ALREADY_EXISTS,
-          message: 'This coverage mapping already exists for the given product and policy type.',
-        });
+      if (error.code === "P2002") {
+        ResponseFactory.conflict(          
+            "This coverage mapping already exists for the given product and policy type.",
+        );
       }
 
-      throw new RpcException({
-        code: status.INTERNAL,
-        message: error.message || 'Failed to create insurer coverage',
-      });
+      ResponseFactory.internalError(
+      `${error.message} || "Failed to create insurer coverage`
+      );
     }
   }
 
-  async getInsurerCoverage(id: string,meta?: any) {
+  async getInsurerCoverage(id: string, meta?: any) {
     try {
-    const coverage = await this.prisma.insurerCoverage.findUnique({
-      where: { id },
-    });
-
-    if (!coverage || coverage.isDeleted) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Coverage with ID ${id} not found`,
+      const coverage: any = await this.repo.findUnique("insurerCoverage", {
+        where: { id },
       });
-    }
-this.logger.info(
-        { action: 'GET_COVERAGE_SUCCESS', coverageId: id },
-        'Coverage fetched successfully'
+
+      if (!coverage || coverage.isDeleted) {
+       ResponseFactory.notFound(
+        `Coverage with ID ${id} not found`,
+        );
+      }
+      this.logger.info(
+        { action: "GET_COVERAGE_SUCCESS", coverageId: id },
+        "Coverage fetched successfully"
       );
 
-      await this.auditHelper.log({
-        entityId: id,
-        actionDesc: 'VIEW',
-        sourceService: 'insurer-service',
-        severity: 'INFO',
-        fullAfterData: coverage,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-    return this.enrichWithNames(coverage);
-  }  catch (error) {
+      await this.auditHelper
+        .log({
+          entityId: id,
+          actionDesc: "VIEW",
+          sourceService: "insurer-service",
+          severity: "INFO",
+          fullAfterData: coverage,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) =>
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+        );
+      return this.enrichWithNames(coverage);
+    } catch (error) {
       this.logger.error(
-        { action: 'GET_COVERAGE_ERROR', coverageId: id, error: error.message, stack: error.stack },
-        'Error occurred while fetching coverage'
+        {
+          action: "GET_COVERAGE_ERROR",
+          coverageId: id,
+          error: error.message,
+          stack: error.stack,
+        },
+        "Error occurred while fetching coverage"
       );
 
-      await this.auditHelper.log({
-        actionDesc: 'VIEW',
-        sourceService: 'insurer-service',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      await this.auditHelper
+        .log({
+          actionDesc: "VIEW",
+          sourceService: "insurer-service",
+          severity: "ERROR",
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) =>
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+        );
     }
   }
 
@@ -217,17 +244,18 @@ this.logger.info(
     page = 1,
     limit = 10,
     filters: Record<string, any> = {},
-    sortBy = 'name',
-    sortOrder: 'asc' | 'desc' = 'asc',
+    sortBy = "name",
+    sortOrder: "asc" | "desc" = "asc",
     searchTerm?: string,
-    dropdown = false,
+    dropdown = false
   ) {
     const skip = (page - 1) * limit;
 
     const where: Record<string, any> = { isDeleted: false };
 
     if (filters.gInsurerId) where.gInsurerId = filters.gInsurerId;
-    if (filters.gCoverageTypeId) where.gCoverageTypeId = filters.gCoverageTypeId;
+    if (filters.gCoverageTypeId)
+      where.gCoverageTypeId = filters.gCoverageTypeId;
     if (filters.isActive !== undefined) where.isActive = filters.isActive;
     if (filters.deleted !== undefined) where.isDeleted = filters.deleted;
     if (filters.createdBy) where.createdBy = filters.createdBy;
@@ -235,13 +263,13 @@ this.logger.info(
 
     if (searchTerm && searchTerm.trim()) {
       where.OR = [
-        { name: { contains: searchTerm, mode: 'insensitive' } },
-        { description: { contains: searchTerm, mode: 'insensitive' } },
+        { name: { contains: searchTerm, mode: "insensitive" } },
+        { description: { contains: searchTerm, mode: "insensitive" } },
       ];
     }
 
     if (dropdown) {
-      const items = await this.prisma.insurerCoverage.findMany({
+      const items = await this.repo.findAll("insurerCoverage", {
         where,
         orderBy: { [sortBy]: sortOrder },
         select: { id: true, name: true },
@@ -256,13 +284,13 @@ this.logger.info(
     }
 
     const [items, total] = await Promise.all([
-      this.prisma.insurerCoverage.findMany({
+      this.repo.findAll("insurerCoverage", {
         where,
         skip,
         take: limit,
         orderBy: { [sortBy]: sortOrder },
       }),
-      this.prisma.insurerCoverage.count({ where }),
+      this.repo.count("insurerCoverage", { where }),
     ]);
 
     const enrichedItems = await Promise.all(
@@ -277,68 +305,73 @@ this.logger.info(
     };
   }
 
-  async updateInsurerCoverage(id: string, dto: UpdateInsurerCoverageDto,meta?:any) {
-    const existing = await this.prisma.insurerCoverage.findUnique({ where: { id } });
+  async updateInsurerCoverage(
+    id: string,
+    dto: UpdateInsurerCoverageDto,
+    meta?: any
+  ) {
+    const existing : any = await this.repo.findUnique('insurerCoverage',{
+      where: { id },
+    });
 
     if (!existing || existing.isDeleted) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Coverage with ID ${id} not found`,
-      });
+      ResponseFactory.notFound(
+        `Coverage with ID ${id} not found`,
+      );
     }
 
     if (dto.gInsurerId) {
       await this.grpcValidator.verify(
-        'masters',
-        'GetInsurer',
+        "masters",
+        "GetInsurer",
         { id: dto.gInsurerId },
-        'insurer master',
+        "insurer master",
         { returnData: true }
       );
     }
 
     if (dto.gCoverageId) {
       await this.grpcValidator.verify(
-        'masters',
-        'GetGeneralCoverage',
+        "masters",
+        "GetGeneralCoverage",
         { id: dto.gCoverageId },
-        'general coverage',
+        "general coverage",
         { returnData: true }
       );
     }
 
     if (dto.gCoverageTypeId) {
       await this.grpcValidator.verify(
-        'masters',
-        'GetCoverageType',
+        "masters",
+        "GetCoverageType",
         { id: dto.gCoverageTypeId },
-        'coverage type',
+        "coverage type",
         { returnData: true }
       );
     }
 
     if (dto.gProductId) {
       await this.grpcValidator.verify(
-        'masters',
-        'GetProduct',
+        "masters",
+        "GetProduct",
         { id: dto.gProductId },
-        'product',
+        "product",
         { returnData: true }
       );
     }
 
     if (dto.gPolicyTypeId) {
       await this.grpcValidator.verify(
-        'masters',
-        'GetPolicyType',
+        "masters",
+        "GetPolicyType",
         { id: dto.gPolicyTypeId },
-        'policy type',
+        "policy type",
         { returnData: true }
       );
     }
 
     if (dto.name && dto.name !== existing.name) {
-      const duplicate = await this.prisma.insurerCoverage.findFirst({
+      const duplicate = await this.repo.findFirst("insurerCoverage", {
         where: {
           name: dto.name,
           isDeleted: false,
@@ -347,10 +380,8 @@ this.logger.info(
       });
 
       if (duplicate) {
-        throw new RpcException({
-          code: status.ALREADY_EXISTS,
-          message: `Coverage with name "${dto.name}" already exists`,
-        });
+        ResponseFactory.conflict(  `Coverage with name "${dto.name}" already exists`
+        );
       }
     }
 
@@ -397,22 +428,29 @@ this.logger.info(
             });
           }
         }
-this.logger.info(
-        { action: 'UPDATE_COVERAGE_SUCCESS', coverageId: id },
-        'Coverage updated successfully'
-      );
-      await this.auditHelper.log({
-        entityId: id,
-        actionDesc: 'UPDATE',
-        sourceService: 'insurer-service',
-        severity: 'INFO',
-        fullBeforeData: existing,
-        fullAfterData: updated,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+        this.logger.info(
+          { action: "UPDATE_COVERAGE_SUCCESS", coverageId: id },
+          "Coverage updated successfully"
+        );
+        await this.auditHelper
+          .log({
+            entityId: id,
+            actionDesc: "UPDATE",
+            sourceService: "insurer-service",
+            severity: "INFO",
+            fullBeforeData: existing,
+            fullAfterData: updated,
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+          })
+          .catch((err) =>
+            this.logger.error({
+              action: "AUDIT_LOG_FAILED",
+              error: err.message,
+            })
+          );
 
         return updated;
       });
@@ -420,166 +458,238 @@ this.logger.info(
       return this.enrichWithNames(result);
     } catch (error: any) {
       this.logger.error(
-        { action: 'UPDATE_COVERAGE_ERROR', coverageId: id, error: error.message, stack: error.stack },
-        'Error occurred while updating coverage'
+        {
+          action: "UPDATE_COVERAGE_ERROR",
+          coverageId: id,
+          error: error.message,
+          stack: error.stack,
+        },
+        "Error occurred while updating coverage"
       );
 
-      await this.auditHelper.log({
-        actionDesc: 'UPDATE',
-        sourceService: 'insurer-service',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      await this.auditHelper
+        .log({
+          actionDesc: "UPDATE",
+          sourceService: "insurer-service",
+          severity: "ERROR",
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) =>
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+        );
 
-      if (error.code === 'P2002') {
-        throw new RpcException({
-          code: status.ALREADY_EXISTS,
-          message: 'This coverage mapping already exists for the given product and policy type.',
-        });
+      if (error.code === "P2002") {
+        ResponseFactory.conflict(
+            "This coverage mapping already exists for the given product and policy type.",
+        );
       }
 
       throw new RpcException({
         code: status.INTERNAL,
-        message: error.message || 'Failed to update insurer coverage',
+        message: error.message || "Failed to update insurer coverage",
       });
     }
   }
 
-  async deleteInsurerCoverage(ids: string[] | string,meta?: any) {
-        try {
+  async deleteInsurerCoverage(ids: string[] | string, meta?: any) {
+    try {
+      const idArray = Array.isArray(ids) ? ids : [ids];
 
-    const idArray = Array.isArray(ids) ? ids : [ids];
-
-    const existing = await this.prisma.insurerCoverage.findMany({
-      where: { id: { in: idArray }, isDeleted: false },
-    });
-
-    const foundIds = existing.map((e) => e.id);
-    const notFound = idArray.filter((id) => !foundIds.includes(id));
-
-    if (notFound.length > 0) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Coverage IDs not found or already deleted: ${notFound.join(', ')}`,
+      const existing: any = await this.repo.findAll("insurerCoverage", {
+        where: { id: { in: idArray }, isDeleted: false },
       });
-    }
 
-    await this.prisma.$transaction(async (tx) => {
-      await tx.insurerCoverage.updateMany({
-        where: { id: { in: foundIds } },
-        data: { 
-          isDeleted: true,
-          deletedAt: new Date(),
+      const foundIds = existing.map((e) => e.id);
+      const notFound = idArray.filter((id) => !foundIds.includes(id));
+
+      if (notFound.length > 0) {
+        ResponseFactory.notFound(
+           `Coverage IDs not found or already deleted: ${notFound.join(", ")}`,
+        );
+      }
+
+      await this.prisma.$transaction(async (tx) => {
+        await tx.insurerCoverage.updateMany({
+          where: { id: { in: foundIds } },
+          data: {
+            isDeleted: true,
+            deletedAt: new Date(),
+          },
+        });
+
+        await tx.insurerCoverageMap.updateMany({
+          where: {
+            iCoverageId: { in: foundIds },
+            isDeleted: false,
+          },
+          data: {
+            isDeleted: true,
+            deletedAt: new Date(),
+          },
+        });
+      });
+
+      this.logger.info(
+        { action: "DELETE_COVERAGE_SUCCESS", deletedIds: foundIds },
+        "Coverages and their product mappings deleted successfully"
+      );
+
+      await this.auditHelper
+        .log({
+          actionDesc: "DELETE",
+          sourceService: "insurer-service",
+          severity: "INFO",
+          metadata: { deletedIds: foundIds },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) =>
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+        );
+      return ResponseFactory.success(
+        { deletedCoverages: foundIds.length },
+        "Coverages and their product mappings deleted successfully."
+      );
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "DELETE_COVERAGE_ERROR",
+          error: error.message,
+          stack: error.stack,
         },
-      });
+        "Error occurred while deleting coverages"
+      );
 
-      await tx.insurerCoverageMap.updateMany({
-        where: { 
-          iCoverageId: { in: foundIds },
+      await this.auditHelper
+        .log({
+          actionDesc: "DELETE",
+          sourceService: "insurer-service",
+          severity: "ERROR",
+          metadata: { error: error.message },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) =>
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+        );
+
+      throw error;
+    }
+  }
+
+  private async enrichWithNames(coverage: any) {
+    console.log("coverage", coverage);
+
+    try {
+      // First, fetch the mapping to get gProductId and gPolicyTypeId
+      const mapping: any = await this.repo.findAll("insurerCoverageMap", {
+        where: {
+          iCoverageId: coverage.id,
           isDeleted: false,
         },
-        data: { 
-          isDeleted: true,
-          deletedAt: new Date(),
-        },
       });
-    });
 
-   this.logger.info(
-           { action: 'DELETE_COVERAGE_SUCCESS', deletedIds: foundIds },
-           'Coverages and their product mappings deleted successfully'
-         );
-   
-         await this.auditHelper.log({
-           actionDesc: 'DELETE',
-           sourceService: 'insurer-service',
-           severity: 'INFO',
-           metadata: { deletedIds: foundIds },
-           requestId: meta?.requestId,
-           correlationId: meta?.correlationId,
-           ipAddress: meta?.ipAddress,
-           userAgent: meta?.userAgent,
-         }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-         return ResponseFactory.success(
-           { deletedCoverages: foundIds.length },
-           'Coverages and their product mappings deleted successfully.'
-         );
-       } catch (error) {
-         this.logger.error(
-           { action: 'DELETE_COVERAGE_ERROR', error: error.message, stack: error.stack },
-           'Error occurred while deleting coverages'
-         );
-   
-         await this.auditHelper.log({
-           actionDesc: 'DELETE',
-           sourceService: 'insurer-service',
-           severity: 'ERROR',
-           metadata: { error: error.message},
-           requestId: meta?.requestId,
-           correlationId: meta?.correlationId,
-           ipAddress: meta?.ipAddress,
-           userAgent: meta?.userAgent,
-         }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-   
-         throw error;
-       }
-     }
+      console.log("mapping found:", mapping);
 
-private async enrichWithNames(coverage: any) {
-  console.log('coverage', coverage);
-  
-  try {
-    // First, fetch the mapping to get gProductId and gPolicyTypeId
-    const mapping = await this.prisma.insurerCoverageMap.findFirst({
-      where: {
-        iCoverageId: coverage.id,
-        isDeleted: false,
-      },
-    });
+      const [insurer, generalCoverage, coverageType, product, policyType] =
+        await Promise.all([
+          this.grpcValidator
+            .verify(
+              "masters",
+              "GetInsurer",
+              { id: coverage.gInsurerId },
+              "insurer master",
+              { returnData: true }
+            )
+            .catch(() => null),
+          this.grpcValidator
+            .verify(
+              "masters",
+              "GetGeneralCoverage",
+              { id: coverage.gCoverageId },
+              "general coverage",
+              { returnData: true }
+            )
+            .catch(() => null),
+          coverage.gCoverageTypeId
+            ? this.grpcValidator
+                .verify(
+                  "masters",
+                  "GetGeneralKeyValueStore",
+                  { id: coverage.gCoverageTypeId },
+                  "coverage type",
+                  { returnData: true }
+                )
+                .catch(() => null)
+            : null,
+          // Use mapping.gProductId instead of coverage.gProductId
+          mapping?.gProductId
+            ? this.grpcValidator
+                .verify(
+                  "masters",
+                  "GetGeneralKeyValueStore",
+                  { id: mapping.gProductId },
+                  "product",
+                  { returnData: true }
+                )
+                .catch(() => null)
+            : null,
+          // Use mapping.gPolicyTypeId instead of coverage.gPolicyTypeId
+          mapping?.gPolicyTypeId
+            ? this.grpcValidator
+                .verify(
+                  "masters",
+                  "GetGeneralKeyValueStore",
+                  { id: mapping.gPolicyTypeId },
+                  "policy type",
+                  { returnData: true }
+                )
+                .catch(() => null)
+            : null,
+        ]);
 
-    console.log('mapping found:', mapping);
+      console.log(
+        "coverageType:",
+        coverageType,
+        "product:",
+        product,
+        "policyType:",
+        policyType,
+        "generalCoverage",
+        generalCoverage
+      );
 
-    const [insurer, generalCoverage, coverageType, product, policyType] = await Promise.all([
-      this.grpcValidator.verify('masters', 'GetInsurer', { id: coverage.gInsurerId }, 'insurer master', { returnData: true }).catch(() => null),
-      this.grpcValidator.verify('masters', 'GetGeneralCoverage', { id: coverage.gCoverageId }, 'general coverage', { returnData: true }).catch(() => null),
-      coverage.gCoverageTypeId ? this.grpcValidator.verify('masters', 'GetGeneralKeyValueStore', { id: coverage.gCoverageTypeId }, 'coverage type', { returnData: true }).catch(() => null) : null,
-      // Use mapping.gProductId instead of coverage.gProductId
-      mapping?.gProductId ? this.grpcValidator.verify('masters', 'GetGeneralKeyValueStore', { id: mapping.gProductId }, 'product', { returnData: true }).catch(() => null) : null,
-      // Use mapping.gPolicyTypeId instead of coverage.gPolicyTypeId
-      mapping?.gPolicyTypeId ? this.grpcValidator.verify('masters', 'GetGeneralKeyValueStore', { id: mapping.gPolicyTypeId }, 'policy type', { returnData: true }).catch(() => null) : null,
-    ]);
-    
-    console.log('coverageType:', coverageType, 'product:', product, 'policyType:', policyType, 'generalCoverage', generalCoverage);
-    
-    return {
-      ...coverage,
-      gInsurerName: insurer?.companyName || null,
-      gCoverageName: generalCoverage?.coverage?.name || null,
-      gCoverageTypeName: coverageType?.keyName || null,
-      gProductName: product?.keyName || null,
-      gPolicyTypeName: policyType?.keyName || null,
-      // Optionally include the IDs as well
-      gProductId: mapping?.gProductId || null,
-      gPolicyTypeId: mapping?.gPolicyTypeId || null,
-    };
-  } catch (error) {
-    console.error('Error enriching coverage:', error);
-    return {
-      ...coverage,
-      gInsurerName: null,
-      gCoverageName: null,
-      gCoverageTypeName: null,
-      gProductName: null,
-      gPolicyTypeName: null,
-      gProductId: null,
-      gPolicyTypeId: null,
-    };
+      return {
+        ...coverage,
+        gInsurerName: insurer?.companyName || null,
+        gCoverageName: generalCoverage?.coverage?.name || null,
+        gCoverageTypeName: coverageType?.keyName || null,
+        gProductName: product?.keyName || null,
+        gPolicyTypeName: policyType?.keyName || null,
+        // Optionally include the IDs as well
+        gProductId: mapping?.gProductId || null,
+        gPolicyTypeId: mapping?.gPolicyTypeId || null,
+      };
+    } catch (error) {
+      console.error("Error enriching coverage:", error);
+      return {
+        ...coverage,
+        gInsurerName: null,
+        gCoverageName: null,
+        gCoverageTypeName: null,
+        gProductName: null,
+        gPolicyTypeName: null,
+        gProductId: null,
+        gPolicyTypeId: null,
+      };
+    }
   }
-}
-
-
 }

@@ -820,6 +820,7 @@ message BulkUploadResponse {
   bool success = 1;
   string message = 2;
   int32 insertedCount = 3;
+  
   int32 failedCount = 4;
   repeated BulkUploadError errors = 5;
 }

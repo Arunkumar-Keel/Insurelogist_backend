@@ -61,6 +61,15 @@ static badRequest(message: string = 'Bad request'): never {
     status.INVALID_ARGUMENT
   );
 }
+static internalError(message: string = 'Internal server error'): never {
+  return ResponseFactory.error(
+    message,
+    [{ code: 'INTERNAL_ERROR', message }],
+    500,
+    status.INTERNAL
+  );
+}
+
   private static mapHttpToGrpcCode(httpStatus: number): number {
     switch (httpStatus) {
       case 400: return status.INVALID_ARGUMENT;

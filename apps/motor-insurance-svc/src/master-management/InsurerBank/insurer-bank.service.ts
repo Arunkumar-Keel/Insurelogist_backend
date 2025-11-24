@@ -3,9 +3,12 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { CreateInsurerBankDto, UpdateInsurerBankDto } from '../model/dtos/insurer-bank.dto';
 import { RpcException } from '@nestjs/microservices';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
+import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 
 @Injectable()
 export class InsurerBankService {
+    private readonly repo: RepositoryService;
+  
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
@@ -29,7 +32,7 @@ export class InsurerBankService {
       ),
     ]);
 
-    const create = await this.prisma.insurerBank.create({
+    const create : any = await this.repo.create('insurerBank',{
       data: {
         gInsurerId: dto.gInsurerId,
         gBankId: dto.gBankId,
@@ -48,7 +51,7 @@ export class InsurerBankService {
   }
 
   async getBank(id: string) {
-    const bank = await this.prisma.insurerBank.findUnique({
+    const bank : any = await this.repo.findUnique('insurerBank',{
       where: { id, isDeleted: false },
     });
     if (!bank) throw new NotFoundException(`Bank with ID ${id} not found`);
@@ -66,7 +69,7 @@ export class InsurerBankService {
   }
 
   async updateBank(dto: { id: string } & UpdateInsurerBankDto) {
-    const existing = await this.prisma.insurerBank.findUnique({
+    const existing = await this.repo.findUnique('insurerBank',{
       where: { id: dto.id, isDeleted: false },
     });
     if (!existing) throw new NotFoundException(`Bank with ID ${dto.id} not found`);
@@ -88,9 +91,9 @@ export class InsurerBankService {
       ),
     ]);
 
-    const updated = await this.prisma.insurerBank.update({
-      where: { id: dto.id },
-      data: {
+    const updated = await this.repo.update('insurerBank',
+   { id: dto.id },
+      {
         gInsurerId: dto.gInsurerId,
         gBankId: dto.gBankId,
         code: dto.code,
@@ -98,7 +101,7 @@ export class InsurerBankService {
         isActive: dto.isActive,
         updatedBy: dto.updatedBy,
       },
-    });
+    );
 
     return {
       ...updated,
@@ -175,15 +178,15 @@ export class InsurerBankService {
           updatedAt: true,
         };
 
-    const [items, totalItems] = await Promise.all([
-      this.prisma.insurerBank.findMany({
+    const [items, totalItems] : any = await Promise.all([
+      this.repo.findAll('insurerBank',{
         skip,
         take: limit,
         where,
         orderBy: { [orderField]: orderDirection },
         select: selectFields,
       }),
-      this.prisma.insurerBank.count({ where }),
+      this.repo.count('insurerBank',{ where }),
     ]);
 
     const enhancedItems = await Promise.all(
@@ -204,7 +207,7 @@ export class InsurerBankService {
   }
 
   async deleteBank(ids: string[]) {
-    const existing = await this.prisma.insurerBank.findMany({
+    const existing : any = await this.repo.findAll('insurerBank',{
       where: {
         id: { in: ids },
         isDeleted: false,

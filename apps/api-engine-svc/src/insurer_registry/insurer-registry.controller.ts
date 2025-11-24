@@ -7,13 +7,8 @@ export class InsurerRegistryController {
   constructor(private readonly insurerRegistryService: InsurerRegistryService) {}
 
   @GrpcMethod('ApiEngineService', 'CreateInsurerRegistry')
-  async createInsurerRegistry(data: any) {
-    console.log('gRPC Controller - Create received:', JSON.stringify(data, null, 2));
-    
-    const result = await this.insurerRegistryService.createInsurerRegistry(data);
-    
-    console.log('gRPC Controller - Create returning:', JSON.stringify(result, null, 2));
-    
+  async createInsurerRegistry(data: any) {    
+    const result = await this.insurerRegistryService.createInsurerRegistry(data);    
     return result;
   }
 

@@ -7,9 +7,12 @@ import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
+import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 
 @Injectable()
 export class InsurerPincodeService {
+      private readonly repo: RepositoryService;
+  
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
@@ -71,7 +74,7 @@ export class InsurerPincodeService {
       );
 
 
-      const createInsurerPincode = await this.prisma.insurerPinCode.create({
+      const createInsurerPincode: any = await this.repo.create('insurerPinCode',{
         data: {
           gInsurerId: dto.gInsurerId,
           gPincodeId: dto.gPincodeId,
@@ -134,7 +137,7 @@ export class InsurerPincodeService {
 
   async getPincode(id: string,meta?:any) {
       try {
-    const pincode = await this.prisma.insurerPinCode.findUnique({
+    const pincode : any= await this.repo.findUnique('insurerPinCode',{
       where: { id },
       include: { city: true },
     });
@@ -214,7 +217,7 @@ this.logger.error(
     let total: number;
 
     if (dropdown) {
-      items = await this.prisma.insurerPinCode.findMany({
+      items = await this.repo.findAll('insurerPinCode',{
         where,
         orderBy,
         take,
@@ -265,7 +268,7 @@ this.logger.error(
         'general pin code',
       );
     }
-    const existing = await this.prisma.insurerPinCode.findUnique({ where: { id } });
+    const existing : any= await this.repo.findUnique('insurerPinCode',{ where: { id } });
 
     if (!existing || existing.isDeleted) {
       throw new RpcException({
@@ -275,7 +278,7 @@ this.logger.error(
     }
 
     if (dto.pinCode && dto.pinCode !== existing.pinCode) {
-      const duplicate = await this.prisma.insurerPinCode.findFirst({
+      const duplicate = await this.repo.findFirst('insurerPinCode',{
         where: { pinCode: dto.pinCode, isDeleted: false, NOT: { id } },
       });
       if (duplicate) {
@@ -286,10 +289,10 @@ this.logger.error(
       }
     }
 
-    const updateInsurerPincode = await this.prisma.insurerPinCode.update({
-      where: { id },
-      data: dto,
-    });
+    const updateInsurerPincode = await this.repo.update('insurerPinCode',
+    { id },
+      dto,
+    );
     this.logger.info({ action: 'UPDATE_PINCODE_SUCCESS', pincodeId: id }, 'Pincode updated successfully');
       await this.auditHelper.log({
         entityId: id,
@@ -327,7 +330,7 @@ this.logger.error(
 
     const idArray = Array.isArray(ids) ? ids : [ids];
 
-    const existing = await this.prisma.insurerPinCode.findMany({
+    const existing : any= await this.repo.findAll('insurerPinCode',{
       where: { id: { in: idArray }, isDeleted: false },
     });
 
@@ -341,10 +344,10 @@ this.logger.error(
       });
     }
 
-    await this.prisma.insurerPinCode.updateMany({
-      where: { id: { in: idArray } },
-      data: { isDeleted: true, isActive: false },
-    });
+    await this.repo.updateMany('insurerPinCode',
+     { id: { in: idArray } },
+     { isDeleted: true, isActive: false },
+    );
   }
   catch(error){
     this.logger.error({ action: 'DELETE_PINCODE_ERROR', error: error.message, ids });

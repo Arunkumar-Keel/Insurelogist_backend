@@ -88,10 +88,7 @@ export class FormTemplateGatewayController {
   })
   async listFormTemplates(
     @Query() query: ListFormTemplateDto,
-  ): Promise<BaseResponse<any>> {
-    console.log('=== REST Controller - LIST ===');
-    console.log('Query params:', JSON.stringify(query, null, 2));
-    
+  ): Promise<BaseResponse<any>> {    
     const { page = 1, limit = 10, ...filters } = query;
     
     const result = await this.formTemplateService.listFormTemplates({
