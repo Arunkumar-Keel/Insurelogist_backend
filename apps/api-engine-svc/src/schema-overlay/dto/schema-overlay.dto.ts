@@ -5,7 +5,7 @@ export class CreateSchemaOverlayDto {
     baseSchemaId:string;
     iRegistryId:string;
     overlayName:string;
-    overlaySchema:string;
+    overlaySchema:Record<string, any>;
     overlayType:string;
     apiVersion:string;
     priority:string;

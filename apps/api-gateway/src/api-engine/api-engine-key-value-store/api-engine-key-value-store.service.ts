@@ -80,7 +80,7 @@ export class ApiEngineKeyValueStoreService {
   async updateApiEngineKeyValueStore(dto: UpdateApiEngineKeyValueStoreDto & { id: string },meta?: any) {
     const payload = {
       ...dto,
-      metadata: JSON.stringify(dto.metadata || {}),
+      metadata: JSON.stringify(dto.metadata ),
       
 
     };

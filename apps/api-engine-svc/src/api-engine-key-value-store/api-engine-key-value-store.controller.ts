@@ -99,17 +99,11 @@ async createApiEngineKeyValueStore(data: any & { meta?: any }) {
 async updateApiEngineKeyValueStore(data: { id: string;meta?:any } & UpdateApiEngineKeyValueStoreDto) {
   const { id,meta, ...dto } = data;
 
-  let parsedMetadata: any = {};
+  let parsedMetadata: any ;
 
-  if (typeof dto.metadata === 'string') {
-    try {
-      parsedMetadata = JSON.parse(dto.metadata);
-    } catch {
-      parsedMetadata = {};
-    }
-  } else {
-    parsedMetadata = dto.metadata ?? {};
-  }
+ 
+    parsedMetadata = dto.metadata ;
+  
 
   const updated = await this.apiEngineKeyValueStoreService.updateApiEngineKeyValueStore(id, {
     ...dto,

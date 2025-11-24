@@ -46,8 +46,8 @@ export class ApiOperationController {
    const { id, meta, ...dto } = data;
    const parsedDto = {
      ...dto,
-     headersConfig: typeof dto.headersConfig === 'string' ? JSON.parse(dto.headersConfig) : dto.headersConfig || {},
-     payloadExample: typeof dto.payloadExample === 'string' ? JSON.parse(dto.payloadExample) : dto.payloadExample || {},
+     headersConfig: typeof dto.headersConfig === 'string' ? JSON.parse(dto.headersConfig) : dto.headersConfig ,
+     payloadExample: typeof dto.payloadExample === 'string' ? JSON.parse(dto.payloadExample) : dto.payloadExample ,
 
    };
  

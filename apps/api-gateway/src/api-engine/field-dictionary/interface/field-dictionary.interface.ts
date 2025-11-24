@@ -3,7 +3,7 @@ export class FieldDictionary {
   name: string;
   label: string;
   dataTypeId?: string;
-  constraints?: string;
+  constraints?: Record<string, any>;
   widgetTypeId?: string;
   widgetOptions?: Record<string, any>;
   fieldCategoryId?: string;

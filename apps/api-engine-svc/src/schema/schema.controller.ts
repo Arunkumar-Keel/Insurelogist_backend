@@ -8,9 +8,19 @@ export class SchemaController {
   constructor(private readonly schemaService: SchemaService) { }
 
   @GrpcMethod('ApiEngineService', 'CreateSchema')
-  async createSchema(data: CreateSchemaDto) {
-    const newField = await this.schemaService.createSchema(data);
-    return newField;
+  async createSchema(data: any) {
+     const parsedData = {
+       ...data,
+       jsonSchema: data.jsonSchema ? JSON.parse(data.jsonSchema) : {},
+
+ 
+     };
+    const newField = await this.schemaService.createSchema(parsedData);
+   return {
+    ...newField,
+    jsonSchema: JSON.stringify(newField.jsonSchema),
+
+  };
 
   }
 
@@ -19,17 +29,22 @@ export class SchemaController {
     const mapping = await this.schemaService.getSchema(id) as any;
     return {
       ...mapping,
-      jsonSchema: JSON.stringify(mapping.jsonSchema || {}),
+      jsonSchema: JSON.stringify(mapping.jsonSchema),
     };
   }
 
   @GrpcMethod('ApiEngineService', 'UpdateSchema')
   async updateSchema(data: { id: string } & UpdateSchemaDto) {
     const { id, ...dto } = data;
-    const field = await this.schemaService.updateSchema(id, dto);
+    const parsedDto = {
+     ...dto,
+     jsonSchema: typeof dto.jsonSchema === 'string' ? JSON.parse(dto.jsonSchema) : dto.jsonSchema ,
+
+   };
+    const field = await this.schemaService.updateSchema(id, parsedDto);
     return {
       ...field,
-      jsonSchema: JSON.stringify(field.jsonSchema || {}),
+      jsonSchema: typeof field.jsonSchema === 'object' ? JSON.stringify(field.jsonSchema) : field.headersConfig,
     };
   }
 
@@ -57,10 +72,10 @@ export class SchemaController {
       sortOrder = 'desc',
       searchTerm,
       dropdown = false,
+      ...filters
 
     } = payload;
 
-    const filters = { isActive, deleted, createdBy, updatedBy, apiCategoryId };
 
     const result = await this.schemaService.listSchema({
       page,

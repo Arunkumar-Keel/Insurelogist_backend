@@ -2,7 +2,6 @@ import { Controller } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
 import { FieldDictionaryService } from './field-dictionary.service';
 import { UpdateFieldDictionaryDto, ListFieldDictionaryDto } from './dto/field-dictionary.dto';
-import { sanitizeGrpcPayload } from '@app/shared/utils/grpc-payload-sanitizer';
 
 @Controller('api-engine-field-dictionary')
 export class FieldDictionaryController {
@@ -85,7 +84,6 @@ export class FieldDictionaryController {
       dropdown = false,
     } = payload;
 
-  payload = sanitizeGrpcPayload(payload);
 
   const filters = {
       isActive,

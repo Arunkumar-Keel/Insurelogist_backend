@@ -395,8 +395,27 @@ export class SchemaBindingService {
     this.repo.findAll<any>('schemaBinding', query),
     this.repo.count<any>('schemaBinding', where),
   ]);
+  const enrichedItems = await Promise.all(
+      items.map(async (item: any) => {
+        const schema = item.schemaId
+          ? await this.repo.findFirst('schema', { id: item.schemaId })
+          : null;
+
+        const apiCategory = item.apiEngineKeyValueStoreId
+          ? await this.repo.findFirst('apiEngineKeyValueStore', {
+              id: item.apiEngineKeyValueStoreId,
+            })
+          : null;
+
+        return {
+          ...item,
+          schema,
+          apiCategory,
+        };
+      })
+    );
   return {
-    items: items,
+    items: enrichedItems,
     total,
     page,
     totalPages: Math.ceil(total / (limit || 1)),
