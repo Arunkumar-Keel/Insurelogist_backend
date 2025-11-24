@@ -103,7 +103,7 @@ async getVehicleBodyType(id: string,meta?: any) {
   });
 
   if (!bodyType) {
-    throw new NotFoundException(`Vehicle body type with ID ${id} not found`);
+    ResponseFactory.notFound(`Vehicle body type with ID ${id} not found`);
   }
 
   let insurer: any = null;
@@ -187,7 +187,7 @@ async getVehicleBodyType(id: string,meta?: any) {
   });
 
   if (!existing) {
-    throw new NotFoundException(`Vehicle body type with ID ${dto.id} not found`);
+   ResponseFactory.notFound(`Vehicle body type with ID ${dto.id} not found`);
   }
 
   const updated = await this.prisma.insurerBodyType.update({
@@ -395,7 +395,7 @@ async getVehicleBodyType(id: string,meta?: any) {
     // ✅ Check missing IDs
     if (foundIds.length !== ids.length) {
       const notFoundIds = ids.filter(id => !foundIds.includes(id));
-      throw new RpcException(
+      ResponseFactory.notFound(
         `Vehicle body type(s) with ID(s) ${notFoundIds.join(', ')} not found`
       );
     }

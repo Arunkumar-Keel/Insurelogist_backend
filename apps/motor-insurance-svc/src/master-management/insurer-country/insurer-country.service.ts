@@ -1,7 +1,5 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { RpcException } from '@nestjs/microservices';
-import { status } from '@grpc/grpc-js/build/src';
 import {
   CreateInsurerCountryDto,
   UpdateInsurerCountryDto,
@@ -173,10 +171,9 @@ export class InsurerCountryService {
         );
       }
 
-      throw new RpcException({
-        code: status.INTERNAL,
-        message: err.message || 'Internal server error',
-      });
+      ResponseFactory.internalError(
+         err.message || 'Internal server error',
+      );
     }
   }
 

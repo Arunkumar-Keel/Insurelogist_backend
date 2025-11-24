@@ -83,10 +83,9 @@ export class InsurerBankBranchService {
       if (error instanceof RpcException) {
         throw error;
       }
-      throw new RpcException({
-        code: 'INTERNAL_ERROR',
-        message: `Failed to create bank branch: ${error.message}`,
-      });
+      ResponseFactory.internalError(
+        `Failed to create bank branch: ${error.message}`,
+      );
     }
   }
 
@@ -180,10 +179,9 @@ export class InsurerBankBranchService {
       if (error instanceof RpcException) {
         throw error;
       }
-      throw new RpcException({
-        code: 'INTERNAL_ERROR',
-        message: `Failed to update bank branch: ${error.message}`,
-      });
+      ResponseFactory.internalError(
+      `Failed to update bank branch: ${error.message}`,
+      );
     }
   }
 
@@ -286,10 +284,9 @@ export class InsurerBankBranchService {
 
       return { items: enrichedItems, totalItems };
     } catch (error) {
-      throw new RpcException({
-        code: 'INTERNAL_ERROR',
-        message: `Failed to list bank branches: ${error.message}`,
-      });
+      ResponseFactory.internalError(
+       `Failed to list bank branches: ${error.message}`,
+      );
     }
   }
 
@@ -305,10 +302,8 @@ export class InsurerBankBranchService {
     if (existing.length !== ids.length) {
       const foundIds = existing.map((item) => item.id);
       const notFoundIds = ids.filter((id) => !foundIds.includes(id));
-      throw new RpcException({
-        code: 'NOT_FOUND',
-        message: `Bank Branch(es) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`,
-      });
+      ResponseFactory.notFound( `Bank Branch(es) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`,
+      );
     }
 
     try {
@@ -321,10 +316,9 @@ export class InsurerBankBranchService {
 
       return { deleted: ids.length, ids };
     } catch (error) {
-      throw new RpcException({
-        code: 'INTERNAL_ERROR',
-        message: `Failed to delete bank branches: ${error.message}`,
-      });
+      ResponseFactory.internalError(
+        `Failed to delete bank branches: ${error.message}`,
+      );
     }
   }
 

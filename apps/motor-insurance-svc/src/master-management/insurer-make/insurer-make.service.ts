@@ -1,5 +1,4 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { RpcException } from "@nestjs/microservices";
 import { PrismaService } from "../../prisma/prisma.service";
 import {
   CreateInsurerMakeDto,
@@ -9,6 +8,7 @@ import { DynamicGrpcValidationService } from "../../../../../libs/grpc/dynamic-g
 import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 import type { Logger } from "pino";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
+import { ResponseFactory } from "@app/shared";
 @Injectable()
 export class InsurerMakeService {
   private readonly repo: RepositoryService;
@@ -86,14 +86,14 @@ export class InsurerMakeService {
 
       return await this.enrichMake(created);
     } catch (error) {
-      throw new RpcException(error.message);
+      ResponseFactory.error(error.message);
     }
   }
 
   // 🔸 GET SINGLE
   async getMake(id: string) {
     const make = await this.repo.findUnique("insurerMake", { where: { id } });
-    if (!make) throw new RpcException(`Insurer Make with ID ${id} not found`);
+    if (!make) ResponseFactory.notFound(`Insurer Make with ID ${id} not found`);
     return await this.enrichMake(make);
   }
 
@@ -156,7 +156,7 @@ export class InsurerMakeService {
       where: { id },
     });
     if (!existing)
-      throw new RpcException(`Insurer Make with ID ${id} not found`);
+      ResponseFactory.notFound(`Insurer Make with ID ${id} not found`);
 
     const updated = await this.prisma.insurerMake.update({
       where: { id },
@@ -168,7 +168,7 @@ export class InsurerMakeService {
 
   async deleteMake(ids: string[]) {
     if (!ids || !Array.isArray(ids) || ids.length === 0) {
-      throw new RpcException("No IDs provided for deletion");
+       ResponseFactory.badRequest("No IDs provided for deletion");
     }
     console.log("idsssssss", ids);
 
@@ -181,7 +181,7 @@ export class InsurerMakeService {
     if (existing.length !== ids.length) {
       const foundIds = existing.map((item) => item.id);
       const notFound = ids.filter((id) => !foundIds.includes(id));
-      throw new RpcException(
+      ResponseFactory.notFound(
         `Insurer Make(s) with ID(s) ${notFound.join(", ")} not found`
       );
     }

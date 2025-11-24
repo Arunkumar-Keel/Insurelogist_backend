@@ -1,10 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { RpcException } from '@nestjs/microservices';
-import { status } from '@grpc/grpc-js/build/src';
 import { CreateInsurerRtoDto, UpdateInsurerRtoDto } from './dto/insurer-rto-master.dto';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
+import { ResponseFactory } from '@app/shared';
 
 @Injectable()
 export class InsurerRtoMasterService {
@@ -60,10 +59,9 @@ export class InsurerRtoMasterService {
       });
 
       if (existing) {
-        throw new RpcException({
-          code: status.ALREADY_EXISTS,
-          message: `RTO with code "${dto.rtoCode}" already exists in this city`,
-        });
+        ResponseFactory.notFound(
+           `RTO with code "${dto.rtoCode}" already exists in this city`,
+        );
       }
 
       const created = await this.repo.create('insurerRto',{
@@ -77,17 +75,16 @@ export class InsurerRtoMasterService {
 
       return await this.enrichRto(created);
     } catch (err: any) {
-      throw new RpcException({
-        code: err.code || status.INTERNAL,
-        message: err.message || 'Internal server error',
-      });
+      ResponseFactory.internalError(
+        `err.message || 'Internal server error`,
+      );
     }
   }
 
   async getRto(id: string) {
     const rto = await this.repo.findUnique('insurerRto',{ where: { id } });
     if (!rto) {
-      throw new RpcException({ code: status.NOT_FOUND, message: `RTO with ID ${id} not found` });
+      ResponseFactory.notFound(`RTO with ID ${id} not found`);
     }
     return await this.enrichRto(rto);
   }
@@ -149,7 +146,7 @@ export class InsurerRtoMasterService {
   async updateRto(id: string, dto: UpdateInsurerRtoDto) {
     const existing = await this.repo.findUnique('insurerRto',{ where: { id } });
     if (!existing)
-      throw new RpcException({ code: status.NOT_FOUND, message: `RTO with ID ${id} not found` });
+      ResponseFactory.notFound( `RTO with ID ${id} not found` );
 
     const updated = await this.repo.update('insurerRto',
      { id },
@@ -161,7 +158,7 @@ export class InsurerRtoMasterService {
 
   async deleteRtos(ids: string[], deletedBy?: string) {    
     if (!ids?.length)
-      throw new RpcException({ code: status.INVALID_ARGUMENT, message: 'No IDs provided for deletion' });
+      ResponseFactory.badRequest( 'No IDs provided for deletion' );
 
     const result = await this.repo.updateMany('insurerRto',
       { id: { in: ids } },

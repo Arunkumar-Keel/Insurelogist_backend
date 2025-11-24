@@ -5,6 +5,7 @@ import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-g
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
+import { ResponseFactory } from '@app/shared';
 @Injectable()
 export class InsurerVehicleBodyStyleService {
     private readonly repo: RepositoryService;
@@ -133,7 +134,7 @@ this.logger.info({
 });
 
     if (!bodyStyle) {
-      throw new NotFoundException(`Vehicle body style with ID ${id} not found`);
+      ResponseFactory.notFound(`Vehicle body style with ID ${id} not found`);
     }
     this.logger.info({
         action: 'GET_BODY_STYLE_SUCCESS',
@@ -185,7 +186,7 @@ this.logger.info({
       where: { id: dto.id, isDeleted: false },
     });
     if (!existing) {
-      throw new NotFoundException(`Vehicle body style with ID ${dto.id} not found`);
+      ResponseFactory.notFound(`Vehicle body style with ID ${dto.id} not found`);
     }
 
     if (dto.gInsurerId) {
@@ -370,7 +371,7 @@ this.logger.info({
 
     if (existing.length !== ids.length) {
       const notFoundIds = ids.filter(id => !foundIds.includes(id));
-      throw new NotFoundException(
+      ResponseFactory.notFound(
         `Vehicle body style(s) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`
       );
     }

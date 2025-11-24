@@ -1,9 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateInsurerBankDto, UpdateInsurerBankDto } from '../model/dtos/insurer-bank.dto';
-import { RpcException } from '@nestjs/microservices';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
+import { ResponseFactory } from '@app/shared';
 
 @Injectable()
 export class InsurerBankService {
@@ -54,7 +54,7 @@ export class InsurerBankService {
     const bank : any = await this.repo.findUnique('insurerBank',{
       where: { id, isDeleted: false },
     });
-    if (!bank) throw new NotFoundException(`Bank with ID ${id} not found`);
+    if (!bank) ResponseFactory.notFound(`Bank with ID ${id} not found`);
 
     const [insurer, generalBank] = await Promise.all([
       this.grpcValidator.verify('masters', 'GetInsurer', { id: bank.gInsurerId }, 'insurer master', { returnData: true }),
@@ -72,7 +72,7 @@ export class InsurerBankService {
     const existing = await this.repo.findUnique('insurerBank',{
       where: { id: dto.id, isDeleted: false },
     });
-    if (!existing) throw new NotFoundException(`Bank with ID ${dto.id} not found`);
+    if (!existing) ResponseFactory.notFound(`Bank with ID ${dto.id} not found`);
 
     const [insurer, bank] = await Promise.all([
       this.grpcValidator.verify(
@@ -218,7 +218,7 @@ export class InsurerBankService {
     if (existing.length !== ids.length) {
       const foundIds = existing.map((item) => item.id);
       const notFoundIds = ids.filter((id) => !foundIds.includes(id));
-      throw new RpcException(`Bank(s) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`);
+      ResponseFactory.notFound(`Bank(s) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`);
     }
 
     await this.prisma.insurerBank.updateMany({
