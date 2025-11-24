@@ -10,9 +10,12 @@ import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
+import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 
 @Injectable()
 export class InsurerDiscountService {
+        private readonly repo: RepositoryService;
+  
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
@@ -143,7 +146,7 @@ export class InsurerDiscountService {
 
   async getInsurerDiscount(id: string, meta?: any) {
     try {
-      const discount = await this.prisma.insurerDiscount.findFirst({
+      const discount : any = await this.repo.findFirst('insurerDiscount',{
         where: { id, isDeleted: false },
         include: {
           mappings: {
@@ -303,7 +306,7 @@ export class InsurerDiscountService {
   }
 
 async updateInsurerDiscount(id: string, dto: UpdateInsurerDiscountDto, meta?: any) {
-  const existing = await this.prisma.insurerDiscount.findFirst({
+  const existing: any = await this.repo.findFirst('insurerDiscount',{
     where: { id, isDeleted: false },
     include: {
       mappings: {
@@ -364,7 +367,7 @@ async updateInsurerDiscount(id: string, dto: UpdateInsurerDiscountDto, meta?: an
     dto.name &&
     dto.name.trim().toLowerCase() !== existing.name.trim().toLowerCase()
   ) {
-    const duplicate = await this.prisma.insurerDiscount.findFirst({
+    const duplicate: any = await this.repo.findFirst('insurerDiscount',{
       where: {
         name: {
           equals: dto.name,
@@ -503,7 +506,7 @@ async updateInsurerDiscount(id: string, dto: UpdateInsurerDiscountDto, meta?: an
     try {
       const idArray = Array.isArray(ids) ? ids : [ids];
 
-      const existing = await this.prisma.insurerDiscount.findMany({
+      const existing: any = await this.repo.findAll('insurerDiscount',{
         where: { id: { in: idArray }, isDeleted: false },
       });
 

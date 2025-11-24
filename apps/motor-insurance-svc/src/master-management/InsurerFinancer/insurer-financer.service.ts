@@ -5,8 +5,10 @@ import { CreateInsurerFinancerDto, UpdateInsurerFinancerDto } from '../model/dto
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
+import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 @Injectable()
 export class InsurerFinancerService {
+    private readonly repo: RepositoryService;
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
@@ -59,7 +61,7 @@ export class InsurerFinancerService {
       );
 
 
-      const create = await this.prisma.insurerFinancer.create({
+      const create : any = await this.repo.create('insurerFinancer',{
         data: {
           gInsurerId: dto.gInsurerId,
           gFinancerId: dto.gFinancerId,
@@ -118,7 +120,7 @@ export class InsurerFinancerService {
 
   async getFinancer(id: string, meta?: any) {
     try {
-      const financer = await this.prisma.insurerFinancer.findUnique({
+      const financer = await this.repo.findUnique('insurerFinancer',{
         where: { id, isDeleted: false },
       });
 
@@ -155,7 +157,7 @@ export class InsurerFinancerService {
   async updateFinancer(dto: { id: string } & UpdateInsurerFinancerDto, meta?: any) {
     try {
 
-      const existing = await this.prisma.insurerFinancer.findUnique({
+      const existing = await this.repo.findUnique('insurerFinancer',{
         where: { id: dto.id, isDeleted: false },
       });
 
@@ -188,9 +190,9 @@ export class InsurerFinancerService {
         );
       }
 
-      const updated = await this.prisma.insurerFinancer.update({
-        where: { id: dto.id },
-        data: {
+      const updated = await this.repo.update('insurerFinancer',
+         { id: dto.id },
+      {
           gInsurerId: dto.gInsurerId,
           gFinancerId: dto.gFinancerId,
           code: dto.code,
@@ -198,7 +200,7 @@ export class InsurerFinancerService {
           isActive: dto.isActive,
           updatedBy: dto.updatedBy,
         },
-      });
+      );
       this.logger.info({
         action: 'UPDATE_GENERAL_FINANCER_SUCCESS',
         financerId: dto.id,
@@ -313,14 +315,14 @@ export class InsurerFinancerService {
         };
 
       const [items, totalItems] = await Promise.all([
-        this.prisma.insurerFinancer.findMany({
+        this.repo.findAll('insurerFinancer',{
           skip,
           take: limit,
           where,
           orderBy: { [orderField]: orderDirection },
           select: selectFields,
         }),
-        this.prisma.insurerFinancer.count({ where }),
+        this.repo.count('insurerFinancer',{ where }),
       ]);
 
       // Enrich all items with additional data
@@ -339,7 +341,7 @@ export class InsurerFinancerService {
 
   async deleteFinancer(ids: string[], meta?: any) {
     try {
-      const existing = await this.prisma.insurerFinancer.findMany({
+      const existing : any = await this.repo.findAll('insurerFinancer',{
         where: {
           id: { in: ids },
           isDeleted: false,
@@ -357,13 +359,13 @@ export class InsurerFinancerService {
       }
 
       // Soft delete by setting isDeleted to true
-      await this.prisma.insurerFinancer.updateMany({
-        where: { id: { in: ids } },
-        data: {
+      await this.repo.updateMany('insurerFinancer',
+        { id: { in: ids } },
+        {
           isDeleted: true,
           deletedAt: new Date(),
         },
-      });
+      );
       this.logger.info({
         action: 'DELETE_GENERAL_FINANCER_SUCCESS',
         deletedIds: foundIds,

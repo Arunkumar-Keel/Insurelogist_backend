@@ -7,9 +7,11 @@ import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 import type { Logger } from 'pino';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
+import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 
 @Injectable()
 export class InsurerDistrictService {
+          private readonly repo: RepositoryService;
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
@@ -89,7 +91,7 @@ export class InsurerDistrictService {
         { returnData: true }
       );
 
-      const isInsurerStateExists = await this.prisma.insurerState.findFirst({
+      const isInsurerStateExists = await this.repo.findFirst('insurerState',{
         where: {
           id: dto.iStateId,
           isDeleted: false,
@@ -108,7 +110,7 @@ export class InsurerDistrictService {
         });
       }
 
-      const existingDistrict = await this.prisma.insurerDistrict.findFirst({
+      const existingDistrict = await this.repo.findFirst('insurerDistrict',{
         where: {
           iStateId: dto.iStateId,
           isDeleted: false,
@@ -188,7 +190,7 @@ export class InsurerDistrictService {
 
   async getDistrict(id: string, meta?: any) {
     try {
-      const district = await this.prisma.insurerDistrict.findFirst({
+      const district: any = await this.repo.findFirst('insurerDistrict',{
         where: { 
           id,
           isDeleted: false 
@@ -314,7 +316,7 @@ export class InsurerDistrictService {
 
   async updateDistrict(id: string, dto: UpdateInsurerDistrictDto, meta?: any) {
     try {
-      const existing = await this.prisma.insurerDistrict.findFirst({ 
+      const existing = await this.repo.findFirst('insurerDistrict',{ 
         where: { 
           id,
           isDeleted: false 
@@ -363,9 +365,9 @@ export class InsurerDistrictService {
         }
       }
 
-      const updatedDistrict = await this.prisma.insurerDistrict.update({
-        where: { id },
-        data: {
+      const updatedDistrict = await this.repo.update('insurerDistrict',
+       { id },
+       {
           ...(dto.gInsurerId && { gInsurerId: dto.gInsurerId }),
           ...(dto.gDistrictId && { gDistrictId: dto.gDistrictId }),
           ...(dto.code && { code: dto.code }),
@@ -376,7 +378,7 @@ export class InsurerDistrictService {
           ...(dto.updatedBy && { updatedBy: dto.updatedBy }),
           updatedAt: new Date(),
         },
-      });
+      );
 
       this.logger.info({ 
         action: 'UPDATE_DISTRICT_SUCCESS', 
@@ -438,7 +440,7 @@ export class InsurerDistrictService {
         });
       }
 
-      const existing = await this.prisma.insurerDistrict.findMany({
+      const existing = await this.repo.findAll('insurerDistrict',{
         where: { id: { in: validIds }, isDeleted: false },
       });
 

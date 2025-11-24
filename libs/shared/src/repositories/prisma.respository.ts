@@ -84,12 +84,27 @@ export class RepositoryService {
     return this.getModel(modelName).findFirst({ where, select, include });
   }
 
+  async findUnique<T>(
+  modelName: string,
+  args: {
+    where: Partial<T>;
+    select?: any;
+    include?: any;
+  }
+): Promise<T | null> {
+  return this.getModel(modelName).findUnique(args);
+}
+
+
   async update<T, UpdateInput>(
     modelName: string,
     where: Partial<T>,
-    data: UpdateInput
+    data: UpdateInput,
+    options: { include?: any; select?: any } = {}
+
   ): Promise<T> {
-    return this.getModel(modelName).update({ where, data });
+    return this.getModel(modelName).update({ where, data, ...options
+ });
   }
 
   async updateMany<T, UpdateInput>(

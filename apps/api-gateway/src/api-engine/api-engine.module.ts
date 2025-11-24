@@ -22,6 +22,8 @@ import { ApiEndpointsModule } from './api-endpoints/api-endpoints.module';
 import { ApiOperationModule } from './api-operation/api-operation.module';
 import { WorkflowBindingModule } from './workflow-binding/workflow-binding.module';
 import { WorkflowStepFieldMappingModule } from './workflow-step-field-mapping/workflow-step-field-mapping.module';
+import { WorkFlowDictionaryModule } from './workFlow-dictionary/workFlow-dictionary.module';
+import { WorkFlowStepsModule } from './workFlow-steps/workFlow-steps.module';
 
 @Module({
   imports: [
@@ -64,7 +66,9 @@ import { WorkflowStepFieldMappingModule } from './workflow-step-field-mapping/wo
     ApiEndpointsModule,
     ApiOperationModule,
     WorkflowBindingModule,
-    WorkflowStepFieldMappingModule
+    WorkflowStepFieldMappingModule,
+    WorkFlowDictionaryModule,
+    WorkFlowStepsModule
   ],
   exports: [
     ClientsModule,            

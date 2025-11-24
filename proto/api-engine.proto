@@ -124,6 +124,18 @@ rpc GetWorkflowStepFieldMapping(GetRequest) returns (WorkflowStepFieldMappingRes
 rpc UpdateWorkflowStepFieldMapping(updateWorkflowStepFieldMappingRequest) returns (WorkflowStepFieldMappingResponse);
 rpc DeleteWorkflowStepFieldMapping(DeleteRequest) returns (Empty);
 rpc ListWorkflowStepFieldMapping(ListWorkflowStepMappingRequest) returns(WorkflowStepFieldMappingListResponse);
+
+  rpc CreateWorkflowDictionary (CreateWorkflowDictionaryRequest) returns (WorkflowDictionaryResponse);
+  rpc GetWorkflowDictionary (GetWorkflowDictionaryRequest) returns (WorkflowDictionaryResponse);
+  rpc UpdateWorkflowDictionary (UpdateWorkflowDictionaryRequest) returns (WorkflowDictionaryResponse);
+  rpc ListWorkflowDictionaries (ListWorkflowDictionariesRequest) returns (ListWorkflowDictionariesResponse);
+  rpc DeleteWorkflowDictionaries (DeleteWorkflowDictionariesRequest) returns (DeleteWorkflowDictionariesResponse);
+
+  rpc CreateWorkflowStep(CreateWorkflowStepRequest) returns (CreateWorkflowStepResponse);
+  rpc GetWorkflowStep(GetWorkflowStepRequest) returns (GetWorkflowStepResponse);
+  rpc UpdateWorkflowStep(UpdateWorkflowStepRequest) returns (UpdateWorkflowStepResponse);
+  rpc ListWorkflowSteps(ListWorkflowStepsRequest) returns (ListWorkflowStepsResponse);
+  rpc DeleteWorkflowSteps(DeleteWorkflowStepsRequest) returns (DeleteWorkflowStepsResponse);
 }
 
 //-------------------Insurer-registry -----------------------
@@ -367,9 +379,7 @@ message FieldDictionary {
   widgetType widgetType=15;
   fieldCategory fieldCategory=16;
   dataType dataType=17;
-  product product=18;
-  
-  
+  product product=18; 
 }
 
 message widgetType {
@@ -667,7 +677,7 @@ message SchemaOverlayList {
 
 message CreateFormOverlayRequest {
   string blueprint_id = 1;
-  string i_registry_id = 2;
+  string iRegistryId = 2;
   string overlay_schema = 3; // JSON string
   optional string overlay_ui_schema = 4; // JSON string
   string api_version = 5;
@@ -719,7 +729,7 @@ message DeleteFormOverlayResponse {
 message FormOverlay {
   string id = 1;
   string blueprint_id = 2;
-  string i_registry_id = 3;
+  string iRegistryId = 3;
   string overlay_schema = 4; // JSON string
   optional string overlay_ui_schema = 5; // JSON string
   string api_version = 6;
@@ -1533,4 +1543,198 @@ message ListWorkflowStepMappingRequest{
 message WorkflowStepFieldMappingListResponse{
    repeated WorkflowStepFieldMappingResponse items = 1;
 int32 total = 2;int32 page = 3;int32 limit = 4;
+}
+
+//work flow Dictionary
+
+message WorkflowDictionary {
+  string id = 1;
+  string code = 2;
+  string name = 3;
+  string gProductId = 4;
+  string iRegistryId = 5;
+  optional string workflowCategoryId = 6;
+  optional string description = 7;
+  string version = 8;
+  optional string effective_from = 9;
+  optional string effective_to = 10;
+  bool is_active = 11;
+  bool is_deleted = 12;
+  optional string created_by = 13;
+  optional string updated_by = 14;
+  optional string deleted_by = 15;
+  string created_at = 16;
+  string updated_at = 17;
+  optional string deleted_at = 18;
+  string gProductName = 19;
+}
+
+message CreateWorkflowDictionaryRequest {
+  string code = 1;
+  string name = 2;
+  string gProductId = 3;
+  string iRegistryId = 4;
+  optional string workflowCategoryId = 5;
+  optional string description = 6;
+  string version = 7;
+  optional string effective_from = 8;
+  optional string effective_to = 9;
+  optional bool is_active = 10;
+}
+
+message UpdateWorkflowDictionaryRequest {
+  string id = 1;
+  optional string code = 2;
+  optional string name = 3;
+  optional string gProductId = 4;
+  optional string iRegistryId = 5;
+  optional string workflowCategoryId = 6;
+  optional string description = 7;
+  optional string version = 8;
+  optional string effective_from = 9;
+  optional string effective_to = 10;
+  optional bool is_active = 11;
+}
+
+message GetWorkflowDictionaryRequest {
+  string id = 1;
+}
+
+message ListWorkflowDictionariesRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  map<string, string> filters = 3;
+}
+
+message DeleteWorkflowDictionariesRequest {
+  repeated string ids = 1;
+  optional string deleted_by = 2;
+}
+
+message WorkflowDictionaryResponse {
+  WorkflowDictionary workflow_dictionary = 1;
+}
+
+message ListWorkflowDictionariesResponse {
+  repeated WorkflowDictionary workflow_dictionaries = 1;
+  int32 total_count = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message DeleteWorkflowDictionariesResponse {
+  bool success = 1;
+  int32 deleted_count = 2;
+  repeated string failed_ids = 3;
+}
+
+//work Flow steps
+message WorkflowStep {
+  string id = 1;
+  string workflow_dictionary_id = 2;
+  string step_code = 3;
+  string step_name = 4;
+  string step_type = 5;
+  int32 step_order = 6;
+  bool is_parallel = 7;
+  bool is_optional = 8;
+  string config = 9; 
+  optional string schema_id = 10;
+  bool is_active = 11;
+  bool is_deleted = 12;
+  optional string created_by = 13;
+  optional string updated_by = 14;
+  optional string deleted_by = 15;
+  string created_at = 16;
+  string updated_at = 17;
+  optional string deleted_at = 18;
+}
+
+// ============================================================================
+// Request Messages
+// ============================================================================
+
+message CreateWorkflowStepRequest {
+  string workflow_dictionary_id = 1;
+  string step_code = 2;
+  string step_name = 3;
+  string step_type = 4;
+  int32 step_order = 5;
+  bool is_parallel = 6;
+  bool is_optional = 7;
+  optional string config = 8; // JSON string
+  optional string schema_id = 9;
+  bool is_active = 10;
+  optional string created_by = 11;
+}
+
+message GetWorkflowStepRequest {
+  string id = 1;
+}
+
+message UpdateWorkflowStepRequest {
+  string id = 1;
+  optional string workflow_dictionary_id = 2;
+  optional string step_code = 3;
+  optional string step_name = 4;
+  optional string step_type = 5;
+  optional int32 step_order = 6;
+  optional bool is_parallel = 7;
+  optional bool is_optional = 8;
+  optional string config = 9; 
+  optional string schema_id = 10;
+  optional bool is_active = 11;
+  optional string updated_by = 12;
+}
+
+message WorkflowStepFilters {
+  optional string workflowDictionaryId = 1;
+  optional string stepCode = 2;
+  optional string stepType = 3;
+  optional int32 stepOrder = 4;
+  optional bool isParallel = 5;
+  optional bool isOptional = 6;
+  optional string schemaId = 7;
+  optional bool isActive = 8;
+}
+
+message ListWorkflowStepsRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  WorkflowStepFilters filters = 3;
+  optional string sortBy = 4;
+  optional string sortOrder = 5;
+  optional string searchTerm = 6;
+  bool dropdown = 7;
+}
+
+message DeleteWorkflowStepsRequest {
+  repeated string ids = 1;
+  optional string deleted_by = 2;
+}
+
+
+message CreateWorkflowStepResponse {
+  WorkflowStep workflow_step = 1;
+}
+
+message GetWorkflowStepResponse {
+  WorkflowStep workflow_step = 1;
+}
+
+message UpdateWorkflowStepResponse {
+  WorkflowStep workflow_step = 1;
+}
+
+message ListWorkflowStepsResponse {
+  repeated WorkflowStep workflow_steps = 1;
+  int32 total_count = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message DeleteWorkflowStepsResponse {
+  bool success = 1;
+  int32 deleted_count = 2;
+  repeated string failed_ids = 3;
 }

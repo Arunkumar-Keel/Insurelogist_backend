@@ -1,23 +1,40 @@
-import {Inject, Injectable } from '@nestjs/common';
-import { RpcException } from '@nestjs/microservices';
-import { PrismaService } from '../../prisma/prisma.service';
-import { CreateInsurerMakeDto, UpdateInsurerMakeDto } from '../model/dtos/insurer-make.dto';
-import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
-import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
-import type { Logger } from 'pino';
+import { Inject, Injectable } from "@nestjs/common";
+import { RpcException } from "@nestjs/microservices";
+import { PrismaService } from "../../prisma/prisma.service";
+import {
+  CreateInsurerMakeDto,
+  UpdateInsurerMakeDto,
+} from "../model/dtos/insurer-make.dto";
+import { DynamicGrpcValidationService } from "../../../../../libs/grpc/dynamic-grpc-validation.service";
+import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
+import type { Logger } from "pino";
+import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 @Injectable()
 export class InsurerMakeService {
+  private readonly repo: RepositoryService;
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
-      private readonly auditHelper: AuditPublisher,
-        @Inject('LOGGER') private readonly logger: Logger,
+    private readonly auditHelper: AuditPublisher,
+    @Inject("LOGGER") private readonly logger: Logger
   ) {}
 
   private async fetchGrpcNames(gInsurerId: string, mMakeId: string) {
     const [insurer, make] = await Promise.all([
-      this.grpcValidator.verify('masters', 'GetInsurer', { id: gInsurerId }, 'insurer master', { returnData: true }),
-      this.grpcValidator.verify('masters', 'GetMake', { id: mMakeId }, 'vehicle make', { returnData: true }),
+      this.grpcValidator.verify(
+        "masters",
+        "GetInsurer",
+        { id: gInsurerId },
+        "insurer master",
+        { returnData: true }
+      ),
+      this.grpcValidator.verify(
+        "masters",
+        "GetMake",
+        { id: mMakeId },
+        "vehicle make",
+        { returnData: true }
+      ),
     ]);
 
     return {
@@ -32,9 +49,9 @@ export class InsurerMakeService {
     return { ...item, ...grpcData };
   }
 
-  async createMake(dto: CreateInsurerMakeDto,meta?: any) {
+  async createMake(dto: CreateInsurerMakeDto, meta?: any) {
     try {
-      const created = await this.prisma.insurerMake.create({
+      const created: any = await this.repo.create("insurerMake", {
         data: {
           gInsurerId: dto.gInsurerId,
           mMakeId: dto.mMakeId,
@@ -44,22 +61,28 @@ export class InsurerMakeService {
           createdAt: new Date(),
         },
       });
-       this.logger.info(
-        { action: 'CREATE_MAKE_SUCCESS', cityId: created.id, name: created.name },
-        'Make created successfully'
+      this.logger.info(
+        {
+          action: "CREATE_MAKE_SUCCESS",
+          cityId: created.id,
+          name: created.name,
+        },
+        "Make created successfully"
       );
 
-      await this.auditHelper.log({
-        entityId: created.id,
-        actionDesc: 'CREATE',
-        sourceService: 'master-service',
-        severity: 'INFO',
-        fullAfterData: created,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
+      await this.auditHelper
+        .log({
+          entityId: created.id,
+          actionDesc: "CREATE",
+          sourceService: "master-service",
+          severity: "INFO",
+          fullAfterData: created,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) => console.error("Audit log failed", err));
 
       return await this.enrichMake(created);
     } catch (error) {
@@ -69,7 +92,7 @@ export class InsurerMakeService {
 
   // 🔸 GET SINGLE
   async getMake(id: string) {
-    const make = await this.prisma.insurerMake.findUnique({ where: { id } });
+    const make = await this.repo.findUnique("insurerMake", { where: { id } });
     if (!make) throw new RpcException(`Insurer Make with ID ${id} not found`);
     return await this.enrichMake(make);
   }
@@ -79,7 +102,7 @@ export class InsurerMakeService {
     limit: number;
     searchTerm?: string;
     sortBy?: string;
-    sortOrder?: 'asc' | 'desc';
+    sortOrder?: "asc" | "desc";
     active?: boolean;
     deleted?: boolean;
     dropdown?: boolean;
@@ -88,8 +111,8 @@ export class InsurerMakeService {
       page,
       limit,
       searchTerm,
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
+      sortBy = "createdAt",
+      sortOrder = "desc",
       active,
       deleted = false,
       dropdown = false,
@@ -99,24 +122,26 @@ export class InsurerMakeService {
 
     const where: any = { isDeleted: deleted };
     if (active !== undefined) where.isActive = active;
-    if (searchTerm) where.name = { contains: searchTerm, mode: 'insensitive' };
+    if (searchTerm) where.name = { contains: searchTerm, mode: "insensitive" };
 
     const selectFields = dropdown
       ? { id: true, gInsurerId: true, mMakeId: true, name: true }
       : undefined;
 
     const [items, totalItems] = await Promise.all([
-      this.prisma.insurerMake.findMany({
+      this.repo.findAll("insurerMake", {
         skip,
         take: limit,
         where,
         orderBy: { [sortBy]: sortOrder },
         select: selectFields,
       }),
-      this.prisma.insurerMake.count({ where: { isDeleted: false } }),
+      this.repo.count("insurerMake", { where: { isDeleted: false } }),
     ]);
 
-    const enrichedItems = await Promise.all(items.map((item) => this.enrichMake(item)));
+    const enrichedItems = await Promise.all(
+      items.map((item) => this.enrichMake(item))
+    );
 
     return {
       items: enrichedItems,
@@ -127,8 +152,11 @@ export class InsurerMakeService {
   }
 
   async updateMake(id: string, dto: UpdateInsurerMakeDto) {
-    const existing = await this.prisma.insurerMake.findUnique({ where: { id } });
-    if (!existing) throw new RpcException(`Insurer Make with ID ${id} not found`);
+    const existing = await this.repo.findUnique("insurerMake", {
+      where: { id },
+    });
+    if (!existing)
+      throw new RpcException(`Insurer Make with ID ${id} not found`);
 
     const updated = await this.prisma.insurerMake.update({
       where: { id },
@@ -140,27 +168,29 @@ export class InsurerMakeService {
 
   async deleteMake(ids: string[]) {
     if (!ids || !Array.isArray(ids) || ids.length === 0) {
-    throw new RpcException('No IDs provided for deletion');
-  }
-    console.log('idsssssss', ids);
+      throw new RpcException("No IDs provided for deletion");
+    }
+    console.log("idsssssss", ids);
 
-    const existing = await this.prisma.insurerMake.findMany({
+    const existing: any = await this.repo.findAll("insurerMake", {
       where: { id: { in: ids } },
       select: { id: true },
     });
-console.log('existingexisting',existing);
-
+    console.log("existingexisting", existing);
 
     if (existing.length !== ids.length) {
       const foundIds = existing.map((item) => item.id);
       const notFound = ids.filter((id) => !foundIds.includes(id));
-      throw new RpcException(`Insurer Make(s) with ID(s) ${notFound.join(', ')} not found`);
+      throw new RpcException(
+        `Insurer Make(s) with ID(s) ${notFound.join(", ")} not found`
+      );
     }
 
-    const result = await this.prisma.insurerMake.updateMany({
-      where: { id: { in: ids } },
-      data: { isDeleted: true, deletedAt: new Date() },
-    });
+    const result = await this.repo.updateMany(
+      "insurerMake",
+      { id: { in: ids } },
+      { isDeleted: true, deletedAt: new Date() }
+    );
 
     return { deleted: result.count, ids };
   }

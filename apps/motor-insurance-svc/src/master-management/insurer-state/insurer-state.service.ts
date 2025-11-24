@@ -7,8 +7,10 @@ import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
+import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 @Injectable()
 export class InsurerStateService implements OnModuleInit {
+          private readonly repo: RepositoryService;
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
@@ -63,7 +65,7 @@ export class InsurerStateService implements OnModuleInit {
       );
       console.log('countrycountry', state);
 
-      const countryExists = await this.prisma.insurerCountry.findUnique({
+      const countryExists = await this.repo.findUnique('insurerCountry',{
         where: { id: dto.iCountryId },
       });
 
@@ -74,7 +76,7 @@ export class InsurerStateService implements OnModuleInit {
         });
       }
 
-      const existingState = await this.prisma.insurerState.findFirst({
+      const existingState: any = await this.repo.findFirst('insurerState',{
         where: {
           isDeleted: false,
           OR: [{ name: dto.name }, { code: dto.code }],
@@ -89,7 +91,7 @@ export class InsurerStateService implements OnModuleInit {
         });
       }
 
-      const created = await this.prisma.insurerState.create({
+      const created : any = await this.repo.create('insurerState',{
         data: {
           gInsurerId: dto.gInsurerId,
           gStateId: dto.gStateId,
@@ -148,7 +150,7 @@ export class InsurerStateService implements OnModuleInit {
 
   async getState(id: string, meta?: any) {
     try {
-      const state = await this.prisma.insurerState.findUnique({
+      const state : any = await this.repo.findUnique('insurerState',{
         where: { id },
         include: {
           country: true,
@@ -249,7 +251,7 @@ export class InsurerStateService implements OnModuleInit {
     let total: number;
 
     if (dropdown) {
-      items = await this.prisma.insurerState.findMany({
+      items = await this.repo.findAll('insurerState',{
         where,
         orderBy,
         take,
@@ -337,7 +339,7 @@ export class InsurerStateService implements OnModuleInit {
 
   async updateState(id: string, dto: UpdateInsurerStateDto, meta?: any) {
     try {
-      const existing = await this.prisma.insurerState.findUnique({
+      const existing : any = await this.repo.findUnique('insurerState',{
         where: { id, isDeleted: false }
       });
 
@@ -478,7 +480,7 @@ export class InsurerStateService implements OnModuleInit {
     try {
       const idArray = Array.isArray(ids) ? ids : [ids];
 
-      const existing = await this.prisma.insurerState.findMany({
+      const existing : any = await this.repo.findAll('insurerState',{
         where: {
           id: { in: idArray },
           isDeleted: false,
@@ -502,10 +504,11 @@ export class InsurerStateService implements OnModuleInit {
         });
       }
 
-      await this.prisma.insurerState.updateMany({
-        where: { id: { in: idArray } },
-        data: { isDeleted: true },
-      });
+      await this.repo.updateMany(
+        'insurerState',
+         { id: { in: idArray } },
+        { isDeleted: true },
+      );
       this.logger.info(
         {
           action: 'DELETE_STATE_SUCCESS',

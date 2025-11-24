@@ -1,117 +1,78 @@
 
-import { PaginationDto } from '@app/shared/dtos/pagination.dto';
-import { IsString, IsOptional, IsBoolean, IsDateString, IsUUID } from 'class-validator';
-
 export class CreateWorkflowDictionaryDto {
-  @IsString()
   code: string;
-
-  @IsString()
   name: string;
-
-  @IsUUID()
   gProductId: string;
-
-  @IsUUID()
   iRegistryId: string;
-
-  @IsOptional()
-  @IsUUID()
   workflowCategoryId?: string;
-
-  @IsOptional()
-  @IsString()
   description?: string;
-
-  @IsString()
   version: string;
-
-  @IsOptional()
-  @IsDateString()
   effectiveFrom?: string;
-
-  @IsOptional()
-  @IsDateString()
   effectiveTo?: string;
-
-  @IsOptional()
-  @IsBoolean()
   isActive?: boolean;
-
-  @IsOptional()
-  @IsString()
   createdBy?: string;
 }
 
-
 export class UpdateWorkflowDictionaryDto {
-  @IsOptional()
-  @IsString()
   code?: string;
-
-  @IsOptional()
-  @IsString()
   name?: string;
-
-  @IsOptional()
-  @IsUUID()
   gProductId?: string;
-
-  @IsOptional()
-  @IsUUID()
   iRegistryId?: string;
-
-  @IsOptional()
-  @IsUUID()
   workflowCategoryId?: string;
-
-  @IsOptional()
-  @IsString()
   description?: string;
-
-  @IsOptional()
-  @IsString()
   version?: string;
-
-  @IsOptional()
-  @IsDateString()
   effectiveFrom?: string;
-
-  @IsOptional()
-  @IsDateString()
   effectiveTo?: string;
-
-  @IsOptional()
-  @IsBoolean()
   isActive?: boolean;
-
-  @IsOptional()
-  @IsString()
   updatedBy?: string;
 }
 
-export class WorkflowDictionaryFilterDto extends PaginationDto {
-  @IsOptional()
-  @IsString()
+export class WorkflowDictionaryFilterDto {
+  page?: number;
+  limit?: number;
   code?: string;
-
-  @IsOptional()
-  @IsUUID()
   gProductId?: string;
-
-  @IsOptional()
-  @IsUUID()
   iRegistryId?: string;
-
-  @IsOptional()
-  @IsUUID()
   workflowCategoryId?: string;
-
-  @IsOptional()
-  @IsString()
   version?: string;
-
-  @IsOptional()
-  @IsBoolean()
   isDeleted?: boolean;
+}
+
+export class DeleteWorkflowDictionaryDto {
+  ids: string[];
+  deletedBy?: string;
+}
+
+export class WorkflowDictionaryDto {
+  id: string;
+  code: string;
+  name: string;
+  gProductId: string;
+  iRegistryId: string;
+  workflowCategoryId?: string;
+  description?: string;
+  version: string;
+  effectiveFrom?: string;
+  effectiveTo?: string;
+  isActive: boolean;
+  isDeleted: boolean;
+  createdBy?: string;
+  updatedBy?: string;
+  deletedBy?: string;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt?: string;
+}
+
+export class ListWorkflowDictionariesResponse {
+  workflow_dictionaries: WorkflowDictionaryDto[];
+  total_count: number;
+  page: number;
+  page_size: number;
+}
+
+export class DeleteWorkflowDictionariesPlainResponse {
+  success: boolean;
+  deletedCount: number;
+  failedIds: string[];
 }
