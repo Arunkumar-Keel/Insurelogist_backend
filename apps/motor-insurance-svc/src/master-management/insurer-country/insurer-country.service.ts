@@ -107,7 +107,6 @@ export class InsurerCountryService {
       const created : any = await this.repo.create(
         'insurerCountry',
         {
-        data: {
           gInsurerId: dto.gInsurerId,
           gCountryId: dto.gCountryId,
           code: dto.code,
@@ -116,7 +115,6 @@ export class InsurerCountryService {
           isActive: dto.isActive ?? true,
           isDeleted: false,
           createdBy: 'user001',
-        },
       });
 
       this.logger.info(
@@ -185,7 +183,7 @@ export class InsurerCountryService {
       });
 
       if (!country) {
-        ResponseFactory.notFound(`Country with ID ${id} not found`);
+      throw  ResponseFactory.notFound(`Country with ID ${id} not found`);
       }
 
       this.auditHelper
@@ -295,7 +293,7 @@ export class InsurerCountryService {
           { action: 'UPDATE_INSURER_COUNTRY_NOT_FOUND', id, requestId: meta?.requestId },
           'Insurer Country not found for update',
         );
-        ResponseFactory.notFound(
+       throw ResponseFactory.notFound(
         `Insurer Country with ID ${id} not found`,
         );
       }
@@ -314,7 +312,7 @@ export class InsurerCountryService {
             { action: 'UPDATE_INSURER_COUNTRY_DUPLICATE', id, requestId: meta?.requestId },
             'Duplicate country exists'
           );
-          ResponseFactory.conflict(
+         throw ResponseFactory.conflict(
             `Country with code "${dto.code}" already exists`,
           );
         }
@@ -335,7 +333,7 @@ export class InsurerCountryService {
             { action: 'UPDATE_INSURER_COUNTRY_DUPLICATE', id, requestId: meta?.requestId },
             'Duplicate country exists'
           );
-          ResponseFactory.conflict(
+        throw  ResponseFactory.conflict(
            `Country with name "${dto.name}" already exists`
           );
         }
@@ -407,7 +405,7 @@ export class InsurerCountryService {
     const validIds = idArray.filter((id) => id && id.trim() !== '');
 
     if (validIds.length === 0) {
-       ResponseFactory.badRequest(
+     throw  ResponseFactory.badRequest(
        'No valid IDs provided for deletion',
       );
     }
@@ -421,7 +419,7 @@ export class InsurerCountryService {
     const notFoundIds = validIds.filter((id) => !foundIds.includes(id));
 
     if (notFoundIds.length > 0) {
-      ResponseFactory.notFound(
+     throw ResponseFactory.notFound(
        `Countries with IDs ${notFoundIds.join(', ')} not found or already deleted`,
       );
     }
