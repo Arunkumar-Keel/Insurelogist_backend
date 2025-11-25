@@ -29,7 +29,8 @@
     "docker:down": "docker compose down ",
     "seed:master": "ts-node apps/master-management-svc/src/database/seed.main.ts",
     "seed:insurer": "ts-node apps/motor-insurance-svc/src/database/seed.main.ts",
-    "seed:all": "pnpm run seed:master && pnpm run seed:insurer"
+    "seed:all": "pnpm run seed:master && pnpm run seed:insurer",
+    "export:db:csv": "ts-node scripts/db-export/export.csv.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.901.0",

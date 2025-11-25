@@ -539,70 +539,112 @@ export class ApiEngineKeyValueStoreService {
 
 
   async deleteApiEngineKeyValueStore(ids: string[] | string, meta?: any) {
-        try {
-
+  try {
     const idArray = Array.isArray(ids)
       ? ids.filter(Boolean)
-      : ids.split(',').map(id => id.trim()).filter(Boolean);
+      : ids.split(',').map((id) => id.trim()).filter(Boolean);
 
-    const existing = await this.repo.findAll<ApiEngineKeyValueStore>('apiEngineKeyValueStore', {
-      where: { id: { in: idArray }, isDeleted: false },
-    });
+    if (idArray.length === 0) {
+      return ResponseFactory.badRequest("No valid IDs provided");
+    }
 
-    const foundIds = existing.map(kv => kv.id);
-    const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+    // -------------------------------
+    // 1. Fetch existing key-value items
+    // -------------------------------
+    const existing = await this.repo.findAll<ApiEngineKeyValueStore>(
+      'apiEngineKeyValueStore',
+      {
+        where: { id: { in: idArray }, isDeleted: false },
+      }
+    );
+
+    const existingIds = existing.map((e) => e.id);
+
+    // IDs not found
+    const notFoundIds = idArray.filter((id) => !existingIds.includes(id));
     if (notFoundIds.length > 0) {
-       this.logger.warn(
-          { action: 'DELETE_KEY_VALUE_STORE_NOT_FOUND', ids: notFoundIds },
-          `Api Enginekey value store(s) not found or already deleted`,
-        );
-      ResponseFactory.notFound(
+      return ResponseFactory.notFound(
         `Key Value Store with IDs ${notFoundIds.join(', ')} not found or already deleted`
       );
     }
-    await Promise.all(
-      foundIds.map(id => {
-        return this.repo.update<ApiEngineKeyValueStore, Partial<ApiEngineKeyValueStore>>(
-          'apiEngineKeyValueStore',
-          { id },
-          { isDeleted: true, updatedAt: new Date() }
-        );
-      })
+
+    // -------------------------------
+    // 2. Check if any ID is used as a parent
+    // -------------------------------
+    const children = await this.repo.findAll<ApiEngineKeyValueStore>(
+      'apiEngineKeyValueStore',
+      {
+        where: {
+          parentKeyId: { in: existingIds },
+          isDeleted: false,
+        },
+      }
     );
- this.logger.info(
-        { action: 'DELETE_KEY_VALUE_STORE_SUCCESS', ids: foundIds },
-        'Api Engine Key Value Store(s) marked as deleted successfully',
+
+    if (children.length > 0) {
+      const parentBlockedIds = [...new Set(children.map((c) => c.parentKeyId))];
+      return ResponseFactory.conflict(
+        `Cannot delete Key Value Store(s) because they are parent of other keys: ${parentBlockedIds.join(', ')}`
       );
-      await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
-        entityId: foundIds.join(','),
+    }
+
+    // -------------------------------
+    // 3. Soft delete all records in SINGLE QUERY (NO LOOP)
+    // -------------------------------
+    await this.prisma.apiEngineKeyValueStore.updateMany({
+      where: { id: { in: existingIds } },
+      data: { isDeleted: true, updatedAt: new Date() },
+    });
+
+    this.logger.info(
+      { action: 'DELETE_KEY_VALUE_STORE_SUCCESS', ids: existingIds },
+      'Key Value Stores deleted successfully'
+    );
+
+    await this.auditHelper
+      .log({
+        entityId: existingIds.join(','),
         actionDesc: 'DELETE',
         sourceService: 'api-engine-service',
         severity: 'INFO',
-        metadata: { deletedIds: foundIds },
+        metadata: { deletedIds: existingIds },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-    }
-    catch (error) {
-      this.logger.error(
-        { action: 'DELETE_API_ENGINE_KEY_VALUE_STORE_ERROR', error: error.message, stack: error.stack },
-        'Error occurred while deleting insurer'
+      })
+      .catch((err) =>
+        this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
       );
-      await this.auditHelper.log({
+
+    return ResponseFactory.success(existingIds, 'Key Value Store(s) deleted successfully');
+  } catch (error) {
+    this.logger.error(
+      {
+        action: 'DELETE_API_ENGINE_KEY_VALUE_STORE_ERROR',
+        error: error.message,
+        stack: error.stack,
+      },
+      'Error occurred while deleting Key Value Store'
+    );
+
+    await this.auditHelper
+      .log({
         actionDesc: 'DELETE',
         sourceService: 'api-engine-service',
         severity: 'ERROR',
-        metadata: { error: error.message },
+        metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      throw error;
-    }
+      })
+      .catch((err) =>
+        this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
+      );
 
+    throw error;
   }
+}
+
 }

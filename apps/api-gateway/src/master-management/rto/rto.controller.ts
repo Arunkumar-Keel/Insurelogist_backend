@@ -13,7 +13,7 @@ import { extractMeta } from '@app/shared/utils/request-meta.util';
 export class RtoController {
   constructor(private readonly rtoService: RtoService) { }
 
-  @Post("general/rto")
+  @Post("motor/rto")
   @ApiOperation({ summary: "Create a new RTO" })
 
   @ApiResponse({
@@ -34,7 +34,7 @@ export class RtoController {
 
 
   // Get RTO by ID
-  @Get("general/rto/:id")
+  @Get("motor/rto/:id")
   @ApiOperation({ summary: "Get a  RTO by ID" })
   @ApiResponse({
     status: 200,
@@ -52,7 +52,7 @@ export class RtoController {
   }
 
   // List RTO with pagination
-  @Get("general/rto")
+  @Get("motor/rto")
   @ApiOperation({ summary: "RTO List with pagination" })
   @ApiResponse({
     status: 200,
@@ -96,7 +96,7 @@ export class RtoController {
 
 
   // Update RTO
-  @Put("general/rto/:id")
+  @Put("motor/rto/:id")
   @ApiOperation({ summary: "Update a RTO by ID" })
   @ApiResponse({
     status: 200,
@@ -115,7 +115,7 @@ export class RtoController {
   }
 
   // Delete RTO
-  @Post("general/rto-delete")
+  @Post("motor/rto-delete")
   @ApiOperation({ summary: "Delete a RTO by ID" })
   @ApiResponse({
     status: 200,
@@ -129,7 +129,7 @@ export class RtoController {
     return ResponseFactory.success(null, ResponseMessages.MOTOR_RTO.DELETE_SUCCESS);
   }
 
-  @Post("general/rto-search")
+  @Post("motor/rto-search")
   @ApiOperation({ summary: "Create a RTO Search" })
   @ApiResponse({
     status: 201,

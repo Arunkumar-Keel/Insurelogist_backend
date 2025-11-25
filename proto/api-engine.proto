@@ -248,8 +248,9 @@ message CreateKeyValueCategoryResponse {
   string updatedBy = 7;
   string createdAt = 8;
   string updatedAt = 9;
-  CategoryParent parentCategory = 10;
-  string code=11;
+  string parentCategoryId=10;
+  CategoryParent parentCategory = 11;
+  string code=12;
     
 
 }
@@ -447,7 +448,7 @@ message FieldDictionaryList {
   int32 page = 3;
   int32 limit = 4;
 }
-message ListFieldMappingRequest {optional int32 page = 1;optional int32 limit = 2;optional bool isActive = 3;optional string createdBy = 4;optional string updatedBy = 5;optional bool isDeleted = 6;optional string sortBy=7;optional string sortOrder=8;optional bool dropdown=9;optional string searchTerm=10;optional string fieldId=11;optional string iRegistryId=12;optional string transformFnId=13;optional string apiCategoryId=14;}
+message ListFieldMappingRequest {optional int32 page = 1;optional int32 limit = 2;optional bool isActive = 3;optional string createdBy = 4;optional string updatedBy = 5;optional bool isDeleted = 6;optional string sortBy=7;optional string sortOrder=8;optional bool dropdown=9;optional string searchTerm=10;optional string fieldId=11;optional string iRegistryId=12;optional string transformFnId=13;optional string apiCategoryId=14;optional string dataDirectionId=15;}
 message FieldMappingList {
   repeated FieldMappingResponse items = 1;
   int32 total = 2;
@@ -459,7 +460,7 @@ message CreateFieldMappingRequest {
   string iRegistryId = 2;
   string apiCategoryId = 3;
   string externalFieldPath = 4;
-  string dataDirection = 5;
+  string dataDirectionId = 5;
   optional string transformFnId = 6;
   optional string mappingConfig = 7;
   string version = 8;
@@ -473,7 +474,7 @@ message UpdateFieldMappingRequest {
  optional string iRegistryId = 3;
  optional string apiCategoryId = 4;
  optional string externalFieldPath = 5;
- optional string dataDirection = 6;
+ optional string dataDirectionId = 6;
  optional string transformFnId = 7;
  optional string mappingConfig = 8;
  optional string version = 9;
@@ -487,7 +488,7 @@ message FieldMappingResponse {
   string iRegistryId = 3;
   string apiCategoryId = 4;
   string externalFieldPath = 5;
-  string dataDirection = 6;
+  string dataDirectionId = 6;
   string transformFnId = 7;
   string mappingConfig = 8;
   bool version = 9;
@@ -497,6 +498,7 @@ message FieldMappingResponse {
   fieldDictionary fieldDictionary=13;
   insurerRegistry insurerRegistry=14;
   apiCategory apiCategory=15;
+  product dataDirection=16;
   
 }
 message fieldDictionary{
@@ -523,7 +525,7 @@ message CreateSchemaRequest {
   string schemaTypeId = 4;
   string version = 5;
   string  jsonSchema = 6;
-  string compatibilityMode = 7;
+  optional string compatibilityModeId = 7;
   string effectiveFrom = 8;
   string effectiveTo=9;
   optional bool isActive = 10;
@@ -538,14 +540,14 @@ message UpdateSchemaRequest {
   optional string schemaType = 5;
   optional string version = 6;
   optional string jsonSchema = 7;
-  optional string compatibilityMode = 8;
+  optional string compatibilityModeId = 8;
   optional string effectiveFrom = 9;
   optional string effectiveTo=10;
   optional bool isActive = 11;
   RequestMetadata meta =12;
 
 }
-message ListSchemaRequest {optional int32 page = 1;optional int32 limit = 2; optional bool isActive = 3;optional string createdBy = 4;optional string updatedBy = 5;bool isDeleted = 6;optional string sortBy=7;optional string sortOrder=8;optional bool dropdown=9;optional string searchTerm=10;optional string apiCategoryId=11;}
+message ListSchemaRequest {optional int32 page = 1;optional int32 limit = 2; optional bool isActive = 3;optional string createdBy = 4;optional string updatedBy = 5;bool isDeleted = 6;optional string sortBy=7;optional string sortOrder=8;optional bool dropdown=9;optional string searchTerm=10;optional string apiCategoryId=11;optional string compatibilityModeId=12;}
 message SchemaList {
   repeated SchemaResponse items = 1;
   int32 total = 2;
@@ -561,7 +563,7 @@ message SchemaResponse {
   string schemaType = 6;
   string version = 7;
   string jsonSchema = 8;
-  string compatibilityMode = 9;
+  string compatibilityModeId = 9;
   string effectiveFrom = 10;
   bool effectiveTo = 11;
   bool isActive = 12;
@@ -569,6 +571,7 @@ message SchemaResponse {
   string updatedAt = 14;
   apiCategory apiCategory=15;
   product product=16;
+  product compatibilityMode=17;
 }
 
 //form blue formBluePrintApiCategories
@@ -666,11 +669,11 @@ message CreateSchemaOverlayRequest {
   string apiVersion = 5;        
   bool isActive = 6;            
   optional string createdBy = 7; 
-  string overlayType = 8;  
+  string overlayTypeId = 8;  
   string effectiveFrom=9;  
   optional string effectiveTo=10;  
 }
-message ListSchemaOverlayRequest {optional int32 page = 1;optional int32 limit = 2;optional bool isActive = 3;optional string createdBy = 4;optional string updatedBy = 5;optional bool isDeleted = 6;optional string sortBy=7;optional string sortOrder=8;optional bool dropdown=9;optional string searchTerm=10;optional string baseSchemaId=11;optional string iRegistryId=12;}
+message ListSchemaOverlayRequest {optional int32 page = 1;optional int32 limit = 2;optional bool isActive = 3;optional string createdBy = 4;optional string updatedBy = 5;optional bool isDeleted = 6;optional string sortBy=7;optional string sortOrder=8;optional bool dropdown=9;optional string searchTerm=10;optional string baseSchemaId=11;optional string iRegistryId=12;optional string overlayTypeId=13;}
 message SchemaOverlayList {
   repeated SchemaOverlayResponse items = 1;
   int32 total = 2;
@@ -760,7 +763,7 @@ message UpdateSchemaOverlayRequest {
  optional string description = 7;       
  optional bool isActive = 8;            
  optional string createdBy = 9; 
- optional string overlayType = 10;  
+ optional string overlayTypeId = 10;  
  optional string effectiveFrom=11;  
  optional string effectiveTo=12;  
 }
@@ -776,9 +779,10 @@ message SchemaOverlayResponse {
   string createdBy = 9;
   string createdAt = 10;
   string updatedAt = 11;
-  string overlayType =12;
+  string overlayTypeId =12;
   BaseSchema baseSchema=13;
   IRegistry insurerRegistry=14;
+  product overlayType=15;
 }
 
 message BaseSchema {
@@ -855,7 +859,7 @@ message ListFormSectionResponse {
 message createSchemaDependencyRequest {
   string schemaId=1;
   string dependsOnSchemaId=2;
-  string dependencyType=3;
+  string dependencyTypeId=3;
   optional string versionConstraint=4;
   bool isRequired=5;
   optional bool isActive=6;
@@ -863,12 +867,12 @@ message createSchemaDependencyRequest {
 
 }
 message listSchemaDependencyRequest{
-  optional int32 page = 1;optional int32 limit = 2;optional bool isActive = 3;optional string createdBy = 4;optional string updatedBy = 5;optional bool isDeleted = 6;optional string sortBy=7;optional string sortOrder=8;optional bool dropdown=9;optional string searchTerm=10;optional string schemaId=11;optional string dependsOnSchemaId=12;}
+  optional int32 page = 1;optional int32 limit = 2;optional bool isActive = 3;optional string createdBy = 4;optional string updatedBy = 5;optional bool isDeleted = 6;optional string sortBy=7;optional string sortOrder=8;optional bool dropdown=9;optional string searchTerm=10;optional string schemaId=11;optional string dependsOnSchemaId=12;optional string dependencyTypeId=13;}
 message updateSchemaDependencyRequest{
   string id =1;
  optional string schemaId=2;
  optional string dependsOnSchemaId=3;
- optional string dependencyType=4;
+ optional string dependencyTypeId=4;
  optional string versionConstraint=5;
  optional bool isRequired=6;
  optional bool isActive=7;
@@ -878,12 +882,13 @@ message SchemaDependencyResponse {
   string id=1;
   string schemaId=2;
   string dependsOnSchemaId=3;
-  string dependencyType=4;
+  string dependencyTypeId=4;
   string versionConstraint=5;
   bool isRequired=6;
   bool isActive=7;
   BaseSchema schema=8;
   BaseSchema dependsOnSchema=9;
+  product dependencyType=10;
 }
 message SchemaDependencyListResponse{
    repeated SchemaDependencyResponse items = 1;
@@ -893,10 +898,10 @@ message SchemaDependencyListResponse{
 }
 message createSchemaBindingRequest {
   string schemaId = 1;
-  string bindingContext=2;
+  string bindingContextId=2;
   string bindingTargetId=3;
-  string bindingTargetType=4;
-  string environment=5;
+  string bindingTargetTypeId=4;
+  string environmentId=5;
   optional string versionPinned=6;
   string apiEngineKeyValueStoreId=7;
   optional bool isActive=8;
@@ -906,10 +911,10 @@ message createSchemaBindingRequest {
 message updateSchemaBindingRequest {
   string id =1;
   optional string schemaId = 2;
- optional string bindingContext=3;
+ optional string bindingContextId=3;
   optional string bindingTargetId=4;
-  optional string bindingTargetType=5;
-optional  string environment=6;
+  optional string bindingTargetTypeId=5;
+optional  string environmentId=6;
 optional  string versionPinned=7;
 optional  string apiEngineKeyValueStoreId=8;
 optional  bool isActive=9;
@@ -922,17 +927,20 @@ message SchemaBindingResponse {
   string id = 1;
     string schemaId = 2;
    schema schema=3;
-  string bindingContext = 4;
+  string bindingContextId = 4;
   string bindingTargetId = 5;
-  string bindingTargetType = 6;
+  string bindingTargetTypeId = 6;
   string apiEngineKeyValueStoreId=7;
   apiCategory apiCategory=8;
-  string environment = 9;
+  string environmentId = 9;
   string versionPinned = 10;
   bool isActive = 11;
   string createdBy = 12;
   string createdAt = 13;
   string updatedAt = 14;
+  product bindingContext=15;
+  product bindingTargetType=16;
+  product environment=17;
 }
 message schema{
   string id =1;
@@ -952,7 +960,7 @@ message SchemaBindingListResponse {
 int32 total = 2;int32 page = 3;int32 limit = 4;
 }
 
-message ListSchemaBindingRequest {optional int32 page = 1;optional int32 limit = 2;optional bool isActive = 3;optional string createdBy = 4;optional string updatedBy = 5;optional bool isDeleted = 6;optional string sortBy=7;optional string sortOrder=8;optional bool dropdown=9;optional string searchTerm=10;optional string schemaId=11;optional string bindingTargetId=12;optional string apiEngineKeyValueStoreId=13;}
+message ListSchemaBindingRequest {optional int32 page = 1;optional int32 limit = 2;optional bool isActive = 3;optional string createdBy = 4;optional string updatedBy = 5;optional bool isDeleted = 6;optional string sortBy=7;optional string sortOrder=8;optional bool dropdown=9;optional string searchTerm=10;optional string schemaId=11;optional string bindingTargetId=12;optional string apiEngineKeyValueStoreId=13;optional string bindingContextId=14;optional string bindingTargetTypeId=15;optional string environmentId=16;}
 
 
 // form template
@@ -1197,9 +1205,9 @@ message createApiRegistryRequest {
   string code=3;
   optional string description=4;
   string gProductId=5;
-  string status=6;
+  string apiStatusId=6;
   optional bool isActive=7;
-  string createdBy=8;
+  optional string createdBy=8;
   RequestMetadata meta=9;
   
 
@@ -1213,7 +1221,7 @@ message updateApiRegistryRequest {
   optional string code=4;
   optional string description=5;
   optional string gProductId=6;
-  optional string status=7;
+  optional string apiStatusId=7;
   optional bool isActive=8;
   optional string updatedBy=9;
   RequestMetadata meta=10;
@@ -1228,14 +1236,19 @@ message ApiRegistryResponse {
   string code=4;
   string description=5;
   string gProductId=6;
-  string status=7;
+  string apiStatusId=7;
   bool isActive=8;
   string createdBy=9;
   string createdAt=10;
   string updatedAt=11;
   InsurerDetails insurerDetails = 12;
   ProductDetails productDetails = 13;
+  ApiStatusDetails  apiStatusDetails=14;
   
+}
+message ApiStatusDetails {
+  string id = 1;
+  string keyName = 2;
 }
 
 message ProductDetails {
@@ -1264,15 +1277,15 @@ int32 total = 2;int32 page = 3;int32 limit = 4;
 
 message createApiEndPointRequest {
   string apiRegistryId=1;
-  string environment=2;
+  string environmentId=2;
   string endpointUrl=3;
-  string protocol=4;
+  string protocolId=4;
  optional string wsdlUrl=5;
  optional string graphqlSchemaLocation=6;
   optional string openapiSpecUrl=7;
  optional string webhookUrl=8;
  optional string operationsConfig=9;
- optional string authType=10;
+ optional string authTypeId=10;
  optional string authConfig=11;
  optional int32 timeoutMs=12;
  optional string rateLimitConfig=13;
@@ -1288,15 +1301,15 @@ message createApiEndPointRequest {
 message ApiEndPointResponse {
   string id=1;
   string apiRegistryId=2;
-  string environment=3;
+  string environmentId=3;
   string endpointUrl=4;
-  string protocol=5;
+  string protocolId=5;
   string wsdlUrl=6;
   string graphqlSchemaLocation=7;
   string openapiSpecUrl=8;
   string webhookUrl=9;
   string operationsConfig=10;
-  string authType=11;
+  string authTypeId=11;
   string authConfig=12;
   int32 timeoutMs=13;
   string rateLimitConfig=14;
@@ -1306,6 +1319,9 @@ message ApiEndPointResponse {
   string createdAt=18;
   string updatedAt=19;
   apiRegistry apiRegistry=20;
+  product protocol=21;
+  product environment=22;
+  product authType=23;
 }
 
 message apiRegistry{
@@ -1317,15 +1333,15 @@ message apiRegistry{
 message updateApiEndPointRequest {
   string id=1;
   optional string apiRegistryId=2;
- optional  string environment=3;
+ optional  string environmentId=3;
  optional string endpointUrl=4;
- optional string protocol=5;
+ optional string protocolId=5;
  optional string wsdlUrl=6;
  optional string graphqlSchemaLocation=7;
  optional string openapiSpecUrl=8;
  optional string webhookUrl=9;
  optional string operationsConfig=10;
- optional string authType=11;
+ optional string authTypeId=11;
  optional string authConfig=12;
  optional int32 timeoutMs=13;
  optional string rateLimitConfig=14;
@@ -1335,7 +1351,7 @@ message updateApiEndPointRequest {
   RequestMetadata meta=18;
 }
 
-message listApiEndPointRequest {optional int32 page = 1;optional int32 limit = 2; optional bool isActive = 3;optional string createdBy = 4;optional string updatedBy = 5;optional bool isDeleted = 6;optional string sortBy=7;optional string sortOrder=8;optional bool dropdown=9;optional string searchTerm=10;optional string apiRegistryId=11;}
+message listApiEndPointRequest {optional int32 page = 1;optional int32 limit = 2; optional bool isActive = 3;optional string createdBy = 4;optional string updatedBy = 5;optional bool isDeleted = 6;optional string sortBy=7;optional string sortOrder=8;optional bool dropdown=9;optional string searchTerm=10;optional string apiRegistryId=11;optional string environmentId=12;optional string protocolId=13;optional string authTypeId=14;}
 
 message ApiEndPointListResponse {
   repeated ApiEndPointResponse items = 1;
@@ -1347,9 +1363,9 @@ string apiRegistryId=1;
 string apiEndpointId=2;
 string operationCode=3;
 string apiCategoryId=4;
-string protocol=5;
-optional string httpMethod=6;
-optional string graphqlOperationType=7;
+string protocolId=5;
+optional string httpMethodId=6;
+optional string graphqlOperationTypeId=7;
 optional string soapAction=8;
 optional string pathTemplate=9;
 optional string requestSchemaId=10;
@@ -1360,7 +1376,7 @@ optional string payloadExample=14;
 string version=15;
 optional bool isActive=16;
 optional string createdBy=17;
-string createdAt=18;
+optional string createdAt=18;
 RequestMetadata meta=19;
 
 
@@ -1371,9 +1387,9 @@ message updateApiOperationRequest{
  optional string apiEndpointId=3;
 optional string operationCode=4;
 optional string apiCategoryId=5;
-optional string protocol=6;
-optional string httpMethod=7;
-optional string graphqlOperationType=8;
+optional string protocolId=6;
+optional string httpMethodId=7;
+optional string graphqlOperationTypeId=8;
 optional string soapAction=9;
 optional string pathTemplate=10;
 optional string requestSchemaId=11;
@@ -1389,7 +1405,7 @@ optional string updatedAt=19;
 
 }
 message listApiOperationRequest {
- optional int32 page = 1;optional int32 limit = 2;optional bool isActive = 3;optional string createdBy = 4;optional string updatedBy = 5;optional bool isDeleted = 6;optional string sortBy=7;optional string sortOrder=8;optional bool dropdown=9;optional string searchTerm=10;optional string apiRegistryId=11;optional string apiEndpointId=12;optional string operationCode=13;optional string apiCategoryId=14;optional string requestSchemaId=15;optional string notificationSchemaId=16;optional string version=17;
+ optional int32 page = 1;optional int32 limit = 2;optional bool isActive = 3;optional string createdBy = 4;optional string updatedBy = 5;optional bool isDeleted = 6;optional string sortBy=7;optional string sortOrder=8;optional bool dropdown=9;optional string searchTerm=10;optional string apiRegistryId=11;optional string apiEndpointId=12;optional string operationCode=13;optional string apiCategoryId=14;optional string requestSchemaId=15;optional string notificationSchemaId=16;optional string version=17;optional string httpMethodId=18;optional string protocolId=19; optional string graphqlOperationTypeId=20;
 }
 message ApiOperationResponse {
 string id=1;
@@ -1400,9 +1416,9 @@ string apiCategoryId=5;
 apiRegistry apiRegistry=6;
 ParentKeyValue apiCategory=7;
 Endpoint endpoint=8;
-string protocol=9;
-string httpMethod=10;
-string graphqlOperationType=11;
+string protocolId=9;
+string httpMethodId=10;
+string graphqlOperationTypeId=11;
 string soapAction=12;
 string pathTemplate=13;
 string requestSchemaId=14;
@@ -1416,6 +1432,9 @@ string createdBy=21;
 string updatedBy=22;
 string createdAt=23;
 string updatedAt=24;
+product protocol=25;
+product httpMethod=26;
+product graphqlOperationType=27;
 
 
 }
@@ -1423,7 +1442,8 @@ string updatedAt=24;
 message Endpoint{
  string id=1;
  string apiRegistryId=2;
- string environment=3;
+ apiRegistry apiRegistry=3;
+ string environment=4;
 }
 
 message ApiOperationListResponse{
@@ -1433,10 +1453,10 @@ int32 total = 2;int32 page = 3;int32 limit = 4;
 
 message createWorkflowBindingRequest{
   string workflowStepId=1;
-  string bindingType=2;
+  string bindingTypeId=2;
   string bindingId=3;
   optional string bindingConfig=4;
-  string environment=5;
+  string environmentId=5;
   bool isActive=6;
   string createdBy=7;
   string createdAt=8;
@@ -1447,10 +1467,10 @@ message createWorkflowBindingRequest{
 message updateWorkflowBindingRequest{
   string id=1;
 optional string workflowStepId=2;
-optional  string bindingType=3;
+optional  string bindingTypeId=3;
  optional string bindingId=4;
  optional string bindingConfig=5;
- optional string environment=6;
+ optional string environmentId=6;
 optional  bool isActive=7;
 optional string createdBy=8;
  optional string createdAt=9;
@@ -1461,15 +1481,18 @@ message WorkflowBindingResponse{
   string id =1;
   string workflowStepId=2;
   workflowStep workflowStep=3;
-  string bindingType=4;
+  string bindingTypeId=4;
   string bindingId=5;
   string bindingConfig=6;
-  string environment=7;
+  string environmentId=7;
   bool isActive=8;
   string createdBy=9;
   string updatedBy=10;
-  string createdAt=11;
-  string updatedAt=12;
+    string createdAt=11;
+    string updatedAt=12;
+    product bindingType=13;
+    product environment=14;
+
 }
 
 message workflowStep{
@@ -1480,7 +1503,7 @@ message workflowStep{
 }
 
 message ListWorkflowBindingRequest{
-   optional int32 page = 1;optional int32 limit = 2;optional bool isActive = 3;optional string createdBy = 4;optional string updatedBy = 5;optional bool isDeleted = 6;optional string sortBy=7;optional string sortOrder=8;optional bool dropdown=9;optional string searchTerm=10;optional string workflowStepId=11;optional string bindingId=12;
+   optional int32 page = 1;optional int32 limit = 2;optional bool isActive = 3;optional string createdBy = 4;optional string updatedBy = 5;optional bool isDeleted = 6;optional string sortBy=7;optional string sortOrder=8;optional bool dropdown=9;optional string searchTerm=10;optional string workflowStepId=11;optional string bindingId=12;optional string environmentId=13;optional string  bindingTypeId=14;
 
 }
 
@@ -1493,7 +1516,7 @@ message createWorkflowStepFieldMappingRequest{
   string workflowStepId=1;
   string fieldId=2;
   optional string externalField=3;
-  string direction=4;
+  string dataDirectionId=4;
  optional string  mappingConfig=5;
   bool isActive=6;
   string createdBy=7;
@@ -1506,7 +1529,7 @@ message updateWorkflowStepFieldMappingRequest{
  optional string workflowStepId=2;
  optional string fieldId=3;
  optional string externalField=4;
- optional string direction=5;
+ optional string dataDirectionId=5;
  optional string  mappingConfig=6;
  optional bool isActive=7;
 optional  string createdBy=8;
@@ -1520,13 +1543,14 @@ message WorkflowStepFieldMappingResponse{
  string fieldId=4;
  fieldDictionary field=5;
   string externalField=6;
-  string direction=7;
+  string dataDirectionId=7;
   string  mappingConfig=8;
   bool isActive=9;
   string createdBy=10;
   string updatedBy=11;
   string createdAt=12;
   string updatedAt=13;
+  product dataDirection=14;
 
 }
 message ListWorkflowStepMappingRequest{
@@ -1542,6 +1566,7 @@ message ListWorkflowStepMappingRequest{
   optional  string searchTerm=10;
   optional  string workflowStepId=11;
   optional  string fieldId=12;
+  optional string dataDirectionId=13;
 
 }
 

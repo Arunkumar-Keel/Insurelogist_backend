@@ -8,7 +8,7 @@ export class CreateApiRegistryDto {
         code:string;
         gProductId:string;
         description?:string;
-        status:ApiStatus;
+        apiStatusId:string;
         isActive:boolean;
         createdAt:Date;
         updatedAt:Date;

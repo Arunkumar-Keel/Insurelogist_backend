@@ -1,85 +1,21 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import * as path from 'path';
-import { SEEDER_MAP } from '@app/shared';
-import { readExcel } from '@app/shared/database/seeders/excel-reader.util';
+import {  SEEDER_MAP } from '@app/shared';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import type { Logger } from 'pino';
+import { BaseSeederService } from '@app/shared/database/seeders/base-seeder.service';
 
 @Injectable()
-export class SeederService {
-   @Inject('LOGGER') private readonly logger: Logger
-  private readonly repo: RepositoryService;
+export class MasterSeederService extends BaseSeederService {
 
-  constructor(private prisma: PrismaService) {
-    this.repo = new RepositoryService(prisma);
+  constructor(prisma: PrismaService) {
+    super(new RepositoryService(prisma));
   }
 
-  /**
-   * Run a seeder module (countries, states, etc.)
-   */
- async run(module: string) {
-  const config = SEEDER_MAP.master[module];
-  if (!config) throw new Error(`No config found for ${module}`);
-
-  const rows = readExcel(path.resolve(__dirname, '../excels', config.file));
-
-  let inserted = 0, skipped = 0;
-
-  for (const row of rows) {
-    try {
-      let success;
-
-      if (config.handler) {
-        success = await (this as any)[config.handler](row);
-      } else {
-        success = await this.genericInsert(config.table, row);
-      }
-
-      success ? inserted++ : skipped++;
-    } catch (err) {
-      this.logger.error(`Seeder error → ${module}`, err);
-      skipped++;
-    }
+  getSeederConfig() {
+    return SEEDER_MAP.master;
   }
 
-  return { inserted, skipped };
-}
-
-async genericInsert(table: string, row: any): Promise<boolean> {
-  // Normalize strings
-  const data: any = {};
-  for (const key of Object.keys(row)) {
-    const val = row[key];
-    data[key] = typeof val === 'string' ? val.trim() : val;
-  }
-
-  // Auto remove empty columns
-  Object.keys(data).forEach((k) => {
-    if (data[k] === '' || data[k] === null || data[k] === undefined) {
-      delete data[k];
-    }
-  });
-
-  // If row becomes empty, skip
-  if (Object.keys(data).length === 0) return false;
-
-  // Duplicate check based on entire row
-  const existing = await this.repo.findFirst(table, {
-    ...data,
-    isDeleted: false
-  });
-
-  if (existing) return false;
-
-  // Auto-fill metadata
-  data.isActive = true;
-  data.createdBy = 'system';
-
-  await this.repo.create(table, data);
-  return true;
-}
-
+  
 
 
   

@@ -3,7 +3,7 @@ export class SchemaOverlay {
     iRegistryId:string;
     overlayName:string;
     overlaySchema:Record<string, any>;
-    overlayType:string;
+    overlayTypeId:string;
     apiVersion:string;
     priority:string;
     effectiveFrom:string;

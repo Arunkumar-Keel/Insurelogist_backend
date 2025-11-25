@@ -9,23 +9,21 @@ export class FieldDictionaryController {
 
   @GrpcMethod('ApiEngineService', 'CreateFieldDictionary')
   async createFieldDictionary(data: any & { meta?: any }) {
-    const parsedData = {
-      ...data,
-      parsedConstraints: data.parsedConstraints ? JSON.parse(data.parsedConstraints) : {},
-      parsedWidgetOptions: data.parsedWidgetOptions ? JSON.parse(data.parsedWidgetOptions) : {},
 
+  const parsedData = {
+    ...data,
+    constraints: data.constraints ? JSON.parse(data.constraints) : {},
+    widgetOptions: data.widgetOptions ? JSON.parse(data.widgetOptions) : {},
+  };
 
-    };
+  const newField = await this.fieldDictionaryService.createFieldDictionary(parsedData);
 
-
-    const newField = await this.fieldDictionaryService.createFieldDictionary(parsedData);
-
-    return {
-      ...newField,
-      constraints: JSON.stringify(newField.constraints),
-      widgetOptions: JSON.stringify(newField.widgetOptions),
-    };
-  }
+  return {
+    ...newField,
+    constraints: JSON.stringify(newField.constraints),
+    widgetOptions: JSON.stringify(newField.widgetOptions),
+  };
+}
 
   @GrpcMethod('ApiEngineService', 'GetFieldDictionary')
   async getFieldDictionary(payload: { id: string; meta?: any }) {

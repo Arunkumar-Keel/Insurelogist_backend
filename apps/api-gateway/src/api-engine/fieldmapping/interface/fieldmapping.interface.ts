@@ -6,7 +6,7 @@ export interface FieldMapping {
   apiCategoryId: string;
   mappingConfig?: Record<string, any>;
   externalFieldPath?: string;
-  dataDirection: string;
+  dataDirectionId: string;
   transformFnId?: string;
   version: string;
   isActive?: boolean;

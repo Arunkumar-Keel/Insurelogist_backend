@@ -1,7 +1,6 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
-import { BindingType, Environment } from "@app/shared/enums/api-engine-svc.enums";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsBoolean, IsEnum, IsObject, IsOptional, IsString } from "class-validator";
+import { IsBoolean, IsObject, IsOptional, IsString } from "class-validator";
 
 export class CreateWorkflowBindingDto {
   @ApiProperty({ description: 'ID of the schema that has a dependency',example: 'a6c1dfb1-9ac2-4b53-bf9b-d01bc02db7f3', })
@@ -11,11 +10,10 @@ export class CreateWorkflowBindingDto {
  
   @ApiProperty({
     description: 'Type of the binding',
-    enum: BindingType,
     example: 'form_template', 
   })
-  @IsEnum(BindingType)
-  bindingType: BindingType;
+  @IsString()
+  bindingTypeId: string;
 
   @ApiProperty({
     description: 'Unique identifier for the selected binding type',
@@ -37,11 +35,10 @@ export class CreateWorkflowBindingDto {
 
   @ApiProperty({
     description: 'Deployment environment associated with this workflow binding',
-    enum: Environment,
     example: 'uat',
   })
-  @IsEnum(Environment)
-  environment: Environment;
+  @IsString()
+  environmentId: string;
 
   @ApiPropertyOptional({
     description: 'Whether this binding is active',
@@ -63,12 +60,11 @@ export class UpdateWorkflowBindingDto {
 
   @ApiPropertyOptional({
     description: 'Type of the binding',
-    enum: BindingType,
     example: 'form_template',
   })
   @IsOptional()
-  @IsEnum(BindingType)
-  bindingType?: BindingType;
+  @IsString()
+  bindingTypeId?: string;
 
   @ApiPropertyOptional({
     description: 'Unique identifier for the selected binding type',
@@ -91,12 +87,11 @@ export class UpdateWorkflowBindingDto {
 
   @ApiPropertyOptional({
     description: 'Deployment environment associated with this workflow binding',
-    enum: Environment,
     example: 'uat',
   })
   @IsOptional()
-  @IsEnum(Environment)
-  environment?: Environment;
+  @IsString()
+  environmentId?: string;
 
   @ApiPropertyOptional({
     description: 'Whether this binding is active',
@@ -120,4 +115,18 @@ export class ListWorkflowBindingDto extends PaginationDto{
   @IsOptional()
   @IsString()
   bindingId?: string;
+
+   @ApiPropertyOptional({
+    description: 'ID of the workflow step to which this binding belongs',
+  })
+  @IsOptional()
+  @IsString()
+  bindingTypeId?: string;
+
+   @ApiPropertyOptional({
+    description: 'ID of the Environment',
+  })
+  @IsOptional()
+  @IsString()
+  environmentId?: string;
 }

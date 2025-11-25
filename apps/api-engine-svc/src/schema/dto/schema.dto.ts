@@ -11,7 +11,7 @@ export class CreateSchemaDto {
   schemaTypeId: string;
   version: string;
   jsonSchema: Record<string, any>;
-  compatibilityMode?: string;
+  compatibilityModeId?: string;
   effectiveFrom: string;
   effectiveTo?: string;
   isActive?: boolean ;
@@ -22,5 +22,6 @@ export class UpdateSchemaDto extends PartialType (CreateSchemaDto){}
 
 export class ListSchemaDto extends PaginationDto {
     apiCategoryId?: string;
+    compatibilityModeId?:string;
 
 }

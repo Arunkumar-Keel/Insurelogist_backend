@@ -2,10 +2,10 @@
 export class WorkflowBinding{
     id:string;
     workflowStepId:string;
-    bindingType:string;
+    bindingTypeId:string;
     bindingId:string;
     bindingConfig?:Record<string, any>;
-    environment:string;
+    environmentId:string;
     isActive:boolean;
     createdBy:string;
     updatedBy:string;

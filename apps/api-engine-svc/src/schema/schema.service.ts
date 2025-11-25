@@ -42,14 +42,18 @@ export class SchemaService {
     if (existingSchema) {
       return ResponseFactory.conflict('A schema with the same combination already exists.');
     }
-    const [schemaType, apiCategory] = await Promise.all([
+    const [schemaType, apiCategory, compatibilityMode] = await Promise.all([
       this.repo.findFirst('apiEngineKeyValueStore', { id: dto.schemaTypeId, isDeleted: false }),
       dto.apiCategoryId ? this.repo.findFirst('apiEngineKeyValueStore', { id: dto.apiCategoryId, isDeleted: false }) : Promise.resolve(true),
+      dto.compatibilityModeId ? this.repo.findFirst('apiEngineKeyValueStore', { id: dto.compatibilityModeId, isDeleted: false }) : Promise.resolve(true),
 
     ]);
 
     if (!product) {
       return ResponseFactory.notFound('Invalid gProductId.');
+    }
+    if (!compatibilityMode) {
+      return ResponseFactory.notFound('Invalid compatibilityModeId.');
     }
     if (!schemaType) {
       return ResponseFactory.notFound('Invalid schemaTypeId.');
@@ -58,10 +62,6 @@ export class SchemaService {
       return ResponseFactory.notFound('Invalid apiCategoryId.');
     }
 
-
-    console.log("jsonSchema type:", typeof dto.jsonSchema); // should be "object"
-    console.log("jsonSchema content:", JSON.stringify(dto.jsonSchema, null, 2));
-
     const newSchema = await this.repo.create('schema', {
       name: dto.name,
       apiCategoryId: dto.apiCategoryId ?? null,
@@ -69,13 +69,12 @@ export class SchemaService {
       schemaTypeId: dto.schemaTypeId,
       version: dto.version,
       jsonSchema: dto.jsonSchema,
-      compatibilityMode: dto.compatibilityMode ?? 'backward',
+      compatibilityModeId: dto.compatibilityModeId,
       effectiveFrom: new Date(dto.effectiveFrom),
       effectiveTo: dto.effectiveTo ? new Date(dto.effectiveTo) : null,
       isActive: dto.isActive ?? true,
 
     });
-    console.log(newSchema, "bhbhh")
     return newSchema;
   }
 
@@ -96,6 +95,12 @@ export class SchemaService {
           isDeleted: false,
         })
         : null;
+      const compatibilityMode = field.compatibilityModeId
+        ? await this.repo.findFirst<any>('apiEngineKeyValueStore', {
+          id: field.compatibilityModeId,
+          isDeleted: false,
+        })
+        : null;
 
       const product = field.gProductId
         ? await this.grpcValidator.verify(
@@ -113,6 +118,7 @@ export class SchemaService {
         ...field,
         apiCategory,
         product,
+        compatibilityMode
       };
 
       return result;
@@ -132,12 +138,23 @@ export class SchemaService {
         'apiEngineKeyValueStore',
         { id: dto.apiCategoryId, isDeleted: false },
       );
+      
 
       if (!apiCategoryExists) {
         return ResponseFactory.notFound(ResponseMessages.CATEGORY.NOT_FOUND);
       }
     }
-   
+ if (dto.compatibilityModeId) {
+      const compatibilityMode = await this.repo.findFirst<any>(
+        'apiEngineKeyValueStore',
+        { id: dto.compatibilityModeId, isDeleted: false },
+      );
+      
+
+      if (!compatibilityMode) {
+        return ResponseFactory.notFound(ResponseMessages.CATEGORY.NOT_FOUND);
+      }
+    }
     const updated = await this.repo.update<any, Partial<UpdateSchemaDto>>(
       'schema',
       { id },
@@ -146,8 +163,8 @@ export class SchemaService {
         apiCategoryId: dto.apiCategoryId ?? existing.apiCategoryId,
         schemaTypeId: dto.schemaTypeId ?? existing.schemaType,
         version: dto.version ?? existing.version,
-        jsonSchema: dto.jsonSchema??existing.jsonSchema,
-        compatibilityMode: dto.compatibilityMode ?? existing.compatibilityMode,
+        jsonSchema: dto.jsonSchema ?? existing.jsonSchema,
+        compatibilityModeId: dto.compatibilityModeId ?? existing.compatibilityMode,
         effectiveFrom: dto.effectiveFrom ? new Date(dto.effectiveFrom) : existing.effectiveFrom,
         effectiveTo: dto.effectiveTo ? new Date(dto.effectiveTo) : existing.effectiveTo,
         isActive: dto.isActive ?? existing.isActive,
@@ -234,6 +251,7 @@ export class SchemaService {
     } else {
       query.include = {
         apiCategory: true,
+        compatibilityMode:true
       };
     }
 

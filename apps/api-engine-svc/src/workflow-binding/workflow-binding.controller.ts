@@ -72,6 +72,8 @@ export class WorkflowBindingController {
       limit,
       isActive,
       workflowStepId,
+      bindingTypeId,
+      environmentId,
       bindingId,
       createdBy,
       updatedBy,
@@ -82,7 +84,7 @@ export class WorkflowBindingController {
 
     } = payload;
 
-    const filters = { isActive, createdBy, updatedBy, workflowStepId, bindingId };
+    const filters = { isActive, createdBy, updatedBy, workflowStepId, bindingId,environmentId,bindingTypeId };
 
     const result = await this.workflowBindingService.listWorkflowBinding({
       page,

@@ -5,7 +5,7 @@ export class CreateWorkflowStepFieldMappingDto {
     workflowStepId: string;
     fieldId: string;
     externalField?: string;
-    direction:string;
+    dataDirectionId:string;
     mappingConfig?: Record<string, any>;
     isActive?: boolean;
 }
@@ -17,6 +17,7 @@ export class ListWorkflowStepFieldMappingDto extends PaginationDto {
   
     workflowStepId?: string;
     fieldId?: string;
+    dataDirectionId?:string;
 
 
 }

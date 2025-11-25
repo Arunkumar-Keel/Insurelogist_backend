@@ -1,15 +1,15 @@
 export class ApiEndPoint{
     id:string;
     apiRegistryId:string;
-    environment:string;
+    environmentId:string;
     endpointUrl:string;
-    protocol:string;
+    protocolId:string;
     wsdlUrl?:string;
     graphqlSchemaLocation?:string;
     openapiSpecUrl?:string;
     webhookUrl?:string;
     operationsConfig?: Record<string, any>;
-    authType?:string;
+    authTypeId?:string;
     authConfig?:Record<string, any>;
     timeoutMs:number;
     rateLimitConfig?:Record<string, any>;
