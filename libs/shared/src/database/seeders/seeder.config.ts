@@ -67,14 +67,9 @@ export const SEEDER_MAP = {
 
   },
 
-  user: {
-    users: {
-      file: 'users.xlsx',
-      handler: 'createUsers',
-    },
-    roles: {
-      file: 'roles.xlsx',
-      handler: 'createRoles',
-    },
+  apiengine: {
+       apiEngineKeyValueCategory: { file: 'apiEngineKeyValueCategory.xlsx', handler: 'createKeyValueCategory' },
+       apiEngineKeyValueStore:{file:'apiEngineKeyValueStore.xlsx',handler:'createKeyValueStore'},
+
   }
 };

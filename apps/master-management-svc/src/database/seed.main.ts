@@ -3,7 +3,7 @@ import { SeedModule } from './seed.module';
 import { KvCategoryGeneralSeeder } from './seeders/kv-category-general.seeder';
 import { KvCategoryMotorSeeder } from './seeders/kv-category-motor.seeder';
 import { PrismaService } from '../prisma/prisma.service';
-import { SeederService } from './seeders/seeder.service';
+import { MasterSeederService } from './seeders/seeder.service';
 
 // async function bootstrap() {
 //   console.log('Starting Master Data Seeding...\n');
@@ -32,7 +32,7 @@ import { SeederService } from './seeders/seeder.service';
 // }
 async function bootstrap() {
   const app = await NestFactory.createApplicationContext(SeedModule);
-  const seeder = app.get(SeederService);
+  const seeder = app.get(MasterSeederService);
 
   const modules = ['generalCountry', 'generalState','generalDistrict','generalCity','generalPincode','generalBank','generalKeyValueCategory','generalFinancierList','generalInsurer','generalKeyValueStore','generalAddon','generalCoverage','generalDiscount','motorBodyType','motorBodyStyle','motorMake','motorModel','motorKeyValueCategory','motorKeyValueStore','motorVariant','generalBankBranch','motorRto'];
 
