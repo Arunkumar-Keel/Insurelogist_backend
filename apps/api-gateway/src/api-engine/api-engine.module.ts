@@ -24,6 +24,7 @@ import { WorkflowBindingModule } from './workflow-binding/workflow-binding.modul
 import { WorkflowStepFieldMappingModule } from './workflow-step-field-mapping/workflow-step-field-mapping.module';
 import { WorkFlowDictionaryModule } from './workFlow-dictionary/workFlow-dictionary.module';
 import { WorkFlowStepsModule } from './workFlow-steps/workFlow-steps.module';
+import { WorkFlowStepDependencyModule } from './workFlow-stepDependency/workflow-step-dependency.module';
 
 @Module({
   imports: [
@@ -68,7 +69,8 @@ import { WorkFlowStepsModule } from './workFlow-steps/workFlow-steps.module';
     WorkflowBindingModule,
     WorkflowStepFieldMappingModule,
     WorkFlowDictionaryModule,
-    WorkFlowStepsModule
+    WorkFlowStepsModule,
+    WorkFlowStepDependencyModule
   ],
   exports: [
     ClientsModule,            

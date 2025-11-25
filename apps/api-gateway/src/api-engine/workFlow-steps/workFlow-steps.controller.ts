@@ -27,13 +27,26 @@ export class WorkflowStepController {
   async createWorkFlowStep(
     @Body() dto: CreateWorkflowStepDto,
   ): Promise<BaseResponse<any>> {
-    const data = await this.workflowStepService.createWorkflowStep(dto);
-    console.log('Getting response from workflow step gRPC service', data);
-    const response = ResponseFactory.created(
-      data,
-      'Workflow step created successfully',
-    );
-    return response;
+    try {
+      console.log('Controller received DTO:', dto);
+      
+      const data = await this.workflowStepService.createWorkflowStep(dto);
+      console.log('Getting response from workflow step gRPC service:', data);
+      
+      if (!data) {
+        console.error('Received undefined data from service');
+        return ResponseFactory.error('Failed to create workflow step - no data returned');
+      }
+      
+      const response = ResponseFactory.created(
+        data,
+        'Workflow step created successfully',
+      );
+      return response;
+    } catch (error) {
+      console.error('Controller error:', error);
+      throw error;
+    }
   }
 
   @Get('work-flow-steps/:id')
@@ -47,11 +60,15 @@ export class WorkflowStepController {
     @Param('id') id: string,
   ): Promise<BaseResponse<any>> {
     const data = await this.workflowStepService.getWorkflowStep(id);
+    
+    if (!data) {
+      return ResponseFactory.notFound('Workflow step not found');
+    }
+    
     const response = ResponseFactory.success(
       data,
       'Workflow step retrieved successfully',
     );
-    console.log('Final response:', JSON.stringify(response, null, 2));
     return response;
   }
 
@@ -70,6 +87,11 @@ export class WorkflowStepController {
       ...dto,
       id,
     });
+    
+    if (!data) {
+      return ResponseFactory.notFound('Workflow step not found');
+    }
+    
     const response = ResponseFactory.success(
       data,
       'Workflow step updated successfully',

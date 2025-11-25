@@ -12,7 +12,9 @@ export class InsurerBankService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
-  ) {}
+  ) {
+    this.repo = new RepositoryService(prisma)
+  }
 
   async createBank(dto: CreateInsurerBankDto) {
     const [insurer, bank] = await Promise.all([
@@ -33,14 +35,13 @@ export class InsurerBankService {
     ]);
 
     const create : any = await this.repo.create('insurerBank',{
-      data: {
         gInsurerId: dto.gInsurerId,
         gBankId: dto.gBankId,
         code: dto.code,
         name: dto.name,
         isActive: dto.isActive ?? true,
         createdBy: dto.createdBy,
-      },
+      
     });
 
     return {
@@ -179,14 +180,14 @@ export class InsurerBankService {
         };
 
     const [items, totalItems] : any = await Promise.all([
-      this.repo.findAll('insurerBank',{
+      this.repo.findAll<any>('insurerBank',{
         skip,
         take: limit,
         where,
         orderBy: { [orderField]: orderDirection },
         select: selectFields,
       }),
-      this.repo.count('insurerBank',{ where }),
+      this.repo.count('insurerBank', where ),
     ]);
 
     const enhancedItems = await Promise.all(

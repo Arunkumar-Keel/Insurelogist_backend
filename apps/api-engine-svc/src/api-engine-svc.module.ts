@@ -25,6 +25,8 @@ import { ApiOperationModule } from './api-operation/api-operation.module';
 import { WorkflowBindingModule } from './workflow-binding/workflow-binding.module';
 import { WorkflowStepFieldMappingModule } from './workflow-step-field-mapping/workflow-step-field-mapping.module';
 import { workFlowDictionaryModule } from './workFlow-Dictionary/workFlow-dictionary.module';
+import { workFlowStepModule } from './workFlow-step/work-flow-step.module';
+import { workFlowStepDepedencyModule } from './workFlow-stepDependency/workflow-step-depedency.module';
 
 @Module({
   imports: [
@@ -51,8 +53,9 @@ import { workFlowDictionaryModule } from './workFlow-Dictionary/workFlow-diction
     ApiOperationModule,
     WorkflowBindingModule,
     WorkflowStepFieldMappingModule,
-    
-    workFlowDictionaryModule
+    workFlowDictionaryModule,
+    workFlowStepModule,
+    workFlowStepDepedencyModule
   ],
   providers: [PrismaService],  
   

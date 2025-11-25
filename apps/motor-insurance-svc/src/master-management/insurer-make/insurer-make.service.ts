@@ -17,7 +17,9 @@ export class InsurerMakeService {
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
     @Inject("LOGGER") private readonly logger: Logger
-  ) {}
+  ) {
+                this.repo = new RepositoryService(prisma)
+  }
 
   private async fetchGrpcNames(gInsurerId: string, mMakeId: string) {
     const [insurer, make] = await Promise.all([
@@ -52,14 +54,12 @@ export class InsurerMakeService {
   async createMake(dto: CreateInsurerMakeDto, meta?: any) {
     try {
       const created: any = await this.repo.create("insurerMake", {
-        data: {
           gInsurerId: dto.gInsurerId,
           mMakeId: dto.mMakeId,
           code: dto.code,
           name: dto.name,
           isActive: dto.isActive ?? true,
           createdAt: new Date(),
-        },
       });
       this.logger.info(
         {
@@ -120,7 +120,7 @@ export class InsurerMakeService {
 
     const skip = (page - 1) * limit;
 
-    const where: any = { isDeleted: deleted };
+    const where: any = { isDeleted: false };
     if (active !== undefined) where.isActive = active;
     if (searchTerm) where.name = { contains: searchTerm, mode: "insensitive" };
 
@@ -136,7 +136,7 @@ export class InsurerMakeService {
         orderBy: { [sortBy]: sortOrder },
         select: selectFields,
       }),
-      this.repo.count("insurerMake", { where: { isDeleted: false } }),
+      this.repo.count("insurerMake", where),
     ]);
 
     const enrichedItems = await Promise.all(

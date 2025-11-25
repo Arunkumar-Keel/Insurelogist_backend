@@ -14,7 +14,10 @@ export class InsurerVariantService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService
-  ) {}
+  ) {
+      this.repo = new RepositoryService(prisma)
+
+  }
 
   async createVariant(dto: CreateInsurerVariantDto) {
     const [model, fuelType, bodyType, bodyStyle]: any = await Promise.all([
@@ -69,7 +72,6 @@ export class InsurerVariantService {
     ]);
 
     const create: any = await this.repo.create("insurerVariant", {
-      data: {
         gInsurerId: dto.gInsurerId,
         mVariantId: dto.mVariantId,
         code: dto.code,
@@ -85,7 +87,6 @@ export class InsurerVariantService {
         launchYear: dto.launchYear,
         isActive: dto.isActive ?? true,
         createdBy: "user001",
-      },
     });
 
     return {
@@ -343,7 +344,7 @@ export class InsurerVariantService {
               bodyStyle: { select: { name: true } },
             },
       }),
-      this.repo.count("insurerVariant", { where }),
+      this.repo.count("insurerVariant",  where ),
     ]);
 
     if (dropdown) {

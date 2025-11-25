@@ -7,14 +7,20 @@ export class WorkflowStepGrpcController {
   constructor(private readonly workflowStepService: WorkflowStepService) {}
 
   @GrpcMethod('ApiEngineService', 'CreateWorkflowStep')
-  async createWorkflowStep(data: any) {
-    const workflowStep = await this.workflowStepService.createWorkflowStep(data);
-    return { workflow_step: workflowStep };
+  async createWorkflowStep(data: any) {    
+    try {
+      const workflowStep = await this.workflowStepService.createWorkflowStep(data);      
+      const response = { workflow_step: workflowStep };      
+      return response;
+    } catch (error) {
+      console.error('gRPC Controller error:', error);
+      throw error;
+    }
   }
 
   @GrpcMethod('ApiEngineService', 'GetWorkflowStep')
-  async getWorkflowStep({ id }: { id: string }) {
-    const workflowStep = await this.workflowStepService.getWorkflowStep(id);
+  async getWorkflowStep(data: { id: string }) {
+    const workflowStep = await this.workflowStepService.getWorkflowStep(data.id);
     return { workflow_step: workflowStep };
   }
 
@@ -26,17 +32,15 @@ export class WorkflowStepGrpcController {
   }
 
   @GrpcMethod('ApiEngineService', 'ListWorkflowSteps')
-  async listWorkflowSteps(payload: any) {
-    const result = await this.workflowStepService.listWorkflowSteps(payload);
-    return result;
+  async listWorkflowSteps(data: any) {
+    return await this.workflowStepService.listWorkflowSteps(data);
   }
 
   @GrpcMethod('ApiEngineService', 'DeleteWorkflowSteps')
   async deleteWorkflowSteps(data: { ids: string[]; deleted_by?: string }) {
-    const result = await this.workflowStepService.deleteWorkflowSteps(
+    return await this.workflowStepService.deleteWorkflowSteps(
       data.ids,
       data.deleted_by,
     );
-    return result;
   }
 }

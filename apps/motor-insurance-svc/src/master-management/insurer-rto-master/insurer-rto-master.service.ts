@@ -12,7 +12,10 @@ export class InsurerRtoMasterService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
-  ) {}
+  ) {
+    this.repo = new RepositoryService(prisma)
+
+  }
 
   private async fetchExternalNames(gInsurerId: string, mRtoId: string) {
     const [insurer, rto] = await Promise.all([
@@ -65,12 +68,10 @@ export class InsurerRtoMasterService {
       }
 
       const created = await this.repo.create('insurerRto',{
-        data: {
           ...dto,
           isActive: dto.isActive ?? true,
           createdAt: dto.createdAt ?? new Date(),
           updatedAt: dto.updatedAt ?? new Date(),
-        },
       });
 
       return await this.enrichRto(created);
@@ -130,7 +131,7 @@ export class InsurerRtoMasterService {
         orderBy: { [sortBy]: sortOrder },
         select: selectFields,
       }),
-      this.repo.count('insurerRto',{ where }),
+      this.repo.count('insurerRto', where ),
     ]);
 
     const enrichedItems = await Promise.all(items.map((item) => this.enrichRto(item)));
