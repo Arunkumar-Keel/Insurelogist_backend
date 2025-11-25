@@ -15,6 +15,7 @@ export class SchemaOverlayService {
    }
     async createSchemaOverlay(payload: { meta?: any } & CreateSchemaOverlayDto) {
     const { meta, ...dto } = payload;
+    console.log(dto,"jnnjjnjnn")
     const baseSchema = await this.repo.findFirst('schema', {
       id: dto.baseSchemaId,
       isDeleted: false,
@@ -29,6 +30,13 @@ export class SchemaOverlayService {
     });
     if (!insurerRegistry) {
       return ResponseFactory.notFound(ResponseMessages.SCHEMA_OVERLAY.REGISTRY_NOT_FOUND);
+    }
+const overlayType = await this.repo.findFirst('apiEngineKeyValueStore', {
+      id: dto.overlayTypeId,
+      isDeleted: false,
+    });
+    if (!overlayType) {
+      return ResponseFactory.notFound(ResponseMessages.SCHEMA_OVERLAY.OVERLAY_NOT_FOUND);
     }
 
     const existing = await this.repo.findFirst('schemaOverlay', {
@@ -55,7 +63,7 @@ const overlay = await this.repo.create<SchemaOverlay, Partial<SchemaOverlay>>(
       'schemaOverlay',
       { id, isDeleted: false }, 
       undefined, 
-      { baseSchema: true, insurerRegistry: true } 
+      { baseSchema: true, insurerRegistry: true,overlayType:true } 
     );
 if (!overlay) {
       return ResponseFactory.notFound(ResponseMessages.SCHEMA_OVERLAY.NOT_FOUND);
@@ -80,7 +88,15 @@ const overlay = await this.repo.findFirst<SchemaOverlay>(
         return ResponseFactory.notFound(ResponseMessages.SCHEMA_OVERLAY.BASE_SCHEMA_NOT_FOUND);
       }
     }
-
+  if (dto.overlayTypeId && dto.overlayTypeId !== overlay.overlayTypeId) {
+      const overlay = await this.repo.findFirst('apiEngineKeyValueStore', {
+        id: dto.overlayTypeId,
+        isDeleted: false,
+      });
+      if (!overlay) {
+        return ResponseFactory.notFound(ResponseMessages.SCHEMA_OVERLAY.OVERLAY_NOT_FOUND);
+      }
+    }
     // If iRegistryId is updated, validate it
     if (dto.iRegistryId && dto.iRegistryId !== overlay.iRegistryId) {
       const insurerRegistry = await this.repo.findFirst('insurerRegistry', {
@@ -175,6 +191,7 @@ async listSchema(pagination: {
   // Include only baseSchema and insurerRegistry
   query.include = {
     baseSchema: { select: { id: true, name: true } },
+    overlayType:{select:{id:true,keyName:true}},
     insurerRegistry: { select: { id: true, gInsurerId: true } },
   };
 

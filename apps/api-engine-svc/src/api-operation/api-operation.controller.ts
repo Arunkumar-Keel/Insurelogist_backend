@@ -83,6 +83,9 @@ export class ApiOperationController {
       apiCategoryId,
       requestSchemaId,
       notificationSchemaId,
+       protocolId,
+    httpMethodId,
+    graphqlOperationTypeId,
       version,
        createdBy,
        updatedBy,
@@ -92,8 +95,7 @@ export class ApiOperationController {
        dropdown = false,
  
      } = payload;
- 
-     const filters = { isActive, createdBy, updatedBy, apiRegistryId,apiEndpointId,operationCode,apiCategoryId,requestSchemaId,notificationSchemaId,version};
+     const filters = { isActive, createdBy, updatedBy, apiRegistryId,apiEndpointId,operationCode,apiCategoryId,requestSchemaId,notificationSchemaId,version,protocolId,httpMethodId,graphqlOperationTypeId};
  
      const result = await this.apiOperationService.listApiOperation({
        page,

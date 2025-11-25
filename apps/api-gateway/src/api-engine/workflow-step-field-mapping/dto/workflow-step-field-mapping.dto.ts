@@ -1,7 +1,6 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
-import { DataDirection } from "@app/shared/enums/api-engine-svc.enums";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsBoolean, IsEnum, IsObject, IsOptional, IsString } from "class-validator";
+import { IsBoolean, IsObject, IsOptional, IsString } from "class-validator";
 
 export class CreateWorkflowStepFieldMappingDto {
     @ApiProperty({
@@ -28,11 +27,10 @@ export class CreateWorkflowStepFieldMappingDto {
 
     @ApiProperty({
         description: 'Direction of mapping (request or response)',
-        enum: DataDirection,
         example: "request",
     })
-    @IsEnum(DataDirection)
-    direction: DataDirection;
+    @IsString()
+    dataDirectionId: string;
 
     @ApiPropertyOptional({
         description: 'Optional mapping configuration in JSON format',
@@ -68,12 +66,11 @@ export class UpdateWorkflowStepFieldMappingDto {
     externalField?: string;
 
     @ApiPropertyOptional({
-        enum: DataDirection,
         example: "response",
     })
     @IsOptional()
-    @IsEnum(DataDirection)
-    direction?: DataDirection;
+    @IsString()
+    dataDirectionId?: string;
 
     @ApiPropertyOptional({
         example: { transform: 'number', targetKey: 'vehicle_age' },
@@ -99,6 +96,11 @@ export class ListWorkflowStepFieldMappingDto extends PaginationDto {
     @IsOptional()
     @IsString()
     fieldId?: string;
+    
+    @ApiPropertyOptional({})
+    @IsOptional()
+    @IsString()
+    dataDirectionId?: string;
 
 
 }

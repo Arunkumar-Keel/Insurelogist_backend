@@ -1,5 +1,4 @@
 import { PaginationDto } from '@app/shared/dtos/pagination.dto';
-import { ApiStatus } from '@app/shared/enums/api-engine-svc.enums';
 import { ApiProperty } from '@nestjs/swagger';
 import { IsString, IsOptional, IsEnum, IsBoolean } from 'class-validator';
 
@@ -25,10 +24,9 @@ export class CreateApiRegistryDto {
   @IsString()
   gProductId?: string;
 
-  @ApiProperty({ example: 'active', enum: ApiStatus, required: false })
+  @ApiProperty({ example: 'active-001', required: false })
   @IsOptional()
-  @IsEnum(ApiStatus)
-  status?: ApiStatus;
+  apiStatusId?: string;
 
   @ApiProperty({ example: true, required: false })
   @IsOptional()
@@ -61,10 +59,9 @@ export class UpdateApiRegistryDto {
   @IsString()
   gProductId?: string;
 
-  @ApiProperty({ example: 'active', enum: ApiStatus, required: false })
+  @ApiProperty({ example: 'active001', required: false })
   @IsOptional()
-  @IsEnum(ApiStatus)
-  status?: ApiStatus;
+  apiStatusId?: string;
   
    @ApiProperty({ example: true, required: false })
   @IsOptional()
@@ -83,8 +80,7 @@ export class ListApiRegistryDto extends PaginationDto {
   @IsString()
   gProductId?: string;
 
-  @ApiProperty({ enum: ApiStatus, required: false })
+  @ApiProperty({  required: false })
   @IsOptional()
-  @IsEnum(ApiStatus)
-  status?: ApiStatus;
+  apiStatusId?: string;
 }

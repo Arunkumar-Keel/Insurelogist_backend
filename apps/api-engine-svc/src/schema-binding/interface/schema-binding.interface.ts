@@ -2,10 +2,10 @@
 export class SchemaBinding {
     id:string;
     schemaId:string;
-    bindingContext:string;
+    bindingContextId:string;
     bindingTargetId:string;
-    bindingTargetType:string;
-    environment:string;
+    bindingTargetTypeId:string;
+    environmentId:string;
     versionPinned?:string;
     apiEngineKeyValueStoreId?:string;
     isActive:boolean;

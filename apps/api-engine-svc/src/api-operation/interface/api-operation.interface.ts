@@ -5,9 +5,9 @@ export class ApiOperationValue{
     apiEndpointId:string;
     operationCode:string;
     apiCategoryId:string;
-    protocol:string;
-    httpMethod:string;
-    graphqlOperationType:string
+    protocolId:string;
+    httpMethodId:string;
+    graphqlOperationTypeId:string
     soapAction?:string;
     pathTemplate?:string;
     requestSchemaId?:string;

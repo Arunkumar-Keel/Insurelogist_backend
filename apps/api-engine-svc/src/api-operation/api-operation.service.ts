@@ -41,18 +41,41 @@ export class ApiOperationService {
 
         return ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND);
       }
+      if (dto.protocolId) {
+        const protocol = await this.repo.findFirst('apiEngineKeyValueStore', { id: dto.protocolId, isDeleted: false });
+        if (!protocol) {
+          this.logger.warn(`Invalid protocolId: ${dto.protocolId}`);
+          return ResponseFactory.notFound(ResponseMessages.API_ENDPOINT.PROTOCOL_NOT_FOUND);
+        }
+      }
+
+      if (dto.httpMethodId) {
+        const httpMethod = await this.repo.findFirst('apiEngineKeyValueStore', { id: dto.httpMethodId, isDeleted: false });
+        if (!httpMethod) {
+          this.logger.warn(`Invalid httpMethodId: ${dto.httpMethodId}`);
+          return ResponseFactory.notFound(ResponseMessages.API_OPERATION.HTTP_METHOD_NOT_FOUND);
+        }
+      }
+
+      if (dto.graphqlOperationTypeId) {
+        const graphqlOp = await this.repo.findFirst('apiEngineKeyValueStore', { id: dto.graphqlOperationTypeId, isDeleted: false });
+        if (!graphqlOp) {
+          this.logger.warn(`Invalid graphqlOperationTypeId: ${dto.graphqlOperationTypeId}`);
+          return ResponseFactory.notFound(ResponseMessages.API_OPERATION.GRAPHQL_TYPE_NOT_FOUND);
+        }
+      }
       const endoperationExists = await this.repo.findFirst('apiOperation', {
         apiRegistryId: dto.apiRegistryId,
         apiEndpointId: dto.apiEndpointId,
         operationCode: dto.operationCode,
-        protocol: dto.protocol,
+        protocolId: dto.protocolId,
         version: dto.version,
         isDeleted: false,
       });
 
 
       if (endoperationExists) {
-        this.logger.warn(`ApiOperation already exists for apiRegistryId: ${dto.apiRegistryId}, apiEndpoint: ${dto.apiEndpointId}, operationCode: ${dto.operationCode},protocol: ${dto.protocol},version: ${dto.version}`);
+        this.logger.warn(`ApiOperation already exists for apiRegistryId: ${dto.apiRegistryId}, apiEndpoint: ${dto.apiEndpointId}, operationCode: ${dto.operationCode},protocol: ${dto.protocolId},version: ${dto.version}`);
         return ResponseFactory.conflict(ResponseMessages.API_OPERATION.ALREADY_EXISTS);
       }
 
@@ -64,9 +87,9 @@ export class ApiOperationService {
           apiEndpointId: dto.apiEndpointId,
           operationCode: dto.operationCode,
           apiCategoryId: dto.apiCategoryId,
-          protocol: dto.protocol,
-          httpMethod: dto.httpMethod,
-          graphqlOperationType: dto.graphqlOperationType,
+          protocolId: dto.protocolId,
+          httpMethodId: dto.httpMethodId,
+          graphqlOperationTypeId: dto.graphqlOperationTypeId,
           soapAction: dto.soapAction,
           pathTemplate: dto.pathTemplate,
           requestSchemaId: dto.requestSchemaId,
@@ -123,8 +146,14 @@ export class ApiOperationService {
         undefined,
         {
           apiRegistry: true,
-          endpoint: true,
-          apiCategory: true,
+          endpoint: {
+            include: {
+              apiRegistry: true,
+            }
+          }, apiCategory: true,
+          httpMethod: true,
+          protocol: true,
+          graphqlOperationType: true
         }
       );
 
@@ -145,7 +174,6 @@ export class ApiOperationService {
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
       }).catch(err => console.error('Audit log failed', err));
-
       this.logger.info(`ApiOperation fetched successfully: ${apiOperation.id}`);
       return apiOperation;
     } catch (error) {
@@ -212,19 +240,46 @@ export class ApiOperationService {
           return ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND);
         }
       }
+      if (dto.protocolId) {
+        const protocol = await this.repo.findFirst('apiEngineKeyValueStore', {
+          id: dto.protocolId,
+          isDeleted: false,
+        });
+        if (!protocol) {
+          return ResponseFactory.notFound(ResponseMessages.API_OPERATION.NOT_FOUND);
+        }
+      }
+      if (dto.httpMethodId) {
+        const httpMethod = await this.repo.findFirst('apiEngineKeyValueStore', {
+          id: dto.httpMethodId,
+          isDeleted: false,
+        });
+        if (!httpMethod) {
+          return ResponseFactory.notFound(ResponseMessages.API_OPERATION.HTTP_METHOD_NOT_FOUND);
+        }
+      }
+      if (dto.graphqlOperationTypeId) {
+        const graphqlOp = await this.repo.findFirst('apiEngineKeyValueStore', {
+          id: dto.graphqlOperationTypeId,
+          isDeleted: false,
+        });
+        if (!graphqlOp) {
+          return ResponseFactory.notFound(ResponseMessages.API_OPERATION.GRAPHQL_TYPE_NOT_FOUND);
+        }
+      }
 
       if (
         dto.apiRegistryId ||
         dto.apiEndpointId ||
         dto.operationCode ||
-        dto.protocol ||
+        dto.protocolId ||
         dto.version
       ) {
         const duplicate = await this.repo.findFirst('apiOperation', {
           apiRegistryId: dto.apiRegistryId ?? existing.apiRegistryId,
           apiEndpointId: dto.apiEndpointId ?? existing.apiEndpointId,
           operationCode: dto.operationCode ?? existing.operationCode,
-          protocol: dto.protocol ?? existing.protocol,
+          protocolId: dto.protocolId ?? existing.protocolId,
           version: dto.version ?? existing.version,
           isDeleted: false,
           NOT: { id }
@@ -348,8 +403,16 @@ export class ApiOperationService {
     } else {
       query.include = {
         apiRegistry: true,
-        endpoint: true,
+        endpoint: {
+          include: {
+            apiRegistry: true,
+          }
+        },
         apiCategory: true,
+        httpMethod: true,
+        protocol: true,
+        graphqlOperationType: true
+
       };
     }
 
@@ -378,11 +441,11 @@ export class ApiOperationService {
     try {
       let idArray: string[] = [];
 
-    if (Array.isArray(ids)) {
-      idArray = ids.filter(Boolean);
-    } else if (typeof ids === 'string') {
-      idArray = ids.split(',').map(id => id.trim()).filter(Boolean);
-    }
+      if (Array.isArray(ids)) {
+        idArray = ids.filter(Boolean);
+      } else if (typeof ids === 'string') {
+        idArray = ids.split(',').map(id => id.trim()).filter(Boolean);
+      }
 
       const existingApiOperation = await this.repo.findAll<ApiOperationValue>('apiOperation', {
         where: { id: { in: idArray }, isDeleted: false },

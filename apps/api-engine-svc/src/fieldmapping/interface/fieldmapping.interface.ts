@@ -1,4 +1,3 @@
-import { DataDirection } from "@app/shared/enums/api-engine-svc.enums";
 
 export interface FieldMapping {
   id:string;  
@@ -7,7 +6,7 @@ export interface FieldMapping {
   apiCategoryId: string;
   mappingConfig?: Record<string, any>;
   externalFieldPath?: string;
-  dataDirection: DataDirection;
+  dataDirectionId: string;
   transformFnId?: string;
   version: string;
   isActive?: boolean;

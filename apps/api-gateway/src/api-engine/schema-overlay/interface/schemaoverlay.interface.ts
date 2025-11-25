@@ -3,7 +3,7 @@ export interface SchemaOverlay {
   baseSchemaId: string;
   iRegistryId: string;
   overlayName: string;
-  overlayType:string;
+  overlayTypeId:string;
   overlaySchema: Record<string, any>;
   effectiveFrom:string;
   effectiveTo:string;

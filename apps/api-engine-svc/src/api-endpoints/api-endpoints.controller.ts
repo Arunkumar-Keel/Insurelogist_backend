@@ -86,6 +86,9 @@ async updateApiEndPoint(data: { id: string; meta?: any } & UpdateApiEndPointDto)
       limit,
       isActive,
      apiRegistryId,
+     environmentId,
+     protocolId,
+     authTypeId,
       createdBy,
       updatedBy,
       sortBy = 'createdAt',
@@ -94,8 +97,7 @@ async updateApiEndPoint(data: { id: string; meta?: any } & UpdateApiEndPointDto)
       dropdown = false,
 
     } = payload;
-
-    const filters = { isActive, createdBy, updatedBy, apiRegistryId};
+    const filters = { isActive, createdBy, updatedBy, apiRegistryId,environmentId,protocolId,authTypeId};
 
     const result = await this.apiEndpointsService.listApiEndpoint({
       page,

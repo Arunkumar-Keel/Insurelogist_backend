@@ -1,25 +1,24 @@
 import { PaginationDto } from '@app/shared/dtos/pagination.dto';
-import { ApiProtocol, AuthType, Environment } from '@app/shared/enums/api-engine-svc.enums';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsOptional, IsNumber, IsBoolean, IsObject, IsEnum } from 'class-validator';
+import { IsString, IsOptional, IsNumber, IsBoolean, IsObject } from 'class-validator';
 
 export class CreateApiEndPointDto {
- 
+
   @ApiProperty({ description: 'ID of the associated API registry', example: 'api_987654' })
   @IsString()
   apiRegistryId: string;
 
-  @ApiProperty({ description: 'Environment (DEV, QA, PROD)', example:'dev' })
-  @IsEnum(Environment)
-  environment: Environment;
+  @ApiProperty({ description: 'Environment (DEV, QA, PROD)', example: 'dev-001' })
+  @IsString()
+  environmentId: string;
 
   @ApiProperty({ description: 'URL of the endpoint', example: 'https://api.dev.example.com/v1/users' })
   @IsString()
   endpointUrl: string;
 
-  @ApiProperty({ description: 'Protocol type', example: 'rest' })
-  @IsEnum(ApiProtocol)
-  protocol: ApiProtocol;
+  @ApiProperty({ description: 'Protocol type', example: 'rest-001' })
+  @IsString()
+  protocolId: string;
 
   @ApiPropertyOptional({ description: 'WSDL URL if SOAP protocol', example: 'https://api.dev.example.com/service?wsdl' })
   @IsOptional()
@@ -52,10 +51,10 @@ export class CreateApiEndPointDto {
   @IsObject()
   operationsConfig?: string;
 
-  @ApiPropertyOptional({ description: 'Authentication type', example: 'basic' })
+  @ApiPropertyOptional({ description: 'Authentication type', example: 'basic-001' })
   @IsOptional()
-  @IsEnum(AuthType)
-  authType?: AuthType;
+  @IsString()
+  authTypeId?: string;
 
   @ApiPropertyOptional({
     description: 'Authentication configuration details',
@@ -90,10 +89,10 @@ export class CreateApiEndPointDto {
   @IsObject()
   retryPolicy?: string;
 
-  
+
 
   @ApiProperty({ description: 'Active status of the endpoint', example: true })
- @IsOptional()
+  @IsOptional()
   @IsBoolean()
   isActive: boolean;
 }
@@ -106,20 +105,19 @@ export class UpdateApiEndPointDto {
   @IsString()
   apiRegistryId?: string;
 
-  @ApiPropertyOptional({ description: 'Environment (DEV, QA, PROD)', example: 'dev' })
+  @ApiPropertyOptional({ description: 'Environment (DEV, QA, PROD)', example: 'dev-001' })
   @IsOptional()
-  @IsEnum(Environment)
-  environment?: Environment;
+  environmentId?: string;
 
   @ApiPropertyOptional({ description: 'URL of the endpoint', example: 'https://api.dev.example.com/v1/users' })
   @IsOptional()
   @IsString()
   endpointUrl?: string;
 
-  @ApiPropertyOptional({ description: 'Protocol type', example: 'rest' })
+  @ApiPropertyOptional({ description: 'Protocol type', example: 'rest-001' })
   @IsOptional()
-  @IsEnum(ApiProtocol)
-  protocol?: ApiProtocol;
+  @IsString()
+  protocolId?: string;
 
   @ApiPropertyOptional({ description: 'WSDL URL if SOAP protocol', example: 'https://api.dev.example.com/service?wsdl' })
   @IsOptional()
@@ -152,10 +150,10 @@ export class UpdateApiEndPointDto {
   @IsObject()
   operationsConfig?: string;
 
-  @ApiPropertyOptional({ description: 'Authentication type', example: 'basic' })
+  @ApiPropertyOptional({ description: 'Authentication type', example: 'basic-001' })
   @IsOptional()
-  @IsEnum(AuthType)
-  authType?: AuthType;
+  @IsString()
+  authTypeId?: string;
 
   @ApiPropertyOptional({
     description: 'Authentication configuration details',
@@ -167,7 +165,7 @@ export class UpdateApiEndPointDto {
   })
   @IsOptional()
   @IsObject()
-  authConfig?:string;
+  authConfig?: string;
 
   @ApiPropertyOptional({ description: 'Timeout in milliseconds', example: 5000 })
   @IsOptional()
@@ -198,8 +196,20 @@ export class UpdateApiEndPointDto {
 }
 
 export class ListApiEndPointDto extends PaginationDto {
- @ApiPropertyOptional({ description: 'ID of the associated API registry'})
+  @ApiPropertyOptional({ description: 'ID of the associated API registry' })
   @IsOptional()
   @IsString()
   apiRegistryId?: string;
+  @ApiPropertyOptional({ description: 'ID of the associated Protocol' })
+  @IsOptional()
+  @IsString()
+  protocolId?: string;
+  @ApiPropertyOptional({ description: 'ID of the associated Environment' })
+  @IsOptional()
+  @IsString()
+  environmentId?: string;
+  @ApiPropertyOptional({ description: 'ID of the associated authTypeId' })
+  @IsOptional()
+  @IsString()
+  authTypeId?: string;
 }

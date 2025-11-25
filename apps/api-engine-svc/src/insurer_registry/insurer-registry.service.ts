@@ -82,9 +82,10 @@ export class InsurerRegistryService {
           
           productEnv = await this.prisma.insurerProductRegistryEnv.create({
             data: {
+              
               insurerProductRegistryId: product.id,
-              environment: dto.environment || 'dev',
-              integrationStatus: dto.integrationStatus || 'pending',
+              environmentId: dto.environment || 'dev',
+              integrationStatusId: dto.integrationStatus || 'pending',
               onboardedAt: dto.onboardedAt ? new Date(dto.onboardedAt) : null,
               notes: dto.notes || '',
               isActive: dto.isActive ?? true,
@@ -110,8 +111,8 @@ export class InsurerRegistryService {
           productEnv = await this.prisma.insurerProductRegistryEnv.create({
             data: {
               insurerProductRegistryId: product.id,
-              environment: dto.environment || 'dev',
-              integrationStatus: dto.integrationStatus || 'pending',
+              environmentId: dto.environment || 'dev',
+              integrationStatusId: dto.integrationStatus || 'pending',
               onboardedAt: dto.onboardedAt ? new Date(dto.onboardedAt) : null,
               notes: dto.notes || '',
               isActive: dto.isActive ?? true,
@@ -147,8 +148,8 @@ export class InsurerRegistryService {
         productEnv = await this.prisma.insurerProductRegistryEnv.create({
           data: {
             insurerProductRegistryId: product.id,
-            environment: dto.environment || 'dev',
-            integrationStatus: dto.integrationStatus || 'pending',
+            environmentId: dto.environment || 'dev',
+            integrationStatusId: dto.integrationStatus || 'pending',
             onboardedAt: dto.onboardedAt ? new Date(dto.onboardedAt) : null,
             notes: dto.notes || '',
             isActive: dto.isActive ?? true,

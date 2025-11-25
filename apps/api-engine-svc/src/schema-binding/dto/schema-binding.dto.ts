@@ -5,10 +5,10 @@ import { PartialType } from "@nestjs/mapped-types";
 export class CreateSchemaBindingDto {
 
     schemaId:string;
-    bindingContext:string;
+    bindingContextId:string;
     bindingTargetId:BindingTargetType;
-    bindingTargetType:string;
-    environment:Environment;
+    bindingTargetTypeId:string;
+    environmentId:Environment;
     versionPinned?:string;
     apiEngineKeyValueStoreId?:string;
     isActive:boolean;
@@ -18,6 +18,9 @@ export class UpdateSchemaBindingDto extends PartialType(CreateSchemaBindingDto){
 
 export class ListSchemaBindingDto extends PaginationDto{
  schemaId?:string;
-bindingTargetId?:BindingTargetType;
 apiEngineKeyValueStoreId?:string;
+bindingContextId?:string;
+bindingTargetId?:string;
+environmentId?:string;
+bindingTargetTypeId?:string;
 }

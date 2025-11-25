@@ -1,13 +1,12 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
-import { ApiProtocol, AuthType, Environment } from "@app/shared/enums/api-engine-svc.enums";
 import { Transform } from "class-transformer";
 import { IsOptional } from "class-validator";
 
 export class CreateApiEndPointDto {
   apiRegistryId: string;
-  environment: Environment;
+  environmentId: string;
   endpointUrl: string;
-  protocol: ApiProtocol;
+  protocolId: string;
   wsdlUrl?: string;
   graphqlSchemaLocation?: string;
   openapiSpecUrl?: string;
@@ -28,7 +27,7 @@ export class CreateApiEndPointDto {
           return {};
       })
   operationsConfig?: Record<string, any>;
-  authType?: AuthType;
+  authTypeId?: string;
     @IsOptional()
       @Transform(({ value }) => {
           if (!value) return {};
@@ -85,5 +84,8 @@ export class UpdateApiEndPointDto extends(CreateApiEndPointDto) {}
 
 export class ListApiEndPointDto extends PaginationDto{
       apiRegistryId: string;
+      authTypeId:string;
+      protocolId:string;
+      environmentId:string;
 
 }
