@@ -84,24 +84,24 @@ services:
       - master-management-svc
       - motor-insurance-svc
 
-  audit-svc:
-    build:
-      context: .
-      dockerfile: ./apps/audit-svc/Dockerfile
-      target: development
-    command: pnpm run start:dev audit-svc
-    ports:
-      - "50055:50055"
-    volumes:
-      - ./apps/audit-svc:/usr/src/ipl/apps/audit-svc
-      - ./libs:/usr/src/ipl/libs
-    env_file:
-      - ./.env.development
-      - ./apps/audit-svc/.env
-    environment:
-      - SERVICE=audit-svc
-      - NODE_ENV=development
-      - LOCAL=false
+  # audit-svc:
+  #   build:
+  #     context: .
+  #     dockerfile: ./apps/audit-svc/Dockerfile
+  #     target: development
+  #   command: pnpm run start:dev audit-svc
+  #   ports:
+  #     - "50055:50055"
+  #   volumes:
+  #     - ./apps/audit-svc:/usr/src/ipl/apps/audit-svc
+  #     - ./libs:/usr/src/ipl/libs
+  #   env_file:
+  #     - ./.env.development
+  #     - ./apps/audit-svc/.env
+  #   environment:
+  #     - SERVICE=audit-svc
+  #     - NODE_ENV=development
+  #     - LOCAL=false
 
   # operation-svc:
   #   build:
