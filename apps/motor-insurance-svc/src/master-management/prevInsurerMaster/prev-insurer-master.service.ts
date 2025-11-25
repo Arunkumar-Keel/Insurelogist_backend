@@ -7,13 +7,18 @@ import {
 import { RpcException } from '@nestjs/microservices';
 import { BusinessType } from '../../../../../libs/shared/src/enums/business-type.enum';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
+import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 
 @Injectable()
 export class InsurerPreviousInsurerService {
+      private readonly repo: RepositoryService;
+  
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
-  ) {}
+  ) {
+  this.repo = new RepositoryService(prisma)
+  }
 
   private async enrichPreviousInsurerData(prevInsurer: any) {
     const [insurer, prevInsurerMaster] = await Promise.all([

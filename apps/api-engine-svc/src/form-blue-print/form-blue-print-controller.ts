@@ -26,10 +26,7 @@ export class FormBlueprintController {
   @GrpcMethod('ApiEngineService', 'UpdateFormBlueprint')
   async updateFormBlueprint(data: { id: string } & UpdateFormBlueprintDto) {
     
-    const update = await this.formBlueprintService.updateFormBlueprint(data);
-    
-    console.log('Service returned:', JSON.stringify(update, null, 2));
-    
+    const update = await this.formBlueprintService.updateFormBlueprint(data);    
     const response = { form_blueprint: update };    
     return response;
   }
@@ -72,9 +69,6 @@ export class FormBlueprintController {
 
   @GrpcMethod('ApiEngineService', 'DeleteFormBlueprint')
   async deleteFormBlueprint(data: { ids: string[]; deletedBy?: string }) {
-    console.log('=== gRPC Controller - DELETE ===');
-    console.log('Request data:', JSON.stringify(data, null, 2));
-    
     const result = await this.formBlueprintService.deleteFormBlueprints(
       data.ids, 
       data.deletedBy

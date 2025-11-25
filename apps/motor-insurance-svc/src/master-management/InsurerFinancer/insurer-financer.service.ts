@@ -14,7 +14,9 @@ export class InsurerFinancerService {
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) { }
+  ) {
+      this.repo = new RepositoryService(prisma)
+   }
 
   private async enrichFinancerData(financer: any) {
     const [insurer, generalFinancer] = await Promise.all([
@@ -62,7 +64,6 @@ export class InsurerFinancerService {
 
 
       const create : any = await this.repo.create('insurerFinancer',{
-        data: {
           gInsurerId: dto.gInsurerId,
           gFinancerId: dto.gFinancerId,
           code: dto.code,
@@ -70,7 +71,6 @@ export class InsurerFinancerService {
           isActive: dto.isActive ?? true,
           isDeleted: false,
           createdBy: dto.createdBy,
-        },
       });
       this.logger.info(
         { action: 'CREATE_FINANCERLIST_SUCCESS', id: create.id },
@@ -320,7 +320,7 @@ export class InsurerFinancerService {
           orderBy: { [orderField]: orderDirection },
           select: selectFields,
         }),
-        this.repo.count('insurerFinancer',{ where }),
+        this.repo.count('insurerFinancer', where ),
       ]);
 
       // Enrich all items with additional data

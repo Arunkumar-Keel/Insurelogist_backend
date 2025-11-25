@@ -1,6 +1,5 @@
 import { ResponseFactory } from "@app/shared";
 import { HandlerContext } from "./handlers.types";
-import { RpcException } from "@nestjs/microservices";
 
 export async function createInsurerCountry(ctx: HandlerContext, row: any) {
   await ctx.grpcValidator.verify(
@@ -707,4 +706,98 @@ async function checkCircularRelationship(
     parent.parentKeyId,
     visited
   );
+}
+
+export async function createInsurerModel (ctx: HandlerContext, row: any) {
+ await ctx.grpcValidator.verify(
+    'masters',
+    'GetInsurer',
+    { id: row.gInsurerId },
+    'insurer master',
+  );
+  await ctx.grpcValidator.verify(
+   'masters',
+    'GetModel',
+    { id: row.mModelId },
+    'motor model',
+  )
+
+ const isIMakeIdExists = await ctx.prisma.insurerMake.findFirst({
+    where : {id : row.iMakeId,isDeleted : false}
+  })
+  if(!isIMakeIdExists){
+   throw ResponseFactory.notFound(`iMakeId ${row.iMakeId} not found`)
+  }
+  const createInsModel = await ctx.prisma.insurerModel.create({
+    data: {
+      gInsurerId: row.gInsurerId,
+      mModelId: row.mModelId,
+      code: row.code,
+      name: row.name,
+      iMakeId: row.iMakeId
+    },
+  })
+  return createInsModel;
+}
+
+export async function creareInsurerVariant(ctx: HandlerContext, row: any){
+try {
+  await ctx.grpcValidator.verify(
+    'masters',
+    'GetInsurer',
+    { id: row.gInsurerId },
+    'insurer master',
+  );
+  await ctx.grpcValidator.verify(
+   'masters',
+    'GetModel',
+    { id: row.mModelId },
+    'motor model',
+  )
+   const isIModelIdExists = await ctx.prisma.insurerModel.findFirst({
+    where : {id : row.iModelId,isDeleted : false}
+  })
+  if(!isIModelIdExists){
+   throw ResponseFactory.notFound(`iModelId ${row.iModelId} not found`)
+  }
+  const isIFuelTypeId = await ctx.prisma.insurerKeyValueStore.findFirst({
+  where : {id : row.iFuelTypeId , isDeleted : false}
+  })
+  if(!isIFuelTypeId) {
+ throw ResponseFactory.notFound(`iFuelTypeId ${row.iFuelTypeId} not found`)
+  }
+
+   const isIBodyTypeId = await ctx.prisma.insurerBodyType.findFirst({
+    where : {id : row.iBodyTypeId,isDeleted : false}
+  })
+  if(!isIBodyTypeId){
+   throw ResponseFactory.notFound(`iModelId ${row.iModelId} not found`)
+  }
+  const isIBodyStyleId = await ctx.prisma.insurerKeyValueStore.findFirst({
+  where : {id : row.iBodyStyleId , isDeleted : false}
+  })
+  if(!isIBodyStyleId) {
+   throw ResponseFactory.notFound(`iBodyStyleId ${row.iBodyStyleId} not found`)
+  }
+  const createInsVariant = await ctx.prisma.insurerVariant.create({
+    data: {
+      gInsurerId: row.gInsurerId,
+      mVariantId: row.mVariantId,
+      code: row.code,
+      name: row.name,
+      iModelId: row.iModelId,
+      iFuelTypeId: row.iFuelTypeId,
+      iBodyTypeId : row.iBodyTypeId,
+      iBodyStyleId : row.iBodyStyleId,
+      engineCapacity : row.engineCapacity,
+      seatCapacity : row.seatCapacity,
+      carryingCapacity : row.carryingCapacity,
+      wheels : row.wheels,
+      launchYear : row.launchYear
+    },
+  })
+  return createInsVariant
+} catch (error) {
+  throw new error
+}
 }

@@ -35,6 +35,8 @@ export class WorkflowDictionaryService implements OnModuleInit {
 
   async getWorkflowDictionary(id: string) {
     const response = await firstValueFrom(this.grpcService.GetWorkflowDictionary({ id }));
+    console.log('get by id :' ,response);
+    
     return this.toDto(response.workflow_dictionary);
   }
 
@@ -70,8 +72,10 @@ export class WorkflowDictionaryService implements OnModuleInit {
     };
 
     const response = await firstValueFrom(this.grpcService.ListWorkflowDictionaries(request));
+    console.log('responseresponse', response);
+    
     return {
-      workflow_dictionaries: response.workflow_dictionaries.map((w: any) => this.toDto(w)),
+      workflow_dictionaries: response.workflowDictionaries?.map((w: any) => this.toDto(w)),
       total_count: response.total_count,
       page: response.page,
       page_size: response.page_size,
@@ -93,19 +97,19 @@ export class WorkflowDictionaryService implements OnModuleInit {
     };
   }
 
-  private toDto(data: any) {
+  private toDto(data: any) {    
     return {
       id: data.id,
       code: data.code,
       name: data.name,
-      gProductId: data.g_product_id,
-       gProductName: data.is_g_product_exists?.keyName || null,
-      iRegistryId: data.i_registry_id,
-      workflowCategoryId: data.workflow_category_id,
+      gProductId: data.gProductId,
+      gProductName: data.gProductName || null,
+      iRegistryId: data.iRegistryId,
+      workflowCategoryId: data.workflowCategoryId,
       description: data.description,
       version: data.version,
-      effectiveFrom: data.effective_from,
-      effectiveTo: data.effective_to,
+      effectiveFrom: data.effectiveFrom,
+      effectiveTo: data.effectiveTo,
       isActive: data.is_active,
       createdAt: data.created_at,
       updatedAt: data.updated_at,

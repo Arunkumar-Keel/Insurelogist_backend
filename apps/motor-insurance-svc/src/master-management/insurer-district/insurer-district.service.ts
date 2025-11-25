@@ -19,7 +19,10 @@ export class InsurerDistrictService {
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
     @Inject("LOGGER") private readonly logger: Logger
-  ) {}
+  ) {
+       this.repo = new RepositoryService(prisma)
+
+  }
 
   /**
    * Helper method to enrich district data with gRPC names and state info
@@ -130,8 +133,7 @@ export class InsurerDistrictService {
         );
       }
 
-      const createdDistrict = await this.prisma.insurerDistrict.create({
-        data: {
+      const createdDistrict : any = await this.repo.create('insurerDistrict',{
           gInsurerId: dto.gInsurerId,
           gDistrictId: dto.gDistrictId,
           code: dto.code,
@@ -140,7 +142,6 @@ export class InsurerDistrictService {
           isActive: dto.isActive ?? true,
           isDeleted: dto.isDeleted ?? false,
           createdBy: dto.createdBy || null,
-        },
       });
 
       this.logger.info(

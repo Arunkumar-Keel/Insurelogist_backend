@@ -1,7 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
-import { RpcException } from "@nestjs/microservices";
-import { status } from "@grpc/grpc-js/build/src";
 import {
   CreateInsurerCoverageDto,
   UpdateInsurerCoverageDto,
@@ -21,7 +19,9 @@ export class InsurerCoverageService {
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
     @Inject("LOGGER") private readonly logger: Logger
-  ) {}
+  ) {
+            this.repo = new RepositoryService(prisma)
+  }
 
   async createInsurerCoverage(
     payload: { meta?: any } & CreateInsurerCoverageDto
@@ -290,7 +290,7 @@ export class InsurerCoverageService {
         take: limit,
         orderBy: { [sortBy]: sortOrder },
       }),
-      this.repo.count("insurerCoverage", { where }),
+      this.repo.count("insurerCoverage", where ),
     ]);
 
     const enrichedItems = await Promise.all(

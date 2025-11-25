@@ -15,7 +15,9 @@ export class InsurerVehicleBodyStyleService {
     private readonly grpcValidator: DynamicGrpcValidationService,
      private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {}
+  ) {
+                this.repo = new RepositoryService(prisma)
+  }
 
   private async enrichBodyStyleData(bodyStyle: any) {
     const [insurer, mBodyStyle] = await Promise.all([
@@ -64,7 +66,6 @@ export class InsurerVehicleBodyStyleService {
     ]);
 
     const create: any = await this.repo.create('insurerBodyStyle',{
-      data: {
         gInsurerId: dto.gInsurerId,
         mBodyStyleId: dto.mBodyStyleId,
         code: dto.code,
@@ -72,7 +73,6 @@ export class InsurerVehicleBodyStyleService {
         iBodyTypeId: dto.iBodyTypeId,
         isActive: dto.isActive ?? true,
         createdBy: 'user001',
-      },
     });
 this.logger.info({
         action: 'CREATE_BODY_STYLE_SUCCESS',
@@ -347,7 +347,7 @@ this.logger.info({
         orderBy: { [orderField]: orderDirection },
         select: selectFields,
       }),
-      this.repo.count('insurerBodyStyle',{ where }),
+      this.repo.count('insurerBodyStyle',where  ),
     ]);
 
     const enrichedItems = await Promise.all(

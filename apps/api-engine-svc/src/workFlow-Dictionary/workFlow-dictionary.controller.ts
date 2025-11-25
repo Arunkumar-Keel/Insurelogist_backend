@@ -7,9 +7,7 @@ export class WorkflowDictionaryGrpcController {
   constructor(private readonly workflowDictionaryService: WorkflowDictionaryService) {}
 
   @GrpcMethod('ApiEngineService', 'CreateWorkflowDictionary')
-  async createWorkflowDictionary(data: any) {
-    console.log('data recived in svc ctr', data);
-    
+  async createWorkflowDictionary(data: any) {    
     const workflow = await this.workflowDictionaryService.createWorkflowDictionary(data);
     return  workflow 
   }
@@ -24,6 +22,8 @@ export class WorkflowDictionaryGrpcController {
   async updateWorkflowDictionary(data: any) {
     const { id, ...dto } = data;
     const workflow = await this.workflowDictionaryService.updateWorkflowDictionary(id, dto);
+    console.log('workflowworkflow',workflow);
+    
     return  workflow
   }
 

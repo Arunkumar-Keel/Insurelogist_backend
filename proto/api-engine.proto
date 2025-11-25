@@ -136,6 +136,12 @@ rpc ListWorkflowStepFieldMapping(ListWorkflowStepMappingRequest) returns(Workflo
   rpc UpdateWorkflowStep(UpdateWorkflowStepRequest) returns (UpdateWorkflowStepResponse);
   rpc ListWorkflowSteps(ListWorkflowStepsRequest) returns (ListWorkflowStepsResponse);
   rpc DeleteWorkflowSteps(DeleteWorkflowStepsRequest) returns (DeleteWorkflowStepsResponse);
+
+   rpc CreateWorkflowStepDependency(CreateWorkflowStepDependencyRequest) returns (CreateWorkflowStepDependencyResponse);
+  rpc GetWorkflowStepDependency(GetWorkflowStepDependencyRequest) returns (GetWorkflowStepDependencyResponse);
+  rpc UpdateWorkflowStepDependency(UpdateWorkflowStepDependencyRequest) returns (UpdateWorkflowStepDependencyResponse);
+  rpc ListWorkflowStepDependencies(ListWorkflowStepDependenciesRequest) returns (ListWorkflowStepDependenciesResponse);
+  rpc DeleteWorkflowStepDependencies(DeleteWorkflowStepDependenciesRequest) returns (DeleteWorkflowStepDependenciesResponse);
 }
 
 //-------------------Insurer-registry -----------------------
@@ -1655,17 +1661,17 @@ message DeleteWorkflowDictionariesResponse {
 //work Flow steps
 message WorkflowStep {
   string id = 1;
-  string workflow_dictionary_id = 2;
-  string step_code = 3;
-  string step_name = 4;
-  string step_type = 5;
-  int32 step_order = 6;
-  bool is_parallel = 7;
-  bool is_optional = 8;
+  string workflowDictionaryId = 2;
+  string stepCode = 3;
+  string stepName = 4;
+  string stepType = 5;
+  int32 stepOrder = 6;
+  bool isParallel = 7;
+  bool isOptional = 8;
   string config = 9; 
-  optional string schema_id = 10;
-  bool is_active = 11;
-  bool is_deleted = 12;
+  optional string schemaId = 10;
+  bool isActive = 11;
+  bool isDeleted = 12;
   optional string created_by = 13;
   optional string updated_by = 14;
   optional string deleted_by = 15;
@@ -1679,16 +1685,16 @@ message WorkflowStep {
 // ============================================================================
 
 message CreateWorkflowStepRequest {
-  string workflow_dictionary_id = 1;
-  string step_code = 2;
-  string step_name = 3;
-  string step_type = 4;
-  int32 step_order = 5;
-  bool is_parallel = 6;
-  bool is_optional = 7;
-  optional string config = 8; // JSON string
-  optional string schema_id = 9;
-  bool is_active = 10;
+  string workflowDictionaryId = 1;
+  string stepCode = 2;
+  string stepName = 3;
+  string stepType = 4;
+  int32 stepOrder = 5;
+  bool isParallel = 6;
+  bool isOptional = 7;
+  optional string config = 8; 
+  optional string schemaId = 9;
+  bool isActive = 10;
   optional string created_by = 11;
 }
 
@@ -1698,16 +1704,16 @@ message GetWorkflowStepRequest {
 
 message UpdateWorkflowStepRequest {
   string id = 1;
-  optional string workflow_dictionary_id = 2;
-  optional string step_code = 3;
-  optional string step_name = 4;
-  optional string step_type = 5;
-  optional int32 step_order = 6;
-  optional bool is_parallel = 7;
-  optional bool is_optional = 8;
+  optional string workflowDictionaryId = 2;
+  optional string stepCode = 3;
+  optional string stepName = 4;
+  optional string stepType = 5;
+  optional int32 stepOrder = 6;
+  optional bool isParallel = 7;
+  optional bool isOptional = 8;
   optional string config = 9; 
-  optional string schema_id = 10;
-  optional bool is_active = 11;
+  optional string schemaId = 10;
+  optional bool isActive = 11;
   optional string updated_by = 12;
 }
 
@@ -1762,3 +1768,101 @@ message DeleteWorkflowStepsResponse {
   int32 deleted_count = 2;
   repeated string failed_ids = 3;
 }
+
+// work flow step dependency
+
+message WorkflowStepDependency {
+  string id = 1;
+  string stepId = 2;
+  string dependsOnStepId = 3;
+  string dependencyType = 4;
+  optional string conditionExpression = 5;
+  optional string description = 6;
+  bool isActive = 7;
+  bool isDeleted = 8;
+  optional string created_by = 9;
+  optional string updated_by = 10;
+  optional string deleted_by = 11;
+  string created_at = 12;
+  string updated_at = 13;
+  optional string deleted_at = 14;
+}
+
+// ============================================================================
+// Request Messages
+// ============================================================================
+
+message CreateWorkflowStepDependencyRequest {
+  string stepId = 1;
+  string dependsOnStepId = 2;
+  string dependencyType = 3;
+  optional string conditionExpression = 4;
+  optional string description = 5;
+  bool isActive = 6;
+  optional string created_by = 7;
+}
+
+message GetWorkflowStepDependencyRequest {
+  string id = 1;
+}
+
+message UpdateWorkflowStepDependencyRequest {
+  string id = 1;
+  optional string stepId = 2;
+  optional string dependsOnStepId = 3;
+  optional string dependencyType = 4;
+  optional string conditionExpression = 5;
+  optional string description = 6;
+  optional bool isActive = 7;
+  optional string updated_by = 8;
+}
+
+message WorkflowStepDependencyFilters {
+  optional string stepId = 1;
+  optional string dependsOnStepId = 2;
+  optional string dependencyType = 3;
+  optional bool isActive = 4;
+}
+
+message ListWorkflowStepDependenciesRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  WorkflowStepDependencyFilters filters = 3;
+  optional string sortBy = 4;
+  optional string sortOrder = 5;
+  optional string searchTerm = 6;
+  bool dropdown = 7;
+}
+
+message DeleteWorkflowStepDependenciesRequest {
+  repeated string ids = 1;
+  optional string deleted_by = 2;
+}
+
+// Response Messages
+
+message CreateWorkflowStepDependencyResponse {
+  WorkflowStepDependency workflow_step_dependency = 1;
+}
+
+message GetWorkflowStepDependencyResponse {
+  WorkflowStepDependency workflow_step_dependency = 1;
+}
+
+message UpdateWorkflowStepDependencyResponse {
+  WorkflowStepDependency workflow_step_dependency = 1;
+}
+
+message ListWorkflowStepDependenciesResponse {
+  repeated WorkflowStepDependency workflow_step_dependencies = 1;
+  int32 total_count = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message DeleteWorkflowStepDependenciesResponse {
+  bool success = 1;
+  int32 deleted_count = 2;
+  repeated string failed_ids = 3;
+}
+

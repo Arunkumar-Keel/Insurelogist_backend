@@ -8,9 +8,9 @@ import { DynamicGrpcValidationService } from '../../../../libs/grpc/dynamic-grpc
 export class WorkflowDictionaryService {
   private readonly repo: RepositoryService;
 
-  constructor(private readonly prisma: PrismaService,
-        private readonly grpcValidator: DynamicGrpcValidationService,
-    
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly grpcValidator: DynamicGrpcValidationService,
   ) {
     this.repo = new RepositoryService(prisma);
   }
@@ -18,13 +18,13 @@ export class WorkflowDictionaryService {
   async createWorkflowDictionary(data: any) {
     console.log('dataaaaaa', data);
     
-     await this.grpcValidator.verify(
-        'masters',
-        'GetGeneralKeyValueStore',
-        { id: data.gProductId },
-        'general product',
-        { returnData: true }
-      ); 
+    await this.grpcValidator.verify(
+      'masters',
+      'GetGeneralKeyValueStore',
+      { id: data.gProductId },
+      'general product',
+      { returnData: true }
+    ); 
     
     const workflow = await this.repo.create('workflowDictionary', {
       code: data.code,
@@ -34,8 +34,8 @@ export class WorkflowDictionaryService {
       workflowCategoryId: data.workflowCategoryId,
       description: data.description,
       version: data.version,
-effectiveFrom: data.effectiveFrom ? new Date(data.effectiveFrom) : null,
-effectiveTo: data.effectiveTo ? new Date(data.effectiveTo) : null,
+      effectiveFrom: data.effectiveFrom ? new Date(data.effectiveFrom) : null,
+      effectiveTo: data.effectiveTo ? new Date(data.effectiveTo) : null,
       isActive: data.is_active ?? true,
       createdBy: data.created_by,
     });
@@ -48,6 +48,9 @@ effectiveTo: data.effectiveTo ? new Date(data.effectiveTo) : null,
       id,
       isDeleted: false,
     });
+console.log('workflowworkflow in m svc',
+  workflow
+);
 
     if (!workflow) {
       throw new Error('Workflow dictionary not found');
@@ -114,7 +117,12 @@ effectiveTo: data.effectiveTo ? new Date(data.effectiveTo) : null,
       deletedField: 'isDeleted',
     });
 
-    const query: any = { where, orderBy };
+    const query: any = { where, orderBy,
+       include: {
+        insurerRegistry: true, 
+        workflowCategory: true, 
+      }
+     };
     if (!dropdown) {
       if (take) query.take = take;
       if (skip) query.skip = skip;
@@ -125,8 +133,45 @@ effectiveTo: data.effectiveTo ? new Date(data.effectiveTo) : null,
       this.repo.count('workflowDictionary', where),
     ]);
 
+    console.log('workflowsworkflows', workflows);
+    
+
+    // Check if workflows is valid before mapping
+    if (!workflows || !Array.isArray(workflows)) {
+      return {
+        items: [],
+        total: 0,
+        page,
+        totalPages: 0,
+      };
+    }
+
+    const itemsWithProductNames = await Promise.all(
+      workflows.map(async (workflow : any) => {
+        let gProductName = null;
+        
+        if (workflow.gProductId) {
+          try {
+            const productData = await this.grpcValidator.verify(
+              'masters',
+              'GetGeneralKeyValueStore',
+              { id: workflow.gProductId },
+              'general product',
+              { returnData: true }
+            );
+            
+            gProductName = productData?.keyName || null;
+          } catch (error) {
+            console.error(`Failed to fetch product name for gProductId ${workflow.gProductId}:`, error);
+          }
+        }
+        
+        return this.toResponse(workflow, gProductName);
+      })
+    );
+     
     return {
-      items: workflows.map(w => this.toResponse(w)),
+      items: itemsWithProductNames,
       total,
       page,
       totalPages: Math.ceil(total / limit),
@@ -158,12 +203,15 @@ effectiveTo: data.effectiveTo ? new Date(data.effectiveTo) : null,
     };
   }
 
-  private toResponse(workflow: any) {
+  private toResponse(workflow: any, gProductName?: string | null) {
+    console.log(workflow, gProductName );
+    
     return {
       id: workflow.id,
       code: workflow.code,
       name: workflow.name,
       gProductId: workflow.gProductId,
+      gProductName: gProductName || null,
       iRegistryId: workflow.iRegistryId,
       workflowCategoryId: workflow.workflowCategoryId,
       description: workflow.description,
