@@ -8,7 +8,7 @@ export interface SchemaBase {
   schemaTypeId: string;
   version: string;
   jsonSchema:Record<string, any>;
-  compatibilityMode?: string;
+  compatibilityModeId?: string;
   effectiveFrom: string | Date;
   effectiveTo?: string | Date | null;
   isActive?: boolean;

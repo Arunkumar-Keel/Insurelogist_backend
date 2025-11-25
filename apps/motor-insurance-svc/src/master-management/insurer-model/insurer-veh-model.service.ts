@@ -1,15 +1,16 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { RpcException } from '@nestjs/microservices';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateInsurerModelDto, UpdateInsurerModelDto } from '../model/dtos/insurer-veh-model.dto';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
-import { status } from '@grpc/grpc-js/build/src';
+import { RepositoryService } from '@app/shared/repositories/prisma.respository';
+import { ResponseFactory } from '@app/shared';
 
 @Injectable()
 export class InsurerModelService {
   private readonly logger = new Logger(InsurerModelService.name);
   private readonly MAX_BATCH_SIZE = 50;
-
+    private readonly repo: RepositoryService;
+  
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
@@ -89,7 +90,7 @@ export class InsurerModelService {
     if (ids.length === 0) return new Map();
 
     const uniqueIds = [...new Set(ids)];
-    const makes = await this.prisma.insurerMake.findMany({
+    const makes : any = await this.repo.findAll('insurerMake',{
       where: { id: { in: uniqueIds } },
       select: { id: true, name: true }
     });
@@ -148,10 +149,9 @@ export class InsurerModelService {
     ]);
 
     if (!insurerMake) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Insurer make does not exist`,
-      });
+      ResponseFactory.notFound(
+       `Insurer make does not exist`,
+      );
     }
 
     return { insurer, motorModel, insurerMake };
@@ -177,7 +177,7 @@ export class InsurerModelService {
     try {
       const { insurer, motorModel, insurerMake } = await this.validateRelatedEntities(dto);
 
-      const created = await this.prisma.insurerModel.create({ data: dto });
+      const created: any = await this.repo.create('insurerModel',{ data: dto });
 
       return {
         ...created,
@@ -186,13 +186,13 @@ export class InsurerModelService {
         iMakeName: insurerMake.name || null,
       };
     } catch (error) {
-      throw new RpcException(error.message);
+      ResponseFactory.error(error.message);
     }
   }
 
   async getModel(id: string) {
-    const model = await this.prisma.insurerModel.findUnique({ where: { id } });
-    if (!model) throw new RpcException(`Insurer Model with ID ${id} not found`);
+    const model = await this.repo.findUnique('insurerModel',{ where: { id } });
+    if (!model) ResponseFactory.notFound(`Insurer Model with ID ${id} not found`);
 
     const [enrichedModel] = await this.enrichItemsWithNames([model]);
     return enrichedModel;
@@ -232,13 +232,13 @@ export class InsurerModelService {
     if (gInsurerId) where.gInsurerId = gInsurerId;
 
     const [items, totalItems] = await Promise.all([
-      this.prisma.insurerModel.findMany({
+      this.repo.findAll('insurerModel',{
         skip,
         take: limit,
         where,
         orderBy: { [orderField]: orderDirection },
       }),
-      this.prisma.insurerModel.count({ where }),
+      this.repo.count('insurerModel',{ where }),
     ]);
 
     const enrichedItems = await this.enrichItemsWithNames(items);
@@ -247,16 +247,16 @@ export class InsurerModelService {
   }
 
   async updateModel(id: string, dto: UpdateInsurerModelDto) {
-    const existing = await this.prisma.insurerModel.findUnique({ where: { id } });
-    if (!existing) throw new RpcException(`Insurer Model with ID ${id} not found`);
+    const existing = await this.repo.findUnique('insurerModel',{ where: { id } });
+    if (!existing) ResponseFactory.notFound(`Insurer Model with ID ${id} not found`);
 
     try {
       const { insurer, motorModel, insurerMake } = await this.validateRelatedEntities(dto);
 
-      const updated = await this.prisma.insurerModel.update({
-        where: { id },
-        data: dto,
-      });
+      const updated = await this.repo.update('insurerModel',
+        { id },
+        dto,
+      );
 
       return {
         ...updated,
@@ -265,12 +265,12 @@ export class InsurerModelService {
         iMakeName: insurerMake?.name || null,
       };
     } catch (error) {
-      throw new RpcException(error.message);
+      ResponseFactory.error(error.message);
     }
   }
 
   async deleteModel(ids: string[]) {
-    const existing = await this.prisma.insurerModel.findMany({
+    const existing: any = await this.repo.findAll('insurerModel',{
       where: { id: { in: ids } },
       select: { id: true },
     });
@@ -278,13 +278,13 @@ export class InsurerModelService {
     if (existing.length !== ids.length) {
       const foundIds = existing.map((item) => item.id);
       const notFound = ids.filter((id) => !foundIds.includes(id));
-      throw new RpcException(`Insurer Model(s) with ID(s) ${notFound.join(', ')} not found`);
+      ResponseFactory.notFound(`Insurer Model(s) with ID(s) ${notFound.join(', ')} not found`);
     }
 
-    const result = await this.prisma.insurerModel.updateMany({
-      where: { id: { in: ids } },
-      data: { isDeleted: true },
-    });
+    const result = await this.repo.updateMany('insurerModel',
+      { id: { in: ids } },
+      { isDeleted: true },
+    );
 
     return { deleted: result.count, ids };
   }

@@ -46,8 +46,8 @@ export class ApiOperationController {
    const { id, meta, ...dto } = data;
    const parsedDto = {
      ...dto,
-     headersConfig: typeof dto.headersConfig === 'string' ? JSON.parse(dto.headersConfig) : dto.headersConfig || {},
-     payloadExample: typeof dto.payloadExample === 'string' ? JSON.parse(dto.payloadExample) : dto.payloadExample || {},
+     headersConfig: typeof dto.headersConfig === 'string' ? JSON.parse(dto.headersConfig) : dto.headersConfig ,
+     payloadExample: typeof dto.payloadExample === 'string' ? JSON.parse(dto.payloadExample) : dto.payloadExample ,
 
    };
  
@@ -83,6 +83,9 @@ export class ApiOperationController {
       apiCategoryId,
       requestSchemaId,
       notificationSchemaId,
+       protocolId,
+    httpMethodId,
+    graphqlOperationTypeId,
       version,
        createdBy,
        updatedBy,
@@ -92,8 +95,7 @@ export class ApiOperationController {
        dropdown = false,
  
      } = payload;
- 
-     const filters = { isActive, createdBy, updatedBy, apiRegistryId,apiEndpointId,operationCode,apiCategoryId,requestSchemaId,notificationSchemaId,version};
+     const filters = { isActive, createdBy, updatedBy, apiRegistryId,apiEndpointId,operationCode,apiCategoryId,requestSchemaId,notificationSchemaId,version,protocolId,httpMethodId,graphqlOperationTypeId};
  
      const result = await this.apiOperationService.listApiOperation({
        page,

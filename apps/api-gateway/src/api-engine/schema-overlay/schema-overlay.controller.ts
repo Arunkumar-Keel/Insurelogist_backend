@@ -21,7 +21,13 @@ export class SchemaOverlayController {
        @Body() dto: CreateSchemaOverlayDto
      ): Promise<BaseResponse<CreateSchemaOverlayDto>> {
        const category = await this.schemaOverlayService.createSchemaOverlay(dto);
-       return ResponseFactory.created(category, ResponseMessages.SCHEMA_OVERLAY.CREATE_SUCCESS);
+       const parsedResponse = {
+      ...category,
+      overlaySchema: typeof category.overlaySchema === 'string'
+        ? JSON.parse(category.overlaySchema): category.overlaySchema,
+       };
+    
+       return ResponseFactory.created(parsedResponse, ResponseMessages.SCHEMA_OVERLAY.CREATE_SUCCESS);
      }
    
    @Get("api-engine/schema-overlay/:id")
@@ -35,7 +41,15 @@ export class SchemaOverlayController {
        @Param("id") id: string
      ): Promise<BaseResponse<CreateSchemaOverlayDto>> {
        const category = await this.schemaOverlayService.getSchemaOverlay(id);
-       return ResponseFactory.success(category, ResponseMessages.SCHEMA_OVERLAY.FETCH_SUCCESS);
+      return ResponseFactory.success(
+  {
+    ...category,
+    overlaySchema: typeof  category.overlaySchema === 'string'
+     ? JSON.parse(category.overlaySchema)
+        : category.overlaySchema,
+  },
+  ResponseMessages.SCHEMA_OVERLAY.FETCH_SUCCESS,
+);
      }
    
      @Get("api-engine/schema-overlay")
@@ -65,8 +79,15 @@ export class SchemaOverlayController {
          sortOrder,
          dropdown,
        });
-   
-       const { items = [], total = 0, currentPage = page, limit: responseLimit = limit, totalPages = 0 } = result;
+    const items = result.items.map((overlay) => ({
+      ...overlay,
+      overlaySchema: typeof overlay.overlaySchema === 'string'
+        ? JSON.parse(overlay.overlaySchema)
+        : overlay.overlaySchema,
+    
+
+    }));
+       const {  total = 0, currentPage = page, limit: responseLimit = limit, totalPages = 0 } = result;
        return ResponseFactory.success(
          { items, total, page: currentPage, limit: responseLimit, totalPages },
    
@@ -88,13 +109,29 @@ export class SchemaOverlayController {
        @Param("id") id: string,
        @Body() dto: UpdateSchemaOverlayDto
      ): Promise<BaseResponse<UpdateSchemaOverlayDto>> {
+       const parsedDto = {
+      ...dto,
+      overlaySchema:
+        typeof dto.overlaySchema === "string"
+          ? JSON.parse(dto.overlaySchema)
+          : dto.overlaySchema,
+      
+
+    };
        const updatedSchemaOveralay = await this.schemaOverlayService.updateSchemaOverlay({
-         ...dto,
-         id: id,
+        ...parsedDto, id
        });
-   
+  const parsedResponse = {
+  ...updatedSchemaOveralay,
+  overlaySchema:
+    typeof updatedSchemaOveralay.overlaySchema === "string"
+      ? JSON.parse(updatedSchemaOveralay.overlaySchema)
+      : updatedSchemaOveralay.overlaySchema,
+};
+
+
        return ResponseFactory.success<UpdateSchemaOverlayDto>(
-         updatedSchemaOveralay,
+         parsedResponse,
          ResponseMessages.SCHEMA_OVERLAY.UPDATE_SUCCESS
        );
      }

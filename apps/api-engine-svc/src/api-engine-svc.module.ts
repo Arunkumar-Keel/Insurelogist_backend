@@ -15,9 +15,16 @@ import { SchemaOverlayModule } from './schema-overlay/schema-overlay.module';
 import { SchemaDependencyModule } from './schema-dependency/schema-dependency.module';
 import { SchemaBindingModule } from './schema-binding/schema-binding.module';
 import { AppLoggerModule } from '@app/shared/logger';
+import { FormSectionModule } from './form-section/form-section-module';
+import { FormTemplateModule } from './form-template/form-template.module';
+import { FormuiSchemaModule } from './form-ui-schema/form-ui-schema.module';
+import { FormBindingModule } from './form-binding/form-binding.module';
 import { ApiRegistryModule } from './api-registry/api-registry.module';
 import { ApiEndpointsModule } from './api-endpoints/api-endpoints.module';
 import { ApiOperationModule } from './api-operation/api-operation.module';
+import { WorkflowBindingModule } from './workflow-binding/workflow-binding.module';
+import { WorkflowStepFieldMappingModule } from './workflow-step-field-mapping/workflow-step-field-mapping.module';
+import { workFlowDictionaryModule } from './workFlow-Dictionary/workFlow-dictionary.module';
 
 @Module({
   imports: [
@@ -35,10 +42,17 @@ import { ApiOperationModule } from './api-operation/api-operation.module';
     SchemaDependencyModule,
     SchemaBindingModule,
     AppLoggerModule,
+    FormSectionModule,
+    FormTemplateModule,
+    FormuiSchemaModule,
+    FormBindingModule,
     ApiRegistryModule,
-    ApiEndpointsModule,
+  ApiEndpointsModule,
     ApiOperationModule,
+    WorkflowBindingModule,
+    WorkflowStepFieldMappingModule,
     
+    workFlowDictionaryModule
   ],
   providers: [PrismaService],  
   

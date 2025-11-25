@@ -2,8 +2,7 @@ import {
   Post, 
   UploadedFile, 
   UseInterceptors, 
-  Param, 
-  BadRequestException 
+  Param,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Express } from 'express';
@@ -18,11 +17,24 @@ export abstract class BulkUploadControllerBase {
   async uploadFile(
     @Param('entity') entity: string,
     @UploadedFile() file: Express.Multer.File,
-  ): Promise<{ success: boolean; count?: number }> {
+  ) {
     if (!file) {
       throw new RpcException('No file uploaded');
     }
 
-    return this.bulkUploadService.handleUpload(entity, file.buffer, file.originalname);
+    if (!entity || entity.trim() === '') {
+      throw new RpcException('Entity parameter is required');
+    }
+
+    try {
+      return await this.bulkUploadService.handleUpload(
+        entity,
+        file.buffer,
+        file.originalname
+      );
+    } catch (error) {
+      console.error('Upload endpoint error:', error);
+            throw error;
+    }
   }
 }

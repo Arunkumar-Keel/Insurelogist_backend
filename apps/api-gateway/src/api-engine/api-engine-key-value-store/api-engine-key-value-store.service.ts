@@ -7,17 +7,17 @@ import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface IApiEngineServiceGrpc {
 
-  createApiEngineKeyValueStore(data: CreateApiEngineKeyValueStoreDto): Observable<ApiEngineKeyValueStore>;
+  createApiEngineKeyValueStore(data: CreateApiEngineKeyValueStoreDto,meta?: Record<string, any>): Observable<ApiEngineKeyValueStore>;
   listApiEngineKeyValueStore(data: {}): Observable<{ items: ApiEngineKeyValueStore[] }>;
-  getApiEngineKeyValueStore(data: { id: string }): Observable<ApiEngineKeyValueStore>;
+  getApiEngineKeyValueStore(data: { id: string,meta?: Record<string, any> }): Observable<ApiEngineKeyValueStore>;
   listApiEngineKeyValueStore(data: { page: number; limit: number }): Observable<{
     items: ListApiEngineKeyValueStoreDto[];
     totalItems: number;
     currentPage: number;
     totalPages: number;
   }>;
-  updateApiEngineKeyValueStore(data: { id: string } & UpdateApiEngineKeyValueStoreDto): Observable<ApiEngineKeyValueStore>;
-  deleteApiEngineKeyValueStore(data: { ids: string[] }): Observable<{}>;
+  updateApiEngineKeyValueStore(data: { id: string ,meta?: Record<string, any>} & UpdateApiEngineKeyValueStoreDto): Observable<ApiEngineKeyValueStore>;
+  deleteApiEngineKeyValueStore(data: { ids: string[],meta?: Record<string, any> }): Observable<{}>;
 }
 
 @Injectable()
@@ -30,12 +30,11 @@ export class ApiEngineKeyValueStoreService {
     this.grpcService = this.client.getService<IApiEngineServiceGrpc>('ApiEngineService');
   }
 
-  async createApiEngineKeyValueStore(dto: CreateApiEngineKeyValueStoreDto) {
+  async createApiEngineKeyValueStore(dto: CreateApiEngineKeyValueStoreDto,meta?: Record<string, any>) {
     const payload = {
       ...dto,
       metadata: JSON.stringify(dto.metadata || {}),
-      active: dto.isActive ?? true
-    };
+      meta    };
 
     return await firstValueFrom(
       this.grpcService.createApiEngineKeyValueStore(payload),
@@ -43,8 +42,8 @@ export class ApiEngineKeyValueStoreService {
   }
 
 
-  async getApiEngineKeyValueStore(id: string) {
-    return await firstValueFrom(this.grpcService.getApiEngineKeyValueStore({ id }));
+  async getApiEngineKeyValueStore(id: string,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.getApiEngineKeyValueStore({ id,meta }));
   }
 
   async listApiEngineKeyValueStore(pagination: {
@@ -78,18 +77,19 @@ export class ApiEngineKeyValueStoreService {
     };
   }
 
-  async updateApiEngineKeyValueStore(dto: UpdateApiEngineKeyValueStoreDto & { id: string }) {
+  async updateApiEngineKeyValueStore(dto: UpdateApiEngineKeyValueStoreDto & { id: string },meta?: any) {
     const payload = {
       ...dto,
-      metadata: JSON.stringify(dto.metadata || {}),
+      metadata: JSON.stringify(dto.metadata ),
+      
 
     };
-    return await firstValueFrom(this.grpcService.updateApiEngineKeyValueStore(payload));
+    return await firstValueFrom(this.grpcService.updateApiEngineKeyValueStore({ ...payload, meta }));
   }
 
-  async deleteApiEngineKeyStoreCategory(dto: DeleteDto) {
+  async deleteApiEngineKeyStoreCategory(dto: DeleteDto,meta?: Record<string, any>) {
     return await firstValueFrom(
-      this.grpcService.deleteApiEngineKeyValueStore({ ids: dto.ids })
+      this.grpcService.deleteApiEngineKeyValueStore({ ids: dto.ids ,meta})
     );
   }
 

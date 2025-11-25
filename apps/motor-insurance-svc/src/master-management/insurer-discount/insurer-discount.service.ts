@@ -1,7 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { RpcException } from '@nestjs/microservices';
-import { status } from '@grpc/grpc-js';
 import {
   CreateInsurerDiscountDto,
   UpdateInsurerDiscountDto,
@@ -10,9 +8,13 @@ import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
+import { RepositoryService } from '@app/shared/repositories/prisma.respository';
+import { ResponseFactory } from '@app/shared';
 
 @Injectable()
 export class InsurerDiscountService {
+        private readonly repo: RepositoryService;
+  
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
@@ -129,21 +131,19 @@ export class InsurerDiscountService {
         .catch((err) => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       if (error.code === 'P2002') {
-        throw new RpcException({
-          code: status.ALREADY_EXISTS,
-          message: 'Duplicate discount name, code, or mapping already exists',
-        });
+        ResponseFactory.conflict(
+          'Duplicate discount name, code, or mapping already exists',
+        );
       }
-      throw new RpcException({
-        code: status.INTERNAL,
-        message: error.message || 'Failed to create insurer discount',
-      });
+    ResponseFactory.internalError(
+     error.message || 'Failed to create insurer discount',
+      );
     }
   }
 
   async getInsurerDiscount(id: string, meta?: any) {
     try {
-      const discount = await this.prisma.insurerDiscount.findFirst({
+      const discount : any = await this.repo.findFirst('insurerDiscount',{
         where: { id, isDeleted: false },
         include: {
           mappings: {
@@ -154,10 +154,9 @@ export class InsurerDiscountService {
       });
 
       if (!discount) {
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `Discount with ID ${id} not found`,
-        });
+        ResponseFactory.notFound(
+         `Discount with ID ${id} not found`,
+        );
       }
 
       this.logger.info({ action: 'GET_DISCOUNT_SUCCESS', discountId: id });
@@ -303,7 +302,7 @@ export class InsurerDiscountService {
   }
 
 async updateInsurerDiscount(id: string, dto: UpdateInsurerDiscountDto, meta?: any) {
-  const existing = await this.prisma.insurerDiscount.findFirst({
+  const existing: any = await this.repo.findFirst('insurerDiscount',{
     where: { id, isDeleted: false },
     include: {
       mappings: {
@@ -314,10 +313,9 @@ async updateInsurerDiscount(id: string, dto: UpdateInsurerDiscountDto, meta?: an
   });
 
   if (!existing) {
-    throw new RpcException({
-      code: status.NOT_FOUND,
-      message: `Discount with ID ${id} not found`,
-    });
+    ResponseFactory.notFound(
+       `Discount with ID ${id} not found`,
+    );
   }
 
   if (dto.gInsurerId) {
@@ -364,7 +362,7 @@ async updateInsurerDiscount(id: string, dto: UpdateInsurerDiscountDto, meta?: an
     dto.name &&
     dto.name.trim().toLowerCase() !== existing.name.trim().toLowerCase()
   ) {
-    const duplicate = await this.prisma.insurerDiscount.findFirst({
+    const duplicate: any = await this.repo.findFirst('insurerDiscount',{
       where: {
         name: {
           equals: dto.name,
@@ -376,10 +374,9 @@ async updateInsurerDiscount(id: string, dto: UpdateInsurerDiscountDto, meta?: an
     });
 
     if (duplicate) {
-      throw new RpcException({
-        code: status.ALREADY_EXISTS,
-        message: `Discount name "${dto.name}" already exists`,
-      });
+      ResponseFactory.conflict(
+      `Discount name "${dto.name}" already exists`,
+      );
     }
   }
 
@@ -486,16 +483,13 @@ async updateInsurerDiscount(id: string, dto: UpdateInsurerDiscountDto, meta?: an
       .catch((err) => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
     if (error.code === 'P2002') {
-      throw new RpcException({
-        code: status.ALREADY_EXISTS,
-        message:
+      ResponseFactory.badRequest(
           'Duplicate discount mapping already exists for the given product and policy type',
-      });
+      );
     }
-    throw new RpcException({
-      code: status.INTERNAL,
-      message: error.message || 'Failed to update insurer discount',
-    });
+    ResponseFactory.internalError(
+      error.message || 'Failed to update insurer discount',
+    );
   }
 }
 
@@ -503,7 +497,7 @@ async updateInsurerDiscount(id: string, dto: UpdateInsurerDiscountDto, meta?: an
     try {
       const idArray = Array.isArray(ids) ? ids : [ids];
 
-      const existing = await this.prisma.insurerDiscount.findMany({
+      const existing: any = await this.repo.findAll('insurerDiscount',{
         where: { id: { in: idArray }, isDeleted: false },
       });
 
@@ -511,10 +505,9 @@ async updateInsurerDiscount(id: string, dto: UpdateInsurerDiscountDto, meta?: an
       const notFoundIds = idArray.filter((id) => !foundIds.includes(id));
 
       if (notFoundIds.length > 0) {
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `Discounts not found: ${notFoundIds.join(', ')}`,
-        });
+      ResponseFactory.notFound(
+          `Discounts not found: ${notFoundIds.join(', ')}`,
+        );
       }
 
       await this.prisma.$transaction(async (tx) => {

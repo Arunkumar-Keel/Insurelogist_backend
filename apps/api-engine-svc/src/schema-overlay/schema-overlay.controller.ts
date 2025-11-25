@@ -1,27 +1,52 @@
 import { Controller } from '@nestjs/common';
 import { SchemaOverlayService } from './schema-overlay.service';
 import { GrpcMethod } from '@nestjs/microservices';
-import { CreateSchemaOverlayDto, UpdateSchemaOverlayDto, ListSchemaoverlay } from './dto/schema-overlay.dto';
+import { UpdateSchemaOverlayDto, ListSchemaoverlay } from './dto/schema-overlay.dto';
 @Controller('schema-overlay')
 export class SchemaOverlayController {
   constructor(private readonly schemaOverlayService: SchemaOverlayService) { }
 
   @GrpcMethod('ApiEngineService', 'CreateSchemaOverlay')
-  async createSchemaOverlay(data: CreateSchemaOverlayDto) {
-    return this.schemaOverlayService.createSchemaOverlay(data);
+  async createSchemaOverlay(data: any & { meta?: any }) {
+    const parsedData = {
+      ...data,
+      overlaySchema: data.overlaySchema ? JSON.parse(data.overlaySchema) : {},
+
+
+    };
+    const overlay = await this.schemaOverlayService.createSchemaOverlay(parsedData);
+    const response = {
+      ...overlay,
+      overlaySchema: JSON.stringify(overlay.overlaySchema ?? {}),
+
+    };
+
+    return response;
   }
 
   @GrpcMethod('ApiEngineService', 'GetSchemaOverlay')
   async getschemaOverlay({ id }: { id: string }) {
     const schema = await this.schemaOverlayService.getSchemaOverlay(id);
-    return schema;
+    return {
+      ...schema,
+      overlaySchema: JSON.stringify(schema.overlaySchema),
+
+    };
   }
 
   @GrpcMethod('ApiEngineService', 'UpdateSchemaOverlay')
   async updateSchema(data: { id: string } & UpdateSchemaOverlayDto) {
     const { id, ...dto } = data;
-    const schema = await this.schemaOverlayService.updateSchemaOverlay(id, dto);
-    return schema
+    const parsedDto = {
+      ...dto,
+      overlaySchema: typeof dto.overlaySchema === 'string' ? JSON.parse(dto.overlaySchema) : dto.overlaySchema,
+
+    };
+    const schema = await this.schemaOverlayService.updateSchemaOverlay(id, parsedDto);
+    return {
+      ...schema,
+      overlaySchema: dto.overlaySchema ? JSON.stringify(dto.overlaySchema) : null,
+    };
   }
   @GrpcMethod('ApiEngineService', 'DeleteSchemaOverlay')
   async deleteSchema(data: { ids: string[] }) {
@@ -39,6 +64,7 @@ export class SchemaOverlayController {
       limit,
       isActive,
       apiCategoryId,
+      overlayTypeId,
       deleted,
       createdBy,
       updatedBy,
@@ -49,7 +75,7 @@ export class SchemaOverlayController {
 
     } = payload;
 
-    const filters = { isActive, deleted, createdBy, updatedBy, apiCategoryId };
+    const filters = { isActive, deleted, createdBy, updatedBy, apiCategoryId,overlayTypeId };
 
     const result = await this.schemaOverlayService.listSchema({
       page,
@@ -61,10 +87,13 @@ export class SchemaOverlayController {
       dropdown,
     });
 
-    const parsedItems = result.items
+    const items = result.items.map((overlay) => ({
+      ...overlay,
+      overlaySchema: JSON.stringify(overlay.overlaySchema),
 
+    }));
     return {
-      items: parsedItems,
+      items: items,
       total: result.total,
       currentPage: result.page,
       totalPages: result.totalPages,

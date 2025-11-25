@@ -1,14 +1,15 @@
-import { Inject, Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import { CreateInsurerStateDto, UpdateInsurerStateDto } from './dto/insurer-state.dto';
-import { RpcException } from '@nestjs/microservices';
-import { status } from '@grpc/grpc-js/build/src';
 import { PrismaService } from '../../prisma/prisma.service';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
+import { RepositoryService } from '@app/shared/repositories/prisma.respository';
+import { ResponseFactory } from '@app/shared';
 @Injectable()
 export class InsurerStateService implements OnModuleInit {
+          private readonly repo: RepositoryService;
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
@@ -63,18 +64,17 @@ export class InsurerStateService implements OnModuleInit {
       );
       console.log('countrycountry', state);
 
-      const countryExists = await this.prisma.insurerCountry.findUnique({
+      const countryExists = await this.repo.findUnique('insurerCountry',{
         where: { id: dto.iCountryId },
       });
 
       if (!countryExists) {
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `Country with ID ${dto.iCountryId} does not exist`,
-        });
+        ResponseFactory.notFound(
+         `Country with ID ${dto.iCountryId} does not exist`,
+        );
       }
 
-      const existingState = await this.prisma.insurerState.findFirst({
+      const existingState: any = await this.repo.findFirst('insurerState',{
         where: {
           isDeleted: false,
           OR: [{ name: dto.name }, { code: dto.code }],
@@ -83,13 +83,12 @@ export class InsurerStateService implements OnModuleInit {
 
       if (existingState) {
         const field = existingState.name === dto.name ? 'name' : 'code';
-        throw new RpcException({
-          code: status.ALREADY_EXISTS,
-          message: `State with ${field} "${dto[field]}" already exists`,
-        });
+        ResponseFactory.badRequest(
+           `State with ${field} "${dto[field]}" already exists`,
+        );
       }
 
-      const created = await this.prisma.insurerState.create({
+      const created : any = await this.repo.create('insurerState',{
         data: {
           gInsurerId: dto.gInsurerId,
           gStateId: dto.gStateId,
@@ -148,7 +147,7 @@ export class InsurerStateService implements OnModuleInit {
 
   async getState(id: string, meta?: any) {
     try {
-      const state = await this.prisma.insurerState.findUnique({
+      const state : any = await this.repo.findUnique('insurerState',{
         where: { id },
         include: {
           country: true,
@@ -159,7 +158,7 @@ export class InsurerStateService implements OnModuleInit {
         this.logger.warn(
           { action: 'VIEW', stateId: id },
           'State not found'
-        ); throw new NotFoundException(`State with ID ${id} not found`);
+        ); ResponseFactory.notFound(`State with ID ${id} not found`);
       }
       const { gInsurerName, gStateName } = await this.fetchExternalNames(
         state.gInsurerId,
@@ -249,7 +248,7 @@ export class InsurerStateService implements OnModuleInit {
     let total: number;
 
     if (dropdown) {
-      items = await this.prisma.insurerState.findMany({
+      items = await this.repo.findAll('insurerState',{
         where,
         orderBy,
         take,
@@ -337,17 +336,16 @@ export class InsurerStateService implements OnModuleInit {
 
   async updateState(id: string, dto: UpdateInsurerStateDto, meta?: any) {
     try {
-      const existing = await this.prisma.insurerState.findUnique({
+      const existing : any = await this.repo.findUnique('insurerState',{
         where: { id, isDeleted: false }
       });
 
       if (!existing) {
         this.logger.warn({ action: 'UPDATE_STATE_NOT_FOUND', stateId: id }, 'State not found');
 
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `State with ID ${id} not found`,
-        });
+        ResponseFactory.notFound(
+       `State with ID ${id} not found`,
+        );
       }
 
       if (dto.gInsurerId) {
@@ -376,10 +374,9 @@ export class InsurerStateService implements OnModuleInit {
         });
 
         if (!countryExists) {
-          throw new RpcException({
-            code: status.NOT_FOUND,
-            message: `Country with ID ${dto.iCountryId} does not exist`,
-          });
+          ResponseFactory.notFound(
+            `Country with ID ${dto.iCountryId} does not exist`,
+          );
         }
       }
 
@@ -399,10 +396,9 @@ export class InsurerStateService implements OnModuleInit {
 
         if (duplicate) {
           const field = dto.name && duplicate.name === dto.name ? 'name' : 'code';
-          throw new RpcException({
-            code: status.ALREADY_EXISTS,
-            message: `State with ${field} "${dto[field]}" already exists in this country`,
-          });
+          ResponseFactory.badRequest(
+           `State with ${field} "${dto[field]}" already exists in this country`,
+          );
         }
       }
 
@@ -478,7 +474,7 @@ export class InsurerStateService implements OnModuleInit {
     try {
       const idArray = Array.isArray(ids) ? ids : [ids];
 
-      const existing = await this.prisma.insurerState.findMany({
+      const existing : any = await this.repo.findAll('insurerState',{
         where: {
           id: { in: idArray },
           isDeleted: false,
@@ -496,16 +492,16 @@ export class InsurerStateService implements OnModuleInit {
           },
           `States not found or already deleted: ${notFoundIds.join(', ')}`
         );
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `Insurer States with IDs ${notFoundIds.join(', ')} not found or already deleted`,
-        });
+        ResponseFactory.notFound(
+      `Insurer States with IDs ${notFoundIds.join(', ')} not found or already deleted`,
+        );
       }
 
-      await this.prisma.insurerState.updateMany({
-        where: { id: { in: idArray } },
-        data: { isDeleted: true },
-      });
+      await this.repo.updateMany(
+        'insurerState',
+         { id: { in: idArray } },
+        { isDeleted: true },
+      );
       this.logger.info(
         {
           action: 'DELETE_STATE_SUCCESS',

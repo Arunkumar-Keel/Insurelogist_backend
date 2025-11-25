@@ -30,6 +30,32 @@ export class SchemaBindingService {
 
         return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
       }
+      const contextExists = await this.repo.findFirst('apiEngineKeyValueStore', {
+        id: dto.bindingContextId,
+        isDeleted: false,
+      });
+      if (!contextExists) {
+        this.logger.warn(`Invalid bindingContextId: ${dto.bindingContextId}`);
+        return ResponseFactory.notFound(ResponseMessages.SCHEMA_BINDING.BINDING_CONTEXT_NOT_FOUND);
+      }
+
+      const targetTypeExists = await this.repo.findFirst('apiEngineKeyValueStore', {
+        id: dto.bindingTargetTypeId,
+        isDeleted: false,
+      });
+      if (!targetTypeExists) {
+        this.logger.warn(`Invalid bindingTargetTypeId: ${dto.bindingTargetTypeId}`);
+        return ResponseFactory.notFound(ResponseMessages.SCHEMA_BINDING.BINDING_TARGET_TYPE_NOT_FOUND);
+      }
+
+      const envExists = await this.repo.findFirst('apiEngineKeyValueStore', {
+        id: dto.environmentId,
+        isDeleted: false,
+      });
+      if (!envExists) {
+        this.logger.warn(`Invalid environmentId: ${dto.environmentId}`);
+        return ResponseFactory.notFound(ResponseMessages.SCHEMA_BINDING.ENVIRONMENT_NOT_FOUND);
+      }
 
       if (dto.apiEngineKeyValueStoreId) {
         const kvExists = await this.repo.findFirst('apiEngineKeyValueStore', {
@@ -40,18 +66,19 @@ export class SchemaBindingService {
           this.logger.warn(`Invalid apiEngineKeyValueStoreId: ${dto.apiEngineKeyValueStoreId}`);
           return ResponseFactory.notFound('Invalid apiEngineKeyValueStoreId provided');
         }
+
         const existingBinding = await this.repo.findFirst('schemaBinding', {
           schemaId: dto.schemaId,
-          bindingContext: dto.bindingContext,
+          bindingContextId: dto.bindingContextId,
           bindingTargetId: dto.bindingTargetId,
-          environment: dto.environment,
+          environmentId: dto.environmentId,
           isDeleted: false,
 
         });
 
         if (existingBinding) {
           this.logger.warn(
-            `Duplicate SchemaBinding detected for schemaId: ${dto.schemaId}, targetId: ${dto.bindingTargetId}, context: ${dto.bindingContext}, env: ${dto.environment}`
+            `Duplicate SchemaBinding detected for schemaId: ${dto.schemaId}, targetId: ${dto.bindingTargetId}, context: ${dto.bindingContextId}, env: ${dto.environmentId}`
           );
           return ResponseFactory.conflict(
             ResponseMessages.SCHEMA_BINDING.DUPLICATE
@@ -63,10 +90,10 @@ export class SchemaBindingService {
         'schemaBinding',
         {
           schemaId: dto.schemaId,
-          bindingContext: dto.bindingContext,
+          bindingContextId: dto.bindingContextId,
           bindingTargetId: dto.bindingTargetId,
-          bindingTargetType: dto.bindingTargetType,
-          environment: dto.environment,
+          bindingTargetTypeId: dto.bindingTargetTypeId,
+          environmentId: dto.environmentId,
           versionPinned: dto.versionPinned,
           apiEngineKeyValueStoreId: dto.apiEngineKeyValueStoreId,
           isActive: dto.isActive ?? true,
@@ -131,12 +158,23 @@ export class SchemaBindingService {
       const schema = field.schemaId
         ? await this.repo.findFirst<any>('schema', { id: field.schemaId })
         : null;
-
+      const bindingContext = field.bindingContextId
+        ? await this.repo.findFirst<any>('apiEngineKeyValueStore', { id: field.bindingContextId })
+        : null;
+      const bindingTargetType = field.bindingTargetTypeId
+        ? await this.repo.findFirst<any>('apiEngineKeyValueStore', { id: field.bindingTargetTypeId })
+        : null;
+      const environment = field.environmentId
+        ? await this.repo.findFirst<any>('apiEngineKeyValueStore', { id: field.environmentId })
+        : null;
       const result = {
         ...field,
 
         apiCategory,
         schema,
+        bindingContext,
+        bindingTargetType,
+        environment
       };
       this.logger.info(
         { action: 'GET_SCHEMA_BINDING_SUCCESS', id, },
@@ -197,6 +235,52 @@ export class SchemaBindingService {
           return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
         }
       }
+      if (dto.bindingContextId) {
+        const contextExists = await this.repo.findFirst('apiEngineKeyValueStore', {
+          id: dto.bindingContextId,
+          isDeleted: false,
+        });
+
+        if (!contextExists) {
+          this.logger.warn(`Invalid bindingContextId: ${dto.bindingContextId}`);
+          return ResponseFactory.notFound(
+            ResponseMessages.SCHEMA_BINDING.BINDING_CONTEXT_NOT_FOUND
+          );
+        }
+      }
+
+      if (dto.bindingTargetTypeId) {
+        const targetTypeExists = await this.repo.findFirst(
+          'apiEngineKeyValueStore',
+          {
+            id: dto.bindingTargetTypeId,
+            isDeleted: false,
+          }
+        );
+
+        if (!targetTypeExists) {
+          this.logger.warn(
+            `Invalid bindingTargetTypeId: ${dto.bindingTargetTypeId}`
+          );
+          return ResponseFactory.notFound(
+            ResponseMessages.SCHEMA_BINDING.BINDING_TARGET_TYPE_NOT_FOUND
+          );
+        }
+      }
+
+      if (dto.environmentId) {
+        const envExists = await this.repo.findFirst('apiEngineKeyValueStore', {
+          id: dto.environmentId,
+          isDeleted: false,
+        });
+
+        if (!envExists) {
+          this.logger.warn(`Invalid environmentId: ${dto.environmentId}`);
+          return ResponseFactory.notFound(
+            ResponseMessages.SCHEMA_BINDING.ENVIRONMENT_NOT_FOUND
+          );
+        }
+      }
 
       if (dto.apiEngineKeyValueStoreId) {
         const kvExists = await this.repo.findFirst('apiEngineKeyValueStore', {
@@ -210,25 +294,25 @@ export class SchemaBindingService {
       }
       if (
         dto.schemaId &&
-        dto.bindingContext &&
+        dto.bindingContextId &&
         dto.bindingTargetId &&
-        dto.environment
+        dto.environmentId
       ) {
         const duplicate = await this.repo.findFirst('schemaBinding', {
           id: { not: id },
           schemaId: dto.schemaId,
-          bindingContext: dto.bindingContext,
+          bindingContextId: dto.bindingContextId,
           bindingTargetId: dto.bindingTargetId,
-          environment: dto.environment,
+          environmentId: dto.environmentId,
           isDeleted: false,
         });
 
         if (duplicate) {
           this.logger.warn(
-            `Duplicate SchemaBinding found for schemaId: ${dto.schemaId}, targetId: ${dto.bindingTargetId}, context: ${dto.bindingContext}, env: ${dto.environment}`
+            `Duplicate SchemaBinding found for schemaId: ${dto.schemaId}, targetId: ${dto.bindingTargetId}, context: ${dto.bindingContextId}, env: ${dto.environmentId}`
           );
           return ResponseFactory.conflict(
-           ResponseMessages.SCHEMA_BINDING.DUPLICATE
+            ResponseMessages.SCHEMA_BINDING.DUPLICATE
           );
         }
       }
@@ -348,61 +432,91 @@ export class SchemaBindingService {
 
   }
 
- async listSchemaBinding(pagination: {
-  page?: number;
-  limit?: number;
-  filters?: Record<string, any>;
-  sortBy?: string;
-  sortOrder?: 'asc' | 'desc';
-  searchTerm?: string;
-  dropdown?: boolean;
-}) {
-  const {
-    page = 1,
-    limit = 10,
-    filters = {},
-    sortBy = 'createdAt',
-    sortOrder = 'desc',
-    searchTerm,
-    dropdown = false,
-  } = pagination;
-  const { where, orderBy, take, skip, select } = buildQueryOptions({
-    entityName: 'schemabinding',
-    filters,
-    searchTerm,
-    sortBy,
-    sortOrder,
-    page,
-    limit,
-    dropdown,
-    deletedField: 'isDeleted',
-  });
+  async listSchemaBinding(pagination: {
+    page?: number;
+    limit?: number;
+    filters?: Record<string, any>;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    searchTerm?: string;
+    dropdown?: boolean;
+  }) {
+    const {
+      page = 1,
+      limit = 10,
+      filters = {},
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      searchTerm,
+      dropdown = false,
+    } = pagination;
+    const { where, orderBy, take, skip, select } = buildQueryOptions({
+      entityName: 'schemabinding',
+      filters,
+      searchTerm,
+      sortBy,
+      sortOrder,
+      page,
+      limit,
+      dropdown,
+      deletedField: 'isDeleted',
+    });
 
-  where.isDeleted = false;
+    where.isDeleted = false;
 
-  const query: any = { where, orderBy };
-  if (select && Object.keys(select).length > 0) query.select = select;
-  else query.include = { schema: true };
+    const query: any = { where, orderBy };
+    if (select && Object.keys(select).length > 0) query.select = select;
+    else query.include = { schema: true };
 
-  const disablePagination = !page || !limit || limit <= 0;
-  if (!dropdown && !disablePagination) {
-    query.take = take;
-    query.skip = skip;
+    const disablePagination = !page || !limit || limit <= 0;
+    if (!dropdown && !disablePagination) {
+      query.take = take;
+      query.skip = skip;
+    }
+
+
+    const [items, total] = await Promise.all([
+      this.repo.findAll<any>('schemaBinding', query),
+      this.repo.count<any>('schemaBinding', where),
+    ]);
+    const enrichedItems = await Promise.all(
+      items.map(async (item: any) => {
+        const schema = item.schemaId
+          ? await this.repo.findFirst('schema', { id: item.schemaId })
+          : null;
+
+        const apiCategory = item.apiEngineKeyValueStoreId
+          ? await this.repo.findFirst('apiEngineKeyValueStore', {
+            id: item.apiEngineKeyValueStoreId,
+          })
+          : null;
+        const bindingContext = item.bindingContextId
+          ? await this.repo.findFirst<any>('apiEngineKeyValueStore', { id: item.bindingContextId })
+          : null;
+        const bindingTargetType = item.bindingTargetTypeId
+          ? await this.repo.findFirst<any>('apiEngineKeyValueStore', { id: item.bindingTargetTypeId })
+          : null;
+        const environment = item.environmentId
+          ? await this.repo.findFirst<any>('apiEngineKeyValueStore', { id: item.environmentId })
+          : null;
+        return {
+          ...item,
+          schema,
+          apiCategory,
+          bindingContext,
+          bindingTargetType,
+          environment
+        };
+      })
+    );
+    return {
+      items: enrichedItems,
+      total,
+      page,
+      totalPages: Math.ceil(total / (limit || 1)),
+      limit,
+    };
   }
-
-
-  const [items, total] = await Promise.all([
-    this.repo.findAll<any>('schemaBinding', query),
-    this.repo.count<any>('schemaBinding', where),
-  ]);
-  return {
-    items: items,
-    total,
-    page,
-    totalPages: Math.ceil(total / (limit || 1)),
-    limit,
-  };
-}
 
 
 

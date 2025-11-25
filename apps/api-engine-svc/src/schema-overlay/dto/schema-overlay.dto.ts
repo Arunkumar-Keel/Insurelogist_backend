@@ -5,8 +5,8 @@ export class CreateSchemaOverlayDto {
     baseSchemaId:string;
     iRegistryId:string;
     overlayName:string;
-    overlaySchema:string;
-    overlayType:string;
+    overlaySchema:Record<string, any>;
+    overlayTypeId:string;
     apiVersion:string;
     priority:string;
     effectiveFrom:string;
@@ -19,5 +19,6 @@ export class UpdateSchemaOverlayDto extends PartialType(CreateSchemaOverlayDto){
 
 export class ListSchemaoverlay extends PaginationDto {
     apiCategoryId?: string;
+    overlayTypeId?:string;
 
 }

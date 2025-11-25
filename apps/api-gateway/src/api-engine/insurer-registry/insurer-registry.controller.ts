@@ -24,9 +24,6 @@ export class InsurerRegistryController {
     
     const data = await this.insurerRegistryService.createInsurerRegistry(dto);
     
-    console.log('Service returned data:', JSON.stringify(data, null, 2));
-    console.log('Data is null/undefined?', data === null || data === undefined);
-    
     const response = ResponseFactory.created(data, 'Insurer registry created successfully');
     console.log('Final response:', JSON.stringify(response, null, 2));
     

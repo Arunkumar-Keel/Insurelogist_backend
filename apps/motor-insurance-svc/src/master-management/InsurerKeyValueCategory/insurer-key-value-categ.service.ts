@@ -1,6 +1,4 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { RpcException } from '@nestjs/microservices';
-import { status } from '@grpc/grpc-js';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   CreateInsurerKeyValueCategoryDto,
@@ -9,8 +7,12 @@ import {
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
+import { RepositoryService } from '@app/shared/repositories/prisma.respository';
+import { ResponseFactory } from '@app/shared';
 @Injectable()
 export class InsurerKeyValueCategoryService {
+    private readonly repo: RepositoryService;
+  
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
@@ -50,10 +52,9 @@ export class InsurerKeyValueCategoryService {
 
         if (dto.parentCategoryId === category.id) {
           this.logger.warn({ id: category.id }, 'A category cannot be its own parent');
-          throw new RpcException({
-            code: status.INVALID_ARGUMENT,
-            message: 'A category cannot be its own parent.',
-          });
+          ResponseFactory.badRequest(
+           'A category cannot be its own parent.',
+          );
         }
 
         const parentExists = await tx.insurerKeyValueCategory.findFirst({
@@ -62,10 +63,9 @@ export class InsurerKeyValueCategoryService {
 
         if (!parentExists) {
           this.logger.warn({ parentCategoryId: dto.parentCategoryId }, 'Parent category not found');
-          throw new RpcException({
-            code: status.NOT_FOUND,
-            message: `Parent category not found for ID ${dto.parentCategoryId}.`,
-          });
+          ResponseFactory.notFound(
+           `Parent category not found for ID ${dto.parentCategoryId}.`,
+          );
         }
 
         const result = await tx.$queryRawUnsafe<{ exists: boolean }[]>(`
@@ -88,10 +88,9 @@ export class InsurerKeyValueCategoryService {
             { categoryId: category.id, parentCategoryId: dto.parentCategoryId },
             'Circular relationship detected',
           );
-          throw new RpcException({
-            code: status.INVALID_ARGUMENT,
-            message: 'Circular relationship detected. Parent cannot be a descendant of this category.',
-          });
+          ResponseFactory.badRequest(
+             'Circular relationship detected. Parent cannot be a descendant of this category.',
+          );
         }
 
         await tx.insurerCategoryRelation.create({
@@ -165,17 +164,16 @@ export class InsurerKeyValueCategoryService {
   async getCategory(id: string, meta?: any) {
     try {
 
-      const category = await this.prisma.insurerKeyValueCategory.findUnique({
+      const category : any = await this.repo.findUnique('insurerKeyValueCategory',{
         where: { id, isDeleted: false },
       });
 
       if (!category) {
         this.logger.warn(`Category not found for ID: ${id}`);
 
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `Category with ID ${id} not found`,
-        });
+        ResponseFactory.notFound(
+        `Category with ID ${id} not found`,
+        );
       }
       this.logger.debug({ categoryId: id }, ' Category record found');
       const insurer = await this.grpcValidator
@@ -244,10 +242,9 @@ export class InsurerKeyValueCategoryService {
       if (updateData.gInsurerId && !insurer) {
         this.logger.debug({ id }, 'Fetching existing category from DB');
 
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `Insurer with ID ${updateData.gInsurerId} not found.`,
-        });
+        ResponseFactory.notFound(
+           `Insurer with ID ${updateData.gInsurerId} not found.`,
+        );
       }
 
       const updatedCategory = await this.prisma.$transaction(async (tx) => {
@@ -256,10 +253,9 @@ export class InsurerKeyValueCategoryService {
         });
         if (!existingCategory) {
           this.logger.warn({ id }, 'Category not found in DB');
-          throw new RpcException({
-            code: status.NOT_FOUND,
-            message: `Category with ID ${id} not found`,
-          });
+          ResponseFactory.notFound(
+            `Category with ID ${id} not found`,
+          );
         }
 
         if (parentCategoryId) {
@@ -268,10 +264,9 @@ export class InsurerKeyValueCategoryService {
           if (parentCategoryId === id) {
             this.logger.warn({ id }, 'Category attempted to be its own parent');
 
-            throw new RpcException({
-              code: status.INVALID_ARGUMENT,
-              message: 'A category cannot be its own parent.',
-            });
+            ResponseFactory.badRequest(
+        'A category cannot be its own parent.',
+            );
           }
 
           const parentExists = await tx.insurerKeyValueCategory.findFirst({
@@ -280,10 +275,9 @@ export class InsurerKeyValueCategoryService {
           if (!parentExists) {
             this.logger.warn({ parentCategoryId }, 'Parent category not found');
 
-            throw new RpcException({
-              code: status.NOT_FOUND,
-              message: `Parent category not found for ID ${parentCategoryId}`,
-            });
+            ResponseFactory.notFound(
+              `Parent category not found for ID ${parentCategoryId}`,
+            );
           }
 
           const result = await tx.$queryRawUnsafe<{ exists: boolean }[]>(`
@@ -303,11 +297,9 @@ export class InsurerKeyValueCategoryService {
 
           if (result[0]?.exists) {
             this.logger.error({ id, parentCategoryId }, 'Circular relationship detected');
-            throw new RpcException({
-              code: status.INVALID_ARGUMENT,
-              message:
+            ResponseFactory.badRequest(
                 'Circular relationship detected. The new parent is already a descendant of this category.',
-            });
+            );
           }
 
           const existingRelation = await tx.insurerCategoryRelation.findFirst({
@@ -380,10 +372,9 @@ export class InsurerKeyValueCategoryService {
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      throw new RpcException({
-        code: status.INTERNAL,
-        message: error.message || 'Failed to update insurer key value category.',
-      });
+      ResponseFactory.internalError(
+         error.message || 'Failed to update insurer key value category.',
+      );
     }
   }
 
@@ -393,7 +384,7 @@ export class InsurerKeyValueCategoryService {
     searchTerm?: string;
     sortBy?: string;
     sortOrder?: 'asc' | 'desc';
-    active?: boolean;
+    isActive?: boolean;
     dropdown?: boolean;
   }) {
     try {
@@ -403,7 +394,7 @@ export class InsurerKeyValueCategoryService {
         searchTerm,
         sortBy = 'createdAt',
         sortOrder = 'desc',
-        active,
+        isActive,
         dropdown = false,
       } = filters;
 
@@ -415,7 +406,7 @@ export class InsurerKeyValueCategoryService {
       const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
 
       const where: any = { isDeleted: false };
-      if (active !== undefined) where.isActive = active;
+      if (isActive !== undefined) where.isActive = isActive;
       if (searchTerm) {
         where.OR = [
           { categoryName: { contains: searchTerm, mode: 'insensitive' } },
@@ -427,15 +418,15 @@ export class InsurerKeyValueCategoryService {
         ? { id: true, categoryName: true, description: true, gInsurerId: true }
         : undefined;
 
-      const [items, totalItems] = await Promise.all([
-        this.prisma.insurerKeyValueCategory.findMany({
+      const [items, totalItems] : any = await Promise.all([
+        this.repo.findAll('insurerKeyValueCategory',{
           skip,
           take: limit,
           where,
           orderBy: { [orderField]: orderDirection },
           select: selectFields,
         }),
-        this.prisma.insurerKeyValueCategory.count({ where }),
+        this.repo.count('insurerKeyValueCategory',{ where }),
       ]);
 
       const enrichedItems = await Promise.all(
@@ -463,16 +454,15 @@ export class InsurerKeyValueCategoryService {
         currentPage: page,
       };
     } catch (error: any) {
-      throw new RpcException({
-        code: status.INTERNAL,
-        message: `Failed to list categories: ${error.message}`,
-      });
+      ResponseFactory.internalError(
+      `Failed to list categories: ${error.message}`,
+      );
     }
   }
 
   async deleteCategory(ids: string[], meta?: any) {
     try {
-      const existingCategories = await this.prisma.insurerKeyValueCategory.findMany({
+      const existingCategories : any = await this.repo.findAll('insurerKeyValueCategory',{
         where: { id: { in: ids }, isDeleted: false },
       });
 
@@ -485,10 +475,8 @@ export class InsurerKeyValueCategoryService {
           notFoundIds,
         }, `Some key value category not found: ${notFoundIds.join(', ')}`);
 
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `Category(ies) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`,
-        });
+        ResponseFactory.notFound( `Category(ies) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`,
+        );
       }
 
       const mappedStores = await this.prisma.insurerKeyValueStore.findMany({
@@ -498,12 +486,11 @@ export class InsurerKeyValueCategoryService {
 
       if (mappedStores.length > 0) {
         const mappedIds = [...new Set(mappedStores.map((s) => s.categoryId))];
-        throw new RpcException({
-          code: status.FAILED_PRECONDITION,
-          message: `Cannot delete categories with ID(s) ${mappedIds.join(
+       ResponseFactory.conflict(
+          `Cannot delete categories with ID(s) ${mappedIds.join(
             ', ',
           )} because they have mapped key-value store entries`,
-        });
+        );
       }
       this.logger.info({
         action: 'DELETE_INSURER_KEY_VALUE_CATEGORY_SUCCESS',

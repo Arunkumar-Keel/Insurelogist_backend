@@ -25,7 +25,7 @@ export class FieldDictionaryDto {
   @IsOptional()
   @IsObject()
   @Type(() => Object)
-  constraints?: Record<string, any>;
+  constraints?:string;
 
   @ApiProperty({ example: "uuid-of-widget-type-id" })
   @IsOptional()
@@ -40,7 +40,7 @@ export class FieldDictionaryDto {
   @IsOptional()
   @IsObject()
   @Type(() => Object)
-  widgetOptions?:Record<string, any>;
+  widgetOptions?:string;
 
   @ApiProperty({ example: "uuid-of-field-category" })
   @IsOptional()
@@ -93,7 +93,7 @@ export class UpdateFieldDictionaryDto {
   @IsOptional()
   @IsObject()
   @Type(() => Object)
-  constraints?: Record<string, any>;
+  constraints?:string;
 
   @ApiProperty({ example: "uuid-of-widget-type-id" })
   @IsOptional()
@@ -108,7 +108,7 @@ export class UpdateFieldDictionaryDto {
   @IsOptional()
   @IsObject()
   @Type(() => Object)
-  widgetOptions?: Record<string, any>;
+  widgetOptions?: string;
 
   @ApiProperty({ example: "uuid-of-field-category" })
   @IsOptional()

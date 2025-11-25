@@ -1,104 +1,245 @@
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma-service/prisma.service';
 import { CreateApiEngineKeyValueStoreDto, UpdateApiEngineKeyValueStoreDto } from './dto/key-value-store.dto';
 import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { ApiEngineKeyValueStore } from './interface/api-engine-key-value-store.interface';
-import { ApiEngineKeyValueCategory } from '../api-engine-key-value-category/interface/api-engine-key-value-category.interface';
+import { ApiEngineCategoryRelation, ApiEngineKeyValueCategory } from '../api-engine-key-value-category/interface/api-engine-key-value-category.interface';
+import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
+import type { Logger } from 'pino';
+import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
 export class ApiEngineKeyValueStoreService {
   private readonly repo: RepositoryService;
-  constructor(private readonly prisma: PrismaService) {
+  constructor(private readonly prisma: PrismaService,
+    private readonly auditHelper: AuditPublisher,
+    @Inject('LOGGER') private readonly logger: Logger,
+  ) {
     this.repo = new RepositoryService(prisma);
   }
 
-  async createApiEngineKeyValueStore(dto: CreateApiEngineKeyValueStoreDto) {
-    const category = await this.repo.findFirst<ApiEngineKeyValueStore>(
-      'apiEngineKeyValueCategory',
-      { id: dto.categoryId, isDeleted: false }
-    );
-    if (!category) {
-      return ResponseFactory.notFound(ResponseMessages.CATEGORY.NOT_FOUND);
-    }
-    const existingKey = await this.repo.findFirst<ApiEngineKeyValueStore>(
-      'apiEngineKeyValueStore',
-      { categoryId: dto.categoryId, keyName: dto.keyName, isDeleted: false }
-    );
-    if (existingKey) {
-      return ResponseFactory.conflict(ResponseMessages.KEY_VALUE.ALREADY_EXISTS);
-    }
+  async createApiEngineKeyValueStore(
+    payload: { meta?: any } & CreateApiEngineKeyValueStoreDto
+  ) {
+    const { meta, ...dto } = payload;
 
-    if (dto.parentKeyId) {
+    try {
+      const category = await this.repo.findFirst<ApiEngineKeyValueCategory>(
+        'apiEngineKeyValueCategory',
+        { id: dto.categoryId, isDeleted: false }
+      );
+
+      if (!category) {
+        this.logger.warn(
+          {
+            action: 'CREATE_API_ENGINE_KEY_VALUE_STORE_CATEGORY_NOT_FOUND',
+            categoryId: dto.categoryId,
+          },
+          'Category not found for API Engine KV creation'
+        );
+
+        return ResponseFactory.notFound(ResponseMessages.CATEGORY.NOT_FOUND);
+      }
+
+      const existingKey = await this.repo.findFirst<ApiEngineKeyValueStore>(
+        'apiEngineKeyValueStore',
+        { categoryId: dto.categoryId, keyName: dto.keyName, isDeleted: false }
+      );
+
+      if (existingKey) {
+        this.logger.warn(
+          {
+            action: 'CREATE_API_ENGINE_KEY_VALUE_STORE_DUPLICATE_KEY',
+            keyName: dto.keyName,
+            categoryId: dto.categoryId,
+          },
+          'Duplicate key found in API Engine Key Value Store'
+        );
+
+        return ResponseFactory.conflict(ResponseMessages.KEY_VALUE.ALREADY_EXISTS);
+      }
+    const parentKeyId = dto.parentKeyId?.trim() || null;
+      if (parentKeyId) {
       const parentKey = await this.repo.findFirst<ApiEngineKeyValueStore>(
         'apiEngineKeyValueStore',
-        { id: dto.parentKeyId, isDeleted: false, isActive: true }
+        { id: parentKeyId, isDeleted: false, isActive: true }
       );
+
       if (!parentKey) {
-        return ResponseFactory.notFound(
-          `Parent key with ID ${dto.parentKeyId} does not exist or is inactive`
+        this.logger.warn(
+          { action: 'CREATE_API_ENGINE_KEY_VALUE_STORE_PARENT_NOT_FOUND', parentKeyId },
+          'Parent key not found or inactive'
         );
+        return ResponseFactory.notFound(`Parent key with ID ${parentKeyId} does not exist or is inactive`);
       }
     }
-   // const parsedMetadata =
-    //   typeof dto.metadata === 'string'
-    //     ? JSON.parse(dto.metadata)
-    //     : dto.metadata;
-    const newStore = await this.repo.create<ApiEngineKeyValueStore, Partial<ApiEngineKeyValueStore>>(
-      'apiEngineKeyValueStore',
-      {
+
+      const newStore = await this.repo.create<
+        ApiEngineKeyValueStore,
+        Partial<ApiEngineKeyValueStore>
+      >('apiEngineKeyValueStore', {
         categoryId: dto.categoryId,
         keyName: dto.keyName,
-        parentKeyId: dto.parentKeyId ?? null,
+        parentKeyId: parentKeyId,
         metadata: dto.metadata,
         isActive: dto.isActive ?? true,
-      }
-    );
+        createdBy: meta?.createdBy,
+      });
 
-    return newStore;
-  }
+      this.logger.info(
+        {
+          action: 'CREATE_API_ENGINE_KEY_VALUE_STORE_SUCCESS',
+          storeId: newStore.id,
+          categoryId: dto.categoryId,
+        },
+        'API Engine Key Value Store created successfully'
+      );
 
+      await this.auditHelper
+        .log({
+          entityId: newStore.id,
+          actionDesc: 'CREATE',
+          sourceService: 'api-engine-service',
+          severity: 'INFO',
+          fullAfterData: newStore,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) =>
+          this.logger.error({
+            action: 'AUDIT_LOG_FAILED',
+            error: err.message,
+          })
+        );
 
+      return newStore;
+    } catch (error) {
+      this.logger.error(
+        {
+          action: 'CREATE_API_ENGINE_KEY_VALUE_STORE_ERROR',
+          categoryId: dto.categoryId,
+          error: error.message,
+          stack: error.stack,
+        },
+        'Error occurred while creating Api Engine Key Value Store'
+      );
 
+      await this.auditHelper
+        .log({
+          actionDesc: 'CREATE',
+          sourceService: 'api-engine-service',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) =>
+          this.logger.error({
+            action: 'AUDIT_LOG_FAILED',
+            error: err.message,
+          })
+        );
 
-  async getApiEngineKeyValueStore(id: string) {
-    const store = await this.repo.findFirst<ApiEngineKeyValueStore>(
-      'apiEngineKeyValueStore',
-      { id, isDeleted: false }
-    );
-
-    if (!store) {
-
-      ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND)
-
+      throw error;
     }
-
-    const category = await this.repo.findFirst<ApiEngineKeyValueCategory>(
-      'apiEngineKeyValueCategory',
-      { id: store.categoryId, isDeleted: false }
-    );
-    return {
-      id: store.id,
-      categoryId: store.categoryId,
-      metadata:store.metadata,
-      keyName: store.keyName,
-      parentKeyId: store.parentKeyId,
-      isActive: store.isActive,
-      createdAt: store.createdAt?.toISOString() ?? '',
-      updatedAt: store.updatedAt?.toISOString() ?? '',
-      category: category
-        ? {
-          id: category.id,
-          categoryName: category.categoryName,
-          description: category.description ?? '',
-        }
-        : null,
-      parent: null,
-      keyValues: [],
-    };
   }
 
+
+
+
+
+  async getApiEngineKeyValueStore(id: string, meta?: any) {
+    try {
+
+      const store = await this.repo.findFirst<ApiEngineKeyValueStore>(
+        'apiEngineKeyValueStore',
+        { id, isDeleted: false }
+      );
+
+      if (!store) {
+
+        ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND)
+
+      }
+
+      const category = await this.repo.findFirst<ApiEngineKeyValueCategory>(
+        'apiEngineKeyValueCategory',
+        { id: store.categoryId, isDeleted: false }
+      );
+      this.logger.info(
+        { action: 'GET_KEY_VALUE_STORE_SUCCESS', storeId: id },
+        'key value store fetched successfully',
+      );
+      let parent: ApiEngineKeyValueStore | null = null;
+      if (store.parentKeyId) {
+        parent = await this.repo.findFirst<ApiEngineKeyValueStore>(
+          'apiEngineKeyValueStore',
+          { id: store.parentKeyId, isDeleted: false }
+        );
+      }
+      const result = {
+        id: store.id,
+        categoryId: store.categoryId,
+        metadata: store.metadata,
+        keyName: store.keyName,
+        parentKeyId: store.parentKeyId,
+        isActive: store.isActive,
+        createdAt: store.createdAt?.toISOString() ?? '',
+        updatedAt: store.updatedAt?.toISOString() ?? '',
+        category: category
+          ? {
+            id: category.id,
+            categoryName: category.categoryName,
+            description: category.description ?? '',
+          }
+          : null,
+         parent: parent
+          ? {
+            id: parent.id,
+            keyName: parent.keyName,
+            isActive: parent.isActive,
+          }
+          : null,
+        keyValues: [],
+      };
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityId: result.id,
+        actionDesc: 'VIEW',
+        sourceService: 'api-engine-service',
+        severity: 'INFO',
+        fullAfterData: result,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      return result
+    } catch (error) {
+      this.logger.error(
+        { action: 'GET_KEY_VALUE_STORE_ERROR', storeId: id, error: error.message },
+        'Failed to fetch key value store',
+      );
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        actionDesc: 'VIEW',
+        sourceService: 'api-engine-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      throw error;
+    }
+  }
 
 
   async listApiEngineKeyValueStore(
@@ -113,81 +254,125 @@ export class ApiEngineKeyValueStoreService {
   ) {
     const parsedPage = page && page > 0 ? Number(page) : 1;
     const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
-
-    const { parentKeyId, categoryId, keyName, isActive, isDeleted, createdBy, updatedBy } = filters;
-
+    const { parentKeyId, categoryId, code, keyName, isActive, isDeleted, createdBy, updatedBy } = filters;
     let items: any[] = [];
     let total = 0;
-
     // ===============================
     // Parent category fetch
     // ===============================
     if (parent) {
-      const parentWhere: any = {
-        isActive: true,
-        isDeleted: false,
-        ...(categoryId ? { id: categoryId } : {}),
-      };
-
-      if (dropdown) {
-        items = await this.repo.findAll<ApiEngineKeyValueCategory>('apiEngineKeyValueCategory', {
-          where: parentWhere,
-          orderBy: { categoryName: sortOrder },
-        });
-        total = items.length;
-      } else {
-        const paginated = await this.repo.findAllPaginated<ApiEngineKeyValueCategory>(
-          'apiEngineKeyValueCategory',
-          {
-            where: parentWhere,
-            skip: (parsedPage - 1) * parsedLimit,
-            take: parsedLimit,
-            orderBy: { categoryName: sortOrder },
-            include: {
-              keyValues: {
-                where: { isActive: true, isDeleted: false },
-                orderBy: { keyName: 'asc' },
-              },
-            },
-          },
-        );
-
-        items = paginated.data;
-        total = paginated.total;
+      if (!categoryId) {
+        return {
+          items: [],
+          total: 0,
+          currentPage: parsedPage,
+          totalPages: 0,
+          limit: parsedLimit,
+        };
       }
 
-      const responseItems = items.map((category) => ({
-        id: category.id,
-        categoryName: category.categoryName,
-        description: category.description,
-        isActive: category.isActive,
-        createdBy: category.createdBy,
-        updatedBy: category.updatedBy,
-        createdAt: category.createdAt,
-        updatedAt: category.updatedAt,
-        keyValues:
-          category.keyValues?.map((kv: any) => ({
-            id: kv.id,
-            keyName: kv.keyName,
-          })) ?? [],
+      //  Find parent category for given categoryId
+      const relation = await this.repo.findFirst<ApiEngineCategoryRelation>(
+        'apiEngineCategoryRelation',
+        {
+          childCategoryId: categoryId, isActive: true,
+          // select: { parentCategoryId: true },
+        },
+      );
+
+      if (!relation?.parentCategoryId) {
+        return {
+          items: [],
+          total: 0,
+          currentPage: parsedPage,
+          totalPages: 0,
+          limit: parsedLimit,
+        };
+      }
+
+      const parentCategoryId = relation.parentCategoryId;
+
+      //  Fetch key-value stores for parent category
+      const where: any = {
+        categoryId: parentCategoryId,
+        isActive: true,
+        isDeleted: false,
+      };
+      //  Dropdown mode
+      if (dropdown) {
+        const { select } = buildQueryOptions({
+          entityName: 'apiEngineKeyValueStore',
+          dropdown: true,
+        });
+
+        items = await this.repo.findAll('apiEngineKeyValueStore', {
+          where,
+          select,
+          orderBy: { [sortBy]: sortOrder },
+        });
+
+        total = items.length;
+
+        return {
+          items,
+          total,
+          currentPage: parsedPage,
+          totalPages: Math.ceil(total / parsedLimit),
+          limit: parsedLimit,
+        };
+      }
+
+      //  Paginated mode
+      const paginated = await this.repo.findAllPaginated<ApiEngineKeyValueStore>(
+        'apiEngineKeyValueStore',
+        {
+          where,
+          skip: (parsedPage - 1) * parsedLimit,
+          take: parsedLimit,
+          orderBy: { [sortBy]: sortOrder },
+          include: {
+            category: { select: { id: true, categoryName: true, code: true } },
+            parent: { select: { id: true, keyName: true } },
+          },
+        },
+      );
+
+      const responseItems = paginated.data.map((store: any) => ({
+        id: store.id,
+        keyName: store.keyName,
+        categoryId: store.categoryId,
+        sortOrder: store.sortOrder,
+        isActive: store.isActive,
+        createdBy: store.createdBy,
+        updatedBy: store.updatedBy,
+        createdAt: store.createdAt,
+        updatedAt: store.updatedAt,
+        category: store.category
+          ? {
+            id: store.category.id,
+            categoryName: store.category.categoryName,
+            code: store.category.code,
+          }
+          : null,
+        parent: store.parent
+          ? { id: store.parent.id, keyName: store.parent.keyName }
+          : null,
       }));
 
       return {
         items: responseItems,
-        total,
+        total: paginated.total,
         currentPage: parsedPage,
-        totalPages: Math.ceil(total / parsedLimit),
+        totalPages: Math.ceil(paginated.total / parsedLimit),
         limit: parsedLimit,
       };
     }
-
-    // ===============================
     // Normal key-value fetch
-    // ===============================
     const where: any = {
       ...(isActive == null ? {} : { isActive }),
       ...(isDeleted == null ? {} : { isDeleted }),
       ...(categoryId ? { categoryId } : {}),
+      ...(code? {code}:{}),
       ...(parentKeyId ? { parentKeyId } : {}),
       ...(keyName ? { keyName } : {}),
       ...(createdBy ? { createdBy } : {}),
@@ -201,10 +386,19 @@ export class ApiEngineKeyValueStoreService {
       ];
     }
 
-    if (dropdown) {
-      items = await this.repo.findWithFilters<ApiEngineKeyValueStore>('apiEngineKeyValueStore', where);
+      if (dropdown) {
+      const { select } = buildQueryOptions({
+        entityName: 'apiEngineKeyValueStore',
+        dropdown: true,
+      });
+
+      items = await this.repo.findAll('apiEngineKeyValueStore', {
+        where,
+        select,
+        orderBy: { [sortBy]: sortOrder },
+      });
       total = items.length;
-    } else {
+    }else {
       const paginated = await this.repo.findAllPaginated<ApiEngineKeyValueStore>('apiEngineKeyValueStore', {
         where,
         skip: (parsedPage - 1) * parsedLimit,
@@ -224,6 +418,7 @@ export class ApiEngineKeyValueStoreService {
       id: store.id,
       categoryId: store.categoryId,
       keyName: store.keyName,
+       metadata: store.metadata,
       parentKeyId: store.parentKeyId,
       isActive: store.isActive,
       createdBy: store.createdBy,
@@ -237,7 +432,6 @@ export class ApiEngineKeyValueStoreService {
         ? { id: store.parent.id, keyName: store.parent.keyName }
         : null,
     }));
-
     return {
       items: responseItems,
       total,
@@ -248,17 +442,24 @@ export class ApiEngineKeyValueStoreService {
   }
 
 
-  async updateApiEngineKeyValueStore(id: string, dto: UpdateApiEngineKeyValueStoreDto) {
+  async updateApiEngineKeyValueStore(id: string, dto: UpdateApiEngineKeyValueStoreDto,meta?:any) {
+        try {
+
     const existing = await this.repo.findFirst<ApiEngineKeyValueStore>('apiEngineKeyValueStore', {
       id,
       isDeleted: false,
     });
 
     if (!existing) {
+      this.logger.warn(
+          { action: 'UPDATE_API_ENGINE_KEY_VALUE_STORE_NOT_FOUND', storeId: id },
+          'Key value store not found for update'
+        );
       return ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND);
     }
 
     if (
+      
       (dto.keyName && dto.keyName !== existing.keyName) ||
       (dto.categoryId && dto.categoryId !== existing.categoryId)
     ) {
@@ -269,13 +470,21 @@ export class ApiEngineKeyValueStoreService {
       });
 
       if (duplicate) {
+     this.logger.warn(
+            {
+              action: 'UPDATE_API_ENGINE_KEY_VALUE_STORE_DUPLICATE',
+              keyName: dto.keyName,
+              categoryId: dto.categoryId,
+            },
+            'Duplicate key name found while updating key value store'
+          );
         return ResponseFactory.conflict(ResponseMessages.KEY_VALUE.ALREADY_EXISTS);
       }
     }
     const parsedMetadata =
-    typeof dto.metadata === 'string'
-      ? JSON.parse(dto.metadata)
-      : dto.metadata ?? existing.metadata;
+      typeof dto.metadata === 'string'
+        ? JSON.parse(dto.metadata)
+        : dto.metadata ?? existing.metadata;
     const updated = await this.repo.update<ApiEngineKeyValueStore, Partial<ApiEngineKeyValueStore>>(
       'apiEngineKeyValueStore',
       { id },
@@ -286,41 +495,156 @@ export class ApiEngineKeyValueStoreService {
         metadata: parsedMetadata,
         isActive: dto.isActive ?? existing.isActive,
         updatedAt: new Date(),
-        
+
+      }
+    );
+  this.logger.info(
+        { action: 'UPDATE_API_ENGINE_KEY_VALUE_STORE_SUCCESS', storeId: updated.id },
+        'Key value store updated successfully'
+      );
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalKeyValueStore'),
+        entityId: updated.id,
+        actionDesc: 'UPDATE',
+        sourceService: 'api-engine-service',
+        severity: 'INFO',
+        fullBeforeData: existing,
+        fullAfterData: updated,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+    return updated;
+  }catch (error) {
+      this.logger.error(
+        { action: 'UPDATE_API_ENGINE_KEY_VALUE_STORE_ERROR', storeId: id, error: error.message },
+        'Error updating key value store'
+      );
+      await this.auditHelper.log({
+        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalKeyValueStore'),
+        actionDesc: 'UPDATE',
+        sourceService: 'api-engine-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
+      throw error;
+    }
+  }
+
+
+  async deleteApiEngineKeyValueStore(ids: string[] | string, meta?: any) {
+  try {
+    const idArray = Array.isArray(ids)
+      ? ids.filter(Boolean)
+      : ids.split(',').map((id) => id.trim()).filter(Boolean);
+
+    if (idArray.length === 0) {
+      return ResponseFactory.badRequest("No valid IDs provided");
+    }
+
+    // -------------------------------
+    // 1. Fetch existing key-value items
+    // -------------------------------
+    const existing = await this.repo.findAll<ApiEngineKeyValueStore>(
+      'apiEngineKeyValueStore',
+      {
+        where: { id: { in: idArray }, isDeleted: false },
       }
     );
 
-    return updated;
-  }
+    const existingIds = existing.map((e) => e.id);
 
-
-  async deleteApiEngineKeyValueStore(ids: string[] | string) {
-    const idArray = Array.isArray(ids)
-      ? ids.filter(Boolean)
-      : ids.split(',').map(id => id.trim()).filter(Boolean);
-
-    const existing = await this.repo.findAll<ApiEngineKeyValueStore>('apiEngineKeyValueStore', {
-      where: { id: { in: idArray }, isDeleted: false },
-    });
-
-    const foundIds = existing.map(kv => kv.id);
-    const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+    // IDs not found
+    const notFoundIds = idArray.filter((id) => !existingIds.includes(id));
     if (notFoundIds.length > 0) {
-      ResponseFactory.notFound(
+      return ResponseFactory.notFound(
         `Key Value Store with IDs ${notFoundIds.join(', ')} not found or already deleted`
       );
     }
-    await Promise.all(
-      foundIds.map(id => {
-        console.log('Soft deleting  Key Value Store ID:', id);
-        return this.repo.update<ApiEngineKeyValueStore, Partial<ApiEngineKeyValueStore>>(
-          'apiEngineKeyValueStore',
-          { id },
-          { isDeleted: true, updatedAt: new Date() }
-        );
-      })
+
+    // -------------------------------
+    // 2. Check if any ID is used as a parent
+    // -------------------------------
+    const children = await this.repo.findAll<ApiEngineKeyValueStore>(
+      'apiEngineKeyValueStore',
+      {
+        where: {
+          parentKeyId: { in: existingIds },
+          isDeleted: false,
+        },
+      }
     );
 
+    if (children.length > 0) {
+      const parentBlockedIds = [...new Set(children.map((c) => c.parentKeyId))];
+      return ResponseFactory.conflict(
+        `Cannot delete Key Value Store(s) because they are parent of other keys: ${parentBlockedIds.join(', ')}`
+      );
+    }
 
+    // -------------------------------
+    // 3. Soft delete all records in SINGLE QUERY (NO LOOP)
+    // -------------------------------
+    await this.prisma.apiEngineKeyValueStore.updateMany({
+      where: { id: { in: existingIds } },
+      data: { isDeleted: true, updatedAt: new Date() },
+    });
+
+    this.logger.info(
+      { action: 'DELETE_KEY_VALUE_STORE_SUCCESS', ids: existingIds },
+      'Key Value Stores deleted successfully'
+    );
+
+    await this.auditHelper
+      .log({
+        entityId: existingIds.join(','),
+        actionDesc: 'DELETE',
+        sourceService: 'api-engine-service',
+        severity: 'INFO',
+        metadata: { deletedIds: existingIds },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      })
+      .catch((err) =>
+        this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
+      );
+
+    return ResponseFactory.success(existingIds, 'Key Value Store(s) deleted successfully');
+  } catch (error) {
+    this.logger.error(
+      {
+        action: 'DELETE_API_ENGINE_KEY_VALUE_STORE_ERROR',
+        error: error.message,
+        stack: error.stack,
+      },
+      'Error occurred while deleting Key Value Store'
+    );
+
+    await this.auditHelper
+      .log({
+        actionDesc: 'DELETE',
+        sourceService: 'api-engine-service',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      })
+      .catch((err) =>
+        this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
+      );
+
+    throw error;
   }
+}
+
 }
