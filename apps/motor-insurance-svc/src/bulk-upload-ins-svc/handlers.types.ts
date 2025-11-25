@@ -1,9 +1,9 @@
 import { DynamicGrpcValidationService } from "../../../../libs/grpc/dynamic-grpc-validation.service";
 import { PrismaService } from "../prisma/prisma.service";
-import * as PrismaClient from '@prisma/client';
+import { Prisma } from '@prisma/client';
 
 export interface HandlerContext {
-  prisma: PrismaService | PrismaClient.Prisma.TransactionClient;
+  prisma: PrismaService | Prisma.TransactionClient;
   grpcValidator: DynamicGrpcValidationService;
 }
 
