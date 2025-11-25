@@ -80,9 +80,6 @@ services:
       - SERVICE=api-engine-svc
       - NODE_ENV=development
       - LOCAL=false
-    depends_on:
-      - master-management-svc
-      - motor-insurance-svc
 
   # audit-svc:
   #   build:
