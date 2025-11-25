@@ -18,7 +18,7 @@ interface InsurerRegistryGrpc {
     limit: number;
     filters?: Record<string, string>;
   }): Observable<{
-    insurer_registries: InsurerRegistryInterface[];
+    insurerRegistries: InsurerRegistryInterface[];
     total_count: number;
     page: number;
     page_size: number;
@@ -51,13 +51,13 @@ export class InsurerRegistryService implements OnModuleInit {
     console.log('Client - Create request:', JSON.stringify(dto, null, 2));
     const response = await firstValueFrom(this.grpcService.CreateInsurerRegistry(dto));
     console.log('Client - Create response:', JSON.stringify(response, null, 2));
+    console.log('responseresponseresponse', response);
     
     // Add validation
     if (!response || !response.insurer_registry) {
       console.error('Client - Invalid response structure:', response);
       throw new Error('Invalid response from gRPC service');
     }
-    
     return response.insurer_registry;
   }
 
@@ -65,6 +65,7 @@ export class InsurerRegistryService implements OnModuleInit {
     console.log('Client - Get request:', id);
     
     const response = await firstValueFrom(this.grpcService.GetInsurerRegistry({ id }));
+    console.log('Client - Get response received:', JSON.stringify(response, null, 2));
     
     // Detailed validation
     if (!response) {
@@ -111,25 +112,39 @@ export class InsurerRegistryService implements OnModuleInit {
 
     console.log('Client - List request:', JSON.stringify(grpcPayload, null, 2));
 
-    const response = await firstValueFrom(
-      this.grpcService.ListInsurerRegistries(grpcPayload),
-    );    
-    
-    if (!response) {
-      return {
-        insurer_registries: [],
-        total_count: 0,
-        page: grpcPayload.page,
-        page_size: 0,
-      };
-    }
+    try {
+      const response = await firstValueFrom(
+        this.grpcService.ListInsurerRegistries(grpcPayload),
+      );
+      
+      console.log('Client - List RAW response received:', JSON.stringify(response, null, 2));
+      
+      if (!response) {
+        console.warn('Client - Empty response from gRPC service');
+        return {
+          insurer_registries: [],
+          total_count: 0,
+          page: grpcPayload.page,
+          page_size: 0,
+        };
+      }      
+      // Extract the response fields explicitly
+      const insurerRegistries = response.insurerRegistries || [];
+      const totalCount = response.total_count || 0;
+      const responsePage = response.page || grpcPayload.page;
+      const responsePageSize = response.page_size || grpcPayload.limit;
 
-    return {
-      insurer_registries: response.insurer_registries,
-      total_count: response.total_count,
-      page: response.page ,
-      page_size: Math.ceil((response.total_count || 0) / grpcPayload.limit),
-    };
+
+      return {
+        insurer_registries: insurerRegistries,
+        total_count: totalCount,
+        page: responsePage,
+        page_size: Math.ceil(totalCount / grpcPayload.limit),
+      };
+    } catch (error) {
+      console.error('Client - List Error:', error);
+      throw error;
+    }
   }
 
   async deleteInsurerRegistries(dto: DeleteInsurerRegistryDto) {

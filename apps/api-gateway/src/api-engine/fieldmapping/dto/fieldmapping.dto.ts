@@ -1,7 +1,8 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
 import { Transform } from "class-transformer";
-import { IsOptional, IsBoolean, IsString, IsEnum } from "class-validator";
+import { IsOptional, IsBoolean, IsString } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger/dist";
+import { DataDirection } from "@app/shared/enums/api-engine-svc.enums";
 
 export class CreateFieldMappingDto {
     @ApiProperty({
@@ -46,8 +47,13 @@ export class CreateFieldMappingDto {
         }
         return value;
     })
-    mappingConfig?:Record<string, any>;
-
+    mappingConfig?:string;
+ @ApiProperty({
+    description: 'Data direction',
+    example: "request_001"
+  })
+  @IsString()
+  dataDirectionId: DataDirection;
     @ApiProperty({
         example: "proposalRequest.customer.name",
         required: false,
@@ -135,7 +141,7 @@ export class UpdateFieldMappingDto {
         }
         return value;
     })
-    mappingConfig?: Record<string, any>;
+    mappingConfig?: string;
 
     @ApiPropertyOptional({
         example: "proposalRequest.customer.name",
@@ -147,12 +153,12 @@ export class UpdateFieldMappingDto {
     externalFieldPath?: string;
 
     @ApiPropertyOptional({
-        example: "request",
+        example: "request-001",
         description: "Specifies the direction of data mapping (request, response, both)",
     })
     @IsOptional()
     
-    dataDirection: string;
+    dataDirectionId: string;
 
     @ApiPropertyOptional({
         example: "b7e89aaf-812d-4a2f-a64d-d1b2db456bb8",
@@ -200,7 +206,10 @@ export class ListFieldMappingDto extends PaginationDto{
   @IsString()
   @IsOptional()
   transformFnId?: string;
- 
+ @ApiProperty({  description: 'dataDirectionId', required: false })
+  @IsString()
+  @IsOptional()
+  dataDirectionId?: string;
 
 }
 

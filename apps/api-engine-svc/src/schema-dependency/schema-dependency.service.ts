@@ -18,19 +18,23 @@ export class SchemaDependencyService {
 
   async createSchemaDependency(dto: CreateSchemaDependencyDto): Promise<any> {
 
-    const [schema, dependency] = await Promise.all([
+    const [schema, dependency,dependencyType] = await Promise.all([
       this.repo.findFirst('schema',{ id: dto.schemaId, isDeleted: false } ),
       this.repo.findFirst('schema', { id: dto.dependsOnSchemaId, isDeleted: false } ),
+        this.repo.findFirst('apiEngineKeyValueStore', { id: dto.dependencyTypeId, isDeleted: false } ),
+
     ]);
 
     if (!schema || !dependency) {
       return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
     }
-
+ if ( !dependencyType) {
+      return ResponseFactory.notFound(ResponseMessages.SCHEMA.DEPENDENT_TYPE_FOUND);
+    }
     const existingDependency = await this.repo.findFirst('schemaDependency', {
       schemaId: dto.schemaId,
       dependsOnSchemaId: dto.dependsOnSchemaId,
-      dependencyType: dto.dependencyType,
+      dependencyTypeId: dto.dependencyTypeId,
       versionConstraint: dto.versionConstraint,
 
     });
@@ -59,7 +63,7 @@ export class SchemaDependencyService {
     const newDependency = await this.repo.create('schemaDependency', {
       schemaId: dto.schemaId,
       dependsOnSchemaId: dto.dependsOnSchemaId ?? null,
-      dependencyType: dto.dependencyType,
+      dependencyTypeId: dto.dependencyTypeId,
       isRequired: dto.isRequired ?? true,
       isActive: dto.isActive ?? true,
 
@@ -74,7 +78,7 @@ export class SchemaDependencyService {
       'schemaDependency',
       { id, isDeleted: false },
       undefined,
-      { schema: true, dependsOnSchema: true }
+      { schema: true, dependsOnSchema: true,dependencyType:true }
     );
 
     if (!dependency) {
@@ -109,6 +113,18 @@ export class SchemaDependencyService {
       );
     }
   }
+if (dto.dependencyTypeId) {
+  const dependencyType = await this.repo.findFirst('apiEngineKeyValueStore', {
+    id: dto.dependencyTypeId,
+    isDeleted: false,
+  });
+
+  if (!dependencyType) {
+    return ResponseFactory.notFound(
+      ResponseMessages.SCHEMA.DEPENDENT_TYPE_FOUND
+    );
+  }
+}
 
   if (dto.dependsOnSchemaId) {
     const dependsSchema = await this.repo.findFirst('schema', {
@@ -128,7 +144,7 @@ export class SchemaDependencyService {
     {
       schemaId: dto.schemaId ?? existing.schemaId,
       dependsOnSchemaId: dto.dependsOnSchemaId ?? existing.dependsOnSchemaId,
-      dependencyType: dto.dependencyType ?? existing.dependencyType,
+      dependencyTypeId: dto.dependencyTypeId ?? existing.dependencyType,
       versionConstraint: dto.versionConstraint ?? existing.versionConstraint,
       isRequired: dto.isRequired ?? existing.isRequired,
       isActive: dto.isActive ?? existing.isActive,
@@ -212,6 +228,7 @@ export class SchemaDependencyService {
     query.include = {
       schema: true,
       dependsOnSchema: true,
+      dependencyType:true,
     };
   }
 

@@ -4,9 +4,12 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { CreateInsurerBankBranchDto, UpdateInsurerBankBranchDto } from '../model/dtos/insurer-bank-branch.dto';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 import { ResponseFactory } from '@app/shared';
+import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 
 @Injectable()
 export class InsurerBankBranchService {
+    private readonly repo: RepositoryService;
+  
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
@@ -15,7 +18,7 @@ export class InsurerBankBranchService {
   async createBankBranch(dto: CreateInsurerBankBranchDto) {
     try {
       // Validate iBankId and check if gInsurerId matches
-      const insurerBank = await this.prisma.insurerBank.findUnique({
+      const insurerBank : any = await this.repo.findUnique('insurerBank',{
         where: { id: dto.iBankId, isDeleted: false },
       });
 
@@ -53,7 +56,7 @@ export class InsurerBankBranchService {
         ),
       ]);
    
-      const create = await this.prisma.insurerBankBranch.create({
+      const create : any = await this.repo.create('insurerBankBranch',{
         data: {
           gInsurerId: dto.gInsurerId,
           gBankBranchId: dto.gBankBranchId,
@@ -80,20 +83,19 @@ export class InsurerBankBranchService {
       if (error instanceof RpcException) {
         throw error;
       }
-      throw new RpcException({
-        code: 'INTERNAL_ERROR',
-        message: `Failed to create bank branch: ${error.message}`,
-      });
+      ResponseFactory.internalError(
+        `Failed to create bank branch: ${error.message}`,
+      );
     }
   }
 
   async getBankBranch(id: string) {
-    const bankBranch = await this.prisma.insurerBankBranch.findUnique({
+    const bankBranch = await this.repo.findUnique('insurerBankBranch',{
       where: { id, isDeleted: false },
     });
 
     if (!bankBranch) {
-      ResponseFactory.notFound(`Bank Branch with ID ${id} not found`);
+     throw ResponseFactory.notFound(`Bank Branch with ID ${id} not found`);
     }
 
     const enriched = await this.enrichWithNames(bankBranch);
@@ -101,7 +103,7 @@ export class InsurerBankBranchService {
   }
 
   async updateBankBranch(dto: { id: string } & UpdateInsurerBankBranchDto) {
-    const existing = await this.prisma.insurerBankBranch.findUnique({
+    const existing : any = await this.repo.findUnique('insurerBankBranch',{
       where: { id: dto.id, isDeleted: false },
     });
 
@@ -114,7 +116,7 @@ export class InsurerBankBranchService {
       const iBankIdToCheck = dto.iBankId ?? existing?.iBankId;
       const gInsurerIdToCheck = dto.gInsurerId ?? existing?.gInsurerId;
 
-      const insurerBank = await this.prisma.insurerBank.findUnique({
+      const insurerBank : any = await this.repo.findUnique('insurerBank',{
         where: { id: iBankIdToCheck, isDeleted: false },
       });
 
@@ -156,9 +158,9 @@ export class InsurerBankBranchService {
         );
       }
 
-      const updated = await this.prisma.insurerBankBranch.update({
-        where: { id: dto.id },
-        data: {
+      const updated = await this.repo.update('insurerBankBranch',
+      { id: dto.id },
+       {
           gInsurerId: dto.gInsurerId ?? existing?.gInsurerId,
           gBankBranchId: dto.gBankBranchId ?? existing?.gBankBranchId,
           code: dto.code ?? existing?.code,
@@ -169,7 +171,7 @@ export class InsurerBankBranchService {
           updatedBy: dto.updatedBy,
           updatedAt: new Date(),
         },
-      });
+      );
 
       const enriched = await this.enrichWithNames(updated);
       return ResponseFactory.success(enriched, 'Bank branch updated successfully');
@@ -177,10 +179,9 @@ export class InsurerBankBranchService {
       if (error instanceof RpcException) {
         throw error;
       }
-      throw new RpcException({
-        code: 'INTERNAL_ERROR',
-        message: `Failed to update bank branch: ${error.message}`,
-      });
+      ResponseFactory.internalError(
+      `Failed to update bank branch: ${error.message}`,
+      );
     }
   }
 
@@ -220,9 +221,9 @@ export class InsurerBankBranchService {
         ];
       }
 
-      const [items, totalItems] = await Promise.all([
+      const [items, totalItems] : any = await Promise.all([
         dropdown
-          ? this.prisma.insurerBankBranch.findMany({
+          ? this.repo.findAll('insurerBankBranch',{
               skip,
               take: limit,
               where,
@@ -243,7 +244,7 @@ export class InsurerBankBranchService {
                 },
               },
             })
-          : this.prisma.insurerBankBranch.findMany({
+          : this.repo.findAll('insurerBankBranch',{
               skip,
               take: limit,
               where,
@@ -257,7 +258,7 @@ export class InsurerBankBranchService {
                 },
               },
             }),
-        this.prisma.insurerBankBranch.count({ where }),
+        this.repo.count('insurerBankBranch',{ where }),
       ]);
 
       // Enrich items with names if not dropdown
@@ -283,15 +284,14 @@ export class InsurerBankBranchService {
 
       return { items: enrichedItems, totalItems };
     } catch (error) {
-      throw new RpcException({
-        code: 'INTERNAL_ERROR',
-        message: `Failed to list bank branches: ${error.message}`,
-      });
+      ResponseFactory.internalError(
+       `Failed to list bank branches: ${error.message}`,
+      );
     }
   }
 
   async deleteBankBranch(ids: string[]) {
-    const existing = await this.prisma.insurerBankBranch.findMany({
+    const existing: any = await this.repo.findAll('insurerBankBranch',{
       where: {
         id: { in: ids },
         isDeleted: false,
@@ -302,27 +302,23 @@ export class InsurerBankBranchService {
     if (existing.length !== ids.length) {
       const foundIds = existing.map((item) => item.id);
       const notFoundIds = ids.filter((id) => !foundIds.includes(id));
-      throw new RpcException({
-        code: 'NOT_FOUND',
-        message: `Bank Branch(es) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`,
-      });
+      ResponseFactory.notFound( `Bank Branch(es) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`,
+      );
     }
 
     try {
-      await this.prisma.insurerBankBranch.updateMany({
-        where: { id: { in: ids } },
-        data: {
+      await this.repo.updateMany('insurerBankBranch',
+        { id: { in: ids } },
+         {
           isDeleted: true,
           deletedAt: new Date(),
-        },
       });
 
       return { deleted: ids.length, ids };
     } catch (error) {
-      throw new RpcException({
-        code: 'INTERNAL_ERROR',
-        message: `Failed to delete bank branches: ${error.message}`,
-      });
+      ResponseFactory.internalError(
+        `Failed to delete bank branches: ${error.message}`,
+      );
     }
   }
 
@@ -352,8 +348,7 @@ export class InsurerBankBranchService {
       // Get iBankName if not already included
       let iBankName = bankBranch.iBankName || null;
       if (!iBankName && bankBranch.iBankId) {
-        const insurerBank = await this.prisma.insurerBank
-          .findUnique({
+        const insurerBank : any = await this.repo.findUnique('insurerBank',{
             where: { id: bankBranch.iBankId, isDeleted: false },
             select: { name: true },
           })

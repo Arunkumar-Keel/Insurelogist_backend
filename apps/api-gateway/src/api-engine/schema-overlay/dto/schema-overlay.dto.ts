@@ -3,11 +3,11 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsString, IsOptional, IsObject, IsBoolean } from 'class-validator';
 
 export class CreateSchemaOverlayDto {
-    @ApiProperty({ description: 'Base Schema ID linked to this overlay' })
+    @ApiProperty({ description: 'Base Schema ID linked to this overlay',example:'sch001' })
     @IsString()
     baseSchemaId: string;
 
-    @ApiProperty({ description: 'Insurer Registry ID linked to this overlay' })
+    @ApiProperty({ description: 'Insurer Registry ID linked to this overlay',example:'ins-001'})
     @IsString()
     iRegistryId: string;
 
@@ -16,14 +16,14 @@ export class CreateSchemaOverlayDto {
     overlayName: string;
     @ApiProperty({ description: 'Overlay type', example: 'add' })
     @IsString()
-    overlayType: string;
+    overlayTypeId: string;
 
     @ApiProperty({
         description: 'Overlay schema data (JSON structure)',
         example: { fields: ['policyNumber', 'insuredName'] },
     })
     @IsObject()
-    overlaySchema: Record<string, any>;
+    overlaySchema: string;
 
     @ApiProperty({
         description: 'API version for the overlay',
@@ -80,7 +80,7 @@ export class UpdateSchemaOverlayDto {
     @ApiProperty({ description: 'Overlay type', example: 'add' })
     @IsOptional()
     @IsString()
-    overlayType: string;
+    overlayTypeId: string;
 
     @ApiProperty({
         description: 'Overlay schema data (JSON structure)',
@@ -89,7 +89,7 @@ export class UpdateSchemaOverlayDto {
     @IsOptional()
 
     @IsObject()
-    overlaySchema: Record<string, any>;
+    overlaySchema: string;
 
     @ApiProperty({
         description: 'API version for the overlay',
@@ -142,4 +142,8 @@ export class ListSchemaoverlay extends PaginationDto{
     @IsOptional()
     @IsString()
     iRegistryId: string;
+      @ApiProperty({ description: 'Overlay Type ID linked to this overlay',required:false})
+    @IsOptional()
+    @IsString()
+    overlayTypeId?:string;
 }

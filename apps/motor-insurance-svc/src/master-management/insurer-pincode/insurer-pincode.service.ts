@@ -1,15 +1,17 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { RpcException } from '@nestjs/microservices';
-import { status } from '@grpc/grpc-js/build/src';
 import { CreateInsurerPincodeDto, UpdateInsurerPincodeDto } from './dto/insurer-pincode.dto';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
+import { RepositoryService } from '@app/shared/repositories/prisma.respository';
+import { ResponseFactory } from '@app/shared';
 
 @Injectable()
 export class InsurerPincodeService {
+      private readonly repo: RepositoryService;
+  
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
@@ -71,7 +73,7 @@ export class InsurerPincodeService {
       );
 
 
-      const createInsurerPincode = await this.prisma.insurerPinCode.create({
+      const createInsurerPincode: any = await this.repo.create('insurerPinCode',{
         data: {
           gInsurerId: dto.gInsurerId,
           gPincodeId: dto.gPincodeId,
@@ -112,38 +114,34 @@ export class InsurerPincodeService {
       ...meta,
     }).catch(err => this.logger.error('Audit log failed', err));
       if (error.code === 'P2002') {
-        throw new RpcException({
-          code: status.ALREADY_EXISTS,
-          message: 'Duplicate pincode entry.',
-        });
+         ResponseFactory.conflict(
+        'Duplicate pincode entry.'
+        );
       }
 
       if (error.code === 'P2003') {
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: 'Referenced entity not found. Check city and insurer references.',
-        });
+        ResponseFactory.notFound(
+        'Referenced entity not found. Check city and insurer references.',
+        );
       }
 
-      throw new RpcException({
-        code: status.INTERNAL,
-        message: error.message || 'Internal server error',
-      });
+      ResponseFactory.internalError(
+       error.message || 'Internal server error'
+      );
     }
   }
 
   async getPincode(id: string,meta?:any) {
       try {
-    const pincode = await this.prisma.insurerPinCode.findUnique({
+    const pincode : any= await this.repo.findUnique('insurerPinCode',{
       where: { id },
       include: { city: true },
     });
 
     if (!pincode || pincode.isDeleted) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Pincode with ID ${id} not found`,
-      });
+      ResponseFactory.notFound(
+         `Pincode with ID ${id} not found`,
+      );
     }
  this.logger.info(
         { action: 'GET_PINCODE_SUCCESS', pincodeId: id },
@@ -214,7 +212,7 @@ this.logger.error(
     let total: number;
 
     if (dropdown) {
-      items = await this.prisma.insurerPinCode.findMany({
+      items = await this.repo.findAll('insurerPinCode',{
         where,
         orderBy,
         take,
@@ -265,31 +263,28 @@ this.logger.error(
         'general pin code',
       );
     }
-    const existing = await this.prisma.insurerPinCode.findUnique({ where: { id } });
+    const existing : any= await this.repo.findUnique('insurerPinCode',{ where: { id } });
 
     if (!existing || existing.isDeleted) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Pincode with ID ${id} not found`,
-      });
+      ResponseFactory.notFound(
+       `Pincode with ID ${id} not found`,
+      );
     }
 
     if (dto.pinCode && dto.pinCode !== existing.pinCode) {
-      const duplicate = await this.prisma.insurerPinCode.findFirst({
+      const duplicate = await this.repo.findFirst('insurerPinCode',{
         where: { pinCode: dto.pinCode, isDeleted: false, NOT: { id } },
       });
       if (duplicate) {
-        throw new RpcException({
-          code: status.ALREADY_EXISTS,
-          message: `Pincode "${dto.pinCode}" already exists`,
-        });
+        ResponseFactory.conflict(
+          `Pincode "${dto.pinCode}" already exists`,
+        );
       }
     }
-
-    const updateInsurerPincode = await this.prisma.insurerPinCode.update({
-      where: { id },
-      data: dto,
-    });
+    const updateInsurerPincode = await this.repo.update('insurerPinCode',
+    { id },
+      dto,
+    );
     this.logger.info({ action: 'UPDATE_PINCODE_SUCCESS', pincodeId: id }, 'Pincode updated successfully');
       await this.auditHelper.log({
         entityId: id,
@@ -327,7 +322,7 @@ this.logger.error(
 
     const idArray = Array.isArray(ids) ? ids : [ids];
 
-    const existing = await this.prisma.insurerPinCode.findMany({
+    const existing : any= await this.repo.findAll('insurerPinCode',{
       where: { id: { in: idArray }, isDeleted: false },
     });
 
@@ -335,16 +330,15 @@ this.logger.error(
     const notFoundIds = idArray.filter((id) => !foundIds.includes(id));
 
     if (notFoundIds.length > 0) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Pincode with IDs ${notFoundIds.join(', ')} not found or already deleted`,
-      });
+      ResponseFactory.notFound(
+        `Pincode with IDs ${notFoundIds.join(', ')} not found or already deleted`,
+      );
     }
 
-    await this.prisma.insurerPinCode.updateMany({
-      where: { id: { in: idArray } },
-      data: { isDeleted: true, isActive: false },
-    });
+    await this.repo.updateMany('insurerPinCode',
+     { id: { in: idArray } },
+     { isDeleted: true, isActive: false },
+    );
   }
   catch(error){
     this.logger.error({ action: 'DELETE_PINCODE_ERROR', error: error.message, ids });

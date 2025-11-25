@@ -7,8 +7,11 @@ import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
 import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
+import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 @Injectable()
 export class InsurerVehicleBodyTypeService {
+    private readonly repo: RepositoryService;
+  
   constructor(private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
      private readonly auditHelper: AuditPublisher,
@@ -35,7 +38,7 @@ try{
       )
       
       
-    const bodyType = await this.prisma.insurerBodyType.create({
+    const bodyType : any = await this.repo.create('insurerBodyType',{
       data: {
         gInsurerId: dto.gInsurerId,
         mBodyTypeId: dto.mBodyTypeId,
@@ -95,12 +98,12 @@ try{
 async getVehicleBodyType(id: string,meta?: any) {
       try {
 
-  const bodyType = await this.prisma.insurerBodyType.findUnique({
+  const bodyType : any = await this.repo.findUnique('insurerBodyType',{
     where: { id },
   });
 
   if (!bodyType) {
-    throw new NotFoundException(`Vehicle body type with ID ${id} not found`);
+    ResponseFactory.notFound(`Vehicle body type with ID ${id} not found`);
   }
 
   let insurer: any = null;
@@ -179,12 +182,12 @@ async getVehicleBodyType(id: string,meta?: any) {
  async updateVehicleBodyType(dto: { id: string } & UpdateInsurerVehBodyTypeDto,meta?:any) {  
       try {
 
-  const existing = await this.prisma.insurerBodyType.findUnique({
+  const existing = await this.repo.findUnique('insurerBodyType',{
     where: { id: dto.id },
   });
 
   if (!existing) {
-    throw new NotFoundException(`Vehicle body type with ID ${dto.id} not found`);
+   ResponseFactory.notFound(`Vehicle body type with ID ${dto.id} not found`);
   }
 
   const updated = await this.prisma.insurerBodyType.update({
@@ -325,8 +328,8 @@ async getVehicleBodyType(id: string,meta?: any) {
         updatedAt: true,
       };
 
-  const [items, totalItems] = await Promise.all([
-    this.prisma.insurerBodyType.findMany({
+  const [items, totalItems] : any = await Promise.all([
+    this.repo.findAll('insurerBodyType',{
       skip,
       take: limit,
       where,
@@ -379,7 +382,7 @@ async getVehicleBodyType(id: string,meta?: any) {
 
  async deleteVehicleBodyType(ids: string[], meta?: any) {
   try {
-    const existing = await this.prisma.insurerBodyType.findMany({
+    const existing : any = await this.repo.findAll('insurerBodyType',{
       where: { 
         id: { in: ids },
         isDeleted: false, 
@@ -392,16 +395,16 @@ async getVehicleBodyType(id: string,meta?: any) {
     // ✅ Check missing IDs
     if (foundIds.length !== ids.length) {
       const notFoundIds = ids.filter(id => !foundIds.includes(id));
-      throw new RpcException(
+      ResponseFactory.notFound(
         `Vehicle body type(s) with ID(s) ${notFoundIds.join(', ')} not found`
       );
     }
 
     // ✅ Perform soft delete
-    await this.prisma.insurerBodyType.updateMany({
-      where: { id: { in: foundIds } },
-      data: { isDeleted: true },
-    });
+    await this.repo.updateMany('insurerBodyType',
+       { id: { in: foundIds } },
+    { isDeleted: true },
+    );
 
     // ✅ Audit log (success)
     await this.auditHelper

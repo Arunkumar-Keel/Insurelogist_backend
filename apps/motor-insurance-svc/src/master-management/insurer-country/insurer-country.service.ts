@@ -1,7 +1,5 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { RpcException } from '@nestjs/microservices';
-import { status } from '@grpc/grpc-js/build/src';
 import {
   CreateInsurerCountryDto,
   UpdateInsurerCountryDto,
@@ -10,9 +8,13 @@ import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
+import { RepositoryService } from '@app/shared/repositories/prisma.respository';
+import { ResponseFactory } from '@app/shared';
 
 @Injectable()
 export class InsurerCountryService {
+        private readonly repo: RepositoryService;
+  
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
@@ -102,7 +104,9 @@ export class InsurerCountryService {
       );
       console.log('countrycountry', country);
 
-      const created = await this.prisma.insurerCountry.create({
+      const created : any = await this.repo.create(
+        'insurerCountry',
+        {
         data: {
           gInsurerId: dto.gInsurerId,
           gCountryId: dto.gCountryId,
@@ -162,27 +166,26 @@ export class InsurerCountryService {
 
       // Throw the actual business error for API response
       if (err.code === 'P2002') {
-        throw new RpcException({
-          code: status.ALREADY_EXISTS,
-          message: `Country with this ${err.meta?.target?.join(', ')} already exists`,
-        });
+        ResponseFactory.conflict(
+          `Country with this ${err.meta?.target?.join(', ')} already exists`,
+        );
       }
 
-      throw new RpcException({
-        code: status.INTERNAL,
-        message: err.message || 'Internal server error',
-      });
+      ResponseFactory.internalError(
+         err.message || 'Internal server error',
+      );
     }
   }
 
   async getCountry(id: string, meta?: any) {
     try {
-      const country = await this.prisma.insurerCountry.findUnique({
+      const country = await this.repo.findUnique(
+        'insurerCountry',{
         where: { id },
       });
 
       if (!country) {
-        throw new NotFoundException(`Country with ID ${id} not found`);
+        ResponseFactory.notFound(`Country with ID ${id} not found`);
       }
 
       this.auditHelper
@@ -249,7 +252,7 @@ export class InsurerCountryService {
     let total: number;
 
     if (dropdown) {
-      items = await this.prisma.insurerCountry.findMany({
+      items = await this.repo.findAll('insurerCountry',{
         where,
         orderBy,
         take,
@@ -292,10 +295,9 @@ export class InsurerCountryService {
           { action: 'UPDATE_INSURER_COUNTRY_NOT_FOUND', id, requestId: meta?.requestId },
           'Insurer Country not found for update',
         );
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `Insurer Country with ID ${id} not found`,
-        });
+        ResponseFactory.notFound(
+        `Insurer Country with ID ${id} not found`,
+        );
       }
 
       if (dto.code && dto.code !== existing.code) {
@@ -312,10 +314,9 @@ export class InsurerCountryService {
             { action: 'UPDATE_INSURER_COUNTRY_DUPLICATE', id, requestId: meta?.requestId },
             'Duplicate country exists'
           );
-          throw new RpcException({
-            code: status.ALREADY_EXISTS,
-            message: `Country with code "${dto.code}" already exists`,
-          });
+          ResponseFactory.conflict(
+            `Country with code "${dto.code}" already exists`,
+          );
         }
       }
 
@@ -334,24 +335,24 @@ export class InsurerCountryService {
             { action: 'UPDATE_INSURER_COUNTRY_DUPLICATE', id, requestId: meta?.requestId },
             'Duplicate country exists'
           );
-          throw new RpcException({
-            code: status.ALREADY_EXISTS,
-            message: `Country with name "${dto.name}" already exists`,
-          });
+          ResponseFactory.conflict(
+           `Country with name "${dto.name}" already exists`
+          );
         }
       }
 
-      const updatedCountry = await this.prisma.insurerCountry.update({
-        where: { id },
-        data: {
-          name: dto.name ?? existing.name,
-          code: dto.code ?? existing.code,
-          countryCode: dto.countryCode ?? existing.countryCode,
-          isActive: dto.isActive ?? existing.isActive,
-          updatedBy: dto.createdBy ?? existing.updatedBy,
-          updatedAt: new Date(),
-        },
-      });
+      const updatedCountry = await this.repo.update(
+  'insurerCountry',
+  { id },
+  {
+    name: dto.name ?? existing.name,
+    code: dto.code ?? existing.code,
+    countryCode: dto.countryCode ?? existing.countryCode,
+    isActive: dto.isActive ?? existing.isActive,
+    updatedBy: dto.createdBy ?? existing.updatedBy,
+    updatedAt: new Date(),
+  }
+);
 
       // Log success in pino logger
       this.logger.info(
@@ -406,38 +407,36 @@ export class InsurerCountryService {
     const validIds = idArray.filter((id) => id && id.trim() !== '');
 
     if (validIds.length === 0) {
-      throw new RpcException({
-        code: status.INVALID_ARGUMENT,
-        message: 'No valid IDs provided for deletion',
-      });
+       ResponseFactory.badRequest(
+       'No valid IDs provided for deletion',
+      );
     }
 
-    const existingCountries = await this.prisma.insurerCountry.findMany({
-      where: {
-        id: { in: validIds },
-        isDeleted: false,
-      },
-    });
+    const existingCountries : any = await this.repo.findAll('insurerCountry', {
+  where: { id: { in: validIds }, isDeleted: false }
+});
+
 
     const foundIds = existingCountries.map((c) => c.id);
     const notFoundIds = validIds.filter((id) => !foundIds.includes(id));
 
     if (notFoundIds.length > 0) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Countries with IDs ${notFoundIds.join(', ')} not found or already deleted`,
-      });
+      ResponseFactory.notFound(
+       `Countries with IDs ${notFoundIds.join(', ')} not found or already deleted`,
+      );
     }
 
     try {
-      await this.prisma.insurerCountry.updateMany({
-        where: { id: { in: foundIds } },
-        data: {
-          isDeleted: true,
-          deletedAt: new Date(),
-          updatedAt: new Date(),
-        },
-      });
+     await this.repo.updateMany(
+  'insurerCountry',
+  { id: { in: foundIds }},
+  {
+    isDeleted: true,
+    deletedAt: new Date(),
+    updatedAt: new Date(),
+  }
+);
+
 
       this.logger.info(
         { action: 'DELETE_COUNTRY_SUCCESS', ids: foundIds, requestId: meta?.requestId },

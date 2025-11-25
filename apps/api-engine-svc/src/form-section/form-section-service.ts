@@ -1,22 +1,22 @@
-
 import { Inject, Injectable } from '@nestjs/common';
 import { CreateFormSectionDto, UpdateFormSectionDto } from '../dtos/form-section.dto';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { ResponseFactory } from '@app/shared';
 import { FormSection } from '../interface/form-section.interface';
-import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
 import { PrismaService } from '../prisma-service/prisma.service';
+import { DynamicGrpcValidationService } from '../../../../libs/grpc/dynamic-grpc-validation.service';
 
 @Injectable()
 export class FormSectionService {
   private readonly repo: RepositoryService;
-
+  
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditHelper: AuditPublisher,
+    private readonly grpcValidator: DynamicGrpcValidationService,
     @Inject('LOGGER') private readonly logger: Logger,
   ) {
     this.repo = new RepositoryService(prisma);
@@ -25,7 +25,15 @@ export class FormSectionService {
   async createFormSection(payload: { meta?: any } & CreateFormSectionDto) {
     const { meta, ...dto } = payload;
     try {
-      // Check for duplicate name within same product
+      // Validate and get product details
+      const product = await this.grpcValidator.verify(
+        'masters',
+        'GetGeneralKeyValueStore',
+        { id: dto.gProductId },
+        'general product',
+        { returnData: true }
+      );
+
       const existing = await this.prisma.formSection.findFirst({
         where: {
           name: dto.name,
@@ -46,11 +54,11 @@ export class FormSectionService {
         data: {
           name: dto.name,
           displayLabel: dto.displayLabel,
-          description: dto.description,
+          description: dto.description ,
           fieldKeys: dto.fieldKeys,
           gProductId: dto.gProductId,
           isActive: dto.isActive ?? true,
-          createdBy: dto.createdBy,
+          createdBy: 'user001',
         },
       });
 
@@ -71,7 +79,11 @@ export class FormSectionService {
         userAgent: meta?.userAgent,
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
-      return newFormSection;
+      // Enrich response with product name
+      return {
+        ...newFormSection,
+        gProductName: product?.keyName || null,
+      };
     } catch (error) {
       this.logger.error(
         {
@@ -132,7 +144,8 @@ export class FormSectionService {
         userAgent: meta?.userAgent,
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
-      return formSection;
+      // Enrich with product name
+      return this.enrichWithProductName(formSection);
     } catch (error) {
       this.logger.error({
         action: 'GET_FORM_SECTION_ERROR',
@@ -209,8 +222,13 @@ export class FormSectionService {
       total = await this.repo.count('formSection', where);
     }
 
+    // Enrich all items with product names
+    const enrichedItems = await Promise.all(
+      items.map(item => this.enrichWithProductName(item))
+    );
+
     return {
-      items,
+      items: enrichedItems,
       totalItems: total,
       currentPage: dropdown ? 0 : page,
       totalPages: dropdown ? 0 : Math.ceil(total / limit),
@@ -233,19 +251,29 @@ export class FormSectionService {
         return ResponseFactory.notFound('Form section not found');
       }
 
+      // Validate product if it's being updated
+      if (dto.gProductId) {
+        await this.grpcValidator.verify(
+          'masters',
+          'GetGeneralKeyValueStore',
+          { id: dto.gProductId },
+          'general product',
+          { returnData: true }
+        );
+      }
+
       if (dto.name || dto.gProductId) {
         const nameToCheck = dto.name ?? existing.name;
         const productIdToCheck = dto.gProductId ?? existing.gProductId;
 
         const duplicate = await this.prisma.formSection.findFirst({
-  where: {
-    name: nameToCheck,
-    gProductId: productIdToCheck,
-    isDeleted: false,
-    NOT: { id },
-  },
-});
-
+          where: {
+            name: nameToCheck,
+            gProductId: productIdToCheck,
+            isDeleted: false,
+            NOT: { id },
+          },
+        });
 
         if (duplicate) {
           this.logger.warn({
@@ -268,7 +296,7 @@ export class FormSectionService {
           fieldKeys: dto.fieldKeys ?? existing.fieldKeys,
           gProductId: dto.gProductId ?? existing.gProductId,
           isActive: dto.isActive ?? existing.isActive,
-          updatedBy: dto.updatedBy,
+          updatedBy: 'user002',
           updatedAt: new Date(),
         }
       );
@@ -292,7 +320,8 @@ export class FormSectionService {
         userAgent: meta?.userAgent,
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
-      return updated;
+      // Enrich with product name
+      return this.enrichWithProductName(updated);
     } catch (error) {
       this.logger.error({
         action: 'UPDATE_FORM_SECTION_ERROR',
@@ -422,12 +451,46 @@ export class FormSectionService {
       this.prisma.formSection.count({ where }),
     ]);
 
+    // Enrich with product names
+    const enrichedItems = await Promise.all(
+      items.map(item => this.enrichWithProductName(item))
+    );
+
     return {
-      items,
+      items: enrichedItems,
       total,
       page,
       limit,
     };
   }
-}
 
+  /**
+   * Helper method to enrich form section with product name
+   */
+  private async enrichWithProductName(formSection: FormSection): Promise<any> {
+    try {
+      const product = await this.grpcValidator.verify(
+        'masters',
+        'GetGeneralKeyValueStore',
+        { id: formSection.gProductId },
+        'general product',
+        { returnData: true }
+      );
+
+      return {
+        ...formSection,
+        gProductName: product?.keyName || null,
+      };
+    } catch (error) {
+      this.logger.warn(
+        { action: 'ENRICH_PRODUCT_NAME_FAILED', gProductId: formSection.gProductId, error: error.message },
+        'Failed to fetch product name'
+      );
+      
+      return {
+        ...formSection,
+        gProductName: null,
+      };
+    }
+  }
+}

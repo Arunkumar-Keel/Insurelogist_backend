@@ -13,8 +13,8 @@ export class CreateSchemaDependencyDto {
   dependsOnSchemaId: string;
 
   @ApiProperty({ description: 'Type of the dependency (e.g., HARD, SOFT)', example: "extends" })
-  @IsEnum(SchemaDependencyType)
-  dependencyType: SchemaDependencyType;
+  @IsString()
+  dependencyTypeId: string;
 
   @ApiPropertyOptional({ description: 'Optional version constraint for the dependency', example: '^2.0.0', })
   @IsString()
@@ -45,8 +45,8 @@ export class UpdateSchemaDependencyDto {
 
   @ApiPropertyOptional({ description: 'Type of the dependency (e.g., HARD, SOFT)', example: "extends" })
   @IsOptional()
-  @IsEnum(SchemaDependencyType)
-  dependencyType: SchemaDependencyType;
+  @IsString()
+  dependencyTypeId: string;
   @ApiPropertyOptional({ description: 'Optional version constraint for the dependency', example: '~1.5.0', })
   @IsString()
   @IsOptional()
@@ -73,4 +73,8 @@ export class ListSchemaDependencyDto extends PaginationDto {
   @IsString()
   @IsOptional()
   dependsOnSchemaId?: string;
+    @ApiPropertyOptional({ description: 'ID of the depencency type', required: false })
+  @IsString()
+  @IsOptional()
+  dependencyTypeId?:string
 }

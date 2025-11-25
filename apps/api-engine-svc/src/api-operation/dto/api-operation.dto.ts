@@ -1,16 +1,13 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
-import { ApiProtocol, GraphqlOperationType, HttpMethod } from "@app/shared/enums/api-engine-svc.enums";
 
 export class CreateApiOperationDto {
-
-   
     apiRegistryId: string;
     apiEndpointId: string;
     operationCode: string;
     apiCategoryId: string;
-    protocol: string;
-    httpMethod: string;
-    graphqlOperationType: string;
+    protocolId: string;
+    httpMethodId: string;
+    graphqlOperationTypeId: string;
     soapAction?: string;
     pathTemplate?: string;
     requestSchemaId?: string;
@@ -35,6 +32,8 @@ export class ListApiOperationDto extends PaginationDto {
     requestSchemaId?: string;
     notificationSchemaId?: string;
     version?: string;
-
+    protocolId: string;
+    httpMethodId: string;
+    graphqlOperationTypeId: string;
 
 }

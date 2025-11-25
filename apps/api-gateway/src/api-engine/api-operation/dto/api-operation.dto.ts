@@ -1,7 +1,6 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
-import { ApiProtocol, GraphqlOperationType, HttpMethod } from "@app/shared/enums/api-engine-svc.enums";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsBoolean, IsEnum, IsObject, IsOptional, IsString } from "class-validator";
+import { IsBoolean, IsObject, IsOptional, IsString } from "class-validator";
 
 export class CreateApiOperationDto {
 
@@ -37,30 +36,30 @@ export class CreateApiOperationDto {
         description: 'Protocol used by the API operation',
         example: "rest"
     })
-    @IsEnum(ApiProtocol)
     @IsString()
-    protocol: ApiProtocol;
+    protocolId: string;
 
     @ApiProperty({
         description: 'HTTP method for this operation',
-        example: "GET"
+        example: "GET_0001"
     })
-    @IsEnum(HttpMethod)
+    @IsOptional()
     @IsString()
-    httpMethod: HttpMethod;
+    httpMethodId: string;
 
     @ApiProperty({
         description: 'GraphQL operation type',
-        example: "query"
+        example: "query_001"
     })
-    @IsEnum(GraphqlOperationType)
+    @IsOptional()
     @IsString()
-    graphqlOperationType: GraphqlOperationType;
+    graphqlOperationTypeId: string;
 
     @ApiPropertyOptional({
         description: 'SOAP action if protocol is SOAP',
         example: 'urn:createUser'
     })
+    @IsOptional()
     @IsString()
     soapAction?: string;
 
@@ -68,6 +67,7 @@ export class CreateApiOperationDto {
         description: 'Path template for the operation',
         example: '/users/create'
     })
+   @IsOptional()
     @IsString()
     pathTemplate?: string;
 
@@ -75,13 +75,15 @@ export class CreateApiOperationDto {
         description: 'Request schema ID',
         example: 'schema_001'
     })
+     @IsOptional()
     @IsString()
     requestSchemaId?: string;
     @ApiPropertyOptional({
         description: 'Response schema ID',
         example: 'schema_001'
     })
-   @IsString()
+     @IsOptional()
+    @IsString()
     responseSchemaId?: string;
 
     @ApiPropertyOptional({
@@ -89,12 +91,14 @@ export class CreateApiOperationDto {
         example: 'notif_001'
     })
     @IsString()
+    @IsOptional()
     notificationSchemaId?: string;
 
     @ApiPropertyOptional({
         description: 'Headers configuration',
         example: { Authorization: 'Bearer <token>', 'Content-Type': 'application/json' }
     })
+    @IsOptional()
     @IsObject()
     headersConfig?: string;
 
@@ -102,6 +106,7 @@ export class CreateApiOperationDto {
         description: 'Example payload for this operation',
         example: { name: 'John Doe', email: 'john@example.com', password: 'secret' }
     })
+    @IsOptional()
     @IsObject()
     payloadExample?: string;
 
@@ -117,6 +122,7 @@ export class CreateApiOperationDto {
         example: true
     })
     @IsBoolean()
+    @IsOptional()
     isActive: boolean;
 
 
@@ -157,27 +163,27 @@ export class UpdateApiOperationDto {
 
     @ApiPropertyOptional({
         description: 'Protocol used by the API operation',
-        example: 'rest',
+        example: 'rest-001',
     })
     @IsOptional()
-    @IsEnum(ApiProtocol)
-    protocol?: ApiProtocol;
+    @IsString()
+    protocolId?: string;
 
     @ApiPropertyOptional({
         description: 'HTTP method for this operation',
         example: 'GET',
     })
     @IsOptional()
-    @IsEnum(HttpMethod)
-    httpMethod?: HttpMethod;
+    @IsString()
+    httpMethodId?: string;
 
     @ApiPropertyOptional({
         description: 'GraphQL operation type',
-        example: 'query',
+        example: 'query_001',
     })
     @IsOptional()
-    @IsEnum(GraphqlOperationType)
-    graphqlOperationType?: GraphqlOperationType;
+    @IsString()
+    graphqlOperationTypeId?: string;
 
     @ApiPropertyOptional({
         type: String,
@@ -277,7 +283,7 @@ export class ListApiOperationDto extends PaginationDto {
 
     @ApiPropertyOptional({
         description: 'Unique operation code',
-        example: 'CREATE_USER',
+
     })
     @IsOptional()
     operationCode?: string;
@@ -310,11 +316,28 @@ export class ListApiOperationDto extends PaginationDto {
     @ApiPropertyOptional({
         type: String,
         description: 'Version of the operation',
-        example: '1.0.0',
     })
     @IsOptional()
     @IsString()
     version?: string;
 
-
+    @ApiPropertyOptional({
+        description: 'Protocol used by the API operation',
+    })
+    @IsOptional()
+    @IsString()
+    protocolId?: string;
+    @ApiPropertyOptional({
+        description: 'HTTP method for this operation',
+       
+    })
+    @IsOptional()
+    @IsString()
+    httpMethodId?: string;
+    @ApiPropertyOptional({
+        description: 'GraphQL operation type',
+    })
+    @IsOptional()
+    @IsString()
+    graphqlOperationTypeId?: string;
 }

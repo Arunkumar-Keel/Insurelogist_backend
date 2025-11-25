@@ -8,23 +8,15 @@ export class FieldmappingController {
   constructor(private readonly fieldmappingService: FieldmappingService) { }
 
   @GrpcMethod('ApiEngineService', 'CreateFieldMapping')
-  async createFieldMapping(data: any) {
-    let parsedmappingConfig: Record<string, any> = {};
-    if (typeof data.mappingConfig === 'string') {
-      try {
-        parsedmappingConfig = JSON.parse(data.mappingConfig);
-      } catch {
-        parsedmappingConfig = {};
-      }
-    } else {
-      parsedmappingConfig = data.mappingConfig ?? {};
-    }
+  async createFieldMapping(data: any & { meta?: any }) {
+    const parsedData = {
+       ...data,
+       mappingConfig: data.mappingConfig ? JSON.parse(data.mappingConfig) : {},
 
+ 
+     };
 
-    const newField = await this.fieldmappingService.createFieldMapping({
-      ...data,
-      mappingConfig: parsedmappingConfig,
-    });
+    const newField = await this.fieldmappingService.createFieldMapping(parsedData);
 
     return {
       ...newField,
@@ -33,8 +25,9 @@ export class FieldmappingController {
   }
 
   @GrpcMethod('ApiEngineService', 'GetFieldMapping')
-  async getFieldMapping({ id }: { id: string }) {
-    const mapping = await this.fieldmappingService.getFieldMapping(id) as any;
+  async getFieldMapping(payload: { id: string; meta?: any }) {
+    const { id, meta } = payload;
+    const mapping = await this.fieldmappingService.getFieldMapping(id,meta) as any;
     return {
       ...mapping,
       mappingConfig: JSON.stringify(mapping.mappingConfig || {}),
@@ -42,18 +35,24 @@ export class FieldmappingController {
   }
 
   @GrpcMethod('ApiEngineService', 'UpdateFieldMapping')
-  async updateFieldMapping(data: { id: string } & UpdateFieldMappingDto) {
-    const { id, ...dto } = data;
-    const field = await this.fieldmappingService.updateFieldMapping(id, dto);
+  async updateFieldMapping(data: { id: string ,meta?: any } & UpdateFieldMappingDto) {
+    let { id,meta, ...dto } = data;
+
+    const parsedDto = {
+     ...dto,
+     mappingConfig: typeof dto.mappingConfig === 'string' ? JSON.parse(dto.mappingConfig) : dto.mappingConfig ,
+
+   };
+    const field = await this.fieldmappingService.updateFieldMapping(id, parsedDto,meta);
    return {
       ...field,
-      mappingConfig: JSON.stringify(field.mappingConfig || {}),
+      mappingConfig: JSON.stringify(field.mappingConfig),
     };
   }
 
   @GrpcMethod('ApiEngineService', 'DeleteFieldMapping')
-  async deleteFieldMapping(data: { ids: string[] }) {
-    await this.fieldmappingService.deleteFieldMapping(data.ids); return {};
+  async deleteFieldMapping(data: { ids: string[],meta?: any  }) {
+    await this.fieldmappingService.deleteFieldMapping(data.ids,data.meta); return {};
   }
 
   @GrpcMethod('ApiEngineService', 'ListFieldMapping')
@@ -71,6 +70,7 @@ export class FieldmappingController {
       iRegistryId,
       apiCategoryId,
       transformFnId,
+      dataDirectionId,
       deleted,
       createdBy,
       updatedBy,
@@ -79,13 +79,14 @@ export class FieldmappingController {
       searchTerm,
       dropdown = false,
     } = payload;
-  
+
     const filters = {
       isActive,
       fieldId,
       iRegistryId,
       transformFnId,
       apiCategoryId,
+      dataDirectionId,
       deleted,
       createdBy,
       updatedBy,
@@ -100,9 +101,12 @@ export class FieldmappingController {
       searchTerm,
       dropdown,
     });
-  
+  const items = result.items.map((item) => ({
+    ...item,
+    mappingConfig: JSON.stringify(item.mappingConfig ?? {}),
+  }));
     return {
-      items: result.items,
+      items: items,
       total: result.total,
       currentPage: result.page, 
       totalPages: result.totalPages,

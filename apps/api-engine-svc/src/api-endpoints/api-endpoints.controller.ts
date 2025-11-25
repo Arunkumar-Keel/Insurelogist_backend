@@ -52,10 +52,10 @@ async updateApiEndPoint(data: { id: string; meta?: any } & UpdateApiEndPointDto)
   const { id, meta, ...dto } = data;
   const parsedDto = {
     ...dto,
-    operationsConfig: typeof dto.operationsConfig === 'string' ? JSON.parse(dto.operationsConfig) : dto.operationsConfig || {},
-    authConfig: typeof dto.authConfig === 'string' ? JSON.parse(dto.authConfig) : dto.authConfig || {},
-    rateLimitConfig: typeof dto.rateLimitConfig === 'string' ? JSON.parse(dto.rateLimitConfig) : dto.rateLimitConfig || {},
-    retryPolicy: typeof dto.retryPolicy === 'string' ? JSON.parse(dto.retryPolicy) : dto.retryPolicy || {},
+    operationsConfig: typeof dto.operationsConfig === 'string' ? JSON.parse(dto.operationsConfig) : dto.operationsConfig ,
+    authConfig: typeof dto.authConfig === 'string' ? JSON.parse(dto.authConfig) : dto.authConfig ,
+    rateLimitConfig: typeof dto.rateLimitConfig === 'string' ? JSON.parse(dto.rateLimitConfig) : dto.rateLimitConfig ,
+    retryPolicy: typeof dto.retryPolicy === 'string' ? JSON.parse(dto.retryPolicy) : dto.retryPolicy ,
   };
 
   const apiEndPoint = await this.apiEndpointsService.updateApiEndpoint(id, parsedDto, meta);
@@ -86,6 +86,9 @@ async updateApiEndPoint(data: { id: string; meta?: any } & UpdateApiEndPointDto)
       limit,
       isActive,
      apiRegistryId,
+     environmentId,
+     protocolId,
+     authTypeId,
       createdBy,
       updatedBy,
       sortBy = 'createdAt',
@@ -94,8 +97,7 @@ async updateApiEndPoint(data: { id: string; meta?: any } & UpdateApiEndPointDto)
       dropdown = false,
 
     } = payload;
-
-    const filters = { isActive, createdBy, updatedBy, apiRegistryId};
+    const filters = { isActive, createdBy, updatedBy, apiRegistryId,environmentId,protocolId,authTypeId};
 
     const result = await this.apiEndpointsService.listApiEndpoint({
       page,

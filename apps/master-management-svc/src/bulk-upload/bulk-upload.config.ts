@@ -126,4 +126,63 @@ export const MASTER_BULK_UPLOAD_CONFIG: BulkUploadConfig = {
     ],
     handler: 'createBranchWithAddress',
   },
+ 'general-bank': {
+  table: 'generalBank',
+  requiredFields: ['name'],
+  uniqueFields: ['name'],
+  handler: 'createGeneralBank',
+},
+
+"general-insurer": {
+  table: "generalInsurer",
+  requiredFields: ["companyName"],
+  uniqueFields: ["companyName"],
+  handler: "createInsurerMaster",
+},
+'motor-make': {
+  table: 'motorMake',
+  requiredFields: ['name'],
+  uniqueFields: ['name'],
+  handler: 'createmake',
+},
+'motor-model': {
+  table: 'motorModel',
+  requiredFields: ['name', 'motorMakeId', 'motorCategoryId'],
+  uniqueFields: ['name', 'motorMakeId'],
+  foreignKeys: {
+    motorMakeId: { table: 'motorMake', field: 'id' },
+    motorCategoryId: { table: 'generalKeyValueStore', field: 'id' },
+  },
+  handler: 'createmodel',
+},
+'motor-variant': {
+  table: 'motorVariant',
+  requiredFields: [
+    'name',
+    'motorModelId',
+    'motorCategoryId',
+    'fuelTypeId',
+    'bodyTypeId'
+  ],
+  foreignKeys: {
+    motorModelId: { table: 'motorModel', field: 'id' },
+    motorCategoryId: { table: 'generalKeyValueStore', field: 'id' },
+    fuelTypeId: { table: 'motorKeyValueStore', field: 'id' },
+    bodyTypeId: { table: 'motorBodyType', field: 'id' },
+  },
+  handler: 'createVariant',
+},
+'general-key-value-category': {
+  table: 'generalKeyValueCategory',
+  requiredFields: ['categoryName', 'code'],
+  uniqueFields: ['categoryName', 'code'],
+  handler: 'createGeneralKeyValueCategory',
+},
+'motor-key-value-category': {
+  table: 'motorKeyValueCategory',
+  requiredFields: ['categoryName', 'code'],
+  uniqueFields: ['categoryName', 'code'],
+  handler: 'createMotorKeyValueCategory',
+},
+
 };

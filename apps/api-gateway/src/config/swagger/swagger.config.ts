@@ -23,14 +23,14 @@ export class SwaggerDocumentationConfig {
     {
       title: "Master Management Service",
       description: "Base master data management APIs",
-      version: "1.5",
+      version: "1.6",
       path: "master-management",
       module: MasterManagementModule,
     },
     {
       title: "Motor Insurance Service",
       description: "Motor insurance APIs",
-      version: "1.5",
+      version: "1.6",
       path: "motor-insurance",
       module: MotorInsuranceModule,
     },
@@ -61,7 +61,7 @@ export class SwaggerDocumentationConfig {
     const builder = new DocumentBuilder()
       .setTitle("IPL API Gateway")
       .setDescription("REST API → gRPC microservices")
-      .setVersion("1.5")
+      .setVersion("1.6")
       .addBearerAuth();
 
     this.applyServers(builder);

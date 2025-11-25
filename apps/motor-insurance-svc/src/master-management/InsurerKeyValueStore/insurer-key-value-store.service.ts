@@ -11,6 +11,7 @@ import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { InsurerCategoryRelation, InsurerKeyValueCategory } from '../InsurerKeyValueCategory/interface/insurer-key-value-category.interface';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
+import { ResponseFactory } from '@app/shared';
 
 @Injectable()
 export class InsuranceKeyValueStoreService {
@@ -71,7 +72,7 @@ export class InsuranceKeyValueStoreService {
       });
       if (!categoryExists) {
         this.logger.warn({ categoryId: dto.categoryId }, 'Category not found');
-        throw new NotFoundException(`Insurer category with ID ${dto.categoryId} not found`);
+        ResponseFactory.notFound(`Insurer category with ID ${dto.categoryId} not found`);
       }
       let parentExists: any = null;
       if (dto.parentKeyId) {
@@ -80,11 +81,12 @@ export class InsuranceKeyValueStoreService {
         });
         if (!parentExists) {
           this.logger.warn({ parentKeyId: dto.parentKeyId }, 'Parent key not found');
-          throw new NotFoundException(`Parent key with ID ${dto.parentKeyId} not found`);
+          ResponseFactory.notFound(`Parent key with ID ${dto.parentKeyId} not found`);
         }
       }
 
-      const create = await this.prisma.insurerKeyValueStore.create({
+      const create : any = await this.repo.create('insurerKeyValueStore',
+        {
         data: {
           gInsurerId: dto.gInsurerId,
           categoryId: dto.categoryId,
@@ -145,7 +147,7 @@ export class InsuranceKeyValueStoreService {
   async getStore(id: string, meta?: any) {
     try {
 
-      const store = await this.prisma.insurerKeyValueStore.findUnique({
+      const store = await this.repo.findUnique('insurerKeyValueStore',{
         where: { id },
       });
       if (!store) {
@@ -153,7 +155,7 @@ export class InsuranceKeyValueStoreService {
           { action: 'GET_KEY_VALUE_STORE', storeId: id },
           `Key value store with ID ${id} not found`,
         );
-        throw new NotFoundException(`Store with ID ${id} not found`);
+        throw ResponseFactory.notFound(`Store with ID ${id} not found`);
       }
       await this.auditHelper.log({
         // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
@@ -190,7 +192,7 @@ export class InsuranceKeyValueStoreService {
 
   async updateStore(dto: { id: string } & UpdateInsurerKeyValueStoreDto, meta?: any) {
     try {
-      const existing = await this.prisma.insurerKeyValueStore.findUnique({
+      const existing = await this.repo.findUnique('insurerKeyValueStore',{
         where: { id: dto.id },
       });
       if (!existing) {
@@ -198,31 +200,30 @@ export class InsuranceKeyValueStoreService {
           { action: 'UPDATE_INSURER_KEY_VALUE_STORE_NOT_FOUND', storeId: dto.id },
           'Key value store not found for update'
         );
-        throw new NotFoundException(`Store with ID ${dto.id} not found`);
+        throw ResponseFactory.notFound(`Store with ID ${dto.id} not found`);
       }
       // Validate category if provided
       if (dto.categoryId) {
-        const categoryExists = await this.prisma.insurerKeyValueCategory.findUnique({
+        const categoryExists = await this.repo.findUnique('insurerKeyValueCategory',{
           where: { id: dto.categoryId },
         });
         if (!categoryExists) {
-          throw new NotFoundException(`Insurer category with ID ${dto.categoryId} not found`);
+          throw ResponseFactory.notFound(`Insurer category with ID ${dto.categoryId} not found`);
         }
       }
 
-      // Validate parent key if provided
       if (dto.parentKeyId) {
         const parentExists = await this.prisma.insurerKeyValueStore.findUnique({
           where: { id: dto.parentKeyId },
         });
         if (!parentExists) {
-          throw new NotFoundException(`Parent key with ID ${dto.parentKeyId} not found`);
+          throw ResponseFactory.notFound(`Parent key with ID ${dto.parentKeyId} not found`);
         }
       }
 
-      const updated = await this.prisma.insurerKeyValueStore.update({
-        where: { id: dto.id },
-        data: {
+      const updated = await this.repo.update('insurerKeyValueStore',
+       { id: dto.id },
+        {
           categoryId: dto.categoryId,
           baseKvsId: dto.baseKvsId,
           keyName: dto.keyName,
@@ -232,7 +233,7 @@ export class InsuranceKeyValueStoreService {
           isDeleted: dto.isDeleted,
           updatedBy: dto.updatedBy,
         },
-      });
+      );
 
       this.logger.info(
         { action: 'UPDATE_INSURER_KEY_VALUE_STORE_SUCCESS', storeId: updated.id },
@@ -475,10 +476,10 @@ export class InsuranceKeyValueStoreService {
     try {
 
       if (!ids || ids.length === 0) {
-        throw new NotFoundException('No IDs provided for deletion');
+        ResponseFactory.badRequest('No IDs provided for deletion');
       }
 
-      const deleted = await this.prisma.insurerKeyValueStore.deleteMany({
+      const deleted = await this.repo.deleteMany('insurerKeyValueStore',{
         where: { id: { in: ids } },
       });
       this.logger.info(

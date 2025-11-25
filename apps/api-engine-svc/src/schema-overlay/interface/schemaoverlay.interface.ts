@@ -2,8 +2,8 @@ export class SchemaOverlay {
     baseSchemaId:string;
     iRegistryId:string;
     overlayName:string;
-    overlaySchema:string;
-    overlayType:string;
+    overlaySchema:Record<string, any>;
+    overlayTypeId:string;
     apiVersion:string;
     priority:string;
     effectiveFrom:string;

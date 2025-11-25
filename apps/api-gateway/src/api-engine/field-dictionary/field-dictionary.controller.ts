@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/common';
 import { FieldDictionaryService } from './field-dictionary.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
@@ -6,7 +6,8 @@ import { BaseResponse, ResponseFactory } from '@app/shared';
 import { FieldDictionaryDto, ListFieldDictionaryDto, UpdateFieldDictionaryDto } from './dto/field-dictionary.dto';
 import { FieldDictionary } from './interface/field-dictionary.interface';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
-
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 @Controller()
 export class FieldDictionaryController {
   constructor(private readonly fieldDictionaryService: FieldDictionaryService) { }
@@ -18,9 +19,11 @@ export class FieldDictionaryController {
     type: BaseResponse<FieldDictionary>,
   })
   async createFieldDictionary(
-    @Body() dto: FieldDictionaryDto
+    @Body() dto: FieldDictionaryDto,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<FieldDictionary>> {
-    const field = await this.fieldDictionaryService.createFieldDictionary(dto);
+      const meta = extractMeta(req);
+    const field = await this.fieldDictionaryService.createFieldDictionary(dto,meta);
     const parsedResponse = {
       ...field,
       constraints:
@@ -42,9 +45,12 @@ export class FieldDictionaryController {
     type: BaseResponse<FieldDictionary>,
   })
   async getFieldDictionary(
-    @Param("id") id: string
+    @Param("id") id: string,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<FieldDictionary>> {
-    const keyValue = await this.fieldDictionaryService.getFieldDictionary(id) as any;
+      const meta = extractMeta(req);
+    const keyValue = await this.fieldDictionaryService.getFieldDictionary(id,meta) as any;
     return ResponseFactory.success({
       ...keyValue,
       constraints: keyValue.constraints ? JSON.parse(keyValue.constraints) : {},
@@ -60,9 +66,27 @@ export class FieldDictionaryController {
   })
   async updateFieldDictionary(
     @Param("id") id: string,
-    @Body() dto: UpdateFieldDictionaryDto
+    @Body() dto: UpdateFieldDictionaryDto,
+    @Req() req: ExpressRequest
+
   ): Promise<BaseResponse<FieldDictionary>> {
-    const field = await this.fieldDictionaryService.updateFieldDictionary({ ...dto, id });
+    const meta = extractMeta(req);
+
+    const parsedDto = {
+      ...dto,
+      constraints:
+        typeof dto.constraints === "string"
+          ? JSON.parse(dto.constraints)
+          : dto.constraints,
+      widgetOptions:
+        typeof dto.widgetOptions === "string"
+          ? JSON.parse(dto.widgetOptions)
+          : dto.widgetOptions,
+
+    };
+
+    console.log(parsedDto,"hbhbgvbhhbhb");
+    const field = await this.fieldDictionaryService.updateFieldDictionary({ ...parsedDto, id },meta);
 
     const parsedResponse = {
       ...field,
@@ -83,9 +107,10 @@ export class FieldDictionaryController {
     description: ResponseMessages.FIELD_DICTIONARY.DELETE_SUCCESS,
     type: BaseResponse<null>,
   })
-  async deleteFieldDictionary(@Body() dto: DeleteDto
+  async deleteFieldDictionary(@Body() dto: DeleteDto,@Req() req: ExpressRequest
   ): Promise<BaseResponse<null>> {
-    await this.fieldDictionaryService.deleteFieldDictionary(dto);
+      const meta = extractMeta(req);
+    await this.fieldDictionaryService.deleteFieldDictionary(dto,meta);
 
     return ResponseFactory.success(null, ResponseMessages.FIELD_DICTIONARY.DELETE_SUCCESS);
   }
@@ -100,15 +125,19 @@ export class FieldDictionaryController {
   async listFieldDictionary(
     @Query() query: ListFieldDictionaryDto
   ): Promise<BaseResponse<any>> {
-    const {
+    let {
       page,
       limit,
       sortBy,
       sortOrder,
       dropdown = false,
+      isActive=true,
       ...filters
     } = query;
+    
 
+    
+    (filters as any).isActive = isActive;
     const result = await this.fieldDictionaryService.listFieldDictionary({
       page: Number(page),
       limit: Number(limit),

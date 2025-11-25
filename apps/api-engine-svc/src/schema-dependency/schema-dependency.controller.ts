@@ -47,6 +47,7 @@ export class SchemaDependencyController {
          isActive,
          schemaId,
          dependsOnSchemaId,
+         dependencyTypeId,
          deleted,
          createdBy,
          updatedBy,
@@ -57,7 +58,7 @@ export class SchemaDependencyController {
          
        } = payload;
      
-       const filters = { isActive, deleted, createdBy, updatedBy,schemaId,dependsOnSchemaId };
+       const filters = { isActive, deleted, createdBy, updatedBy,schemaId,dependsOnSchemaId,dependencyTypeId};
      
        const result = await this.schemaDependencyService.listSchemaDependency({
          page,

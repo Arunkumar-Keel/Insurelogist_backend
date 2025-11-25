@@ -810,11 +810,20 @@ message BulkUploadRequest {
   bytes file = 2;   // file as raw bytes
   string filename = 3; // original filename (to detect CSV vs XLSX)
 }
-
-message BulkUploadResponse {
-  int32 insertedCount = 1;
+message BulkUploadError {
+  int32 row = 1;
+  string message = 2;
+  string errorType = 3;
 }
 
+message BulkUploadResponse {
+  bool success = 1;
+  string message = 2;
+  int32 insertedCount = 3;
+  
+  int32 failedCount = 4;
+  repeated BulkUploadError errors = 5;
+}
 
 // ---------------- Insurer Messages ----------------
 message GeneralInsurer {

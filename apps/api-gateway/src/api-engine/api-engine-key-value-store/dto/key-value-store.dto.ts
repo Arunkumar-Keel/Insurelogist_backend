@@ -30,9 +30,11 @@ export class CreateApiEngineKeyValueStoreDto {
         return value;
     })
     metadata?: string;
-    @IsOptional()
-    @IsBoolean()
-    isActive?: boolean;
+   @ApiProperty({ example: true, description: 'Whether the category is active or not', required: false })
+  @IsBoolean()
+  @IsOptional()
+  isActive?: boolean;
+
 }
 
 export class UpdateApiEngineKeyValueStoreDto {
@@ -71,9 +73,9 @@ export class UpdateApiEngineKeyValueStoreDto {
   })
   metadata?: string;
 
-  @IsOptional()
+ @ApiProperty({ example: true, description: 'Whether the category is active or not', required: false })
   @IsBoolean()
-  @ApiProperty({ example: true, required: false })
+  @IsOptional()
   isActive?: boolean;
 }
 

@@ -610,7 +610,6 @@ message CreateInsurerPinCodeRequest {
   string iCityId = 5;
   bool isActive = 6;
   RequestMetadata meta =7;
-
 }
 message UpdateInsurerPinCodeRequest {
   string id = 1;
@@ -618,7 +617,7 @@ message UpdateInsurerPinCodeRequest {
   string pinCode = 3;
   string iCityId = 4;
   bool isActive = 5;
-  RequestMetadata meta =7;
+  RequestMetadata meta =6;
 
 }
 message DeleteInsurerPinCodeRequest { string ids = 1;  RequestMetadata meta =7;
@@ -1421,8 +1420,18 @@ message BulkUploadRequest {
   bytes file = 2;
   string filename = 3;
 }
+message BulkUploadError {
+  int32 row = 1;
+  string message = 2;
+  string errorType = 3;
+}
+
 message BulkUploadResponse {
-  int32 insertedCount = 1;
+  bool success = 1;
+  string message = 2;
+  int32 insertedCount = 3;
+  int32 failedCount = 4;
+  repeated BulkUploadError errors = 5;
 }
 
 message RequestMetadata {

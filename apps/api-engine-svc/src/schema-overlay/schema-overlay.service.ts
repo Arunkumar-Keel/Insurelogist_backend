@@ -13,7 +13,9 @@ export class SchemaOverlayService {
   constructor(private readonly prisma: PrismaService) {
      this.repo = new RepositoryService(prisma);
    }
-    async createSchemaOverlay(dto: CreateSchemaOverlayDto) {
+    async createSchemaOverlay(payload: { meta?: any } & CreateSchemaOverlayDto) {
+    const { meta, ...dto } = payload;
+    console.log(dto,"jnnjjnjnn")
     const baseSchema = await this.repo.findFirst('schema', {
       id: dto.baseSchemaId,
       isDeleted: false,
@@ -29,6 +31,13 @@ export class SchemaOverlayService {
     if (!insurerRegistry) {
       return ResponseFactory.notFound(ResponseMessages.SCHEMA_OVERLAY.REGISTRY_NOT_FOUND);
     }
+const overlayType = await this.repo.findFirst('apiEngineKeyValueStore', {
+      id: dto.overlayTypeId,
+      isDeleted: false,
+    });
+    if (!overlayType) {
+      return ResponseFactory.notFound(ResponseMessages.SCHEMA_OVERLAY.OVERLAY_NOT_FOUND);
+    }
 
     const existing = await this.repo.findFirst('schemaOverlay', {
       baseSchemaId: dto.baseSchemaId,
@@ -40,15 +49,21 @@ export class SchemaOverlayService {
       return ResponseFactory.conflict(ResponseMessages.SCHEMA_OVERLAY.ALREADY_EXISTS);
     }
 
-    const overlay = await this.repo.create('schemaOverlay', dto);
+const overlay = await this.repo.create<SchemaOverlay, Partial<SchemaOverlay>>(
+  'schemaOverlay',
+  {
+    ...dto,
+    isActive: dto.isActive ?? true, 
+ },
+); 
     return overlay;
   } 
-  async getSchemaOverlay(id: string) {
+   async getSchemaOverlay(id: string): Promise<any> {   
     const overlay = await this.repo.findFirst(
       'schemaOverlay',
       { id, isDeleted: false }, 
       undefined, 
-      { baseSchema: true, insurerRegistry: true } 
+      { baseSchema: true, insurerRegistry: true,overlayType:true } 
     );
 if (!overlay) {
       return ResponseFactory.notFound(ResponseMessages.SCHEMA_OVERLAY.NOT_FOUND);
@@ -73,7 +88,15 @@ const overlay = await this.repo.findFirst<SchemaOverlay>(
         return ResponseFactory.notFound(ResponseMessages.SCHEMA_OVERLAY.BASE_SCHEMA_NOT_FOUND);
       }
     }
-
+  if (dto.overlayTypeId && dto.overlayTypeId !== overlay.overlayTypeId) {
+      const overlay = await this.repo.findFirst('apiEngineKeyValueStore', {
+        id: dto.overlayTypeId,
+        isDeleted: false,
+      });
+      if (!overlay) {
+        return ResponseFactory.notFound(ResponseMessages.SCHEMA_OVERLAY.OVERLAY_NOT_FOUND);
+      }
+    }
     // If iRegistryId is updated, validate it
     if (dto.iRegistryId && dto.iRegistryId !== overlay.iRegistryId) {
       const insurerRegistry = await this.repo.findFirst('insurerRegistry', {
@@ -168,6 +191,7 @@ async listSchema(pagination: {
   // Include only baseSchema and insurerRegistry
   query.include = {
     baseSchema: { select: { id: true, name: true } },
+    overlayType:{select:{id:true,keyName:true}},
     insurerRegistry: { select: { id: true, gInsurerId: true } },
   };
 
@@ -181,22 +205,10 @@ async listSchema(pagination: {
     this.repo.count<any>('schemaOverlay', where),
   ]);
 
-  const parsedItems = items.map((item) => ({
-    ...item,
-    jsonSchema:
-      typeof item.jsonSchema === 'string'
-        ? (() => {
-            try {
-              return JSON.parse(item.jsonSchema);
-            } catch {
-              return item.jsonSchema;
-            }
-          })()
-        : item.jsonSchema,
-  }));
+ 
 
   return {
-    items: parsedItems.map((i) => ({
+    items: items.map((i) => ({
       id: i.id,
       name: i.name,
       overlayType: i.overlayType,
@@ -204,6 +216,7 @@ async listSchema(pagination: {
       isActive: i.isActive,
       effectiveFrom: i.effectiveFrom,
       effectiveTo: i.effectiveTo,
+      overlaySchema:i.overlaySchema,
       baseSchema: i.baseSchema ? { id: i.baseSchema.id, name: i.baseSchema.name } : null,
       insurerRegistry: i.insurerRegistry
         ? { id: i.insurerRegistry.id, gInsurerId: i.insurerRegistry.gInsurerId }
