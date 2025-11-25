@@ -74,7 +74,6 @@ export class InsurerPincodeService {
 
 
       const createInsurerPincode: any = await this.repo.create('insurerPinCode',{
-        data: {
           gInsurerId: dto.gInsurerId,
           gPincodeId: dto.gPincodeId,
           code: dto.code,
@@ -82,7 +81,6 @@ export class InsurerPincodeService {
           iCityId: dto.iCityId,
           isActive: dto.isActive ?? true,
           isDeleted: dto.isDeleted ?? false,
-        },
       });
       await this.auditHelper.log({
       entityId: createInsurerPincode.id,

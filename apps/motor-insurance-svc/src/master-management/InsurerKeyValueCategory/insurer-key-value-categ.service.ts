@@ -18,7 +18,9 @@ export class InsurerKeyValueCategoryService {
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) { }
+  ) {
+                    this.repo = new RepositoryService(prisma)
+   }
 
   async createCategory(payload: { meta?: any } & CreateInsurerKeyValueCategoryDto) {
   const { meta, ...dto } = payload;
@@ -426,7 +428,7 @@ export class InsurerKeyValueCategoryService {
           orderBy: { [orderField]: orderDirection },
           select: selectFields,
         }),
-        this.repo.count('insurerKeyValueCategory',{ where }),
+        this.repo.count('insurerKeyValueCategory', where ),
       ]);
 
       const enrichedItems = await Promise.all(

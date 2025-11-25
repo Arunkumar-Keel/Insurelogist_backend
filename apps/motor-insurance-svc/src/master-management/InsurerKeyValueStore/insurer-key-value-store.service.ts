@@ -87,7 +87,6 @@ export class InsuranceKeyValueStoreService {
 
       const create : any = await this.repo.create('insurerKeyValueStore',
         {
-        data: {
           gInsurerId: dto.gInsurerId,
           categoryId: dto.categoryId,
           baseKvsId: dto.baseKvsId,
@@ -97,7 +96,6 @@ export class InsuranceKeyValueStoreService {
           isActive: dto.isActive ?? true,
           isDeleted: dto.isDeleted ?? false,
           createdBy: dto.createdBy,
-        },
       });
       this.logger.info(
         { action: 'CREATE_STORE_SUCCESS', storeId: create.id },

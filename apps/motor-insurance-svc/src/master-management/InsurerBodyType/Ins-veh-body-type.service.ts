@@ -16,7 +16,9 @@ export class InsurerVehicleBodyTypeService {
     private readonly grpcValidator: DynamicGrpcValidationService,
      private readonly auditHelper: AuditPublisher,
         @Inject('LOGGER') private readonly logger: Logger,
-  ) {}
+  ) {
+                this.repo = new RepositoryService(prisma)
+  }
 
   async createVehicleBodyType(payload:{meta?:any} & CreateInsurerVehBodyTypeDto) {
     const { meta, ...dto } = payload;
@@ -39,14 +41,12 @@ try{
       
       
     const bodyType : any = await this.repo.create('insurerBodyType',{
-      data: {
         gInsurerId: dto.gInsurerId,
         mBodyTypeId: dto.mBodyTypeId,
         code: dto.code,
         name: dto.name,
         isActive: dto.isActive ?? true,
         createdBy: dto.createdBy,
-      },
     });
      this.logger.info({
         action: 'CREATE_BODY_TYPE_SUCCESS',
@@ -336,7 +336,7 @@ async getVehicleBodyType(id: string,meta?: any) {
       orderBy: { [orderField]: orderDirection },
       select: selectFields,
     }),
-    this.prisma.insurerBodyType.count({ where }),
+    this.repo.count('insurerBodyType', where ),
   ]);
 
   const enhancedItems = await Promise.all(

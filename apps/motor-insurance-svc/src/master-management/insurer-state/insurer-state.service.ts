@@ -15,7 +15,9 @@ export class InsurerStateService implements OnModuleInit {
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) { }
+  ) { 
+       this.repo = new RepositoryService(prisma)
+  }
 
   onModuleInit() {
   }
@@ -89,7 +91,6 @@ export class InsurerStateService implements OnModuleInit {
       }
 
       const created : any = await this.repo.create('insurerState',{
-        data: {
           gInsurerId: dto.gInsurerId,
           gStateId: dto.gStateId,
           iCountryId: dto.iCountryId,
@@ -98,7 +99,6 @@ export class InsurerStateService implements OnModuleInit {
           stateCode: dto.stateCode,
           isActive: dto.isActive ?? true,
           createdBy: 'user001',
-        },
         include: { country: true },
       });
       this.auditHelper.log({

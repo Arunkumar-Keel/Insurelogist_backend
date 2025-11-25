@@ -20,7 +20,9 @@ export class InsurerDiscountService {
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {}
+  ) {
+   this.repo = new RepositoryService(prisma)
+  }
 
   async createInsurerDiscount(payload: { meta?: any } & CreateInsurerDiscountDto) {
     const { meta, ...dto } = payload;

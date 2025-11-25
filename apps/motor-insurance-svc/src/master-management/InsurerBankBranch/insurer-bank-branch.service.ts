@@ -13,7 +13,9 @@ export class InsurerBankBranchService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
-  ) {}
+  ) {
+    this.repo = new RepositoryService(prisma)
+  }
 
   async createBankBranch(dto: CreateInsurerBankBranchDto) {
     try {
@@ -57,7 +59,6 @@ export class InsurerBankBranchService {
       ]);
    
       const create : any = await this.repo.create('insurerBankBranch',{
-        data: {
           gInsurerId: dto.gInsurerId,
           gBankBranchId: dto.gBankBranchId,
           code: dto.code,
@@ -67,7 +68,6 @@ export class InsurerBankBranchService {
           isActive: dto.isActive ?? true,
           isDeleted: false,
           createdBy: dto.createdBy,
-        },
       });
 
       return ResponseFactory.created(
@@ -258,7 +258,7 @@ export class InsurerBankBranchService {
                 },
               },
             }),
-        this.repo.count('insurerBankBranch',{ where }),
+        this.repo.count('insurerBankBranch', where ),
       ]);
 
       // Enrich items with names if not dropdown

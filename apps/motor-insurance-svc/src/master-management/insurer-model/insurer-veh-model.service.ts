@@ -14,7 +14,9 @@ export class InsurerModelService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
-  ) {}
+  ) {
+                this.repo = new RepositoryService(prisma)
+  }
 
   private async fetchInsurersInBatch(ids: string[]): Promise<Map<string, any>> {
     if (ids.length === 0) return new Map();
@@ -177,7 +179,7 @@ export class InsurerModelService {
     try {
       const { insurer, motorModel, insurerMake } = await this.validateRelatedEntities(dto);
 
-      const created: any = await this.repo.create('insurerModel',{ data: dto });
+      const created: any = await this.repo.create('insurerModel',{ dto });
 
       return {
         ...created,
@@ -238,7 +240,7 @@ export class InsurerModelService {
         where,
         orderBy: { [orderField]: orderDirection },
       }),
-      this.repo.count('insurerModel',{ where }),
+      this.repo.count('insurerModel', where ),
     ]);
 
     const enrichedItems = await this.enrichItemsWithNames(items);

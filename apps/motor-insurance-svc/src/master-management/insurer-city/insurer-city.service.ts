@@ -9,20 +9,22 @@ import type { Logger } from "pino";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { CityValue } from "../interface/insurer-city.interface";
 import { ResponseFactory } from "@app/shared";
+import { PrismaService } from "../../prisma/prisma.service";
 @Injectable()
 export class InsurerCityService {
 
       private readonly repo: RepositoryService;
 
   constructor(
+     prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
     @Inject("LOGGER") private readonly logger: Logger
-  ) {}
+  ) {
+    this.repo = new RepositoryService(prisma)
+  }
 
   private async enrichInsurerCityWithNames(city: any) {
-    console.log("citycitycitycitycitycity", city);
-
     try {
       const [insurer, generalCity] = await Promise.all([
         this.grpcValidator
