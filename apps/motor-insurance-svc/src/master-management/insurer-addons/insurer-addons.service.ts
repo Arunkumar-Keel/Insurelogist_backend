@@ -24,7 +24,7 @@ export class InsurerAddonsService {
 
   async CreateInsurerAddon(dto: CreateAddonsDto, meta?: any) {
     try {
-      const insurer = await this.grpcValidator.verify(
+       await this.grpcValidator.verify(
         'masters',
         'GetInsurer',
         { id: dto.gInsurerId },
@@ -32,7 +32,7 @@ export class InsurerAddonsService {
         { returnData: true },
       );
 
-      const generalAddon = await this.grpcValidator.verify(
+       await this.grpcValidator.verify(
         'masters',
         'GetGeneralAddons',
         { id: dto.gAddonId },
@@ -53,13 +53,13 @@ export class InsurerAddonsService {
           { action: 'CREATE_ADDON_DUPLICATE', addonName: dto.name },
           'Addon already exists'
         );
-        return ResponseFactory.conflict(
+        throw ResponseFactory.conflict(
           ResponseMessages.INSURER_ADDON.ALREADY_EXISTS
         );
       }
 
       if (!dto.gProductId) {
-        return ResponseFactory.badRequest('Missing required field: productId');
+        throw ResponseFactory.badRequest('Missing required field: productId');
       }
 
       const product = await this.grpcValidator.verify(
@@ -71,14 +71,14 @@ export class InsurerAddonsService {
       );
 
       if (!product) {
-        return ResponseFactory.notFound(
+        throw ResponseFactory.notFound(
           ResponseMessages.INSURER_ADDON.PRODUCT_NOT_FOUND,
         );
       }
 
 
       if (!dto.gPolicyTypeId) {
-        return ResponseFactory.badRequest('Missing required field: policyTypeId');
+        throw ResponseFactory.badRequest('Missing required field: policyTypeId');
       }
 
       const policyType = await this.grpcValidator.verify(
@@ -90,7 +90,7 @@ export class InsurerAddonsService {
       );
 
       if (!policyType) {
-        return ResponseFactory.notFound(
+        throw ResponseFactory.notFound(
           ResponseMessages.INSURER_ADDON.POLICY_NOTFOUND
         );
       }
@@ -164,7 +164,7 @@ export class InsurerAddonsService {
           { action: 'VIEW', addonId: id },
           `Addon with ID ${id} not found`
         );
-        ResponseFactory.notFound(
+       throw ResponseFactory.notFound(
            `Addon with ID ${id} not found.`,
         );
       }
@@ -237,7 +237,7 @@ export class InsurerAddonsService {
     try {
       const existing = await this.repo.findOne<InsurerAddon>('insurerAddon', { id });
       if (!existing || existing.isDeleted) {
-        ResponseFactory.notFound(
+       throw ResponseFactory.notFound(
          `Addon with ID ${id} not found.`,
         );
       }
@@ -268,7 +268,7 @@ export class InsurerAddonsService {
           dto.gInsurerId &&
           generalAddon.gInsurerId !== dto.gInsurerId
         ) {
-          ResponseFactory.badRequest(
+       throw   ResponseFactory.badRequest(
          `Addon does not belong to the selected insurer. Expected insurerId ${generalAddon.gInsurerId}, received ${dto.gInsurerId}`,
           );
         }
@@ -309,7 +309,7 @@ export class InsurerAddonsService {
 
         const duplicate = duplicates.find((d) => d.id !== id);
         if (duplicate) {
-          ResponseFactory.conflict(
+         throw ResponseFactory.conflict(
             'Addon with the same name or code already exists.',
           );
         }
@@ -580,7 +580,7 @@ export class InsurerAddonsService {
         limit,
       };
     } catch (error) {
-      ResponseFactory.internalError(
+     throw ResponseFactory.internalError(
       error.message || 'Failed to list insurer addons.',
       );
     }
@@ -599,7 +599,7 @@ export class InsurerAddonsService {
       const notFound = idArray.filter((id) => !foundIds.includes(id));
 
       if (notFound.length) {
-        ResponseFactory.notFound(
+     throw  ResponseFactory.notFound(
       `Addon(s) with ID(s) ${notFound.join(', ')} not found or already deleted.`,
         );
       }

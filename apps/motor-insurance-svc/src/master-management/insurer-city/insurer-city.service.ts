@@ -141,18 +141,18 @@ export class InsurerCityService {
         .catch((err) => console.error("Audit log failed", err));
 
       if (error.code === "P2002") {
-       ResponseFactory.badRequest(
+      throw ResponseFactory.badRequest(
          "City with this code or name already exists",
         );
       }
 
       if (error.code === "P2003") {
-         ResponseFactory.notFound(
+       throw  ResponseFactory.notFound(
          `Referenced entity not found: ${error.meta?.field_name || "unknown field"}`,
         );
       }
 
-      ResponseFactory.internalError(
+     throw ResponseFactory.internalError(
          error.message || "Internal server error",
       );
     }
@@ -181,7 +181,7 @@ export class InsurerCityService {
           `City with ID ${id} not found`
         );
 
-        ResponseFactory.notFound(
+      throw  ResponseFactory.notFound(
           `City with ID ${id} not found`,
         );
       }
@@ -317,7 +317,7 @@ export class InsurerCityService {
         where: { id },
       });
       if (!existing || existing.isDeleted) {
-        ResponseFactory.notFound(
+      throw  ResponseFactory.notFound(
          `City with ID ${id} not found`
         );
       }
@@ -338,7 +338,7 @@ export class InsurerCityService {
             action: "UPDATE_CITY_DUPLICATE",
             name: existing.id,
           });
-          ResponseFactory.conflict(
+         throw ResponseFactory.conflict(
             `City "${dto.name}" already exists in this district`,
           );
         }
@@ -411,7 +411,7 @@ export class InsurerCityService {
       const notFound = idArray.filter((id) => !foundIds.includes(id));
 
       if (notFound.length > 0) {
-        ResponseFactory.notFound(
+      throw  ResponseFactory.notFound(
           `City IDs not found or already deleted: ${notFound.join(", ")}`
         );
       }
