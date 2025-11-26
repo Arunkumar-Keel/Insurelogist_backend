@@ -45,7 +45,7 @@ export class InsurerKeyValueCategoryService {
           description: dto.description,
           isActive: dto.isActive ?? true,
           isDeleted: false,
-          createdBy: dto.createdBy,
+          createdBy: dto.createdBy || "user001",
         },
       });
 
@@ -333,7 +333,7 @@ export class InsurerKeyValueCategoryService {
             categoryName: updateData.categoryName,
             description: updateData.description,
             isActive: updateData.isActive,
-            updatedBy: updateData.updatedBy,
+            updatedBy: updateData.updatedBy || 'user002',
           },
         });
       });
