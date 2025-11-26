@@ -48,14 +48,14 @@ export class WorkflowBindingService {
         return ResponseFactory.notFound(ResponseMessages.WORKFLOW_BINDING.ENVIRONMENT_NOT_FOUND);
       }
 
-      // const bindingExists = await this.repo.findFirst('apiEngineKeyValueStore', {
-      //   id: dto.bindingId,
-      //   isDeleted: false
-      // });
+      const bindingExists = await this.repo.findFirst('apiEngineKeyValueStore', {
+        id: dto.bindingId,
+        isDeleted: false
+      });
 
-      // if (!bindingExists) {
-      //   return ResponseFactory.notFound(ResponseMessages.WORKFLOW_BINDING.BINDING_ID_NOT_FOUND);
-      // }
+      if (!bindingExists) {
+        return ResponseFactory.notFound(ResponseMessages.WORKFLOW_BINDING.BINDING_ID_NOT_FOUND);
+      }
 
 
       const workflowbindingExists = await this.repo.findFirst('workflowBinding', {
@@ -231,22 +231,16 @@ export class WorkflowBindingService {
         }
       }
       if (dto.bindingId) {
-        const models = ['formTemplate', 'apiOperation', 'insurerRegistry'];
+       const bindingExists = await this.repo.findFirst('apiEngineKeyValueStore', {
+        id: dto.bindingId,
+        isDeleted: false
+      });
 
-        const results = await Promise.all(
-          models.map((model) =>
-            this.repo.findFirst(model, {
-              id: dto.bindingId,
-              isDeleted: false,
-            })
-          )
-        );
+      if (!bindingExists) {
+        return ResponseFactory.notFound(ResponseMessages.WORKFLOW_BINDING.BINDING_ID_NOT_FOUND);
+      }
 
-        const bindingExists = results.find((r) => r !== null);
-
-        if (!bindingExists) {
-          return ResponseFactory.notFound(ResponseMessages.WORKFLOW_BINDING.BINDING_TARGET_NOT_FOUND);
-        }
+        
       }
 
 

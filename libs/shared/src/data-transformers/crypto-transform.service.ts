@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import * as crypto from 'crypto';
-import { JwtService } from '@nestjs/jwt';
+import { JwtService, JwtSignOptions } from '@nestjs/jwt';
 
 @Injectable()
 export class CryptoTransformService {
@@ -70,7 +70,7 @@ export class CryptoTransformService {
    * Sign JWT token
    * Make sure to inject JwtModule in your module with proper configuration
    */
-  jwtSign(payload: object, options?: { expiresIn?: string | number }): string {
+jwtSign(payload: object, options?: JwtSignOptions): string {
     return this.jwtService.sign(payload, options);
   }
 

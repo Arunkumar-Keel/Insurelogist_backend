@@ -72,6 +72,30 @@ export const SEEDER_MAP = {
     apiEngineKeyValueStore: { file: 'apiEngineKeyValueStore.xlsx', table: 'apiEngineKeyValueStore' },
     fieldDictionary: { file: 'fieldDictionary.xlsx', table: 'fieldDictionary' },
     transformFnDictionary: { file: 'transformFnDictionary.xlsx', table: 'transformFnDictionary' },
-    insurerRegistry: { file: 'insurerRegistry.xlsx', handler: 'createInsurer' }
+    insurerRegistry: { file: 'insurerRegistry.xlsx', handler: 'createInsurer' },
+    fieldMapping: { file: 'fieldMapping.xlsx', table: 'fieldMapping' },
+    formBlueprint: { file: 'formBlueprint.xlsx', table: 'formBlueprint' },
+    formUiSchema: { file: 'formUiSchema.xlsx', table: 'formUiSchema' },
+    formOverlay: { file: 'formOverlay.xlsx', table: 'formOverlay' },
+    formSection: { file: 'formSection.xlsx', table: 'formSection' },
+    formTemplate: { file: 'formTemplate.xlsx', table: 'formTemplate' },
+    schema: { file: 'schema.xlsx', table: 'schema' },
+    schemaVersion: { file: 'schemaVersion.xlsx', table: 'schemaVersion' },
+    schemaOverlay: { file: 'schemaOverlay.xlsx', table: 'schemaOverlay' },
+    schemaDependency: { file: 'schemaDependency.xlsx', table: 'schemaDependency' },
+    schemaBinding: { file: 'schemaBinding.xlsx', table: 'schemaBinding' },
+    schemaValidation:{file:'schemaValidation.xlsx',table:'schemaValidation'},
+    schemaChangelog:{file:'schemaChangelog.xlsx',table:'schemaChangelog'},
+    apiRegistry:{file:'apiRegistry.xlsx',table:'apiRegistry'},
+    apiEndpoint:{file:'apiEndpoint.xlsx',table:'apiEndpoint'},
+    apiOperation:{file:'apiOperation.xlsx',table:'apiOperation'},
+    workflowDictionary:{file:'workflowDictionary.xlsx',table:'workflowDictionary'},
+    workflowStep:{file:'workflowStep.xlsx',table:'workflowStep'},
+    workflowStepDependency:{file:'workflowStepDependency.xlsx',table:'workflowStepDependency'},
+    workflowBinding:{file:'workflowBinding.xlsx',table:'workflowBinding'},
+    workflowStepFieldMapping:{file:'workflowStepFieldMapping.xlsx',table:'workflowStepFieldMapping'},
+    workflowInstance:{file:'workflowInstance.xlsx',table:'workflowInstance'},
+    workflowStepInstance:{file:'workflowStepInstance.xlsx',table:'workflowStepInstance'}
+    
   }
 };

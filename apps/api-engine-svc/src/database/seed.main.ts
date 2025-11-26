@@ -1,13 +1,22 @@
 import { NestFactory } from '@nestjs/core';
-import { SeedModule } from './seed.module';
 import { ApiEngineSeederService } from './seeder/seeder.service';
+import { SeedModule } from './seed.module';
 
-
-async function bootstrap() {
+async function runSeed() {
   const app = await NestFactory.createApplicationContext(SeedModule);
   const seeder = app.get(ApiEngineSeederService);
 
-  const modules = ['apiEngineKeyValueCategory','apiEngineKeyValueStore','fieldDictionary','transformFnDictionary','insurerRegistry'];
+  const modules = [
+    'apiEngineKeyValueCategory', 'apiEngineKeyValueStore',
+    'fieldDictionary', 'transformFnDictionary', 'insurerRegistry',
+    'fieldMapping', 'formBlueprint', 'formUiSchema', 'formOverlay',
+    'formSection', 'formTemplate', 'schema', 'schemaVersion',
+    'schemaOverlay', 'schemaDependency', 'schemaBinding', 'schemaValidation',
+    'schemaChangelog', 'apiRegistry', 'apiEndpoint', 'apiOperation',
+    'workflowDictionary', 'workflowStep', 'workflowStepDependency',
+    'workflowBinding', 'workflowStepFieldMapping',
+    'workflowInstance', 'workflowStepInstance'
+  ];
 
   for (const moduleName of modules) {
     console.log(`Running seeder for ${moduleName}...`);
@@ -20,4 +29,5 @@ async function bootstrap() {
   console.log('All seeders executed successfully!');
   await app.close();
 }
-bootstrap();
+
+runSeed();
