@@ -508,7 +508,7 @@ export class InsurerKeyValueCategoryService {
         deletedIds: foundIds,
       }, 'Insurer key value category(s) soft deleted successfully');
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        // entityTypeId: await thisentityTypeService..getEntityTypeId('generalDiscount'),
         entityId: foundIds.join(','),
         actionDesc: 'DELETE',
         sourceService: 'insurer-service',

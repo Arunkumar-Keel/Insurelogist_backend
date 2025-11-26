@@ -35,11 +35,11 @@ export class InsurerFinancerService {
         { returnData: true }
       ).catch(() => null),
     ]);
-
+   
     return {
       ...financer,
       gInsurerName: insurer?.companyName || null,
-      gFinancerName: generalFinancer?.name || null,
+      gFinancerName: generalFinancer?.financer?.name || null,
     };
   }
 
@@ -327,7 +327,8 @@ export class InsurerFinancerService {
       const enrichedItems = await Promise.all(
         items.map(item => this.enrichFinancerData(item))
       );
-
+      console.log('enrichedItemsenrichedItems', enrichedItems);
+      
       return { items: enrichedItems, totalItems };
     } catch (error) {
       ResponseFactory.internalError(
