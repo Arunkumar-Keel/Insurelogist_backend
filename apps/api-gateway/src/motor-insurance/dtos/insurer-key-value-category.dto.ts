@@ -1,6 +1,6 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
 import { ApiProperty, ApiPropertyOptional, PartialType } from "@nestjs/swagger";
-import { IsString, IsBoolean, IsOptional, IsArray, ArrayNotEmpty } from "class-validator";
+import { IsString, IsBoolean, IsOptional, IsArray, ArrayNotEmpty, Matches } from "class-validator";
 
 // ---------------------------- CREATE ----------------------------
 
@@ -28,7 +28,10 @@ export class CreateInsurerKeyValueCategoryDto {
     description: "Unique category code (code)",
   })
   @IsString()
-  code: string;
+   @Matches(/^[A-Z0-9_]+$/, {
+    message: 'code must contain only uppercase letters (A-Z), numbers (0-9), and underscores (_)',
+  })
+    code: string;
 
   @ApiProperty({
     example: "Stores policy-related key values",

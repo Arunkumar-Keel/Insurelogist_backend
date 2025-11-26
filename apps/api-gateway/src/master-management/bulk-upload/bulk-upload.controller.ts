@@ -11,7 +11,7 @@ import { BulkUploadDto } from '../dtos/bulk-upload.dto';
 export class BulkUploadController {
   constructor(private readonly vehicleService: BulkUploadService) {}
 
- @Post('/motor/master/bulkUpload/:entity')
+ @Post('/master/bulkUpload/:entity')
 @ApiOperation({ summary: "Bulk data upload" })
 @ApiConsumes('multipart/form-data')
     @ApiBody({
