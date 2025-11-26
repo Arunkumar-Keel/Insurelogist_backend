@@ -1,13 +1,13 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   CreatePreviousInsurerMasterDto,
   UpdatePreviousInsurerMasterDto,
 } from '../model/dtos/prev-insurer-master.dto';
-import { RpcException } from '@nestjs/microservices';
 import { BusinessType } from '../../../../../libs/shared/src/enums/business-type.enum';
 import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
+import { ResponseFactory } from '@app/shared';
 
 @Injectable()
 export class InsurerPreviousInsurerService {
@@ -47,7 +47,7 @@ export class InsurerPreviousInsurerService {
 
   async createPreviousInsurer(dto: CreatePreviousInsurerMasterDto) {
     if (dto.gInsurerId === dto.gPrevInsId) {
-      throw new RpcException('Insurer and Previous Insurer cannot be the same');
+      throw ResponseFactory.conflict('Insurer and Previous Insurer cannot be the same');
     }
 
     const [insurer, prevInsurer] = await Promise.all([
@@ -66,7 +66,6 @@ export class InsurerPreviousInsurerService {
         { returnData: true }
       ),
     ]);
-console.log('dataaaaaaaaa', dto);
 
     const created = await this.prisma.insurerPreviousInsurer.create({
       data: {
@@ -92,7 +91,7 @@ console.log('dataaaaaaaaa', dto);
       where: { id },
     });
     if (!insurer) {
-      throw new RpcException(`Previous Insurer with ID ${id} not found`);
+      throw ResponseFactory.notFound(`Previous Insurer with ID ${id} not found`);
     }
     
     return this.enrichPreviousInsurerData(insurer);
@@ -103,14 +102,14 @@ console.log('dataaaaaaaaa', dto);
       where: { id: dto.id },
     });
     if (!existing) {
-      throw new RpcException(`Previous Insurer with ID ${dto.id} not found`);
+      throw ResponseFactory.notFound(`Previous Insurer with ID ${dto.id} not found`);
     }
 
     const finalGInsurerId = dto.gInsurerId ?? existing.gInsurerId;
     const finalGPrevInsId = dto.gPrevInsId ?? existing.gPrevInsId;
 
     if (finalGInsurerId === finalGPrevInsId) {
-      throw new RpcException('Insurer and Previous Insurer cannot be the same');
+      throw ResponseFactory.conflict('Insurer and Previous Insurer cannot be the same');
     }
 
     if (dto.gInsurerId) {
@@ -246,7 +245,7 @@ console.log('dataaaaaaaaa', dto);
 
   async deletePreviousInsurer(ids: string[]) {
     if (!ids || ids.length === 0) {
-      throw new RpcException('No IDs provided for deletion');
+      throw ResponseFactory.badRequest('No IDs provided for deletion');
     }
 
     const existingRecords = await this.prisma.insurerPreviousInsurer.findMany({
@@ -257,7 +256,7 @@ console.log('dataaaaaaaaa', dto);
     if (existingRecords.length !== ids.length) {
       const foundIds = existingRecords.map((record) => record.id);
       const missingIds = ids.filter((id) => !foundIds.includes(id));
-      throw new RpcException(
+      throw ResponseFactory.notFound(
         `Previous Insurers with IDs ${missingIds.join(', ')} not found`
       );
     }

@@ -54,7 +54,7 @@ export class InsurerKeyValueCategoryService {
 
         if (dto.parentCategoryId === category.id) {
           this.logger.warn({ id: category.id }, 'A category cannot be its own parent');
-          ResponseFactory.badRequest(
+        throw  ResponseFactory.badRequest(
            'A category cannot be its own parent.',
           );
         }
@@ -65,7 +65,7 @@ export class InsurerKeyValueCategoryService {
 
         if (!parentExists) {
           this.logger.warn({ parentCategoryId: dto.parentCategoryId }, 'Parent category not found');
-          ResponseFactory.notFound(
+         throw ResponseFactory.notFound(
            `Parent category not found for ID ${dto.parentCategoryId}.`,
           );
         }
@@ -90,7 +90,7 @@ export class InsurerKeyValueCategoryService {
             { categoryId: category.id, parentCategoryId: dto.parentCategoryId },
             'Circular relationship detected',
           );
-          ResponseFactory.badRequest(
+        throw  ResponseFactory.badRequest(
              'Circular relationship detected. Parent cannot be a descendant of this category.',
           );
         }
@@ -173,7 +173,7 @@ export class InsurerKeyValueCategoryService {
       if (!category) {
         this.logger.warn(`Category not found for ID: ${id}`);
 
-        ResponseFactory.notFound(
+       throw ResponseFactory.notFound(
         `Category with ID ${id} not found`,
         );
       }
@@ -244,7 +244,7 @@ export class InsurerKeyValueCategoryService {
       if (updateData.gInsurerId && !insurer) {
         this.logger.debug({ id }, 'Fetching existing category from DB');
 
-        ResponseFactory.notFound(
+      throw  ResponseFactory.notFound(
            `Insurer with ID ${updateData.gInsurerId} not found.`,
         );
       }
@@ -255,7 +255,7 @@ export class InsurerKeyValueCategoryService {
         });
         if (!existingCategory) {
           this.logger.warn({ id }, 'Category not found in DB');
-          ResponseFactory.notFound(
+         throw ResponseFactory.notFound(
             `Category with ID ${id} not found`,
           );
         }
@@ -266,7 +266,7 @@ export class InsurerKeyValueCategoryService {
           if (parentCategoryId === id) {
             this.logger.warn({ id }, 'Category attempted to be its own parent');
 
-            ResponseFactory.badRequest(
+          throw  ResponseFactory.badRequest(
         'A category cannot be its own parent.',
             );
           }
@@ -277,7 +277,7 @@ export class InsurerKeyValueCategoryService {
           if (!parentExists) {
             this.logger.warn({ parentCategoryId }, 'Parent category not found');
 
-            ResponseFactory.notFound(
+           throw ResponseFactory.notFound(
               `Parent category not found for ID ${parentCategoryId}`,
             );
           }
@@ -299,7 +299,7 @@ export class InsurerKeyValueCategoryService {
 
           if (result[0]?.exists) {
             this.logger.error({ id, parentCategoryId }, 'Circular relationship detected');
-            ResponseFactory.badRequest(
+           throw ResponseFactory.badRequest(
                 'Circular relationship detected. The new parent is already a descendant of this category.',
             );
           }
@@ -477,7 +477,7 @@ export class InsurerKeyValueCategoryService {
           notFoundIds,
         }, `Some key value category not found: ${notFoundIds.join(', ')}`);
 
-        ResponseFactory.notFound( `Category(ies) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`,
+      throw  ResponseFactory.notFound( `Category(ies) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`,
         );
       }
 
@@ -488,7 +488,7 @@ export class InsurerKeyValueCategoryService {
 
       if (mappedStores.length > 0) {
         const mappedIds = [...new Set(mappedStores.map((s) => s.categoryId))];
-       ResponseFactory.conflict(
+      throw ResponseFactory.conflict(
           `Cannot delete categories with ID(s) ${mappedIds.join(
             ', ',
           )} because they have mapped key-value store entries`,

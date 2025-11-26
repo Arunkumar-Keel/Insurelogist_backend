@@ -72,7 +72,7 @@ export class InsuranceKeyValueStoreService {
       });
       if (!categoryExists) {
         this.logger.warn({ categoryId: dto.categoryId }, 'Category not found');
-        ResponseFactory.notFound(`Insurer category with ID ${dto.categoryId} not found`);
+       throw ResponseFactory.notFound(`Insurer category with ID ${dto.categoryId} not found`);
       }
       let parentExists: any = null;
       if (dto.parentKeyId) {
@@ -81,7 +81,7 @@ export class InsuranceKeyValueStoreService {
         });
         if (!parentExists) {
           this.logger.warn({ parentKeyId: dto.parentKeyId }, 'Parent key not found');
-          ResponseFactory.notFound(`Parent key with ID ${dto.parentKeyId} not found`);
+        throw  ResponseFactory.notFound(`Parent key with ID ${dto.parentKeyId} not found`);
         }
       }
 
@@ -474,7 +474,7 @@ export class InsuranceKeyValueStoreService {
     try {
 
       if (!ids || ids.length === 0) {
-        ResponseFactory.badRequest('No IDs provided for deletion');
+       throw ResponseFactory.badRequest('No IDs provided for deletion');
       }
 
       const deleted = await this.repo.deleteMany('insurerKeyValueStore',{

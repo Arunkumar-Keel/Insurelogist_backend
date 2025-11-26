@@ -62,7 +62,7 @@ export class InsurerRtoMasterService {
       });
 
       if (existing) {
-        ResponseFactory.notFound(
+       throw ResponseFactory.notFound(
            `RTO with code "${dto.rtoCode}" already exists in this city`,
         );
       }
@@ -85,7 +85,7 @@ export class InsurerRtoMasterService {
   async getRto(id: string) {
     const rto = await this.repo.findUnique('insurerRto',{ where: { id } });
     if (!rto) {
-      ResponseFactory.notFound(`RTO with ID ${id} not found`);
+     throw ResponseFactory.notFound(`RTO with ID ${id} not found`);
     }
     return await this.enrichRto(rto);
   }
@@ -147,7 +147,7 @@ export class InsurerRtoMasterService {
   async updateRto(id: string, dto: UpdateInsurerRtoDto) {
     const existing = await this.repo.findUnique('insurerRto',{ where: { id } });
     if (!existing)
-      ResponseFactory.notFound( `RTO with ID ${id} not found` );
+    throw  ResponseFactory.notFound( `RTO with ID ${id} not found` );
 
     const updated = await this.repo.update('insurerRto',
      { id },
@@ -159,7 +159,7 @@ export class InsurerRtoMasterService {
 
   async deleteRtos(ids: string[], deletedBy?: string) {    
     if (!ids?.length)
-      ResponseFactory.badRequest( 'No IDs provided for deletion' );
+   throw   ResponseFactory.badRequest( 'No IDs provided for deletion' );
 
     const result = await this.repo.updateMany('insurerRto',
       { id: { in: ids } },

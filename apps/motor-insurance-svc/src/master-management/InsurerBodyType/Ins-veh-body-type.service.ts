@@ -103,7 +103,7 @@ async getVehicleBodyType(id: string,meta?: any) {
   });
 
   if (!bodyType) {
-    ResponseFactory.notFound(`Vehicle body type with ID ${id} not found`);
+  throw  ResponseFactory.notFound(`Vehicle body type with ID ${id} not found`);
   }
 
   let insurer: any = null;
@@ -187,7 +187,7 @@ async getVehicleBodyType(id: string,meta?: any) {
   });
 
   if (!existing) {
-   ResponseFactory.notFound(`Vehicle body type with ID ${dto.id} not found`);
+  throw ResponseFactory.notFound(`Vehicle body type with ID ${dto.id} not found`);
   }
 
   const updated = await this.prisma.insurerBodyType.update({
@@ -392,21 +392,18 @@ async getVehicleBodyType(id: string,meta?: any) {
 
     const foundIds = existing.map(item => item.id);
 
-    // ✅ Check missing IDs
     if (foundIds.length !== ids.length) {
       const notFoundIds = ids.filter(id => !foundIds.includes(id));
-      ResponseFactory.notFound(
+     throw ResponseFactory.notFound(
         `Vehicle body type(s) with ID(s) ${notFoundIds.join(', ')} not found`
       );
     }
 
-    // ✅ Perform soft delete
     await this.repo.updateMany('insurerBodyType',
        { id: { in: foundIds } },
     { isDeleted: true },
     );
 
-    // ✅ Audit log (success)
     await this.auditHelper
       .log({
         // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),

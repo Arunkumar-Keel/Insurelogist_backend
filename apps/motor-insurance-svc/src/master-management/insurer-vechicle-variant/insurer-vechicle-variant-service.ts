@@ -19,86 +19,81 @@ export class InsurerVariantService {
 
   }
 
-  async createVariant(dto: CreateInsurerVariantDto) {
-    const [model, fuelType, bodyType, bodyStyle]: any = await Promise.all([
-      this.repo.findUnique("insurerModel", {
-        where: { id: dto.iModelId, isDeleted: false },
-        select: { id: true, name: true },
-      }),
-      this.repo.findUnique("insurerKeyValueStore", {
-        where: { id: dto.iFuelTypeId, isDeleted: false },
-        select: { id: true, keyName: true },
-      }),
-      dto.iBodyTypeId
-        ? this.repo.findUnique("insurerBodyType", {
-            where: { id: dto.iBodyTypeId, isDeleted: false },
-            select: { id: true, name: true },
-          })
-        : Promise.resolve(null),
-      dto.iBodyStyleId
-        ? this.repo.findUnique("insurerBodyStyle", {
-            where: { id: dto.iBodyStyleId, isDeleted: false },
-            select: { id: true, name: true },
-          })
-        : Promise.resolve(null),
-    ]);
+async createVariant(dto: CreateInsurerVariantDto) {
+  const [model, fuelType, bodyType, bodyStyle, insurer, masterVariant]: any[] = await Promise.all([
+    this.repo.findUnique("insurerModel", {
+      where: { id: dto.iModelId, isDeleted: false },
+      select: { id: true, name: true },
+    }),
+    this.repo.findUnique("insurerKeyValueStore", {
+      where: { id: dto.iFuelTypeId, isDeleted: false },
+      select: { id: true, keyName: true },
+    }),
+    dto.iBodyTypeId
+      ? this.repo.findUnique("insurerBodyType", {
+          where: { id: dto.iBodyTypeId, isDeleted: false },
+          select: { id: true, name: true },
+        })
+      : Promise.resolve(null),
+    dto.iBodyStyleId
+      ? this.repo.findUnique("insurerBodyStyle", {
+          where: { id: dto.iBodyStyleId, isDeleted: false },
+          select: { id: true, name: true },
+        })
+      : Promise.resolve(null),
+    this.grpcValidator.verify(
+      "masters",
+      "GetInsurer",
+      { id: dto.gInsurerId },
+      "insurer master",
+      { returnData: true }
+    ),
+    this.grpcValidator.verify(
+      "masters",
+      "GetVariant",
+      { id: dto.mVariantId },
+      "motor variant",
+      { returnData: true }
+    ),
+  ]);
 
-    if (!model)
-      ResponseFactory.notFound(`Insurer Model with ID ${dto.iModelId} not found`);
-    if (!fuelType)
-    ResponseFactory.notFound(`Fuel Type with ID ${dto.iFuelTypeId} not found`);
-    if (dto.iBodyTypeId && !bodyType)
-    ResponseFactory.notFound(`Body Type with ID ${dto.iBodyTypeId} not found`);
-    if (dto.iBodyStyleId && !bodyStyle)
-    ResponseFactory.notFound(
-        `Body Style with ID ${dto.iBodyStyleId} not found`
-      );
+  if (!model)
+    throw ResponseFactory.notFound(`Insurer Model with ID ${dto.iModelId} not found`);
+  if (!fuelType)
+    throw ResponseFactory.notFound(`Fuel Type with ID ${dto.iFuelTypeId} not found`);
+  if (dto.iBodyTypeId && !bodyType)
+    throw ResponseFactory.notFound(`Body Type with ID ${dto.iBodyTypeId} not found`);
+  if (dto.iBodyStyleId && !bodyStyle)
+    throw ResponseFactory.notFound(`Body Style with ID ${dto.iBodyStyleId} not found`);
 
-    const [insurer, masterVariant] = await Promise.all([
-      this.grpcValidator.verify(
-        "masters",
-        "GetInsurer",
-        { id: dto.gInsurerId },
-        "insurer master",
-        { returnData: true }
-      ),
-      this.grpcValidator.verify(
-        "masters",
-        "GetVariant",
-        { id: dto.mVariantId },
-        "motor variant",
-        { returnData: true }
-      ),
-    ]);
+  const create: any = await this.repo.create("insurerVariant", {
+    gInsurerId: dto.gInsurerId,
+    mVariantId: dto.mVariantId,
+    code: dto.code,
+    name: dto.name,
+    iModelId: dto.iModelId,
+    iFuelTypeId: dto.iFuelTypeId,
+    iBodyTypeId: dto.iBodyTypeId,
+    iBodyStyleId: dto.iBodyStyleId,
+    engineCapacity: dto.engineCapacity,
+    seatCapacity: dto.seatCapacity,
+    carryingCapacity: dto.carryingCapacity,
+    wheels: dto.wheels,
+    launchYear: dto.launchYear,
+    isActive: dto.isActive ?? true,
+    createdBy: "user001",
+  });
 
-    const create: any = await this.repo.create("insurerVariant", {
-        gInsurerId: dto.gInsurerId,
-        mVariantId: dto.mVariantId,
-        code: dto.code,
-        name: dto.name,
-        iModelId: dto.iModelId,
-        iFuelTypeId: dto.iFuelTypeId,
-        iBodyTypeId: dto.iBodyTypeId,
-        iBodyStyleId: dto.iBodyStyleId,
-        engineCapacity: dto.engineCapacity,
-        seatCapacity: dto.seatCapacity,
-        carryingCapacity: dto.carryingCapacity,
-        wheels: dto.wheels,
-        launchYear: dto.launchYear,
-        isActive: dto.isActive ?? true,
-        createdBy: "user001",
-    });
-
-    return {
-      ...create,
-      iModelName: model.name,
-      iFuelTypeName: fuelType.keyName,
-      iBodyTypeName: bodyType?.name || null,
-      iBodyStyleName: bodyStyle?.name || null,
-      gInsurerName: insurer?.companyName || null,
-      mVariantName: masterVariant?.name || null,
-    };
-  }
+  return {
+    ...create,
+    iModelName: model.name,
+    iFuelTypeName: fuelType.keyName,
+    iBodyTypeName: bodyType?.name || null,
+    iBodyStyleName: bodyStyle?.name || null,
+    gInsurerName: insurer?.companyName || null,
+    mVariantName: masterVariant?.name || null,
+  };
+}
 
   async getVariant(id: string) {
     const variant: any = await this.repo.findUnique("insurerVariant", {
@@ -111,7 +106,7 @@ export class InsurerVariantService {
       },
     });
 
-    if (!variant) ResponseFactory.notFound(`Variant with ID ${id} not found`);
+    if (!variant)throw ResponseFactory.notFound(`Variant with ID ${id} not found`);
 
     const [insurer, masterVariant] = await Promise.all([
       this.grpcValidator.verify(

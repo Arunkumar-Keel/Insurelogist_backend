@@ -44,7 +44,7 @@ export class InsurerCoverageService {
           { action: "CREATE_COVERAGE_ALREADY_EXISTS", coverageName: dto.name },
           `Coverage with name "${dto.name}" already exists`
         );
-       ResponseFactory.conflict(
+     throw  ResponseFactory.conflict(
          `Coverage "${dto.name}" already exists for this insurer.`,
         );
       }
@@ -169,12 +169,12 @@ export class InsurerCoverageService {
         );
 
       if (error.code === "P2002") {
-        ResponseFactory.conflict(          
+        throw ResponseFactory.conflict(          
             "This coverage mapping already exists for the given product and policy type.",
         );
       }
 
-      ResponseFactory.internalError(
+     ResponseFactory.internalError(
       `${error.message} || "Failed to create insurer coverage`
       );
     }
@@ -187,7 +187,7 @@ export class InsurerCoverageService {
       });
 
       if (!coverage || coverage.isDeleted) {
-       ResponseFactory.notFound(
+     throw  ResponseFactory.notFound(
         `Coverage with ID ${id} not found`,
         );
       }
@@ -315,7 +315,7 @@ export class InsurerCoverageService {
     });
 
     if (!existing || existing.isDeleted) {
-      ResponseFactory.notFound(
+     throw ResponseFactory.notFound(
         `Coverage with ID ${id} not found`,
       );
     }
@@ -380,7 +380,7 @@ export class InsurerCoverageService {
       });
 
       if (duplicate) {
-        ResponseFactory.conflict(  `Coverage with name "${dto.name}" already exists`
+     throw ResponseFactory.conflict(  `Coverage with name "${dto.name}" already exists`
         );
       }
     }
@@ -483,7 +483,7 @@ export class InsurerCoverageService {
         );
 
       if (error.code === "P2002") {
-        ResponseFactory.conflict(
+      throw  ResponseFactory.conflict(
             "This coverage mapping already exists for the given product and policy type.",
         );
       }
@@ -506,7 +506,7 @@ export class InsurerCoverageService {
       const notFound = idArray.filter((id) => !foundIds.includes(id));
 
       if (notFound.length > 0) {
-        ResponseFactory.notFound(
+       throw ResponseFactory.notFound(
            `Coverage IDs not found or already deleted: ${notFound.join(", ")}`,
         );
       }

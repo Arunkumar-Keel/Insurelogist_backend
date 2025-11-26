@@ -112,13 +112,13 @@ export class InsurerPincodeService {
       ...meta,
     }).catch(err => this.logger.error('Audit log failed', err));
       if (error.code === 'P2002') {
-         ResponseFactory.conflict(
+        throw ResponseFactory.conflict(
         'Duplicate pincode entry.'
         );
       }
 
       if (error.code === 'P2003') {
-        ResponseFactory.notFound(
+       throw ResponseFactory.notFound(
         'Referenced entity not found. Check city and insurer references.',
         );
       }
@@ -137,7 +137,7 @@ export class InsurerPincodeService {
     });
 
     if (!pincode || pincode.isDeleted) {
-      ResponseFactory.notFound(
+    throw  ResponseFactory.notFound(
          `Pincode with ID ${id} not found`,
       );
     }
@@ -264,7 +264,7 @@ this.logger.error(
     const existing : any= await this.repo.findUnique('insurerPinCode',{ where: { id } });
 
     if (!existing || existing.isDeleted) {
-      ResponseFactory.notFound(
+    throw  ResponseFactory.notFound(
        `Pincode with ID ${id} not found`,
       );
     }
@@ -274,7 +274,7 @@ this.logger.error(
         where: { pinCode: dto.pinCode, isDeleted: false, NOT: { id } },
       });
       if (duplicate) {
-        ResponseFactory.conflict(
+      throw  ResponseFactory.conflict(
           `Pincode "${dto.pinCode}" already exists`,
         );
       }
@@ -328,7 +328,7 @@ this.logger.error(
     const notFoundIds = idArray.filter((id) => !foundIds.includes(id));
 
     if (notFoundIds.length > 0) {
-      ResponseFactory.notFound(
+     throw ResponseFactory.notFound(
         `Pincode with IDs ${notFoundIds.join(', ')} not found or already deleted`,
       );
     }
