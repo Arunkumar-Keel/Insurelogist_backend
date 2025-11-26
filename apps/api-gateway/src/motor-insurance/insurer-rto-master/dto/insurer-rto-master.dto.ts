@@ -42,26 +42,6 @@ export class InsurerRtoDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
-
-  @ApiProperty({ example: false, description: 'Is the RTO deleted?' })
-  @IsOptional()
-  @IsBoolean()
-  isDeleted?: boolean;
-
-  @ApiProperty({ example: 'user-uuid', description: 'Created by user ID', required: false })
-  @IsOptional()
-  @IsString()
-  createdBy?: string;
-
-  @ApiProperty({ example: 'user-uuid', description: 'Updated by user ID', required: false })
-  @IsOptional()
-  @IsString()
-  updatedBy?: string;
-
-  @ApiProperty({ example: 'user-uuid', description: 'Deleted by user ID', required: false })
-  @IsOptional()
-  @IsString()
-  deletedBy?: string;
 }
 
 export class CreateInsurerRtoDto extends InsurerRtoDto {}

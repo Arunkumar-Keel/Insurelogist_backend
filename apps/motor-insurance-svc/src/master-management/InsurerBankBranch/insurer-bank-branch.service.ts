@@ -25,11 +25,11 @@ export class InsurerBankBranchService {
       });
 
       if (!insurerBank) {
-        ResponseFactory.notFound(`Insurer Bank with ID ${dto.iBankId} not found`);
+       throw ResponseFactory.notFound(`Insurer Bank with ID ${dto.iBankId} not found`);
       }
 
       if (insurerBank?.gInsurerId !== dto.gInsurerId) {
-        ResponseFactory.validationError(
+       throw ResponseFactory.validationError(
           [
             {
               code: 'INSURER_MISMATCH',
@@ -108,7 +108,7 @@ export class InsurerBankBranchService {
     });
 
     if (!existing) {
-      ResponseFactory.notFound(`Bank Branch with ID ${dto.id} not found`);
+    throw ResponseFactory.notFound(`Bank Branch with ID ${dto.id} not found`);
     }
 
     try {
@@ -121,7 +121,7 @@ export class InsurerBankBranchService {
       });
 
       if (!insurerBank) {
-        ResponseFactory.notFound(`Insurer Bank with ID ${iBankIdToCheck} not found`);
+       throw ResponseFactory.notFound(`Insurer Bank with ID ${iBankIdToCheck} not found`);
       }
 
       if (insurerBank?.gInsurerId !== gInsurerIdToCheck) {
@@ -302,7 +302,7 @@ export class InsurerBankBranchService {
     if (existing.length !== ids.length) {
       const foundIds = existing.map((item) => item.id);
       const notFoundIds = ids.filter((id) => !foundIds.includes(id));
-      ResponseFactory.notFound( `Bank Branch(es) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`,
+     throw ResponseFactory.notFound( `Bank Branch(es) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`,
       );
     }
 

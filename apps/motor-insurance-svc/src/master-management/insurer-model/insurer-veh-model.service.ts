@@ -151,7 +151,7 @@ export class InsurerModelService {
     ]);
 
     if (!insurerMake) {
-      ResponseFactory.notFound(
+     throw ResponseFactory.notFound(
        `Insurer make does not exist`,
       );
     }
@@ -171,21 +171,18 @@ export class InsurerModelService {
     return chunks;
   }
 
-  // ============================================================================
-  // CRUD OPERATIONS
-  // ============================================================================
-
   async createModel(dto: CreateInsurerModelDto) {
     try {
       const { insurer, motorModel, insurerMake } = await this.validateRelatedEntities(dto);
 
-      const created: any = await this.repo.create('insurerModel',{ dto });
+      const created: any = await this.repo.create('insurerModel',dto );
 
       return {
         ...created,
         gInsurerName: insurer.companyName || null,
         mModelName: motorModel.name || null,
         iMakeName: insurerMake.name || null,
+        createdBy : insurerMake.createdBy || 'user001'
       };
     } catch (error) {
       ResponseFactory.error(error.message);
@@ -223,7 +220,6 @@ export class InsurerModelService {
       gInsurerId,
     } = filters;
 
-    const skip = (page - 1) * limit;
     const allowedSortFields = ['name', 'createdAt', 'updatedAt'];
     const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
     const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
@@ -233,6 +229,16 @@ export class InsurerModelService {
     if (searchTerm) where.name = { contains: searchTerm, mode: 'insensitive' };
     if (gInsurerId) where.gInsurerId = gInsurerId;
 
+     if (dropdown) {
+    const items = await this.repo.findAll('insurerModel', {
+      where,
+      orderBy: { [orderField]: orderDirection },
+      select: { id: true, name: true , gInsurerId : true, mModelId : true, iMakeId : true}, 
+    });
+    return { items, totalItems: items.length };
+  }
+
+    const skip = (page - 1) * limit;
     const [items, totalItems] = await Promise.all([
       this.repo.findAll('insurerModel',{
         skip,
@@ -250,7 +256,7 @@ export class InsurerModelService {
 
   async updateModel(id: string, dto: UpdateInsurerModelDto) {
     const existing = await this.repo.findUnique('insurerModel',{ where: { id } });
-    if (!existing) ResponseFactory.notFound(`Insurer Model with ID ${id} not found`);
+    if (!existing) throw ResponseFactory.notFound(`Insurer Model with ID ${id} not found`);
 
     try {
       const { insurer, motorModel, insurerMake } = await this.validateRelatedEntities(dto);
@@ -280,7 +286,7 @@ export class InsurerModelService {
     if (existing.length !== ids.length) {
       const foundIds = existing.map((item) => item.id);
       const notFound = ids.filter((id) => !foundIds.includes(id));
-      ResponseFactory.notFound(`Insurer Model(s) with ID(s) ${notFound.join(', ')} not found`);
+    throw  ResponseFactory.notFound(`Insurer Model(s) with ID(s) ${notFound.join(', ')} not found`);
     }
 
     const result = await this.repo.updateMany('insurerModel',

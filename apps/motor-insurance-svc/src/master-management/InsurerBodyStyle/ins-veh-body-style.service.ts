@@ -134,7 +134,7 @@ this.logger.info({
 });
 
     if (!bodyStyle) {
-      ResponseFactory.notFound(`Vehicle body style with ID ${id} not found`);
+    throw  ResponseFactory.notFound(`Vehicle body style with ID ${id} not found`);
     }
     this.logger.info({
         action: 'GET_BODY_STYLE_SUCCESS',
@@ -186,7 +186,7 @@ this.logger.info({
       where: { id: dto.id, isDeleted: false },
     });
     if (!existing) {
-      ResponseFactory.notFound(`Vehicle body style with ID ${dto.id} not found`);
+     throw ResponseFactory.notFound(`Vehicle body style with ID ${dto.id} not found`);
     }
 
     if (dto.gInsurerId) {
@@ -371,7 +371,7 @@ this.logger.info({
 
     if (existing.length !== ids.length) {
       const notFoundIds = ids.filter(id => !foundIds.includes(id));
-      ResponseFactory.notFound(
+     throw ResponseFactory.notFound(
         `Vehicle body style(s) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`
       );
     }

@@ -1,6 +1,6 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
 import { ApiProperty, ApiPropertyOptional, PartialType } from "@nestjs/swagger";
-import { IsString, IsBoolean, IsOptional, IsArray, ArrayNotEmpty } from "class-validator";
+import { IsString, IsBoolean, IsOptional, IsArray, ArrayNotEmpty, Matches } from "class-validator";
 
 // ---------------------------- CREATE ----------------------------
 
@@ -28,7 +28,10 @@ export class CreateInsurerKeyValueCategoryDto {
     description: "Unique category code (code)",
   })
   @IsString()
-  code: string;
+   @Matches(/^[A-Z0-9_]+$/, {
+    message: 'code must contain only uppercase letters (A-Z), numbers (0-9), and underscores (_)',
+  })
+    code: string;
 
   @ApiProperty({
     example: "Stores policy-related key values",
@@ -48,34 +51,6 @@ export class CreateInsurerKeyValueCategoryDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean = true;
-
-  @ApiProperty({
-    example: false,
-    description: "Whether the category is deleted (is_deleted)",
-    required: false,
-    default: false,
-  })
-  @IsOptional()
-  @IsBoolean()
-  isDeleted?: boolean = false;
-
-  @ApiProperty({
-    example: "admin",
-    description: "User who created this record (created_by)",
-    required: false,
-  })
-  @IsOptional()
-  @IsString()
-  createdBy?: string;
-
-  @ApiProperty({
-    example: "admin",
-    description: "User who last updated this record (updated_by)",
-    required: false,
-  })
-  @IsOptional()
-  @IsString()
-  updatedBy?: string;
 }
 
 // ---------------------------- UPDATE ----------------------------

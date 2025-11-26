@@ -3,12 +3,11 @@ import { SeedModule } from './seed.module';
 import { ApiEngineSeederService } from './seeder/seeder.service';
 
 
-
 async function bootstrap() {
   const app = await NestFactory.createApplicationContext(SeedModule);
   const seeder = app.get(ApiEngineSeederService);
 
-  const modules = ['apiEngineKeyValueCategory','apiEngineKeyValueStore'];
+  const modules = ['apiEngineKeyValueCategory','apiEngineKeyValueStore','fieldDictionary','transformFnDictionary','insurerRegistry'];
 
   for (const moduleName of modules) {
     console.log(`Running seeder for ${moduleName}...`);

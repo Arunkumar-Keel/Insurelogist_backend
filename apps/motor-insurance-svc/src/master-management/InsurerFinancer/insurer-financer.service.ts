@@ -35,11 +35,11 @@ export class InsurerFinancerService {
         { returnData: true }
       ).catch(() => null),
     ]);
-
+   
     return {
       ...financer,
       gInsurerName: insurer?.companyName || null,
-      gFinancerName: generalFinancer?.name || null,
+      gFinancerName: generalFinancer?.financer?.name || null,
     };
   }
 
@@ -125,7 +125,7 @@ export class InsurerFinancerService {
       });
 
       if (!financer) {
-       ResponseFactory.notFound(
+     throw  ResponseFactory.notFound(
          `Financer with ID ${id} not found`,
         );
       }
@@ -161,7 +161,7 @@ export class InsurerFinancerService {
       });
 
       if (!existing) {
-        ResponseFactory.notFound(
+      throw  ResponseFactory.notFound(
        `Financer with ID ${dto.id} not found`,
         );
       }
@@ -327,7 +327,8 @@ export class InsurerFinancerService {
       const enrichedItems = await Promise.all(
         items.map(item => this.enrichFinancerData(item))
       );
-
+      console.log('enrichedItemsenrichedItems', enrichedItems);
+      
       return { items: enrichedItems, totalItems };
     } catch (error) {
       ResponseFactory.internalError(
@@ -349,7 +350,7 @@ export class InsurerFinancerService {
 
       if (existing.length !== ids.length) {
         const notFoundIds = ids.filter(id => !foundIds.includes(id));
-        ResponseFactory.notFound(
+       throw ResponseFactory.notFound(
          `Financer(s) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`,
         );
       }

@@ -10,9 +10,9 @@ export class CreateGeneralKeyValueCategoryDto {
  @ApiProperty({ example: 'IT', description: 'code of the category' })
   @IsString()
   @IsNotEmpty({ message: 'code is required' })
-   @Matches(/^[A-Z_]+$/, {
-    message: 'code must contain only uppercase letters (A-Z) and underscores (_)',
-  })
+ @Matches(/^[A-Z0-9_]+$/, {
+  message: 'code must contain only uppercase letters (A-Z), numbers (0-9), and underscores (_)',
+})
   code: string;
   @ApiProperty({ example: 'Types of insurance', description: 'Description of the category', required: false })
   @IsString()
@@ -47,10 +47,9 @@ export class UpdateGeneralKeyValueCategoryDto {
   @IsOptional()
   categoryName?: string;
    @ApiProperty({example: 'IT', description: 'Code', required: false })
-  @IsString()
-   @Matches(/^[A-Z_]+$/, {
-    message: 'code must contain only uppercase letters (A-Z) and underscores (_)',
-  })
+   @Matches(/^[A-Z0-9_]+$/, {
+  message: 'code must contain only uppercase letters (A-Z), numbers (0-9), and underscores (_)',
+})
   @IsOptional()
   code?: string;
   @ApiProperty({ example: 'ParentId', description: 'ParentId', required: false })

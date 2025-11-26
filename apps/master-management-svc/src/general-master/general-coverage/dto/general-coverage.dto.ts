@@ -4,9 +4,9 @@ export class CreateGeneralCoveragesDto {
   name: string;
   description?: string;
 
-  coverageTypeKey: string;
-  productKey: string;
-  policyTypeKey: string;
+  coverageTypeId: string;
+  productId: string;
+  policyTypeId: string;
 
   autoApply?: boolean;
   mandatory?: boolean;

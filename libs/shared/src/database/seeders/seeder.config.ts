@@ -51,25 +51,27 @@ export const SEEDER_MAP = {
     generalKeyValueCategory: { file: 'generalKeyValueCategory.xlsx', handler: 'createKeyValueCategory' },
     generalFinancierList: { file: 'generalFinancierList.xlsx', table: 'generalFinancerList' },
     generalInsurer: { file: 'generalInsurer.xlsx', table: 'generalInsurer' },
-    generalKeyValueStore:{file:'generalKeyValueStore.xlsx',table:'generalKeyValueStore'},
-    generalAddon:{file:'generalAddon.xlsx',table:'generalAddon',handler:'createAddon'},
-    generalCoverage:{file:'generalCoverage.xlsx',handler:'createCoverage'},
-    generalDiscount:{file:'generalDiscount.xlsx',handler:'createDiscount'},
-    motorBodyType:{file:'motorBodyType.xlsx',table:'motorBodyType'},
-    motorBodyStyle:{file:'motorBodyStyle.xlsx',table:'motorBodyStyle'},
-    motorMake:{file:'motorMake.xlsx',table:'motorMake'},
-    motorModel:{file:'motorModel.xlsx',table:'motorModel'},
-    motorKeyValueCategory:{file:'motorKeyValueCategory.xlsx',handler:'createMotorKeyValueCategory'},
-    motorKeyValueStore:{file:'motorKeyValueStore.xlsx',table:'motorKeyValueStore'},
-    motorVariant:{file:'motorVariant.xlsx',table:'motorVariant'},
-    generalBankBranch:{file:'generalBankBranch.xlsx',handler:'createBankBranch'},
-    motorRto:{file:'motorRto.xlsx',table:'motorRto'}
+    generalKeyValueStore: { file: 'generalKeyValueStore.xlsx', table: 'generalKeyValueStore' },
+    generalAddon: { file: 'generalAddon.xlsx', table: 'generalAddon', handler: 'createAddon' },
+    generalCoverage: { file: 'generalCoverage.xlsx', handler: 'createCoverage' },
+    generalDiscount: { file: 'generalDiscount.xlsx', handler: 'createDiscount' },
+    motorBodyType: { file: 'motorBodyType.xlsx', table: 'motorBodyType' },
+    motorBodyStyle: { file: 'motorBodyStyle.xlsx', table: 'motorBodyStyle' },
+    motorMake: { file: 'motorMake.xlsx', table: 'motorMake' },
+    motorModel: { file: 'motorModel.xlsx', table: 'motorModel' },
+    motorKeyValueCategory: { file: 'motorKeyValueCategory.xlsx', handler: 'createMotorKeyValueCategory' },
+    motorKeyValueStore: { file: 'motorKeyValueStore.xlsx', table: 'motorKeyValueStore' },
+    motorVariant: { file: 'motorVariant.xlsx', table: 'motorVariant' },
+    generalBankBranch: { file: 'generalBankBranch.xlsx', handler: 'createBankBranch' },
+    motorRto: { file: 'motorRto.xlsx', table: 'motorRto' }
 
   },
 
   apiengine: {
-       apiEngineKeyValueCategory: { file: 'apiEngineKeyValueCategory.xlsx', handler: 'createKeyValueCategory' },
-       apiEngineKeyValueStore:{file:'apiEngineKeyValueStore.xlsx',handler:'createKeyValueStore'},
-
+    apiEngineKeyValueCategory: { file: 'apiEngineKeyValueCategory.xlsx', handler: 'createKeyValueCategory' },
+    apiEngineKeyValueStore: { file: 'apiEngineKeyValueStore.xlsx', table: 'apiEngineKeyValueStore' },
+    fieldDictionary: { file: 'fieldDictionary.xlsx', table: 'fieldDictionary' },
+    transformFnDictionary: { file: 'transformFnDictionary.xlsx', table: 'transformFnDictionary' },
+    insurerRegistry: { file: 'insurerRegistry.xlsx', handler: 'createInsurer' }
   }
 };

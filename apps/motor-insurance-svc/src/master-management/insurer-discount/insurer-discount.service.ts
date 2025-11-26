@@ -133,7 +133,7 @@ export class InsurerDiscountService {
         .catch((err) => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       if (error.code === 'P2002') {
-        ResponseFactory.conflict(
+      throw  ResponseFactory.conflict(
           'Duplicate discount name, code, or mapping already exists',
         );
       }
@@ -156,7 +156,7 @@ export class InsurerDiscountService {
       });
 
       if (!discount) {
-        ResponseFactory.notFound(
+       throw ResponseFactory.notFound(
          `Discount with ID ${id} not found`,
         );
       }
@@ -315,7 +315,7 @@ async updateInsurerDiscount(id: string, dto: UpdateInsurerDiscountDto, meta?: an
   });
 
   if (!existing) {
-    ResponseFactory.notFound(
+  throw  ResponseFactory.notFound(
        `Discount with ID ${id} not found`,
     );
   }
@@ -376,7 +376,7 @@ async updateInsurerDiscount(id: string, dto: UpdateInsurerDiscountDto, meta?: an
     });
 
     if (duplicate) {
-      ResponseFactory.conflict(
+    throw  ResponseFactory.conflict(
       `Discount name "${dto.name}" already exists`,
       );
     }
@@ -485,7 +485,7 @@ async updateInsurerDiscount(id: string, dto: UpdateInsurerDiscountDto, meta?: an
       .catch((err) => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
     if (error.code === 'P2002') {
-      ResponseFactory.badRequest(
+    throw  ResponseFactory.badRequest(
           'Duplicate discount mapping already exists for the given product and policy type',
       );
     }
@@ -507,7 +507,7 @@ async updateInsurerDiscount(id: string, dto: UpdateInsurerDiscountDto, meta?: an
       const notFoundIds = idArray.filter((id) => !foundIds.includes(id));
 
       if (notFoundIds.length > 0) {
-      ResponseFactory.notFound(
+     throw ResponseFactory.notFound(
           `Discounts not found: ${notFoundIds.join(', ')}`,
         );
       }
