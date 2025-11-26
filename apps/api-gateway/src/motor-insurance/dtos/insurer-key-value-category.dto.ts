@@ -48,34 +48,6 @@ export class CreateInsurerKeyValueCategoryDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean = true;
-
-  @ApiProperty({
-    example: false,
-    description: "Whether the category is deleted (is_deleted)",
-    required: false,
-    default: false,
-  })
-  @IsOptional()
-  @IsBoolean()
-  isDeleted?: boolean = false;
-
-  @ApiProperty({
-    example: "admin",
-    description: "User who created this record (created_by)",
-    required: false,
-  })
-  @IsOptional()
-  @IsString()
-  createdBy?: string;
-
-  @ApiProperty({
-    example: "admin",
-    description: "User who last updated this record (updated_by)",
-    required: false,
-  })
-  @IsOptional()
-  @IsString()
-  updatedBy?: string;
 }
 
 // ---------------------------- UPDATE ----------------------------
