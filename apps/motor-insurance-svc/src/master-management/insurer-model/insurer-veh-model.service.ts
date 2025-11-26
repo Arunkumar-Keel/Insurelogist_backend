@@ -182,6 +182,7 @@ export class InsurerModelService {
         gInsurerName: insurer.companyName || null,
         mModelName: motorModel.name || null,
         iMakeName: insurerMake.name || null,
+        createdBy : insurerMake.createdBy || 'user001'
       };
     } catch (error) {
       ResponseFactory.error(error.message);
