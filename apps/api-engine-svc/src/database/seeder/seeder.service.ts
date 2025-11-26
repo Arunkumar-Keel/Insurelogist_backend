@@ -85,62 +85,128 @@ export class ApiEngineSeederService extends BaseSeederService {
     }
 
 
-    async createKeyValueStore(row: any): Promise<boolean> {
-        try {
-            const exists = await this.repo.findFirst(
-                'apiEngineKeyValueStore',
-                {
-                    categoryId: row.categoryId,
-                    keyName: row.keyName,
-                    isDeleted: false,
-                }
-            );
+    
 
-            if (exists) {
-                console.log(`SKIPPED (Key Exists) → ${row.keyName}`);
-                return false;
-            }
+ async createInsurer(row: any): Promise<boolean> {
+  try {
 
-            let parentKeyId: string | null = null;
-            let metadata = row.metadata;
-            metadata = JSON.parse(metadata);
-
-            if (row.parentKeyName) {
-                const parent = await this.repo.findFirst<ApiEngineKeyValueStore>(
-                    'apiEngineKeyValueStore',
-                    {
-                        keyName: row.parentKeyName,
-                        categoryId: row.categoryId,
-                        isDeleted: false,
-                    }
-                );
-
-
-                if (parent) parentKeyId = parent.id;
-                else console.log(`WARNING: Parent not found for → ${row.keyName}`);
-            }
-
-            await this.repo.create(
-                'apiEngineKeyValueStore',
-                {
-                    id: row.id,
-                    categoryId: row.categoryId,
-                    keyName: row.keyName,
-                    parentKeyId: row.parentKeyId ?? parentKeyId ?? null,
-                    metadata: metadata,
-                    isActive: true,
-                    createdBy: 'system'
-                }
-            );
-
-            return true;
-
-        } catch (error) {
-            console.log("ERROR (KeyValueStore):", error);
-            return false;
-        }
+    if (!row.gInsurerId) {
+      this.logger.warn(`SKIPPED → Missing gInsurerId: ${JSON.stringify(row)}`);
+      return false;
     }
 
+    const existingRegistry = await this.repo.findFirst("insurerRegistry", {
+      gInsurerId: row.gInsurerId,
+      isDeleted: false,
+    }) as any;
+
+    let registry: any;
+    let product: any;
+    let productEnv: any;
+
+    if (existingRegistry) {
+      registry = existingRegistry;
+
+      const existingProduct = await this.repo.findFirst(
+        "insurerProductRegistry",
+        {
+          iRegistryId: registry.id,
+          gLobId: row.gLobId,
+          gProductId: row.gProductId ,
+          gSubProductId: row.gSubProductId ,
+          gVehicleCategoryId: row.gVehicleCategoryId ,
+          isDeleted: false,
+        }
+      ) as any; 
+
+     
+      if (existingProduct) {
+
+        const existingEnv = await this.repo.findFirst(
+          "insurerProductRegistryEnv",
+          {
+            insurerProductRegistryId: existingProduct.id,
+            environmentId: row.environmentId ,
+            isDeleted: false,
+          }
+        ) as any; 
+
+        if (existingEnv) {
+          this.logger.warn(
+            `SKIPPED → Duplicate Env for insurer product: ${row.gInsurerId}`
+          );
+          return false;
+        }
+
+        product = existingProduct;
+      }
+
+      
+      else {
+        product = await this.repo.create("insurerProductRegistry", {
+          id: row.productId,
+          iRegistryId: registry.id,
+          gLobId: row.gLobId ,
+          gProductId: row.gProductId ,
+          gSubProductId: row.gSubProductId ,
+          gVehicleCategoryId: row.gVehicleCategoryId,
+          isActive: row.isActive ?? true,
+          createdBy: "system",
+        });
+      }
+
+     
+      productEnv = await this.repo.create("insurerProductRegistryEnv", {
+        id: row.envId,
+        insurerProductRegistryId: product.id,
+        environmentId: row.environmentId ,
+        integrationStatusId: row.integrationStatusId ,
+        onboardedAt: row.onboardedAt ? new Date(row.onboardedAt) : null,
+        notes: row.notes ,
+        isActive: row.isActive ?? true,
+        createdBy: "system",
+      });
+
+      return true;
+    }
+
+   
+    registry = await this.repo.create("insurerRegistry", {
+      id: row.id,
+      gInsurerId: row.gInsurerId,
+      lastCheckedAt: row.lastCheckedAt ? new Date(row.lastCheckedAt) : null,
+      isActive: row.isActive ?? true,
+      createdBy: "system",
+    });
+
+    product = await this.repo.create("insurerProductRegistry", {
+      id: row.productId,
+      iRegistryId: registry.id,
+      gLobId: row.gLobId,
+      gProductId: row.gProductId ,
+      gSubProductId: row.gSubProductId ,
+      gVehicleCategoryId: row.gVehicleCategoryId ,
+      isActive: row.isActive ?? true,
+      createdBy: "system",
+    });
+
+    productEnv = await this.repo.create("insurerProductRegistryEnv", {
+      id: row.envId,
+      insurerProductRegistryId: product.id,
+      environmentId: row.environmentId ,
+      integrationStatusId: row.integrationStatusId ,
+      onboardedAt: row.onboardedAt ? new Date(row.onboardedAt) : null,
+      notes: row.notes,
+      isActive: row.isActive ?? true,
+      createdBy: "system",
+    });
+
+    return true;
+  } catch (error) {
+    console.error("FAILED → createInsurer:", row, error);
+    return false;
+  }
+}
 
 
 

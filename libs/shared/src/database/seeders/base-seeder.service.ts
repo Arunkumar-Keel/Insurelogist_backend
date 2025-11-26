@@ -18,6 +18,40 @@ export abstract class BaseSeederService {
   /**
    * Universal Seeder Runner
    */
+  protected normalizeRow(row: any) {
+    const newRow = { ...row };
+
+    for (const key of Object.keys(newRow)) {
+      let val = newRow[key];
+
+      // Trim string values
+      if (typeof val === 'string') {
+        val = val.trim();
+        newRow[key] = val;
+
+        // Detect possible JSON strings
+        const looksLikeJson =
+          (val.startsWith('{') && val.endsWith('}')) ||
+          (val.startsWith('[') && val.endsWith(']'));
+
+        if (looksLikeJson) {
+          try {
+            newRow[key] = JSON.parse(val);
+          } catch {
+            console.log(`⚠ JSON PARSE FAILED → field: ${key}`);
+          }
+        }
+      }
+    }
+
+    return newRow;
+  }
+
+  /**
+   * ----------------------------
+   *      Seeder Runner
+   * ----------------------------
+   */
   async run(module: string) {
     const configMap = this.getSeederConfig();
     const config = configMap[module];
@@ -29,7 +63,9 @@ export abstract class BaseSeederService {
     let inserted = 0,
       skipped = 0;
 
-    for (const row of rows) {
+    for (const rawRow of rows) {
+      const row = this.normalizeRow(rawRow);
+
       try {
         const handlerFn = config.handler
           ? (this as any)[config.handler].bind(this)
@@ -47,35 +83,52 @@ export abstract class BaseSeederService {
   }
 
   /**
-   * Common Generic Insert
+   * ----------------------------
+   *   Generic Insert (Fallback)
+   * ----------------------------
    */
-  async genericInsert(table: string, row: any): Promise<boolean> {
-    const data: any = {};
+ async genericInsert(table: string, row: any): Promise<boolean> {
 
-    // Normalize strings
-    for (const key of Object.keys(row)) {
-      const val = row[key];
-      data[key] = typeof val === 'string' ? val.trim() : val;
+  const UNIQUE_MAP = {
+    fieldDictionary: ['name'],
+    apiEngineKeyValueStore: ['categoryId', 'keyName'],
+    apiEngineKeyValueCategory: ['categoryName'], 
+  };
+
+  // Pick table-specific unique fields
+  const uniqueFields = UNIQUE_MAP[table] || ['id'];
+
+  const where: any = { isDeleted: false };
+
+  for (const f of uniqueFields) {
+    if (row[f] !== undefined) {
+      where[f] = row[f];
     }
-
-    // Remove empty fields
-    Object.keys(data).forEach((k) => {
-      if (data[k] == null || data[k] === '') delete data[k];
-    });
-
-    if (Object.keys(data).length === 0) return false;
-
-    const existing = await this.repo.findFirst(table, {
-      ...data,
-      isDeleted: false,
-    });
-
-    if (existing) return false;
-
-    data.isActive = true;
-    data.createdBy = 'system';
-
-    await this.repo.create(table, data);
-    return true;
   }
+
+  // Check if exists
+  const existing = await this.repo.findFirst(table, where);
+  if (existing) return false;
+
+  // Prepare insert object
+  const data: any = {};
+
+  for (const key of Object.keys(row)) {
+    const val = row[key];
+    data[key] = typeof val === 'string' ? val.trim() : val;
+  }
+
+  Object.keys(data).forEach((k) => {
+    if (data[k] == null || data[k] === '') delete data[k];
+  });
+
+  data.isActive = true;
+  data.createdBy = 'system';
+
+  await this.repo.create(table, data);
+
+  return true;
+}
+
+
 }
