@@ -45,7 +45,7 @@ export class InsurerBulkUploadController {
   @ApiParam({
     name: 'entity',
     description: 'Entity name to upload Excel/CSV file: insurer-bank ,insurer-bank-branch, insurer-body-types, insurer-body-style, insurer-country, insurer-financer, insurer-state,insurer-district, insurer-city, insurer-pincode, insurer-make, insurer-rto,  insurer-addon, insurer-coverage, insurer-discount, insurer-PreviousInsurer,  insurer-keyValueCategory, insurer-keyValueStore, insurer-model, insurer-variant',
-    example: 'insurerBank'
+    example: 'insurer-bank'
   })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
