@@ -125,7 +125,7 @@ export class InsurerFinancerService {
       });
 
       if (!financer) {
-       ResponseFactory.notFound(
+     throw  ResponseFactory.notFound(
          `Financer with ID ${id} not found`,
         );
       }
@@ -161,7 +161,7 @@ export class InsurerFinancerService {
       });
 
       if (!existing) {
-        ResponseFactory.notFound(
+      throw  ResponseFactory.notFound(
        `Financer with ID ${dto.id} not found`,
         );
       }
@@ -349,7 +349,7 @@ export class InsurerFinancerService {
 
       if (existing.length !== ids.length) {
         const notFoundIds = ids.filter(id => !foundIds.includes(id));
-        ResponseFactory.notFound(
+       throw ResponseFactory.notFound(
          `Financer(s) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`,
         );
       }

@@ -55,7 +55,7 @@ export class InsurerBankService {
     const bank : any = await this.repo.findUnique('insurerBank',{
       where: { id, isDeleted: false },
     });
-    if (!bank) ResponseFactory.notFound(`Bank with ID ${id} not found`);
+    if (!bank) throw ResponseFactory.notFound(`Bank with ID ${id} not found`);
 
     const [insurer, generalBank] = await Promise.all([
       this.grpcValidator.verify('masters', 'GetInsurer', { id: bank.gInsurerId }, 'insurer master', { returnData: true }),
@@ -73,7 +73,7 @@ export class InsurerBankService {
     const existing = await this.repo.findUnique('insurerBank',{
       where: { id: dto.id, isDeleted: false },
     });
-    if (!existing) ResponseFactory.notFound(`Bank with ID ${dto.id} not found`);
+    if (!existing) throw ResponseFactory.notFound(`Bank with ID ${dto.id} not found`);
 
     const [insurer, bank] = await Promise.all([
       this.grpcValidator.verify(
@@ -219,7 +219,7 @@ export class InsurerBankService {
     if (existing.length !== ids.length) {
       const foundIds = existing.map((item) => item.id);
       const notFoundIds = ids.filter((id) => !foundIds.includes(id));
-      ResponseFactory.notFound(`Bank(s) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`);
+    throw  ResponseFactory.notFound(`Bank(s) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`);
     }
 
     await this.prisma.insurerBank.updateMany({

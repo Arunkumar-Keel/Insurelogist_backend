@@ -156,7 +156,7 @@ export class InsurerMakeService {
       where: { id },
     });
     if (!existing)
-      ResponseFactory.notFound(`Insurer Make with ID ${id} not found`);
+    throw  ResponseFactory.notFound(`Insurer Make with ID ${id} not found`);
 
     const updated = await this.prisma.insurerMake.update({
       where: { id },
@@ -168,7 +168,7 @@ export class InsurerMakeService {
 
   async deleteMake(ids: string[]) {
     if (!ids || !Array.isArray(ids) || ids.length === 0) {
-       ResponseFactory.badRequest("No IDs provided for deletion");
+    throw   ResponseFactory.badRequest("No IDs provided for deletion");
     }
     console.log("idsssssss", ids);
 
@@ -181,7 +181,7 @@ export class InsurerMakeService {
     if (existing.length !== ids.length) {
       const foundIds = existing.map((item) => item.id);
       const notFound = ids.filter((id) => !foundIds.includes(id));
-      ResponseFactory.notFound(
+    throw  ResponseFactory.notFound(
         `Insurer Make(s) with ID(s) ${notFound.join(", ")} not found`
       );
     }

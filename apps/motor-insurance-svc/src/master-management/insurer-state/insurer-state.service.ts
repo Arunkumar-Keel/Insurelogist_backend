@@ -71,7 +71,7 @@ export class InsurerStateService implements OnModuleInit {
       });
 
       if (!countryExists) {
-        ResponseFactory.notFound(
+      throw  ResponseFactory.notFound(
          `Country with ID ${dto.iCountryId} does not exist`,
         );
       }
@@ -85,7 +85,7 @@ export class InsurerStateService implements OnModuleInit {
 
       if (existingState) {
         const field = existingState.name === dto.name ? 'name' : 'code';
-        ResponseFactory.badRequest(
+      throw  ResponseFactory.badRequest(
            `State with ${field} "${dto[field]}" already exists`,
         );
       }
@@ -158,7 +158,8 @@ export class InsurerStateService implements OnModuleInit {
         this.logger.warn(
           { action: 'VIEW', stateId: id },
           'State not found'
-        ); ResponseFactory.notFound(`State with ID ${id} not found`);
+        );
+        throw ResponseFactory.notFound(`State with ID ${id} not found`);
       }
       const { gInsurerName, gStateName } = await this.fetchExternalNames(
         state.gInsurerId,
@@ -343,7 +344,7 @@ export class InsurerStateService implements OnModuleInit {
       if (!existing) {
         this.logger.warn({ action: 'UPDATE_STATE_NOT_FOUND', stateId: id }, 'State not found');
 
-        ResponseFactory.notFound(
+      throw  ResponseFactory.notFound(
        `State with ID ${id} not found`,
         );
       }
@@ -374,7 +375,7 @@ export class InsurerStateService implements OnModuleInit {
         });
 
         if (!countryExists) {
-          ResponseFactory.notFound(
+        throw  ResponseFactory.notFound(
             `Country with ID ${dto.iCountryId} does not exist`,
           );
         }
@@ -396,7 +397,7 @@ export class InsurerStateService implements OnModuleInit {
 
         if (duplicate) {
           const field = dto.name && duplicate.name === dto.name ? 'name' : 'code';
-          ResponseFactory.badRequest(
+         throw ResponseFactory.badRequest(
            `State with ${field} "${dto[field]}" already exists in this country`,
           );
         }
@@ -492,7 +493,7 @@ export class InsurerStateService implements OnModuleInit {
           },
           `States not found or already deleted: ${notFoundIds.join(', ')}`
         );
-        ResponseFactory.notFound(
+       throw ResponseFactory.notFound(
       `Insurer States with IDs ${notFoundIds.join(', ')} not found or already deleted`,
         );
       }
