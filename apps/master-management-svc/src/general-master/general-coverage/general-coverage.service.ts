@@ -41,15 +41,15 @@ export class GeneralCoverageService {
 
       const [coverageType, product, policyType] = await Promise.all([
         this.repo.findFirst<GeneralKeyValueStore>('generalKeyValueStore', {
-          keyName: dto.coverageTypeKey,
+          id: dto.coverageTypeId,
           isDeleted: false,
         }),
         this.repo.findFirst<GeneralKeyValueStore>('generalKeyValueStore', {
-          keyName: dto.productKey,
+          id: dto.productId,
           isDeleted: false,
         }),
         this.repo.findFirst<GeneralKeyValueStore>('generalKeyValueStore', {
-          keyName: dto.policyTypeKey,
+          id: dto.policyTypeId,
           isDeleted: false,
         }),
       ]);
@@ -77,7 +77,7 @@ export class GeneralCoverageService {
           description: dto.description,
           autoApply: dto.autoApply ?? false,
           mandatory: dto.mandatory ?? false,
-          coverageTypeId: coverageType.id,
+          coverageTypeId: dto.coverageTypeId,
           isActive: dto.isActive ?? true,
           createdBy: meta?.createdBy,
 
