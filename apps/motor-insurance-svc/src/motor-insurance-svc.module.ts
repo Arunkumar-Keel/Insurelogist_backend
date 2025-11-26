@@ -9,7 +9,7 @@ import { InsurerBankModule } from './master-management/InsurerBank/insurer-bank.
 import { InsVehBodyTypeModule } from './master-management/InsurerBodyType/Ins-veh-body-type.module';
 import { InsVehBodyStyleModule } from './master-management/InsurerBodyStyle/ins-veh-body-style.module';
 import { InsurerBankBranchModule } from './master-management/InsurerBankBranch/insurer-bank-branch.module';
-// import { BulkUploadInsurerModule } from './bulk-upload-ins-svc/bulk-upload.module';
+import { BulkUploadInsurerModule } from './bulk-upload-ins-svc/bulk-upload.module';
 import { InsurerCityModule } from './master-management/insurer-city/insurer-city.module';
 import { InsurerCountryModule } from './master-management/insurer-country/insurer-country.module';
 import { InsurerDistrictModule } from './master-management/insurer-district/insurer-district.module';
@@ -29,7 +29,7 @@ import { AppLoggerModule } from '@app/shared/logger';
   imports: [AppConfigModule, GrpcModule, InsurerBankBranchModule, InsVehBodyTypeModule, InsVehBodyStyleModule, InsurerFinancerModule, InsurerBankModule, MotorInsurerKeyValueCatModule,
     InsuranceKeyValueStoreModule,InsurerCityModule,InsurerCountryModule,InsurerDistrictModule,InsurerPincodeModule,InsurerRtoMasterModule,InsurerStateModule,
     PreviousInsurerModule,
-    // BulkUploadInsurerModule,
+    BulkUploadInsurerModule,
     InsurerMakeModule,
     InsurerModelModule,
     InsurerAddonsModule,
