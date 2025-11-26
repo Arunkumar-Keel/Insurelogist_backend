@@ -155,22 +155,27 @@ export const BULK_UPLOAD_CONFIG: BulkUploadConfig = {
     ],
     handler: "createInsurerKVStore",
   },
-  'insurer-model': {
-    table : "insurerModel",
-    requiredFields : [
-      'gInsurerId',
-      'mModelId',
-      'code',
-      'name',
-       'iMakeId'
-    ],
-    handler : "createInsurerModel"
+  "insurer-model": {
+    table: "insurerModel",
+    requiredFields: ["gInsurerId", "mModelId", "code", "name", "iMakeId"],
+    handler: "createInsurerModel",
   },
-  'insurer-variant' :{
-    table : 'insurerVariant',
-    requiredFields : [
-      ''
-    ]
-  }
- 
+  "insurer-variant": {
+    table: "insurerVariant",
+    requiredFields: [
+      "gInsurerId",
+      "mVariantId",
+      "code",
+      "name",
+      "iModelId",
+      "iFuelTypeId",
+      "iBodyTypeId",
+      "iBodyStyleId",
+      "engineCapacity",
+      "seatCapacity",
+      "carryingCapacity",
+      "wheels",
+      "launchYear",
+    ],
+  },
 };
