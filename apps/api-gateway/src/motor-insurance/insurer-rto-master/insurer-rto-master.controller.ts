@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/common';
 import { InsurerRtoMasterService } from './insurer-rto-master.service';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { InsurerRtoValueInterface } from './interface/insurer-rto-master.interface';
 import { CreateInsurerRtoDto, DeleteInsurerDto, IRtoPaginationFilters, UpdateInsurerRtoDto } from './dto/insurer-rto-master.dto';
@@ -11,6 +11,23 @@ export class InsurerRtoMasterController {
 
   @Post()
   @ApiOperation({ summary: 'Create Insurer RTO' })
+@ApiBody({
+  description:
+    'Provide Insurer RTO payload. Note: iRtoRegionId and iRtoZoneId must be fetched from InsurerKeyValueStore.',
+  schema: {
+    example: {
+       gInsurerId: "uuid-insurer-id",
+  mRtoId: "uuid-master-rto-id",
+  code: "RTO-001",
+  rtoCode: "TN01",
+  rtoName: "Chennai Central",
+  iRtoRegionId: "uuid-region-id",
+  iRtoZoneId: "uuid-zone-id",
+  iCityId: "uuid-city-id",
+  isActive: true,
+    },
+  },
+})
   @ApiResponse({
     status: 201,
     description: 'Insurer RTO created successfully',
