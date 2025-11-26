@@ -175,7 +175,7 @@ export class InsurerModelService {
     try {
       const { insurer, motorModel, insurerMake } = await this.validateRelatedEntities(dto);
 
-      const created: any = await this.repo.create('insurerModel',{ dto });
+      const created: any = await this.repo.create('insurerModel',dto );
 
       return {
         ...created,
