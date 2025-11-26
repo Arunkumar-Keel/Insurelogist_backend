@@ -740,45 +740,47 @@ export async function createInsurerModel (ctx: HandlerContext, row: any) {
   return createInsModel;
 }
 
-export async function creareInsurerVariant(ctx: HandlerContext, row: any){
-try {
-  await ctx.grpcValidator.verify(
-    'masters',
-    'GetInsurer',
-    { id: row.gInsurerId },
-    'insurer master',
-  );
-  await ctx.grpcValidator.verify(
-   'masters',
-    'GetModel',
-    { id: row.mModelId },
-    'motor model',
-  )
-   const isIModelIdExists = await ctx.prisma.insurerModel.findFirst({
-    where : {id : row.iModelId,isDeleted : false}
-  })
-  if(!isIModelIdExists){
-   throw ResponseFactory.notFound(`iModelId ${row.iModelId} not found`)
+export async function createInsurerVariant(ctx: HandlerContext, row: any) {
+  const [insurer, model, iModel, iFuelType, iBodyType, iBodyStyle] = await Promise.all([
+    ctx.grpcValidator.verify(
+      'masters',
+      'GetInsurer',
+      { id: row.gInsurerId },
+      'insurer master',
+    ),
+    ctx.grpcValidator.verify(
+      'masters',
+      'GetModel',
+      { id: row.mModelId },
+      'motor model',
+    ),
+    ctx.prisma.insurerModel.findFirst({
+      where: { id: row.iModelId, isDeleted: false },
+    }),
+    ctx.prisma.insurerKeyValueStore.findFirst({
+      where: { id: row.iFuelTypeId, isDeleted: false },
+    }),
+    ctx.prisma.insurerBodyType.findFirst({
+      where: { id: row.iBodyTypeId, isDeleted: false },
+    }),
+    ctx.prisma.insurerKeyValueStore.findFirst({
+      where: { id: row.iBodyStyleId, isDeleted: false },
+    }),
+  ]);
+
+  if (!iModel) {
+    throw ResponseFactory.notFound(`iModelId ${row.iModelId} not found`);
   }
-  const isIFuelTypeId = await ctx.prisma.insurerKeyValueStore.findFirst({
-  where : {id : row.iFuelTypeId , isDeleted : false}
-  })
-  if(!isIFuelTypeId) {
- throw ResponseFactory.notFound(`iFuelTypeId ${row.iFuelTypeId} not found`)
+  if (!iFuelType) {
+    throw ResponseFactory.notFound(`iFuelTypeId ${row.iFuelTypeId} not found`);
+  }
+  if (!iBodyType) {
+    throw ResponseFactory.notFound(`iBodyTypeId ${row.iBodyTypeId} not found`);
+  }
+  if (!iBodyStyle) {
+    throw ResponseFactory.notFound(`iBodyStyleId ${row.iBodyStyleId} not found`);
   }
 
-   const isIBodyTypeId = await ctx.prisma.insurerBodyType.findFirst({
-    where : {id : row.iBodyTypeId,isDeleted : false}
-  })
-  if(!isIBodyTypeId){
-   throw ResponseFactory.notFound(`iModelId ${row.iModelId} not found`)
-  }
-  const isIBodyStyleId = await ctx.prisma.insurerKeyValueStore.findFirst({
-  where : {id : row.iBodyStyleId , isDeleted : false}
-  })
-  if(!isIBodyStyleId) {
-   throw ResponseFactory.notFound(`iBodyStyleId ${row.iBodyStyleId} not found`)
-  }
   const createInsVariant = await ctx.prisma.insurerVariant.create({
     data: {
       gInsurerId: row.gInsurerId,
@@ -787,17 +789,15 @@ try {
       name: row.name,
       iModelId: row.iModelId,
       iFuelTypeId: row.iFuelTypeId,
-      iBodyTypeId : row.iBodyTypeId,
-      iBodyStyleId : row.iBodyStyleId,
-      engineCapacity : row.engineCapacity,
-      seatCapacity : row.seatCapacity,
-      carryingCapacity : row.carryingCapacity,
-      wheels : row.wheels,
-      launchYear : row.launchYear
+      iBodyTypeId: row.iBodyTypeId,
+      iBodyStyleId: row.iBodyStyleId,
+      engineCapacity: row.engineCapacity,
+      seatCapacity: row.seatCapacity,
+      carryingCapacity: row.carryingCapacity,
+      wheels: row.wheels,
+      launchYear: row.launchYear,
     },
-  })
-  return createInsVariant
-} catch (error) {
-  throw new error
-}
+  });
+
+  return createInsVariant;
 }
