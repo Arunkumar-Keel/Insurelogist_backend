@@ -34,7 +34,7 @@ export class ListApiEngineKeyValueStoreDto extends PaginationDto {
     parentKeyId?: string;
     parent?: boolean;
     keyName?: string;
-
+    code?:string;
 
 }
 

@@ -577,74 +577,121 @@ export class GeneralKeyValueStoreService {
   }
 
 
-  async deleteGeneralKeyValueStore(ids: string[] | string, meta?: any) {
-    try {
+ async deleteGeneralKeyValueStore(ids: string[] | string, meta?: any) {
+  try {
+    
+    const idArray = Array.isArray(ids)
+      ? ids.filter(Boolean)
+      : ids.split(',').map((id) => id.trim()).filter(Boolean);
 
-      const idArray = Array.isArray(ids)
-        ? ids.filter(Boolean)
-        : ids.split(',').map(id => id.trim()).filter(Boolean);
+    if (idArray.length === 0) {
+      return ResponseFactory.badRequest("No valid IDs provided");
+    }
 
-      const existing = await this.repo.findAll<GeneralKeyValueStore>('generalKeyValueStore', {
+    
+    const existing = await this.repo.findAll<GeneralKeyValueStore>(
+      'generalKeyValueStore',
+      {
         where: { id: { in: idArray }, isDeleted: false },
-      });
-
-      const foundIds = existing.map(kv => kv.id);
-      const notFoundIds = idArray.filter(id => !foundIds.includes(id));
-      if (notFoundIds.length > 0) {
-        this.logger.warn(
-          { action: 'DELETE_KEY_VALUE_STORE_NOT_FOUND', ids: notFoundIds },
-          `General key value store(s) not found or already deleted`,
-        );
-        ResponseFactory.notFound(
-          `General Key Value Store with IDs ${notFoundIds.join(', ')} not found or already deleted`
-        );
       }
-      await Promise.all(
-        foundIds.map(id => {
-          console.log('Soft deleting General Key Value Store ID:', id);
-          return this.repo.update<GeneralKeyValueStore, Partial<GeneralKeyValueStore>>(
-            'generalKeyValueStore',
-            { id },
-            { isDeleted: true, deletedAt: new Date(),deletedBy:meta?.createdBy }
-          );
-        })
+    );
+
+    const existingIds = existing.map((e) => e.id);
+
+    // Not-found IDs
+    const notFoundIds = idArray.filter((id) => !existingIds.includes(id));
+    if (notFoundIds.length > 0) {
+      return ResponseFactory.notFound(
+        `General Key Value Store with IDs ${notFoundIds.join(', ')} not found or already deleted`
       );
-      this.logger.info(
-        { action: 'DELETE_KEY_VALUE_STORE_SUCCESS', ids: foundIds },
-        'General Key Value Store(s) marked as deleted successfully',
+    }
+
+  
+    const children = await this.repo.findAll<GeneralKeyValueStore>(
+      'generalKeyValueStore',
+      {
+        where: {
+          parentKeyId: { in: existingIds },
+          isDeleted: false,
+        },
+      }
+    );
+
+    if (children.length > 0) {
+      const blockedParents = [...new Set(children.map((c) => c.parentKeyId))];
+      return ResponseFactory.conflict(
+        `Cannot delete General Key Value Store(s) because they are parent of other keys: ${blockedParents.join(', ')}`
       );
-      await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
-        entityId: foundIds.join(','),
+    }
+
+   
+    await this.prisma.generalKeyValueStore.updateMany({
+      where: { id: { in: existingIds } },
+      data: {
+        isDeleted: true,
+        deletedAt: new Date(),
+        deletedBy: meta?.createdBy,
+      },
+    });
+
+    this.logger.info(
+      { action: 'DELETE_GENERAL_KEY_VALUE_STORE_SUCCESS', ids: existingIds },
+      'General Key Value Store(s) deleted successfully'
+    );
+
+   
+    await this.auditHelper
+      .log({
+        entityId: existingIds.join(','),
         actionDesc: 'DELETE',
         sourceService: 'master-service',
         severity: 'INFO',
-        metadata: { deletedIds: foundIds },
+        metadata: { deletedIds: existingIds },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-    }
-    catch (error) {
-      this.logger.error(
-        { action: 'DELETE_GENERAL_KEY_VALUE_STORE_ERROR', error: error.message, stack: error.stack },
-        'Error occurred while deleting insurer'
+      })
+      .catch((err) =>
+        this.logger.error({
+          action: 'AUDIT_LOG_FAILED',
+          error: err.message,
+        })
       );
-      await this.auditHelper.log({
+
+    return ResponseFactory.success(
+      existingIds,
+      'General Key Value Store(s) deleted successfully'
+    );
+  } catch (error) {
+    this.logger.error(
+      {
+        action: 'DELETE_GENERAL_KEY_VALUE_STORE_ERROR',
+        error: error.message,
+        stack: error.stack,
+      },
+      'Error occurred while deleting General Key Value Store'
+    );
+
+    await this.auditHelper
+      .log({
         actionDesc: 'DELETE',
         sourceService: 'master-service',
         severity: 'ERROR',
-        metadata: { error: error.message },
+        metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      throw error;
-    }
+      })
+      .catch((err) =>
+        this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
+      );
 
+    throw error;
   }
+}
+
 
 
   //   async GeneralkeyValueStoreSearch(dto: SearchGeneralKeyValueStoreDto) {

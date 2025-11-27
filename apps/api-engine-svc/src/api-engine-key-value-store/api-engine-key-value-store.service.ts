@@ -257,9 +257,7 @@ export class ApiEngineKeyValueStoreService {
     const { parentKeyId, categoryId, code, keyName, isActive, isDeleted, createdBy, updatedBy } = filters;
     let items: any[] = [];
     let total = 0;
-    // ===============================
-    // Parent category fetch
-    // ===============================
+
     if (parent) {
       if (!categoryId) {
         return {
@@ -270,7 +268,6 @@ export class ApiEngineKeyValueStoreService {
           limit: parsedLimit,
         };
       }
-
       //  Find parent category for given categoryId
       const relation = await this.repo.findFirst<ApiEngineCategoryRelation>(
         'apiEngineCategoryRelation',
@@ -367,12 +364,13 @@ export class ApiEngineKeyValueStoreService {
         limit: parsedLimit,
       };
     }
+    
     // Normal key-value fetch
     const where: any = {
       ...(isActive == null ? {} : { isActive }),
       ...(isDeleted == null ? {} : { isDeleted }),
       ...(categoryId ? { categoryId } : {}),
-      ...(code? {code}:{}),
+      ...(code ? { category: { code } } : {}),
       ...(parentKeyId ? { parentKeyId } : {}),
       ...(keyName ? { keyName } : {}),
       ...(createdBy ? { createdBy } : {}),
@@ -426,7 +424,8 @@ export class ApiEngineKeyValueStoreService {
       createdAt: store.createdAt,
       updatedAt: store.updatedAt,
       category: store.category
-        ? { id: store.category.id, categoryName: store.category.categoryName }
+        ? { id: store.category.id, categoryName: store.category.categoryName,            code: store.category.code,
+ }
         : null,
       parent: store.parent
         ? { id: store.parent.id, keyName: store.parent.keyName }
