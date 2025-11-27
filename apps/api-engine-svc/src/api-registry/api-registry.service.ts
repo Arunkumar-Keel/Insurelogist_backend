@@ -318,14 +318,14 @@ export class ApiRegistryService {
       searchTerm,
     } = pagination;
     const dropdown = filters.filters?.dropdown === 'true' || filters.filters?.dropdown === true;
-
+console.log(filters.filters,"hjbjj")
     let actualSearchTerm = searchTerm || filters.searchTerm || filters.filters?.searchTerm;
     if (actualSearchTerm === 'undefined' || actualSearchTerm === '' || actualSearchTerm === null) {
       actualSearchTerm = undefined;
     }
 
 
-    const { where, orderBy, take, skip } = buildQueryOptions({
+    const { where, orderBy, take, skip,select } = buildQueryOptions({
       entityName: 'apiregistry',
       filters: filters,
       searchTerm: actualSearchTerm,
@@ -356,7 +356,9 @@ export class ApiRegistryService {
     });
 
     const query: any = { where: flatWhere, orderBy };
-
+if (select) {
+  query.select = select; 
+}
     if (!dropdown) {
       query.skip = skip;
       query.take = take;

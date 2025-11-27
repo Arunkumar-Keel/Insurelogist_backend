@@ -11,8 +11,10 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:generate": "prisma generate",
     "prisma:reset": "prisma migrate reset",
-     "seed": "ts-node -r tsconfig-paths/register src/database/seed.main.ts"
-
+    "prisma:seed": "prisma db seed"
+  },
+  "prisma": {
+    "seed": "ts-node -r tsconfig-paths/register src/database/seed.main.ts"
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.13.4",

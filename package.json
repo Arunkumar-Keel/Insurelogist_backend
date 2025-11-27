@@ -54,6 +54,7 @@
     "class-validator": "^0.14.2",
     "google-protobuf": "^4.0.0",
     "joi": "^18.0.1",
+    "jsonwebtoken": "^9.0.2",
     "multer": "^2.0.2",
     "multer-s3": "^3.0.1",
     "nestjs-pino": "^4.4.1",
