@@ -62,6 +62,8 @@ async createApiEngineKeyValueStore(data: any & { meta?: any }) {
       searchTerm,
       dropdown = false,
       parent,
+      code,
+
 
     } = payload;
     const filters = {
@@ -69,6 +71,7 @@ async createApiEngineKeyValueStore(data: any & { meta?: any }) {
       categoryId,
       parentKeyId,
       keyName,
+      code,
       createdBy,
       updatedBy,
     };
