@@ -2,6 +2,7 @@ import * as XLSX from 'xlsx';
 import Papa from 'papaparse';
 import { RpcException } from '@nestjs/microservices';
 import { EntityConfig, ForeignKeyConfig } from '@app/shared/interfaces/configs-handler.interface';
+import { ResponseFactory } from '@app/shared/factories/response.factory';
 
 export interface BulkUploadOptions {
   checkForeignKey: (fkConfig: ForeignKeyConfig, values: any[]) => Promise<Set<any>>;
@@ -151,24 +152,37 @@ export class BulkUploadEngine {
     return errors;
   }
 
-  private parseHandlerError(err: any): string {
-    // Handle Prisma unique constraint errors
-    if (err?.code === 'P2002' && err?.meta?.target) {
-      return `Unique constraint failed on fields: (${err.meta.target.join(', ')})`;
+private parseHandlerError(err: any): string {
+  if (err instanceof RpcException) {
+    const error = err.getError();
+    if (typeof error === 'string') {
+      return error;
     }
-    
-    // Handle Prisma foreign key errors
-    if (err?.code === 'P2003') {
-      return `Foreign key constraint failed: ${err?.meta?.field_name || 'unknown field'}`;
+    if (typeof error === 'object' && error !== null) {
+      if ('message' in error) {
+        return (error as any).message;
+      }
     }
-    
-    // Handle RPC exceptions
-    if (err?.message) {
-      return err.message;
-    }
-    
-    return 'Unknown error occurred';
+    return err.message || 'Handler error occurred';
   }
+  
+  // Handle Prisma unique constraint errors
+  if (err?.code === 'P2002' && err?.meta?.target) {
+    return `Unique constraint failed on fields: (${err.meta.target.join(', ')})`;
+  }
+  
+  // Handle Prisma foreign key errors
+  if (err?.code === 'P2003') {
+    return `Foreign key constraint failed: ${err?.meta?.field_name || 'unknown field'}`;
+  }
+  
+  // Generic error handling
+  if (err?.message) {
+    return err.message;
+  }
+  
+  return 'Unknown error occurred';
+}
 
   async process(
     entity: string,
@@ -236,7 +250,7 @@ export class BulkUploadEngine {
       return await this.processWithDefaultInsert(entityConfig.table, rows, options.defaultInsert);
     }
 
-    throw new RpcException('No insertion strategy provided for entity: ' + entity);
+    throw ResponseFactory.badRequest('No insertion strategy provided for entity: ' + entity);
   }
 
   private async processWithHandler(

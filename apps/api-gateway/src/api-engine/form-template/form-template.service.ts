@@ -3,6 +3,7 @@ import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { CreateFormTemplateDto, ListFormTemplateDto, UpdateFormTemplateDto } from '../dtos/form-template.dto';
 import { FormTemplate } from '../interface/form-template.interface';
+import { safeJsonParse } from '@app/shared/helpers/json-helper';
 
 interface FormTemplateGrpc {
   CreateFormTemplate(
@@ -44,13 +45,22 @@ export class FormTemplateGatewayService implements OnModuleInit {
   }
 
   async createFormTemplate(dto: CreateFormTemplateDto) {
-    const response = await firstValueFrom(this.grpcService.CreateFormTemplate(dto));
+    console.log('dto received in gateway svc', dto);
+    
+    // Serialize JSON fields to strings for gRPC
+    const grpcPayload: any = {
+      ...dto,
+      validationRules: dto.validationRules ? JSON.stringify(dto.validationRules) : undefined,
+      conditionalLogic: dto.conditionalLogic ? JSON.stringify(dto.conditionalLogic) : undefined,
+    };
+    
+    const response = await firstValueFrom(this.grpcService.CreateFormTemplate(grpcPayload));
     
     if (!response || !response.formTemplate) {
       throw new Error('Invalid response from gRPC service');
     }
     
-    return response.formTemplate;
+    return this.parseJsonFields(response.formTemplate);
   }
 
   async getFormTemplate(id: string) {
@@ -60,17 +70,24 @@ export class FormTemplateGatewayService implements OnModuleInit {
       throw new Error('Invalid response from gRPC service');
     }
     
-    return response.formTemplate;
+    return this.parseJsonFields(response.formTemplate);
   }
 
   async updateFormTemplate(dto: UpdateFormTemplateDto & { id: string }) {
-    const response = await firstValueFrom(this.grpcService.UpdateFormTemplate(dto));
+    // Serialize JSON fields to strings for gRPC
+    const grpcPayload: any = {
+      ...dto,
+      validationRules: dto.validationRules ? JSON.stringify(dto.validationRules) : undefined,
+      conditionalLogic: dto.conditionalLogic ? JSON.stringify(dto.conditionalLogic) : undefined,
+    };
+    
+    const response = await firstValueFrom(this.grpcService.UpdateFormTemplate(grpcPayload));
     
     if (!response || !response.formTemplate) {
       throw new Error('Invalid response from gRPC service');
     }
     
-    return response.formTemplate;
+    return this.parseJsonFields(response.formTemplate);
   }
 
   async listFormTemplates(pagination: ListFormTemplateDto) {
@@ -135,8 +152,10 @@ export class FormTemplateGatewayService implements OnModuleInit {
       };
     }
 
+    const parsedItems = (response.items || []).map(item => this.parseJsonFields(item));
+
     return {
-      form_templates: response.items || [],
+      form_templates: parsedItems,
       total_count: response.total || 0,
       page: response.currentPage || grpcPayload.page,
       page_size: response.totalPages || Math.ceil((response.total || 0) / grpcPayload.limit),
@@ -154,6 +173,21 @@ export class FormTemplateGatewayService implements OnModuleInit {
       success: true,
       deletedCount: dto.ids.length,
       failedIds: [],
+    };
+  }
+
+  /**
+   * Helper method to parse JSON string fields back to objects
+   */
+  private parseJsonFields(formTemplate: any): any {
+    return {
+      ...formTemplate,
+      validationRules: formTemplate.validationRules 
+        ? safeJsonParse(formTemplate.validationRules) 
+        : null,
+      conditionalLogic: formTemplate.conditionalLogic 
+        ? safeJsonParse(formTemplate.conditionalLogic) 
+        : null,
     };
   }
 }

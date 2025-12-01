@@ -9,17 +9,17 @@ import {
   formbluePrintListDto,
 } from '../dtos/form-blue-print.dto';
 import { FormBlueprintInterface } from '../interface/form-blue-print.interface';
+import { safeJsonParse } from '@app/shared/helpers/json-helper';
 
 interface FormBlueprintGrpc {
   CreateFormBlueprint(
     data: CreateFormBlueprintDto,
-  ): Observable<{ form_blueprint: FormBlueprintInterface }>;
+  ): Observable<{ formBlueprint: FormBlueprintInterface }>;
 
   GetFormBlueprint(
     data: { id: string },
-  ): Observable<{ form_blueprint: FormBlueprintInterface }>;
+  ): Observable<{ formBlueprint: FormBlueprintInterface }>;
 
-  // ✅ FIXED: Proto expects nested pagination object
   ListFormBlueprints(data: {
     pagination: {
       page: number;
@@ -56,26 +56,32 @@ export class FormBlueprintService implements OnModuleInit {
     this.grpcService = this.client.getService<FormBlueprintGrpc>('ApiEngineService');
   }
 
-  async createFormBlueprint(dto: CreateFormBlueprintDto) {
-    console.log('Client - Create request:', JSON.stringify(dto, null, 2));
-    const response = await firstValueFrom(this.grpcService.CreateFormBlueprint(dto));
-    console.log('Client - Create response:', JSON.stringify(response, null, 2));
+  async createFormBlueprint(dto: any) {    
+       const grpcPayload: any = {
+      ...dto,
+      jsonSchema: dto.jsonSchema ? JSON.stringify(dto.jsonSchema) : undefined,
+    };
+    console.log('grpcPayloadgrpcPayload', grpcPayload);
     
-    if (!response?.form_blueprint) {
+    const response = await firstValueFrom(this.grpcService.CreateFormBlueprint(grpcPayload));    
+    console.log('responseresponse', response);
+    
+    if (!response?.formBlueprint) {
       throw new Error('Invalid response from gRPC service');
     }
-    return response.form_blueprint;
+    const parseTheData  = this.parseJsonFields(response.formBlueprint);
+    console.log('parseTheDataparseTheData', parseTheData);
+    return parseTheData
   }
 
   async getFormBlueprint(id: string) {
     console.log('Client - Get request:', id);
     const response = await firstValueFrom(this.grpcService.GetFormBlueprint({ id }));
-    console.log('Client - Get response:', JSON.stringify(response, null, 2));
     
-    if (!response?.form_blueprint) {
+    if (!response?.formBlueprint) {
       throw new Error('Invalid response from gRPC service');
     }
-    return response.form_blueprint;
+    return response.formBlueprint;
   }
 
   async listFormBlueprints(pagination: formbluePrintListDto) {
@@ -126,10 +132,11 @@ export class FormBlueprintService implements OnModuleInit {
         page_size: 0,
       };
     }
+    const parsedItems = (response.items || []).map(item => this.parseJsonFields(item));
 
     // Convert gRPC response (camelCase) to REST response (snake_case)
     return {
-      form_blueprints: response.items || [],
+      form_blueprints: parsedItems || [],
       total_count: response.total || 0,
       page: response.page || grpcPayload.pagination.page,
       page_size: response.limit || 0,
@@ -165,6 +172,19 @@ export class FormBlueprintService implements OnModuleInit {
       success: response.success ?? false,
       deletedCount: response.deleted_count ?? 0,
       failedIds: response.failed_ids ?? [],
+    };
+  }
+
+
+
+    private parseJsonFields(formBluePrint: any): any {
+      console.log('formBluePrint recieved to parse' , formBluePrint);
+      
+    return {
+      ...formBluePrint,
+      jsonSchema: formBluePrint.jsonSchema 
+        ? safeJsonParse(formBluePrint.jsonSchema) 
+        : null,
     };
   }
 }
