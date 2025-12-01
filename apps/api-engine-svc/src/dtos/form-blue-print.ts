@@ -2,21 +2,23 @@ export class CreateFormBlueprintDto {
   gProductId: string;
   apiCategoryId: string;
   version: string;
-  jsonSchema: Record<string, any>;
+  jsonSchema: any;
   effectiveFrom: string;
   effectiveTo?: string;
   isActive?: boolean;
+  createdBy? : string;
 }
 
 export class UpdateFormBlueprintDto {
   gProductId?: string;
   apiCategoryId?: string;
   version?: string;
-  jsonSchema?: Record<string, any>;
+  jsonSchema?: any;
   effectiveFrom?: string;
   effectiveTo?: string;
   isActive?: boolean;
   updatedAt?: string
+  updatedBy?: string
 }
 
 export class DeleteFormBlueprintDto {

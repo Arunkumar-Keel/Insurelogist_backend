@@ -25,7 +25,7 @@ export class CreateFormBlueprintDto {
 
   @ApiProperty({ description: 'Canonical JSON Schema object' })
   @IsObject()
-  jsonSchema: Record<string, any>;
+  jsonSchema: string;
 
   @ApiProperty({ description: 'Effective from date (ISO format)' })
   @IsDateString()

@@ -580,7 +580,7 @@ message FormBlueprint {
   string gProductId = 2;
   string apiCategoryId = 3;
   string version = 4;
-  google.protobuf.Struct jsonSchema = 5;
+  string jsonSchema = 5;
   string effectiveFrom = 6;
   string effectiveTo = 7;
   bool isActive = 8;
@@ -600,7 +600,7 @@ message CreateFormBlueprintRequest {
   string gProductId = 1;
   string apiCategoryId = 2;
   string version = 3;
-  google.protobuf.Struct jsonSchema = 4;
+  string jsonSchema = 4;
   string effectiveFrom = 5;
   string effectiveTo = 6;
   bool isActive = 7;
@@ -612,13 +612,11 @@ message UpdateFormBlueprintRequest {
   string gProductId = 2;
   string apiCategoryId = 3;
   string version = 4;
-  string jsonSchema = 5;
+  string jsonSchema = 5;  
   string effectiveFrom = 6;
   string effectiveTo = 7;
   bool isActive = 8;
   string updatedBy = 9;
-  string deletedBy = 10;
-  string deletedAt = 11;
 }
 
 message GetFormBlueprintRequest {
@@ -972,8 +970,8 @@ message FormTemplate {
   repeated string sectionIds = 4;
   string name = 5;
   string displayLabel = 6;
-  google.protobuf.Struct validationRules = 7;
-  google.protobuf.Struct conditionalLogic = 8;
+  string validationRules = 7;
+  string conditionalLogic = 8;
   string version = 9;
   bool isActive = 10;
   bool isDeleted = 11;
@@ -996,8 +994,8 @@ message CreateFormTemplateRequest {
   repeated string sectionIds = 3;
   string name = 4;
   string displayLabel = 5;
-  google.protobuf.Struct validationRules = 6;
-  google.protobuf.Struct conditionalLogic = 7;
+  string validationRules = 6;
+  string conditionalLogic = 7;
   string version = 8;
   bool isActive = 9;
   string createdBy = 10;
@@ -1016,8 +1014,8 @@ message UpdateFormTemplateRequest {
   repeated string sectionIds = 4;
   optional string name = 5;
   optional string displayLabel = 6;
-  optional google.protobuf.Struct validationRules = 7;
-  optional google.protobuf.Struct conditionalLogic = 8;
+  string validationRules = 7;
+  string conditionalLogic = 8;
   optional string version = 9;
   optional bool isActive = 10;
   optional string updatedBy = 11;

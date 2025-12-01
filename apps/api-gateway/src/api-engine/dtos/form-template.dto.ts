@@ -76,7 +76,7 @@ export class CreateFormTemplateDto {
   })
   @IsOptional()
   @IsObject()
-  validationRules?: any;
+  validationRules?: Record<string, any>;
 
   @ApiPropertyOptional({
     description: 'Conditional logic for show/hide/branch (JSON)',
@@ -84,7 +84,7 @@ export class CreateFormTemplateDto {
   })
   @IsOptional()
   @IsObject()
-  conditionalLogic?: any;
+  conditionalLogic?: Record<string, any>;
 
   @ApiProperty({
     description: 'Version',
@@ -115,7 +115,6 @@ export class UpdateFormTemplateDto extends PartialType(CreateFormTemplateDto) {}
 export class ListFormTemplateDto extends PaginationDto {
   @ApiPropertyOptional({
     description: 'Filter by Blueprint ID',
-    example: '123e4567-e89b-12d3-a456-426614174000',
   })
   @IsOptional()
   @IsString()
@@ -124,7 +123,6 @@ export class ListFormTemplateDto extends PaginationDto {
 
   @ApiPropertyOptional({
     description: 'Filter by UI Schema ID',
-    example: '123e4567-e89b-12d3-a456-426614174000',
   })
   @IsOptional()
   @IsString()
@@ -133,7 +131,6 @@ export class ListFormTemplateDto extends PaginationDto {
 
   @ApiPropertyOptional({
     description: 'Filter by template name',
-    example: 'motorQuoteFormV2',
   })
   @IsOptional()
   @IsString()

@@ -24,8 +24,18 @@ export class FormBlueprintController {
   async createFormBlueprint(
     @Body() dto: CreateFormBlueprintDto,
   ): Promise<BaseResponse<any>> {
-
-    const data = await this.formBlueprintService.createFormBlueprint(dto);
+ if (!dto.jsonSchema || typeof dto.jsonSchema !== 'object') {
+      return ResponseFactory.badRequest('jsonSchema must be a valid object');
+    } const payload :any = {
+      ...dto,
+      effectiveFrom: dto.effectiveFrom instanceof Date 
+        ? dto.effectiveFrom.toISOString() 
+        : dto.effectiveFrom,
+      effectiveTo: dto.effectiveTo instanceof Date 
+        ? dto.effectiveTo.toISOString() 
+        : dto.effectiveTo,
+    };
+    const data = await this.formBlueprintService.createFormBlueprint(payload);
         console.log('getting reponse from fb grpc service', data)
     const response = ResponseFactory.created(data, 'Form Blueprint created successfully');
     
@@ -43,8 +53,6 @@ export class FormBlueprintController {
 
     const data = await this.formBlueprintService.getFormBlueprint(id);
     const response = ResponseFactory.success(data, 'Form Blueprint retrieved successfully');
-    console.log('Final response:', JSON.stringify(response, null, 2));
-
     return response;
   }
 
@@ -59,11 +67,20 @@ export class FormBlueprintController {
     @Param('id') id: string,
     @Body() dto: UpdateFormBlueprintDto,
   ): Promise<BaseResponse<any>> {
+ if (dto.jsonSchema !== undefined && 
+        (typeof dto.jsonSchema !== 'object' || dto.jsonSchema === null)) {
+      return ResponseFactory.badRequest('jsonSchema must be a valid object');
+    }
 
-    const data = await this.formBlueprintService.updateFormBlueprint({ ...dto, id });
-    const response = ResponseFactory.success(data, 'Form Blueprint updated successfully');
-
-    return response;
+    const payload: any = { ...dto, id };
+    if (dto.effectiveFrom instanceof Date) {
+      payload.effectiveFrom = dto.effectiveFrom.toISOString();
+    }
+    if (dto.effectiveTo instanceof Date) {
+      payload.effectiveTo = dto.effectiveTo.toISOString();
+    }
+    const data = await this.formBlueprintService.updateFormBlueprint(payload);
+    return ResponseFactory.success(data, 'Form Blueprint updated successfully');
   }
 
   @Get('form-blueprint')

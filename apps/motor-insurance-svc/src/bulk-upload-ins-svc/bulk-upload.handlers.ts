@@ -498,7 +498,7 @@ export async function createInsurerKVCategory(ctx: HandlerContext, row: any) {
     
     if (row.parentCategoryId && row.parentCategoryId !== "") {
       if (createCateg.id === row.parentCategoryId) {
-       ResponseFactory.badRequest("Parent and child category cannot be the same");
+     throw  ResponseFactory.badRequest("Parent and child category cannot be the same");
       }
       
       const reverseRelation = await tx.insurerCategoryRelation.findFirst({
@@ -509,7 +509,7 @@ export async function createInsurerKVCategory(ctx: HandlerContext, row: any) {
       });
       
       if (reverseRelation) {
-          ResponseFactory.conflict(
+        throw  ResponseFactory.conflict(
           `Circular relationship detected: Category ${row.parentCategoryId} is already a child of category ${createCateg.id}`
         );
       }
@@ -540,11 +540,11 @@ export async function createInsurerKVStore(ctx: HandlerContext, row: any) {
     });
 
     if (!category) {
-      ResponseFactory.notFound(`Category with id ${row.categoryId} not found`);
+     throw ResponseFactory.notFound(`Category with id ${row.categoryId} not found`);
     }
 
     if (category.gInsurerId !== row.gInsurerId) {
-      ResponseFactory.badRequest(
+   throw   ResponseFactory.badRequest(
         `Category ${row.categoryId} does not belong to insurer ${row.gInsurerId}`
       );
     }
@@ -560,7 +560,7 @@ export async function createInsurerKVStore(ctx: HandlerContext, row: any) {
     });
 
     if (existingByCode) {
-      ResponseFactory.conflict(
+    throw  ResponseFactory.conflict(
         `Key value store with code '${row.code}' already exists for this insurer and category`
       );
     }
@@ -576,7 +576,7 @@ export async function createInsurerKVStore(ctx: HandlerContext, row: any) {
     });
 
     if (existingByKeyName) {
-      ResponseFactory.conflict(
+    throw  ResponseFactory.conflict(
         `Key value store with keyName '${row.keyName}' already exists for this insurer and category`
       );
     }
@@ -591,7 +591,7 @@ export async function createInsurerKVStore(ctx: HandlerContext, row: any) {
     });
 
     if (existingByBaseKvsId) {
-      ResponseFactory.conflict(
+     throw ResponseFactory.conflict(
         `Key value store with baseKvsId '${row.baseKvsId}' already exists for this insurer`
       );
     }
@@ -603,31 +603,31 @@ export async function createInsurerKVStore(ctx: HandlerContext, row: any) {
       });
 
       if (!parentKey) {
-        ResponseFactory.notFound(`Parent key with id ${row.parentKeyId} not found`);
+     throw  ResponseFactory.notFound(`Parent key with id ${row.parentKeyId} not found`);
       }
 
       // Ensure parent belongs to the same insurer
       if (parentKey.gInsurerId !== row.gInsurerId) {
-        ResponseFactory.badRequest(
+       throw ResponseFactory.badRequest(
           `Parent key ${row.parentKeyId} does not belong to insurer ${row.gInsurerId}`
         );
       }
 
       // Ensure parent belongs to the same category
       if (parentKey.categoryId !== row.categoryId) {
-        ResponseFactory.badRequest(
+      throw  ResponseFactory.badRequest(
           `Parent key ${row.parentKeyId} does not belong to category ${row.categoryId}`
         );
       }
 
       // Ensure parent is active
       if (!parentKey.isActive) {
-        ResponseFactory.badRequest(`Parent key ${row.parentKeyId} is not active`);
+       throw ResponseFactory.badRequest(`Parent key ${row.parentKeyId} is not active`);
       }
 
       // Ensure parent is not deleted
       if (parentKey.isDeleted) {
-        ResponseFactory.badRequest(`Parent key ${row.parentKeyId} is deleted`);
+      throw  ResponseFactory.badRequest(`Parent key ${row.parentKeyId} is deleted`);
       }
     }
 
@@ -647,7 +647,7 @@ export async function createInsurerKVStore(ctx: HandlerContext, row: any) {
 
     // Validation 7: Prevent self-referencing (post-creation check)
     if (createKvs.parentKeyId === createKvs.id) {
-      ResponseFactory.badRequest("Parent key cannot reference itself");
+    throw  ResponseFactory.badRequest("Parent key cannot reference itself");
     }
 
     // Validation 8: Check for circular relationships
@@ -659,7 +659,7 @@ export async function createInsurerKVStore(ctx: HandlerContext, row: any) {
       );
 
       if (hasCircular) {
-        ResponseFactory.badRequest(
+      throw  ResponseFactory.badRequest(
           `Circular relationship detected in the parent-child hierarchy`
         );
       }
