@@ -105,8 +105,8 @@ export class FieldDictionaryController {
     });
     const items = result.items.map((item) => ({
       ...item,
-      constraints: JSON.stringify(item.constraints ?? {}),
-      widgetOptions: JSON.stringify(item.widgetOptions ?? {}),
+      constraints: JSON.stringify(item.constraints ),
+      widgetOptions: JSON.stringify(item.widgetOptions),
     }));
     return {
       items: items,

@@ -129,8 +129,6 @@ export class GeneralKeyValueStoreService {
   }
 
 
-
-
   async getGeneralKeyValueStore(id: string, meta?: any) {
     try {
       const store = await this.repo.findFirst<GeneralKeyValueStore>(
@@ -222,7 +220,6 @@ export class GeneralKeyValueStoreService {
       throw error;
     }
   }
-
 
 
   async listGeneralKeyValueStoreAll(

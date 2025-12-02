@@ -2,12 +2,12 @@ import * as XLSX from 'xlsx';
 import Papa from 'papaparse';
 import { RpcException } from '@nestjs/microservices';
 import { EntityConfig, ForeignKeyConfig } from '@app/shared/interfaces/configs-handler.interface';
-import { ResponseFactory } from '@app/shared/factories/response.factory';
 
 export interface BulkUploadOptions {
   checkForeignKey: (fkConfig: ForeignKeyConfig, values: any[]) => Promise<Set<any>>;
   runHandler?: (handler: string, row: any) => Promise<void>;
   defaultInsert?: (table: string, rows: any[]) => Promise<any>;
+  upsertOnDuplicate?: boolean; // optional: insert or update
 }
 
 export interface BulkUploadError {
@@ -113,76 +113,52 @@ export class BulkUploadEngine {
   ): Promise<BulkUploadError[]> {
     const errors: BulkUploadError[] = [];
 
-    try {
-      for (const [fkField, fkConfig] of Object.entries(foreignKeys)) {
-        const uniqueValues = [
-          ...new Set(rows.map((r) => this.getNestedValue(r, fkField)).filter(v => v !== undefined && v !== null))
-        ];
+    for (const [fkField, fkConfig] of Object.entries(foreignKeys)) {
+      const uniqueValues = [
+        ...new Set(rows.map((r) => this.getNestedValue(r, fkField)).filter(v => v !== undefined && v !== null))
+      ];
 
-        if (uniqueValues.length === 0) continue;
+      if (uniqueValues.length === 0) continue;
 
-        let validSet: Set<any>;
-        try {
-          validSet = await checkForeignKey(fkConfig, uniqueValues);
-        } catch (error) {
-          throw new Error(
-            `Failed to validate foreign key ${fkField}: ${error instanceof Error ? error.message : 'Unknown error'}`
-          );
-        }
+      let validSet: Set<any>;
+      try {
+        validSet = await checkForeignKey(fkConfig, uniqueValues);
+      } catch (error) {
+        throw new RpcException({
+          message: 'Foreign key validation failed',
+          details: error instanceof Error ? error.message : 'Unknown error'
+        });
+      }
 
-        for (const [i, row] of rows.entries()) {
-          const value = this.getNestedValue(row, fkField);
-          if (value !== undefined && value !== null && !validSet.has(value)) {
-            errors.push({
-              row: i + 1,
-              message: `Foreign key violation: ${fkField}=${value} not found in ${fkConfig.table}.${fkConfig.field}`,
-              data: row,
-              errorType: 'foreign_key'
-            });
-          }
+      for (const [i, row] of rows.entries()) {
+        const value = this.getNestedValue(row, fkField);
+        if (value !== undefined && value !== null && !validSet.has(value)) {
+          errors.push({
+            row: i + 1,
+            message: `Foreign key violation: ${fkField}=${value} not found in ${fkConfig.table}.${fkConfig.field}`,
+            data: row,
+            errorType: 'foreign_key'
+          });
         }
       }
-    } catch (error) {
-      throw new RpcException({
-        message: 'Foreign key validation failed',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      });
     }
 
     return errors;
   }
 
-private parseHandlerError(err: any): string {
-  if (err instanceof RpcException) {
-    const error = err.getError();
-    if (typeof error === 'string') {
-      return error;
+  private parseHandlerError(err: any): string {
+    // Handle Prisma unique constraint errors
+    if (err?.code === 'P2002' && err?.meta?.target) {
+      return `Unique constraint failed on fields: (${err.meta.target.join(', ')})`;
     }
-    if (typeof error === 'object' && error !== null) {
-      if ('message' in error) {
-        return (error as any).message;
-      }
+    
+    // Handle Prisma foreign key errors
+    if (err?.code === 'P2003') {
+      return `Foreign key constraint failed: ${err?.meta?.field_name || 'unknown field'}`;
     }
-    return err.message || 'Handler error occurred';
+    if (err?.message) return err.message;
+    return 'Unknown error occurred';
   }
-  
-  // Handle Prisma unique constraint errors
-  if (err?.code === 'P2002' && err?.meta?.target) {
-    return `Unique constraint failed on fields: (${err.meta.target.join(', ')})`;
-  }
-  
-  // Handle Prisma foreign key errors
-  if (err?.code === 'P2003') {
-    return `Foreign key constraint failed: ${err?.meta?.field_name || 'unknown field'}`;
-  }
-  
-  // Generic error handling
-  if (err?.message) {
-    return err.message;
-  }
-  
-  return 'Unknown error occurred';
-}
 
   async process(
     entity: string,
@@ -202,124 +178,79 @@ private parseHandlerError(err: any): string {
 
     const entityConfig = config[entity];
     if (!entityConfig) {
-      throw new RpcException(`Unsupported entity: ${entity}. Available entities: ${Object.keys(config).join(', ')}`);
+      throw new RpcException(`Unsupported entity: ${entity}`);
     }
 
     // Parse file
-    let rows = this.parseFile(fileBuffer, filename);
+    let rows = this.parseFile(fileBuffer, filename).map(this.convertFlatToNested);
 
     if (!rows || rows.length === 0) {
       throw new RpcException('File is empty or contains no valid data');
     }
 
-    // Convert flat keys to nested objects
-    rows = rows.map(this.convertFlatToNested);
-
-    // Validate required fields
+    // Required fields validation
     const validationErrors = this.validateRequiredFields(rows, entityConfig.requiredFields);
-    if (validationErrors.length > 0) {
-      throw new RpcException({
-        message: `Validation failed for ${validationErrors.length} row(s)`,
-        details: validationErrors
-      });
-    }
-
-    // Validate foreign keys
+    
+    // Foreign key validation
+    let fkErrors: BulkUploadError[] = [];
     if (entityConfig.foreignKeys && options.checkForeignKey) {
-      const fkErrors = await this.validateForeignKeys(
-        rows,
-        entityConfig.foreignKeys,
-        options.checkForeignKey
-      );
-      
-      if (fkErrors.length > 0) {
-        throw new RpcException({
-          message: `Foreign key validation failed for ${fkErrors.length} row(s)`,
-          details: fkErrors
-        });
-      }
+      fkErrors = await this.validateForeignKeys(rows, entityConfig.foreignKeys, options.checkForeignKey);
     }
 
-    // Process with custom handler
-    if (entityConfig.handler && options.runHandler) {
-      return await this.processWithHandler(entity, rows, entityConfig.handler, options.runHandler);
+    const allErrors = [...validationErrors, ...fkErrors];
+    if (allErrors.length > 0) {
+      return {
+        success: false,
+        insertedCount: 0,
+        failedCount: allErrors.length,
+        errors: allErrors
+      };
     }
 
-    // Default insert
-    if (options.defaultInsert) {
-      return await this.processWithDefaultInsert(entityConfig.table, rows, options.defaultInsert);
-    }
-
-    throw ResponseFactory.badRequest('No insertion strategy provided for entity: ' + entity);
-  }
-
-  private async processWithHandler(
-    entity: string,
-    rows: any[],
-    handlerName: string,
-    runHandler: (handler: string, row: any) => Promise<void>
-  ): Promise<BulkUploadResult> {
-    // ALL-OR-NOTHING: Collect all errors first, don't insert anything
-    const errors: BulkUploadError[] = [];
-
-    for (const [i, row] of rows.entries()) {
-      try {
-        await runHandler(handlerName, row);
-      } catch (err: any) {
-        const errorMsg = this.parseHandlerError(err);
-        errors.push({
-          row: i + 1,
-          message: errorMsg,
-          data: row,
-          errorType: 'handler'
-        });
-        console.error(`Row ${i + 1} failed:`, errorMsg);
-        
-        // STOP IMMEDIATELY on first error - don't process remaining rows
-        // This prevents partial insertions
-        break;
-      }
-    }
-
-    // If ANY row failed, throw exception - this should trigger transaction rollback
-    if (errors.length > 0) {
-      throw new RpcException({
-        message: `Bulk upload failed: ${errors.length} row(s) had errors. Transaction rolled back.`,
-        errors: errors.map(e => ({
-          row: e.row,
-          message: e.message,
-          errorType: e.errorType
-        }))
-      });
-    }
-
-    // All rows succeeded
-    return {
+    // Process rows with handler or default insert
+    const results: BulkUploadResult = {
       success: true,
-      insertedCount: rows.length,
+      insertedCount: 0,
       failedCount: 0,
       errors: []
     };
-  }
 
-  private async processWithDefaultInsert(
-    table: string,
-    rows: any[],
-    defaultInsert: (table: string, rows: any[]) => Promise<any>
-  ): Promise<BulkUploadResult> {
-    try {
-      const result = await defaultInsert(table, rows);
-      return {
-        success: true,
-        insertedCount: result?.count || rows.length,
-        failedCount: 0,
-        errors: []
-      };
-    } catch (error) {
-      throw new RpcException({
-        message: `Bulk insert failed for table ${table}`,
-        details: error instanceof Error ? error.message : 'Unknown error'
-      });
+    if (entityConfig.handler && options.runHandler) {
+      // Process with custom handler
+      for (const [i, row] of rows.entries()) {
+        try {
+          await options.runHandler(entityConfig.handler, row);
+          results.insertedCount++;
+        } catch (err: any) {
+          const message = this.parseHandlerError(err);
+          results.failedCount++;
+          results.errors.push({
+            row: i + 1,
+            message,
+            data: row,
+            errorType: 'handler'
+          });
+          // Continue processing remaining rows if upsertOnDuplicate is true
+          if (!options.upsertOnDuplicate) break;
+        }
+      }
+      results.success = results.failedCount === 0;
+      return results;
     }
+
+    if (options.defaultInsert) {
+      try {
+        const inserted = await options.defaultInsert(entityConfig.table, rows);
+        results.insertedCount = inserted?.count || rows.length;
+        return results;
+      } catch (err: any) {
+        throw new RpcException({
+          message: `Bulk insert failed for table ${entityConfig.table}`,
+          details: err instanceof Error ? err.message : 'Unknown error'
+        });
+      }
+    }
+
+    throw new RpcException(`No insertion strategy provided for entity: ${entity}`);
   }
 }
