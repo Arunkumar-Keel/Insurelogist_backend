@@ -45,9 +45,10 @@ export class DateTransformService {
     return result;
   }
 
-  convertTimeZone(date: Date | string, timeZone: string): string {
-    return new Date(date).toLocaleString('en-US', { timeZone });
-  }
+convertTimeZone(date: Date | string, from: string, to: string): string {
+  const utcDate = new Date(new Date(date).toLocaleString('en-US', { timeZone: from }));
+  return utcDate.toLocaleString('en-US', { timeZone: to });
+}
 
   dateToDDMMYYYY(date: Date | string, separator: string = '/'): string {
     const d = new Date(date);

@@ -57,16 +57,20 @@ export class ArrayTransformService {
     return chunks;
   }
 
-  groupBy<T>(array: T[], key: keyof T): Record<string, T[]> {
-    return array.reduce((groups, item) => {
-      const groupKey = String(item[key]);
-      if (!groups[groupKey]) {
-        groups[groupKey] = [];
-      }
-      groups[groupKey].push(item);
-      return groups;
-    }, {} as Record<string, T[]>);
-  }
+groupBy<T extends Record<string, any>>(
+  array: T[],
+  key: keyof T | string
+): Record<string, T[]> {
+  return array.reduce((groups, item) => {
+    const groupKey = String(item[key as keyof T]);
+    if (!groups[groupKey]) {
+      groups[groupKey] = [];
+    }
+    groups[groupKey].push(item);
+    return groups;
+  }, {} as Record<string, T[]>);
+}
+
 
   paginate<T>(
     array: T[],
