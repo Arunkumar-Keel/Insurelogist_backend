@@ -1,4 +1,5 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
+import { ResponseFactory } from '../factories/response.factory';
 
 export interface ValidationResult {
   isValid: boolean;
@@ -111,11 +112,16 @@ export class ValidationTransformService {
     };
   }
 
-  throwIfNotValid(result: ValidationResult): void {
-    if (!result.isValid) {
-      throw new BadRequestException(result.error);
-    }
+throwIfNotValid(
+  value: any,
+  validator: (input: any) => ValidationResult
+): void {
+  const result = validator(value);
+
+  if (!result.isValid) {
+    throw ResponseFactory.badRequest(result.error ?? 'Validation failed');
   }
+}
 
   // Composite validation
   validateAll(validations: ValidationResult[]): ValidationResult {

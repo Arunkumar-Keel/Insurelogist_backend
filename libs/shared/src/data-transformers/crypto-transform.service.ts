@@ -77,13 +77,14 @@ jwtSign(payload: object, options?: JwtSignOptions): string {
   /**
    * Verify JWT token
    */
-  jwtVerify<T extends Record<string, any> = any>(token: string): T {
-    try {
-      return this.jwtService.verify<T>(token);
-    } catch (error) {
-      throw new Error(`JWT verification failed: ${error.message}`);
-    }
+jwtVerify<T extends Record<string, any> = any>(token: string, secret: string): T {
+  try {
+    return this.jwtService.verify<T>(token, { secret });
+  } catch (error: any) {
+    throw new Error(`JWT verification failed: ${error.message}`);
   }
+}
+
 
   /**
    * Decode JWT without verification (use with caution)
