@@ -25,6 +25,7 @@ import { WorkflowStepFieldMappingModule } from './workflow-step-field-mapping/wo
 import { WorkFlowDictionaryModule } from './workFlow-dictionary/workFlow-dictionary.module';
 import { WorkFlowStepsModule } from './workFlow-steps/workFlow-steps.module';
 import { WorkFlowStepDependencyModule } from './workFlow-stepDependency/workflow-step-dependency.module';
+import { TransformFnDictionaryModule } from './transform-fn-dictionary/transform-fn-dictionary.module';
 
 @Module({
   imports: [
@@ -70,7 +71,8 @@ import { WorkFlowStepDependencyModule } from './workFlow-stepDependency/workflow
     WorkflowStepFieldMappingModule,
     WorkFlowDictionaryModule,
     WorkFlowStepsModule,
-    WorkFlowStepDependencyModule
+    WorkFlowStepDependencyModule,
+    TransformFnDictionaryModule
   ],
   exports: [
     ClientsModule,            

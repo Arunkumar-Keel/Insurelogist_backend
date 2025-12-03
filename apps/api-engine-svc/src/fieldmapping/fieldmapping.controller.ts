@@ -103,7 +103,7 @@ export class FieldmappingController {
     });
   const items = result.items.map((item) => ({
     ...item,
-    mappingConfig: JSON.stringify(item.mappingConfig ?? {}),
+    mappingConfig: JSON.stringify(item.mappingConfig),
   }));
     return {
       items: items,

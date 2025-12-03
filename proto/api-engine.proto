@@ -142,6 +142,8 @@ rpc ListWorkflowStepFieldMapping(ListWorkflowStepMappingRequest) returns(Workflo
   rpc UpdateWorkflowStepDependency(UpdateWorkflowStepDependencyRequest) returns (UpdateWorkflowStepDependencyResponse);
   rpc ListWorkflowStepDependencies(ListWorkflowStepDependenciesRequest) returns (ListWorkflowStepDependenciesResponse);
   rpc DeleteWorkflowStepDependencies(DeleteWorkflowStepDependenciesRequest) returns (DeleteWorkflowStepDependenciesResponse);
+
+  rpc GetTransformFnDictionary(GetRequest) returns (TransformFnDictionaryResponse);
 }
 
 //-------------------Insurer-registry -----------------------
@@ -337,6 +339,7 @@ message KeyValueCategory {
   string id = 1;
   string categoryName = 2;
   string description = 3;
+  string code=4;
 }
 message ParentKeyValue {
   string id = 1;
@@ -344,7 +347,7 @@ message ParentKeyValue {
 }
 message GetRequest {string id = 1; RequestMetadata meta =2;}
 
-message ListApiEngineKeyValueStoreRequest {optional int32 page = 1;optional int32 limit = 2; optional string categoryId = 3;optional string keyName = 4;optional bool isActive = 5;optional string createdBy = 6;optional string updatedBy = 7;optional bool deleted = 8;optional string sortBy=9;optional string sortOrder=10;optional bool dropdown=11;optional string parentKeyId=12;optional string searchTerm=13;optional bool parent=14;optional string code=15;}
+message ListApiEngineKeyValueStoreRequest {optional int32 page = 1;optional int32 limit = 2; optional string categoryId = 3;optional string keyName = 4;optional bool isActive = 5;optional string createdBy = 6;optional string updatedBy = 7;optional bool isDeleted = 8;optional string sortBy=9;optional string sortOrder=10;optional bool dropdown=11;optional string parentKeyId=12;optional string searchTerm=13;optional bool parent=14;optional string code=15;}
 message ApiEngineKeyValueStoreList {
   repeated CreateKeyValueStoreResponse items = 1;
   int32 total = 2;
@@ -1862,5 +1865,20 @@ message DeleteWorkflowStepDependenciesResponse {
   bool success = 1;
   int32 deleted_count = 2;
   repeated string failed_ids = 3;
+}
+
+message TransformFnDictionaryResponse{
+   string id=1;
+   string code=2;
+   string name=3;
+  string  description=4;
+  string  category=5;
+  string  sampleInput=6;
+  string  sampleOutput=7;
+  string  configSchema=8;
+  bool  isActive=9;
+   string createdBy=10;
+  string  createdAt=11;
+   string updatedAt=12;
 }
 

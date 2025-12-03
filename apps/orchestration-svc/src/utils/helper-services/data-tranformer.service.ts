@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
-import { ApiTransformService, ArrayTransformService, BasicTransformService, CryptoTransformService, DateTransformService, InsuranceTransformService, ObjectTransformService, SanitizationService, ValidationTransformService } from '@app/shared/data-transformers';
+import { ApiTransformService, ArrayTransformService, BasicTransformService, CryptoTransformService, DateTransformService, InsuranceTransformService, ObjectTransformService, SanitizationService, ValidationTransformService } from '../../../../../libs/shared/src/data-transformers';
 
 @Injectable()
 export class DataTransformerService {
