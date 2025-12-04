@@ -21,6 +21,8 @@ services:
       - LOCAL=false
     depends_on:
       - master-management-svc
+    networks:
+      - ipl-net
 
   master-management-svc:
     build:
@@ -40,6 +42,8 @@ services:
       - SERVICE=master-management-svc
       - NODE_ENV=development
       - LOCAL=false
+    networks:
+      - ipl-net
 
   motor-insurance-svc:
     build:
@@ -61,6 +65,8 @@ services:
       - LOCAL=false
     depends_on:
       - master-management-svc
+    networks:
+      - ipl-net
 
   api-engine-svc:
     build:
@@ -80,6 +86,8 @@ services:
       - SERVICE=api-engine-svc
       - NODE_ENV=development
       - LOCAL=false
+    networks:
+      - ipl-net
 
   # audit-svc:
   #   build:
@@ -138,6 +146,9 @@ services:
   #     - NODE_ENV=development
   #     - LOCAL=false
 
+  networks:
+    ipl-net:
+      driver: bridge
   # postgres:
   #   image: postgres
   #   ports:
