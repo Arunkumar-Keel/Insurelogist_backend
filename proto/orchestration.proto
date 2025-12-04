@@ -3,6 +3,20 @@ syntax = "proto3";
 package orchestration_svc;
 
 service OrchestrationService  {
+rpc TransformData (TransformRequest) returns (TransformResponse);
 
+}
 
+message TransformRequest {
+  map<string, string> internalData = 1; // or more specific fields
+  repeated Mapping mappings = 2;
+}
+
+message Mapping {
+  string fieldId = 1;
+  string transformFnId = 2;
+}
+
+message TransformResponse {
+  map<string, string> result = 1;
 }

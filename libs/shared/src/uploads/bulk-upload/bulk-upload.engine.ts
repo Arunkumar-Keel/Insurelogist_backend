@@ -61,19 +61,19 @@ export class BulkUploadEngine {
           const errorMessages = parseResult.errors
             .map(e => `Row ${e.row}: ${e.message}`)
             .join('; ');
-          throw new Error(`CSV parsing errors: ${errorMessages}`);
+          throw new RpcException(`CSV parsing errors: ${errorMessages}`);
         }
         
         return parseResult.data;
       } else if (filename.endsWith('.xlsx') || filename.endsWith('.xls')) {
         const workbook = XLSX.read(fileBuffer, { type: 'buffer' });
         if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
-          throw new Error('Excel file has no sheets');
+          throw new RpcException('Excel file has no sheets');
         }
         const sheet = workbook.Sheets[workbook.SheetNames[0]];
         return XLSX.utils.sheet_to_json(sheet);
       } else {
-        throw new Error('Only CSV or Excel files are supported');
+       throw new RpcException('Only CSV or Excel files are supported');
       }
     } catch (error) {
       throw new RpcException({

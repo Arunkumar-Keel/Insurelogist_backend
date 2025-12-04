@@ -29,7 +29,7 @@ async createApiEngineKeyValueStore(data: any & { meta?: any }) {
 
 
   @GrpcMethod('ApiEngineService', 'GetApiEngineKeyValueStore')
- async getApiEngineKeyValueStoreGrpc(data: { id: string;meta?: any }) {
+ async getApiEngineKeyValueStore(data: { id: string;meta?: any }) {
   const store = await this.apiEngineKeyValueStoreService.getApiEngineKeyValueStore(data.id,data.meta);
   if (!store) {
     return null;

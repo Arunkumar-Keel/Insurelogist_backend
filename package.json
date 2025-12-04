@@ -16,6 +16,8 @@
     "start:dev:motor-insurance-svc": "cross-env SERVICE=motor-insurance-svc NODE_ENV=development LOCAL=true pnpm run start:dev motor-insurance-svc",
     "start:dev:api-engine-svc": "cross-env SERVICE=api-engine-svc NODE_ENV=development LOCAL=true pnpm run start:dev api-engine-svc",
     "start:dev:audit-svc": "cross-env SERVICE=audit-svc NODE_ENV=development LOCAL=true pnpm run start:dev audit-svc",
+    "start:dev:orchestration-svc": "cross-env SERVICE=orchestration-svc NODE_ENV=development LOCAL=true pnpm run start:dev orchestration-svc",
+
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/apps/Insurologist/main",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
