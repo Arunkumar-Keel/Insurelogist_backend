@@ -10,6 +10,7 @@ interface IApiEngineServiceGrpc {
 
   createFieldMapping(data: CreateFieldMappingDto,meta?: Record<string, any>): Observable<FieldMapping>;
   getFieldMapping(data: { id: string,meta?: Record<string, any> }): Observable<FieldMapping>;
+  getFieldMap(data: { fieldId: string }): Observable<FieldMapping>;
   updateFieldMapping(data: { id: string,meta?: Record<string, any> } & UpdateFieldMappingDto): Observable<FieldMapping>;
   deleteFieldMapping(data: { ids: string[] ,meta?: Record<string, any>}): Observable<{}>;
   listFieldMapping(data: { page: number; limit: number }): Observable<{
@@ -42,6 +43,11 @@ export class FieldmappingService {
 
   async getFieldMapping(id: string,meta?: Record<string, any>) {
     return await firstValueFrom(this.grpcService.getFieldMapping({ id ,meta}));
+  }
+
+   async getFieldMap(fieldId: string,) {
+    console.log(fieldId,"jnnjbbbhbhb")
+    return await firstValueFrom(this.grpcService.getFieldMap({ fieldId}));
   }
 
   async updateFieldMapping(dto: UpdateFieldMappingDto & { id: string },meta?: Record<string, any>) {

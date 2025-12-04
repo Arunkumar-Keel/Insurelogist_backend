@@ -34,6 +34,16 @@ export class FieldmappingController {
     };
   }
 
+    @GrpcMethod('ApiEngineService', 'GetFieldMap')
+  async getFieldMap(payload: { fieldId: string }) {
+    const { fieldId } = payload;
+    const mapping = await this.fieldmappingService.getFieldMap(fieldId) as any;
+    return {
+      ...mapping,
+      mappingConfig: JSON.stringify(mapping.mappingConfig || {}),
+    };
+  }
+
   @GrpcMethod('ApiEngineService', 'UpdateFieldMapping')
   async updateFieldMapping(data: { id: string ,meta?: any } & UpdateFieldMappingDto) {
     let { id,meta, ...dto } = data;

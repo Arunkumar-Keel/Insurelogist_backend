@@ -1,10 +1,9 @@
-import { Module } from '@nestjs/common';
-import { OrchestrationSvcController } from './orchestration-svc.controller';
-import { OrchestrationSvcService } from './orchestration-svc.service';
+import {  Module } from '@nestjs/common';
+import { AppConfigModule } from '@app/config';
+import { TransformModule } from '../src/handlers/transform.module';
 
 @Module({
-  imports: [],
-  controllers: [OrchestrationSvcController],
-  providers: [OrchestrationSvcService],
+  imports: [
+    AppConfigModule,TransformModule],
 })
-export class OrchestrationSvcModule {}
+export class OrchestrationModule { }

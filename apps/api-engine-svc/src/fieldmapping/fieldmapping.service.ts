@@ -315,7 +315,118 @@ export class FieldmappingService {
       throw error;
     }
   }
+ async getFieldMap(fieldId: string, meta?: any) {
+    try {
 
+      const field = await this.repo.findFirst<any>('fieldMapping', {
+        fieldId,
+        isDeleted: false,
+      });
+      if (!field) {
+        this.logger.warn(
+          {
+            action: 'GET_FIELD_MAPPING_NOT_FOUND',
+            fieldId: fieldId,
+          },
+          'Field Mapping not found',
+        );
+        return ResponseFactory.notFound(ResponseMessages.FIELD_MAPPING.NOT_FOUND);
+      }
+
+      const [
+        fieldDictionary,
+        insurerRegistry,
+        apiCategory,
+        transformFns,
+        dataDirection,
+
+      ] = await Promise.all([
+        field.fieldId
+          ? this.repo.findFirst<any>('fieldDictionary', { id: field.fieldId })
+          : null,
+        field.iRegistryId
+          ? this.repo.findFirst<any>('insurerRegistry', { id: field.iRegistryId })
+          : null,
+        field.apiCategoryId
+          ? this.repo.findFirst<any>('apiEngineKeyValueStore', { id: field.apiCategoryId })
+          : null,
+        field.transformFnId
+          ? this.repo.findFirst<any>('transformFnDictionary', { id: field.transformFnId })
+          : null,
+           field.dataDirectionId
+    ? this.repo.findFirst<any>('apiEngineKeyValueStore', { id: field.dataDirectionId })
+    : null,
+      ]);
+
+      const result = {
+        ...field,
+        fieldDictionary,
+        insurerRegistry,
+        apiCategory,
+        transformFns,
+        dataDirection,
+
+      };
+      this.logger.info(
+        {
+          action: 'GET_FIELD_MAPPING_SUCCESS',
+          fieldId: fieldId,
+        },
+        'Field Mapping fetched successfully',
+      );
+
+      await this.auditHelper
+        .log({
+          entityId: fieldId,
+          actionDesc: 'VIEW',
+          sourceService: 'api-engine-service',
+          severity: 'INFO',
+          fullAfterData: result,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) =>
+          this.logger.error({
+            action: 'AUDIT_LOG_FAILED',
+            error: err.message,
+          }),
+        );
+      return result
+
+    } catch (error) {
+      this.logger.error(
+        {
+          action: 'GET_FIELD_MAPPING_ERROR',
+          fieldId: fieldId,
+          error: error.message,
+          stack: error.stack,
+        },
+        'Error occurred while fetching Field Dictionary',
+      );
+
+      await this.auditHelper
+        .log({
+          actionDesc: 'VIEW',
+          sourceService: 'api-engine-service',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) =>
+          this.logger.error({
+            action: 'AUDIT_LOG_FAILED',
+            error: err.message,
+          }),
+        );
+
+      throw error;
+    }
+  }
 
   async updateFieldMapping(id: string, dto: UpdateFieldMappingDto, meta?: any,
   ) {
