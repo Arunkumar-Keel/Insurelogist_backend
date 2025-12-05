@@ -28,11 +28,11 @@ message TransformRequest {
 }
 
 message Mapping {
-  string fieldId = 1;
-  string transformFnId = 2;
-  string apiCategoryId=3;
-  string iRegistryId=4;
-  string dataDirectionId=5;
+  string apiCategoryId=1;
+  string iRegistryId=2;
+  string dataDirectionId=3;
+ optional string responseSchemaId=4;
+ optional string requestSchemaId=5;
 }
 
 message TransformResponse {

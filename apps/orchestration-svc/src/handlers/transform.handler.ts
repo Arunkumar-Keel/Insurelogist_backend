@@ -1,30 +1,28 @@
 import { Injectable } from '@nestjs/common';
 import { DynamicGrpcValidationService } from '../../../../libs/grpc/dynamic-grpc-validation.service';
 import { DataTransformerService } from '../../../../libs/shared/src/data-transformers/data-tranformer.service';
+import { ResponseFactory } from '@app/shared';
 
 @Injectable()
 export class TransformService {
   constructor(
     private readonly grpc: DynamicGrpcValidationService,
     private readonly dataTransformer: DataTransformerService
-  ) {}
+  ) { }
 
   /* ======================================================
         FETCH METADATA
   ======================================================= */
 
- async getFieldDictionary(id: string) {
-  const result = await this.grpc.verify(
-    'api_engine',
-    'getFieldDictionary',
-    { id },
-    'FieldDictionary',
-    { returnData: true }
-
-  );
-  return result;
-}
-
+  async getFieldDictionary(id: string) {
+    return this.grpc.verify(
+      'api_engine',
+      'getFieldDictionary',
+      { id },
+      'FieldDictionary',
+      { returnData: true }
+    );
+  }
 
   async getTransformFn(id: string) {
     return this.grpc.verify(
@@ -32,157 +30,283 @@ export class TransformService {
       'getTransformFnDictionary',
       { id },
       'TransformFnDictionary',
-       { returnData: true }
+      { returnData: true }
     );
   }
- async getFieldMapping(iRegistryId: string,apiCategoryId:string) {
-    const result = await this.grpc.verify(
+
+  async getFieldMapping(iRegistryId: string, apiCategoryId: string) {
+    return this.grpc.verify(
       'api_engine',
       'getFieldMap',
-      { iRegistryId,apiCategoryId }, 
+      { iRegistryId, apiCategoryId },
       'getFieldMapping',
       { returnData: true }
     );
-    return result;
-}
+  }
 
-async getApiEngineKeyValueStore(id: string) {
-    const result = await this.grpc.verify(
+  async getApiEngineKeyValueStore(id: string) {
+    return this.grpc.verify(
       'api_engine',
       'getApiEngineKeyValueStore',
-      {  id }, 
+      { id },
       'getApiEngineKeyValueStore',
       { returnData: true }
     );
-    return result;
-}
-async getSchemaForDirection(apiCategoryId: string, schemaTypeId: string) {
-  
-  const schema = await this.grpc.verify(
-    'api_engine',
-    'getSchemaResponse',
-    {
-      apiCategoryId,       
-      schemaTypeId
-    },
-    'Schema',
-    { returnData: true }
-  );
+  }
 
-  return schema;
-}
+  /* ======================================================
+        SCHEMA FETCH (dynamic)
+  ======================================================= */
 
- async getSchemaForField(fieldId: string,apiCategoryId:string) {
-  const mappingRecord = await this.getFieldMapping(fieldId,apiCategoryId);
-  console.log(mappingRecord,"mappingRecord")
-  if (!mappingRecord?.dataDirectionId) return null;
+  async getSchemaForDirection(apiCategoryId: string, schemaTypeId: string) {
+    const schema = await this.grpc.verify(
+      'api_engine',
+      'getSchemaResponse',
+      {
+        apiCategoryId,
+        schemaTypeId
+      },
+      'Schema',
+      { returnData: true }
+    );
 
+    // Parse JSON if schema.jsonSchema is a string
+    if (schema?.jsonSchema && typeof schema.jsonSchema === 'string') {
+      schema.jsonSchema = JSON.parse(schema.jsonSchema);
+    }
 
-}
+    return schema;
+  }
 
- private buildNestedObject(fieldPaths: string[]) {
-    const root: any = {};
+  /* ======================================================
+        REQUIRED FIELD VALIDATION FIXED
+  ======================================================= */
 
-    for (const path of fieldPaths) {
-      const parts = path.split('.');
-      let curr = root;
+  private validateRequiredFields(schema: any, input: any) {
+    const required = schema?.jsonSchema?.required || [];
+    const missing: string[] = [];
 
-      for (let i = 0; i < parts.length; i++) {
-        const key = parts[i];
-
-        if (!curr[key]) {
-          curr[key] = (i === parts.length - 1) ? null : {};
-        }
-
-        curr = curr[key];
+    for (const field of required) {
+      const value = this.getInternalValue(input, field);
+      if (value === undefined || value === null || value === "") {
+        missing.push(field);
       }
     }
 
-    return root;
+    if (missing.length > 0) {
+      return ResponseFactory.notFound(
+        `Missing required fields: ${missing.join(", ")}`
+      );
+    }
   }
 
- private normalizeExternalPath(path: string) {
-    if (!path) return null;
-    return path.includes('.') ? path.split('.').pop() : path;
+
+  private typeValidators: Record<string, (value: any) => boolean> = {
+    string: (v) => typeof v === 'string',
+    character: (v) => typeof v === 'string' && v.length === 1,
+    integer: (v) => Number.isInteger(Number(v)),
+    number: (v) => !isNaN(Number(v)),
+    float: (v) => !isNaN(Number(v)),
+    decimal: (v) => !isNaN(Number(v)),
+    boolean: (v) => typeof v === 'boolean' || v === 'true' || v === 'false',
+    date: (v) => !isNaN(new Date(v).getTime()),
+  };
+  private dataTypeCache: Record<string, string> = {};
+
+  private async getDatatypeNameCached(dataTypeId: string): Promise<string | null> {
+    if (this.dataTypeCache[dataTypeId]) {
+      return this.dataTypeCache[dataTypeId];
+    }
+
+    const kv = await this.getApiEngineKeyValueStore(dataTypeId);
+    const typeName = kv?.keyName || null;
+
+    this.dataTypeCache[dataTypeId] = typeName;
+    return typeName;
   }
 
-  // Check field exists in JSON schema
-  private schemaHasField(fieldName: string, schema: any): boolean {
-    return schema?.properties?.[fieldName] !== undefined;
+  private validateDataType(value: any, typeName: string): boolean {
+    if (value === null || value === undefined) return true;
+
+    const validator = this.typeValidators[typeName.toLowerCase()];
+    if (validator) return validator(value);
+
+    console.warn(`No validator found for type ${typeName}, skipping check.`);
+    return true;
   }
 
-  // Check field is required
-  private isFieldRequired(fieldName: string, schema: any): boolean {
-    if (!schema || !schema.required) return false;
-    return schema.required.includes(fieldName);
+  /* ======================================================
+        HELPERS
+  ======================================================= */
+
+  private flattenObjectPaths(obj: any, prefix = ''): string[] {
+    const paths: string[] = [];
+
+    if (obj === null || obj === undefined) return paths;
+
+    if (typeof obj !== 'object' || Array.isArray(obj)) {
+      if (prefix) paths.push(prefix);
+      return paths;
+    }
+
+    for (const key of Object.keys(obj)) {
+      const newPrefix = prefix ? `${prefix}.${key}` : key;
+      paths.push(newPrefix);
+      const child = obj[key];
+      if (child && typeof child === 'object' && !Array.isArray(child)) {
+        paths.push(...this.flattenObjectPaths(child, newPrefix));
+      }
+    }
+
+    return paths;
   }
+
+
+  private getInternalValue(internalData: any, fieldPath: string) {
+    if (!internalData || !fieldPath) return undefined;
+
+    const parts = fieldPath.split('.');
+    const lastKey = parts[parts.length - 1];
+
+    if (
+      Object.prototype.hasOwnProperty.call(internalData, lastKey) &&
+      internalData[lastKey] !== undefined
+    ) {
+      return internalData[lastKey];
+    }
+
+    let exact = parts.reduce((obj, key) => obj?.[key], internalData);
+    if (exact !== undefined) return exact;
+
+    const flatPaths = this.flattenObjectPaths(internalData);
+
+    const match = flatPaths.find(
+      (p) => p.endsWith(`.${lastKey}`) || p === lastKey
+    );
+
+    return match
+      ? match.split('.').reduce((obj, k) => obj?.[k], internalData)
+      : undefined;
+  }
+
+
+
+
+  private setNestedValue(obj: any, path: string, value: any) {
+    const parts = path.split('.');
+    let current = obj;
+
+    for (let i = 0; i < parts.length; i++) {
+      const key = parts[i];
+
+      if (i === parts.length - 1) {
+        current[key] = value;
+      } else {
+        current[key] = current[key] || {};
+        current = current[key];
+      }
+    }
+  }
+
   /* ======================================================
         MAIN TRANSFORM LOGIC
   ======================================================= */
 
-async transformInternalToExternal(internalData: any, mappings: any[]) {
-  const output: any = {};
-//  internalData={
-//     "req_id": "hhhhv",
-//     "customer_type": "arul"
+  async transformInternalToExternal(internalData: any, mappings: any[]) {
+    {
+      // internalData = {
+      //   "id_type": "kmm",
+      //   "id_num": "123",
+      //   "dob": "30-08-1997",
+      //   "full_name": "kk",
+      //   "gender": "female",
+      //   "url_type": "kk",
+      //   "system_name": "kk",
+      //   "user_id": "ll",
+      //   "customer": {
+      //     "req_id": "hhhhv"
+      //   },
+      //   "customer_type": "arul"
 
-// }
-  const foundFields = new Set<string>();
 
-  let parsedSchema: any = null;
-  for (const map of mappings) {
-    const { iRegistryId,apiCategoryId,dataDirectionId } = map;
 
- const schemaRes = await this.getSchemaForDirection(apiCategoryId,dataDirectionId);
-    const jsonSchema = JSON.parse(schemaRes.jsonSchema);
+      // }
+    } const output: any = {};
 
-const mappingRes = await this.getFieldMapping(iRegistryId, apiCategoryId);
-if (!mappingRes?.items?.length) continue;
-const fieldIds = mappingRes.items.map(item => item.fieldId);
-const fieldDictionaryRecords = await Promise.all(
-  fieldIds.map(id => this.getFieldDictionary(id))
-);
-const internalFieldNames = fieldDictionaryRecords.map(fd => fd.name);
-console.log(internalFieldNames,"internalFieldName")
- const nestedInternalObj = this.buildNestedObject(internalFieldNames);
-      console.log("Nested Internal Object:", nestedInternalObj);
+    for (const map of mappings) {
+      const { iRegistryId, apiCategoryId, dataDirectionId } = map;
 
-console.log(fieldDictionaryRecords,"fieldDictionaryRecords");
+      const mappingRes = await this.getFieldMapping(iRegistryId, apiCategoryId);
+      if (!mappingRes?.items?.length) continue;
 
-// Find the mapping for the current field
-const mappingRecord = mappingRes.items.find(
-  (item) => item.iRegistryId === iRegistryId
-);
+      // Dynamic schema for this direction
+      const schemaRes = await this.getSchemaForDirection(
+        apiCategoryId,
+        dataDirectionId
+      );
 
-if (!mappingRecord) continue;
+      // Validate required fields ONCE at root level
+      if (schemaRes?.jsonSchema?.required) {
+        this.validateRequiredFields(schemaRes, internalData);
+      }
 
-for (const mappingRecord of mappingRes.items) {
+      // Pre-load field dictionary list
+      const fieldDicts = await Promise.all(
+        mappingRes.items.map((i) => this.getFieldDictionary(i.fieldId))
+      );
 
-  const externalPath = mappingRecord.externalFieldPath;
-  console.log("externalPath:", externalPath);
-  
-const normalizedField = this.normalizeExternalPath(externalPath);
+      for (const mappingRecord of mappingRes.items) {
+        const { fieldId, transformFnId } = mappingRecord;
 
-if (!normalizedField) {
-  console.warn(`Skipping invalid externalPath: ${externalPath}`);
-  continue;
-}
+        const fd = fieldDicts.find((f) => f.id === fieldId);
+        if (!fd) continue;
 
-const exists = this.schemaHasField(normalizedField, jsonSchema);
-const required = this.isFieldRequired(normalizedField, jsonSchema);
+        const fieldPath = fd.name;
 
-console.log({
-  externalPath,
-  normalizedField,
-  existsInSchema: exists,
-  isRequired: required
-});
+        let value = this.getInternalValue(internalData, fieldPath);
+        if (fd.dataTypeId) {
+          const typeName = await this.getDatatypeNameCached(fd.dataTypeId);
 
-}
+          if (typeName && !this.validateDataType(value, typeName)) {
+            throw ResponseFactory.badRequest(
+              `Datatype mismatch for '${fieldPath}'. Received '${value}', expected '${typeName}'`
+            );
+          }
 
-  
+        }
+
+        let transformedValue = value;
+
+        if (transformFnId) {
+          try {
+            const meta = await this.getTransformFn(transformFnId);
+            transformedValue = await this.dataTransformer.transform(
+              value,
+              meta.code
+            );
+          } catch (err) {
+            console.error(`TransformFn failed for ${fieldPath}`, err);
+          }
+        }
+
+        if (fd.dataTypeId) {
+          const kv = await this.getApiEngineKeyValueStore(fd.dataTypeId);
+          const typeName = kv?.keyName;
+
+          if (typeName && !this.validateDataType(transformedValue, typeName)) {
+            console.warn(
+              `Datatype mismatch → Field: ${fieldPath}, Value: ${transformedValue}, Expected: ${typeName}`
+            );
+            transformedValue = null;
+          }
+        }
+
+        this.setNestedValue(output, fieldPath, transformedValue ?? "");
+      }
+    }
+
+    console.log("FINAL OUTPUT:", output);
+    return output;
   }
-
-}
 
 }
