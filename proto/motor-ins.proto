@@ -209,7 +209,7 @@ message InsKeyValCatResponse {
   string updatedAt = 10;
   string deletedAt = 11;
   string gInsurerName = 12;
-  
+  string code = 13;
 }
 
 
