@@ -9,7 +9,7 @@ async function bootstrap() {
   const appContext = await NestFactory.createApplicationContext(OrchestrationSvcModule);
   const configService = appContext.get(ConfigService);
 
-  const port = configService.get<number>('GRPC_ORCHESTRATION_SVC_PORT');
+  const port = configService.get<number>('GRPC_ORCHESTRATION_SVC_PORT') || 50056;
 
   const app = await NestFactory.createMicroservice<MicroserviceOptions>(
     OrchestrationSvcModule, 

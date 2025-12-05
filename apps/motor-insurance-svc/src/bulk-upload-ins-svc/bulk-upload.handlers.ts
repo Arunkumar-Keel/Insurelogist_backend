@@ -312,6 +312,8 @@ export async function createInsurerDiscount(ctx: HandlerContext, row: any) {
 }
 
 export async function createInsurerBank(ctx: HandlerContext, row: any) {
+  console.log('rowwwwwwww', row);
+  
   try {
     await ctx.grpcValidator.verify(
       'masters',
@@ -544,7 +546,7 @@ export async function createInsurerKVStore(ctx: HandlerContext, row: any) {
     }
 
     if (category.gInsurerId !== row.gInsurerId) {
-   throw   ResponseFactory.badRequest(
+   throw ResponseFactory.badRequest(
         `Category ${row.categoryId} does not belong to insurer ${row.gInsurerId}`
       );
     }

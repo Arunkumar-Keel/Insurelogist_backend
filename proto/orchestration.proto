@@ -2,7 +2,22 @@ syntax = "proto3";
 
 package orchestration_svc;
 
+message PingRequest {
+  string message = 1;
+}
+
+// Response DTO
+message PingResponse {
+  string reply = 1;
+}
+
 service OrchestrationService  {
+ rpc Ping(PingRequest) returns (PingResponse);
+}
 
 
+message ExecuteApiCallRequest {
+  string stepInstanceId = 1;
+  string stepCode = 2;
+  map<string, string> payload = 3;
 }

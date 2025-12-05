@@ -432,7 +432,7 @@ export class InsurerKeyValueCategoryService {
       ]);
 
       const enrichedItems = await Promise.all(
-        items.map(async (item) => {
+        items.map(async (item: any) => {
           const insurer = await this.grpcValidator
             .verify(
               'masters',

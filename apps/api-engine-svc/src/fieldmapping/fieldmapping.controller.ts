@@ -34,6 +34,18 @@ export class FieldmappingController {
     };
   }
 
+ @GrpcMethod('ApiEngineService', 'GetFieldMappingsForConfig')
+  async getFieldMappingsForConfigGrpc(payload: {
+    insurerRegistryId: string;
+    apiCategoryId: string;
+    dataDirection: string;
+    isActive: boolean;
+    isDeleted: boolean;
+  }) {
+    const result = await this.fieldmappingService.getFieldMappingsForConfig(payload);
+    return result; 
+  }
+
   @GrpcMethod('ApiEngineService', 'UpdateFieldMapping')
   async updateFieldMapping(data: { id: string ,meta?: any } & UpdateFieldMappingDto) {
     let { id,meta, ...dto } = data;

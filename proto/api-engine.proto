@@ -34,6 +34,7 @@ service ApiEngineService {
   rpc UpdateFieldMapping(UpdateFieldMappingRequest) returns (FieldMappingResponse);
   rpc DeleteFieldMapping(DeleteRequest) returns (Empty);
   rpc ListFieldMapping(ListFieldMappingRequest) returns(FieldMappingList);
+    rpc GetFieldMappingsForConfig(GetFieldMappingsRequestForConfig) returns (GetFieldMappingsResponse);
 
   rpc CreateSchema(CreateSchemaRequest) returns (SchemaResponse);
   rpc GetSchema(GetRequest) returns (SchemaResponse);
@@ -504,6 +505,44 @@ message FieldMappingResponse {
   product dataDirection=16;
   
 }
+
+message GetFieldMappingsRequestForConfig {
+  string insurerRegistryId = 1;    
+  string apiCategoryId = 2;         
+  string dataDirection = 3;
+  bool isActive = 4;
+  bool isDeleted = 5;
+}
+
+message GetFieldMappingsResponse {
+  repeated FieldMappingForConfig fieldMappings = 1;
+}
+
+message FieldMappingForConfig {
+  string id = 1;                  
+  string fieldId = 2;            
+  string externalFieldPath = 3;  
+  string dataDirectionId = 4;     
+  string transformFnId = 5;        
+  map<string, string> mappingConfig = 6;  
+  
+  FieldDictionaryForConfig fieldDictionary = 7;
+  TransformFn transformFn = 8;
+}
+
+message FieldDictionaryForConfig {
+  string name = 1;               
+  bool isRequired = 2;
+  string label = 3;                
+  string dataType = 4;
+}
+
+message TransformFn {
+  string code = 1;                 
+  string category = 2;
+}
+
+
 message fieldDictionary{
   string id =1;
   string name=2;

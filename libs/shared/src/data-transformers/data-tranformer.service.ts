@@ -1,7 +1,14 @@
 import { Injectable } from '@nestjs/common';
 
-import { ApiTransformService, ArrayTransformService, BasicTransformService, CryptoTransformService, DateTransformService, InsuranceTransformService, ObjectTransformService, SanitizationService, ValidationTransformService } from '../../../../../libs/shared/src/data-transformers';
-
+import { BasicTransformService } from './basic.transform.service';
+import { DateTransformService } from './date-transform.service';
+import { ObjectTransformService } from './object-transform.service';
+import { ArrayTransformService } from './array-transform.service';
+import { ApiTransformService } from './api-transform.service';
+import { ValidationTransformService } from './validation-transform.service';
+import { SanitizationService } from './sanitization.service';
+import { CryptoTransformService } from './crypto-transform.service';
+import { InsuranceTransformService } from './insurance-transform.service';
 @Injectable()
 export class DataTransformerService {
   constructor(
