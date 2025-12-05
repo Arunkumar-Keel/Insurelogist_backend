@@ -11,8 +11,18 @@ export class MappingDto {
   @IsOptional()
   @IsString()
   transformFnId?: string;
-
-  apiCategoryId?:string
+ @ApiProperty({ description: 'Transform Category ID', required: false })
+  @IsOptional()
+  @IsString()
+  apiCategoryId?:string;
+@ApiProperty({ description: 'Insurer ID', required: false })
+  @IsOptional()
+  @IsString()
+  iRegistryId:string;
+  @ApiProperty({ description: 'data direction ID', required: false })
+  @IsOptional()
+  @IsString()
+  dataDirectionId:string;
 }
 export class TransformRequestDto {
   @ApiProperty({ description: 'Internal input data object' })

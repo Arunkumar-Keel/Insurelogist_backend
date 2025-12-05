@@ -16,7 +16,7 @@ export class TransformService {
  async getFieldDictionary(id: string) {
   const result = await this.grpc.verify(
     'api_engine',
-    'GetFieldDictionary',
+    'getFieldDictionary',
     { id },
     'FieldDictionary',
     { returnData: true }
@@ -35,11 +35,11 @@ export class TransformService {
        { returnData: true }
     );
   }
- async getFieldMapping(id: string) {
+ async getFieldMapping(iRegistryId: string,apiCategoryId:string) {
     const result = await this.grpc.verify(
       'api_engine',
       'getFieldMap',
-      { fieldId: id }, 
+      { iRegistryId,apiCategoryId }, 
       'getFieldMapping',
       { returnData: true }
     );
@@ -54,68 +54,135 @@ async getApiEngineKeyValueStore(id: string) {
       'getApiEngineKeyValueStore',
       { returnData: true }
     );
-    console.log()
     return result;
 }
+async getSchemaForDirection(apiCategoryId: string, schemaTypeId: string) {
+  
+  const schema = await this.grpc.verify(
+    'api_engine',
+    'getSchemaResponse',
+    {
+      apiCategoryId,       
+      schemaTypeId
+    },
+    'Schema',
+    { returnData: true }
+  );
+
+  return schema;
+}
+
+ async getSchemaForField(fieldId: string,apiCategoryId:string) {
+  const mappingRecord = await this.getFieldMapping(fieldId,apiCategoryId);
+  console.log(mappingRecord,"mappingRecord")
+  if (!mappingRecord?.dataDirectionId) return null;
 
 
+}
+
+ private buildNestedObject(fieldPaths: string[]) {
+    const root: any = {};
+
+    for (const path of fieldPaths) {
+      const parts = path.split('.');
+      let curr = root;
+
+      for (let i = 0; i < parts.length; i++) {
+        const key = parts[i];
+
+        if (!curr[key]) {
+          curr[key] = (i === parts.length - 1) ? null : {};
+        }
+
+        curr = curr[key];
+      }
+    }
+
+    return root;
+  }
+
+ private normalizeExternalPath(path: string) {
+    if (!path) return null;
+    return path.includes('.') ? path.split('.').pop() : path;
+  }
+
+  // Check field exists in JSON schema
+  private schemaHasField(fieldName: string, schema: any): boolean {
+    return schema?.properties?.[fieldName] !== undefined;
+  }
+
+  // Check field is required
+  private isFieldRequired(fieldName: string, schema: any): boolean {
+    if (!schema || !schema.required) return false;
+    return schema.required.includes(fieldName);
+  }
   /* ======================================================
         MAIN TRANSFORM LOGIC
   ======================================================= */
 
-  async transformInternalToExternal(internalData: any, mappings: any[]) {
-    const output: any = {};
- internalData = {
-  customer: {
-    dob: "kjjj",
-    last_name:"arul"
+async transformInternalToExternal(internalData: any, mappings: any[]) {
+  const output: any = {};
+//  internalData={
+//     "req_id": "hhhhv",
+//     "customer_type": "arul"
+
+// }
+  const foundFields = new Set<string>();
+
+  let parsedSchema: any = null;
+  for (const map of mappings) {
+    const { iRegistryId,apiCategoryId,dataDirectionId } = map;
+
+ const schemaRes = await this.getSchemaForDirection(apiCategoryId,dataDirectionId);
+    const jsonSchema = JSON.parse(schemaRes.jsonSchema);
+
+const mappingRes = await this.getFieldMapping(iRegistryId, apiCategoryId);
+if (!mappingRes?.items?.length) continue;
+const fieldIds = mappingRes.items.map(item => item.fieldId);
+const fieldDictionaryRecords = await Promise.all(
+  fieldIds.map(id => this.getFieldDictionary(id))
+);
+const internalFieldNames = fieldDictionaryRecords.map(fd => fd.name);
+console.log(internalFieldNames,"internalFieldName")
+ const nestedInternalObj = this.buildNestedObject(internalFieldNames);
+      console.log("Nested Internal Object:", nestedInternalObj);
+
+console.log(fieldDictionaryRecords,"fieldDictionaryRecords");
+
+// Find the mapping for the current field
+const mappingRecord = mappingRes.items.find(
+  (item) => item.iRegistryId === iRegistryId
+);
+
+if (!mappingRecord) continue;
+
+for (const mappingRecord of mappingRes.items) {
+
+  const externalPath = mappingRecord.externalFieldPath;
+  console.log("externalPath:", externalPath);
+  
+const normalizedField = this.normalizeExternalPath(externalPath);
+
+if (!normalizedField) {
+  console.warn(`Skipping invalid externalPath: ${externalPath}`);
+  continue;
+}
+
+const exists = this.schemaHasField(normalizedField, jsonSchema);
+const required = this.isFieldRequired(normalizedField, jsonSchema);
+
+console.log({
+  externalPath,
+  normalizedField,
+  existsInSchema: exists,
+  isRequired: required
+});
+
+}
+
+  
   }
-};
 
-    for (const map of mappings) {
-      const { fieldId, transformFnId } = map;
-      // -------------------------
-      // 1. Fetch field dictionary
-      // -------------------------
-      const field = await this.getFieldDictionary(fieldId);
-      if (!field) continue;
-
-      const internalKey = field.name;   
-      console.log(internalKey,"njnjjnjn")
-          // Example: "customerName"
-     const mappingRecord = await this.getFieldMapping(fieldId);
-     console.log(mappingRecord,"jnjnnjnjnjnjnjnjnjnjn")
-    
-    const externalKey = mappingRecord.externalFieldPath; // e.g., "req_id"
-    console.log(internalKey, externalKey, "keys");
-    console.log(internalData,"internal");
-       let value = this.getValueFromPath(internalData, internalKey);
-    console.log("Internal Value:", value);
-              console.log(value,"vsalird")
-
-
-      // -------------------------
-      // 2. Apply transform if exists
-      // -------------------------
-      if (transformFnId) {
-        const fn = await this.getTransformFn(transformFnId);
-console.log(fn,"jnjnjnjn")
-        const transformCode = fn.code;    // Example: "to_upper"
-        const config = fn.config || {};            // Optional config
-
-        value = this.dataTransformer.transform(value, transformCode, config);
-      }
-
-      // -------------------------
-      // 3. Set into output
-      // -------------------------
-      output[externalKey] = value;
-    }
-
-    return output;
-  }
-  private getValueFromPath(obj: any, path: string) {
-  return path.split('.').reduce((acc, key) => acc?.[key], obj);
 }
 
 }

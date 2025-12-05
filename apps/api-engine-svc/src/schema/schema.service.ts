@@ -127,7 +127,54 @@ export class SchemaService {
     }
   }
 
+ async getSchemaResponse(apiCategoryId: string, schemaTypeId: string) {
+    try {
+      const field = await this.repo.findFirst<any>('schema', {
+        apiCategoryId,
+        schemaTypeId,
+        isDeleted: false,
+      });
 
+      if (!field) {
+        return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
+      }
+      const apiCategory = field.apiCategoryId
+        ? await this.repo.findFirst<any>('apiEngineKeyValueStore', {
+          id: field.apiCategoryId,
+          isDeleted: false,
+        })
+        : null;
+      const compatibilityMode = field.compatibilityModeId
+        ? await this.repo.findFirst<any>('apiEngineKeyValueStore', {
+          id: field.compatibilityModeId,
+          isDeleted: false,
+        })
+        : null;
+
+      const product = field.gProductId
+        ? await this.grpcValidator.verify(
+          'masters',
+          'GetGeneralKeyValueStore',
+          { id: field.gProductId },
+          'general product',
+          { returnData: true },
+        )
+        : null;
+
+
+
+      const result = {
+        ...field,
+        apiCategory,
+        product,
+        compatibilityMode
+      };
+
+      return result;
+    } catch (error) {
+      throw error;
+    }
+  }
   async updateSchema(id: string, dto: Partial<UpdateSchemaDto>): Promise<any> {
     const existing = await this.repo.findFirst<any>('schema', { id, isDeleted: false });
     if (!existing) {

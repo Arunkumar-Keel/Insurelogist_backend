@@ -30,6 +30,9 @@ message TransformRequest {
 message Mapping {
   string fieldId = 1;
   string transformFnId = 2;
+  string apiCategoryId=3;
+  string iRegistryId=4;
+  string dataDirectionId=5;
 }
 
 message TransformResponse {

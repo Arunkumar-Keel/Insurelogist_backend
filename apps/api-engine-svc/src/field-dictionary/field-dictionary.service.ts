@@ -227,7 +227,6 @@ async getFieldDictionary(id: string, meta?: any) {
     isDeleted: false,
   }
 );
-
     if (!field) {
       this.logger.warn(
         {

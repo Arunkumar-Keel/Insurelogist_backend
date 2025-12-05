@@ -9,6 +9,8 @@ interface IApiEngineServiceGrpc {
 
   createSchema(data: CreateSchemaDto): Observable<SchemaBase>;
   getSchema(data: { id: string }): Observable<SchemaBase>;
+getSchemaResponse(data: { apiCategoryId: string,schemaTypeId:string }): Observable<SchemaBase>;
+
   updateSchema(data: { id: string } & UpdateSchemaDto): Observable<SchemaBase>;
   deleteSchema(data: { ids: string[] }): Observable<{}>;
    listSchema(data: { page: number; limit: number }): Observable<{
@@ -39,6 +41,9 @@ export class SchemaService {
  
    async getSchema(id: string) {
      return await firstValueFrom(this.grpcService.getSchema({ id }));
+   }
+  async getSchemaResponse(apiCategoryId: string,schemaTypeId:string) {
+     return await firstValueFrom(this.grpcService.getSchemaResponse({ apiCategoryId,schemaTypeId }));
    }
  
     async updateSchema(dto: UpdateSchemaDto & { id: string }) {

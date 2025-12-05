@@ -34,17 +34,27 @@ export class FieldmappingController {
     };
   }
 
- @GrpcMethod('ApiEngineService', 'GetFieldMappingsForConfig')
-  async getFieldMappingsForConfigGrpc(payload: {
-    insurerRegistryId: string;
-    apiCategoryId: string;
-    dataDirection: string;
-    isActive: boolean;
-    isDeleted: boolean;
-  }) {
-    const result = await this.fieldmappingService.getFieldMappingsForConfig(payload);
-    return result; 
-  }
+   @GrpcMethod('ApiEngineService', 'GetFieldMap')
+async getFieldMap(payload: { iRegistryId: string, apiCategoryId: string }) {
+  const { iRegistryId, apiCategoryId } = payload;
+
+  const mappings = await this.fieldmappingService.getFieldMap(
+    iRegistryId,
+    apiCategoryId
+  ) as any[];
+
+  // If empty return empty array
+  if (!mappings || mappings.length === 0) return { items: [] };
+
+  // Convert mappingConfig individually
+  const formatted = mappings.map((item) => ({
+    ...item,
+    mappingConfig: JSON.stringify(item.mappingConfig || {}),
+  }));
+console.log(formatted,"jnnjnjnj")
+  return { items: formatted };
+}
+
 
   @GrpcMethod('ApiEngineService', 'UpdateFieldMapping')
   async updateFieldMapping(data: { id: string ,meta?: any } & UpdateFieldMappingDto) {
