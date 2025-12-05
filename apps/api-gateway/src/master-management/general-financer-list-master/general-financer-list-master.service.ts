@@ -83,10 +83,6 @@ export class GeneralFinancerListMasterService {
         this.grpcService.CreateGeneralFinancerListMaster(payload)
       ) as GeneralFinancerList;
 
-      if (!financer) {
-        throw new RpcException('GRPC service returned undefined');
-      }
-
       const response: any = {
         id: financer.id,
         name: financer.name,

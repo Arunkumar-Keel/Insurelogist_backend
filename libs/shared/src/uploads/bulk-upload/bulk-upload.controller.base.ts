@@ -26,15 +26,10 @@ export abstract class BulkUploadControllerBase {
       throw new RpcException('Entity parameter is required');
     }
 
-    try {
-      return await this.bulkUploadService.handleUpload(
-        entity,
-        file.buffer,
-        file.originalname
-      );
-    } catch (error) {
-      console.error('Upload endpoint error:', error);
-            throw error;
-    }
+    return await this.bulkUploadService.handleUpload(
+      entity,
+      file.buffer,
+      file.originalname
+    );
   }
 }

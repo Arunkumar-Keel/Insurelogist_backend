@@ -1,0 +1,67 @@
+export interface ApiOperationConfig {
+  id: string;
+  apiRegistryId: string;
+  apiEndpointId: string;
+  operationCode: string;
+  apiCategoryId: string;
+  protocolId: string;
+  httpMethodId?: string;
+  graphqlOperationTypeId?: string;
+  soapAction?: string;
+  pathTemplate?: string;
+  requestSchemaId?: string;
+  responseSchemaId?: string;
+  headersConfig?: Record<string, string>;
+}
+
+export interface ApiEndpointConfig {
+  id: string;
+  apiRegistryId: string;
+  environmentId: string;
+  endpointUrl: string;
+  protocolId: string;
+  wsdlUrl?: string;
+  authTypeId?: string;
+  authConfig?: {
+    token?: string;
+    username?: string;
+    password?: string;
+    apiKey?: string;
+    headerName?: string;
+  };
+  timeoutMs?: number;
+  retryPolicy?: RetryPolicyConfig;
+}
+
+export interface RetryPolicyConfig {
+  maxRetries?: number;
+  initialDelayMs?: number;
+  maxDelayMs?: number;
+  backoffMultiplier?: number;
+}
+
+export interface HttpResponse {
+  statusCode: number;
+  headers: Record<string, any>;
+  body: any;
+  duration: number;
+  retryCount?: number;
+}
+
+export interface WorkflowStepInstance {
+  id: string;
+  workflowInstanceId: string;
+  workflowStepId: string;
+  stepStatusId: string;
+  inputData?: Record<string, any>;
+  outputData?: Record<string, any>;
+  retryCount?: number;
+}
+
+export interface WorkflowStep {
+  id: string;
+  stepCode: string;
+  stepName: string;
+  stepTypeId: string;
+  config?: any;
+}

@@ -31,13 +31,15 @@ service ApiEngineService {
 
   rpc CreateFieldMapping(CreateFieldMappingRequest) returns (FieldMappingResponse);
   rpc GetFieldMapping(GetRequest) returns (FieldMappingResponse);
-  rpc GetFieldMap(GetsRequest) returns(FieldMappingResponse);
+  rpc GetFieldMap(GetsRequest) returns(FieldMappingList);
   rpc UpdateFieldMapping(UpdateFieldMappingRequest) returns (FieldMappingResponse);
   rpc DeleteFieldMapping(DeleteRequest) returns (Empty);
   rpc ListFieldMapping(ListFieldMappingRequest) returns(FieldMappingList);
+    rpc GetFieldMappingsForConfig(GetFieldMappingsRequestForConfig) returns (GetFieldMappingsResponse);
 
   rpc CreateSchema(CreateSchemaRequest) returns (SchemaResponse);
   rpc GetSchema(GetRequest) returns (SchemaResponse);
+  rpc GetSchemaResponse(GetSchemaRequest) returns (SchemaResponse);
   rpc UpdateSchema(UpdateSchemaRequest) returns(SchemaResponse);
   rpc DeleteSchema(DeleteRequest) returns (Empty);
   rpc ListSchema(ListSchemaRequest) returns(SchemaList);
@@ -347,7 +349,7 @@ message ParentKeyValue {
   string keyName = 2;
 }
 message GetRequest {string id = 1; RequestMetadata meta =2;}
-message GetsRequest{string fieldId=1;}
+message GetsRequest{string iRegistryId=1; string apiCategoryId=2;}
 message ListApiEngineKeyValueStoreRequest {optional int32 page = 1;optional int32 limit = 2; optional string categoryId = 3;optional string keyName = 4;optional bool isActive = 5;optional string createdBy = 6;optional string updatedBy = 7;optional bool isDeleted = 8;optional string sortBy=9;optional string sortOrder=10;optional bool dropdown=11;optional string parentKeyId=12;optional string searchTerm=13;optional bool parent=14;optional string code=15;}
 message ApiEngineKeyValueStoreList {
   repeated CreateKeyValueStoreResponse items = 1;
@@ -505,6 +507,44 @@ message FieldMappingResponse {
   product dataDirection=16;
   
 }
+
+message GetFieldMappingsRequestForConfig {
+  string insurerRegistryId = 1;    
+  string apiCategoryId = 2;         
+  string dataDirection = 3;
+  bool isActive = 4;
+  bool isDeleted = 5;
+}
+
+message GetFieldMappingsResponse {
+  repeated FieldMappingForConfig fieldMappings = 1;
+}
+
+message FieldMappingForConfig {
+  string id = 1;                  
+  string fieldId = 2;            
+  string externalFieldPath = 3;  
+  string dataDirectionId = 4;     
+  string transformFnId = 5;        
+  map<string, string> mappingConfig = 6;  
+  
+  FieldDictionaryForConfig fieldDictionary = 7;
+  TransformFn transformFn = 8;
+}
+
+message FieldDictionaryForConfig {
+  string name = 1;               
+  bool isRequired = 2;
+  string label = 3;                
+  string dataType = 4;
+}
+
+message TransformFn {
+  string code = 1;                 
+  string category = 2;
+}
+
+
 message fieldDictionary{
   string id =1;
   string name=2;
@@ -1883,3 +1923,7 @@ message TransformFnDictionaryResponse{
    string updatedAt=12;
 }
 
+message GetSchemaRequest {
+  string apiCategoryId=1;
+  string schemaTypeId=2;
+}

@@ -7,7 +7,7 @@ export interface BulkUploadOptions {
   checkForeignKey: (fkConfig: ForeignKeyConfig, values: any[]) => Promise<Set<any>>;
   runHandler?: (handler: string, row: any) => Promise<void>;
   defaultInsert?: (table: string, rows: any[]) => Promise<any>;
-  upsertOnDuplicate?: boolean; // optional: insert or update
+  upsertOnDuplicate?: boolean;
 }
 
 export interface BulkUploadError {
@@ -49,37 +49,30 @@ export class BulkUploadEngine {
   }
 
   private parseFile(fileBuffer: Buffer, filename: string): any[] {
-    try {
-      if (filename.endsWith('.csv')) {
-        const parseResult = Papa.parse(fileBuffer.toString(), { 
-          header: true,
-          skipEmptyLines: true,
-          transformHeader: (header) => header.trim()
-        });
-        
-        if (parseResult.errors.length > 0) {
-          const errorMessages = parseResult.errors
-            .map(e => `Row ${e.row}: ${e.message}`)
-            .join('; ');
-          throw new RpcException(`CSV parsing errors: ${errorMessages}`);
-        }
-        
-        return parseResult.data;
-      } else if (filename.endsWith('.xlsx') || filename.endsWith('.xls')) {
-        const workbook = XLSX.read(fileBuffer, { type: 'buffer' });
-        if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
-          throw new RpcException('Excel file has no sheets');
-        }
-        const sheet = workbook.Sheets[workbook.SheetNames[0]];
-        return XLSX.utils.sheet_to_json(sheet);
-      } else {
-       throw new RpcException('Only CSV or Excel files are supported');
-      }
-    } catch (error) {
-      throw new RpcException({
-        message: 'File parsing failed',
-        details: error instanceof Error ? error.message : 'Unknown parsing error'
+    if (filename.endsWith('.csv')) {
+      const parseResult = Papa.parse(fileBuffer.toString(), { 
+        header: true,
+        skipEmptyLines: true,
+        transformHeader: (header) => header.trim()
       });
+      
+      if (parseResult.errors.length > 0) {
+        const errorMessages = parseResult.errors
+          .map(e => `Row ${e.row}: ${e.message}`)
+          .join('; ');
+        throw new RpcException(`CSV parsing errors: ${errorMessages}`);
+      }
+      
+      return parseResult.data;
+    } else if (filename.endsWith('.xlsx') || filename.endsWith('.xls')) {
+      const workbook = XLSX.read(fileBuffer, { type: 'buffer' });
+      if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
+        throw new RpcException('Excel file has no sheets');
+      }
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      return XLSX.utils.sheet_to_json(sheet);
+    } else {
+      throw new RpcException('Only CSV or Excel files are supported');
     }
   }
 
@@ -120,15 +113,7 @@ export class BulkUploadEngine {
 
       if (uniqueValues.length === 0) continue;
 
-      let validSet: Set<any>;
-      try {
-        validSet = await checkForeignKey(fkConfig, uniqueValues);
-      } catch (error) {
-        throw new RpcException({
-          message: 'Foreign key validation failed',
-          details: error instanceof Error ? error.message : 'Unknown error'
-        });
-      }
+      const validSet = await checkForeignKey(fkConfig, uniqueValues);
 
       for (const [i, row] of rows.entries()) {
         const value = this.getNestedValue(row, fkField);
@@ -147,17 +132,15 @@ export class BulkUploadEngine {
   }
 
   private parseHandlerError(err: any): string {
-    // Handle Prisma unique constraint errors
     if (err?.code === 'P2002' && err?.meta?.target) {
       return `Unique constraint failed on fields: (${err.meta.target.join(', ')})`;
     }
     
-    // Handle Prisma foreign key errors
     if (err?.code === 'P2003') {
       return `Foreign key constraint failed: ${err?.meta?.field_name || 'unknown field'}`;
     }
-    if (err?.message) return err.message;
-    return 'Unknown error occurred';
+    
+    return err?.message || 'Unknown error occurred';
   }
 
   async process(
@@ -167,7 +150,6 @@ export class BulkUploadEngine {
     config: Record<string, EntityConfig & { handler?: string }>,
     options: BulkUploadOptions
   ): Promise<BulkUploadResult> {
-    // Validate inputs
     if (!fileBuffer || fileBuffer.length === 0) {
       throw new RpcException('No file uploaded or file is empty');
     }
@@ -181,17 +163,14 @@ export class BulkUploadEngine {
       throw new RpcException(`Unsupported entity: ${entity}`);
     }
 
-    // Parse file
-    let rows = this.parseFile(fileBuffer, filename).map(this.convertFlatToNested);
+    const rows = this.parseFile(fileBuffer, filename).map(this.convertFlatToNested);
 
     if (!rows || rows.length === 0) {
       throw new RpcException('File is empty or contains no valid data');
     }
 
-    // Required fields validation
     const validationErrors = this.validateRequiredFields(rows, entityConfig.requiredFields);
     
-    // Foreign key validation
     let fkErrors: BulkUploadError[] = [];
     if (entityConfig.foreignKeys && options.checkForeignKey) {
       fkErrors = await this.validateForeignKeys(rows, entityConfig.foreignKeys, options.checkForeignKey);
@@ -207,7 +186,6 @@ export class BulkUploadEngine {
       };
     }
 
-    // Process rows with handler or default insert
     const results: BulkUploadResult = {
       success: true,
       insertedCount: 0,
@@ -216,21 +194,18 @@ export class BulkUploadEngine {
     };
 
     if (entityConfig.handler && options.runHandler) {
-      // Process with custom handler
       for (const [i, row] of rows.entries()) {
         try {
           await options.runHandler(entityConfig.handler, row);
           results.insertedCount++;
         } catch (err: any) {
-          const message = this.parseHandlerError(err);
           results.failedCount++;
           results.errors.push({
             row: i + 1,
-            message,
+            message: this.parseHandlerError(err),
             data: row,
             errorType: 'handler'
           });
-          // Continue processing remaining rows if upsertOnDuplicate is true
           if (!options.upsertOnDuplicate) break;
         }
       }
@@ -239,16 +214,9 @@ export class BulkUploadEngine {
     }
 
     if (options.defaultInsert) {
-      try {
-        const inserted = await options.defaultInsert(entityConfig.table, rows);
-        results.insertedCount = inserted?.count || rows.length;
-        return results;
-      } catch (err: any) {
-        throw new RpcException({
-          message: `Bulk insert failed for table ${entityConfig.table}`,
-          details: err instanceof Error ? err.message : 'Unknown error'
-        });
-      }
+      const inserted = await options.defaultInsert(entityConfig.table, rows);
+      results.insertedCount = inserted?.count || rows.length;
+      return results;
     }
 
     throw new RpcException(`No insertion strategy provided for entity: ${entity}`);

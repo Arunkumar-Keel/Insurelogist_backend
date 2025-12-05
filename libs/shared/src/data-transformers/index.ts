@@ -8,3 +8,5 @@ export * from './crypto-transform.service'
 export * from './sanitization.service'
 export * from './validation-transform.service'
 export * from './insurance-transform.service'
+
+export * from './transforms.module';

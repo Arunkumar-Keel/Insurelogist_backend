@@ -33,8 +33,6 @@ import { DynamicGrpcValidationService } from './dynamic-grpc-validation.service'
           },
         }),
       },
-      
-  
        {
         name: 'MOTOR_INSURER_PACKAGE',
         imports: [ConfigModule],

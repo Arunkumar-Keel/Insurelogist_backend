@@ -27,16 +27,19 @@ export class FieldDictionaryController {
 
   @GrpcMethod('ApiEngineService', 'GetFieldDictionary')
   async getFieldDictionary(payload: { id: string; meta?: any }) {
-    console.log(payload,"jjnjjnjnjjn")
     const { id, meta } = payload;
 
     const dictionary = await this.fieldDictionaryService.getFieldDictionary(id, meta) as any;
-    return {
+    const result= {
       ...dictionary,
       constraints: JSON.stringify(dictionary.constraints || {}),
       widgetOptions: JSON.stringify(dictionary.widgetOptions || {}),
     };
+    return result;
   }
+
+
+  
   @GrpcMethod('ApiEngineService', 'UpdateFieldDictionary')
   async updateFieldDictionary(data: { id: string, meta?: any } & UpdateFieldDictionaryDto) {
     const { id, meta, ...dto } = data;

@@ -2,11 +2,26 @@ syntax = "proto3";
 
 package orchestration_svc;
 
+message PingRequest {
+  string message = 1;
+}
+
+// Response DTO
+message PingResponse {
+  string reply = 1;
+}
+
 service OrchestrationService  {
-rpc TransformData (TransformRequest) returns (TransformResponse);
+ rpc Ping(PingRequest) returns (PingResponse);
+ rpc TransformData (TransformRequest) returns (TransformResponse);
 
 }
 
+message ExecuteApiCallRequest {
+  string stepInstanceId = 1;
+  string stepCode = 2;
+  map<string, string> payload = 3;
+}
 message TransformRequest {
   map<string, string> internalData = 1; // or more specific fields
   repeated Mapping mappings = 2;
@@ -15,6 +30,9 @@ message TransformRequest {
 message Mapping {
   string fieldId = 1;
   string transformFnId = 2;
+  string apiCategoryId=3;
+  string iRegistryId=4;
+  string dataDirectionId=5;
 }
 
 message TransformResponse {

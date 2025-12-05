@@ -4,7 +4,7 @@ import { TransformService } from './transform.handler';
 import { TransformController } from './transform.controller';
 import { GrpcModule } from '../../../../libs/grpc/grpc-module';
 import { DynamicGrpcValidationService } from '../../../../libs/grpc/dynamic-grpc-validation.service';
-import { DataTransformerService } from '../utils/helper-services/data-tranformer.service';
+import { DataTransformerService } from '../../../../libs/shared/src/data-transformers/data-tranformer.service';
 import { 
   ApiTransformService,
   ArrayTransformService,
