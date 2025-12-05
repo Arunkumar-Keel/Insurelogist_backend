@@ -22,11 +22,11 @@ export class DataTransformerServices implements IDataTransformerService {
       apiCategoryId: mappingConfig.apiCategoryId,
       fieldCount: mappingConfig.fieldMappings.length,
     });
-    const convert = this.tranformSvc.transformSingle(
-      mappingConfig,
-      internalData
-    );
-    return convert;
+    // const convert = this.tranformSvc.transformSingle(
+    //   mappingConfig,
+    //   internalData
+    // );
+    return internalData;
   }
 
   /**
