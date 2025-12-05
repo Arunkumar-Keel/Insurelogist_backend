@@ -100,6 +100,7 @@ export class GeneralFinancerListMasterService {
 
     } catch (error) {
       this.logger.error(`Error creating financer: ${error.message}`, error.stack);
+      throw error;
     }
   }
 
@@ -110,6 +111,10 @@ export class GeneralFinancerListMasterService {
     const financer = await firstValueFrom(
       this.grpcService.GetGeneralFinancerListMaster({ id, meta })
     ) as GeneralFinancerList;
+
+    if (!financer) {
+      throw new RpcException('Financer not found');
+    }
 
     return {
       id: financer.id,
@@ -143,6 +148,10 @@ export class GeneralFinancerListMasterService {
         this.grpcService.GetGeneralFinancerListMaster({ id })
       ) as GeneralFinancerList;
 
+      if (!existingFinancer) {
+        throw new RpcException('Financer not found');
+      }
+
       if (file) {
         this.logger.log(`Uploading new logo for financer: ${id}`);
 
@@ -170,6 +179,10 @@ export class GeneralFinancerListMasterService {
       const updatedFinancer = await firstValueFrom(
         this.grpcService.updateGeneralFinancerListMaster(payload)
       ) as GeneralFinancerList;
+
+      if (!updatedFinancer) {
+        throw new RpcException('GRPC service returned undefined');
+      }
 
       const response: any = {
         id: updatedFinancer.id,
