@@ -17,6 +17,7 @@ import {
 } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { InsurerBulkUploadService } from './bulk-upload.service';
+import { ResponseFactory } from '@app/shared';
 
 interface BulkUploadResponse {
   success: boolean;
@@ -127,41 +128,14 @@ export class InsurerBulkUploadController {
           `File size exceeds maximum allowed size of ${maxSizeBytes / (1024 * 1024)}MB`
         );
       }
-
-      console.log(
-        `[HTTP] Bulk upload request: entity=${entity}, file=${file.originalname}, size=${file.size} bytes`
-      );
-
-      // Call gRPC service
       const result = await this.insurerBulkUploadService.bulkUpload(entity, file);
-
-      console.log(
-        `[HTTP] Bulk upload response: success=${result.success}, ` +
-        `inserted=${result.insertedCount}, failed=${result.failedCount}`
-      );
 
       return result;
 
     } catch (error) {
-      console.error('[HTTP] Bulk upload error:', error);
-
-      // Handle known exceptions
-      if (error instanceof BadRequestException) {
-        throw error;
-      }
-
-      // Handle gRPC validation/business errors
-      if (error?.message) {
-        if (error.message.includes('Unsupported entity')) {
-          throw new BadRequestException(error.message);
-        }
-        if (error.message.includes('validation failed')) {
-          throw new BadRequestException(error.message);
-        }
-      }
-
+ console.log('error', error);
       // Generic error
-      throw new InternalServerErrorException(
+      throw ResponseFactory.internalError(
         error?.message || 'Bulk upload processing failed'
       );
     }

@@ -759,4 +759,29 @@ export class FieldmappingService {
   }
 
 
+
+  async getFieldMappingsForConfig(params: {
+    insurerRegistryId: string;
+    apiCategoryId: string;
+    dataDirection: string;
+    isActive: boolean;
+    isDeleted: boolean;
+  }) {
+    const mappings = await this.repo.findAll('fieldMappings', {
+      where: {
+        insurerRegistryId: params.insurerRegistryId,
+        apiCategoryId: params.apiCategoryId,
+        dataDirection: params.dataDirection,
+        isActive: true,
+        isDeleted: false,
+      },
+      include: {
+        fieldDictionary: true,       
+        transformFn: true,            
+      },
+    });
+    return { fieldMappings: mappings };
+  }
+
+
 }

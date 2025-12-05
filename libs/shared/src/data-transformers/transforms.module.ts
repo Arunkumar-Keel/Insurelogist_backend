@@ -11,6 +11,7 @@ import { ValidationTransformService } from "./validation-transform.service";
 import { SanitizationService } from "./sanitization.service";
 import { CryptoTransformService } from "./crypto-transform.service";
 import { InsuranceTransformService } from "./insurance-transform.service";
+import { DataTransformerService } from "./data-tranformer.service";
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { InsuranceTransformService } from "./insurance-transform.service";
     }),
   ],
   providers: [
+    DataTransformerService,
     BasicTransformService,
     DateTransformService,
     ObjectTransformService,
@@ -37,6 +39,7 @@ import { InsuranceTransformService } from "./insurance-transform.service";
     InsuranceTransformService
   ],
   exports: [
+    DataTransformerService,
     BasicTransformService,
     DateTransformService,
     ObjectTransformService,
