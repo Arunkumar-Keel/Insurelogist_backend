@@ -33,6 +33,15 @@ export class SchemaController {
     };
   }
 
+   @GrpcMethod('ApiEngineService', 'GetSchemaResponse')
+  async getSchemaResponse({ apiCategoryId,schemaTypeId }: { apiCategoryId: string ,schemaTypeId:string}) {
+    const mapping = await this.schemaService.getSchemaResponse( apiCategoryId,schemaTypeId) ;
+    return {
+      ...mapping,
+      jsonSchema: JSON.stringify(mapping.jsonSchema),
+    };
+  }
+
   @GrpcMethod('ApiEngineService', 'UpdateSchema')
   async updateSchema(data: { id: string } & UpdateSchemaDto) {
     const { id, ...dto } = data;
