@@ -1,12 +1,11 @@
 import { PrismaService } from "../prisma/prisma.service";
 import { ResponseFactory } from "@app/shared";
 import { ResponseMessages } from "@app/shared/utils/response-messages";
-import { error } from "console";
 
 export async function createBodyStyle(prisma: PrismaService, row: any) {
 
   if (!row.motorBodyTypeId) {
-     throw new Error("motorBodyTypeId is required for body style");
+     return ResponseFactory.notFound("motorBodyTypeId is required for body style");
   }
 
   // Validate body type exists
@@ -28,7 +27,7 @@ export async function createBodyStyle(prisma: PrismaService, row: any) {
   });
 
   if (existing) {
-    throw new Error(`Body style already exists with name: ${row.name} for body type ${row.motorBodyTypeId}`);
+    return ResponseFactory.notFound(`Body style already exists with name: ${row.name} for body type ${row.motorBodyTypeId}`);
   }
 
   return prisma.motorBodyStyle.create({
@@ -47,7 +46,7 @@ export async function createBodyType(prisma: PrismaService, row: any) {
   });
 
   if (existing) {
-    throw new Error(`Body type already exists with name: ${row.name}`);
+   return ResponseFactory.notFound(`Body type already exists with name: ${row.name}`);
   }
   return prisma.motorBodyType.create({
     data: {
@@ -67,7 +66,7 @@ export async function createMotorKeyValue(prisma: PrismaService, row: any) {
   });
 
   if (!category) {
-    throw new Error(`MotorKeyValueCategory not found for categoryId=${row.categoryId}`);
+    return ResponseFactory.notFound(`MotorKeyValueCategory not found for categoryId=${row.categoryId}`);
   }
 
   let parentKeyId: string | null = null;
@@ -78,7 +77,7 @@ export async function createMotorKeyValue(prisma: PrismaService, row: any) {
     });
 
     if (!parent) {
-      throw new Error(`Parent MotorKeyValueStore not found for parentKeyId=${row.parentKeyId}`);
+      return ResponseFactory.notFound(`Parent MotorKeyValueStore not found for parentKeyId=${row.parentKeyId}`);
     }
     parentKeyId = parent.id;
   }
@@ -153,7 +152,7 @@ export async function createGeneralState(prisma: PrismaService, row: any) {
   });
 
   if (existing) {
-    throw new Error(
+    return ResponseFactory.conflict(
       `State already exists: ${row.name} (${row.code}) for country = ${row.countryId}`,
     );
   }
@@ -268,7 +267,7 @@ export async function createGeneralPinCode(prisma: PrismaService, row: any) {
   const pincode = String(row.pincode ?? row.code ?? "").trim();
 
   if (!pincode) {
-    throw new Error(`Invalid pincode value for row: ${JSON.stringify(row)}`);
+    return ResponseFactory.notFound(`Invalid pincode value for row: ${JSON.stringify(row)}`);
   }
 
   const existing = await prisma.generalPincode.findFirst({
@@ -335,8 +334,8 @@ export async function createGeneralAddonWithMapping(prisma: PrismaService, row: 
     },
   });
 
-  if (!row.productId) throw new Error('Missing productId');
-  if (!row.policyTypeId) throw new Error('Missing policyTypeId');
+  if (!row.productId) return ResponseFactory.notFound('Missing productId');
+  if (!row.policyTypeId) return ResponseFactory.notFound('Missing policyTypeId');
 
   const product = await prisma.generalKeyValueStore.findUnique({ where: { id: row.productId } });
   if (!product) return ResponseFactory.notFound(`Product not found for productId=${row.productId}`);
@@ -372,8 +371,8 @@ export async function createGeneralDiscountWithMapping(prisma: PrismaService, ro
     },
   });
 
-  if (!row.productId) throw new Error('Missing productId');
-  if (!row.policyTypeId) throw new Error('Missing policyTypeId');
+  if (!row.productId) return ResponseFactory.notFound('Missing productId');
+  if (!row.policyTypeId) return ResponseFactory.notFound('Missing policyTypeId');
 
   const product = await prisma.generalKeyValueStore.findUnique({ where: { id: row.productId } });
   if (!product) return ResponseFactory.notFound(`Product not found for productId=${row.productId}`);
@@ -516,7 +515,7 @@ export async function createBranchWithAddress(
   rows: any[],
 ) {
   if (!rows || rows.length === 0) {
-    throw new Error('No branch records provided.');
+   return ResponseFactory.notFound('No branch records provided.');
   }
   const inputRows = Array.isArray(rows) ? rows : [rows];
 
@@ -766,7 +765,7 @@ export async function createmodel(prisma: any, row: any) {
 export async function createVariant(prisma: any, row: any) {
   try {
     if (!row.name || !row.motorModelId || !row.motorCategoryId) {
-      throw Error("Missing required fields for variant");
+      return ResponseFactory.notFound("Missing required fields for variant");
     }
 
     const model = await prisma.motorModel.findFirst({
@@ -831,10 +830,10 @@ export async function createVariant(prisma: any, row: any) {
 
 export async function createGeneralKeyValueCategory(prisma: any, row: any) {
   if (!row.categoryName) {
-    throw new Error(`categoryName is required`);
+    return ResponseFactory.notFound(`categoryName is required`);
   }
   if (!row.code) {
-    throw new Error(`code is required`);
+    return ResponseFactory.notFound(`code is required`);
   }
 
   const existing = await prisma.generalKeyValueCategory.findFirst({
@@ -863,7 +862,7 @@ export async function createGeneralKeyValueCategory(prisma: any, row: any) {
 
   if (row.parentCategoryId) {
     if (row.parentCategoryId === newCategory.id) {
-      throw new Error(`Category cannot be parent of itself`);
+      return ResponseFactory.notFound(`Category cannot be parent of itself`);
     }
 
     const parentExists = await prisma.generalKeyValueCategory.findFirst({
@@ -874,7 +873,7 @@ export async function createGeneralKeyValueCategory(prisma: any, row: any) {
     });
 
     if (!parentExists) {
-      throw new Error(`Parent category not found: ${row.parentCategoryId}`);
+      return ResponseFactory.notFound(`Parent category not found: ${row.parentCategoryId}`);
     }
 
     const descendants: string[] = [];
@@ -895,7 +894,7 @@ export async function createGeneralKeyValueCategory(prisma: any, row: any) {
     }
 
     if (descendants.includes(row.parentCategoryId)) {
-      throw new Error(
+      return ResponseFactory.notFound(
         `Circular relation detected: cannot assign parentCategoryId=${row.parentCategoryId}`
       );
     }
@@ -915,10 +914,10 @@ export async function createGeneralKeyValueCategory(prisma: any, row: any) {
 
 export async function createMotorKeyValueCategory(prisma: any, row: any) {
   if (!row.categoryName) {
-    throw new Error(`categoryName is required`);
+    return ResponseFactory.notFound(`categoryName is required`);
   }
   if (!row.code) {
-    throw new Error(`code is required`);
+    return ResponseFactory.notFound(`code is required`);
   }
 
   const existing = await prisma.motorKeyValueCategory.findFirst({
@@ -931,7 +930,7 @@ export async function createMotorKeyValueCategory(prisma: any, row: any) {
   });
 
   if (existing) {
-    throw new Error(`Category "${row.categoryName}" already exists`);
+   return ResponseFactory.conflict(`Category "${row.categoryName}" already exists`);
   }
 
   const newCategory = await prisma.motorKeyValueCategory.create({
@@ -947,7 +946,7 @@ export async function createMotorKeyValueCategory(prisma: any, row: any) {
 
   if (row.parentCategoryId) {
     if (row.parentCategoryId === newCategory.id) {
-      throw new Error(`Category cannot be parent of itself`);
+      return ResponseFactory.notFound(`Category cannot be parent of itself`);
     }
 
     const parentExists = await prisma.motorKeyValueCategory.findFirst({
@@ -958,7 +957,7 @@ export async function createMotorKeyValueCategory(prisma: any, row: any) {
     });
 
     if (!parentExists) {
-      throw new Error(`Parent category not found: ${row.parentCategoryId}`);
+      return ResponseFactory.notFound(`Parent category not found: ${row.parentCategoryId}`);
     }
 
     const descendants: string[] = [];
@@ -979,7 +978,7 @@ export async function createMotorKeyValueCategory(prisma: any, row: any) {
     }
 
     if (descendants.includes(row.parentCategoryId)) {
-      throw new Error(
+      return ResponseFactory.notFound(
         `Circular relation detected: cannot assign parentCategoryId=${row.parentCategoryId}`
       );
     }

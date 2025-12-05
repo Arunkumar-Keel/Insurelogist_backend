@@ -1,0 +1,33 @@
+import { ApiProperty } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { IsArray, IsObject, IsOptional, IsString, ValidateNested } from 'class-validator';
+
+export class MappingDto {
+  @ApiProperty({ description: 'Field dictionary ID' })
+  @IsString()
+  fieldId: string;
+
+  @ApiProperty({ description: 'Transform function ID', required: false })
+  @IsOptional()
+  @IsString()
+  transformFnId?: string;
+
+  apiCategoryId?:string
+}
+export class TransformRequestDto {
+  @ApiProperty({ description: 'Internal input data object' })
+  @IsObject()
+  internalData: Record<string, any>;
+
+  @ApiProperty({ type: [MappingDto], description: 'Mapping rules array' })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => MappingDto)
+  mappings: MappingDto[];
+}
+
+
+export class TransformResponseDto {
+  @ApiProperty({ description: 'Transformed external output data' })
+  output: any;
+}

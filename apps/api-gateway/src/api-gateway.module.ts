@@ -6,12 +6,14 @@ import { ApiGatewayController } from './api-gateway.controller';
 import { ApiEngineModule } from './api-engine/api-engine.module';
 import { SchemaModule } from './api-engine/schema/schema.module';
 import { AppLoggerModule } from '@app/shared/logger';
+import { OrchestrationModule } from './orchestration/orchestration.module';
 
 @Module({
   imports: [
     AppConfigModule,
     MasterManagementModule,
     MotorInsuranceModule,
+    OrchestrationModule,
     ApiEngineModule,
     SchemaModule,
     AppLoggerModule

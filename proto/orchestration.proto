@@ -13,11 +13,25 @@ message PingResponse {
 
 service OrchestrationService  {
  rpc Ping(PingRequest) returns (PingResponse);
-}
+ rpc TransformData (TransformRequest) returns (TransformResponse);
 
+}
 
 message ExecuteApiCallRequest {
   string stepInstanceId = 1;
   string stepCode = 2;
   map<string, string> payload = 3;
+}
+message TransformRequest {
+  map<string, string> internalData = 1; // or more specific fields
+  repeated Mapping mappings = 2;
+}
+
+message Mapping {
+  string fieldId = 1;
+  string transformFnId = 2;
+}
+
+message TransformResponse {
+  map<string, string> result = 1;
 }

@@ -1067,8 +1067,7 @@ model WorkflowBinding {
   @@map("workflow_bindings")
 }
 
-model WorkflowStepFieldMapping
- {
+model WorkflowStepFieldMapping {
   id              String    @id @default(uuid())
   workflowStepId  String    @map("workflow_step_id")
   fieldId         String    @map("field_id")
