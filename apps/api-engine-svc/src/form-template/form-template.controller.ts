@@ -2,22 +2,32 @@ import { Controller } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
 import { CreateFormTemplateDto, UpdateFormTemplateDto } from '../dtos/form-template.dto';
 import { FormTemplateService } from './form-template.service';
+import { safeJsonParse } from '@app/shared/helpers/json-helper';
 
 @Controller('form-template')
 export class FormTemplateController {
   constructor(private readonly formTemplateService: FormTemplateService) {}
 
   @GrpcMethod('ApiEngineService', 'CreateFormTemplate')
-  async createFormTemplate(data: CreateFormTemplateDto & { meta?: any }) {
-    const formTemplate = await this.formTemplateService.createFormTemplate(data);
-    return { formTemplate };
+  async createFormTemplate(data: any) {
+    console.log('payload received in svc ctrl:', data);
+    
+    const dto = this.parseJsonFields(data);
+    const formTemplate = await this.formTemplateService.createFormTemplate(dto);
+    
+    return { 
+      formTemplate: this.stringifyJsonFields(formTemplate)
+    };
   }
 
   @GrpcMethod('ApiEngineService', 'GetFormTemplate')
   async getFormTemplate(payload: { id: string; meta?: any }) {
     const { id, meta } = payload;
     const formTemplate = await this.formTemplateService.getFormTemplate(id, meta);
-    return { formTemplate };
+    
+    return { 
+      formTemplate: this.stringifyJsonFields(formTemplate)
+    };
   }
 
   @GrpcMethod('ApiEngineService', 'ListFormTemplate')
@@ -64,8 +74,10 @@ export class FormTemplateController {
       dropdown
     );
 
+    const serializedItems = result.items.map(item => this.stringifyJsonFields(item));
+
     return {
-      items: result.items,
+      items: serializedItems,
       total: result.totalItems,
       currentPage: result.currentPage,
       totalPages: result.totalPages,
@@ -73,15 +85,50 @@ export class FormTemplateController {
   }
 
   @GrpcMethod('ApiEngineService', 'UpdateFormTemplate')
-  async updateFormTemplate(data: { id: string; meta?: any } & UpdateFormTemplateDto) {
-    const { id, meta, ...dto } = data;
+  async updateFormTemplate(data: { id: string; meta?: any } & any) {
+    const { id, meta, ...rest } = data;
+    
+    const dto = this.parseJsonFields(rest);
     const formTemplate = await this.formTemplateService.updateFormTemplate(id, dto, meta);
-    return { formTemplate };
+    
+    return { 
+      formTemplate: this.stringifyJsonFields(formTemplate)
+    };
   }
 
   @GrpcMethod('ApiEngineService', 'DeleteFormTemplate')
   async deleteFormTemplate(data: { ids: string[]; meta?: any }) {
     await this.formTemplateService.deleteFormTemplate(data.ids, data.meta);
     return {};
+  }
+
+  /**
+   * Helper to parse JSON strings to objects (for incoming gRPC data)
+   */
+  private parseJsonFields(data: any): any {
+    return {
+      ...data,
+      validationRules: data.validationRules ? safeJsonParse(data.validationRules) : null,
+      conditionalLogic: data.conditionalLogic ? safeJsonParse(data.conditionalLogic) : null,
+    };
+  }
+
+  /**
+   * Helper to stringify JSON objects (for outgoing gRPC data)
+   */
+  private stringifyJsonFields(formTemplate: any): any {
+    if (!formTemplate) {
+      return formTemplate;
+    }
+
+    return {
+      ...formTemplate,
+      validationRules: formTemplate.validationRules 
+        ? JSON.stringify(formTemplate.validationRules) 
+        : null,
+      conditionalLogic: formTemplate.conditionalLogic 
+        ? JSON.stringify(formTemplate.conditionalLogic) 
+        : null,
+    };
   }
 }

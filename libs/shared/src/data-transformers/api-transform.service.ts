@@ -9,7 +9,7 @@ export class ApiTransformService {
       normalized[key.toLowerCase()] = String(value);
     });
     return normalized;
-  }
+  } 
 
   addHeader(
     headers: Record<string, string>,

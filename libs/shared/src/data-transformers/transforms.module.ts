@@ -10,6 +10,7 @@ import { ApiTransformService } from "./api-transform.service";
 import { ValidationTransformService } from "./validation-transform.service";
 import { SanitizationService } from "./sanitization.service";
 import { CryptoTransformService } from "./crypto-transform.service";
+import { InsuranceTransformService } from "./insurance-transform.service";
 
 @Module({
   imports: [
@@ -33,6 +34,7 @@ import { CryptoTransformService } from "./crypto-transform.service";
     ValidationTransformService,
     SanitizationService,
     CryptoTransformService,
+    InsuranceTransformService
   ],
   exports: [
     BasicTransformService,
@@ -43,6 +45,7 @@ import { CryptoTransformService } from "./crypto-transform.service";
     ValidationTransformService,
     SanitizationService,
     CryptoTransformService,
+    InsuranceTransformService
   ],
 })
 export class TransformsModule {}

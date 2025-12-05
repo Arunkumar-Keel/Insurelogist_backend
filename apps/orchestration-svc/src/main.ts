@@ -1,8 +1,28 @@
 import { NestFactory } from '@nestjs/core';
-import { OrchestrationSvcModule } from './orchestration-svc.module';
+import { OrchestrationModule } from './orchestration-svc.module';
+import { Transport, MicroserviceOptions } from '@nestjs/microservices';
+import { join } from 'path';
+import { cwd } from 'process';
+import { ConfigService } from '@nestjs/config';
+import { PrismaExceptionFilter } from '@app/shared/helpers/prisma-error.helper';
 
 async function bootstrap() {
-  const app = await NestFactory.create(OrchestrationSvcModule);
-  await app.listen(process.env.port ?? 3000);
+  // Create main app with controllers
+  const appContext = await NestFactory.create(OrchestrationModule);
+
+  const configService = appContext.get(ConfigService);
+const port = configService.get<string>('GRPC_ORCHESTRATION_SVC_PORT') || '50056';
+  
+  const app = await NestFactory.createMicroservice<MicroserviceOptions>(OrchestrationModule, {
+    transport: Transport.GRPC,
+    options: {
+      package: 'orchestration_svc',
+      protoPath: join(cwd(), 'proto/orchestration.proto'),
+      url: `0.0.0.0:${port}`,
+    },
+  });
+    app.useGlobalFilters(new PrismaExceptionFilter());
+  await app.listen();
+  console.log(`Service running on port ${port}`);
 }
 bootstrap();

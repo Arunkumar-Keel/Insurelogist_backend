@@ -88,11 +88,11 @@ export abstract class BaseSeederService {
    * ----------------------------
    */
  async genericInsert(table: string, row: any): Promise<boolean> {
-
   const UNIQUE_MAP = {
     fieldDictionary: ['name'],
     apiEngineKeyValueStore: ['categoryId', 'keyName'],
     apiEngineKeyValueCategory: ['categoryName'], 
+    fieldMapping: ['fieldId', 'iRegistryId', 'apiCategoryId', 'externalFieldPath'],
   };
 
   // Pick table-specific unique fields

@@ -4,33 +4,33 @@ import { IsOptional, IsBoolean, IsString } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger/dist";
 
 export class CreateApiEngineKeyValueStoreDto {
-    @ApiProperty({example: "2d9167cd-fa52-48b1-b90c-4bfad41adb93", })
-    @IsString()
-    categoryId: string;
+  @ApiProperty({ example: "2d9167cd-fa52-48b1-b90c-4bfad41adb93", })
+  @IsString()
+  categoryId: string;
 
-    @ApiProperty({example: "InsuranceType", })
-    @IsString()
-    keyName: string;
+  @ApiProperty({ example: "InsuranceType", })
+  @IsString()
+  keyName: string;
 
-    @ApiProperty({example: "b7a8f123-d4e3-4ab8-a0c7-7f8b0a9c12df", })
-    @IsOptional()
-    @IsString()
-    parentKeyId?: string | null;
+  @ApiProperty({ example: "b7a8f123-d4e3-4ab8-a0c7-7f8b0a9c12df", })
+  @IsOptional()
+  @IsString()
+  parentKeyId?: string | null;
 
-    @ApiProperty({ example: { label: "Motor Insurance", code: "MOT" }, required: false })
-    @IsOptional()
-    @Transform(({ value }) => {
-        if (typeof value === "string") {
-            try {
-                return JSON.parse(value);
-            } catch {
-                return value;
-            }
-        }
+  @ApiProperty({ example: { label: "Motor Insurance", code: "MOT" }, required: false })
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (typeof value === "string") {
+      try {
+        return JSON.parse(value);
+      } catch {
         return value;
-    })
-    metadata?: string;
-   @ApiProperty({ example: true, description: 'Whether the category is active or not', required: false })
+      }
+    }
+    return value;
+  })
+  metadata?: string;
+  @ApiProperty({ example: true, description: 'Whether the category is active or not', required: false })
   @IsBoolean()
   @IsOptional()
   isActive?: boolean;
@@ -73,30 +73,33 @@ export class UpdateApiEngineKeyValueStoreDto {
   })
   metadata?: string;
 
- @ApiProperty({ example: true, description: 'Whether the category is active or not', required: false })
+  @ApiProperty({ example: true, description: 'Whether the category is active or not', required: false })
   @IsBoolean()
   @IsOptional()
   isActive?: boolean;
 }
 
 export class ListApiEngineKeyValueStoreDto extends PaginationDto {
-    @ApiPropertyOptional({required: false })
-    @IsOptional()
-    @IsString()
-    categoryId?: string;
+  @ApiPropertyOptional({ required: false })
+  @IsOptional()
+  @IsString()
+  categoryId?: string;
 
-    @ApiPropertyOptional({required: false })
-    @IsOptional()
+  @ApiPropertyOptional({ required: false })
+  @IsOptional()
 
-    @IsString()
-    parentKeyId?: string;
+  @IsString()
+  parentKeyId?: string;
 
-    @ApiPropertyOptional({required: false })
-    @IsOptional()
+  @ApiPropertyOptional({ required: false })
+  @IsOptional()
 
-    @IsBoolean()
-    @Transform(({ value }) => value === "true" || value === true)
-    parent?: boolean;
+  @IsBoolean()
+  @Transform(({ value }) => value === "true" || value === true)
+  parent?: boolean;
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  code?: string;
 
-  
 }

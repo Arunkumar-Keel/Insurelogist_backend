@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import * as crypto from 'crypto';
-import { JwtService } from '@nestjs/jwt';
+import { JwtService, JwtSignOptions } from '@nestjs/jwt';
 
 @Injectable()
 export class CryptoTransformService {
@@ -70,20 +70,21 @@ export class CryptoTransformService {
    * Sign JWT token
    * Make sure to inject JwtModule in your module with proper configuration
    */
-  jwtSign(payload: object, options?: { expiresIn?: string | number }): string {
+jwtSign(payload: object, options?: JwtSignOptions): string {
     return this.jwtService.sign(payload, options);
   }
 
   /**
    * Verify JWT token
    */
-  jwtVerify<T extends Record<string, any> = any>(token: string): T {
-    try {
-      return this.jwtService.verify<T>(token);
-    } catch (error) {
-      throw new Error(`JWT verification failed: ${error.message}`);
-    }
+jwtVerify<T extends Record<string, any> = any>(token: string, secret: string): T {
+  try {
+    return this.jwtService.verify<T>(token, { secret });
+  } catch (error: any) {
+    throw new Error(`JWT verification failed: ${error.message}`);
   }
+}
+
 
   /**
    * Decode JWT without verification (use with caution)

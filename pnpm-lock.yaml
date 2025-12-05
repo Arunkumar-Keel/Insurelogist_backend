@@ -71,6 +71,9 @@ importers:
       joi:
         specifier: ^18.0.1
         version: 18.0.1
+      jsonwebtoken:
+        specifier: ^9.0.2
+        version: 9.0.2
       multer:
         specifier: ^2.0.2
         version: 2.0.2
@@ -917,6 +920,8 @@ importers:
       xlsx:
         specifier: ^0.18.5
         version: 0.18.5
+
+  apps/orchestration-svc: {}
 
 packages:
 

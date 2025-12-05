@@ -29,7 +29,7 @@ async createApiEngineKeyValueStore(data: any & { meta?: any }) {
 
 
   @GrpcMethod('ApiEngineService', 'GetApiEngineKeyValueStore')
- async getApiEngineKeyValueStoreGrpc(data: { id: string;meta?: any }) {
+ async getApiEngineKeyValueStore(data: { id: string;meta?: any }) {
   const store = await this.apiEngineKeyValueStoreService.getApiEngineKeyValueStore(data.id,data.meta);
   if (!store) {
     return null;
@@ -62,6 +62,8 @@ async createApiEngineKeyValueStore(data: any & { meta?: any }) {
       searchTerm,
       dropdown = false,
       parent,
+      code,
+
 
     } = payload;
     const filters = {
@@ -69,6 +71,7 @@ async createApiEngineKeyValueStore(data: any & { meta?: any }) {
       categoryId,
       parentKeyId,
       keyName,
+      code,
       createdBy,
       updatedBy,
     };

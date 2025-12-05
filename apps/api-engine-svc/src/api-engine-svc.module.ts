@@ -27,6 +27,7 @@ import { WorkflowStepFieldMappingModule } from './workflow-step-field-mapping/wo
 import { workFlowDictionaryModule } from './workFlow-Dictionary/workFlow-dictionary.module';
 import { workFlowStepModule } from './workFlow-step/work-flow-step.module';
 import { workFlowStepDepedencyModule } from './workFlow-stepDependency/workflow-step-depedency.module';
+import { TransformFnDictionaryModule } from './transform-fn-dictionary/transform-fn-dictionary.module';
 
 @Module({
   imports: [
@@ -55,7 +56,8 @@ import { workFlowStepDepedencyModule } from './workFlow-stepDependency/workflow-
     WorkflowStepFieldMappingModule,
     workFlowDictionaryModule,
     workFlowStepModule,
-    workFlowStepDepedencyModule
+    workFlowStepDepedencyModule,
+    TransformFnDictionaryModule
   ],
   providers: [PrismaService],  
   

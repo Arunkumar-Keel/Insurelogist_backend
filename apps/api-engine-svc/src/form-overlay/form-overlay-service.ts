@@ -4,8 +4,7 @@ import { PrismaService } from '../prisma-service/prisma.service';
 import { CreateFormOverlayDto, UpdateFormOverlayDto } from '../dtos/form-overlay.dto';
 import { FormOverlay } from '../interface/form-overlay.interface';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
-import { RpcException } from '@nestjs/microservices';
-import { status } from '@grpc/grpc-js';
+import { ResponseFactory } from '@app/shared';
 
 @Injectable()
 export class FormOverlayService {
@@ -25,10 +24,9 @@ export class FormOverlayService {
     });
 
     if (!blueprintExists) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Form Blueprint with ID ${dto.blueprintId} not found`,
-      });
+      throw ResponseFactory.notFound(
+       `Form Blueprint with ID ${dto.blueprintId} not found`,
+      );
     }
 
     // Validate insurer registry exists
@@ -40,10 +38,9 @@ export class FormOverlayService {
     });
 
     if (!registryExists) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Insurer Registry with ID ${dto.iRegistryId} not found`,
-      });
+      throw ResponseFactory.notFound(
+         `Insurer Registry with ID ${dto.iRegistryId} not found`,
+      );
     }
 
     try {
@@ -75,10 +72,9 @@ export class FormOverlayService {
     );
 
     if (!formOverlay) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: 'Form Overlay not found',
-      });
+      throw ResponseFactory.notFound(
+      'Form Overlay not found',
+      );
     }
 
     return formOverlay;
@@ -94,10 +90,9 @@ export class FormOverlayService {
     );
 
     if (!existingOverlay) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: 'Form Overlay not found',
-      });
+      throw ResponseFactory.notFound(
+         'Form Overlay not found',
+      );
     }
 
     const updatedOverlay = await this.repo.update<FormOverlay, UpdateFormOverlayDto>(
@@ -203,20 +198,18 @@ export class FormOverlayService {
     });
 
     if (!existingOverlays.length) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `No active form overlays found for the given IDs.`,
-      });
+      throw ResponseFactory.notFound(
+    `No active form overlays found for the given IDs.`,
+      );
     }
 
     const foundIds = existingOverlays.map(o => o.id);
     const notFoundIds = idArray.filter(id => !foundIds.includes(id));
 
     if (notFoundIds.length > 0) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Form Overlays with IDs ${notFoundIds.join(', ')} not found or already deleted.`,
-      });
+      throw ResponseFactory.notFound(
+        `Form Overlays with IDs ${notFoundIds.join(', ')} not found or already deleted.`,
+      );
     }
 
     for (const overlay of existingOverlays) {
