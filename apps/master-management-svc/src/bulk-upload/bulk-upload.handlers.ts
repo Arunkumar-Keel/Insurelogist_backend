@@ -1,6 +1,7 @@
 import { PrismaService } from "../prisma/prisma.service";
 import { ResponseFactory } from "@app/shared";
 import { ResponseMessages } from "@app/shared/utils/response-messages";
+import { NotFound } from "@aws-sdk/client-s3/dist-types";
 
 export async function createBodyStyle(prisma: PrismaService, row: any) {
 
@@ -515,120 +516,134 @@ export async function createBranchWithAddress(
   rows: any[],
 ) {
   if (!rows || rows.length === 0) {
-   return ResponseFactory.notFound('No branch records provided.');
+     return ResponseFactory.notFound('No branch records provided.');
   }
+
   const inputRows = Array.isArray(rows) ? rows : [rows];
 
-  const results: {
-    success: any[];
-    failed: { row: any; reason: string }[];
-  } = { success: [], failed: [] };
+  const results: { success: any[] } = { success: [] };
 
   for (const [index, row] of inputRows.entries()) {
     if (!row.branch || !row.address) {
-      results.failed.push({
-        row,
-        reason: `Row ${index + 1}: Missing branch or address data`,
-      });
-      continue;
+       return ResponseFactory.notFound(`Row ${index + 1}: Missing branch or address data`);
     }
 
     const missingBranchFields: string[] = [];
-
     if (!row.branch.bankId) missingBranchFields.push('branch.bankId');
     if (!row.branch.name) missingBranchFields.push('branch.name');
     if (!row.address.addressLine1) missingBranchFields.push('address.addressLine1');
     if (!row.address.cityId) missingBranchFields.push('address.cityId');
 
     if (missingBranchFields.length > 0) {
-      results.failed.push({
-        row,
-        reason: `Row ${index + 1}: Missing required field(s): ${missingBranchFields.join(', ')}`,
-      });
-      continue;
+      return ResponseFactory.notFound(
+        `Row ${index + 1}: Missing required field(s): ${missingBranchFields.join(', ')}`
+      );
     }
 
-    try {
-      const existingBranch = await prisma.generalBankBranch.findFirst({
-        where: {
+    // Validate bankId
+    const bankExists = await prisma.generalBank.findUnique({
+      where: { id: row.branch.bankId },
+    });
+    if (!bankExists) {
+      return ResponseFactory.notFound(`Row ${index + 1}: Invalid bankId`);
+    }
+
+    // Validate cityId
+    const cityExists = await prisma.generalCity.findUnique({
+      where: { id: row.address.cityId },
+    });
+    if (!cityExists) {
+       return ResponseFactory.notFound(`Row ${index + 1}: Invalid cityId`);
+    }
+
+    // Validate pincodeId if provided
+    if (row.address.pincodeId) {
+      const pincodeExists = await prisma.generalPincode.findUnique({
+        where: { id: row.address.pincodeId },
+      });
+      if (!pincodeExists) {
+         return ResponseFactory.notFound(`Row ${index + 1}: Invalid pincodeId`);
+      }
+    }
+
+    // Check if branch already exists
+    const existingBranch = await prisma.generalBankBranch.findFirst({
+      where: {
+        bankId: row.branch.bankId,
+        name: row.branch.name,
+        code: row.branch.code ?? '',
+      },
+    });
+    if (existingBranch) {
+       return ResponseFactory.conflict(`Row ${index + 1}: Branch already exists`);
+    }
+
+    // Insert data in transaction
+    const data = await prisma.$transaction(async (tx) => {
+      const address = await tx.generalAddress.create({
+        data: {
+          addressLine1: row.address.addressLine1,
+          addressLine2: row.address.addressLine2 ?? null,
+          landmark: row.address.landmark ?? null,
+          pincodeId: row.address.pincodeId ?? null,
+          cityId: row.address.cityId,
+          latitude: row.address.latitude ?? null,
+          longitude: row.address.longitude ?? null,
+        },
+      });
+
+      const branch = await tx.generalBankBranch.create({
+        data: {
           bankId: row.branch.bankId,
           name: row.branch.name,
           code: row.branch.code ?? '',
+          isActive: row.branch.isActive ?? true,
         },
       });
-      if (existingBranch) {
-        return ResponseFactory.notFound(ResponseMessages.GENERALBANK.ALREADY_EXISTS)
+
+      let entityType = await tx.generalEntityType.findFirst({
+        where: { name: 'Branch' },
+      });
+
+      entityType ??= await tx.generalEntityType.create({
+        data: {
+          name: 'Branch',
+          description: 'Branch entity',
+          isActive: true,
+        },
+      });
+
+      await tx.generalAddressMapping.create({
+        data: {
+          addressId: address.id,
+          entityId: branch.id,
+          entityTypeId: entityType.id,
+        },
+      });
+
+      if (row.contacts && row.contacts.length > 0) {
+        const contacts = row.contacts.map((c: any) => ({
+          entityTypeId: entityType.id,
+          entityId: branch.id,
+          value: c.value,
+          contactType: c.contactType ?? 'OTHER',
+          primary: c.primary ?? false,
+          isActive: c.isActive ?? true,
+        }));
+
+        await tx.generalContact.createMany({ data: contacts });
       }
 
-      const data = await prisma.$transaction(async (tx) => {
-        const address = await tx.generalAddress.create({
-          data: {
-            addressLine1: row.address.addressLine1,
-            addressLine2: row.address.addressLine2 ?? null,
-            landmark: row.address.landmark ?? null,
-            pincodeId: row.address.pincodeId ?? null,
-            cityId: row.address.cityId,
-            latitude: row.address.latitude ?? null,
-            longitude: row.address.longitude ?? null,
-          },
-        });
+      return { branch, address };
+    });
 
-        const branch = await tx.generalBankBranch.create({
-          data: {
-            bankId: row.branch.bankId,
-            name: row.branch.name,
-            code: row.branch.code ?? '',
-            isActive: row.branch.isActive ?? true,
-          },
-        });
-
-        let entityType = await tx.generalEntityType.findFirst({
-          where: { name: 'Branch' },
-        });
-
-        entityType ??= await tx.generalEntityType.create({
-          data: {
-            name: 'Branch',
-            description: 'Branch entity',
-            isActive: true,
-          },
-        });
-
-        await tx.generalAddressMapping.create({
-          data: {
-            addressId: address.id,
-            entityId: branch.id,
-            entityTypeId: entityType.id,
-          },
-        });
-
-        if (row.contacts && row.contacts.length > 0) {
-          const contacts = row.contacts.map((c: any) => ({
-            entityTypeId: entityType.id,
-            entityId: branch.id,
-            value: c.value,
-            contactType: c.contactType ?? 'OTHER',
-            primary: c.primary ?? false,
-            isActive: c.isActive ?? true,
-          }));
-
-          await tx.generalContact.createMany({ data: contacts });
-        }
-
-        return { branch, address };
-      });
-
-      results.success.push(data);
-    } catch (error: any) {
-      results.failed.push({
-        row,
-        reason: `Row ${index + 1}: ${error.message ?? 'Unknown error'}`,
-      });
-    }
+    results.success.push(data);
   }
 
   return results;
 }
+
+
 
 export async function createGeneralBank(prisma: PrismaService, row: any) {
   const existing = await prisma.generalBank.findFirst({
