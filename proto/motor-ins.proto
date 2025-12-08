@@ -152,6 +152,7 @@ service MotorInsuranceService {
    
   // Bulk upload
   rpc BulkUploadInsurer(BulkUploadRequest) returns (BulkUploadResponse);
+    rpc ValidateUploadInsurer (ValidateUploadRequest) returns (ValidateUploadResponse);
 
 }
 
@@ -1431,7 +1432,9 @@ message BulkUploadResponse {
   string message = 2;
   int32 insertedCount = 3;
   int32 failedCount = 4;
-  repeated BulkUploadError errors = 5;
+  int32 totalRows = 5;
+  int32 processingTime = 6;
+  repeated BulkUploadError errors = 7;
 }
 
 message RequestMetadata {
@@ -1440,4 +1443,24 @@ message RequestMetadata {
   string ipAddress = 3;
   string userAgent = 4;
   map<string, string> additional = 5; 
+}
+
+
+message ValidateUploadRequest {
+  string entity = 1;
+  string filename = 2;
+  bytes file = 3;
+}
+
+message ValidateUploadResponse {
+  bool valid = 1;
+  int32 totalRows = 2;
+  int32 errorCount = 3;
+  repeated ErrorDetail errors = 4;
+  string message = 5;
+}
+message ErrorDetail {
+  int32 row = 1;
+  string message = 2;
+  string errorType = 3;
 }

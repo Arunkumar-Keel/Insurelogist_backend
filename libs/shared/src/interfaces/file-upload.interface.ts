@@ -1,12 +1,11 @@
-// file-upload.interface.ts
 export interface FileUploadResult {
-  filename: string;        // ✅ Only filename: "logo-abc123.png"
-  module: string;          // ✅ Module: "make"
-  storageKey: string;      // Full path for deletion: "master-management/make/logo-abc123.png"
+  filename: string;        // Just the filename
+  storageKey: string;      // Full path for operations
   size: number;
   mimetype: string;
   originalName: string;
   uploadedAt: Date;
+  url?: string; 
 }
 
 export interface FileStorageProvider {
@@ -17,13 +16,13 @@ export interface FileStorageProvider {
 }
 
 export interface UploadOptions {
-  module?: string;
+  uploadPath?: string;     // Path from .env
   isPublic?: boolean;
   metadata?: Record<string, string>;
 }
 
 export interface FileValidationConfig {
-  maxSize: number; // in bytes
+  maxSize: number;
   allowedMimeTypes: string[];
   allowedExtensions?: string[];
   customValidator?: (file: Express.Multer.File) => Promise<boolean>;
@@ -32,14 +31,13 @@ export interface FileValidationConfig {
 export interface ModuleUploadConfig {
   [moduleName: string]: {
     validation: FileValidationConfig;
-    directory?: string;
   };
 }
 
 export class FileUploadError extends Error {
   constructor(
     message: string,
-    public code: string,
+    public code: FileUploadErrorCode,
     public details?: any
   ) {
     super(message);
@@ -47,11 +45,15 @@ export class FileUploadError extends Error {
   }
 }
 
+
 export enum FileUploadErrorCode {
   FILE_TOO_LARGE = 'FILE_TOO_LARGE',
   INVALID_MIME_TYPE = 'INVALID_MIME_TYPE',
   INVALID_EXTENSION = 'INVALID_EXTENSION',
   UPLOAD_FAILED = 'UPLOAD_FAILED',
+  DELETE_FAILED = 'DELETE_FAILED',
   VALIDATION_FAILED = 'VALIDATION_FAILED',
   FILE_NOT_FOUND = 'FILE_NOT_FOUND',
+  SIGNED_URL_FAILED = 'SIGNED_URL_FAILED',
+  INVALID_CONFIG = 'INVALID_CONFIG',
 }

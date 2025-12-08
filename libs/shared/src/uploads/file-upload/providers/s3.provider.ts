@@ -3,25 +3,32 @@ import {
   PutObjectCommand, 
   DeleteObjectCommand, 
   HeadObjectCommand,
+  GetObjectCommand
 } from '@aws-sdk/client-s3';
-import { FileStorageProvider, FileUploadResult, UploadOptions } from '@app/shared/interfaces/file-upload.interface';
-import { createHmac } from 'crypto';
-import { UploadPathConfig } from '@app/shared/config/upload-path.config';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { FileStorageProvider, FileUploadResult, UploadOptions, FileUploadError, FileUploadErrorCode } from '@app/shared/interfaces/file-upload.interface';
+import { Logger } from '@nestjs/common';
 
 export class S3Provider implements FileStorageProvider {
-  private s3: S3Client;
+  private readonly logger = new Logger(S3Provider.name);
+  private s3Client: S3Client;
 
   constructor(
     private bucket: string,
     private accessKeyId: string,
     private secretAccessKey: string,
     private region: string,
-    private pathConfig: UploadPathConfig
+    private cdnUrl?: string // Optional CloudFront URL
   ) {
-    this.s3 = new S3Client({
+    this.s3Client = new S3Client({
       region,
       credentials: { accessKeyId, secretAccessKey },
     });
+    
+    this.logger.log(`S3Provider initialized for bucket: ${bucket} in region: ${region}`);
+    if (cdnUrl) {
+      this.logger.log(`Using CloudFront CDN: ${cdnUrl}`);
+    }
   }
 
   async upload(
@@ -30,122 +37,107 @@ export class S3Provider implements FileStorageProvider {
     mimetype: string,
     options?: UploadOptions
   ): Promise<FileUploadResult> {
-    const module = options?.module || 'default';
-    const storageKey = this.pathConfig.buildStoragePath(module, filename);
+    try {
+      const uploadPath = options?.uploadPath || 'default';
+      const storageKey = `${uploadPath}/${filename}`;
 
-    const metadata = options?.metadata || {};
-    metadata.module = module;
-
-    await this.s3.send(
-      new PutObjectCommand({
+      const metadata = options?.metadata || {};
+      
+      const command = new PutObjectCommand({
         Bucket: this.bucket,
         Key: storageKey,
         Body: file,
         ContentType: mimetype,
         Metadata: metadata,
         ACL: options?.isPublic ? 'public-read' : 'private',
-      }),
-    );
+      });
 
-    return {
-      filename,              // ✅ Store only filename
-      module,                // ✅ Module identifier
-      storageKey,            // Full path for deletion
-      size: file.length,
-      mimetype,
-      originalName: options?.metadata?.originalName || filename,
-      uploadedAt: new Date(),
-    };
+      await this.s3Client.send(command);
+      
+      this.logger.log(`File uploaded to S3: ${storageKey}`);
+
+      return {
+        filename,
+        storageKey,
+        size: file.length,
+        mimetype,
+        originalName: options?.metadata?.originalName || filename,
+        uploadedAt: new Date(),
+      };
+    } catch (error) {
+      this.logger.error(`S3 upload failed: ${error.message}`);
+      throw new FileUploadError(
+        `S3 upload failed: ${error.message}`,
+        FileUploadErrorCode.UPLOAD_FAILED,
+        { originalError: error }
+      );
+    }
   }
 
   async delete(storageKey: string): Promise<void> {
-    await this.s3.send(
-      new DeleteObjectCommand({ 
+    try {
+      const command = new DeleteObjectCommand({ 
         Bucket: this.bucket, 
         Key: storageKey 
-      })
-    );
+      });
+      
+      await this.s3Client.send(command);
+      
+      this.logger.log(`File deleted from S3: ${storageKey}`);
+    } catch (error) {
+      this.logger.error(`S3 deletion failed: ${error.message}`);
+      throw new FileUploadError(
+        `S3 deletion failed: ${error.message}`,
+        FileUploadErrorCode.DELETE_FAILED,
+        { originalError: error }
+      );
+    }
   }
 
   async exists(storageKey: string): Promise<boolean> {
     try {
-      await this.s3.send(
-        new HeadObjectCommand({ 
-          Bucket: this.bucket, 
-          Key: storageKey 
-        })
-      );
+      const command = new HeadObjectCommand({ 
+        Bucket: this.bucket, 
+        Key: storageKey 
+      });
+      
+      await this.s3Client.send(command);
       return true;
     } catch {
       return false;
     }
   }
 
-  async getSignedUrl(storageKey: string, expiresIn = 3600): Promise<string> {
-    const date = new Date();
-    const dateStamp = date.toISOString().slice(0, 10).replace(/-/g, '');
-    const amzDate = date.toISOString().replace(/[:-]|\.\d{3}/g, '');
-    
-    const credential = `${this.accessKeyId}/${dateStamp}/${this.region}/s3/aws4_request`;
-    
-    const params = new URLSearchParams({
-      'X-Amz-Algorithm': 'AWS4-HMAC-SHA256',
-      'X-Amz-Credential': credential,
-      'X-Amz-Date': amzDate,
-      'X-Amz-Expires': expiresIn.toString(),
-      'X-Amz-SignedHeaders': 'host',
-    });
-
-    const canonicalUri = `/${storageKey}`;
-    const canonicalQueryString = params.toString();
-    const canonicalHeaders = `host:${this.bucket}.s3.${this.region}.amazonaws.com\n`;
-    const signedHeaders = 'host';
-    
-    const canonicalRequest = [
-      'GET',
-      canonicalUri,
-      canonicalQueryString,
-      canonicalHeaders,
-      signedHeaders,
-      'UNSIGNED-PAYLOAD',
-    ].join('\n');
-
-    const stringToSign = [
-      'AWS4-HMAC-SHA256',
-      amzDate,
-      `${dateStamp}/${this.region}/s3/aws4_request`,
-      this.sha256(canonicalRequest),
-    ].join('\n');
-
-    const signature = this.getSignatureKey(
-      this.secretAccessKey,
-      dateStamp,
-      this.region,
-      's3',
-      stringToSign,
-    );
-
-    return `https://${this.bucket}.s3.${this.region}.amazonaws.com${canonicalUri}?${canonicalQueryString}&X-Amz-Signature=${signature}`;
+  async getSignedUrl(storageKey: string, expiresIn: number = 3600): Promise<string> {
+    try {
+      const command = new GetObjectCommand({
+        Bucket: this.bucket,
+        Key: storageKey,
+      });
+      
+      const signedUrl = await getSignedUrl(this.s3Client, command, { expiresIn });
+      
+      this.logger.log(`Generated signed URL for: ${storageKey}`);
+      
+      return signedUrl;
+    } catch (error) {
+      this.logger.error(`Failed to generate signed URL: ${error.message}`);
+      throw new FileUploadError(
+        `Failed to generate signed URL: ${error.message}`,
+        FileUploadErrorCode.SIGNED_URL_FAILED,
+        { originalError: error }
+      );
+    }
   }
 
-  private sha256(data: string): string {
-    return createHmac('sha256', 'AWS4' + this.secretAccessKey)
-      .update(data)
-      .digest('hex');
-  }
-
-  private getSignatureKey(
-    key: string,
-    dateStamp: string,
-    region: string,
-    service: string,
-    stringToSign: string,
-  ): string {
-    const kDate = createHmac('sha256', 'AWS4' + key).update(dateStamp).digest();
-    const kRegion = createHmac('sha256', kDate).update(region).digest();
-    const kService = createHmac('sha256', kRegion).update(service).digest();
-    const kSigning = createHmac('sha256', kService).update('aws4_request').digest();
+  /**
+   * Build S3 URL (public or CloudFront)
+   */
+  buildS3Url(storageKey: string): string {
+    if (this.cdnUrl) {
+      return `${this.cdnUrl}/${storageKey}`;
+    }
     
-    return createHmac('sha256', kSigning).update(stringToSign).digest('hex');
+    return `https://${this.bucket}.s3.${this.region}.amazonaws.com/${storageKey}`;
   }
 }

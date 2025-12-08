@@ -23,7 +23,7 @@ export interface IDataTransformerService {
 }
 
 export interface TransformationConfig {
-  fieldMappings: any[];
+  // fieldMappings: any[];
   insurerRegistryId: string;
   apiCategoryId: string;
   dataDirection: 'request' | 'response';

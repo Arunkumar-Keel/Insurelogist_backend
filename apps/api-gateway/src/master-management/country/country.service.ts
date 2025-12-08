@@ -6,6 +6,7 @@ import { SearchGeneralCountryDto, UpdateGeneralCountryDto, CreateGeneralCountryD
 import { CountryValue } from '../../master-management/country/interfaces/general-country.interface';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 import { FileUploadService } from '@app/shared/uploads/file-upload/file-upload.service';
+import { ResponseFactory } from '@app/shared';
 
 interface IMasterManagementServiceGrpc {
   createGeneralCountry(data: CreateGeneralCountryDto): Observable<CountryValue>;
@@ -67,13 +68,11 @@ export class CountryService {
 
         const uploadResult = await this.fileUploadService.uploadFile(
           file,
-          'general_country',
+          'UPLOAD_PATH_GENERAL_COUNTRY',
           true,
         );
 
-        uploadedFilename = uploadResult.filename;
-        console.log('C OOGOOOOOO', uploadedFilename);
-        
+        uploadedFilename = uploadResult.filename;        
         this.logger.log(`Logo uploaded: ${uploadedFilename}`);
       }
        
@@ -95,7 +94,7 @@ console.log('payloadpayload', payload);
       const response: CountryValue = {
         ...country,
         logo: country.logo 
-          ? this.fileUploadService.buildFileUrl('general_country', country.logo) ?? undefined
+          ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_GENERAL_COUNTRY', country.logo) ?? undefined
           : undefined,
       };
 
@@ -108,7 +107,7 @@ console.log('payloadpayload', payload);
       if (uploadedFilename) {
         this.logger.warn(`Rolling back file upload: ${uploadedFilename}`);
         try {
-          await this.fileUploadService.deleteFile('general_country', uploadedFilename);
+          await this.fileUploadService.deleteFile('UPLOAD_PATH_GENERAL_COUNTRY', uploadedFilename);
           this.logger.log('File rollback successful');
         } catch (deleteError) {
           this.logger.error(
@@ -136,7 +135,7 @@ console.log('payloadpayload', payload);
     return {
       ...country,
       logo: country.logo 
-        ? this.fileUploadService.buildFileUrl('general_country', country.logo) ?? undefined
+        ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_GENERAL_COUNTRY', country.logo) ?? undefined
         : undefined,
     };
   }
@@ -200,14 +199,13 @@ console.log('payloadpayload', payload);
     };
 
     const res: any = await firstValueFrom(this.grpcService.listGeneralCountries(payload));
-    console.log('resresres',res);
     
     const total = res.total ?? res.totalItems ?? res.items?.length ?? 0;
 
     const itemsWithUrls = (res.items || []).map((item: any) => ({
       ...item,
       logo: item.logo 
-        ? this.fileUploadService.buildFileUrl('general_country', item.logo) ?? undefined
+        ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_GENERAL_COUNTRY', item.logo) ?? undefined
         : undefined,
     }));
 
@@ -223,93 +221,107 @@ console.log('payloadpayload', payload);
   /**
    * Update an existing country with optional logo
    */
-  async updateCountry(
-    id: string,
-    dto: UpdateGeneralCountryDto,
-    file?: Express.Multer.File,
-     meta?: Record<string, any>
-  ): Promise<CountryValue> {
-    let uploadedFilename: string | undefined = undefined;
-    let oldLogoFilename: string | undefined = undefined;
+ async updateCountry(
+  id: string,
+  dto: UpdateGeneralCountryDto,
+  file?: Express.Multer.File,
+  meta?: Record<string, any>
+): Promise<CountryValue> {
+  let uploadedFilename: string | undefined = undefined;
+  let oldLogoFilename: string | undefined = undefined;
 
-    try {
-      this.logger.log(`Fetching existing country: ${id}`);
+  try {
+    this.logger.log(`Fetching existing country: ${id}`);
 
-      const existingCountry = await firstValueFrom(
-        this.grpcService.getGeneralCountry({ id })
-      ) as CountryValue;
+    const existingCountry = await firstValueFrom(
+      this.grpcService.getGeneralCountry({ id })
+    ) as CountryValue;
 
-      if (!existingCountry) {
-        throw new RpcException('Country not found');
-      }
-
-      if (file) {
-        this.logger.log(`Uploading new logo for country: ${id}`);
-
-        oldLogoFilename = existingCountry.logo;
-
-        const uploadResult = await this.fileUploadService.uploadFile(
-          file,
-          'general_country',
-          true,
-        );
-        uploadedFilename = uploadResult.filename;
-
-        this.logger.log(`New logo uploaded: ${uploadedFilename}`);
-      }
-
-      const payload = {
-        id,
-        meta,
-        ...dto,
-        logo: uploadedFilename || dto.logo || existingCountry.logo,
-      };
-
-      this.logger.log(`Updating country via gRPC: ${id}`);
-
-      const updatedCountry = await firstValueFrom(
-        this.grpcService.updateGeneralCountry(payload)
-      ) as CountryValue;
-
-      if (!updatedCountry) {
-        throw new RpcException('GRPC service returned undefined');
-      }
-
-      if (oldLogoFilename && uploadedFilename) {
-        this.logger.log(`Deleting old logo: ${oldLogoFilename}`);
-        await this.fileUploadService.deleteFile('general_country', oldLogoFilename).catch((error) => {
-          this.logger.warn(`Failed to delete old logo: ${error.message}`);
-        });
-      }
-
-      const response: CountryValue = {
-        ...updatedCountry,
-        logo: updatedCountry.logo 
-          ? this.fileUploadService.buildFileUrl('general_country', updatedCountry.logo) ?? undefined
-          : undefined,
-      };
-
-      this.logger.log(`Country updated successfully: ${updatedCountry.id}`);
-      return response;
-
-    } catch (error) {
-      this.logger.error(`Error updating country: ${error.message}`, error.stack);
-
-      if (uploadedFilename) {
-        this.logger.warn(`Rolling back new file upload: ${uploadedFilename}`);
-        try {
-          await this.fileUploadService.deleteFile('general_country', uploadedFilename);
-          this.logger.log('File rollback successful');
-        } catch (deleteError) {
-          this.logger.error(
-            `Failed to delete uploaded file during rollback: ${deleteError.message}`
-          );
-        }
-      }
-
-      throw error;
+    if (!existingCountry) {
+      ResponseFactory.notFound('Country not found'); 
     }
+
+    // Step 1: Upload new file if provided
+    if (file) {
+      this.logger.log(`Uploading new logo for country: ${id}`);
+
+      oldLogoFilename = existingCountry.logo;
+
+      const uploadResult = await this.fileUploadService.uploadFile(
+        file,
+        'UPLOAD_PATH_GENERAL_COUNTRY',
+        true,
+      );
+      uploadedFilename = uploadResult.filename;
+
+      this.logger.log(`New logo uploaded: ${uploadedFilename}`);
+    }
+
+    //  Step 2: Prepare payload
+    const payload = {
+      id,
+      meta,
+      ...dto,
+      logo: uploadedFilename || dto.logo || existingCountry.logo,
+    };
+
+    // Step 3: Update via gRPC
+    this.logger.log(`Updating country via gRPC: ${id}`);
+
+    const updatedCountry = await firstValueFrom(
+      this.grpcService.updateGeneralCountry(payload)
+    ) as CountryValue;
+
+    if (!updatedCountry) {
+      throw new RpcException('GRPC service returned undefined');
+    }
+
+    // Step 4: Delete old logo ONLY after successful update AND if different
+    if (oldLogoFilename && uploadedFilename && oldLogoFilename !== uploadedFilename) {
+      this.logger.log(`Deleting old logo: ${oldLogoFilename}`);
+      await this.fileUploadService
+        .deleteFile('PATH_GENERAL_COUNTRY', oldLogoFilename)
+        .catch((error) => {
+          this.logger.warn(`Failed to delete old logo: ${error.message}`);
+          // Don't fail the request if old logo deletion fails
+        });
+    }
+
+    //Step 5: Build response
+    const response: CountryValue = {
+      ...updatedCountry,
+      logo: updatedCountry.logo 
+        ? this.fileUploadService.buildFileUrl('PATH_GENERAL_COUNTRY', updatedCountry.logo) ?? undefined
+        : undefined,
+    };
+
+    this.logger.log(`Country updated successfully: ${updatedCountry.id}`);
+    return response;
+
+  } catch (error) {
+    this.logger.error(`Error updating country: ${error.message}`, error.stack);
+
+    // ROLLBACK: Delete NEW file only
+    if (uploadedFilename) {
+      this.logger.warn(`Rolling back: Deleting new file upload: ${uploadedFilename}`);
+      try {
+        await this.fileUploadService.deleteFile('PATH_GENERAL_COUNTRY', uploadedFilename);
+        this.logger.log('New file rollback successful');
+      } catch (deleteError) {
+        this.logger.error(
+          `Failed to delete new file during rollback: ${deleteError.message}`
+        );
+      }
+    }
+
+    // Old logo remains untouched (still valid in DB since update failed)
+    if (oldLogoFilename) {
+      this.logger.log(`Old logo preserved: ${oldLogoFilename}`);
+    }
+
+    throw error;
   }
+}
 
   /**
    * Delete one or more countries
@@ -323,7 +335,7 @@ console.log('payloadpayload', payload);
 
         if (country?.logo) {
           this.logger.log(`Deleting logo for country ${id}: ${country.logo}`);
-          await this.fileUploadService.deleteFile('general_country', country.logo).catch((error) => {
+          await this.fileUploadService.deleteFile('UPLOAD_PATH_GENERAL_COUNTRY', country.logo).catch((error) => {
             this.logger.warn(`Failed to delete logo: ${error.message}`);
           });
         }

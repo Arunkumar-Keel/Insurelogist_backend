@@ -2,24 +2,53 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { LocalProvider } from './providers/local.provider';
 import { S3Provider } from './providers/s3.provider';
-import { FileUploadResult, UploadOptions, FileUploadError, FileUploadErrorCode } from '@app/shared/interfaces/file-upload.interface';
+import { 
+  FileUploadResult, 
+  UploadOptions, 
+  FileUploadError, 
+  FileUploadErrorCode 
+} from '@app/shared/interfaces/file-upload.interface';
 import { FileUploadEngine } from './providers/file-upload.engine';
 import { FileValidationService } from '@app/shared/validation/file-validation.service';
 import { uploadConfig } from '@app/shared/config/upload.config';
-import { UploadPathConfig } from '@app/shared/config/upload-path.config';
+import { ResponseFactory } from '@app/shared/factories/response.factory';
 
 @Injectable()
 export class FileUploadService {
   private readonly logger = new Logger(FileUploadService.name);
   private engine: FileUploadEngine;
-  private pathConfig: UploadPathConfig;
 
   constructor(
     private configService: ConfigService,
     private validationService: FileValidationService,
   ) {
-    this.pathConfig = new UploadPathConfig(configService);
+    this.validateConfiguration();
     this.initializeEngine();
+  }
+
+  /**
+   * Validate required environment variables on startup
+   */
+  private validateConfiguration(): void {
+    const storageType = this.configService.get<string>('STORAGE_TYPE', 'local');
+    
+    if (storageType === 's3') {
+      const required = ['AWS_S3_BUCKET', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_REGION'];
+      const missing = required.filter(key => !this.configService.get(key));
+      
+      if (missing.length > 0) {
+        throw new Error(`Missing S3 configuration: ${missing.join(', ')}`);
+      }
+    }
+
+    if (storageType === 'local') {
+      const baseUrl = this.configService.get('FILE_BASE_URL');
+      if (!baseUrl) {
+        this.logger.warn('FILE_BASE_URL not configured - URLs will be relative');
+      }
+    }
+
+    this.logger.log(`Storage type: ${storageType}`);
   }
 
   private initializeEngine(): void {
@@ -39,94 +68,229 @@ export class FileUploadService {
   }
 
   private createS3Provider(): S3Provider {
-    const bucket = this.configService.get<string>('AWS_S3_BUCKET', '');
-    const accessKey = this.configService.get<string>('AWS_ACCESS_KEY_ID', '');
-    const secretKey = this.configService.get<string>('AWS_SECRET_ACCESS_KEY', '');
+    const bucket = this.configService.get<string>('AWS_S3_BUCKET')!;
+    const accessKeyId = this.configService.get<string>('AWS_ACCESS_KEY_ID')!;
+    const secretAccessKey = this.configService.get<string>('AWS_SECRET_ACCESS_KEY')!;
     const region = this.configService.get<string>('AWS_REGION', 'us-east-1');
-
-    return new S3Provider(bucket, accessKey, secretKey, region, this.pathConfig);
+    const cdnUrl = this.configService.get<string>('AWS_CLOUDFRONT_URL');
+    
+    return new S3Provider(
+      bucket,
+      accessKeyId,
+      secretAccessKey,
+      region,
+      cdnUrl // Optional CloudFront URL
+    );
   }
 
   private createLocalProvider(): LocalProvider {
     const uploadDir = this.configService.get<string>('UPLOAD_BASE_DIR', 'uploads');
-    return new LocalProvider(uploadDir, this.pathConfig);
+    return new LocalProvider(uploadDir, this.configService);
   }
 
+  /**
+   * Get upload path from environment variable
+   * @param pathEnvKey - Environment variable key (e.g., 'PATH_GENERAL_BANK')
+   * @throws RpcException via ResponseFactory if path not configured
+   */
+  private getUploadPath(pathEnvKey: string): string {
+    const path = this.configService.get<string>(pathEnvKey);
+    
+    if (!path) {
+      this.logger.error(`Upload path not configured: ${pathEnvKey}`);
+      ResponseFactory.badRequest(
+        `Upload path not configured. Please add ${pathEnvKey}=your/path to .env file`
+      );
+    }
+    
+    return path;
+  }
+
+  /**
+   * Upload file to configured path
+   * @param file - Multer file object
+   * @param pathEnvKey - Environment variable key for upload path
+   * @param isPublic - Whether file should be publicly accessible
+   */
   async uploadFile(
     file: Express.Multer.File,
-    module: string = 'default',
+    pathEnvKey: string,
     isPublic: boolean = true,
   ): Promise<FileUploadResult> {
     try {
-      const config = uploadConfig[module] || uploadConfig.default;
+      // Validate path exists in .env
+      const uploadPath = this.getUploadPath(pathEnvKey);
       
+      // Get validation config (optional - falls back to default)
+      const moduleName = pathEnvKey.replace('PATH_', '').toLowerCase();
+      const config = uploadConfig[moduleName] || uploadConfig.default;
+      
+      // Validate file
       await this.validationService.validate(file, config.validation);
 
+      // Sanitize filename
       const sanitizedFilename = this.validationService.sanitizeFilename(file.originalname);
 
       const options: UploadOptions = {
-        module,
+        uploadPath,
         isPublic,
         metadata: {
           originalName: file.originalname,
+          pathEnvKey,
         },
       };
 
-      return await this.engine.upload(
+      const result = await this.engine.upload(
         file.buffer,
         sanitizedFilename,
         file.mimetype,
         options,
       );
+const viewUrl = this.buildFileUrl(pathEnvKey, result.filename);
+
+      this.logger.log(`File uploaded: ${result.storageKey}`);
+
+      return {       
+        ...result,
+        url:  viewUrl || result.filename,
+      };
     } catch (error) {
-      if (error instanceof FileUploadError) {
+      this.logger.error(`File upload failed: ${error.message}`, error.stack);
+      
+      // Re-throw if already an RpcException from ResponseFactory
+      if (error.name === 'RpcException') {
         throw error;
       }
       
-      this.logger.error(`Unexpected error during file upload: ${error.message}`, error.stack);
-      throw new FileUploadError(
-        'File upload failed',
-        FileUploadErrorCode.UPLOAD_FAILED,
-        { originalError: error.message }
-      );
+      // Handle FileUploadError
+      if (error instanceof FileUploadError) {
+        switch (error.code) {
+          case FileUploadErrorCode.FILE_TOO_LARGE:
+            ResponseFactory.payloadTooLarge(error.message);
+          case FileUploadErrorCode.INVALID_MIME_TYPE:
+          case FileUploadErrorCode.INVALID_EXTENSION:
+          case FileUploadErrorCode.VALIDATION_FAILED:
+            ResponseFactory.validationError([{ code: error.code, message: error.message }]);
+          default:
+            ResponseFactory.internalError(error.message);
+        }
+      }
+      
+      // Generic error fallback
+      ResponseFactory.internalError('File upload failed');
     }
   }
 
-  // ✅ Build URL from stored filename (called when fetching data)
-  buildFileUrl(module: string, filename: string): string | null {
+  /**
+   * Build public URL for file access
+   * @param pathEnvKey - Environment variable key for upload path
+   * @param filename - Just the filename
+   */
+  buildFileUrl(pathEnvKey: string, filename: string): string | null {
     if (!filename) return null;
-    return this.pathConfig.buildPublicUrl(module, filename);
+    
+    try {
+      const uploadPath = this.getUploadPath(pathEnvKey);
+      const storageType = this.configService.get<string>('STORAGE_TYPE', 'local');
+      
+      if (storageType === 's3') {
+        return this.buildS3Url(uploadPath, filename);
+      }
+      
+      return this.buildLocalUrl(uploadPath, filename);
+    } catch (error) {
+      this.logger.error(`Failed to build file URL: ${error.message}`);
+      return null;
+    }
   }
 
-  // ✅ Get storage key for deletion
-  buildStorageKey(module: string, filename: string): string {
-    return this.pathConfig.buildStoragePath(module, filename);
+  private buildS3Url(uploadPath: string, filename: string): string {
+    const cdnUrl = this.configService.get<string>('AWS_CLOUDFRONT_URL');
+    
+    if (cdnUrl) {
+      return `${cdnUrl}/${uploadPath}/${filename}`;
+    }
+    
+    const bucket = this.configService.get<string>('AWS_S3_BUCKET');
+    const region = this.configService.get<string>('AWS_REGION', 'us-east-1');
+    return `https://${bucket}.s3.${region}.amazonaws.com/${uploadPath}/${filename}`;
   }
 
-  async deleteFile(module: string, filename: string): Promise<void> {
+  private buildLocalUrl(uploadPath: string, filename: string): string {
+    const baseUrl = this.configService.get<string>('FILE_BASE_URL', '');
+    
+    if (!baseUrl) {
+      return `/${uploadPath}/${filename}`;
+    }
+    
+    const cleanBaseUrl = baseUrl.replace(/\/$/, '');
+    return `${cleanBaseUrl}/${uploadPath}/${filename}`;
+  }
+
+  /**
+   * Delete file from storage
+   */
+  async deleteFile(pathEnvKey: string, filename: string): Promise<void> {
     if (!filename) return;
     
-    const storageKey = this.buildStorageKey(module, filename);
-    const exists = await this.engine.exists(storageKey);
-    
-    if (!exists) {
-      this.logger.warn(`File not found for deletion: ${storageKey}`);
-      return;
+    try {
+      const uploadPath = this.getUploadPath(pathEnvKey);
+      const storageKey = `${uploadPath}/${filename}`;
+      
+      const exists = await this.engine.exists(storageKey);
+      
+      if (!exists) {
+        this.logger.warn(`File not found for deletion: ${storageKey}`);
+        return;
+      }
+
+      await this.engine.delete(storageKey);
+      this.logger.log(`File deleted: ${storageKey}`);
+    } catch (error) {
+      this.logger.error(`Failed to delete file: ${error.message}`, error.stack);
+      
+      // Re-throw if already an RpcException
+      if (error.name === 'RpcException') {
+        throw error;
+      }
+      
+      ResponseFactory.internalError(`File deletion failed: ${error.message}`);
     }
-
-    await this.engine.delete(storageKey);
-    this.logger.log(`File deleted: ${storageKey}`);
   }
 
-  async fileExists(module: string, filename: string): Promise<boolean> {
+  /**
+   * Check if file exists in storage
+   */
+  async fileExists(pathEnvKey: string, filename: string): Promise<boolean> {
     if (!filename) return false;
-    const storageKey = this.buildStorageKey(module, filename);
-    return this.engine.exists(storageKey);
+    
+    try {
+      const uploadPath = this.getUploadPath(pathEnvKey);
+      const storageKey = `${uploadPath}/${filename}`;
+      return await this.engine.exists(storageKey);
+    } catch (error) {
+      this.logger.error(`Failed to check file existence: ${error.message}`);
+      return false;
+    }
   }
 
-  async getSignedUrl(module: string, filename: string, expiresIn: number = 3600): Promise<string | null> {
+  /**
+   * Get signed URL for private S3 files
+   */
+  async getSignedUrl(
+    pathEnvKey: string, 
+    filename: string, 
+    expiresIn: number = 3600
+  ): Promise<string | null> {
     if (!filename) return null;
-    const storageKey = this.buildStorageKey(module, filename);
-    return this.engine.getSignedUrl(storageKey, expiresIn);
+    
+    try {
+      const uploadPath = this.getUploadPath(pathEnvKey);
+      const storageKey = `${uploadPath}/${filename}`;
+      return await this.engine.getSignedUrl(storageKey, expiresIn);
+    } catch (error) {
+      this.logger.error(`Failed to generate signed URL: ${error.message}`);
+      return null;
+    }
   }
 }

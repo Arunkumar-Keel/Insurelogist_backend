@@ -264,7 +264,7 @@ export class InsurerCoverageService {
     if (searchTerm && searchTerm.trim()) {
       where.OR = [
         { name: { contains: searchTerm, mode: "insensitive" } },
-        { description: { contains: searchTerm, mode: "insensitive" } },
+         { code: { contains: searchTerm, mode: "insensitive" } },
       ];
     }
 

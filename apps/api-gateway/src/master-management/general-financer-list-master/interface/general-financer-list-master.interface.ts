@@ -4,7 +4,7 @@ export interface GeneralFinancerList {
   logo ?: string,
   sortOrder: number;
   isActive: boolean;
-  isDeleted: boolean;
+  isDeleted?: boolean;
   createdBy?: string | null;
   updatedBy?: string | null;
   createdAt: Date;

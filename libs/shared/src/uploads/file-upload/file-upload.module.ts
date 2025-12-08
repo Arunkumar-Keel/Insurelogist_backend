@@ -6,7 +6,7 @@ import { UploadPathConfig } from '@app/shared/config/upload-path.config';
 
 @Module({
   imports: [ConfigModule],
-  providers: [FileUploadService, FileValidationService, UploadPathConfig],
-  exports: [FileUploadService, FileValidationService, UploadPathConfig],
+  providers: [FileUploadService, FileValidationService ],
+  exports: [FileUploadService, FileValidationService],
 })
 export class FileUploadModule {}
