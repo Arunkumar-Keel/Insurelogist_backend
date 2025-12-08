@@ -1,12 +1,15 @@
 import { FileStorageProvider, FileUploadResult, UploadOptions } from '@app/shared/interfaces/file-upload.interface';
+import { ConfigService } from '@nestjs/config';
 import { promises as fs } from 'fs';
 import { join } from 'path';
-import { UploadPathConfig } from '@app/shared/config/upload-path.config';
+import { Logger } from '@nestjs/common';
 
 export class LocalProvider implements FileStorageProvider {
+  private readonly logger = new Logger(LocalProvider.name);
+
   constructor(
     private baseUploadDir: string,
-    private pathConfig: UploadPathConfig
+    private configService: ConfigService
   ) {}
 
   async upload(
@@ -15,30 +18,49 @@ export class LocalProvider implements FileStorageProvider {
     mimetype: string,
     options?: UploadOptions
   ): Promise<FileUploadResult> {
-    const module = options?.module || 'default';
-    const storageKey = this.pathConfig.buildStoragePath(module, filename);
+    const uploadPath = options?.uploadPath || 'default';
+    const storageKey = `${uploadPath}/${filename}`;
     
-    const filepath = join(this.baseUploadDir, storageKey);
+    // Full filesystem path
+    const filepath = join(this.baseUploadDir, uploadPath, filename);
     const uploadDir = join(filepath, '..');
 
-    await fs.mkdir(uploadDir, { recursive: true });
-    await fs.writeFile(filepath, file);
+    try {
+      // Create directory if it doesn't exist
+      await fs.mkdir(uploadDir, { recursive: true });
+      
+      // Write file
+      await fs.writeFile(filepath, file);
+      
+      this.logger.log(`File saved to: ${filepath}`);
 
-    return {
-      filename,              // ✅ Only filename
-      module,                // ✅ Module identifier
-      storageKey,            // Full path for deletion
-      size: file.length,
-      mimetype,
-      originalName: options?.metadata?.originalName || filename,
-      uploadedAt: new Date(),
-    };
+      return {
+        filename,
+        storageKey,
+        size: file.length,
+        mimetype,
+        originalName: options?.metadata?.originalName || filename,
+        uploadedAt: new Date(),
+      };
+    } catch (error) {
+      this.logger.error(`Failed to save file: ${error.message}`);
+      throw error;
+    }
   }
 
   async delete(storageKey: string): Promise<void> {
-    const filepath = join(this.baseUploadDir, storageKey);
-    await fs.unlink(filepath).catch(() => null);
-    await this.cleanupEmptyDirectories(filepath);
+    try {
+      const filepath = join(this.baseUploadDir, storageKey);
+      await fs.unlink(filepath);
+      
+      this.logger.log(`File deleted: ${filepath}`);
+      
+      // Cleanup empty directories
+      await this.cleanupEmptyDirectories(filepath);
+    } catch (error) {
+      this.logger.error(`Failed to delete file: ${error.message}`);
+      throw error;
+    }
   }
 
   async exists(storageKey: string): Promise<boolean> {
@@ -54,13 +76,23 @@ export class LocalProvider implements FileStorageProvider {
   private async cleanupEmptyDirectories(filepath: string): Promise<void> {
     try {
       const dir = join(filepath, '..');
-      if (dir === this.baseUploadDir) return;
+      
+      // Don't delete base upload directory
+      if (dir === this.baseUploadDir || dir === join(this.baseUploadDir, '..')) {
+        return;
+      }
       
       const files = await fs.readdir(dir);
+      
       if (files.length === 0) {
         await fs.rmdir(dir);
+        this.logger.log(`Removed empty directory: ${dir}`);
+        
+        // Recursively cleanup parent directories
         await this.cleanupEmptyDirectories(dir);
       }
-    } catch {}
+    } catch (error) {
+      // Silently fail - directory cleanup is not critical
+    }
   }
 }

@@ -71,7 +71,7 @@ export class DataTransformerService {
     // ========================================================================
     if (transformCode === 'to_iso_date') return this.dateTransform.toISODate(value);
     if (transformCode === 'to_unix_timestamp') return this.dateTransform.toUnixTimestamp(value);
-    if (transformCode === 'format_date') return this.dateTransform.formatDate(value, config?.format);
+    if (transformCode === 'date_format') return this.dateTransform.formatDate(value, config?.format);
     if (transformCode === 'parse_date') return this.dateTransform.parseDate(value, config?.format);
     if (transformCode === 'add_days') return this.dateTransform.addDays(value, config?.days);
     if (transformCode === 'subtract_days') return this.dateTransform.subtractDays(value, config?.days);

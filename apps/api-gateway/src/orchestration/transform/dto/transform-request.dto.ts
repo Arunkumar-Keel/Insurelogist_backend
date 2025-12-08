@@ -3,26 +3,33 @@ import { Type } from 'class-transformer';
 import { IsArray, IsObject, IsOptional, IsString, ValidateNested } from 'class-validator';
 
 export class MappingDto {
-  @ApiProperty({ description: 'Field dictionary ID' })
-  @IsString()
-  fieldId: string;
 
   @ApiProperty({ description: 'Transform function ID', required: false })
   @IsOptional()
   @IsString()
   transformFnId?: string;
- @ApiProperty({ description: 'Transform Category ID', required: false })
+  @ApiProperty({ description: 'Transform Category ID', required: false })
   @IsOptional()
   @IsString()
-  apiCategoryId?:string;
-@ApiProperty({ description: 'Insurer ID', required: false })
+  apiCategoryId?: string;
+  @ApiProperty({ description: 'Insurer ID', required: false })
   @IsOptional()
   @IsString()
-  iRegistryId:string;
+  iRegistryId: string;
   @ApiProperty({ description: 'data direction ID', required: false })
   @IsOptional()
   @IsString()
-  dataDirectionId:string;
+  dataDirectionId: string;
+  @ApiProperty({ description: 'Response Schema ID', required: false })
+  @IsOptional()
+  @IsString()
+  responseSchemaId: string;
+  @ApiProperty({ description: 'Request Schema ID', required: false })
+  @IsOptional()
+  @IsString()
+  requestSchemaId: string;
+
+
 }
 export class TransformRequestDto {
   @ApiProperty({ description: 'Internal input data object' })

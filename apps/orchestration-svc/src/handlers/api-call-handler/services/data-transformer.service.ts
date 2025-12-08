@@ -20,7 +20,6 @@ export class DataTransformerServices implements IDataTransformerService {
     this.logger.debug(`Transforming to external format`, {
       insurerRegistryId: mappingConfig.insurerRegistryId,
       apiCategoryId: mappingConfig.apiCategoryId,
-      fieldCount: mappingConfig.fieldMappings.length,
     });
     // const convert = this.tranformSvc.transformSingle(
     //   mappingConfig,
@@ -40,7 +39,6 @@ export class DataTransformerServices implements IDataTransformerService {
     this.logger.debug(`Transforming to internal format`, {
       insurerRegistryId: mappingConfig.insurerRegistryId,
       apiCategoryId: mappingConfig.apiCategoryId,
-      fieldCount: mappingConfig.fieldMappings.length,
     });
 
     // TODO: Implement transformation logic

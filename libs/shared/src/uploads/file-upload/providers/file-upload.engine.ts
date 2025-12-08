@@ -14,7 +14,8 @@ export class FileUploadEngine {
     options?: UploadOptions
   ): Promise<FileUploadResult> {
     try {
-      this.logger.log(`Uploading file: ${filename} to module: ${options?.module || 'default'}`);
+      const uploadPath = options?.uploadPath || 'default';
+this.logger.log(`Uploading file: ${filename} to path: ${uploadPath}`);
       const result = await this.provider.upload(file, filename, mimetype, options);
       this.logger.log(`File uploaded successfully: ${result.storageKey}`);
       return result;
@@ -37,12 +38,18 @@ export class FileUploadEngine {
     }
   }
 
-  async exists(storageKey: string): Promise<boolean> {
+async exists(storageKey: string): Promise<boolean> {
+  try {
     if (this.provider.exists) {
-      return this.provider.exists(storageKey);
+      return await this.provider.exists(storageKey);
     }
+    this.logger.warn('Exists method not implemented by provider');
+    return false;
+  } catch (error) {
+    this.logger.error(`File existence check failed: ${error.message}`);
     return false;
   }
+}
 
   async getSignedUrl(storageKey: string, expiresIn?: number): Promise<string | null> {
     if (this.provider.getSignedUrl) {

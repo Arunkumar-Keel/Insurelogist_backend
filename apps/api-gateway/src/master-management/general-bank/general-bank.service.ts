@@ -51,7 +51,7 @@ export class GeneralBankService {
 
         const uploadResult = await this.fileUploadService.uploadFile(
           file,
-          'general_bank',
+          'UPLOAD_PATH_GENERAL_BANK',
           true,
         );
 
@@ -79,7 +79,7 @@ export class GeneralBankService {
         id: generalBank.id,
         name: generalBank.name,
         logo: generalBank.logo 
-          ? this.fileUploadService.buildFileUrl('general_bank', generalBank.logo) ?? undefined
+          ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_GENERAL_BANK', generalBank.logo) ?? undefined
           : undefined,
         isActive: generalBank.isActive as boolean,
         createdAt: generalBank.createdAt as Date,
@@ -95,7 +95,7 @@ export class GeneralBankService {
       if (uploadedFilename) {
         this.logger.warn(`Rolling back file upload: ${uploadedFilename}`);
         try {
-          await this.fileUploadService.deleteFile('general_bank', uploadedFilename);
+          await this.fileUploadService.deleteFile('UPLOAD_PATH_GENERAL_BANK', uploadedFilename);
           this.logger.log('File rollback successful');
         } catch (deleteError) {
           this.logger.error(
@@ -124,7 +124,7 @@ export class GeneralBankService {
       id: generalBank.id,
       name: generalBank.name,
       logo: generalBank.logo 
-        ? this.fileUploadService.buildFileUrl('general_bank', generalBank.logo) ?? undefined
+        ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_GENERAL_BANK', generalBank.logo) ?? undefined
         : undefined,
       isActive: generalBank.isActive as boolean,
       createdAt: generalBank.createdAt as Date,
@@ -163,7 +163,7 @@ export class GeneralBankService {
 
         const uploadResult = await this.fileUploadService.uploadFile(
           file,
-          'general_bank',
+          'UPLOAD_PATH_GENERAL_BANK',
           true,
         );
         uploadedFilename = uploadResult.filename;
@@ -193,7 +193,7 @@ export class GeneralBankService {
       // Step 5: Delete old logo if new one was uploaded
       if (oldLogoFilename && uploadedFilename) {
         this.logger.log(`Deleting old logo: ${oldLogoFilename}`);
-        await this.fileUploadService.deleteFile('general_bank', oldLogoFilename).catch((error) => {
+        await this.fileUploadService.deleteFile('UPLOAD_PATH_GENERAL_BANK', oldLogoFilename).catch((error) => {
           this.logger.warn(`Failed to delete old logo: ${error.message}`);
         });
       }
@@ -202,7 +202,7 @@ export class GeneralBankService {
         id: updatedBank.id,
         name: updatedBank.name,
         logo: updatedBank.logo 
-          ? this.fileUploadService.buildFileUrl('general_bank', updatedBank.logo) ?? undefined
+          ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_GENERAL_BANK', updatedBank.logo) ?? undefined
           : undefined,
         isActive: updatedBank.isActive as boolean,
         createdAt: updatedBank.createdAt as Date,
@@ -219,7 +219,7 @@ export class GeneralBankService {
       if (uploadedFilename) {
         this.logger.warn(`Rolling back new file upload: ${uploadedFilename}`);
         try {
-          await this.fileUploadService.deleteFile('general_bank', uploadedFilename);
+          await this.fileUploadService.deleteFile('UPLOAD_PATH_GENERAL_BANK', uploadedFilename);
           this.logger.log('File rollback successful');
         } catch (deleteError) {
           this.logger.error(
@@ -272,7 +272,7 @@ export class GeneralBankService {
       id: item.id,
       name: item.name,
       logo: item.logo 
-        ? this.fileUploadService.buildFileUrl('general_bank', item.logo) ?? undefined
+        ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_GENERAL_BANK', item.logo) ?? undefined
         : undefined,
       isActive: item.isActive,
       createdAt: item.createdAt,
@@ -300,7 +300,7 @@ export class GeneralBankService {
 
         if (bank?.logo) {
           this.logger.log(`Deleting logo for bank ${id}: ${bank.logo}`);
-          await this.fileUploadService.deleteFile('general_bank', bank.logo).catch((error) => {
+          await this.fileUploadService.deleteFile('UPLOAD_PATH_GENERAL_BANK', bank.logo).catch((error) => {
             this.logger.warn(`Failed to delete logo: ${error.message}`);
           });
         }

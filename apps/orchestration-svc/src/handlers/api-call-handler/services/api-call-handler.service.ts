@@ -45,19 +45,19 @@ const authTypeName = apiEndpoint.authTypeId
   ? await this.resolveKeyValueName(apiEndpoint.authTypeId)
   : undefined;
 
-      // Step 3: Load Field Mappings for Request
-      const requestMappings = await this.fieldMappingService.loadFieldMappings(
-        apiOperation.apiRegistryId,
-        apiOperation.apiCategoryId,
-        'request'
-      );
+      // // Step 3: Load Field Mappings for Request
+      // const requestMappings = await this.fieldMappingService.loadFieldMappings(
+      //   apiOperation.apiRegistryId,
+      //   apiOperation.apiCategoryId,
+      //   'request'
+      // );
 
       // Step 4: Transform Input Data (Internal → External)
       const transformedRequest = await this.fieldMappingService.transformRequest(
         inputData,
         apiOperation.apiRegistryId,
         apiOperation.apiCategoryId,
-        requestMappings
+        // requestMappings
       );
 
       this.logger.debug(`Transformed request`, {
@@ -93,24 +93,24 @@ const authTypeName = apiEndpoint.authTypeId
         await this.validateResponseSchema(apiOperation.responseSchemaId, response.body);
       }
 
-      // Step 8: Load Field Mappings for Response
-      const responseMappings = await this.fieldMappingService.loadFieldMappings(
-        apiOperation.apiRegistryId,
-        apiOperation.apiCategoryId,
-        'response'
-      );
+      // // Step 8: Load Field Mappings for Response
+      // const responseMappings = await this.fieldMappingService.loadFieldMappings(
+      //   apiOperation.apiRegistryId,
+      //   apiOperation.apiCategoryId,
+      //   'response'
+      // );
 
       // Step 9: Transform Response Data (External → Internal)
-      //  const transformedResponse = await this.fieldMappingService.transformResponse(
-      //  response.body,
-      //  apiOperation.apiRegistryId,   
-      //  apiOperation.apiCategoryId,    
+       const transformedResponse = await this.fieldMappingService.transformResponse(
+       response.body,
+       apiOperation.apiRegistryId,   
+       apiOperation.apiCategoryId,    
       //  responseMappings
-      // );
+      );
 
       this.logger.debug(`Transformed response`, {
         responseBody: response.body,
-        // transformedResponse
+        transformedResponse
       });
 
       // Step 10: Store Audit Log
