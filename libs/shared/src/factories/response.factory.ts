@@ -69,6 +69,31 @@ static internalError(message: string = 'Internal server error'): never {
     status.INTERNAL
   );
 }
+static requestTimeout(message: string = 'Request timeout'): never {
+  return ResponseFactory.error(
+    message,
+    [{ code: 'REQUEST_TIMEOUT', message }],
+    408,
+    status.DEADLINE_EXCEEDED
+  );
+}
+
+static serviceUnavailable(message: string = 'Service unavailable'): never {
+  return ResponseFactory.error(
+    message,
+    [{ code: 'SERVICE_UNAVAILABLE', message }],
+    503,
+    status.UNAVAILABLE
+  );
+}
+static payloadTooLarge(message: string = 'Payload too large'): never {
+  return ResponseFactory.error(
+    message,
+    [{ code: 'PAYLOAD_TOO_LARGE', message }],
+    413,
+    status.RESOURCE_EXHAUSTED
+  );
+}
 
   private static mapHttpToGrpcCode(httpStatus: number): number {
     switch (httpStatus) {
@@ -77,7 +102,11 @@ static internalError(message: string = 'Internal server error'): never {
       case 403: return status.PERMISSION_DENIED;
       case 404: return status.NOT_FOUND;
       case 409: return status.ALREADY_EXISTS;
-      default: return status.UNKNOWN;
-    }
+      case 422: return status.INVALID_ARGUMENT;
+    case 500: return status.INTERNAL;
+    case 503: return status.UNAVAILABLE;
+    case 413: return status.RESOURCE_EXHAUSTED;
+    default: return status.UNKNOWN; 
+  }
   }
 }

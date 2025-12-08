@@ -144,6 +144,18 @@ export async function createInsurerPinCode(ctx: HandlerContext, row: any) {
 }
 
 export async function createInsurerRTO(ctx: HandlerContext, row: any) {
+   await ctx.grpcValidator.verify(
+    'masters',
+    'GetInsurer',
+    { id: row.gInsurerId },
+    'insurer master',
+  );
+  await ctx.grpcValidator.verify(
+    'masters',
+    'GetRTO',
+    { id: row.mRtoId },
+    'motor rto',
+  );
   return await ctx.prisma.insurerRto.create({
     data: {
       gInsurerId: row.gInsurerId,
@@ -312,39 +324,31 @@ export async function createInsurerDiscount(ctx: HandlerContext, row: any) {
 }
 
 export async function createInsurerBank(ctx: HandlerContext, row: any) {
-  console.log('rowwwwwwww', row);
+  console.log('row data is recieved is ', row);
   
-  try {
-    await ctx.grpcValidator.verify(
-      'masters',
-      'GetInsurer',
-      { id: row.gInsurerId },
-      'insurer master',
-    );
+  await ctx.grpcValidator.verify(
+    'masters',
+    'GetInsurer',
+    { id: row.gInsurerId },
+    'insurer master',
+  );
 
-    await ctx.grpcValidator.verify(
-      'masters',
-      'GetGeneralBank',
-      { id: row.gBankId },
-      'General bank',
-    );
+  await ctx.grpcValidator.verify(
+    'masters',
+    'GetGeneralBank',
+    { id: row.gBankId },
+    'General bank',
+  );
 
-    const bank = await ctx.prisma.insurerBank.create({
-      data: {
-        gInsurerId: row.gInsurerId,
-        gBankId: row.gBankId,
-        code: row.code,
-        name: row.name,
-      },
-    });
-
-    return bank;
-  } catch (error) {
-    if (error instanceof Error) {
-      throw new Error(`Failed to create insurer bank: ${error.message}`);
-    }
-    throw error;
-  }
+  return await ctx.prisma.insurerBank.create({
+    data: {
+      gInsurerId: row.gInsurerId,
+      gBankId: row.gBankId,
+      code: row.code,
+      name: row.name,
+      isActive: row.isActive ?? true,
+    },
+  });
 }
 export async function createInsurerBankBranch(ctx: HandlerContext, row: any) {
   await ctx.grpcValidator.verify(
@@ -368,10 +372,10 @@ export async function createInsurerBankBranch(ctx: HandlerContext, row: any) {
   const branch = await ctx.prisma.insurerBankBranch.create({
     data: {
       gInsurerId: row.gInsurerId,
-      gBankBranchId: row.gBankId,
+      gBankBranchId: row.gBankBranchId,
       code: row.code,
       name: row.name,
-      branchCode: row.branchCode,
+      branchCode: row.branchCode ?? null,
       iBankId: row.iBankId
     },
   })
@@ -802,4 +806,30 @@ export async function createInsurerVariant(ctx: HandlerContext, row: any) {
   });
 
   return createInsVariant;
+}
+
+export async function createInsurerMake(ctx: HandlerContext, row: any) {
+  await ctx.grpcValidator.verify(
+    'masters',
+    'GetInsurer',
+    { id: row.gInsurerId },
+    'insurer master',
+  );
+  
+  await ctx.grpcValidator.verify(
+    'masters',
+    'GetMake',
+    { id: row.mMakeId },
+    'motor make',
+  );
+
+  return await ctx.prisma.insurerMake.create({
+    data: {
+      gInsurerId: row.gInsurerId,
+      mMakeId: row.mMakeId,
+      code: row.code,
+      name: row.name,
+      isActive: row.isActive ?? true,
+    },
+  });
 }

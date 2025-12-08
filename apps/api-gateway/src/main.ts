@@ -7,6 +7,8 @@ import { BadRequestException, RequestMethod, ValidationPipe } from '@nestjs/comm
 import { Reflector } from "@nestjs/core";
 import { HttpLoggingInterceptor } from '@app/shared/logger';
 import { SwaggerDocumentationConfig } from './config/swagger/swagger.config';
+import * as express from 'express';
+import { join } from 'path';
 
 
 
@@ -51,9 +53,12 @@ async function bootstrap() {
   //   .setVersion('1.3')
   //   .addBearerAuth()
   //   .build();
+  app.use('/uploads', express.static(join(process.cwd(), 'uploads')));
 
   app.setGlobalPrefix("api/v1", {
-    exclude: [{ path: "/", method: RequestMethod.GET }],
+    exclude: [{ path: "/", method: RequestMethod.GET },
+          { path: 'uploads/(.*)', method: RequestMethod.ALL },
+    ],
   });
 
   const configService = app.get(ConfigService);

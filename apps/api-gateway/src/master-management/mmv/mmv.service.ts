@@ -10,6 +10,7 @@ import { VehicleModel } from './interfaces/motor-model.interface';
 import { VehicleVariant } from './interfaces/motor-variant.interface';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 import { FileUploadService } from '@app/shared/uploads/file-upload/file-upload.service';
+import { ResponseFactory } from '@app/shared';
 
 interface IMMVServiceGrpc {
       CreateMake(data: CreateMakeDto,meta?: Record<string, any>): Observable<VehicleMake>;
@@ -74,7 +75,7 @@ export class MmvService {
 
         const uploadResult = await this.fileUploadService.uploadFile(
           file,
-          'make',
+          'UPLOAD_PATH_MAKES',
           true,
         );
 
@@ -102,7 +103,7 @@ export class MmvService {
         id: make.id,
         name: make.name,
         logo: make.logo 
-          ? this.fileUploadService.buildFileUrl('make', make.logo) ?? undefined
+          ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_MAKES', make.logo) ?? undefined
           : undefined,
         isActive: make.isActive,
         createdAt: make.createdAt,
@@ -118,7 +119,7 @@ export class MmvService {
       if (uploadedFilename) {
         this.logger.warn(`Rolling back file upload: ${uploadedFilename}`);
         try {
-          await this.fileUploadService.deleteFile('make', uploadedFilename);
+          await this.fileUploadService.deleteFile('UPLOAD_PATH_MAKES', uploadedFilename);
           this.logger.log('File rollback successful');
         } catch (deleteError) {
           this.logger.error(
@@ -148,7 +149,7 @@ export class MmvService {
       id: make.id,
       name: make.name,
       logo: make.logo 
-        ? this.fileUploadService.buildFileUrl('make', make.logo) ?? undefined
+        ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_MAKES', make.logo) ?? undefined
         : undefined,
       isActive: make.isActive,
       createdAt: make.createdAt,
@@ -159,102 +160,115 @@ export class MmvService {
   /**
    * Update an existing make with optional logo
    */
-  async updateMake(
-    id: string,
-    dto: UpdateMakeDto,
-    file?: Express.Multer.File,
-    meta?: any
-  ): Promise<MakeResponseDto> {
-    let uploadedFilename: string | undefined = undefined;
-    let oldLogoFilename: string | undefined = undefined;
+async updateMake(
+  id: string,
+  dto: UpdateMakeDto,
+  file?: Express.Multer.File,
+  meta?: any
+): Promise<MakeResponseDto> {
+  let uploadedFilename: string | undefined = undefined;
+  let oldLogoFilename: string | undefined = undefined;
+  let shouldDeleteOldLogo = false; // Flag to control old logo deletion
 
-    try {
-      this.logger.log(`Fetching existing make: ${id}`);
+  try {
+    this.logger.log(`Fetching existing make: ${id}`);
 
-      const existingMake = await firstValueFrom(
-        this.grpcService.getMake({ id })
-      ) as VehicleMake;
+    const existingMake = await firstValueFrom(
+      this.grpcService.getMake({ id })
+    ) as VehicleMake;
 
-      if (!existingMake) {
-        throw new RpcException('Make not found');
-      }
-
-      if (file) {
-        this.logger.log(`Uploading new logo for make: ${id}`);
-
-        // Store old filename for deletion later
-        oldLogoFilename = existingMake.logo;
-
-        const uploadResult = await this.fileUploadService.uploadFile(
-          file,
-          'make',
-          true,
-        );
-        uploadedFilename = uploadResult.filename;
-
-        this.logger.log(`New logo uploaded: ${uploadedFilename}`);
-      }
-
-      // ✅ Step 3: Prepare update payload
-      const payload = {
-        id,
-        ...dto,
-        logo: uploadedFilename || dto.logo || existingMake.logo,
-        meta
-      };
-
-      // ✅ Step 4: Update make via gRPC
-      this.logger.log(`Updating make via gRPC: ${id}`);
-
-      const updatedMake = await firstValueFrom(
-        this.grpcService.updateMake(payload)
-      ) as VehicleMake;
-
-      if (!updatedMake) {
-        throw new RpcException('GRPC service returned undefined');
-      }
-
-      if (oldLogoFilename && uploadedFilename) {
-        this.logger.log(`Deleting old logo: ${oldLogoFilename}`);
-        await this.fileUploadService.deleteFile('make', oldLogoFilename).catch((error) => {
-          this.logger.warn(`Failed to delete old logo: ${error.message}`);
-        });
-      }
-
-      const response: MakeResponseDto = {
-        id: updatedMake.id,
-        name: updatedMake.name,
-        logo: updatedMake.logo 
-          ? this.fileUploadService.buildFileUrl('make', updatedMake.logo) ?? undefined
-          : undefined,
-        isActive: updatedMake.isActive,
-        createdAt: updatedMake.createdAt,
-        updatedAt: updatedMake.updatedAt,
-      };
-
-      this.logger.log(`Make updated successfully: ${updatedMake.id}`);
-      return response;
-
-    } catch (error) {
-      this.logger.error(`Error updating make: ${error.message}`, error.stack);
-
-      // ✅ Rollback: Delete newly uploaded file
-      if (uploadedFilename) {
-        this.logger.warn(`Rolling back new file upload: ${uploadedFilename}`);
-        try {
-          await this.fileUploadService.deleteFile('make', uploadedFilename);
-          this.logger.log('File rollback successful');
-        } catch (deleteError) {
-          this.logger.error(
-            `Failed to delete uploaded file during rollback: ${deleteError.message}`
-          );
-        }
-      }
-
-      throw error;
+    if (!existingMake) {
+      ResponseFactory.notFound('Make not found');
     }
-  }
 
+    //  Step 1: Upload new file if provided (but keep old logo reference)
+    if (file) {
+      this.logger.log(`Uploading new logo for make: ${id}`);
+
+      // Store old filename (DON'T delete yet!)
+      oldLogoFilename = existingMake.logo;
+
+      const uploadResult = await this.fileUploadService.uploadFile(
+        file,
+        'UPLOAD_PATH_MAKES', //  Use correct env key
+        true,
+      );
+      uploadedFilename = uploadResult.filename;
+
+      this.logger.log(`New logo uploaded: ${uploadedFilename}`);
+    }
+
+    // ✅ Step 2: Prepare update payload
+    const payload = {
+      id,
+      ...dto,
+      logo: uploadedFilename || dto.logo || existingMake.logo,
+      meta
+    };
+    this.logger.log(`Updating make via gRPC: ${id}`);
+
+    const updatedMake = await firstValueFrom(
+      this.grpcService.updateMake(payload)
+    ) as VehicleMake;
+
+    if (!updatedMake) {
+      throw new RpcException('GRPC service returned undefined');
+    }
+
+    if (oldLogoFilename && uploadedFilename && oldLogoFilename !== uploadedFilename) {
+      shouldDeleteOldLogo = true;
+      this.logger.log(`Deleting old logo: ${oldLogoFilename}`);
+      
+      await this.fileUploadService
+        .deleteFile('PATH_MAKE', oldLogoFilename)
+        .catch((error) => {
+          this.logger.warn(`Failed to delete old logo: ${error.message}`);
+          // Don't fail the request if old file deletion fails
+        });
+    }
+
+    // ✅ Step 5: Build response
+    const response: MakeResponseDto = {
+      id: updatedMake.id,
+      name: updatedMake.name,
+      logo: updatedMake.logo 
+        ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_MAKES', updatedMake.logo) ?? undefined
+        : undefined,
+      isActive: updatedMake.isActive,
+      createdAt: updatedMake.createdAt,
+      updatedAt: updatedMake.updatedAt,
+    };
+
+    this.logger.log(`Make updated successfully: ${updatedMake.id}`);
+    return response;
+
+  } catch (error) {
+    this.logger.error(`Error updating make: ${error.message}`, error.stack);
+
+    // ✅ ROLLBACK STRATEGY:
+    // 1. Delete NEW uploaded file (if any)
+    // 2. Keep OLD logo file (it's still referenced in DB since update failed)
+    
+    if (uploadedFilename) {
+      this.logger.warn(`Rolling back: Deleting new file upload: ${uploadedFilename}`);
+      try {
+        await this.fileUploadService.deleteFile('UPLOAD_PATH_MAKES', uploadedFilename);
+        this.logger.log('New file rollback successful');
+      } catch (deleteError) {
+        this.logger.error(
+          `Failed to delete new file during rollback: ${deleteError.message}`
+        );
+      }
+    }
+
+    // ✅ Old logo remains untouched - still valid in DB
+    if (oldLogoFilename && !shouldDeleteOldLogo) {
+      this.logger.log(`Old logo preserved: ${oldLogoFilename}`);
+    }
+
+    throw error;
+  }
+}
   /**
    * List makes with pagination and filters
    */
@@ -289,7 +303,7 @@ export class MmvService {
       id: item.id,
       name: item.name,
       logo: item.logo 
-        ? this.fileUploadService.buildFileUrl('make', item.logo) ?? undefined
+        ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_MAKES', item.logo) ?? undefined
         : undefined,
       isActive: item.isActive,
       createdAt: item.createdAt,
@@ -318,7 +332,7 @@ export class MmvService {
 
         if (make?.logo) {
           this.logger.log(`Deleting logo for make ${id}: ${make.logo}`);
-          await this.fileUploadService.deleteFile('make', make.logo).catch((error) => {
+          await this.fileUploadService.deleteFile('UPLOAD_PATH_MAKES', make.logo).catch((error) => {
             this.logger.warn(`Failed to delete logo: ${error.message}`);
           });
         }
