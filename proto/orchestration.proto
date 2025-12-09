@@ -14,7 +14,7 @@ message PingResponse {
 service OrchestrationService  {
  rpc Ping(PingRequest) returns (PingResponse);
  rpc TransformData (TransformRequest) returns (TransformResponse);
-
+ rpc WorkFlowOrchestrator(WorkFlowOrchestrartorRequest) returns (WorkFlowOrchestratorResponse);
 }
 
 message ExecuteApiCallRequest {
@@ -32,3 +32,11 @@ message TransformRequest {
 message TransformResponse {
   map<string, string> result = 1;
 }
+
+message WorkFlowOrchestrartorRequest{
+    map<string, string> payload = 1;
+}
+message WorkFlowOrchestratorResponse{
+    map<string, string> result = 1;
+}
+

@@ -17,7 +17,12 @@ export class WorkflowDictionaryGrpcController {
     const workflow = await this.workflowDictionaryService.getWorkflowDictionary(id);
     return  workflow
   }
-
+   
+    @GrpcMethod('ApiEngineService', 'GetWorkflowDefinition')
+  async getWorkflowDefinition({ data }: { data: string }) {
+    const workflowDefinition = await this.workflowDictionaryService.getWorkFlowDefinition(data);
+    return  workflowDefinition
+  }
   @GrpcMethod('ApiEngineService', 'UpdateWorkflowDictionary')
   async updateWorkflowDictionary(data: any) {
     const { id, ...dto } = data;
