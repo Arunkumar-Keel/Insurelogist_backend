@@ -238,6 +238,23 @@ export class ApiEngineKeyValueStoreService {
     }
   }
 
+ async getApiEngineKeyValueStoreKeyName(keyName: string) {
+  try {
+    const stores = await this.repo.findAll<ApiEngineKeyValueStore>(
+      'apiEngineKeyValueStore',
+      { where: { keyName, isDeleted: false } }
+    );
+console.log(stores,"storesss")
+    if (!stores.length) {
+      return ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND);
+    }  
+
+    return stores;
+  } catch (error) {
+    throw error;
+  }
+}
+
 
   async listApiEngineKeyValueStore(
     page: number,

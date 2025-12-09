@@ -35,12 +35,13 @@ export class FieldmappingController {
   }
 
    @GrpcMethod('ApiEngineService', 'GetFieldMap')
-async getFieldMap(payload: { iRegistryId: string, apiCategoryId: string }) {
-  const { iRegistryId, apiCategoryId } = payload;
+async getFieldMap(payload: { iRegistryId: string, apiCategoryId: string,dataDirectionId:string }) {
+  const { iRegistryId, apiCategoryId,dataDirectionId } = payload;
 
   const mappings = await this.fieldmappingService.getFieldMap(
     iRegistryId,
-    apiCategoryId
+    apiCategoryId,
+    dataDirectionId
   ) as any[];
 
   // If empty return empty array
@@ -51,7 +52,6 @@ async getFieldMap(payload: { iRegistryId: string, apiCategoryId: string }) {
     ...item,
     mappingConfig: JSON.stringify(item.mappingConfig || {}),
   }));
-console.log(formatted,"jnnjnjnj")
   return { items: formatted };
 }
 

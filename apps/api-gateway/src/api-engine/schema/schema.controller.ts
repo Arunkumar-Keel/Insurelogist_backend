@@ -21,7 +21,6 @@ export class SchemaController {
     @Body() dto: CreateSchemaDto
   ): Promise<BaseResponse<SchemaBase>> {
     const field = await this.schemaService.createSchema(dto);
-    console.log(field,"njnnjjnnjjnjnnj")
      const parsedResponse = {
       ...field,
      jsonSchema:

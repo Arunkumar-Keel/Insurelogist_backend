@@ -40,6 +40,18 @@ async createApiEngineKeyValueStore(data: any & { meta?: any }) {
   };
 }
 
+ @GrpcMethod('ApiEngineService', 'GetApiEngineKeyValueStoreKeyName')
+ async getApiEngineKeyValueStoreKeyName(data: { keyName: string; }) {
+  const store = await this.apiEngineKeyValueStoreService.getApiEngineKeyValueStoreKeyName(data.keyName)as any[];
+  
+    if (!store || store.length === 0) return { items: [] };
+
+ const formatted = store.map((item) => ({
+    ...item,
+  })); 
+  console.log(formatted,"jjbhhb")
+  return {items :formatted};
+}
 
   @GrpcMethod('ApiEngineService', 'ListApiEngineKeyValueStore')
   async listApiEngineKeyValueStore(payload: ListApiEngineKeyValueStoreDto): Promise<{

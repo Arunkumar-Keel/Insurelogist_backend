@@ -40,6 +40,31 @@ export class ApiOperationController {
      };
    };
  
+
+     @GrpcMethod('ApiEngineService', 'getApiSchema')
+   async getApiSchema(payload: { requestSchemaId: string;apiCategoryId:string }) {
+     const { requestSchemaId,apiCategoryId} = payload;
+     const apiOperation = await this.apiOperationService.getApiOperationSchema(requestSchemaId,apiCategoryId);
+     return {
+       ...apiOperation,
+       headersConfig: JSON.stringify(apiOperation.headersConfig),
+       payloadExample: JSON.stringify(apiOperation.payloadExample),
+      
+     };
+   };
+ 
+        @GrpcMethod('ApiEngineService', 'getApiSchemaResponse')
+   async getApiSchemaResponse(payload: { responseSchemaId: string; apiCategoryId:string}) {
+     const { responseSchemaId,apiCategoryId} = payload;
+     const apiOperation = await this.apiOperationService.getApiOperationResponseSchema(responseSchemaId,apiCategoryId);
+     return {
+       ...apiOperation,
+       headersConfig: JSON.stringify(apiOperation.headersConfig),
+       payloadExample: JSON.stringify(apiOperation.payloadExample),
+      
+     };
+   };
+ 
  
   @GrpcMethod('ApiEngineService', 'UpdateApiOperation')
  async updateApiOperation(data: { id: string; meta?: any } & UpdateApiOperationDto) {
