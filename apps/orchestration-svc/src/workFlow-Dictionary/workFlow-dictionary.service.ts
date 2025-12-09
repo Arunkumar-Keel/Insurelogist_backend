@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { PrismaService } from '../prisma-service/prisma.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { DynamicGrpcValidationService } from '../../../../libs/grpc/dynamic-grpc-validation.service';
 
@@ -16,7 +16,6 @@ export class WorkflowDictionaryService {
   }
 
   async createWorkflowDictionary(data: any) {
-    console.log('dataaaaaa', data);
     
     await this.grpcValidator.verify(
       'masters',
@@ -25,7 +24,13 @@ export class WorkflowDictionaryService {
       'general product',
       { returnData: true }
     ); 
-    
+     await this.grpcValidator.verify(
+      'api_engine',
+      'GetInsurerRegistry',
+      { id: data.iRegistryId },
+      'iRegister',
+      { returnData: true }
+    ); 
     const workflow = await this.repo.create('workflowDictionary', {
       code: data.code,
       name: data.name,

@@ -6,7 +6,7 @@ import {
   UpdateWorkflowDictionaryDto,
   DeleteWorkFlowDictionary,
   WorkflowDictionaryFilterDto,
-} from '../dtos/workFlow-dictionary.dto';
+} from './dto/workFlow-dictionary.dto';
 
 interface WorkflowDictionaryGrpc {
   CreateWorkflowDictionary(data: any): Observable<any>;
@@ -20,15 +20,13 @@ interface WorkflowDictionaryGrpc {
 export class WorkflowDictionaryService implements OnModuleInit {
   private grpcService: WorkflowDictionaryGrpc;
 
-   constructor(@Inject('API_ENGINE') private readonly client: ClientGrpc) { }
+   constructor(@Inject('ORCHESTRATION_SVC') private readonly client: ClientGrpc) { }
 
   onModuleInit() {
-    this.grpcService = this.client.getService<WorkflowDictionaryGrpc>('ApiEngineService');
+    this.grpcService = this.client.getService<WorkflowDictionaryGrpc>('OrchestrationService');
   }
 
   async createWorkflowDictionary(dto: CreateWorkflowDictionaryDto) {
-    console.log('dara recived to client svc', dto);
-
     const response = await firstValueFrom(this.grpcService.CreateWorkflowDictionary(dto));
     return this.toDto(response.workflow_dictionary);
   }

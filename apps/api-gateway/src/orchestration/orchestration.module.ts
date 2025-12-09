@@ -3,6 +3,9 @@ import { ClientsModule, Transport } from '@nestjs/microservices';
 import { join } from 'path';
 import {  ConfigService } from '@nestjs/config';
 import { TransformModule } from './transform/transform.module';
+import { WorkFlowDictionaryModule } from './workFlow-dictionary/workFlow-dictionary.module';
+import { OrchestrationKeyValueStoreModule } from './orchestration-key-value-store/orchestration-key-value-store.module';
+import { OrchestrationKeyValueCategoryModule } from './orchestration-key-value-category/orchestration-key-value-category.module';
 
 @Module({
   imports: [
@@ -29,6 +32,9 @@ import { TransformModule } from './transform/transform.module';
     ]),
 
     TransformModule,
+    WorkFlowDictionaryModule,
+    OrchestrationKeyValueStoreModule,
+    OrchestrationKeyValueCategoryModule
   ],
    exports: [
     ClientsModule,            

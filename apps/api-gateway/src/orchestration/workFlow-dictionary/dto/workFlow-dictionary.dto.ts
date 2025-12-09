@@ -25,7 +25,7 @@ export class CreateWorkflowDictionaryDto {
   gProductId: string;
 
   @ApiProperty({ description: 'Registry ID (UUID)' })
-  @IsUUID()
+  @IsString()
   iRegistryId: string;
 
   @ApiPropertyOptional({ description: 'Workflow category ID (UUID)' })

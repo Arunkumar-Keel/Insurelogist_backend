@@ -1,5 +1,4 @@
 import { NestFactory } from '@nestjs/core';
-import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { ApiGatewayModule } from './api-gateway.module';
 import { GlobalResponseInterceptor, GlobalExceptionFilter } from '@app/shared';
 import { ConfigService } from '@nestjs/config';

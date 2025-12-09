@@ -22,7 +22,6 @@ import { ApiEndpointsModule } from './api-endpoints/api-endpoints.module';
 import { ApiOperationModule } from './api-operation/api-operation.module';
 import { WorkflowBindingModule } from './workflow-binding/workflow-binding.module';
 import { WorkflowStepFieldMappingModule } from './workflow-step-field-mapping/workflow-step-field-mapping.module';
-import { WorkFlowDictionaryModule } from './workFlow-dictionary/workFlow-dictionary.module';
 import { WorkFlowStepsModule } from './workFlow-steps/workFlow-steps.module';
 import { WorkFlowStepDependencyModule } from './workFlow-stepDependency/workflow-step-dependency.module';
 import { TransformFnDictionaryModule } from './transform-fn-dictionary/transform-fn-dictionary.module';
@@ -69,7 +68,6 @@ import { TransformFnDictionaryModule } from './transform-fn-dictionary/transform
     ApiOperationModule,
     WorkflowBindingModule,
     WorkflowStepFieldMappingModule,
-    WorkFlowDictionaryModule,
     WorkFlowStepsModule,
     WorkFlowStepDependencyModule,
     TransformFnDictionaryModule

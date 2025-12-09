@@ -7,7 +7,7 @@ import {
   DeleteWorkFlowDictionary,
   UpdateWorkflowDictionaryDto,
   WorkflowDictionaryFilterDto,
-} from '../dtos/workFlow-dictionary.dto';
+} from './dto/workFlow-dictionary.dto';
 import { WorkflowDictionaryService } from './workFlow-dictionary.service';
 
 @ApiTags('WorkFlow Dictionary')

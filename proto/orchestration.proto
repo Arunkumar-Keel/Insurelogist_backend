@@ -15,6 +15,15 @@ service OrchestrationService  {
  rpc Ping(PingRequest) returns (PingResponse);
  rpc TransformData (TransformRequest) returns (TransformResponse);
  rpc WorkFlowOrchestrator(WorkFlowOrchestrartorRequest) returns (WorkFlowOrchestratorResponse);
+rpc CreateWorkflowDictionary (CreateWorkflowDictionaryRequest) returns (WorkflowDictionaryResponse);
+
+
+rpc CreateOrchestrationKeyValueCategory(CreateKeyValueCategoryRequest) returns (CreateKeyValueCategoryResponse);
+  rpc GetOrchestrationKeyValueCategory(GetRequest) returns (CreateKeyValueCategoryResponse);
+  rpc ListOrchestrationKeyValueCategory(ListKeyValueCategoryRequest) returns (KeyValueCategoryList); 
+  rpc UpdateOrchestrationKeyValueCategory(UpdateKeyValueCategoryRequest) returns (CreateKeyValueCategoryResponse);
+  rpc DeleteOrchestrationKeyValueCategor(DeleteRequest) returns (Empty);
+
 }
 
 message ExecuteApiCallRequest {
@@ -40,3 +49,113 @@ message WorkFlowOrchestratorResponse{
     map<string, string> result = 1;
 }
 
+message CreateWorkflowDictionaryRequest {
+  string code = 1;
+  string name = 2;
+  string gProductId = 3;
+  string iRegistryId = 4;
+  optional string workflowCategoryId = 5;
+  optional string description = 6;
+  string version = 7;
+  optional string effective_from = 8;
+  optional string effective_to = 9;
+  optional bool is_active = 10;
+}
+message WorkflowDictionary {
+  string id = 1;
+  string code = 2;
+  string name = 3;
+  string gProductId = 4;
+  string iRegistryId = 5;
+  optional string workflowCategoryId = 6;
+  optional string description = 7;
+  string version = 8;
+  optional string effective_from = 9;
+  optional string effective_to = 10;
+  bool is_active = 11;
+  bool is_deleted = 12;
+  optional string created_by = 13;
+  optional string updated_by = 14;
+  optional string deleted_by = 15;
+  string created_at = 16;
+  string updated_at = 17;
+  optional string deleted_at = 18;
+  string gProductName = 19;
+}
+message WorkflowDictionaryResponse {
+  WorkflowDictionary workflow_dictionary = 1;
+}
+
+
+
+message CreateKeyValueCategoryRequest {
+  string categoryName = 1;
+  optional string description = 2;
+  optional bool isActive = 3;
+  optional string parentCategoryId =4;
+  string code=5;
+}
+message GetRequest {string id = 1;}
+
+
+message CreateKeyValueCategoryResponse {
+  string id = 1;
+  string categoryName = 2;
+  string description = 3;
+  bool isActive = 4;
+  bool isDeleted = 5;
+  string createdBy = 6;
+  string updatedBy = 7;
+  string createdAt = 8;
+  string updatedAt = 9;
+  string parentCategoryId=10;
+  CategoryParent parentCategory = 11;
+  string code=12;
+    
+
+}
+message CategoryParent {
+  string id = 1;
+  string categoryName = 2;
+}
+
+
+
+
+
+message CategoryKeyList { 
+  repeated CreateKeyValueCategoryResponse items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+
+
+
+message DeleteRequest { 
+  string ids = 1; 
+}
+
+message ListKeyValueCategoryRequest {
+  optional int32 page = 1;
+ optional int32 limit = 2;
+ optional bool isActive = 3;
+  optional string createdBy = 4;
+  optional string updatedBy = 5;
+  optional bool dropdown = 6;
+  optional string searchTerm = 7;
+  optional string sortBy = 8;
+  optional string sortOrder = 9;
+  optional string parentCategoryId=10;
+}
+
+message KeyValueCategoryList {repeated CreateKeyValueCategoryResponse items = 1;int32 total = 2;int32 page = 3;int32 limit = 4;}
+message UpdateKeyValueCategoryRequest {
+  string id = 1;
+  optional string categoryName = 2;
+  optional string description = 3;
+  optional string parentCategoryId = 4;
+  optional bool isActive = 5;
+}
+
+message Empty {}
