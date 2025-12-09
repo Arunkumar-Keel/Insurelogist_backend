@@ -318,7 +318,6 @@ export class ApiRegistryService {
       searchTerm,
     } = pagination;
     const dropdown = filters.filters?.dropdown === 'true' || filters.filters?.dropdown === true;
-console.log(filters.filters,"hjbjj")
     let actualSearchTerm = searchTerm || filters.searchTerm || filters.filters?.searchTerm;
     if (actualSearchTerm === 'undefined' || actualSearchTerm === '' || actualSearchTerm === null) {
       actualSearchTerm = undefined;

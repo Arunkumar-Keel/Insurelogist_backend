@@ -24,38 +24,39 @@ export class OrchestrationKeyValueStoreService {
     payload: { meta?: any } & CreateOrchestrationKeyValueStoreDto
   ) {
     const { meta, ...dto } = payload;
+    console.log(payload,"jnjnnjnj")
 
     try {
       const category = await this.repo.findFirst<OrchestrationKeyValueCategory>(
-        'apiEngineKeyValueCategory',
+        'orchestKeyValueCategory',
         { id: dto.categoryId, isDeleted: false }
       );
 
       if (!category) {
         this.logger.warn(
           {
-            action: 'CREATE_API_ENGINE_KEY_VALUE_STORE_CATEGORY_NOT_FOUND',
+            action: 'CREATE_ORCHESTRATION_KEY_VALUE_STORE_CATEGORY_NOT_FOUND',
             categoryId: dto.categoryId,
           },
-          'Category not found for API Engine KV creation'
+          'Category not found for Orchestration KV creation'
         );
 
         return ResponseFactory.notFound(ResponseMessages.CATEGORY.NOT_FOUND);
       }
 
       const existingKey = await this.repo.findFirst<OrchestrationKeyValueStore>(
-        'apiEngineKeyValueStore',
+        'orchestKeyValueStore',
         { categoryId: dto.categoryId, keyName: dto.keyName, isDeleted: false }
       );
 
       if (existingKey) {
         this.logger.warn(
           {
-            action: 'CREATE_API_ENGINE_KEY_VALUE_STORE_DUPLICATE_KEY',
+            action: 'CREATE_ORCHESTRATION_KEY_VALUE_STORE_DUPLICATE_KEY',
             keyName: dto.keyName,
             categoryId: dto.categoryId,
           },
-          'Duplicate key found in API Engine Key Value Store'
+          'Duplicate key found in Orchestration Key Value Store'
         );
 
         return ResponseFactory.conflict(ResponseMessages.KEY_VALUE.ALREADY_EXISTS);
@@ -63,13 +64,13 @@ export class OrchestrationKeyValueStoreService {
       const parentKeyId = dto.parentKeyId?.trim() || null;
       if (parentKeyId) {
         const parentKey = await this.repo.findFirst<OrchestrationKeyValueStore>(
-          'apiEngineKeyValueStore',
+          'orchestKeyValueStore',
           { id: parentKeyId, isDeleted: false, isActive: true }
         );
 
         if (!parentKey) {
           this.logger.warn(
-            { action: 'CREATE_API_ENGINE_KEY_VALUE_STORE_PARENT_NOT_FOUND', parentKeyId },
+            { action: 'CREATE__ORCHESTRATION_KEY_VALUE_STORE_PARENT_NOT_FOUND', parentKeyId },
             'Parent key not found or inactive'
           );
           return ResponseFactory.notFound(`Parent key with ID ${parentKeyId} does not exist or is inactive`);
@@ -79,7 +80,7 @@ export class OrchestrationKeyValueStoreService {
       const newStore = await this.repo.create<
         OrchestrationKeyValueStore,
         Partial<OrchestrationKeyValueStore>
-      >('apiEngineKeyValueStore', {
+      >('orchestKeyValueStore', {
         categoryId: dto.categoryId,
         keyName: dto.keyName,
         parentKeyId: parentKeyId,
@@ -90,18 +91,18 @@ export class OrchestrationKeyValueStoreService {
 
       this.logger.info(
         {
-          action: 'CREATE_API_ENGINE_KEY_VALUE_STORE_SUCCESS',
+          action: 'CREATE_ORCHESTRATION_KEY_VALUE_STORE_SUCCESS',
           storeId: newStore.id,
           categoryId: dto.categoryId,
         },
-        'API Engine Key Value Store created successfully'
+        'Orchestration Key Value Store created successfully'
       );
 
       await this.auditHelper
         .log({
           entityId: newStore.id,
           actionDesc: 'CREATE',
-          sourceService: 'api-engine-service',
+          sourceService: 'orchestration-service',
           severity: 'INFO',
           fullAfterData: newStore,
           requestId: meta?.requestId,
@@ -120,18 +121,18 @@ export class OrchestrationKeyValueStoreService {
     } catch (error) {
       this.logger.error(
         {
-          action: 'CREATE_API_ENGINE_KEY_VALUE_STORE_ERROR',
+          action: 'CREATE_ORCHESTRATION_KEY_VALUE_STORE_ERROR',
           categoryId: dto.categoryId,
           error: error.message,
           stack: error.stack,
         },
-        'Error occurred while creating Api Engine Key Value Store'
+        'Error occurred while creating Orchestration Key Value Store'
       );
 
       await this.auditHelper
         .log({
           actionDesc: 'CREATE',
-          sourceService: 'api-engine-service',
+          sourceService: 'orchestration-service',
           severity: 'ERROR',
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
@@ -155,7 +156,7 @@ export class OrchestrationKeyValueStoreService {
     try {
 
       const store = await this.repo.findFirst<OrchestrationKeyValueStore>(
-        'apiEngineKeyValueStore',
+        'orchestKeyValueStore',
         { id, isDeleted: false }
       );
 
@@ -166,7 +167,7 @@ export class OrchestrationKeyValueStoreService {
       }
 
       const category = await this.repo.findFirst<OrchestrationKeyValueCategory>(
-        'apiEngineKeyValueCategory',
+        'orchestKeyValueCategory',
         { id: store.categoryId, isDeleted: false }
       );
       this.logger.info(
@@ -176,7 +177,7 @@ export class OrchestrationKeyValueStoreService {
       let parent: OrchestrationKeyValueStore | null = null;
       if (store.parentKeyId) {
         parent = await this.repo.findFirst<OrchestrationKeyValueStore>(
-          'apiEngineKeyValueStore',
+          'orchestKeyValueStore',
           { id: store.parentKeyId, isDeleted: false }
         );
       }
@@ -209,7 +210,7 @@ export class OrchestrationKeyValueStoreService {
         // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
         entityId: result.id,
         actionDesc: 'VIEW',
-        sourceService: 'api-engine-service',
+        sourceService: 'orchestration-service',
         severity: 'INFO',
         fullAfterData: result,
         requestId: meta?.requestId,
@@ -226,7 +227,7 @@ export class OrchestrationKeyValueStoreService {
       await this.auditHelper.log({
         // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
         actionDesc: 'VIEW',
-        sourceService: 'api-engine-service',
+        sourceService: 'orchestration-service',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
@@ -269,7 +270,7 @@ export class OrchestrationKeyValueStoreService {
       }
       //  Find parent category for given categoryId
       const relation = await this.repo.findFirst<OrchestrationCategoryRelation>(
-        'apiEngineCategoryRelation',
+        'orchestCategoryRelation',
         {
           childCategoryId: categoryId, isActive: true,
           // select: { parentCategoryId: true },
@@ -297,11 +298,11 @@ export class OrchestrationKeyValueStoreService {
       //  Dropdown mode
       if (dropdown) {
         const { select } = buildQueryOptions({
-          entityName: 'apiEngineKeyValueStore',
+          entityName: 'orchestKeyValueStore',
           dropdown: true,
         });
 
-        items = await this.repo.findAll('apiEngineKeyValueStore', {
+        items = await this.repo.findAll('orchestKeyValueStore', {
           where,
           select,
           orderBy: { [sortBy]: sortOrder },
@@ -320,7 +321,7 @@ export class OrchestrationKeyValueStoreService {
 
       //  Paginated mode
       const paginated = await this.repo.findAllPaginated<OrchestrationKeyValueStore>(
-        'apiEngineKeyValueStore',
+        'orchestKeyValueStore',
         {
           where,
           skip: (parsedPage - 1) * parsedLimit,
@@ -384,18 +385,18 @@ export class OrchestrationKeyValueStoreService {
 
     if (dropdown) {
       const { select } = buildQueryOptions({
-        entityName: 'apiEngineKeyValueStore',
+        entityName: 'orchestKeyValueStore',
         dropdown: true,
       });
 
-      items = await this.repo.findAll('apiEngineKeyValueStore', {
+      items = await this.repo.findAll('orchestKeyValueStore', {
         where,
         select,
         orderBy: { [sortBy]: sortOrder },
       });
       total = items.length;
     } else {
-      const paginated = await this.repo.findAllPaginated<OrchestrationKeyValueStore>('apiEngineKeyValueStore', {
+      const paginated = await this.repo.findAllPaginated<OrchestrationKeyValueStore>('orchestKeyValueStore', {
         where,
         skip: (parsedPage - 1) * parsedLimit,
         take: parsedLimit,
@@ -443,14 +444,14 @@ export class OrchestrationKeyValueStoreService {
   async updateOrchestrationKeyValueStore(id: string, dto: UpdateOrchestrationKeyValueStoreDto, meta?: any) {
     try {
 
-      const existing = await this.repo.findFirst<OrchestrationKeyValueStore>('apiEngineKeyValueStore', {
+      const existing = await this.repo.findFirst<OrchestrationKeyValueStore>('orchestKeyValueStore', {
         id,
         isDeleted: false,
       });
 
       if (!existing) {
         this.logger.warn(
-          { action: 'UPDATE_API_ENGINE_KEY_VALUE_STORE_NOT_FOUND', storeId: id },
+          { action: 'UPDATE_ORCHESTRATION_KEY_VALUE_STORE_NOT_FOUND', storeId: id },
           'Key value store not found for update'
         );
         return ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND);
@@ -461,7 +462,7 @@ export class OrchestrationKeyValueStoreService {
         (dto.keyName && dto.keyName !== existing.keyName) ||
         (dto.categoryId && dto.categoryId !== existing.categoryId)
       ) {
-        const duplicate = await this.repo.findFirst<OrchestrationKeyValueStore>('apiEngineKeyValueStore', {
+        const duplicate = await this.repo.findFirst<OrchestrationKeyValueStore>('orchestKeyValueStore', {
           keyName: dto.keyName ?? existing.keyName,
           categoryId: dto.categoryId ?? existing.categoryId,
           isDeleted: false,
@@ -470,7 +471,7 @@ export class OrchestrationKeyValueStoreService {
         if (duplicate) {
           this.logger.warn(
             {
-              action: 'UPDATE_API_ENGINE_KEY_VALUE_STORE_DUPLICATE',
+              action: 'UPDATE_ORCHESTRATION_KEY_VALUE_STORE_DUPLICATE',
               keyName: dto.keyName,
               categoryId: dto.categoryId,
             },
@@ -484,7 +485,7 @@ export class OrchestrationKeyValueStoreService {
           ? JSON.parse(dto.metadata)
           : dto.metadata ?? existing.metadata;
       const updated = await this.repo.update<OrchestrationKeyValueStore, Partial<OrchestrationKeyValueStore>>(
-        'apiEngineKeyValueStore',
+        'orchestKeyValueStore',
         { id },
         {
           categoryId: dto.categoryId ?? existing.categoryId,
@@ -497,14 +498,14 @@ export class OrchestrationKeyValueStoreService {
         }
       );
       this.logger.info(
-        { action: 'UPDATE_API_ENGINE_KEY_VALUE_STORE_SUCCESS', storeId: updated.id },
+        { action: 'UPDATE_ORCHESTRATION_KEY_VALUE_STORE_SUCCESS', storeId: updated.id },
         'Key value store updated successfully'
       );
       await this.auditHelper.log({
         // entityTypeId: await this.entityTypeService.getEntityTypeId('generalKeyValueStore'),
         entityId: updated.id,
         actionDesc: 'UPDATE',
-        sourceService: 'api-engine-service',
+        sourceService: 'orchestration-service',
         severity: 'INFO',
         fullBeforeData: existing,
         fullAfterData: updated,
@@ -516,13 +517,13 @@ export class OrchestrationKeyValueStoreService {
       return updated;
     } catch (error) {
       this.logger.error(
-        { action: 'UPDATE_API_ENGINE_KEY_VALUE_STORE_ERROR', storeId: id, error: error.message },
+        { action: 'UPDATE_ORCHESTRATION_KEY_VALUE_STORE_ERROR', storeId: id, error: error.message },
         'Error updating key value store'
       );
       await this.auditHelper.log({
         // entityTypeId: await this.entityTypeService.getEntityTypeId('generalKeyValueStore'),
         actionDesc: 'UPDATE',
-        sourceService: 'api-engine-service',
+        sourceService: 'orchestration-service',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
@@ -550,7 +551,7 @@ export class OrchestrationKeyValueStoreService {
       // 1. Fetch existing key-value items
       // -------------------------------
       const existing = await this.repo.findAll<OrchestrationKeyValueStore>(
-        'apiEngineKeyValueStore',
+        'orchestKeyValueStore',
         {
           where: { id: { in: idArray }, isDeleted: false },
         }
@@ -570,7 +571,7 @@ export class OrchestrationKeyValueStoreService {
       // 2. Check if any ID is used as a parent
       // -------------------------------
       const children = await this.repo.findAll<OrchestrationKeyValueStore>(
-        'apiEngineKeyValueStore',
+        'orchestKeyValueStore',
         {
           where: {
             parentKeyId: { in: existingIds },
@@ -603,7 +604,7 @@ export class OrchestrationKeyValueStoreService {
         .log({
           entityId: existingIds.join(','),
           actionDesc: 'DELETE',
-          sourceService: 'api-engine-service',
+          sourceService: 'orchestration-service',
           severity: 'INFO',
           metadata: { deletedIds: existingIds },
           requestId: meta?.requestId,
@@ -619,7 +620,7 @@ export class OrchestrationKeyValueStoreService {
     } catch (error) {
       this.logger.error(
         {
-          action: 'DELETE_API_ENGINE_KEY_VALUE_STORE_ERROR',
+          action: 'DELETE_ORCHESTRATION_KEY_VALUE_STORE_ERROR',
           error: error.message,
           stack: error.stack,
         },
@@ -629,7 +630,7 @@ export class OrchestrationKeyValueStoreService {
       await this.auditHelper
         .log({
           actionDesc: 'DELETE',
-          sourceService: 'api-engine-service',
+          sourceService: 'orchestration-service',
           severity: 'ERROR',
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,

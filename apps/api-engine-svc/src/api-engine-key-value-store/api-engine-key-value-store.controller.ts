@@ -49,7 +49,6 @@ async createApiEngineKeyValueStore(data: any & { meta?: any }) {
  const formatted = store.map((item) => ({
     ...item,
   })); 
-  console.log(formatted,"jjbhhb")
   return {items :formatted};
 }
 

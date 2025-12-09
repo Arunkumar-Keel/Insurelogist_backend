@@ -170,13 +170,11 @@ export class InsurerMakeService {
     if (!ids || !Array.isArray(ids) || ids.length === 0) {
     throw   ResponseFactory.badRequest("No IDs provided for deletion");
     }
-    console.log("idsssssss", ids);
 
     const existing: any = await this.repo.findAll("insurerMake", {
       where: { id: { in: ids } },
       select: { id: true },
     });
-    console.log("existingexisting", existing);
 
     if (existing.length !== ids.length) {
       const foundIds = existing.map((item) => item.id);

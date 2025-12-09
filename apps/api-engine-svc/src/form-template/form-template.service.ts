@@ -48,7 +48,6 @@ export class FormTemplateService {
 
 
   async createFormTemplate(payload: { meta?: any } & CreateFormTemplateDto) {
-    console.log('payload recieved in svc svc:', payload);
     
     const { meta, ...dto } = payload;
 

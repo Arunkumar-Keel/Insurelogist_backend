@@ -27,7 +27,6 @@ export class InsurerCoverageService {
     payload: { meta?: any } & CreateInsurerCoverageDto
   ) {
     const { meta, ...dto } = payload;
-    console.log("dtoooo", dto);
 
     try {
       const existing = await this.repo.findFirst("insurerCoverage", {
@@ -585,7 +584,6 @@ export class InsurerCoverageService {
   }
 
   private async enrichWithNames(coverage: any) {
-    console.log("coverage", coverage);
 
     try {
       // First, fetch the mapping to get gProductId and gPolicyTypeId
@@ -596,7 +594,6 @@ export class InsurerCoverageService {
         },
       });
 
-      console.log("mapping found:", mapping);
 
       const [insurer, generalCoverage, coverageType, product, policyType] =
         await Promise.all([
@@ -655,16 +652,7 @@ export class InsurerCoverageService {
             : null,
         ]);
 
-      console.log(
-        "coverageType:",
-        coverageType,
-        "product:",
-        product,
-        "policyType:",
-        policyType,
-        "generalCoverage",
-        generalCoverage
-      );
+  
 
       return {
         ...coverage,

@@ -28,7 +28,6 @@ export class WorkflowDictionaryController {
     @Body() dto: CreateWorkflowDictionaryDto,
   ): Promise<BaseResponse<any>> {
     const data = await this.workflowDictionaryService.createWorkflowDictionary(dto);
-    console.log('Getting response from workflow dictionary gRPC service', data);
     const response = ResponseFactory.created(
       data,
       'Workflow dictionary created successfully',
@@ -51,7 +50,6 @@ export class WorkflowDictionaryController {
       data,
       'Workflow dictionary retrieved successfully',
     );
-    console.log('Final response:', JSON.stringify(response, null, 2));
     return response;
   }
 

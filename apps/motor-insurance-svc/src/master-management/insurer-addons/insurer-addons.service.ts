@@ -184,7 +184,6 @@ export class InsurerAddonsService {
           ? this.grpcValidator.verify('masters', 'GetGeneralKeyValueStore', { id: mapping.gPolicyTypeId }, 'general policy type', { returnData: true })
           : null,
       ]);
-      console.log('producttttttt', product);
       this.logger.info(
         { action: 'GET_ADDON_SUCCESS', addonId: addon.id },
         `Fetched addon successfully`
@@ -489,7 +488,6 @@ export class InsurerAddonsService {
           limit: items.length,
         };
       }
-      console.log(filters, "kmknnk")
       // --- Fetch paginated insurer addons ---
       const [addons, total] = await this.repo.runInTransaction(async () => [
         await this.repo.findAll<any>('insurerAddon', {
@@ -540,7 +538,6 @@ export class InsurerAddonsService {
           this.grpcValidator.verify('masters', 'getGeneralKeyValueStore', { id }, 'general policy type', { returnData: true }).catch(() => null)
         )),
       ]);
-      console.log('addonsMasteraddonsMaster', addonsMaster);
 
       // --- Map data with master info ---
 

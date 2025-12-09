@@ -1357,6 +1357,7 @@ message ListGeneralDiscountRequest {
   bool isDeleted = 13;
   bool dropdown = 14;       
   string sortOrder =15;
+  string searchTerm=16;
 }
 
 message SearchGeneralDiscountRequest {

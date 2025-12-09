@@ -8,8 +8,8 @@ export class WorkflowDictionaryGrpcController {
 
   @GrpcMethod('OrchestrationService', 'CreateWorkflowDictionary')
   async createWorkflowDictionary(data: any) {   
-    const workflow = await this.workflowDictionaryService.createWorkflowDictionary(data);
-    return  workflow 
+    const workflow_dictionary = await this.workflowDictionaryService.createWorkflowDictionary(data);
+    return workflow_dictionary
   }
 
   @GrpcMethod('OrchestrationService', 'GetWorkflowDictionary')
@@ -27,8 +27,6 @@ export class WorkflowDictionaryGrpcController {
   async updateWorkflowDictionary(data: any) {
     const { id, ...dto } = data;
     const workflow = await this.workflowDictionaryService.updateWorkflowDictionary(id, dto);
-    console.log('workflowworkflow',workflow);
-    
     return  workflow
   }
 
@@ -47,7 +45,6 @@ export class WorkflowDictionaryGrpcController {
   async deleteWorkflowDictionaries(data: { ids: string[]; deleted_by?: string }) {
     const result = await this.workflowDictionaryService.deleteWorkflowDictionaries(
       data.ids,
-      data.deleted_by,
     );
     return result;
   }

@@ -10,7 +10,6 @@ export class InsVehBodytypeController {
   @GrpcMethod('MotorInsuranceService', 'CreateInsVehBodyType')
   async createBodyType(data: CreateInsurerVehBodyTypeDto) {
     const created = await this.bodyTypeService.createVehicleBodyType(data);
-    console.log('createdcreated', created);
 
     return { bodyType: created };
   }
@@ -25,7 +24,6 @@ export class InsVehBodytypeController {
   @GrpcMethod('MotorInsuranceService', 'UpdateInsVehBodyType')
   async updateBodyType(data: { id: string } & UpdateInsurerVehBodyTypeDto) {
     const updated = await this.bodyTypeService.updateVehicleBodyType(data);
-    console.log('updatedupdatedupdated', updated);
     return {bodyType : updated}
   }
 

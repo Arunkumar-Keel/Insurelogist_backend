@@ -14,14 +14,11 @@ export class FormBlueprintController {
   @GrpcMethod('ApiEngineService', 'CreateFormBlueprint')
   @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
   async createFormBlueprint(data: any) {
-    console.log('dataaaaaa in ctrl', data);
     
     try {
       const dto = this.parseJsonFields(data);
-      console.log('parsed data:', dto );
       
       const create = await this.formBlueprintService.createFormBlueprint(dto);      
-      console.log('response recieved', create);
       
       return {
         form_blueprint: this.stringifyJsonFields(create)

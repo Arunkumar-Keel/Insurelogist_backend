@@ -15,14 +15,27 @@ service OrchestrationService  {
  rpc Ping(PingRequest) returns (PingResponse);
  rpc TransformData (TransformRequest) returns (TransformResponse);
  rpc WorkFlowOrchestrator(WorkFlowOrchestrartorRequest) returns (WorkFlowOrchestratorResponse);
-rpc CreateWorkflowDictionary (CreateWorkflowDictionaryRequest) returns (WorkflowDictionaryResponse);
 
 
 rpc CreateOrchestrationKeyValueCategory(CreateKeyValueCategoryRequest) returns (CreateKeyValueCategoryResponse);
   rpc GetOrchestrationKeyValueCategory(GetRequest) returns (CreateKeyValueCategoryResponse);
   rpc ListOrchestrationKeyValueCategory(ListKeyValueCategoryRequest) returns (KeyValueCategoryList); 
   rpc UpdateOrchestrationKeyValueCategory(UpdateKeyValueCategoryRequest) returns (CreateKeyValueCategoryResponse);
-  rpc DeleteOrchestrationKeyValueCategor(DeleteRequest) returns (Empty);
+  rpc deleteOrchestrationKeyValueCategory(DeleteRequest) returns (Empty);
+
+
+  rpc createOrchestrationKeyValueStore(CreateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
+  rpc GetOrchestrationKeyValueStore(GetRequest) returns (CreateKeyValueStoreResponse);
+  rpc ListOrchestrationKeyValueStore(ListKeyValueStoreRequest) returns (KeyValueStoreList); 
+  rpc UpdateOrchestrationKeyValueStore(UpdateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
+  rpc DeleteOrchestrationKeyValueStore(DeleteRequest) returns (Empty);
+
+
+   rpc CreateWorkflowDictionary (CreateWorkflowDictionaryRequest) returns (WorkflowDictionary);
+  rpc GetWorkflowDictionary (GetRequest) returns (WorkflowDictionary);
+  rpc UpdateWorkflowDictionary (UpdateWorkflowDictionaryRequest) returns (WorkflowDictionary);
+  rpc ListWorkflowDictionaries (ListWorkflowDictionariesRequest) returns (ListWorkflowDictionariesResponse);
+  rpc DeleteWorkflowDictionaries (DeleteRequest) returns (DeleteWorkflowDictionariesResponse);
 
 }
 
@@ -49,18 +62,7 @@ message WorkFlowOrchestratorResponse{
     map<string, string> result = 1;
 }
 
-message CreateWorkflowDictionaryRequest {
-  string code = 1;
-  string name = 2;
-  string gProductId = 3;
-  string iRegistryId = 4;
-  optional string workflowCategoryId = 5;
-  optional string description = 6;
-  string version = 7;
-  optional string effective_from = 8;
-  optional string effective_to = 9;
-  optional bool is_active = 10;
-}
+
 message WorkflowDictionary {
   string id = 1;
   string code = 2;
@@ -70,21 +72,19 @@ message WorkflowDictionary {
   optional string workflowCategoryId = 6;
   optional string description = 7;
   string version = 8;
-  optional string effective_from = 9;
-  optional string effective_to = 10;
-  bool is_active = 11;
-  bool is_deleted = 12;
-  optional string created_by = 13;
-  optional string updated_by = 14;
-  optional string deleted_by = 15;
-  string created_at = 16;
-  string updated_at = 17;
-  optional string deleted_at = 18;
+  optional string effectiveFrom = 9;
+  optional string effectiveTo = 10;
+  bool isActive = 11;
+  bool isDeleted = 12;
+  optional string createdBy = 13;
+  optional string updatedBy = 14;
+  optional string deletedBy = 15;
+  string createdAt = 16;
+  string updatedAt = 17;
+  optional string deletedAt = 18;
   string gProductName = 19;
 }
-message WorkflowDictionaryResponse {
-  WorkflowDictionary workflow_dictionary = 1;
-}
+
 
 
 
@@ -95,8 +95,16 @@ message CreateKeyValueCategoryRequest {
   optional string parentCategoryId =4;
   string code=5;
 }
-message GetRequest {string id = 1;}
-
+message GetRequest {string id = 1;RequestMetadata meta =2;}
+message RequestMetadata {
+  string requestId = 1;
+  string correlationId = 2;
+  string ipAddress = 3;
+  string userAgent = 4;
+  string createdBy=5;
+  string updatedBy=6;
+  map<string, string> additional = 7; 
+}
 
 message CreateKeyValueCategoryResponse {
   string id = 1;
@@ -134,6 +142,8 @@ message CategoryKeyList {
 
 message DeleteRequest { 
   string ids = 1; 
+  RequestMetadata meta =2;
+
 }
 
 message ListKeyValueCategoryRequest {
@@ -155,7 +165,119 @@ message UpdateKeyValueCategoryRequest {
   optional string categoryName = 2;
   optional string description = 3;
   optional string parentCategoryId = 4;
-  optional bool isActive = 5;
+  optional string code=5;
+  optional bool isActive = 6;
 }
 
 message Empty {}
+message CreateKeyValueStoreRequest {
+  string categoryId = 1;
+  string keyName = 2;
+  optional string parentKeyId = 3;
+  optional string metadata = 4;
+  optional  bool isActive = 5;
+}
+
+message CreateKeyValueStoreResponse {
+  string id = 1;
+  string categoryId = 2;
+  string keyName = 3;
+  string parentKeyId = 4;
+  string metadata = 5;
+  bool isActive = 6;
+  bool isDeleted = 7;                    
+  string createdBy = 8;                
+  string updatedBy = 9;               
+  string createdAt = 10;               
+  string updatedAt = 11;               
+  KeyValueCategory category = 12;
+  ParentKeyValue parent = 13;                    
+  repeated CreateKeyValueStoreResponse keyValues = 14;
+  
+}
+
+message KeyValueCategory {
+  string id = 1;
+  string categoryName = 2;
+  string description = 3;
+  string code=4;
+}
+message ParentKeyValue {
+  string id = 1;
+  string keyName = 2;
+}
+message ListKeyValueStoreRequest {optional int32 page = 1;optional int32 limit = 2; optional string categoryId = 3;optional string keyName = 4;optional bool isActive = 5;optional string createdBy = 6;optional string updatedBy = 7;optional bool isDeleted = 8;optional string sortBy=9;optional string sortOrder=10;optional bool dropdown=11;optional string parentKeyId=12;optional string searchTerm=13;optional bool parent=14;optional string code=15;}
+message KeyValueStoreList {
+  repeated CreateKeyValueStoreResponse items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+
+message UpdateKeyValueStoreRequest {
+  string id = 1;
+ optional string categoryId = 2;
+ optional string keyName = 3;
+ optional string parentKeyId = 4;
+ optional bool isActive = 5;
+ optional string metadata = 6;
+
+}
+
+
+
+
+message CreateWorkflowDictionaryRequest {
+  string code = 1;
+  string name = 2;
+  string gProductId = 3;
+  string iRegistryId = 4;
+  optional string workflowCategoryId = 5;
+  optional string description = 6;
+  string version = 7;
+  optional string effective_from = 8;
+  optional string effective_to = 9;
+  optional bool is_active = 10;
+}
+
+message UpdateWorkflowDictionaryRequest {
+  string id = 1;
+  optional string code = 2;
+  optional string name = 3;
+  optional string gProductId = 4;
+  optional string iRegistryId = 5;
+  optional string workflowCategoryId = 6;
+  optional string description = 7;
+  optional string version = 8;
+  optional string effective_from = 9;
+  optional string effective_to = 10;
+  optional bool is_active = 11;
+}
+
+
+
+message ListWorkflowDictionariesRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  map<string, string> filters = 3;
+}
+
+
+message WorkflowDictionaryResponse {
+  WorkflowDictionary workflow_dictionary = 1;
+}
+
+message ListWorkflowDictionariesResponse {
+  repeated WorkflowDictionary workflow_dictionaries = 1;
+  int32 total_count = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message DeleteWorkflowDictionariesResponse {
+  bool success = 1;
+  int32 deleted_count = 2;
+  repeated string failed_ids = 3;
+}
+
+//work Flow steps

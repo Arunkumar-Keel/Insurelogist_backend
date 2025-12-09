@@ -3,7 +3,7 @@ import { OrchestrationKeyValueStoreService } from './orchestration-key-value-sto
 import { GrpcMethod } from '@nestjs/microservices';
 import { ListOrchestrationKeyValueStoreDto, UpdateOrchestrationKeyValueStoreDto } from './dto/key-value-store.dto';
 
-@Controller('api-engine-key-value-store')
+@Controller('orchestration-key-value-store')
 export class OrchestrationKeyValueStoreController {
   constructor(private readonly orchestrationKeyValueStoreService: OrchestrationKeyValueStoreService) { }
 
@@ -28,7 +28,7 @@ async createOrchestrationKeyValueStore(data: any & { meta?: any }) {
 }
 
 
-  @GrpcMethod('ApiEngineService', 'GetOrchestrationKeyValueStore')
+  @GrpcMethod('OrchestrationService', 'GetOrchestrationKeyValueStore')
  async getOrchestrationKeyValueStore(data: { id: string;meta?: any }) {
   const store = await this.orchestrationKeyValueStoreService.getOrchestrationKeyValueStore(data.id,data.meta);
   if (!store) {
@@ -42,7 +42,7 @@ async createOrchestrationKeyValueStore(data: any & { meta?: any }) {
 
  
 
-  @GrpcMethod('ApiEngineService', 'ListOrchestrationKeyValueStore')
+  @GrpcMethod('OrchestrationService', 'ListOrchestrationKeyValueStore')
   async listOrchestrationKeyValueStore(payload: ListOrchestrationKeyValueStoreDto): Promise<{
     items: any[];
     total: number;
@@ -99,7 +99,7 @@ async createOrchestrationKeyValueStore(data: any & { meta?: any }) {
     };
   }
 
- @GrpcMethod('ApiEngineService', 'UpdateOrchestrationKeyValueStore')
+ @GrpcMethod('OrchestrationService', 'UpdateOrchestrationKeyValueStore')
 async updateOrchestrationKeyValueStore(data: { id: string;meta?:any } & UpdateOrchestrationKeyValueStoreDto) {
   const { id,meta, ...dto } = data;
 
@@ -121,8 +121,8 @@ async updateOrchestrationKeyValueStore(data: { id: string;meta?:any } & UpdateOr
 }
 
 
-  @GrpcMethod('ApiEngineService', 'DeleteOrchestrationKeyValueStore')
-  async deleteApiEngineKeyValueStore(data: { ids: string[],meta?: any }) {
+  @GrpcMethod('OrchestrationService', 'DeleteOrchestrationKeyValueStore')
+  async deleteOrchestrationKeyValueStore(data: { ids: string[],meta?: any }) {
     await this.orchestrationKeyValueStoreService.deleteOrchestrationKeyValueStore(data.ids,data.meta); return {};
   }
 

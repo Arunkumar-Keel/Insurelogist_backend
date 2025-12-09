@@ -15,7 +15,6 @@ export class SchemaOverlayService {
    }
     async createSchemaOverlay(payload: { meta?: any } & CreateSchemaOverlayDto) {
     const { meta, ...dto } = payload;
-    console.log(dto,"jnnjjnjnn")
     const baseSchema = await this.repo.findFirst('schema', {
       id: dto.baseSchemaId,
       isDeleted: false,
