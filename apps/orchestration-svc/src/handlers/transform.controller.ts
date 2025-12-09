@@ -14,7 +14,7 @@ export class TransformController {
   @GrpcMethod('OrchestrationService', 'TransformData')
   async transformData(request: any) {
     const { internalData, mappings } = request;
-         const result = await this.transformService.transformInternalToExternal(
+         const result = await this.transformService.transformData(
       internalData,
       mappings
     );

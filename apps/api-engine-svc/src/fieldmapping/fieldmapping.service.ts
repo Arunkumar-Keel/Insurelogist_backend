@@ -315,17 +315,17 @@ export class FieldmappingService {
       throw error;
     }
   }
- async getFieldMap(iRegistryId: string, apiCategoryId: string, meta?: any) {
+ async getFieldMap(iRegistryId: string, apiCategoryId: string, dataDirectionId?: string) {
   try {
     const fields = await this.repo.findAll<any>('fieldMapping', {
       where: {
         iRegistryId,
         apiCategoryId,
+        dataDirectionId,
         isDeleted: false,
       },
       
     });
-    console.log(fields,"fields")
     if (!fields || fields.length === 0) {
       this.logger.warn(
         { action: 'GET_FIELD_MAPPING_NOT_FOUND', iRegistryId, apiCategoryId },
@@ -341,21 +341,7 @@ export class FieldmappingService {
       'Field mappings fetched successfully'
     );
 
-    await this.auditHelper
-      .log({
-        entityId: `${iRegistryId}-${apiCategoryId}`,
-        actionDesc: 'VIEW',
-        sourceService: 'api-engine-service',
-        severity: 'INFO',
-        fullAfterData: result,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      })
-      .catch((err) =>
-        this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
-      );
+   
 
     return result;
   } catch (error) {
@@ -370,20 +356,8 @@ export class FieldmappingService {
       'Error occurred while fetching Field Mappings'
     );
 
-    await this.auditHelper
-      .log({
-        actionDesc: 'VIEW',
-        sourceService: 'api-engine-service',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      })
-      .catch((err) =>
-        this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
-      );
+   
+
 
     throw error;
   }
