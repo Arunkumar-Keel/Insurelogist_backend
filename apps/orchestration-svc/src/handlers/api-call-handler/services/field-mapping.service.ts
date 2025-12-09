@@ -62,13 +62,12 @@ export class FieldMappingService {
     inputData: Record<string, any>,
     insurerRegistryId: string,
     apiCategoryId: string,
-    mappings: any[]
+    // mappings: any[]
   ): Promise<Record<string, any>> {
     try {
       this.logger.debug(`Delegating request transformation to DataTransformerService`, {
         insurerRegistryId,
         apiCategoryId,
-        fieldCount: mappings.length
       });
 
       const transformationConfig: TransformationConfig = {
