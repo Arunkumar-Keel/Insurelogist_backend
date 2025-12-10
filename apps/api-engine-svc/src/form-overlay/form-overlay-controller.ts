@@ -10,7 +10,6 @@ export class FormOverlayController {
   @GrpcMethod('ApiEngineService', 'CreateFormOverlay')
   async createFormOverlay(data: CreateFormOverlayDto) {
     const create = await this.formOverlayService.createFormOverlay(data);
-    console.log('Server - Service returned:', JSON.stringify(create, null, 2));
     return { form_overlay: create };
   }
 

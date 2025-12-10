@@ -51,11 +51,11 @@ export class CreateAddressDto {
   landmark?: string;
 
   @ApiProperty({ example: '0ec08aa8-4e4a-4db9-b229-100ba2f3f4d6', description: 'Pin code ID' })
-  @IsUUID()
+ @IsString()
   pinCodeId: string;
 
   @ApiProperty({ example: 'addc5711-8c63-48a6-9362-13022bcf2be4', description: 'City ID' })
-  @IsUUID()
+  @IsString()
   cityId: string;
 
   

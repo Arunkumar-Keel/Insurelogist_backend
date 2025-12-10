@@ -19,10 +19,7 @@ export class InsurerRegistryService {
   /** CREATE */
   async createInsurerRegistry(dto: any) {
     try {
-      console.log(
-        "Service - Create DTO received:",
-        JSON.stringify(dto, null, 2)
-      );
+     
 
       if (!dto.gInsurerId) {
         throw ResponseFactory.badRequest(
@@ -51,7 +48,6 @@ export class InsurerRegistryService {
       let productEnv: any;
 
       if (existingRegistry) {
-        console.log("Service - Registry already exists, checking product...");
 
         // Check if product combination already exists
         const existingProduct =
@@ -139,7 +135,6 @@ export class InsurerRegistryService {
           },
         });
 
-        console.log("Service - Registry created:", registry.id);
 
         product = await this.prisma.insurerProductRegistry.create({
           data: {
@@ -167,10 +162,7 @@ export class InsurerRegistryService {
       }
 
       const response = this.mapToResponse(registry, product, productEnv);
-      console.log(
-        "Service - Mapped response:",
-        JSON.stringify(response, null, 2)
-      );
+   
 
       return { insurer_registry: response };
     } catch (error) {
@@ -184,7 +176,6 @@ export class InsurerRegistryService {
   /** GET BY ID */
   async getInsurerRegistry(id: string) {
     try {
-      console.log("Service - Get by ID:", id);
 
       if (!id || !id.trim()) {
         throw ResponseFactory.badRequest("Invalid ID provided");
@@ -196,8 +187,6 @@ export class InsurerRegistryService {
           isDeleted: false,
         },
       });
-
-      console.log("Service - Registry found:", registry);
 
       if (!registry) {
         throw ResponseFactory.notFound(
@@ -216,7 +205,6 @@ export class InsurerRegistryService {
         },
       });
 
-      console.log("Service - Product found:", product);
 
       const productEnv = product
         ? await this.prisma.insurerProductRegistryEnv.findFirst({
@@ -230,13 +218,9 @@ export class InsurerRegistryService {
           })
         : null;
 
-      console.log("Service - ProductEnv found:", productEnv);
 
       const response = this.mapToResponse(registry, product, productEnv);
-      console.log(
-        "Service - Final mapped response:",
-        JSON.stringify(response, null, 2)
-      );
+     
 
       return { insurer_registry: response };
     } catch (error) {
@@ -249,10 +233,7 @@ export class InsurerRegistryService {
 
   async updateInsurerRegistry(dto: any) {
     try {
-      console.log(
-        "Service - Update DTO received:",
-        JSON.stringify(dto, null, 2)
-      );
+    
 
       if (!dto.id) {
         throw ResponseFactory.badRequest("ID is required for update");
@@ -290,7 +271,6 @@ export class InsurerRegistryService {
         data: updateData,
       });
 
-      console.log("Service - Updated registry:", updatedRegistry.id);
 
       const updatedProduct = await this.prisma.insurerProductRegistry.findFirst(
         {
@@ -321,10 +301,7 @@ export class InsurerRegistryService {
         updatedProduct,
         productEnv
       );
-      console.log(
-        "Service - Mapped update response:",
-        JSON.stringify(response, null, 2)
-      );
+   
 
       return { insurer_registry: response };
     } catch (error) {
@@ -345,10 +322,7 @@ export class InsurerRegistryService {
     [key: string]: any;
   }) {
     try {
-      console.log(
-        "Service - List filters received:",
-        JSON.stringify(filters, null, 2)
-      );
+    
 
       const {
         page,
@@ -376,10 +350,7 @@ export class InsurerRegistryService {
           },
         });
 
-        console.log(
-          "Service - Dropdown mode - Found registries:",
-          registries.length
-        );
+       
 
         const items = registries.map((reg) => ({
           id: reg.id,
@@ -421,7 +392,6 @@ export class InsurerRegistryService {
         this.prisma.insurerRegistry.count({ where }),
       ]);
 
-      console.log("Service - Found registries:", registries.length);
 
       const items = registries.map((reg) => {
         const product = reg.InsurerProductRegistry?.[0] || null;
@@ -429,7 +399,6 @@ export class InsurerRegistryService {
         return this.mapToResponse(reg, product, productEnv);
       });
 
-      console.log("Service - Mapped items:", items.length);
 
       return {
         insurer_registries: items,
@@ -447,8 +416,6 @@ export class InsurerRegistryService {
 
   async deleteInsurerRegistries(ids: string[], deletedBy?: string) {
     try {
-      console.log("Service - Delete IDs received:", ids);
-      console.log("Service - Deleted by:", deletedBy);
 
       const failedIds: string[] = [];
       let deletedCount = 0;
@@ -460,7 +427,6 @@ export class InsurerRegistryService {
           });
 
           if (!existing || existing.isDeleted) {
-            console.log("Service - Registry not found or already deleted:", id);
             failedIds.push(id);
             continue;
           }
@@ -507,7 +473,6 @@ export class InsurerRegistryService {
           });
 
           deletedCount++;
-          console.log("Service - Successfully deleted:", id);
         } catch (err) {
           console.error(`Service - Failed to delete registry ${id}:`, err);
           failedIds.push(id);
@@ -520,7 +485,6 @@ export class InsurerRegistryService {
         failed_ids: failedIds,
       };
 
-      console.log("Service - Delete result:", JSON.stringify(result, null, 2));
       return result;
     } catch (error) {
       console.error("Service - Delete Error:", error);
@@ -555,12 +519,7 @@ export class InsurerRegistryService {
       deletedAt: reg.deleted_at ? reg.deletedAt.toISOString() : "",
     };
 
-    console.log("Service - Mapping response:", {
-      registryId: reg.id,
-      hasProduct: !!product,
-      hasProductEnv: !!productEnv,
-      response,
-    });
+    
 
     return response;
   }

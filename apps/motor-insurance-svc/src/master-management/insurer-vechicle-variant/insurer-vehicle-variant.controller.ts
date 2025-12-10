@@ -29,7 +29,6 @@ export class InsurerVariantController {
   async listVariants(data: { page: number; limit: number; filters?: Record<string, string> }) {    
     const page = data.page || 1;
     const limit = data.limit || 10;
-    console.log('data', data);
     
     const filterMap = data.filters || {};
     

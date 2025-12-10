@@ -244,7 +244,6 @@ export class ApiEngineKeyValueStoreService {
       'apiEngineKeyValueStore',
       { where: { keyName, isDeleted: false } }
     );
-console.log(stores,"storesss")
     if (!stores.length) {
       return ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND);
     }  

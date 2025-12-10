@@ -12,7 +12,6 @@ export class InsurerCoverageController {
 
   @GrpcMethod('MotorInsuranceService', 'CreateInsurerCoverage')
   async createInsurerCoverage(data: CreateInsurerCoverageDto & { meta?: any }) {
-    console.log('dataaaaaaaaaaaaa', data);
     
     const create = await this.insurerCoverageService.createInsurerCoverage(data);
     return {coverage : create}

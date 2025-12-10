@@ -54,7 +54,6 @@ async listGeneralDiscount(data: {
     searchTerm,
     ...filters
   } = data;
-
   // Remove undefined values from filters
   const cleanFilters: Record<string, any> = {};
   Object.keys(filters).forEach(key => {

@@ -327,7 +327,6 @@ export class InsurerFinancerService {
       const enrichedItems = await Promise.all(
         items.map(item => this.enrichFinancerData(item))
       );
-      console.log('enrichedItemsenrichedItems', enrichedItems);
       
       return { items: enrichedItems, totalItems };
     } catch (error) {

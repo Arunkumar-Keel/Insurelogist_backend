@@ -10,7 +10,6 @@ export class FormTemplateController {
 
   @GrpcMethod('ApiEngineService', 'CreateFormTemplate')
   async createFormTemplate(data: any) {
-    console.log('payload received in svc ctrl:', data);
     
     const dto = this.parseJsonFields(data);
     const formTemplate = await this.formTemplateService.createFormTemplate(dto);

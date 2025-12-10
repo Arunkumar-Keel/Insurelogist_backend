@@ -64,18 +64,15 @@ export class FormBlueprintService implements OnModuleInit {
     console.log('grpcPayloadgrpcPayload', grpcPayload);
     
     const response = await firstValueFrom(this.grpcService.CreateFormBlueprint(grpcPayload));    
-    console.log('responseresponse', response);
     
     if (!response?.formBlueprint) {
       throw new Error('Invalid response from gRPC service');
     }
     const parseTheData  = this.parseJsonFields(response.formBlueprint);
-    console.log('parseTheDataparseTheData', parseTheData);
     return parseTheData
   }
 
   async getFormBlueprint(id: string) {
-    console.log('Client - Get request:', id);
     const response = await firstValueFrom(this.grpcService.GetFormBlueprint({ id }));
     
     if (!response?.formBlueprint) {

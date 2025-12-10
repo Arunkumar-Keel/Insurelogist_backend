@@ -81,7 +81,6 @@ export class CountryService {
         ...dto,
         logo: uploadedFilename,
       };
-console.log('payloadpayload', payload);
 
       const country = await firstValueFrom(
         this.grpcService.createGeneralCountry(payload)
