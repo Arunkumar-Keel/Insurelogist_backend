@@ -2,10 +2,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { firstValueFrom, Observable } from 'rxjs';
 import type { ClientGrpc } from '@nestjs/microservices';
-import { CreateWorkflowDto } from "./dto/workFlowOrchestrator.dto";
+import { CreateWorkflowDto } from "./dto/Orchestrator.dto";
 
 interface OrchestratorServiceGrpc {
-  CreateOrchestratorData(data: CreateWorkflowDto): Observable<any>;
+  WorkFlowOrchestrator(data: CreateWorkflowDto): Observable<any>;
 }
 
 @Injectable()
@@ -20,7 +20,7 @@ export class OrchestratorService {
    async createWorkFlowOrchestration(
     dto: CreateWorkflowDto,
   ): Promise<any> {
-    return await firstValueFrom(this.grpcService.CreateOrchestratorData(dto));
+    return await firstValueFrom(this.grpcService.WorkFlowOrchestrator(dto));
   }
  
 }

@@ -1,13 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { StepExecutorService } from './step-executor.service';
-import { DynamicGrpcValidationService } from '../../../../libs/grpc/dynamic-grpc-validation.service';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class WorkflowExecutorService {
   private readonly logger = new Logger(WorkflowExecutorService.name);
 
   constructor(
-    private readonly grpcValidator: DynamicGrpcValidationService,
+    private readonly prisma: PrismaService,
     private readonly stepExecutor: StepExecutorService
   ) {}
 
@@ -26,35 +26,54 @@ export class WorkflowExecutorService {
       });
 
       let currentStepInput = inputData;
-      let lastStepOutput = null;
+      let lastStepOutput : any = null;
+      const executionContext: Record<string, any> = {
+        workflowInstanceId: workflowInstance.id,
+        insurerRegistryId: workflowInstance.iRegistryId
+      };
 
       // Execute steps in order
       for (const step of workflowDefinition.steps || []) {
         this.logger.debug('Executing step', {
-          stepCode: step.step_code,
-          stepOrder: step.step_order
+          stepCode: step.stepCode,
+          stepOrder: step.stepOrder,
+          stepType: step.stepType?.keyName
         });
+
+        // Check dependencies before executing
+        const canExecute = await this.checkStepDependencies(
+          step,
+          workflowInstance.id
+        );
+
+        if (!canExecute) {
+          this.logger.warn('Step dependencies not met, skipping', {
+            stepCode: step.stepCode
+          });
+          continue;
+        }
 
         // Create step instance
         const stepInstance = await this.createStepInstance(
           workflowInstance.id,
-          step
+          step.id
         );
 
-        // Execute step
+        // Execute step with execution context
         const stepResult = await this.stepExecutor.executeStep(
           stepInstance,
           step,
-          currentStepInput
+          currentStepInput,
+          executionContext
         );
 
         // Update step instance with result
         await this.updateStepInstance(stepInstance.id, stepResult);
 
         // If step failed and not optional, stop workflow
-        if (!stepResult.success && !step.is_optional) {
+        if (!stepResult.success && !step.isOptional) {
           this.logger.error('Step execution failed, stopping workflow', {
-            stepCode: step.step_code,
+            stepCode: step.stepCode,
             error: stepResult.error
           });
 
@@ -72,6 +91,9 @@ export class WorkflowExecutorService {
             ...stepResult.outputData
           };
           lastStepOutput = stepResult.outputData;
+          
+          // Update execution context
+          executionContext[step.stepCode] = stepResult.outputData;
         }
       }
 
@@ -104,53 +126,144 @@ export class WorkflowExecutorService {
   }
 
   /**
-   * Create step instance
+   * Check if step dependencies are satisfied
    */
-  private async createStepInstance(workflowInstanceId: string, step: any) {
-    // Get status key-value ID for "pending"
-    const pendingStatus = await this.prisma.apiEngineKeyValueStore.findFirst({
-      where: {
-        keyName: 'pending',
-        category: {
-          categoryName: 'workflow_step_status'
-        }
-      }
-    });
+  private async checkStepDependencies(
+    step: any,
+    workflowInstanceId: string
+  ): Promise<boolean> {
+    if (!step.dependencies || step.dependencies.length === 0) {
+      return true; // No dependencies, can execute
+    }
 
-    return await this.prisma.workflowStepInstance.create({
-      data: {
-        workflowInstanceId,
-        workflowStepId: step.id,
-        stepStatusId: pendingStatus?.id || 'pending',
-        retryCount: 0
+    for (const dependency of step.dependencies) {
+      const dependentStepInstance = await this.prisma.workflowStepInstance.findFirst({
+        where: {
+          workflowInstanceId,
+          workflowStepId: dependency.dependsOnStepId,
+          isDeleted: false
+        },
+        include: {
+          status: true
+        }
+      });
+
+      if (!dependentStepInstance) {
+        this.logger.warn('Dependent step not found', {
+          dependsOnStepId: dependency.dependsOnStepId
+        });
+        return false;
       }
-    });
+
+      // Check dependency type
+      const dependencyTypeName = dependency.dependencyType?.keyName;
+
+      switch (dependencyTypeName) {
+        case 'prerequisite':
+          if (dependentStepInstance.status.keyName !== 'completed') {
+            return false;
+          }
+          break;
+        
+        case 'conditional':
+          if (dependentStepInstance.status.keyName !== 'completed') {
+            return false;
+          }
+          // TODO: Evaluate condition expression
+          break;
+        
+        default:
+          // For other dependency types, just check if completed
+          if (dependentStepInstance.status.keyName !== 'completed') {
+            return false;
+          }
+      }
+    }
+
+    return true;
+  }
+
+  /**
+   * Create step instance in database
+   */
+  private async createStepInstance(
+    workflowInstanceId: string,
+    workflowStepId: string
+  ) {
+    try {
+      const pendingStatus = await this.prisma.orchestKeyValueStore.findFirst({
+        where: {
+          keyName: 'pending',
+          category: {
+            categoryName: 'WorkflowStepStatus'
+          },
+          isActive: true,
+          isDeleted: false
+        }
+      });
+
+      if (!pendingStatus) {
+        throw new Error('Step status "pending" not found in key-value store');
+      }
+
+      const stepInstance = await this.prisma.workflowStepInstance.create({
+        data: {
+          workflowInstanceId,
+          workflowStepId,
+          stepStatusId: pendingStatus.id,
+          retryCount: 0,
+          startedAt: new Date()
+        }
+      });
+
+      return stepInstance;
+    } catch (error) {
+      this.logger.error('Failed to create step instance', {
+        workflowInstanceId,
+        workflowStepId,
+        error: error.message
+      });
+      throw error;
+    }
   }
 
   /**
    * Update step instance with result
    */
   private async updateStepInstance(stepInstanceId: string, result: any) {
-    // Get status key-value ID
-    const statusKeyName = result.success ? 'completed' : 'failed';
-    const status = await this.prisma.apiEngineKeyValueStore.findFirst({
-      where: {
-        keyName: statusKeyName,
-        category: {
-          categoryName: 'workflow_step_status'
+    try {
+      const statusKeyName = result.success ? 'completed' : 'failed';
+      const status = await this.prisma.orchestKeyValueStore.findFirst({
+        where: {
+          keyName: statusKeyName,
+          category: {
+            categoryName: 'WorkflowStepStatus'
+          },
+          isActive: true,
+          isDeleted: false
         }
-      }
-    });
+      });
 
-    return await this.prisma.workflowStepInstance.update({
-      where: { id: stepInstanceId },
-      data: {
-        stepStatusId: status?.id || statusKeyName,
-        outputData: result.outputData,
-        errorMessage: result.error?.message,
-        completedAt: new Date(),
-        updatedAt: new Date()
+      if (!status) {
+        this.logger.warn(`Status "${statusKeyName}" not found, skipping update`);
+        return;
       }
-    });
+
+      await this.prisma.workflowStepInstance.update({
+        where: { id: stepInstanceId },
+        data: {
+          stepStatusId: status.id,
+          outputData: result.outputData || undefined,
+          errorMessage: result.error?.message || null,
+          completedAt: new Date()
+        }
+      });
+    } catch (error) {
+      this.logger.error('Failed to update step instance', {
+        stepInstanceId,
+        error: error.message
+      });
+      // Don't throw - this is cleanup
+    }
   }
 }
