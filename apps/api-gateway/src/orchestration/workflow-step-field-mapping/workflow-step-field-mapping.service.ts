@@ -23,10 +23,10 @@ interface IApiEngineServiceGrpc {
 export class WorkflowStepFieldMappingService {
   private grpcService: IApiEngineServiceGrpc;
     
-      constructor(@Inject('API_ENGINE') private readonly client: ClientGrpc) { }
+      constructor(@Inject('ORCHESTRATION_SVC') private readonly client: ClientGrpc) { }
     
       onModuleInit() {
-        this.grpcService = this.client.getService<IApiEngineServiceGrpc>('ApiEngineService');
+        this.grpcService = this.client.getService<IApiEngineServiceGrpc>('OrchestrationService');
       }
       async createWorkflowStepFieldMapping(dto: CreateWorkflowStepFieldMappingDto,meta?: Record<string, any>) {
            

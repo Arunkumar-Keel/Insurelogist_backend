@@ -1,6 +1,6 @@
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { Inject, Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma-service/prisma.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
 import { CreateWorkflowStepFieldMappingDto, UpdateWorkflowStepFieldMappingDto } from './dto/workflow-step-field-mapping.dto';
@@ -35,7 +35,7 @@ export class WorkflowStepFieldMappingService {
 
         return ResponseFactory.notFound(ResponseMessages.FIELD_DICTIONARY.NOT_FOUND);
       }
-      const dataExists = await this.repo.findFirst('apiEngineKeyValueStore', { id: dto.dataDirectionId, isDeleted: false });
+      const dataExists = await this.repo.findFirst('orchestKeyValueStore', { id: dto.dataDirectionId, isDeleted: false });
       if (!dataExists) {
         this.logger.warn(`field not found for dataDirectionId: ${dto.dataDirectionId}`);
 
@@ -221,7 +221,7 @@ export class WorkflowStepFieldMappingService {
         }
       }
       if (dto.dataDirectionId) {
-        const dataExists = await this.repo.findFirst('apiEngineKeyValueStore', {
+        const dataExists = await this.repo.findFirst('orchestKeyValueStore', {
           id: dto.dataDirectionId,
           isDeleted: false,
         });

@@ -21,7 +21,6 @@ import { ApiRegistryModule } from './api-registry/api-registry.module';
 import { ApiEndpointsModule } from './api-endpoints/api-endpoints.module';
 import { ApiOperationModule } from './api-operation/api-operation.module';
 import { WorkflowBindingModule } from './workflow-binding/workflow-binding.module';
-import { WorkflowStepFieldMappingModule } from './workflow-step-field-mapping/workflow-step-field-mapping.module';
 import { WorkFlowStepsModule } from './workFlow-steps/workFlow-steps.module';
 import { WorkFlowStepDependencyModule } from './workFlow-stepDependency/workflow-step-dependency.module';
 import { TransformFnDictionaryModule } from './transform-fn-dictionary/transform-fn-dictionary.module';
@@ -67,7 +66,6 @@ import { TransformFnDictionaryModule } from './transform-fn-dictionary/transform
     ApiEndpointsModule,
     ApiOperationModule,
     WorkflowBindingModule,
-    WorkflowStepFieldMappingModule,
     WorkFlowStepsModule,
     WorkFlowStepDependencyModule,
     TransformFnDictionaryModule

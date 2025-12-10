@@ -8,9 +8,10 @@ import { workFlowDictionaryModule } from './workFlow-Dictionary/workFlow-diction
 import { OrchestrationKeyValueCategoryModule } from './orchestration-key-value-category/orchestration-key-value-category.module';
 import { AppLoggerModule } from '@app/shared/logger';
 import { OrchestrationKeyValueStoreModule } from './orchestration-key-value-store/orchestration-key-value-store.module';
+import { WorkflowStepFieldMappingModule } from './workflow-step-field-mapping/workflow-step-field-mapping.module';
 
 @Module({
-  imports: [ApiCallHandlerModule, AppConfigModule,TransformModule,workFlowDictionaryModule,OrchestrationKeyValueCategoryModule,AppLoggerModule,OrchestrationKeyValueStoreModule
+  imports: [ApiCallHandlerModule, AppConfigModule,TransformModule,workFlowDictionaryModule,OrchestrationKeyValueCategoryModule,AppLoggerModule,OrchestrationKeyValueStoreModule,WorkflowStepFieldMappingModule
   ],
   controllers: [OrchestrationSvcController],
   providers: [OrchestrationSvcService],

@@ -24,7 +24,6 @@ export class OrchestrationKeyValueStoreService {
     payload: { meta?: any } & CreateOrchestrationKeyValueStoreDto
   ) {
     const { meta, ...dto } = payload;
-    console.log(payload,"jnjnnjnj")
 
     try {
       const category = await this.repo.findFirst<OrchestrationKeyValueCategory>(

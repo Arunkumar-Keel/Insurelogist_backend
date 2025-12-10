@@ -10,6 +10,12 @@ service OrchestrationService  {
   rpc ListWorkflows (ListWorkflowsRequest) returns (ListWorkflowsResponse);
   rpc CancelWorkflow (CancelWorkflowRequest) returns (CancelWorkflowResponse);
   rpc RetryWorkflowStep (RetryWorkflowStepRequest) returns (RetryWorkflowStepResponse);
+  rpc CreateWorkflowStepFieldMapping(createWorkflowStepFieldMappingRequest) returns (WorkflowStepFieldMappingResponse);
+rpc GetWorkflowStepFieldMapping(GetRequest) returns (WorkflowStepFieldMappingResponse);
+rpc UpdateWorkflowStepFieldMapping(updateWorkflowStepFieldMappingRequest) returns (WorkflowStepFieldMappingResponse);
+rpc DeleteWorkflowStepFieldMapping(DeleteRequest) returns (Empty);
+rpc ListWorkflowStepFieldMapping(ListWorkflowStepMappingRequest) returns(WorkflowStepFieldMappingListResponse);
+
 }
 
 message ExecuteApiCallRequest {
@@ -23,8 +29,21 @@ message TransformRequest {
   map<string, string> mappings = 2;
 }
 
-
-
+message GetRequest {string id = 1; RequestMetadata meta =2;}
+message Empty {}
+message RequestMetadata {
+  string requestId = 1;
+  string correlationId = 2;
+  string ipAddress = 3;
+  string userAgent = 4;
+  string createdBy=5;
+  string updatedBy=6;
+  map<string, string> additional = 7; 
+}
+message DeleteRequest {
+  string ids = 1;
+  RequestMetadata meta =2;
+}
 message TransformResponse {
   map<string, string> result = 1;
 }
@@ -36,12 +55,7 @@ message WorkFlowOrchestratorResponse{
   WorkflowExecution workflow = 1;
   Error error = 2;
   }
-  message WorkflowExecution {
-  string workflowInstanceId = 1;
-  bool success = 2;
-  string outputData = 3; // JSON string
-  Error error = 4;
-}
+ 
 
 // ============================================================================
 // GetWorkflowStatus Messages
@@ -51,12 +65,26 @@ message GetWorkflowStatusRequest {
   string workflowInstanceId = 1;
 }
 
+message WorkflowExecution {
+  string workflowInstanceId = 1;
+  bool success = 2;
+  string outputData = 3; // JSON string
+  Error error = 4;
+}
+ 
+// ============================================================================
+// GetWorkflowStatus Messages
+// ============================================================================
+ 
+
+ 
 message GetWorkflowStatusResponse {
   WorkflowStatus status = 1;
   bool success = 2;
   Error error = 3;
 }
 
+ 
 message WorkflowStatus {
   string workflowInstanceId = 1;
   string workflowCode = 2;
@@ -72,6 +100,7 @@ message WorkflowStatus {
   int32 failedSteps = 12;
 }
 
+ 
 message StepStatus {
   string stepId = 1;
   string stepCode = 2;
@@ -86,22 +115,46 @@ message StepStatus {
   int32 retryCount = 11;
 }
 
+
+ 
 // ============================================================================
 // ListWorkflows Messages
 // ============================================================================
-
+ 
 message ListWorkflowsRequest {
   string insurerRegistryId = 1;
   string gProductId = 2; // optional
 }
 
+ 
 message ListWorkflowsResponse {
   repeated WorkflowDefinition workflows = 1;
   bool success = 2;
   Error error = 3;
 }
 
+ 
 message WorkflowDefinition {
+  string id = 1;
+  string code = 2;
+  string name = 3;
+  string description = 4;
+  string version = 5;
+  string gProductId = 6;
+  string category = 7;
+  int32 stepCount = 8;
+  repeated StepDefinition steps = 9;
+  string effectiveFrom = 10;
+  string effectiveTo = 11;
+}
+ 
+
+ 
+
+
+
+
+message WorkflowDictionary {
   string id = 1;
   string code = 2;
   string name = 3;
@@ -177,3 +230,82 @@ message Error {
   string code = 1;
   string message = 2;
 }
+message createWorkflowStepFieldMappingRequest{
+  string workflowStepId=1;
+  string fieldId=2;
+  optional string externalField=3;
+  string dataDirectionId=4;
+ optional string  mappingConfig=5;
+  bool isActive=6;
+  string createdBy=7;
+  string createdAt=8;
+  RequestMetadata meta=9;
+  
+}
+message updateWorkflowStepFieldMappingRequest{
+  string id=1;
+ optional string workflowStepId=2;
+ optional string fieldId=3;
+ optional string externalField=4;
+ optional string dataDirectionId=5;
+ optional string  mappingConfig=6;
+ optional bool isActive=7;
+optional  string createdBy=8;
+optional  string createdAt=9;
+  RequestMetadata meta=10;
+}
+message WorkflowStepFieldMappingResponse{
+  string id =1;
+  string workflowStepId=2;
+  workflowStep workflowStep=3;
+ string fieldId=4;
+ fieldDictionary field=5;
+  string externalField=6;
+  string dataDirectionId=7;
+  string  mappingConfig=8;
+  bool isActive=9;
+  string createdBy=10;
+  string updatedBy=11;
+  string createdAt=12;
+  string updatedAt=13;
+  product dataDirection=14;
+
+}
+message product {
+  string id = 1;
+  string keyName = 2;
+}
+message fieldDictionary{
+  string id =1;
+  string name=2;
+  string label=3;
+}
+message workflowStep{
+  string id =1;
+  string stepCode=2;
+  string stepName=3;
+  string stepType=4;
+}
+message ListWorkflowStepMappingRequest{
+ optional  int32 page = 1;
+ optional  int32 limit = 2;
+  optional  bool isActive = 3;
+  optional  string createdBy = 4;
+  optional  string updatedBy = 5;
+  optional  bool isDeleted = 6;
+  optional  string sortBy=7;
+  optional  string sortOrder=8;
+  optional  bool dropdown=9;
+  optional  string searchTerm=10;
+  optional  string workflowStepId=11;
+  optional  string fieldId=12;
+  optional string dataDirectionId=13;
+
+}
+
+message WorkflowStepFieldMappingListResponse{
+   repeated WorkflowStepFieldMappingResponse items = 1;
+int32 total = 2;int32 page = 3;int32 limit = 4;
+}
+
+

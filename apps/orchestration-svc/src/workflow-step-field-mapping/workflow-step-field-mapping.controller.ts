@@ -6,7 +6,7 @@ import { ListWorkflowStepFieldMappingDto, UpdateWorkflowStepFieldMappingDto } fr
 @Controller('workflow-step-field-mapping')
 export class WorkflowStepFieldMappingController {
   constructor(private readonly workflowStepFieldMappingService: WorkflowStepFieldMappingService) {}
- @GrpcMethod('ApiEngineService', 'CreateWorkflowStepFieldMapping')
+ @GrpcMethod('OrchestrationService', 'CreateWorkflowStepFieldMapping')
   async createWorkflowStepFieldMapping(data: any & { meta?: any }) {
     const parsedData = {
       ...data,
@@ -25,7 +25,7 @@ export class WorkflowStepFieldMappingController {
 
   }
 
-  @GrpcMethod('ApiEngineService', 'GetWorkflowStepFieldMapping')
+  @GrpcMethod('OrchestrationService', 'GetWorkflowStepFieldMapping')
   async getWorkflowStepFieldMapping(payload: { id: string; meta?: any }) {
     const { id, meta } = payload;
     const workflowbinding = await this.workflowStepFieldMappingService.getWorkflowStepFieldMapping(id, meta);
@@ -37,7 +37,7 @@ export class WorkflowStepFieldMappingController {
   };
 
 
-  @GrpcMethod('ApiEngineService', 'UpdateWorkflowStepFieldMapping')
+  @GrpcMethod('OrchestrationService', 'UpdateWorkflowStepFieldMapping')
   async updateWorkflowStepFieldMapping(data: { id: string; meta?: any } & UpdateWorkflowStepFieldMappingDto) {
     const { id, meta, ...dto } = data;
     const parsedDto = {
@@ -55,12 +55,12 @@ export class WorkflowStepFieldMappingController {
     };
   }
 
-  @GrpcMethod('ApiEngineService', 'DeleteWorkflowStepFieldMapping')
+  @GrpcMethod('OrchestrationService', 'DeleteWorkflowStepFieldMapping')
   async deleteWorkflowStepFieldMapping(data: { ids: string[], meta?: any }) {
     await this.workflowStepFieldMappingService.deleteWorkflowStepFieldMapping(data.ids, data.meta); return {};
   }
 
-  @GrpcMethod('ApiEngineService', 'ListWorkflowStepFieldMapping')
+  @GrpcMethod('OrchestrationService', 'ListWorkflowStepFieldMapping')
   async listWorkflowStepFieldMapping(payload: ListWorkflowStepFieldMappingDto): Promise<{
     items: any[];
     total: number;

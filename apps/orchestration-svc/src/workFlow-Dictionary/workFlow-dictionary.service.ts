@@ -91,6 +91,7 @@ export class WorkflowDictionaryService {
   }
 
   async listWorkflowDictionaries(payload: any) {
+    console.log(payload,"hbjbhbh")
     const {
       page = 1,
       limit = 10,
