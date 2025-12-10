@@ -623,7 +623,7 @@ message UpdateInsurerPinCodeRequest {
 }
 message DeleteInsurerPinCodeRequest { string ids = 1;  RequestMetadata meta =7;
  }
-message GetInsurerPinCodeRequest { repeated string id = 1;  RequestMetadata meta =7;
+message GetInsurerPinCodeRequest {  string id = 1;  RequestMetadata meta =7;
  }
 message ListInsurerPinCodeRequest {
   int32 page = 1;
