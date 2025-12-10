@@ -2,25 +2,21 @@ syntax = "proto3";
 
 package orchestration_svc;
 
-message PingRequest {
-  string message = 1;
-}
-
-// Response DTO
-message PingResponse {
-  string reply = 1;
-}
-
 service OrchestrationService  {
- rpc Ping(PingRequest) returns (PingResponse);
  rpc TransformData (TransformRequest) returns (TransformResponse);
- rpc WorkFlowOrchestrator(WorkFlowOrchestrartorRequest) returns (WorkFlowOrchestratorResponse);
+ rpc WorkFlowOrchestrator(ExecuteApiCallRequest) returns (WorkFlowOrchestratorResponse);
+
+   rpc GetWorkflowStatus (GetWorkflowStatusRequest) returns (GetWorkflowStatusResponse);
+  rpc ListWorkflows (ListWorkflowsRequest) returns (ListWorkflowsResponse);
+  rpc CancelWorkflow (CancelWorkflowRequest) returns (CancelWorkflowResponse);
+  rpc RetryWorkflowStep (RetryWorkflowStepRequest) returns (RetryWorkflowStepResponse);
 }
 
 message ExecuteApiCallRequest {
-  string stepInstanceId = 1;
-  string stepCode = 2;
-  map<string, string> payload = 3;
+ string workflowCode = 1;
+  string insurerRegistryId = 2;
+  string inputData = 3; 
+  string metadata = 4; 
 }
 message TransformRequest {
   map<string, string> internalData = 1; // or more specific fields
@@ -37,6 +33,147 @@ message WorkFlowOrchestrartorRequest{
     map<string, string> payload = 1;
 }
 message WorkFlowOrchestratorResponse{
-    map<string, string> result = 1;
+  WorkflowExecution workflow = 1;
+  Error error = 2;
+  }
+  message WorkflowExecution {
+  string workflowInstanceId = 1;
+  bool success = 2;
+  string outputData = 3; // JSON string
+  Error error = 4;
 }
 
+// ============================================================================
+// GetWorkflowStatus Messages
+// ============================================================================
+
+message GetWorkflowStatusRequest {
+  string workflowInstanceId = 1;
+}
+
+message GetWorkflowStatusResponse {
+  WorkflowStatus status = 1;
+  bool success = 2;
+  Error error = 3;
+}
+
+message WorkflowStatus {
+  string workflowInstanceId = 1;
+  string workflowCode = 2;
+  string workflowName = 3;
+  string status = 4;
+  string startedAt = 5;
+  string completedAt = 6;
+  string errorMessage = 7;
+  string contextData = 8; // JSON string
+  repeated StepStatus steps = 9;
+  int32 totalSteps = 10;
+  int32 completedSteps = 11;
+  int32 failedSteps = 12;
+}
+
+message StepStatus {
+  string stepId = 1;
+  string stepCode = 2;
+  string stepName = 3;
+  int32 stepOrder = 4;
+  string status = 5;
+  string inputData = 6;  // JSON string
+  string outputData = 7; // JSON string
+  string startedAt = 8;
+  string completedAt = 9;
+  string errorMessage = 10;
+  int32 retryCount = 11;
+}
+
+// ============================================================================
+// ListWorkflows Messages
+// ============================================================================
+
+message ListWorkflowsRequest {
+  string insurerRegistryId = 1;
+  string gProductId = 2; // optional
+}
+
+message ListWorkflowsResponse {
+  repeated WorkflowDefinition workflows = 1;
+  bool success = 2;
+  Error error = 3;
+}
+
+message WorkflowDefinition {
+  string id = 1;
+  string code = 2;
+  string name = 3;
+  string description = 4;
+  string version = 5;
+  string gProductId = 6;
+  string category = 7;
+  int32 stepCount = 8;
+  repeated StepDefinition steps = 9;
+  string effectiveFrom = 10;
+  string effectiveTo = 11;
+}
+
+message StepDefinition {
+  string stepCode = 1;
+  string stepName = 2;
+  string stepType = 3;
+  int32 stepOrder = 4;
+  bool isOptional = 5;
+}
+
+// ============================================================================
+// CancelWorkflow Messages
+// ============================================================================
+
+message CancelWorkflowRequest {
+  string workflowInstanceId = 1;
+  string reason = 2; // optional
+}
+
+message CancelWorkflowResponse {
+  bool success = 1;
+  CancellationResult result = 2;
+  Error error = 3;
+}
+
+message CancellationResult {
+  string workflowInstanceId = 1;
+  string status = 2;
+  string reason = 3;
+}
+
+// ============================================================================
+// RetryWorkflowStep Messages
+// ============================================================================
+
+message RetryWorkflowStepRequest {
+  string workflowInstanceId = 1;
+  string stepCode = 2;
+  string inputData = 3; // JSON string (optional)
+}
+
+message RetryWorkflowStepResponse {
+  bool success = 1;
+  RetryResult result = 2;
+  Error error = 3;
+}
+
+message RetryResult {
+  string workflowInstanceId = 1;
+  string stepCode = 2;
+  bool success = 3;
+  string outputData = 4; // JSON string
+  int32 retryCount = 5;
+  Error error = 6;
+}
+
+// ============================================================================
+// Common Messages
+// ============================================================================
+
+message Error {
+  string code = 1;
+  string message = 2;
+}

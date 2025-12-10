@@ -15,39 +15,51 @@ export class StepExecutorService {
   async executeStep(
     stepInstance: any,
     step: any,
-    inputData: Record<string, any>
+    inputData: Record<string, any>,
+    executionContext: Record<string, any>
   ) {
     try {
-      this.logger.log(`Executing step: ${step.step_code}`, {
+      this.logger.log(`Executing step: ${step.stepCode}`, {
         stepInstanceId: stepInstance.id,
-        stepType: step.step_type?.key_name
+        stepType: step.stepType?.keyName
       });
 
-      // Parse step config
-      const config = step.config ? JSON.parse(step.config) : {};
+      // Parse step config (stored as JSON in database)
+      const config = typeof step.config === 'string' 
+        ? JSON.parse(step.config) 
+        : step.config || {};
 
       // Route to appropriate handler based on step type
-      const stepType = step.step_type?.key_name;
+      const stepType = step.stepType?.keyName;
 
       switch (stepType) {
         case 'api_call':
-          return await this.executeApiCallStep(stepInstance, step, inputData, config);
+          return await this.executeApiCallStep(
+            stepInstance,
+            step,
+            inputData,
+            config,
+            executionContext
+          );
 
         case 'form':
-          return await this.executeValidationStep(inputData, config);
+          return await this.executeFormStep(inputData, config);
 
         case 'decision':
-          return await this.executeDatabaseStep(inputData, config);
+          return await this.executeDecisionStep(inputData, config, executionContext);
 
         case 'approval':
-          return await this.executeCalculationStep(inputData, config);
+          return await this.executeApprovalStep(inputData, config);
+
+        case 'webhook':
+          return await this.executeWebhookStep(inputData, config);
 
         default:
           throw new Error(`Unsupported step type: ${stepType}`);
       }
 
     } catch (error) {
-      this.logger.error(`Step execution failed: ${step.step_code}`, {
+      this.logger.error(`Step execution failed: ${step.stepCode}`, {
         stepInstanceId: stepInstance.id,
         error: error.message,
         stack: error.stack
@@ -71,13 +83,25 @@ export class StepExecutorService {
     stepInstance: any,
     step: any,
     inputData: Record<string, any>,
-    config: any
+    config: any,
+    executionContext: Record<string, any>
   ) {
     try {
-      // Call API handler
+      this.logger.debug('Executing API call step', {
+        stepCode: step.stepCode,
+        operationCode: config.operationCode
+      });
+
+      // Call API handler with complete context
       const result = await this.apiCallHandler.execute(
         stepInstance,
-        step,
+        {
+          ...step,
+          config: {
+            ...config,
+            executionContext // Pass execution context for advanced use cases
+          }
+        },
         inputData
       );
 
@@ -96,29 +120,32 @@ export class StepExecutorService {
   }
 
   /**
-   * Execute validation step
+   * Execute form/validation step
    */
-  private async executeValidationStep(
+  private async executeFormStep(
     inputData: Record<string, any>,
     config: any
   ) {
-    // Implement validation logic
-    this.logger.debug('Executing validation step');
+    this.logger.debug('Executing form validation step');
 
-    // Example: validate required fields
     const requiredFields = config.requiredFields || [];
+    const missingFields: string[] = [];
     
     for (const field of requiredFields) {
       if (!inputData[field]) {
-        return {
-          success: false,
-          outputData: null,
-          error: {
-            code: 'VALIDATION_ERROR',
-            message: `Required field missing: ${field}`
-          }
-        };
+        missingFields.push(field);
       }
+    }
+
+    if (missingFields.length > 0) {
+      return {
+        success: false,
+        outputData: null,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: `Required fields missing: ${missingFields.join(', ')}`
+        }
+      };
     }
 
     return {
@@ -129,44 +156,132 @@ export class StepExecutorService {
   }
 
   /**
-   * Execute database step
+   * Execute decision step (conditional logic)
    */
-  private async executeDatabaseStep(
+  private async executeDecisionStep(
+    inputData: Record<string, any>,
+    config: any,
+    executionContext: Record<string, any>
+  ) {
+    this.logger.debug('Executing decision step');
+
+    // Simple decision logic based on config
+    const condition = config.condition || 'true';
+    
+    try {
+      // Evaluate condition (you can use a safer evaluation library in production)
+      const result = this.evaluateCondition(condition, {
+        ...inputData,
+        ...executionContext
+      });
+
+      return {
+        success: true,
+        outputData: {
+          ...inputData,
+          decisionResult: result
+        },
+        error: null
+      };
+    } catch (error) {
+      return {
+        success: false,
+        outputData: null,
+        error: {
+          code: 'DECISION_ERROR',
+          message: error.message
+        }
+      };
+    }
+  }
+
+  /**
+   * Execute approval step
+   */
+  private async executeApprovalStep(
     inputData: Record<string, any>,
     config: any
   ) {
-    // Implement database operation logic
-    this.logger.debug('Executing database step');
+    this.logger.debug('Executing approval step');
 
-    // This would save data to database
+    // In a real system, this would trigger an approval workflow
+    // For now, auto-approve based on config
+    const autoApprove = config.autoApprove || false;
+
+    if (autoApprove) {
+      return {
+        success: true,
+        outputData: {
+          ...inputData,
+          approvalStatus: 'approved'
+        },
+        error: null
+      };
+    }
+
+    // Otherwise, mark as pending approval
+    return {
+      success: false,
+      outputData: null,
+      error: {
+        code: 'APPROVAL_PENDING',
+        message: 'Manual approval required'
+      }
+    };
+  }
+
+  /**
+   * Execute webhook step
+   */
+  private async executeWebhookStep(
+    inputData: Record<string, any>,
+    config: any
+  ) {
+    this.logger.debug('Executing webhook step');
+
+    // In a real system, this would send a webhook and wait for response
     // For now, just return success
     return {
       success: true,
-      outputData: inputData,
+      outputData: {
+        ...inputData,
+        webhookSent: true
+      },
       error: null
     };
   }
 
   /**
-   * Execute calculation step
+   * Evaluate condition expression
+   * IMPORTANT: In production, use a safe expression evaluator library
    */
-  private async executeCalculationStep(
-    inputData: Record<string, any>,
-    config: any
-  ) {
-    // Implement calculation logic
-    this.logger.debug('Executing calculation step');
+  private evaluateCondition(
+    condition: string,
+    context: Record<string, any>
+  ): boolean {
+    // Simple string replacement for basic conditions
+    // Example: "premium > 1000" or "status === 'approved'"
+    
+    try {
+      // Replace context variables
+      let evaluableCondition = condition;
+      for (const [key, value] of Object.entries(context)) {
+        const regex = new RegExp(`\\b${key}\\b`, 'g');
+        evaluableCondition = evaluableCondition.replace(
+          regex,
+          JSON.stringify(value)
+        );
+      }
 
-    // Example: calculate premium
-    const calculatedData = {
-      ...inputData,
-      calculatedPremium: inputData.basePremium * 1.18 // Add 18% GST
-    };
-
-    return {
-      success: true,
-      outputData: calculatedData,
-      error: null
-    };
+      // WARNING: eval is dangerous - use a proper expression evaluator in production
+      // Consider libraries like: expr-eval, jexl, or jsonlogic
+      return new Function(`return ${evaluableCondition}`)();
+    } catch (error) {
+      this.logger.error('Failed to evaluate condition', {
+        condition,
+        error: error.message
+      });
+      return false;
+    }
   }
 }

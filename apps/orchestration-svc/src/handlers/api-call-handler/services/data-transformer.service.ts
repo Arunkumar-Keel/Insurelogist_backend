@@ -8,7 +8,8 @@ import { TransformService } from "../../transform.handler";
 @Injectable()
 export class DataTransformerServices implements IDataTransformerService {
   private readonly logger = new Logger(DataTransformerServices.name);
-  constructor(private readonly tranformSvc: TransformService) {}
+  constructor(private readonly tranformSvc: TransformService,
+  ) {}
   /**
    * Transform internal data to external API format
    * TODO: Your colleague will implement the actual transformation logic
@@ -21,11 +22,20 @@ export class DataTransformerServices implements IDataTransformerService {
       insurerRegistryId: mappingConfig.insurerRegistryId,
       apiCategoryId: mappingConfig.apiCategoryId,
     });
-    // const convert = this.tranformSvc.transformSingle(
-    //   mappingConfig,
-    //   internalData
-    // );
-    return internalData;
+    const mappings ={
+        insurerRegistryId :  mappingConfig.insurerRegistryId,
+        apiCategoryId : mappingConfig.apiCategoryId,
+       dataDirection: 'request'
+      }
+
+      // Transform data (reverse mapping: external -> internal)
+      const output = await this.tranformSvc.transformData(internalData, mappings);
+
+      this.logger.debug(`Internal transformation completed`, {
+        outputKeys: Object.keys(output)
+      });
+
+      return output;
   }
 
   /**
@@ -36,15 +46,34 @@ export class DataTransformerServices implements IDataTransformerService {
     externalData: Record<string, any>,
     mappingConfig: TransformationConfig
   ): Promise<Record<string, any>> {
-    this.logger.debug(`Transforming to internal format`, {
-      insurerRegistryId: mappingConfig.insurerRegistryId,
-      apiCategoryId: mappingConfig.apiCategoryId,
-    });
+    try {
+      this.logger.debug(`Transforming to internal format`, {
+        insurerRegistryId: mappingConfig.insurerRegistryId,
+        apiCategoryId: mappingConfig.apiCategoryId,
+      });
+      const mappings ={
+        insurerRegistryId :  mappingConfig.insurerRegistryId,
+        apiCategoryId : mappingConfig.apiCategoryId,
+       dataDirection: 'response'
+      }
 
-    // TODO: Implement transformation logic
-    // For now, returning a placeholder
-    // Your colleague will replace this with actual transformation
+      // Transform data (reverse mapping: external -> internal)
+      const output = await this.tranformSvc.transformData(externalData, mappings);
 
-    return externalData; // Placeholder
+      this.logger.debug(`Internal transformation completed`, {
+        outputKeys: Object.keys(output)
+      });
+
+      return output;
+
+    } catch (error) {
+      this.logger.error(`Failed to transform to internal format`, {
+        insurerRegistryId: mappingConfig.insurerRegistryId,
+        apiCategoryId: mappingConfig.apiCategoryId,
+        error: error.message,
+        stack: error.stack
+      });
+      throw new Error(`Failed to transform to internal format: ${error.message}`);
+    }
   }
 }
