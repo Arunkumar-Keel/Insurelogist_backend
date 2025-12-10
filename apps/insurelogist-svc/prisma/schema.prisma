@@ -13,3 +13,163 @@ generator enums {
   provider = "node node_modules/prisma-generator-ts-enums"
   output   = "../../../libs/shared/src/enums/insurelogist-svc.enums.ts"
 }
+
+model InsKeyValueCategory {
+  id           String    @id @default(uuid())
+  categoryName String    @map("category_name")
+  code         String    @map("code")
+  description  String?   @map("description")
+  isActive     Boolean   @default(true) @map("is_active")
+  isDeleted    Boolean   @default(false) @map("is_deleted")
+  createdBy    String?   @map("created_by")
+  updatedBy    String?   @map("updated_by")
+  deletedBy    String?   @map("deleted_by")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
+
+  keyValues       InsKeyValueStore[]    @relation("InsCategoryKeyValues")
+  parentRelations InsCategoryRelation[] @relation("InsParentCategory")
+  childRelations  InsCategoryRelation[] @relation("InsChildCategory")
+
+  //@@unique([categoryName, code, isDeleted])
+  @@index([isActive])
+  @@index([isDeleted])
+  @@map("ins_key_value_category")
+}
+
+model InsCategoryRelation {
+  id               String    @id @default(uuid())
+  childCategoryId  String    @map("child_category_id")
+  parentCategoryId String    @map("parent_category_id")
+  isActive         Boolean   @default(true) @map("is_active")
+  isDeleted        Boolean   @default(false) @map("is_deleted")
+  createdBy        String?   @map("created_by")
+  updatedBy        String?   @map("updated_by")
+  deletedBy        String?   @map("deleted_by")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  deletedAt        DateTime? @map("deleted_at")
+
+  childCategory  InsKeyValueCategory @relation("InsChildCategory", fields: [childCategoryId], references: [id])
+  parentCategory InsKeyValueCategory @relation("InsParentCategory", fields: [parentCategoryId], references: [id])
+
+  //@@unique([childCategoryId, parentCategoryId, isDeleted])
+  @@index([isActive])
+  @@index([isDeleted])
+  @@map("ins_category_relation")
+}
+
+model InsKeyValueStore {
+  id          String    @id @default(uuid())
+  categoryId  String    @map("category_id")
+  keyName     String    @map("key_name")
+  parentKeyId String?   @map("parent_key_id")
+  sortOrder   Int       @default(0) @map("sort_order")
+  isActive    Boolean   @default(true) @map("is_active")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
+  createdBy   String?   @map("created_by")
+  updatedBy   String?   @map("updated_by")
+  deletedBy   String?   @map("deleted_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  category         InsKeyValueCategory @relation(fields: [categoryId], references: [id], name: "InsCategoryKeyValues")
+  parent           InsKeyValueStore?   @relation("ParentChild", fields: [parentKeyId], references: [id])
+  children         InsKeyValueStore[]  @relation("ParentChild")
+
+  //@@unique([categoryId, keyName, parentKeyId, isDeleted])
+  @@index([categoryId, parentKeyId])
+  @@index([categoryId])
+  @@index([isActive])
+  @@index([isDeleted])
+  @@index([sortOrder])
+  @@map("ins_key_value_store")
+}
+
+
+model Lead {
+  id                 String    @id @default(uuid())  
+  firstName          String    @map("first_name")
+  lastName           String    @map("last_name")
+  email              String?   @map("email")
+  phoneNumber        String?   @map("phone_number")
+  alternatePhone     String?   @map("alternate_phone")
+  dateOfBirth        DateTime? @map("date_of_birth")
+  
+  // Address
+  address            String?   @map("address")
+  city               String?   @map("city")
+  state              String?   @map("state")
+  pincode            String?   @map("pincode")
+  country            String?   @map("country")
+  
+  // Lead Source & Tracking
+  sourceId           String    @map("source_id") // LeadSourceKeyValueStore.id
+  sourceDetails      Json?     @map("source_details") // Track campaign, QR code ID, referrer name, agent ID, etc.
+  campaignId         String?   @map("campaign_id") // Marketing campaign reference
+  referrerId         String?   @map("referrer_id") // For referral leads
+  
+  // Lead Status & Lifecycle
+  statusId           String    @map("status_id") // LeadStatusKeyValueStore.id (new, contacted, qualified, etc.)
+  statusUpdatedAt    DateTime? @map("status_updated_at")
+  
+  // Product & Category
+  interestedProductId String?  @map("interested_product_id") // motor, health, life, travel, etc.
+  interestedSubProduct String? @map("interested_sub_product") // Third-party, comprehensive, etc.
+  
+  // Lead Scoring & Engagement
+  leadScore          Int       @default(0) @map("lead_score") // Calculated based on source quality, engagement, intent
+  conversionProbability Float? @map("conversion_probability") // 0-1 scale
+  engagementLevel    String?   @map("engagement_level") // hot, warm, cold
+  
+  // Assignment
+  assignedToAgentId  String?   @map("assigned_to_agent_id") // Sales agent responsible
+  assignedAt         DateTime? @map("assigned_at")
+  
+  // Timeline
+  capturedAt         DateTime  @default(now()) @map("captured_at") // When lead was first captured
+  lastContactedAt    DateTime? @map("last_contacted_at")
+  lastInteractionAt  DateTime? @map("last_interaction_at")
+  
+  // Qualification & Notes
+  isQualified        Boolean   @default(false) @map("is_qualified")
+  qualificationNotes String?   @map("qualification_notes")
+  internalNotes      String?   @map("internal_notes")
+  
+  // Consent & Compliance
+  consentToCall      Boolean   @default(false) @map("consent_to_call")
+  consentToEmail     Boolean   @default(false) @map("consent_to_email")
+  consentToSms       Boolean   @default(false) @map("consent_to_sms")
+  consentTimestamp   DateTime? @map("consent_timestamp")
+  
+  // Audit & Soft Delete
+  isActive           Boolean   @default(true) @map("is_active")
+  isDeleted          Boolean   @default(false) @map("is_deleted")
+  createdBy          String?   @map("created_by")
+  updatedBy          String?   @map("updated_by")
+  deletedBy          String?   @map("deleted_by")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+  deletedAt          DateTime? @map("deleted_at")
+
+  // Relations
+  interactions       LeadInteraction[]       @relation("LeadInteractions")
+  tasks              LeadTask[]              @relation("LeadTasks")
+  quotes             LeadQuote[]             @relation("LeadQuotes")
+  conversions        LeadConversion[]        @relation("LeadConversions")
+  
+  // Indexes
+  @@unique([phoneNumber, isDeleted])
+  @@unique([email, isDeleted])
+  @@index([sourceId])
+  @@index([statusId])
+  @@index([assignedToAgentId])
+  @@index([interestedProductId])
+  @@index([capturedAt])
+  @@index([leadScore])
+  @@index([isActive, isDeleted])
+  @@index([engagementLevel])
+  @@map("leads")
+}
