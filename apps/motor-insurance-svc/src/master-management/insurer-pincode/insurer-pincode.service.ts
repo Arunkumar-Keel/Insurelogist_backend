@@ -17,7 +17,9 @@ export class InsurerPincodeService {
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
         @Inject('LOGGER') private readonly logger: Logger,
-  ) { }
+  ) { 
+     this.repo = new RepositoryService(prisma)
+  }
 
 
     private async enrichPincodeWithNames(pincode: any) {
