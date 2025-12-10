@@ -138,6 +138,25 @@ services:
   #     - NODE_ENV=development
   #     - LOCAL=false
 
+  # insurelogist-svc:
+  #   build:
+  #     context: .
+  #     dockerfile: ./apps/insurelogist-svc/Dockerfile
+  #     target: development
+  #   command: pnpm run start:dev insurelogist-svc
+  #   ports:
+  #     - "50058:50058"
+  #   volumes:
+  #     - ./apps/insurelogist-svc:/usr/src/ipl/apps/insurelogist-svc
+  #     - ./libs:/usr/src/ipl/libs
+  #   env_file:
+  #     - ./.env.development
+  #     - ./apps/insurelogist-svc/.env
+  #   environment:
+  #     - SERVICE=insurelogist-svc
+  #     - NODE_ENV=development
+  #     - LOCAL=false
+
   # postgres:
   #   image: postgres
   #   ports:
