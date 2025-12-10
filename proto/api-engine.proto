@@ -136,6 +136,8 @@ rpc ListWorkflowStepFieldMapping(ListWorkflowStepMappingRequest) returns(Workflo
   rpc UpdateWorkflowDictionary (UpdateWorkflowDictionaryRequest) returns (WorkflowDictionaryResponse);
   rpc ListWorkflowDictionaries (ListWorkflowDictionariesRequest) returns (ListWorkflowDictionariesResponse);
   rpc DeleteWorkflowDictionaries (DeleteWorkflowDictionariesRequest) returns (DeleteWorkflowDictionariesResponse);
+  rpc GetWorkflowDefinition(GetWorkflowDefinitionRequest) returns (GetWorkflowDefinitionResponse);
+
 
   rpc CreateWorkflowStep(CreateWorkflowStepRequest) returns (CreateWorkflowStepResponse);
   rpc GetWorkflowStep(GetWorkflowStepRequest) returns (GetWorkflowStepResponse);
@@ -1688,6 +1690,50 @@ message DeleteWorkflowDictionariesRequest {
 
 message WorkflowDictionaryResponse {
   WorkflowDictionary workflow_dictionary = 1;
+}
+
+message GetWorkflowDefinitionRequest {
+  string insurer_id = 1;    
+  string product_type = 2;   
+  string work_flow_code = 3; 
+}
+message GetWorkflowDefinitionResponse {
+  WorkflowDefinition workflow_definition = 1;
+}
+message WorkflowDefinition {
+  string id = 1;
+  string code = 2;
+  string name = 3;
+  string g_product_id = 4;
+  string i_registry_id = 5;
+  string workflow_category_id = 6;
+  string description = 7;
+  string version = 8;
+  string effective_from = 9;   
+  string effective_to = 10;    
+  bool is_active = 11;
+  bool is_deleted = 12;
+  string created_by = 13;
+  string updated_by = 14;
+  string deleted_by = 15;
+  string created_at = 16;      
+  string updated_at = 17;      
+  string deleted_at = 18;      
+  
+  // Related data
+  repeated WorkflowStep steps = 19;  
+}
+
+message KeyValueStore {
+  string id = 1;
+  string category_id = 2;
+  string key_name = 3;
+  string parent_key_id = 4;
+  string metadata = 5;         // JSON string
+  bool is_active = 6;
+  bool is_deleted = 7;
+  string created_at = 8;       // ISO date string
+  string updated_at = 9;       // ISO date string
 }
 
 message ListWorkflowDictionariesResponse {

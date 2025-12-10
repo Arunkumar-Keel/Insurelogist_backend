@@ -48,9 +48,6 @@ export class WorkflowDictionaryService {
       id,
       isDeleted: false,
     });
-console.log('workflowworkflow in m svc',
-  workflow
-);
 
     if (!workflow) {
       throw new Error('Workflow dictionary not found');
@@ -203,6 +200,30 @@ console.log('workflowworkflow in m svc',
     };
   }
 
+  async getWorkFlowDefinition(data : any){
+
+const workflowDefinition = await this.repo.findFirst('workflowDictionary',{
+  where: {
+    insurerRegistry: {
+      gInsurerId: data.insurerId  
+    },
+    gProductId: data.productType, 
+    code: data.workFlowCode,
+    isActive: true,
+    isDeleted: false
+  },
+  include: {
+    steps: {
+      orderBy: { stepOrder: 'asc' },
+      include: {
+        stepType: true
+      }
+    }
+  }
+});
+return workflowDefinition
+  }
+
   private toResponse(workflow: any, gProductName?: string | null) {
     console.log(workflow, gProductName );
     
@@ -223,4 +244,65 @@ console.log('workflowworkflow in m svc',
       updated_at: workflow.updatedAt.toISOString(),
     };
   }
+
+  private transformToProtoFormat(workflow: any): any {
+  return {
+    id: workflow.id,
+    code: workflow.code,
+    name: workflow.name,
+    g_product_id: workflow.gProductId,
+    i_registry_id: workflow.iRegistryId,
+    workflow_category_id: workflow.workflowCategoryId || '',
+    description: workflow.description || '',
+    version: workflow.version,
+    effective_from: workflow.effectiveFrom?.toISOString() || '',
+    effective_to: workflow.effectiveTo?.toISOString() || '',
+    is_active: workflow.isActive,
+    is_deleted: workflow.isDeleted,
+    created_by: workflow.createdBy || '',
+    updated_by: workflow.updatedBy || '',
+    deleted_by: workflow.deletedBy || '',
+    created_at: workflow.createdAt?.toISOString() || '',
+    updated_at: workflow.updatedAt?.toISOString() || '',
+    deleted_at: workflow.deletedAt?.toISOString() || '',
+    steps: workflow.steps?.map((step: any) => this.transformStepToProtoFormat(step)) || []
+  };
+}
+
+/**
+ * Transform workflow step to Proto format
+ */
+private transformStepToProtoFormat(step: any): any {
+  return {
+    id: step.id,
+    workflow_dictionary_id: step.workflowDictionaryId,
+    step_code: step.stepCode,
+    step_name: step.stepName,
+    step_type_id: step.stepTypeId,
+    step_order: step.stepOrder,
+    is_parallel: step.isParallel || false,
+    is_optional: step.isOptional || false,
+    config: step.config ? JSON.stringify(step.config) : '',
+    schema_id: step.schemaId || '',
+    is_active: step.isActive,
+    is_deleted: step.isDeleted,
+    created_by: step.createdBy || '',
+    updated_by: step.updatedBy || '',
+    deleted_by: step.deletedBy || '',
+    created_at: step.createdAt?.toISOString() || '',
+    updated_at: step.updatedAt?.toISOString() || '',
+    deleted_at: step.deletedAt?.toISOString() || '',
+    step_type: step.stepType ? {
+      id: step.stepType.id,
+      category_id: step.stepType.categoryId,
+      key_name: step.stepType.keyName,
+      parent_key_id: step.stepType.parentKeyId || '',
+      metadata: step.stepType.metadata ? JSON.stringify(step.stepType.metadata) : '',
+      is_active: step.stepType.isActive,
+      is_deleted: step.stepType.isDeleted,
+      created_at: step.stepType.createdAt?.toISOString() || '',
+      updated_at: step.stepType.updatedAt?.toISOString() || ''
+    } : null
+  };
+}
 }

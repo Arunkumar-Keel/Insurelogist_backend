@@ -360,4 +360,7 @@ export const ResponseMessages = {
     INVALID_REQUEST: 'Invalid request.',
     UNAUTHORIZED: 'Unauthorized access.',
   },
+  WORKFLOWORCHESTRATOR : {
+    CREATESUCCESS : 'work orchestration completed successfully'
+  }
 };
