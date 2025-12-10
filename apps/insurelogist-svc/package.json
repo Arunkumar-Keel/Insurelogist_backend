@@ -1,0 +1,21 @@
+{
+  "name": "@ipl/insurelogist-svc",
+  "version": "1.0.0",
+  "main": "index.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:generate": "prisma generate",
+    "prisma:reset": "prisma migrate reset",
+    "prisma:seed": "prisma db seed"
+  },
+  "prisma": {
+    "seed": "ts-node -r tsconfig-paths/register src/database/seed.main.ts"
+  },
+  "author": "",
+  "license": "ISC",
+  "description": ""
+}

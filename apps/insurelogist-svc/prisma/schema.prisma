@@ -1,0 +1,15 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+  output        = "../../../node_modules/@prisma/client-insurelogist"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("INSURELOGIST_DATABASE_URL")
+}
+
+generator enums {
+  provider = "node node_modules/prisma-generator-ts-enums"
+  output   = "../../../libs/shared/src/enums/insurelogist-svc.enums.ts"
+}
