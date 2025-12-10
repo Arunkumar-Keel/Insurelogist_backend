@@ -1,4 +1,4 @@
-import { DynamicGrpcValidationService } from "../../../../libs/grpc/dynamic-grpc-validation.service";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/dynamic-grpc-validation.service";
 
 export interface HandlerContext {
   prisma: any;

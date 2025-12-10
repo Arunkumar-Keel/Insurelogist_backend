@@ -2,9 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
-import { DynamicGrpcValidationService } from '../../../../libs/grpc/dynamic-grpc-validation.service';
 import { ResponseFactory } from '@app/shared';
 import { WorkflowDictionary } from './interface/workflow-dicitionary.interface';
+import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
 
 @Injectable()
 export class WorkflowDictionaryService {

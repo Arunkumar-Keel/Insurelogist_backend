@@ -5,9 +5,9 @@ import {
   UpdatePreviousInsurerMasterDto,
 } from '../model/dtos/prev-insurer-master.dto';
 import { BusinessType } from '../../../../../libs/shared/src/enums/business-type.enum';
-import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { ResponseFactory } from '@app/shared';
+import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
 
 @Injectable()
 export class InsurerPreviousInsurerService {

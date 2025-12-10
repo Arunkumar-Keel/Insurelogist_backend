@@ -1,13 +1,13 @@
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { Injectable, Logger } from "@nestjs/common";
 import { PrismaService } from "../prisma-service/prisma.service";
-import { DynamicGrpcValidationService } from "../../../../libs/grpc/dynamic-grpc-validation.service";
 import { buildQueryOptions } from "@app/shared/utils/query-utils";
 import {
   CreateFormBlueprintDto,
   UpdateFormBlueprintDto,
 } from "../dtos/form-blue-print";
 import { ResponseFactory } from "@app/shared";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/dynamic-grpc-validation.service";
 
 @Injectable()
 export class FormBlueprintService {

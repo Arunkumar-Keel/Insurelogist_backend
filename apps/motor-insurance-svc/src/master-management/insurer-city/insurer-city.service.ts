@@ -3,13 +3,13 @@ import {
   CreateInsurerCityDto,
   UpdateInsurerCityDto,
 } from "./dto/insurer-city.dto";
-import { DynamicGrpcValidationService } from "../../../../../libs/grpc/dynamic-grpc-validation.service";
 import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 import type { Logger } from "pino";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { CityValue } from "../interface/insurer-city.interface";
 import { ResponseFactory } from "@app/shared";
 import { PrismaService } from "../../prisma/prisma.service";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/dynamic-grpc-validation.service";
 @Injectable()
 export class InsurerCityService {
 

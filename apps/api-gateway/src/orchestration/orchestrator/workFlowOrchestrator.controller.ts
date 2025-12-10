@@ -19,9 +19,7 @@ export class OrchestratorController {
   })
   async createWorkFlow(
 @Body() dto: CreateWorkflowDto,
-  ): Promise<BaseResponse<any>> {
-    console.log('it is entered green', dto );
-    
+  ): Promise<BaseResponse<any>> {    
     const response = await this.workFlowOrchestratorSvc.createWorkFlowOrchestration(dto);
 
     return ResponseFactory.created(

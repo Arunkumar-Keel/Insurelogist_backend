@@ -5,11 +5,11 @@ import {
   UpdateInsurerDistrictDto,
 } from "./dto/insurer-district.dto";
 import { buildQueryOptions } from "@app/shared/utils/query-utils";
-import { DynamicGrpcValidationService } from "../../../../../libs/grpc/dynamic-grpc-validation.service";
 import type { Logger } from "pino";
 import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { ResponseFactory } from "@app/shared";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/dynamic-grpc-validation.service";
 
 @Injectable()
 export class InsurerDistrictService {

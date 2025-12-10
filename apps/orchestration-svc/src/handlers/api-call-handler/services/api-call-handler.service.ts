@@ -3,8 +3,8 @@ import { ApiCallError, ApiCallExecutionResult, IApiCallHandler } from '../interf
 import { FieldMappingService } from './field-mapping.service';
 import { HttpClientService } from './http-client.service';
 import { ApiEndpointConfig, ApiOperationConfig, WorkflowStep, WorkflowStepInstance } from '../interfaces/types';
-import { DynamicGrpcValidationService } from '../../../../../../libs/grpc/dynamic-grpc-validation.service';
 import { ResponseFactory } from '@app/shared';
+import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
 
 @Injectable()
 export class ApiCallHandler implements IApiCallHandler {
