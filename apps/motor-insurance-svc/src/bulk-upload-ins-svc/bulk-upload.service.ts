@@ -6,7 +6,7 @@ import { BulkUploadEngine, BulkUploadResult } from '@app/shared/uploads/bulk-upl
 import { BULK_UPLOAD_CONFIG } from './bulk-upload.config';
 import { HANDLER_REGISTRY } from './handler-registry';
 import { HandlerContext } from './handlers.types';
-import { DynamicGrpcValidationService } from '../../../../libs/grpc/dynamic-grpc-validation.service';
+import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
 
 @Injectable()
 export class BulkUploadInsurerService {

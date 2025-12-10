@@ -8,9 +8,9 @@ import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { CreateApiRegistryDto, UpdateApiRegistryDto } from './dto/api-registry.dto';
 import { ApiRegistry } from './interface/api-registry.interface';
 import { InsurerRegistry } from '../insurer_registry/interface/insurer-registry.interface';
-import { DynamicGrpcValidationService } from '../../../../libs/grpc/dynamic-grpc-validation.service';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { ApiEngineKeyValueStore } from '../api-engine-key-value-store/interface/api-engine-key-value-store.interface';
+import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
 
 @Injectable()
 export class ApiRegistryService {

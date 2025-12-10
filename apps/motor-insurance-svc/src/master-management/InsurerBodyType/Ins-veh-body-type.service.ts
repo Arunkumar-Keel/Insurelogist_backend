@@ -2,12 +2,12 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateInsurerVehBodyTypeDto, UpdateInsurerVehBodyTypeDto } from '../model/dtos/insurer-veh-body-type.dto';
 import { RpcException } from '@nestjs/microservices';
-import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
 import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
+import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
 @Injectable()
 export class InsurerVehicleBodyTypeService {
     private readonly repo: RepositoryService;

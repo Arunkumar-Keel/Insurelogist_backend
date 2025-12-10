@@ -3,7 +3,7 @@ import { Module } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { InsurerBankService } from './insurer-bank.service';
 import { InsurerBankController } from './insurer-bank.controller';
-import { GrpcModule } from '../../../../../libs/grpc/grpc-module';
+import { GrpcModule } from '@app/shared/grpc/grpc-module';
 
 @Module({
   imports:[GrpcModule],

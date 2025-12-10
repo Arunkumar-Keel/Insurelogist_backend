@@ -4,11 +4,11 @@ import {
   CreateInsurerCoverageDto,
   UpdateInsurerCoverageDto,
 } from "./dto/insurer-coverage.dto";
-import { DynamicGrpcValidationService } from "../../../../../libs/grpc/dynamic-grpc-validation.service";
 import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 import type { Logger } from "pino";
 import { ResponseFactory } from "@app/shared";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/dynamic-grpc-validation.service";
 
 @Injectable()
 export class InsurerCoverageService {

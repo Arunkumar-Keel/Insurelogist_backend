@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { GrpcModule } from '../../../../../libs/grpc/grpc-module';
 import { InsurerVariantController } from './insurer-vehicle-variant.controller';
 import { InsurerVariantService } from './insurer-vechicle-variant-service';
+import { GrpcModule } from '@app/shared/grpc/grpc-module';
 
 @Module({
   imports:[GrpcModule],

@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma-service/prisma.service";
-import { DynamicGrpcValidationService } from "../../../../libs/grpc/dynamic-grpc-validation.service";
 import { ResponseFactory } from "@app/shared";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/dynamic-grpc-validation.service";
 
 function toGrpcTimestamp(date: Date | null | undefined) {
   if (!date) return null;

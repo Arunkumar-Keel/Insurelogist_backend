@@ -4,9 +4,9 @@ import {
   CreateInsurerVariantDto,
   UpdateInsurerVariantDto,
 } from "../model/dtos/insurer-vehicle-variant.dto";
-import { DynamicGrpcValidationService } from "../../../../../libs/grpc/dynamic-grpc-validation.service";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { ResponseFactory } from "@app/shared";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/dynamic-grpc-validation.service";
 
 @Injectable()
 export class InsurerVariantService {

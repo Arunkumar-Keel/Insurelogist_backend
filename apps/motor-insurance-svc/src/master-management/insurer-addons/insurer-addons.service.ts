@@ -1,7 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateAddonsDto, UpdateAddonsDto } from './dto/insurer-addon.dto';
-import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
@@ -9,6 +8,7 @@ import { InsurerAddon, InsurerProductAddonMap } from './interface/insurer-addon.
 import { buildQueryOptions, DROPDOWN_FIELDS } from '@app/shared/utils/query-utils';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
+import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
 @Injectable()
 export class InsurerAddonsService {
   private readonly repo: RepositoryService;

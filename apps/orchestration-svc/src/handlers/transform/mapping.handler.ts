@@ -1,7 +1,7 @@
 import { getValue, normalizeFieldPath } from './path-utils';
 import { validateDataType } from './datatype.handler';
 import { DataTransformerService } from '@app/shared/data-transformers/data-tranformer.service';
-import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
+import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
 
 export class MappingHandler {
   constructor(private readonly dataTransformer: DataTransformerService,private readonly grpcService: DynamicGrpcValidationService) {}

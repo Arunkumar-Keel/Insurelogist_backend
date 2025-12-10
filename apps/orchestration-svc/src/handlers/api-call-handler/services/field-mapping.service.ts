@@ -1,7 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { DataTransformerServices } from "./data-transformer.service";
-import { DynamicGrpcValidationService } from "../../../../../../libs/grpc/dynamic-grpc-validation.service";
 import { TransformationConfig } from "../interfaces/data-transformer.interface";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/dynamic-grpc-validation.service";
 
 @Injectable()
 export class FieldMappingService {
