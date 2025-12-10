@@ -6,7 +6,7 @@ import {
   UpdateWorkflowDictionaryDto,
   DeleteWorkFlowDictionary,
   WorkflowDictionaryFilterDto,
-} from '../dtos/workFlow-dictionary.dto';
+} from './dto/workFlow-dictionary.dto';
 
 interface WorkflowDictionaryGrpc {
   CreateWorkflowDictionary(data: any): Observable<any>;
@@ -20,24 +20,21 @@ interface WorkflowDictionaryGrpc {
 export class WorkflowDictionaryService implements OnModuleInit {
   private grpcService: WorkflowDictionaryGrpc;
 
-   constructor(@Inject('API_ENGINE') private readonly client: ClientGrpc) { }
+  constructor(@Inject('ORCHESTRATION_SVC') private readonly client: ClientGrpc) { }
 
   onModuleInit() {
-    this.grpcService = this.client.getService<WorkflowDictionaryGrpc>('ApiEngineService');
+    this.grpcService = this.client.getService<WorkflowDictionaryGrpc>('OrchestrationService');
   }
 
   async createWorkflowDictionary(dto: CreateWorkflowDictionaryDto) {
-    console.log('dara recived to client svc', dto);
-
-    const response = await firstValueFrom(this.grpcService.CreateWorkflowDictionary(dto));
-    return this.toDto(response.workflow_dictionary);
+    const workflow_dictionary = await firstValueFrom(this.grpcService.CreateWorkflowDictionary(dto));
+    return workflow_dictionary;
   }
 
   async getWorkflowDictionary(id: string) {
     const response = await firstValueFrom(this.grpcService.GetWorkflowDictionary({ id }));
-    console.log('get by id :' ,response);
+    return response
     
-    return this.toDto(response.workflow_dictionary);
   }
 
   async updateWorkflowDictionary(dto: UpdateWorkflowDictionaryDto & { id: string }) {
@@ -54,7 +51,7 @@ export class WorkflowDictionaryService implements OnModuleInit {
     if (dto.isActive !== undefined) request.is_active = dto.isActive;
 
     const response = await firstValueFrom(this.grpcService.UpdateWorkflowDictionary(request));
-    return this.toDto(response.workflow_dictionary);
+    return response
   }
 
   async listWorkflowDictionaries(query: WorkflowDictionaryFilterDto) {
@@ -72,8 +69,7 @@ export class WorkflowDictionaryService implements OnModuleInit {
     };
 
     const response = await firstValueFrom(this.grpcService.ListWorkflowDictionaries(request));
-    console.log('responseresponse', response);
-    
+
     return {
       workflow_dictionaries: response.workflowDictionaries?.map((w: any) => this.toDto(w)),
       total_count: response.total_count,
@@ -86,7 +82,6 @@ export class WorkflowDictionaryService implements OnModuleInit {
     const response = await firstValueFrom(
       this.grpcService.DeleteWorkflowDictionaries({
         ids: dto.ids,
-        deleted_by: undefined,
       }),
     );
 
@@ -97,7 +92,7 @@ export class WorkflowDictionaryService implements OnModuleInit {
     };
   }
 
-  private toDto(data: any) {    
+  private toDto(data: any) {
     return {
       id: data.id,
       code: data.code,

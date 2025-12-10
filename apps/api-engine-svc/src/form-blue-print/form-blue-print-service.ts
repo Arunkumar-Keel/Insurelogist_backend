@@ -23,7 +23,6 @@ export class FormBlueprintService {
 
   // Helper to normalize dates and response structure for gRPC
   private normalizeFormBlueprint(blueprint: any, gProductName?: string) {
-    console.log("gProductNamegProductName", gProductName);
 
     return {
       id: blueprint.id || "",
@@ -121,7 +120,6 @@ export class FormBlueprintService {
   }
 
   async createFormBlueprint(dto: CreateFormBlueprintDto) {
-    console.log("data in svc", dto);
 
     try {
       this.validateJsonSchema(dto.jsonSchema);
@@ -460,7 +458,6 @@ export class FormBlueprintService {
           gProductNamesMap.get(item.gProductId) || ""
         )
       );
-      console.log("normalizedItemsnormalizedItems", normalizedItems);
 
       return {
         items: normalizedItems,

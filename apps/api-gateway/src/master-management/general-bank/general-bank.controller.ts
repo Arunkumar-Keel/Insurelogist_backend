@@ -100,7 +100,6 @@ export class GeneralBankController {
     @Query() query: PaginationDto
   ): Promise<BaseResponse<any>> {
     const { page, limit, sortBy, sortOrder, dropdown = false, ...filters } = query;
-    
     const result = await this.vehicleService.listGeneralBank({
       page: Number(page),
       limit: Number(limit),

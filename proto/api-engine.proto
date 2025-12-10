@@ -307,7 +307,8 @@ message UpdateApiEngineKeyValueCategoryRequest {
   optional string categoryName = 2;
   optional string description = 3;
   optional string parentCategoryId = 4;
-  optional bool isActive = 5;
+  optional string code=5;
+  optional bool isActive = 6;
 }
 
 

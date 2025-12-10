@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { PrismaService } from '../prisma-service/prisma.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { DynamicGrpcValidationService } from '../../../../libs/grpc/dynamic-grpc-validation.service';
+import { ResponseFactory } from '@app/shared';
+import { WorkflowDictionary } from './interface/workflow-dicitionary.interface';
 
 @Injectable()
 export class WorkflowDictionaryService {
@@ -16,16 +18,21 @@ export class WorkflowDictionaryService {
   }
 
   async createWorkflowDictionary(data: any) {
-    console.log('dataaaaaa', data);
-    
+
     await this.grpcValidator.verify(
       'masters',
       'GetGeneralKeyValueStore',
       { id: data.gProductId },
       'general product',
       { returnData: true }
-    ); 
-    
+    );
+    await this.grpcValidator.verify(
+      'api_engine',
+      'GetInsurerRegistry',
+      { id: data.iRegistryId },
+      'iRegister',
+      { returnData: true }
+    );
     const workflow = await this.repo.create('workflowDictionary', {
       code: data.code,
       name: data.name,
@@ -40,7 +47,7 @@ export class WorkflowDictionaryService {
       createdBy: data.created_by,
     });
 
-    return this.toResponse(workflow);
+    return workflow;
   }
 
   async getWorkflowDictionary(id: string) {
@@ -53,7 +60,7 @@ export class WorkflowDictionaryService {
       throw new Error('Workflow dictionary not found');
     }
 
-    return this.toResponse(workflow);
+    return workflow;
   }
 
   async updateWorkflowDictionary(id: string, dto: any) {
@@ -80,7 +87,7 @@ export class WorkflowDictionaryService {
     if (dto.updated_by !== undefined) updateData.updatedBy = dto.updated_by;
 
     const updated = await this.repo.update('workflowDictionary', { id }, updateData);
-    return this.toResponse(updated);
+    return updated;
   }
 
   async listWorkflowDictionaries(payload: any) {
@@ -114,12 +121,12 @@ export class WorkflowDictionaryService {
       deletedField: 'isDeleted',
     });
 
-    const query: any = { where, orderBy,
-       include: {
-        insurerRegistry: true, 
-        workflowCategory: true, 
+    const query: any = {
+      where, orderBy,
+      include: {
+        workflowCategory: true,
       }
-     };
+    };
     if (!dropdown) {
       if (take) query.take = take;
       if (skip) query.skip = skip;
@@ -130,8 +137,7 @@ export class WorkflowDictionaryService {
       this.repo.count('workflowDictionary', where),
     ]);
 
-    console.log('workflowsworkflows', workflows);
-    
+
 
     // Check if workflows is valid before mapping
     if (!workflows || !Array.isArray(workflows)) {
@@ -144,9 +150,9 @@ export class WorkflowDictionaryService {
     }
 
     const itemsWithProductNames = await Promise.all(
-      workflows.map(async (workflow : any) => {
+      workflows.map(async (workflow: any) => {
         let gProductName = null;
-        
+
         if (workflow.gProductId) {
           try {
             const productData = await this.grpcValidator.verify(
@@ -156,17 +162,17 @@ export class WorkflowDictionaryService {
               'general product',
               { returnData: true }
             );
-            
+
             gProductName = productData?.keyName || null;
           } catch (error) {
             console.error(`Failed to fetch product name for gProductId ${workflow.gProductId}:`, error);
           }
         }
-        
-        return this.toResponse(workflow, gProductName);
+console.log(workflow,"jnnjnjnjnn")
+        return workflow;
       })
     );
-     
+
     return {
       items: itemsWithProductNames,
       total,
@@ -175,29 +181,48 @@ export class WorkflowDictionaryService {
     };
   }
 
-  async deleteWorkflowDictionaries(ids: string[], deletedBy?: string) {
-    const existing = await this.repo.findAll('workflowDictionary', {
-      where: { id: { in: ids }, isDeleted: false },
-    });
+  async deleteWorkflowDictionaries(ids: string[] | string) {
+    try {
+      const idArray = Array.isArray(ids)
+        ? ids.filter(Boolean)
+        : ids.split(',').map(id => id.trim()).filter(Boolean);
 
-    const foundIds = existing.map((w: any) => w.id);
-    const notFoundIds = ids.filter(id => !foundIds.includes(id));
+      if (idArray.length === 0) {
+        return ResponseFactory.validationError([
+          { code: 'INVALID_ARGUMENT', message: 'No valid IDs provided for deletion' },
+        ]);
+      }
 
-    await Promise.all(
-      foundIds.map((id: string) =>
-        this.repo.update('workflowDictionary', { id }, {
+      const existing = await this.repo.findAll<WorkflowDictionary>('workflowDictionary', {
+        where: { id: { in: idArray }, isDeleted: false },
+      });
+
+      const foundIds = existing.map(w => w.id);
+      const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+
+      if (notFoundIds.length > 0) {
+        return ResponseFactory.notFound(
+          `Workflow dictionaries with IDs ${notFoundIds.join(', ')} not found or already deleted`
+        );
+      }
+
+      await this.repo.updateMany(
+        'workflowDictionary',
+        { id: { in: foundIds } },
+        {
           isDeleted: true,
-          deletedBy,
           deletedAt: new Date(),
-        }),
-      ),
-    );
+        }
+      );
 
-    return {
-      success: notFoundIds.length === 0,
-      deleted_count: foundIds.length,
-      failed_ids: notFoundIds,
-    };
+      return ResponseFactory.success({
+        deleted_count: foundIds.length,
+        deleted_ids: foundIds,
+      });
+
+    } catch (error) {
+      throw error;
+    }
   }
 
   async getWorkFlowDefinition(data : any){
@@ -225,8 +250,6 @@ return workflowDefinition
   }
 
   private toResponse(workflow: any, gProductName?: string | null) {
-    console.log(workflow, gProductName );
-    
     return {
       id: workflow.id,
       code: workflow.code,

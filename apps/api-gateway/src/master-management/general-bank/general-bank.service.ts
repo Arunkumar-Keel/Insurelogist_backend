@@ -236,35 +236,36 @@ export class GeneralBankService {
    * List banks with pagination and filters
    */
   async listGeneralBank(pagination: any) {
-    const {
-      page = 1,
-      limit = 10,
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
-      searchTerm,
-      dropdown = false,
-      ...filters
-    } = pagination;
+     const {
+    page = 1,
+    limit = 10,
+    sortBy = 'sortOrder',
+    sortOrder = 'desc',
+    searchTerm,
+    dropdown = false,
+    filters: innerFilters = {},
+  } = pagination;
 
-    const filtersMap: Record<string, string> = {};
-    if (searchTerm) filtersMap.searchTerm = searchTerm;
-    if (sortBy) filtersMap.sortBy = sortBy;
-    if (sortOrder) filtersMap.sortOrder = sortOrder;
-    if (filters.active !== undefined) filtersMap.active = String(filters.active);
-    if (filters.deleted !== undefined) filtersMap.deleted = String(filters.deleted);
-    if (dropdown !== undefined) filtersMap.dropdown = String(dropdown);
-    if (filters.createdBy) filtersMap.createdBy = filters.createdBy;
-    if (filters.updatedBy) filtersMap.updatedBy = filters.updatedBy;
-    
-    const grpcPayload = {
-      page,
-      limit,
-      filters: filtersMap,
-    };
-    
-    const res = await firstValueFrom(
-      this.grpcService.listGeneralBank(grpcPayload)
-    );
+  const mergedFilters = {
+    ...innerFilters,
+    searchTerm: searchTerm ?? innerFilters.searchTerm,
+    sortBy,
+    sortOrder,
+    dropdown: dropdown ? 'true' : 'false'
+  };
+
+  const payload = {
+    page,
+    limit,
+    filters: mergedFilters    // ✔ MUST be inside filters
+  };
+
+  console.log(payload, "grpc payload");
+
+  const res = await firstValueFrom(
+    this.grpcService.listGeneralBank(payload)
+  );
+   
 
     const total = res.totalItems ?? 0;
 

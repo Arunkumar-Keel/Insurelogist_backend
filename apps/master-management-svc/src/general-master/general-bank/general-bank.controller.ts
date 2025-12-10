@@ -38,7 +38,7 @@ export class GeneralBankController {
     const page = data.page || 1;
     const limit = data.limit || 10;
     const filterMap = data.filters || {};
-    
+    console.log(data.filters,"hjnjnj")
     const servicePayload = {
       page,
       limit,
@@ -50,7 +50,7 @@ export class GeneralBankController {
       createdBy: filterMap.createdBy,
       updatedBy: filterMap.updatedBy,
     };
-    
+    console.log(servicePayload,"service")
     const result = await this.generalBankService.listGeneralBank(servicePayload);
 
     return {
