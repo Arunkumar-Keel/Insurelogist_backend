@@ -63,7 +63,7 @@ model KeyValueStore {
   id          String    @id @default(uuid())
   categoryId  String    @map("category_id")
   keyName     String    @map("key_name")
-  code        String?    @map("code")
+  code        String?   @map("code")
   parentKeyId String?   @map("parent_key_id")
   sortOrder   Int       @default(0) @map("sort_order")
   isActive    Boolean   @default(true) @map("is_active")
@@ -80,6 +80,7 @@ model KeyValueStore {
   children        KeyValueStore[]  @relation("ParentChild")
   leadSourceTypes Lead[]           @relation("LeadSourceType")
   leadStatuses    Lead[]           @relation("LeadStatus")
+  leads           Lead[]           @relation("LeadDisposition")
 
   @@index([code])
   @@index([categoryId, parentKeyId])
@@ -207,6 +208,8 @@ model Lead {
   statusUpdatedAt DateTime? @map("status_updated_at")
   gProductId      String    @map("g_product_id")
   gSubProductId   String    @map("g_sub_product")
+  dispositionId   String?   @map("disposition_id")
+  remarks         String?   @map("remarks")
 
   // sourceDetails   Json?     @map("source_details")
   // leadScore             Int     @default(0) @map("lead_score") // Calculated based on source quality, engagement, intent
@@ -234,10 +237,12 @@ model Lead {
   updatedAt DateTime  @updatedAt @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
 
-  sourceType KeyValueStore @relation("LeadSourceType", fields: [sourceTypeId], references: [id])
-  status     KeyValueStore @relation("LeadStatus", fields: [statusId], references: [id])
+  sourceType  KeyValueStore  @relation("LeadSourceType", fields: [sourceTypeId], references: [id])
+  disposition KeyValueStore? @relation("LeadDisposition", fields: [dispositionId], references: [id])
+  status      KeyValueStore  @relation("LeadStatus", fields: [statusId], references: [id])
 
   @@index([statusId])
+  @@index([dispositionId])
   @@index([pospId])
   @@index([sourceTypeId])
   @@index([gProductId])
