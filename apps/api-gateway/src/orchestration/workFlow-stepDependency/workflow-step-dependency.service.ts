@@ -28,25 +28,10 @@ export class WorkflowStepDependencyService implements OnModuleInit {
   }
 
   async createWorkflowStepDependency(dto: CreateWorkflowStepDependencyDto) {
-    const request = {
-      stepId: dto.stepId,
-      dependsOnStepId: dto.dependsOnStepId,
-      dependencyType: dto.dependencyType,
-      conditionExpression: dto.conditionExpression,
-      description: dto.description,
-      isActive: dto.isActive ?? true,
-      created_by: dto.createdBy || 'user001',
-    };
-
-    console.log('Sending gRPC request:', request);
-
     const response = await firstValueFrom(
-      this.grpcService.CreateWorkflowStepDependency(request)
+      this.grpcService.CreateWorkflowStepDependency(dto)
     );
-    
-    console.log('Received gRPC response:', response);
-    
-    return response?.workflowStepDependency || response?.workflow_step_dependency || response;
+    return response
   }
 
   async getWorkflowStepDependency(id: string) {
@@ -54,27 +39,16 @@ export class WorkflowStepDependencyService implements OnModuleInit {
       this.grpcService.GetWorkflowStepDependency({ id })
     );
     
-    return response.workflowStepDependency || response.workflow_step_dependency;
+    return response;
   }
 
   async updateWorkflowStepDependency(dto: UpdateWorkflowStepDependencyDto & { id: string }) {
-    const request: any = { 
-      id: dto.id,
-      updated_by: dto.updatedBy
-    };
-
-    if (dto.stepId !== undefined) request.stepId = dto.stepId;
-    if (dto.dependsOnStepId !== undefined) request.dependsOnStepId = dto.dependsOnStepId;
-    if (dto.dependencyType !== undefined) request.dependencyType = dto.dependencyType;
-    if (dto.conditionExpression !== undefined) request.conditionExpression = dto.conditionExpression;
-    if (dto.description !== undefined) request.description = dto.description;
-    if (dto.isActive !== undefined) request.isActive = dto.isActive;
-
+   
     const response = await firstValueFrom(
-      this.grpcService.UpdateWorkflowStepDependency(request)
+      this.grpcService.UpdateWorkflowStepDependency(dto)
     );
     
-    return response.workflowStepDependency || response.workflow_step_dependency;
+    return response
   }
 
   async listWorkflowStepDependencies(query: WorkflowStepDependencyFilterDto) {

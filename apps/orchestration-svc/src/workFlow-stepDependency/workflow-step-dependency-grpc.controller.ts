@@ -8,28 +8,22 @@ export class WorkflowStepDependencyGrpcController {
   constructor(private readonly workflowStepDependencyService: WorkflowStepDependencyService) {}
 
   @GrpcMethod('OrchestrationService', 'CreateWorkflowStepDependency')
-  async createWorkflowStepDependency(data: any) {    
-    try {
+  async createWorkflowStepDependency(data: any) {  
       const workflowStepDependency = await this.workflowStepDependencyService.createWorkflowStepDependency(data);      
-      const response = { workflow_step_dependency: workflowStepDependency };      
-      return response;
-    } catch (error) {
-      console.error('gRPC Controller error:', error);
-      throw error;
-    }
-  }
+      return workflowStepDependency;
+    } 
 
   @GrpcMethod('OrchestrationService', 'GetWorkflowStepDependency')
   async getWorkflowStepDependency(data: { id: string }) {
     const workflowStepDependency = await this.workflowStepDependencyService.getWorkflowStepDependency(data.id);
-    return { workflow_step_dependency: workflowStepDependency };
+    return  workflowStepDependency ;
   }
 
   @GrpcMethod('OrchestrationService', 'UpdateWorkflowStepDependency')
   async updateWorkflowStepDependency(data: any) {
     const { id, ...dto } = data;
     const workflowStepDependency = await this.workflowStepDependencyService.updateWorkflowStepDependency(id, dto);
-    return { workflow_step_dependency: workflowStepDependency };
+    return  workflowStepDependency;
   }
 
   @GrpcMethod('OrchestrationService', 'ListWorkflowStepDependencies')

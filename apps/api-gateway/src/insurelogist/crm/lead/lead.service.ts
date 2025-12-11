@@ -1,0 +1,99 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { CreateLeadDto, CreateLeadRequestDto, ListLeadRequestDto } from './dto/lead.dto';
+import { firstValueFrom, Observable } from 'rxjs';
+import { Lead, ListLead } from './interface/lead.interface';
+import type { ClientGrpc } from '@nestjs/microservices';
+import { DeleteDto } from '@app/shared/dtos/pagination.dto';
+
+interface generalBankBranchGrpc {
+  CreateLead(data: CreateLeadRequestDto): Observable<Lead>;
+  getLead(data: { id: string }): Observable<Lead>;
+  listLead(data: { page: number; limit: number}): Observable<{
+    items: Lead[];
+    total: number;
+    currentPage: number;
+    page: number;
+  }>;
+  UpdateLead(data: CreateLeadDto): Observable<Lead>;
+  DeleteLead(data: { ids: string[] }): Observable<{}>;
+}
+
+@Injectable()
+export class LeadService {
+  private grpcService: generalBankBranchGrpc;
+
+  constructor(@Inject('INSURELOGIST') private readonly client: ClientGrpc) { }
+
+  onModuleInit() {
+    this.grpcService = this.client.getService<generalBankBranchGrpc>('InsurelogistService');
+  }
+
+
+  async CreateLead(dto: any) {
+    const { address, contacts, ...leadData } = dto;
+    const grpcRequest: any = {
+      lead: leadData,
+      address,
+      contacts,
+    };
+    return await firstValueFrom(this.grpcService.CreateLead(grpcRequest));
+  }
+
+   async getLead (id: string) {
+      return await firstValueFrom(this.grpcService.getLead ({ id }));
+    }
+
+  async UpdateLead(id: string, dto: any) {
+
+    const { address, contacts, ...leadData } = dto;
+    const grpcRequest: any = {
+      lead: {
+        ...leadData,
+        id: id,
+      }, address,
+      contacts,
+    };
+
+    return await firstValueFrom(this.grpcService.UpdateLead(grpcRequest as any));
+  }
+
+
+  async listLead(pagination: ListLead) {
+     const {
+      page = 1,
+      limit = 10,
+      filters = {},
+      sortBy = "createdAt",
+      sortOrder = "desc",
+      searchTerm,
+      dropdown = false,
+    } = pagination;
+    // Build gRPC payload including filters, sorting, search, and dropdown
+    const grpcPayload: any = {
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+      searchTerm,
+      dropdown,
+       ...filters, 
+    };
+   
+      const res = await firstValueFrom(this.grpcService.listLead(grpcPayload));
+       const total =  res.total ?? 0;
+    return {
+      items: res.items || [],
+      total: total,
+      currentPage: res.currentPage ?? page,
+      totalPages: res.page ?? (limit ? Math.ceil(total / limit) : 0),
+      limit,
+    };
+  }
+  
+
+    async DeleteLead(dto:DeleteDto) {
+      return await firstValueFrom(this.grpcService.DeleteLead({ ids: dto.ids}));
+    }
+
+
+}

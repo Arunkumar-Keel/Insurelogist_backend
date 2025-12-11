@@ -9,10 +9,10 @@ import { CreateWorkflowStepFieldMappingDto, ListWorkflowStepFieldMappingDto, Upd
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
 
-@Controller()
+@Controller('orchestration')
 export class WorkflowStepFieldMappingController {
   constructor(private readonly workflowStepFieldMappingService: WorkflowStepFieldMappingService) {}
-   @Post("api-engine/worflow-step-field-mapping")
+   @Post("worflow-step-field-mapping")
     @ApiOperation({ summary: "Create a Workflow Field Mapping" })
     @ApiResponse({
       status: 201,
@@ -35,7 +35,7 @@ export class WorkflowStepFieldMappingController {
     }
   
   
-    @Get("api-engine/worflow-step-field-mapping/:id")
+    @Get("worflow-step-field-mapping/:id")
     @ApiOperation({ summary: "Get a Workflow Step Field Mapping by ID" })
     @ApiResponse({
       status: 200,
@@ -55,7 +55,7 @@ export class WorkflowStepFieldMappingController {
 
       }, ResponseMessages.WORKFLOW_STEP_FIELD_MAPPING.FETCH_SUCCESS);
     }
-    @Put("api-engine/worflow-step-field-mapping/:id")
+    @Put("worflow-step-field-mapping/:id")
     @ApiOperation({ summary: "Update a Workflow Step Field Mapping by ID" })
     @ApiResponse({
       status: 200,
@@ -78,7 +78,7 @@ export class WorkflowStepFieldMappingController {
       return ResponseFactory.success(parsedResponse, ResponseMessages.WORKFLOW_STEP_FIELD_MAPPING.UPDATE_SUCCESS);
     }
   
-    @Post("api-engine/worflow-step-field-mapping-delete")
+    @Post("worflow-step-field-mapping-delete")
     @ApiOperation({ summary: "Delete a Workflow Step Field Mapping by ID" })
     @ApiResponse({
       status: 200,
@@ -93,7 +93,7 @@ export class WorkflowStepFieldMappingController {
       return ResponseFactory.success(null, ResponseMessages.WORKFLOW_STEP_FIELD_MAPPING.DELETE_SUCCESS);
     }
   
-    @Get("api-engine/worflow-step-field-mapping")
+    @Get("worflow-step-field-mapping")
     @ApiOperation({ summary: "List Workflow Step Field Mapping with filters, pagination and sort" })
     @ApiResponse({
       status: 200,

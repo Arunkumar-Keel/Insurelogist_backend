@@ -31,15 +31,56 @@ export class WorkflowDictionaryGrpcController {
   }
 
   @GrpcMethod('OrchestrationService', 'ListWorkflowDictionaries')
-  async listWorkflowDictionaries(payload: any) {
-    const result = await this.workflowDictionaryService.listWorkflowDictionaries(payload);
-    return {
-      workflow_dictionaries: result.items,
-      total_count: result.total,
-      page: result.page,
-      page_size: result.totalPages,
-    };
-  }
+async listWorkflowDictionaries(payload: any): Promise<{
+  items: any[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages?: number;
+}> {
+  const {
+    page = 1,
+    limit = 10,
+    code,
+    gProductId,
+    iRegistryId,
+    workflowCategoryId,
+    version,
+    isActive,
+    sortBy = 'createdAt',
+    sortOrder = 'desc',
+    searchTerm,
+    dropdown = false,
+  } = payload;
+
+  const filters: Record<string, any> = {};
+  if (code) filters.code = code;
+  if (gProductId) filters.gProductId = gProductId;
+  if (iRegistryId) filters.iRegistryId = iRegistryId;
+  if (workflowCategoryId) filters.workflowCategoryId = workflowCategoryId;
+  if (version) filters.version = version;
+  if (isActive !== undefined) filters.isActive = isActive;
+
+  // Call the service
+  const result = await this.workflowDictionaryService.listWorkflowDictionaries({
+    page,
+    limit,
+    filters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+  });
+
+  return {
+    items: result.items,
+    total: result.total,
+    page: result.page,
+    limit: result.limit,
+    totalPages: result.totalPages,
+  };
+}
+
 
   @GrpcMethod('OrchestrationService', 'DeleteWorkflowDictionaries')
   async deleteWorkflowDictionaries(data: { ids: string[]; deleted_by?: string }) {

@@ -12,19 +12,7 @@ import {
   IsArray,
 } from 'class-validator';
 
-export enum WorkflowDependencyType {
-  prerequisite = 'prerequisite',
-  conditional = 'conditional',
-  parallel_join_all = 'parallel_join_all',
-  parallel_join_any = 'parallel_join_any',
-  event_wait = 'event_wait',
-  webhook_callback = 'webhook_callback',
-  approval_gate = 'approval_gate',
-  data_ready = 'data_ready',
-  sla_timeout = 'sla_timeout',
-  error_gate = 'error_gate',
-  manual_trigger = 'manual_trigger',
-}
+
 
 export class CreateWorkflowStepDependencyDto {
   @ApiProperty({ description: 'ID of the workflow step that has the dependency' })
@@ -39,11 +27,10 @@ export class CreateWorkflowStepDependencyDto {
 
   @ApiProperty({
     description: 'Type of dependency relationship',
-    enum: WorkflowDependencyType,
   })
-  @IsEnum(WorkflowDependencyType)
+ @IsString()
   @IsNotEmpty()
-  dependencyType: WorkflowDependencyType;
+  dependencyTypeId: string;
 
   @ApiPropertyOptional({
     description: 'Condition expression for conditional dependencies',
@@ -82,11 +69,10 @@ export class UpdateWorkflowStepDependencyDto {
 
   @ApiPropertyOptional({
     description: 'Type of dependency relationship',
-    enum: WorkflowDependencyType,
   })
-  @IsEnum(WorkflowDependencyType)
+  @IsString()
   @IsOptional()
-  dependencyType?: WorkflowDependencyType;
+  dependencyTypeId?: string;
 
   @ApiPropertyOptional({ description: 'Condition expression for conditional dependencies' })
   @IsString()
@@ -122,11 +108,10 @@ export class WorkflowStepDependencyFilterDto extends PaginationDto {
 
   @ApiPropertyOptional({
     description: 'Filter by dependency type',
-    enum: WorkflowDependencyType,
   })
-  @IsEnum(WorkflowDependencyType)
+  @IsString()
   @IsOptional()
-  dependencyType?: WorkflowDependencyType;
+  dependencyType?: string;
 }
 
 export class DeleteWorkflowStepDependencyDto {

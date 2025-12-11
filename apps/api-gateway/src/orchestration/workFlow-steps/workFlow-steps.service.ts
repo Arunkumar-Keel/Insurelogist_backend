@@ -5,14 +5,18 @@ import {
   CreateWorkflowStepDto,
   UpdateWorkflowStepDto,
   DeleteWorkflowStepDto,
-  WorkflowStepFilterDto,
 } from './dto/workFlow-steps.dto';
 
 interface WorkflowStepGrpc {
   CreateWorkflowStep(data: any): Observable<any>;
   GetWorkflowStep(data: any): Observable<any>;
   UpdateWorkflowStep(data: any): Observable<any>;
-  ListWorkflowSteps(data: any): Observable<any>;
+   ListWorkflowSteps(data: { page: number; limit: number }): Observable<{
+          items: any[];
+          totalItems: number;
+          currentPage: number;
+          totalPages: number;
+        }>;
   DeleteWorkflowSteps(data: any): Observable<any>;
 }
 
@@ -57,42 +61,47 @@ export class WorkflowStepService implements OnModuleInit {
     return response;
   }
 
-async listWorkflowSteps(query: WorkflowStepFilterDto) {
-  const filters: any = {};
+async listWorkflowSteps(pagination: {
+    page: number;
+    limit: number;
+    filters?: Record<string, any>;
+    sortBy?: string;
+    sortOrder?: "asc" | "desc";
+    searchTerm?: string;
+    dropdown?: boolean;
+  }) {
 
-  if (query.workflowDictionaryId) filters.workflowDictionaryId = query.workflowDictionaryId;
-  if (query.stepCode) filters.stepCode = query.stepCode;
-  if (query.stepTypeId) filters.stepType = query.stepTypeId;
-  if (query.stepOrder !== undefined) filters.stepOrder = query.stepOrder;
-  if (query.isParallel !== undefined) filters.isParallel = query.isParallel;
-  if (query.isOptional !== undefined) filters.isOptional = query.isOptional;
-  if (query.schemaId) filters.schemaId = query.schemaId;
-  if (query.isActive !== undefined) filters.isActive = query.isActive;
+    const {
+      page = 1,
+      limit = 10,
+      filters = {},
+      sortBy = "createdAt",
+      sortOrder = "desc",
+      searchTerm,
+      dropdown = false,
+    } = pagination;
 
-  const request = {
-    page: query.page || 1,
-    limit: query.limit || 10,
-    filters,  // must match proto exactly
-    sortBy: query.sortBy || undefined,
-    sortOrder: query.sortOrder || undefined,
-    searchTerm: query.searchTerm || undefined,
-    dropdown: query.dropdown || false,
-  };
-
-  // Call gRPC properly
-  const grpcResponse = await firstValueFrom(
-    this.grpcService.ListWorkflowSteps(request)
+    const grpcPayload: any = {
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+      searchTerm,
+      dropdown,
+      ...filters,
+    };
+  const res = await firstValueFrom(
+    this.grpcService.ListWorkflowSteps(grpcPayload)
   );
-
-  console.log(grpcResponse, "GRPC RESPONSE"); // check what you get
-
-  return {
-    workflow_steps: grpcResponse.workflow_steps || [],
-    total_count: grpcResponse.total_count || 0,
-    page: grpcResponse.page || 1,
-    page_size: grpcResponse.page_size || 0,
-  };
-}
+ const total = res.totalPages ?? 0;
+    return {
+      items: res.items || [],
+      total: total,
+      currentPage: res.currentPage ?? page,
+      totalPages: res.currentPage ?? (limit ? Math.ceil(total / limit) : 0),
+      limit,
+    };
+  }
 
 
   async deleteWorkflowSteps(dto: DeleteWorkflowStepDto) {

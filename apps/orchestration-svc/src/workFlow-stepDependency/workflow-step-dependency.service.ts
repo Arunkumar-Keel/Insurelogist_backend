@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { ResponseFactory } from '@app/shared';
 import {WorkflowStepDependency} from './interface/workFlow-stepDependency.interface'
+import { WorkflowStep } from '../workflow-binding/interface/workflow-binding.interface';
 enum WorkflowDependencyType {
   prerequisite = 'prerequisite',
   conditional = 'conditional',
@@ -28,19 +29,36 @@ export class WorkflowStepDependencyService {
 
 
   async createWorkflowStepDependency(data: any) {
-    console.log('Microservice createWorkflowStepDependency received:', data);
 
     try {
-      this.validateRequiredFields(data, ['stepId', 'dependsOnStepId', 'dependencyType']);
-      this.validateDependencyType(data.dependencyType);
-
-      await this.validateStepsExist(data.stepId, data.dependsOnStepId);
-      await this.checkCircularDependency(data.stepId, data.dependsOnStepId);
-
+      const workflowstepExists = await this.repo.findFirst<WorkflowStep>(
+             'workflowStep',
+             { id: data.stepId, isDeleted: false }
+           );
+           if (!workflowstepExists) {
+     
+             return ResponseFactory.notFound('workflow step not found');
+           }
+              const workflowdependsstepExists = await this.repo.findFirst<WorkflowStep>(
+             'workflowStep',
+             { id: data.dependsOnStepId, isDeleted: false }
+           );
+           if (!workflowdependsstepExists) {
+     
+             return ResponseFactory.notFound('workflow dependsonstep not found');
+           }
+             const dependencyType = await this.repo.findFirst<WorkflowStep>(
+             'orchestKeyValueStore',
+             { id: data.dependencyTypeId, isDeleted: false }
+           );
+           if (!dependencyType) {
+     
+             return ResponseFactory.notFound('workflow dependencyType not found');
+           }
       const existingDependency = await this.repo.findFirst('workflowStepDependency', {
         stepId: data.stepId,
         dependsOnStepId: data.dependsOnStepId,
-        dependencyType: data.dependencyType,
+        dependencyTypeId: data.dependencyTypeId,
         isDeleted: false,
       });
 
@@ -48,26 +66,18 @@ export class WorkflowStepDependencyService {
         throw ResponseFactory.conflict('This dependency relationship already exists');
       }
 
-      if (
-        data.dependencyType === WorkflowDependencyType.conditional &&
-        !data.conditionExpression
-      ) {
-        throw ResponseFactory.badRequest(
-          'conditionExpression is required for conditional dependency type'
-        );
-      }
-
+    
       const workflowStepDependency = await this.repo.create('workflowStepDependency', {
         stepId: data.stepId,
         dependsOnStepId: data.dependsOnStepId,
-        dependencyType: data.dependencyType,
+        dependencyTypeId: data.dependencyTypeId,
         conditionExpression: data.conditionExpression || null,
         description: data.description || null,
         isActive: data.isActive ?? true,
-        createdBy: data.created_by || null,
+        createdBy: data.createdBy || null,
       });
 
-      return this.toProtoMessage(workflowStepDependency);
+      return workflowStepDependency;
     } catch (error) {
       console.error('Error in createWorkflowStepDependency:', error);
       throw error;
@@ -76,75 +86,77 @@ export class WorkflowStepDependencyService {
 
 
   async getWorkflowStepDependency(id: string) {
-    if (!id) {
-      throw ResponseFactory.badRequest('Workflow step dependency ID is required');
-    }
 
-  const workflowStepDependency = await this.repo.findFirst(
-  'workflowStepDependency',
-  { id, isDeleted: false }
-) as WorkflowStepDependency;
-
+ const workflowStepDependency =
+    await this.repo.findFirst(
+      'workflowStepDependency',
+      { id, isDeleted: false },
+      undefined, 
+      {
+        step: true,
+        dependsOnStep: true,
+        dependencyType: true,
+      }
+    );
     if (!workflowStepDependency) {
       throw ResponseFactory.notFound('Workflow step dependency not found');
     }
-
-    return this.toProtoMessage(workflowStepDependency);
+    return workflowStepDependency;
   }
 
   async updateWorkflowStepDependency(id: string, dto: any) {
-    if (!id) {
-      throw ResponseFactory.badRequest('Workflow step dependency ID is required');
+    const existing = await this.repo.findFirst<WorkflowStepDependency>(
+      'workflowStepDependency',
+      { id, isDeleted: false }
+    );
+    if (!existing) {
+      return ResponseFactory.notFound('Workflow step dependency not found');
+    }
+    if (dto.stepId) {
+      const stepExists = await this.repo.findFirst('workflowStep', {
+        id: dto.stepId,
+        isDeleted: false,
+      });
+      if (!stepExists) {
+        return ResponseFactory.notFound('Workflow step not found');
+      }
     }
 
-  const workflowStepDependency = await this.repo.findFirst<WorkflowStepDependency>(
-  'workflowStepDependency',
-  { id, isDeleted: false }
-);
-
-    if (!workflowStepDependency) {
-      throw ResponseFactory.notFound('Workflow step dependency not found');
+    if (dto.dependsOnStepId) {
+      const dependsOnExists = await this.repo.findFirst('workflowStep', {
+        id: dto.dependsOnStepId,
+        isDeleted: false,
+      });
+      if (!dependsOnExists) {
+        return ResponseFactory.notFound('DependsOn step not found');
+      }
     }
 
-    if (dto.dependencyType !== undefined) {
-      this.validateDependencyType(dto.dependencyType);
+    if (dto.dependencyTypeId) {
+      const dependencyTypeExists = await this.repo.findFirst('orchestKeyValueStore', {
+        id: dto.dependencyTypeId,
+        isDeleted: false,
+      });
+      if (!dependencyTypeExists) {
+        return ResponseFactory.notFound('Dependency type not found');
+      }
     }
-
-    const newStepId = dto.stepId ?? workflowStepDependency.stepId;
-    const newDependsOnStepId = dto.dependsOnStepId ?? workflowStepDependency.dependsOnStepId;
-
-    if (dto.stepId !== undefined || dto.dependsOnStepId !== undefined) {
-      await this.validateStepsExist(newStepId, newDependsOnStepId);
-      await this.checkCircularDependency(newStepId, newDependsOnStepId, id);
+    if (dto.stepId || dto.dependsOnStepId || dto.dependencyTypeId) {
+      const duplicate = await this.repo.findFirst('workflowStepDependency', {
+        stepId: dto.stepId ?? existing.stepId,
+        dependsOnStepId: dto.dependsOnStepId ?? existing.dependsOnStepId,
+        dependencyTypeId: dto.dependencyTypeId ?? existing.dependencyTypeId,
+        isDeleted: false,
+        NOT: { id },
+      });
+     if (duplicate) {
+        return ResponseFactory.conflict('This dependency relationship already exists');
+      }
     }
-
-    const targetDependencyType = dto.dependencyType ?? workflowStepDependency.dependencyType;
-
-    const existingDependency : any = await this.repo.findFirst('workflowStepDependency', {
-      stepId: newStepId,
-      dependsOnStepId: newDependsOnStepId,
-      dependencyType: targetDependencyType,
-      isDeleted: false,
-    });
-
-    if (existingDependency && existingDependency.id !== id) {
-      throw ResponseFactory.conflict('This dependency relationship already exists');
-    }
-
-    const finalDependencyType = dto.dependencyType ?? workflowStepDependency.dependencyType;
-    const finalConditionExpression =
-      dto.conditionExpression ?? workflowStepDependency.conditionExpression;
-
-    if (finalDependencyType === WorkflowDependencyType.conditional && !finalConditionExpression) {
-      throw ResponseFactory.badRequest(
-        'conditionExpression is required for conditional dependency type'
-      );
-    }
-
     const updateData: any = {
       ...(dto.stepId !== undefined && { stepId: dto.stepId }),
       ...(dto.dependsOnStepId !== undefined && { dependsOnStepId: dto.dependsOnStepId }),
-      ...(dto.dependencyType !== undefined && { dependencyType: dto.dependencyType }),
+      ...(dto.dependencyTypeId !== undefined && { dependencyTypeId: dto.dependencyTypeId }),
       ...(dto.conditionExpression !== undefined && { conditionExpression: dto.conditionExpression }),
       ...(dto.description !== undefined && { description: dto.description }),
       ...(dto.isActive !== undefined && { isActive: dto.isActive }),
@@ -152,7 +164,7 @@ export class WorkflowStepDependencyService {
     };
 
     const updated = await this.repo.update('workflowStepDependency', { id }, updateData);
-    return this.toProtoMessage(updated);
+    return updated;
   }
 
   async listWorkflowStepDependencies(payload: any) {

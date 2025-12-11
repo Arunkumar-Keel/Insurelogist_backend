@@ -11,8 +11,7 @@ import {
 } from './dto/workflow-StepDependency.dto';
 import { WorkflowStepDependencyService } from './workflow-step-dependency.service';
 
-@ApiTags('Workflow Step Dependencies')
-@Controller('reference/api-engine')
+@Controller('reference/orchestration')
 export class WorkflowStepDependencyController {
   constructor(
     private readonly workflowStepDependencyService: WorkflowStepDependencyService,
@@ -29,16 +28,7 @@ export class WorkflowStepDependencyController {
     @Body() dto: CreateWorkflowStepDependencyDto,
   ): Promise<BaseResponse<any>> {
     try {
-      console.log('Controller received DTO:', dto);
-      
       const data = await this.workflowStepDependencyService.createWorkflowStepDependency(dto);
-      console.log('Getting response from workflow step dependency gRPC service:', data);
-      
-      if (!data) {
-        console.error('Received undefined data from service');
-        return ResponseFactory.error('Failed to create workflow step dependency - no data returned');
-      }
-      
       const response = ResponseFactory.created(
         data,
         'Workflow step dependency created successfully',
@@ -60,12 +50,7 @@ export class WorkflowStepDependencyController {
   async getWorkFlowStepDependency(
     @Param('id') id: string,
   ): Promise<BaseResponse<any>> {
-    const data = await this.workflowStepDependencyService.getWorkflowStepDependency(id);
-    
-    if (!data) {
-      return ResponseFactory.notFound('Workflow step dependency not found');
-    }
-    
+    const data = await this.workflowStepDependencyService.getWorkflowStepDependency(id);    
     const response = ResponseFactory.success(
       data,
       'Workflow step dependency retrieved successfully',

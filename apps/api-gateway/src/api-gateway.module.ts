@@ -8,6 +8,7 @@ import { SchemaModule } from './api-engine/schema/schema.module';
 import { AppLoggerModule } from '@app/shared/logger';
 import { OrchestrationModule } from './orchestration/orchestration.module';
 import { WorkFlowOrchestratorModule } from './orchestration/orchestrator/workFlowOrchestrator.module';
+import { InsurelogistModule } from './insurelogist/insurelogist.module';
 
 @Module({
   imports: [
@@ -18,7 +19,8 @@ import { WorkFlowOrchestratorModule } from './orchestration/orchestrator/workFlo
     ApiEngineModule,
     SchemaModule,
     AppLoggerModule,
-    WorkFlowOrchestratorModule
+    WorkFlowOrchestratorModule,
+    InsurelogistModule
   ],
   controllers: [ApiGatewayController],  
 })

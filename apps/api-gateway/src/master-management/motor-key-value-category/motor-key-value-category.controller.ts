@@ -2,7 +2,7 @@ import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/com
 import { MotorKeyValueCategoryService } from './motor-key-value-category.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateKeyValueCategoryDto, ListCategoryFilterDto, UpdateKeyValueCategoryDto } from './dto/motor-key-value-category.dto';
+import {  CreateMotorKeyValueCategoryDto, ListCategoryFilterDto, UpdateMotorKeyValueCategoryDto } from './dto/motor-key-value-category.dto';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { CategorykeyValue } from '../interfaces/motor-category-key-value.interface';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
@@ -19,10 +19,10 @@ export class MotorKeyValueCategoryController {
   @ApiResponse({
     status: 201,
     description: "category created successfully",
-    type: BaseResponse<CreateKeyValueCategoryDto>,
+    type: BaseResponse<CreateMotorKeyValueCategoryDto>,
   })
   async createCategory(
-    @Body() dto: CreateKeyValueCategoryDto,
+    @Body() dto: CreateMotorKeyValueCategoryDto,
     @Req() req: ExpressRequest,
 
   ): Promise<BaseResponse<CategorykeyValue>> {
@@ -38,13 +38,13 @@ export class MotorKeyValueCategoryController {
   @ApiResponse({
     status: 200,
     description: ResponseMessages.CATEGORY.FETCH_SUCCESS,
-    type: BaseResponse<CreateKeyValueCategoryDto>,
+    type: BaseResponse<CreateMotorKeyValueCategoryDto>,
   })
   async getCategoryKeyValue(
     @Param("id") id: string,
     @Req() req: ExpressRequest
 
-  ): Promise<BaseResponse<CreateKeyValueCategoryDto>> {
+  ): Promise<BaseResponse<CreateMotorKeyValueCategoryDto>> {
     const meta = extractMeta(req);
     const category = await this.motorKeyValueCategoryService.getCategoryKeyValue(id, meta);
     return ResponseFactory.success(category, ResponseMessages.CATEGORY.FETCH_SUCCESS);
@@ -55,7 +55,7 @@ export class MotorKeyValueCategoryController {
   @ApiResponse({
     status: 200,
     description: ResponseMessages.CATEGORY.FETCH_SUCCESS,
-    type: BaseResponse<{ items: CreateKeyValueCategoryDto[]; total: number }>,
+    type: BaseResponse<{ items: CreateMotorKeyValueCategoryDto[]; total: number }>,
   })
   async listCategoryValue(
     @Query() query: ListCategoryFilterDto,
@@ -95,21 +95,21 @@ export class MotorKeyValueCategoryController {
   @ApiResponse({
     status: 200,
     description: ResponseMessages.CATEGORY.UPDATE_SUCCESS,
-    type: BaseResponse<UpdateKeyValueCategoryDto>,
+    type: BaseResponse<UpdateMotorKeyValueCategoryDto>,
   })
   async updateCategoryKeyValue(
     @Param("id") id: string,
-    @Body() dto: UpdateKeyValueCategoryDto,
+    @Body() dto: UpdateMotorKeyValueCategoryDto,
     @Req() req: ExpressRequest
 
-  ): Promise<BaseResponse<UpdateKeyValueCategoryDto>> {
+  ): Promise<BaseResponse<UpdateMotorKeyValueCategoryDto>> {
     const meta = extractMeta(req);
     const updatedCategoryKeyValue = await this.motorKeyValueCategoryService.updateCategoryKeyValue({
       ...dto,
       id: id,
     }, meta);
 
-    return ResponseFactory.success<UpdateKeyValueCategoryDto>(
+    return ResponseFactory.success<UpdateMotorKeyValueCategoryDto>(
       updatedCategoryKeyValue,
       ResponseMessages.CATEGORY.UPDATE_SUCCESS
     );

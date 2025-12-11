@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
-import { PrismaService } from './prisma/prisma.service';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { CreateAuditLogDto, CreateThirdpartyAuditDto } from './dto/audit-log.dto';
 import { AuditEventType, AuditLog } from './interface/audit-svc.interface';
+import { PrismaService } from './prisma/prisma.service';
 
 @Injectable()
 export class AuditSvcService {
@@ -49,18 +49,7 @@ export class AuditSvcService {
         }
       }
 
-      const existingLog = await this.repo.findFirst<AuditLog>('auditLog', {
-        entityId: dto.entityId,
-        entityTypeId: dto.entityTypeId,
-        actionDesc: dto.actionDesc,
-      });
-
-      if (existingLog) {
-        this.logger.warn(
-          `Audit log already exists for action=${action}, entityId=${dto.entityId}, entityTypeId=${dto.entityTypeId}`,
-        );
-        throw new Error('Audit log already exists for this entity and action.');
-      }
+    
 
       const log = await this.repo.create<AuditLog, Partial<AuditLog>>('auditLog', {
         eventTypeId: BigInt(eventTypeId),

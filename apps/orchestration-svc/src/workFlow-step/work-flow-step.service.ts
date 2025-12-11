@@ -202,77 +202,104 @@ export class WorkflowStepService {
   }
 
   async listWorkflowSteps(payload: any) {
-    const {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy = 'stepOrder',
-      sortOrder = 'asc',
-      searchTerm,
-      dropdown = false,
-    } = payload;
+  const {
+    page = 1,
+    limit = 10,
+    filters = {},
+    sortBy = 'stepOrder',
+    sortOrder = 'asc',
+    searchTerm,
+    dropdown = false,
+  } = payload;
+  
 
-    if (page < 1) {
-      throw ResponseFactory.badRequest('Page must be greater than 0');
-    }
-    if (limit < 1 || limit > 100) {
-      throw ResponseFactory.badRequest('Limit must be between 1 and 100');
-    }
+  const filterMapping: any = { isDeleted: false };
 
-    const filterMapping: any = { isDeleted: false };
+  if (filters.workflowDictionaryId)
+    filterMapping.workflowDictionaryId = filters.workflowDictionaryId;
 
-    // Access filters from the nested filters object
-    if (filters.workflowDictionaryId) filterMapping.workflowDictionaryId = filters.workflowDictionaryId;
-    if (filters.stepCode) filterMapping.stepCode = filters.stepCode;
+  if (filters.stepTypeId)
+    filterMapping.stepTypeId = filters.stepTypeId;
 
-    if (filters.stepOrder !== undefined) filterMapping.stepOrder = filters.stepOrder;
-    if (filters.isParallel !== undefined) {
-      filterMapping.isParallel = filters.isParallel === 'true' || filters.isParallel === true;
-    }
-    if (filters.isOptional !== undefined) {
-      filterMapping.isOptional = filters.isOptional === 'true' || filters.isOptional === true;
-    }
-    if (filters.schemaId) filterMapping.schemaId = filters.schemaId;
-    if (filters.isActive !== undefined) {
-      filterMapping.isActive = filters.isActive === 'true' || filters.isActive === true;
-    }
+  if (filters.stepCode)
+    filterMapping.stepCode = filters.stepCode;
 
-    const { where, orderBy, take, skip } = buildQueryOptions({
-      entityName: 'workflowStep',
-      filters: filterMapping,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: 'isDeleted',
-    });
+  if (filters.stepOrder !== undefined)
+    filterMapping.stepOrder = filters.stepOrder;
 
-    const query: any = { where, orderBy };
-    if (!dropdown) {
-      if (take) query.take = take;
-      if (skip) query.skip = skip;
-    }
+  if (filters.isParallel !== undefined)
+    filterMapping.isParallel =
+      filters.isParallel === true || filters.isParallel === 'true';
 
+  if (filters.isOptional !== undefined)
+    filterMapping.isOptional =
+      filters.isOptional === true || filters.isOptional === 'true';
 
-    const [workflowSteps, total] = await Promise.all([
-      this.repo.findAll('workflowStep', query),
-      this.repo.count('workflowStep', where),
-    ]);
+  if (filters.schemaId)
+    filterMapping.schemaId = filters.schemaId;
 
+  if (filters.isActive !== undefined)
+    filterMapping.isActive =
+      filters.isActive === true || filters.isActive === 'true';
 
-    const response = {
-      workflow_steps: workflowSteps.map(step => this.toProtoMessage(step)),
-      total_count: total,
-      page: page,
-      page_size: Math.ceil(total / limit),
-    };
+  const { where, orderBy, take, skip,select  } = buildQueryOptions({
+    entityName: 'workflowStep',
+    filters: filterMapping,
+    searchTerm,
+    sortBy,
+    sortOrder,
+    page,
+    limit,
+    dropdown,
+    deletedField: 'isDeleted',
+    
+  });
 
-    console.log('Returning response:', JSON.stringify(response, null, 2));
+const query: any = {
+  where,
+  orderBy,
+  include: {
+    workflowDefinition: true,
+    stepType: true,
+    dependencies: true,
+    dependents: true,
+    bindings: true,
+    fieldMappings: true,
+    stepInstances: true,
+    insurerWorkflowConfigs: true,
+  },
+};
 
-    return response;
-  }
+ if (dropdown) {
+  delete query.include;
+  query.select = select;
+} else {
+  delete query.select;
+  query.include = {
+    workflowDefinition: true,
+    stepType: true,
+    dependencies: true,
+    dependents: true,
+    bindings: true,
+    fieldMappings: true,
+    stepInstances: true,
+    insurerWorkflowConfigs: true,
+  };
+}
+  const [workflowSteps, total] = await this.repo.runInTransaction(async () => [
+    await this.repo.findAll('workflowStep', query),
+    await this.repo.count('workflowStep', where),
+  ]);
+
+  return {
+    items: workflowSteps.map(step => this.toProtoMessage(step)),
+    total,
+    page,
+    limit,
+    totalPages: limit && limit > 0 ? Math.ceil(total / limit) : 1,
+  };
+}
+
 
   async deleteWorkflowSteps(ids: string[], deletedBy?: string) {
     if (!ids || ids.length === 0) {
@@ -365,7 +392,7 @@ export class WorkflowStepService {
       stepOrder: step.stepOrder,
       isParallel: step.isParallel,
       isOptional: step.isOptional,
-      config: step.config ? JSON.stringify(step.config) : '', // Proto expects string
+      config: step.config ? JSON.stringify(step.config) :  null, // Proto expects string
       schemaId: step.schemaId || undefined,
       isActive: step.isActive,
       isDeleted: step.isDeleted,
