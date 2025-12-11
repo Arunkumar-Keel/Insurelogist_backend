@@ -10,8 +10,7 @@ import {
 } from './dto/workFlow-steps.dto';
 import { WorkflowStepService } from './workFlow-steps.service';
 
-@ApiTags('Workflow Steps')
-@Controller('reference/api-engine')
+@Controller('reference/orchestration')
 export class WorkflowStepController {
   constructor(
     private readonly workflowStepService: WorkflowStepService,
@@ -58,7 +57,7 @@ export class WorkflowStepController {
     const response = ResponseFactory.success({
       ...data,
       config: data.config ? JSON.parse(data.config) : {},
-    },'Workflow step retrieved successfully',
+    }, 'Workflow step retrieved successfully',
     );
     return response;
   }
@@ -78,7 +77,7 @@ export class WorkflowStepController {
       ...dto,
       id,
     });
-     const parsedResponse = {
+    const parsedResponse = {
       ...data,
       config: typeof data.config === "string"
         ? JSON.parse(JSON.parse(data.config))
@@ -99,30 +98,55 @@ export class WorkflowStepController {
     description: 'Workflow steps retrieved successfully',
     type: BaseResponse,
   })
-  async listWorkFlowSteps(
-    @Query() query: WorkflowStepFilterDto,
-  ): Promise<BaseResponse<any>> {
-    const { page = 1, limit = 10, ...filters } = query;
-    const result = await this.workflowStepService.listWorkflowSteps({
-      page,
-      limit,
-      ...filters,
-    });
+  @Get('work-flow-steps')
+async listWorkFlowSteps(
+  @Query() query: WorkflowStepFilterDto,
+): Promise<BaseResponse<any>> {
 
-    const responseData = {
-      workflow_steps: result.workflow_steps,
-      total_count: result.total_count,
-      page: result.page,
-      limit,
-      page_size: result.page_size,
-    };
+  let {
+    page,
+    limit,
+    sortBy,
+    sortOrder,
+    dropdown = false,
+    ...filters
+  } = query;
 
-    const response = ResponseFactory.success(
-      responseData,
-      'Workflow steps retrieved successfully',
-    );
-    return response;
-  }
+  const result = await this.workflowStepService.listWorkflowSteps({
+    page: Number(page),
+    limit: Number(limit),
+    filters,
+    sortBy,
+    sortOrder,
+    dropdown,
+  });
+
+  const {
+    items = [],
+    total = 0,
+    currentPage = page,
+    limit: responseLimit = limit,
+    totalPages = 0,
+  } = result;
+
+ const parsedItems = items.map(item => ({
+  ...item,
+  config: (() => { let v = item.config; while (typeof v === 'string') v = JSON.parse(v); return v || {}; })(),
+}));
+
+
+  return ResponseFactory.success(
+    {
+      items: parsedItems,
+      total,
+      page: currentPage,
+      limit: responseLimit,
+      totalPages,
+    },
+    'Workflow steps retrieved successfully',
+  );
+}
+
 
   @Post('work-flow-steps/delete')
   @ApiOperation({ summary: 'Delete workflow steps by IDs (soft delete)' })
@@ -188,17 +212,18 @@ export class WorkflowStepController {
     @Query('limit') limit: number = 10,
   ): Promise<BaseResponse<any>> {
     const result = await this.workflowStepService.listWorkflowSteps({
-      stepTypeId: stepType as any,
-      page,
+      filters: {
+        stepTypeId: stepType,
+      }, page,
       limit,
     });
 
     const responseData = {
-      workflow_steps: result.workflow_steps,
-      total_count: result.total_count,
-      page: result.page,
+      workflow_steps: result.items,
+      total_count: result.total,
+      page: result.currentPage,
       limit,
-      page_size: result.page_size,
+      page_size: result.totalPages,
     };
 
     const response = ResponseFactory.success(

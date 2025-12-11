@@ -2,7 +2,7 @@ export interface WorkflowStepDependency {
   id: string;
   stepId: string;
   dependsOnStepId: string;
-  dependencyType: string;
+  dependencyTypeId: string;
   conditionExpression?: string | null;
   description?: string | null;
   isActive: boolean;

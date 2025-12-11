@@ -1,0 +1,258 @@
+syntax = "proto3";
+
+package insurelogist;
+
+service InsurelogistService  {
+
+  rpc CreateKeyValueCategory(CreateKeyValueCategoryRequest) returns (CreateKeyValueCategoryResponse);
+  rpc GetKeyValueCategory (GetRequest) returns (CreateKeyValueCategoryResponse);
+  rpc ListKeyValueCategory(ListKeyValueCategoryRequest) returns (KeyValueCategoryList);
+  rpc UpdateKeyValueCategory (UpdateKeyValueCategoryRequest) returns (CreateKeyValueCategoryResponse);
+  rpc DeleteKeyValueCategory (DeleteRequest) returns (Empty);
+
+   rpc createKeyValueStore(CreateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
+  rpc GetKeyValueStore(GetRequest) returns (CreateKeyValueStoreResponse);
+  rpc ListKeyValueStore(ListKeyValueStoreRequest) returns (KeyValueStoreList); 
+  rpc UpdateKeyValueStore(UpdateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
+  rpc DeleteKeyValueStore(DeleteRequest) returns (Empty);
+
+  rpc CreateLead(CreateLeadRequest) returns(CreateLeadResponse);
+  rpc UpdateLead (UpdateLeadRequest) returns (UpdateLeadResponse);
+  rpc GetLead(GetRequest) returns (CreateLeadResponse);
+  rpc ListLead(ListLeadRequest) returns (ListLeadResponse);
+  rpc DeleteLead(DeleteRequest) returns (Empty);
+}
+
+
+message CreateKeyValueCategoryRequest {
+  string categoryName = 1;
+  optional string description = 2;
+  optional bool isActive = 3;
+  optional string parentCategoryId =4;
+  string code=5;
+}
+message GetKeyValueCategoryRequest {string id = 1;}
+
+
+message CreateKeyValueCategoryResponse {
+  string id = 1;
+  string categoryName = 2;
+  string description = 3;
+  bool isActive = 4;
+  bool isDeleted = 5;
+  string createdBy = 6;
+  string updatedBy = 7;
+  string createdAt = 8;
+  string updatedAt = 9;
+  string parentCategoryId=10;
+  CategoryParent parent = 11;
+  string code=12;
+    
+
+}
+message CategoryParent {
+  string id = 1;
+  string categoryName = 2;
+}
+
+message CategoryKeyList { 
+  repeated CreateKeyValueCategoryResponse items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+
+message GetRequest {string id = 1; RequestMetadata meta =2;}
+message DeleteRequest {
+  string ids = 1;
+  RequestMetadata meta =2;
+}
+message DeleteKeyValueCategoryRequest { 
+  string ids = 1; 
+}
+message Empty {}
+message RequestMetadata {
+  string requestId = 1;
+  string correlationId = 2;
+  string ipAddress = 3;
+  string userAgent = 4;
+  string createdBy=5;
+  string updatedBy=6;
+  map<string, string> additional = 7; 
+}
+message ListKeyValueCategoryRequest {
+  optional int32 page = 1;
+ optional int32 limit = 2;
+ optional bool isActive = 3;
+  optional string createdBy = 4;
+  optional string updatedBy = 5;
+  optional bool dropdown = 6;
+  optional string searchTerm = 7;
+  optional string sortBy = 8;
+  optional string sortOrder = 9;
+  optional string parentCategoryId=10;
+}
+
+message KeyValueCategoryList {repeated CreateKeyValueCategoryResponse items = 1;int32 total = 2;int32 page = 3;int32 limit = 4;}
+message UpdateKeyValueCategoryRequest {
+  string id = 1;
+  optional string categoryName = 2;
+  optional string description = 3;
+  optional string parentCategoryId = 4;
+  optional string code=5;
+  optional bool isActive = 6;
+}
+
+message CreateKeyValueStoreRequest {
+  string categoryId = 1;
+  string keyName = 2;
+  optional string parentKeyId = 3;
+  optional string metadata = 4;
+  optional  bool isActive = 5;
+  optional string code=6;
+}
+
+message CreateKeyValueStoreResponse {
+  string id = 1;
+  string categoryId = 2;
+  string keyName = 3;
+  string parentKeyId = 4;
+  string metadata = 5;
+  bool isActive = 6;
+  bool isDeleted = 7;                    
+  string createdBy = 8;                
+  string updatedBy = 9;               
+  string createdAt = 10;               
+  string updatedAt = 11;               
+  KeyValueCategory category = 12;
+  ParentKeyValue parent = 13;   
+  string code=14;                 
+  repeated CreateKeyValueStoreResponse keyValues = 15;
+  
+}
+
+message KeyValueCategory {
+  string id = 1;
+  string categoryName = 2;
+  string description = 3;
+  string code=4;
+}
+message ParentKeyValue {
+  string id = 1;
+  string keyName = 2;
+}
+message ListKeyValueStoreRequest {optional int32 page = 1;optional int32 limit = 2; optional string categoryId = 3;optional string keyName = 4;optional bool isActive = 5;optional string createdBy = 6;optional string updatedBy = 7;optional bool isDeleted = 8;optional string sortBy=9;optional string sortOrder=10;optional bool dropdown=11;optional string parentKeyId=12;optional string searchTerm=13;optional bool parent=14;optional string code=15;}
+message KeyValueStoreList {
+  repeated CreateKeyValueStoreResponse items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+
+message UpdateKeyValueStoreRequest {
+  string id = 1;
+ optional string categoryId = 2;
+ optional string keyName = 3;
+ optional string parentKeyId = 4;
+ optional bool isActive = 5;
+ optional string metadata = 6;
+
+}
+
+
+message CreateLeadRequest {
+  Lead lead = 1;
+  Address address = 2;
+  repeated Contact contacts = 3;
+}
+
+message CreateLeadResponse {
+  Lead lead = 1;
+  Address address = 2;
+  repeated Contact contacts = 3;
+}
+
+message Lead {
+  string id = 1;
+  string firstName = 2;
+  string lastName = 3;
+  string dateOfBirth = 4;
+  string sourceTypeId = 5;
+  string pospId = 6;
+  string statusId = 7;
+  string gProductId = 8;
+  string gSubProductId = 9;
+  string dispositionId = 10;
+  string remarks = 11;
+  bool isActive = 12;
+  string createdAt = 13;
+  string updatedAt = 14;
+  ParentKeyValue sourceType = 15;
+  ParentKeyValue status = 16;
+  ParentKeyValue gProduct = 17;
+  ParentKeyValue gSubProduct = 18;
+  ParentKeyValue disposition = 19;
+  
+}
+
+message Address {
+  string addressLine1 = 1;
+  string addressLine2 = 2;
+  string landmark = 3;
+  string gPincodeId = 4;       
+  string gCityId = 5;         
+  string latitude = 6;
+  string longitude = 7;
+}
+
+message Contact {
+  string contactType = 1;   
+  string value = 2;         
+  bool primary = 3;
+  bool isActive = 4;
+}
+
+message UpdateLeadRequest {
+  Lead lead = 1;
+  Address address = 2;
+  repeated Contact contacts = 3;
+}
+
+message UpdateLeadResponse {
+  Lead lead = 1;
+  Address address = 2;
+  repeated Contact contacts = 3;
+}
+
+
+message ListLeadRequest {
+  optional int32 page = 1;                 
+ optional int32 limit = 2;                
+ optional bool dropdown = 3;              
+ optional string sortBy = 4;            
+ optional string sortOrder = 5;          
+ optional string searchTerm = 6;          
+ optional bool isActive = 7;
+ optional string sourceTypeId = 8;
+ optional string createdBy = 9;
+ optional string updatedBy = 10;
+ optional string pospId = 11;
+ optional string statusId = 12;
+ optional string gProductId = 13;
+ optional string gSubProductId = 14;
+  optional string dispositionId = 15;
+}
+
+message ListLeadResponse {
+  repeated LeadItem items = 1;  
+  int32 total = 2;             
+  int32 page = 3;               
+  int32 limit = 4;              
+  int32 totalPages = 5;        
+}
+
+message LeadItem {
+  Lead lead = 1;
+  Address address = 2;
+  repeated Contact contacts = 3;
+}

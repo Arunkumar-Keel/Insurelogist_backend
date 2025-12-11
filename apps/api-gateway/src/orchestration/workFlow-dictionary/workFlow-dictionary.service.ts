@@ -12,7 +12,12 @@ interface WorkflowDictionaryGrpc {
   CreateWorkflowDictionary(data: any): Observable<any>;
   GetWorkflowDictionary(data: any): Observable<any>;
   UpdateWorkflowDictionary(data: any): Observable<any>;
-  ListWorkflowDictionaries(data: any): Observable<any>;
+  ListWorkflowDictionaries(data: { page: number; limit: number }): Observable<{
+          items: any[];
+          totalItems: number;
+          currentPage: number;
+          totalPages: number;
+        }>;
   DeleteWorkflowDictionaries(data: any): Observable<any>;
 }
 
@@ -34,47 +39,53 @@ export class WorkflowDictionaryService implements OnModuleInit {
   async getWorkflowDictionary(id: string) {
     const response = await firstValueFrom(this.grpcService.GetWorkflowDictionary({ id }));
     return response
-    
+
   }
 
   async updateWorkflowDictionary(dto: UpdateWorkflowDictionaryDto & { id: string }) {
-    const request: any = { id: dto.id };
-    if (dto.code !== undefined) request.code = dto.code;
-    if (dto.name !== undefined) request.name = dto.name;
-    if (dto.gProductId !== undefined) request.g_product_id = dto.gProductId;
-    if (dto.iRegistryId !== undefined) request.i_registry_id = dto.iRegistryId;
-    if (dto.workflowCategoryId !== undefined) request.workflow_category_id = dto.workflowCategoryId;
-    if (dto.description !== undefined) request.description = dto.description;
-    if (dto.version !== undefined) request.version = dto.version;
-    if (dto.effectiveFrom !== undefined) request.effective_from = dto.effectiveFrom;
-    if (dto.effectiveTo !== undefined) request.effective_to = dto.effectiveTo;
-    if (dto.isActive !== undefined) request.is_active = dto.isActive;
-
-    const response = await firstValueFrom(this.grpcService.UpdateWorkflowDictionary(request));
+    const response = await firstValueFrom(this.grpcService.UpdateWorkflowDictionary({ ...dto }));
     return response
   }
 
-  async listWorkflowDictionaries(query: WorkflowDictionaryFilterDto) {
-    const filters: any = {};
-    if (query.code) filters.code = query.code;
-    if (query.gProductId) filters.gProductId = query.gProductId;
-    if (query.iRegistryId) filters.iRegistryId = query.iRegistryId;
-    if (query.workflowCategoryId) filters.workflowCategoryId = query.workflowCategoryId;
-    if (query.version) filters.version = query.version;
+  async listWorkflowDictionaries(pagination: {
+    page: number;
+    limit: number;
+    filters?: Record<string, any>;
+    sortBy?: string;
+    sortOrder?: "asc" | "desc";
+    searchTerm?: string;
+    dropdown?: boolean;
+  }) {
 
-    const request = {
-      page: query.page || 1,
-      limit: query.limit || 10,
-      filters,
+    const {
+      page = 1,
+      limit = 10,
+      filters = {},
+      sortBy = "createdAt",
+      sortOrder = "desc",
+      searchTerm,
+      dropdown = false,
+    } = pagination;
+
+    const grpcPayload: any = {
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+      searchTerm,
+      dropdown,
+      ...filters,
     };
-console.log(request,"request")
-    const response = await firstValueFrom(this.grpcService.ListWorkflowDictionaries(request));
-
+     const res = await firstValueFrom(
+      this.grpcService.ListWorkflowDictionaries(grpcPayload)
+    );
+    const total = res.totalPages ?? 0;
     return {
-      workflow_dictionaries: response.workflowDictionaries?.map((w: any) => this.toDto(w)),
-      total_count: response.total_count,
-      page: response.page,
-      page_size: response.page_size,
+      items: res.items || [],
+      total: total,
+      currentPage: res.currentPage ?? page,
+      totalPages: res.currentPage ?? (limit ? Math.ceil(total / limit) : 0),
+      limit,
     };
   }
 

@@ -31,6 +31,19 @@ rpc CreateWorkflowStep(CreateWorkflowStepRequest) returns (WorkflowStep);
   rpc ListWorkflowSteps(ListWorkflowStepsRequest) returns (ListWorkflowStepsResponse);
   rpc DeleteWorkflowSteps(DeleteRequest) returns (Empty);
 
+  rpc CreateWorkflowDictionary (CreateWorkflowDictionaryRequest) returns (WorkflowDictionary);
+  rpc GetWorkflowDictionary (GetRequest) returns (WorkflowDictionary);
+  rpc UpdateWorkflowDictionary (UpdateWorkflowDictionaryRequest) returns (WorkflowDictionary);
+  rpc ListWorkflowDictionaries (ListWorkflowDictionariesRequest) returns (ListWorkflowDictionariesResponse);
+  rpc DeleteWorkflowDictionaries (DeleteRequest) returns (Empty);
+
+rpc CreateWorkflowStepDependency(CreateWorkflowStepDependencyRequest) returns (WorkflowStepDependency);
+  rpc GetWorkflowStepDependency(GetRequest) returns (WorkflowStepDependency);
+  rpc UpdateWorkflowStepDependency(UpdateWorkflowStepDependencyRequest) returns (WorkflowStepDependency);
+  rpc ListWorkflowStepDependencies(ListWorkflowStepDependenciesRequest) returns (ListWorkflowStepDependenciesResponse);
+  rpc DeleteWorkflowStepDependencies(DeleteWorkflowStepDependenciesRequest) returns (Empty);
+
+  
 }
 
 message ExecuteApiCallRequest {
@@ -155,14 +168,26 @@ message WorkflowDictionary {
   string description = 4;
   string version = 5;
   string gProductId = 6;
-  string category = 7;
-  int32 stepCount = 8;
+  string iRegistryId = 7;
+  string workflowCategoryId = 8;
   repeated StepDefinition steps = 9;
   string effectiveFrom = 10;
   string effectiveTo = 11;
+  bool isActive=12;
+  string createdBy=13;
+  string updatedBy=14;
+  string createdAt=15;
+  string updatedAt=16;
+  product product=17;
+  product subproduct=18;
+  insurer insurer=19;
+  product workflowCategory=20;
 }
 
-
+message insurer {
+  string id=1;
+  string gInsurerId=2;
+}
 message StepDefinition {
   string stepCode = 1;
   string stepName = 2;
@@ -481,18 +506,25 @@ message WorkflowStepFilters {
 message ListWorkflowStepsRequest {
   int32 page = 1;
   int32 limit = 2;
-  WorkflowStepFilters filters = 3;
-  optional string sortBy = 4;
-  optional string sortOrder = 5;
-  optional string searchTerm = 6;
-  bool dropdown = 7;
+  optional string sortBy = 3;
+  optional string sortOrder = 4;
+  optional string searchTerm = 5;
+  bool dropdown = 6;
+  optional string workflowDictionaryId = 7;
+  optional string stepCode = 8;
+  optional string stepType = 9;
+  optional int32 stepOrder = 10;
+  optional bool isParallel = 11;
+  optional bool isOptional = 12;
+  optional string schemaId = 13;
+  optional bool isActive = 14;
 }
 
 message ListWorkflowStepsResponse {
-  repeated WorkflowStep workflow_steps = 1;
-  int32 total_count = 2;
+  repeated WorkflowStep items = 1;
+   int32 total = 2;
   int32 page = 3;
-  int32 page_size = 4;
+  int32 limit = 4;
 }
 
 message WorkflowStep {
@@ -516,4 +548,148 @@ message WorkflowStep {
   optional string deleted_at = 18;
   workflowDefinition workflowDictionary = 19;
   product stepType = 20;
+}
+
+message CreateWorkflowDictionaryRequest {
+  string code = 1;
+  string name = 2;
+  string gProductId = 3;
+  string iRegistryId = 4;
+  optional string workflowCategoryId = 5;
+  optional string description = 6;
+  string version = 7;
+  optional string effective_from = 8;
+  optional string effective_to = 9;
+  optional bool isActive = 10;
+}
+
+message UpdateWorkflowDictionaryRequest {
+  string id = 1;
+  optional string code = 2;
+  optional string name = 3;
+  optional string gProductId = 4;
+  optional string iRegistryId = 5;
+  optional string workflowCategoryId = 6;
+  optional string description = 7;
+  optional string version = 8;
+  optional string effective_from = 9;
+  optional string effective_to = 10;
+  optional bool isActive = 11;
+}
+
+message ListWorkflowDictionariesRequest {
+  optional int32 page = 1;
+  optional int32 limit = 2;
+  optional string code=3;
+  optional string gProductId=4;
+  optional string iRegistryId=5;
+  optional string  workflowCategoryId=6;
+  optional string version=7;
+  optional bool isActive=8;
+  optional bool dropdown=9;
+  optional string sortBy = 10;
+  optional string sortOrder = 11;
+  optional string searchTerm = 12;
+
+}
+
+message ListWorkflowDictionariesResponse {
+  repeated WorkflowDictionary items = 1;
+   int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+
+// work flow step dependency
+
+message WorkflowStepDependency {
+  string id = 1;
+  string stepId = 2;
+  string dependsOnStepId = 3;
+  string dependencyTypeId = 4;
+  optional string conditionExpression = 5;
+  optional string description = 6;
+  bool isActive = 7;
+  bool isDeleted = 8;
+  optional string createdBy = 9;
+  optional string updatedBy = 10;
+  optional string deletedBy = 11;
+  string createdAt = 12;
+  string updatedAt = 13;
+  optional string deletedAt = 14;
+  StepDefinition step=15;
+  StepDefinition dependsOnStep=16;
+  product dependencyType=17;
+
+}
+
+// ============================================================================
+// Request Messages
+// ============================================================================
+
+message CreateWorkflowStepDependencyRequest {
+  string stepId = 1;
+  string dependsOnStepId = 2;
+  string dependencyTypeId = 3;
+  optional string conditionExpression = 4;
+  optional string description = 5;
+  bool isActive = 6;
+  optional string createdBy = 7;
+}
+
+
+
+message UpdateWorkflowStepDependencyRequest {
+  string id = 1;
+  optional string stepId = 2;
+  optional string dependsOnStepId = 3;
+  optional string dependencyTypeId = 4;
+  optional string conditionExpression = 5;
+  optional string description = 6;
+  optional bool isActive = 7;
+  optional string updated_by = 8;
+}
+
+message WorkflowStepDependencyFilters {
+  optional string stepId = 1;
+  optional string dependsOnStepId = 2;
+  optional string dependencyTypeId = 3;
+  optional bool isActive = 4;
+}
+
+message ListWorkflowStepDependenciesRequest {
+  int32 page = 1;
+  int32 limit = 2;
+ optional string stepId = 3;
+  optional string dependsOnStepId = 4;
+  optional string dependencyTypeId = 5;
+  optional bool isActive = 6; 
+   optional string sortBy = 7;
+  optional string sortOrder = 8;
+  optional string searchTerm = 9;
+  bool dropdown = 10;
+}
+
+message DeleteWorkflowStepDependenciesRequest {
+  repeated string ids = 1;
+  optional string deleted_by = 2;
+}
+
+
+
+
+
+
+
+message ListWorkflowStepDependenciesResponse {
+  repeated WorkflowStepDependency items = 1;
+    int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+
+message DeleteWorkflowStepDependenciesResponse {
+  bool success = 1;
+  int32 deleted_count = 2;
+  repeated string failed_ids = 3;
 }

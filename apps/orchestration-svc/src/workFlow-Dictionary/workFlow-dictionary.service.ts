@@ -33,6 +33,37 @@ export class WorkflowDictionaryService {
       'iRegister',
       { returnData: true }
     );
+      if (data.workflowCategoryId) {
+    const workflowCategory = await this.repo.findFirst(
+      'orchestKeyValueStore',
+      {
+        id: data.workflowCategoryId,
+        isDeleted: false,
+      },
+    );
+
+    if (!workflowCategory) {
+      return ResponseFactory.notFound(
+        `Workflow category with id ${data.workflowCategoryId} does not exist`,
+      );
+    }
+  }
+const existingWorkflow = await this.repo.findFirst(
+  'workflowDictionary',
+  {
+    code: data.code,
+    gProductId: data.gProductId,
+    iRegistryId: data.iRegistryId,
+    version: data.version,
+    isDeleted: false,
+  },
+);
+
+if (existingWorkflow) {
+  return ResponseFactory.conflict(
+    `Workflow already exists with code=${data.code}, product=${data.gProductId}, insurer=${data.iRegistryId}, version=${data.version}`,
+  );
+}
     const workflow = await this.repo.create('workflowDictionary', {
       code: data.code,
       name: data.name,
@@ -43,143 +74,325 @@ export class WorkflowDictionaryService {
       version: data.version,
       effectiveFrom: data.effectiveFrom ? new Date(data.effectiveFrom) : null,
       effectiveTo: data.effectiveTo ? new Date(data.effectiveTo) : null,
-      isActive: data.is_active ?? true,
+      isActive: data.isActive ?? true,
       createdBy: data.created_by,
     });
 
     return workflow;
   }
 
-  async getWorkflowDictionary(id: string) {
-    const workflow = await this.repo.findFirst('workflowDictionary', {
-      id,
-      isDeleted: false,
-    });
+ async getWorkflowDictionary(id: string) {
+  const workflow = await this.prisma.workflowDictionary.findFirst({
+  where: { id, isDeleted: false },
+  include: {
+    steps: true,
+  },
+});
 
-    if (!workflow) {
-      throw new Error('Workflow dictionary not found');
-    }
 
-    return workflow;
+  if (!workflow) {
+    return ResponseFactory.notFound('Workflow dictionary not found');
   }
 
-  async updateWorkflowDictionary(id: string, dto: any) {
-    const workflow = await this.repo.findFirst('workflowDictionary', {
-      id,
-      isDeleted: false,
-    });
+  const workflowCategory = workflow.workflowCategoryId
+    ? await this.repo.findFirst<any>(
+        'orchestKeyValueStore',
+        { id: workflow.workflowCategoryId, isDeleted: false }
+      )
+    : null;
 
-    if (!workflow) {
-      throw new Error('Workflow dictionary not found');
-    }
+  const productDetails =
+    (await this.grpcValidator.verify(
+      'masters',
+      'GetGeneralKeyValueStore',
+      { id: workflow.gProductId },
+      'product',
+      { returnData: true }
+    )) || null;
+const subproductDetails =
+    (await this.grpcValidator.verify(
+      'masters',
+      'GetGeneralKeyValueStore',
+      { id: workflow.gSubProductId },
+      'product',
+      { returnData: true }
+    )) || null;
 
-    const updateData: any = {};
-    if (dto.code !== undefined) updateData.code = dto.code;
-    if (dto.name !== undefined) updateData.name = dto.name;
-    if (dto.gProductId !== undefined) updateData.gProductId = dto.gProductId;
-    if (dto.iRegistryId !== undefined) updateData.iRegistryId = dto.iRegistryId;
-    if (dto.workflowCategoryId !== undefined) updateData.workflowCategoryId = dto.workflowCategoryId;
-    if (dto.description !== undefined) updateData.description = dto.description;
-    if (dto.version !== undefined) updateData.version = dto.version;
-    if (dto.effective_from !== undefined) updateData.effectiveFrom = new Date(dto.effective_from);
-    if (dto.effective_to !== undefined) updateData.effectiveTo = new Date(dto.effective_to);
-    if (dto.is_active !== undefined) updateData.isActive = dto.is_active;
-    if (dto.updated_by !== undefined) updateData.updatedBy = dto.updated_by;
+  const insurerResponse = workflow.iRegistryId
+    ? await this.grpcValidator.verify(
+        'api_engine',
+        'GetInsurerRegistry',
+        { id: workflow.iRegistryId },
+        'iRegister',
+        { returnData: true }
+      )
+    : null;
 
-    const updated = await this.repo.update('workflowDictionary', { id }, updateData);
-    return updated;
+  const insurerDetails = insurerResponse?.insurerRegistry ?? null;
+
+  
+  const result= {
+   ...workflow,
+    product: productDetails,
+    insurer: insurerDetails,
+    subproduct:subproductDetails,
+    workflowCategory,
+  };
+  console.log(result,"njnjnj")
+  return result;
+}
+
+
+
+ async updateWorkflowDictionary(id: string, dto: any) {
+  const workflow = await this.repo.findFirst<WorkflowDictionary>(
+  'workflowDictionary',
+  {
+    id,
+    isDeleted: false,
+  },
+);
+
+
+  if (!workflow) {
+    return ResponseFactory.notFound('Workflow dictionary not found');
   }
 
-  async listWorkflowDictionaries(payload: any) {
-    console.log(payload,"hbjbhbh")
-    const {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
-      searchTerm,
-      dropdown = false,
-    } = payload;
 
-    const filterMapping: any = { isDeleted: false };
-    if (filters.code) filterMapping.code = filters.code;
-    if (filters.gProductId) filterMapping.gProductId = filters.gProductId;
-    if (filters.iRegistryId) filterMapping.iRegistryId = filters.iRegistryId;
-    if (filters.workflowCategoryId) filterMapping.workflowCategoryId = filters.workflowCategoryId;
-    if (filters.version) filterMapping.version = filters.version;
-    if (filters.isActive !== undefined) filterMapping.isActive = filters.isActive === 'true';
-
-    const { where, orderBy, take, skip } = buildQueryOptions({
-      entityName: 'workflowDictionary',
-      filters: filterMapping,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: 'isDeleted',
-    });
-
-    const query: any = {
-      where, orderBy,
-      include: {
-        workflowCategory: true,
-      }
-    };
-    if (!dropdown) {
-      if (take) query.take = take;
-      if (skip) query.skip = skip;
-    }
-
-    const [workflows, total] = await Promise.all([
-      this.repo.findAll('workflowDictionary', query),
-      this.repo.count('workflowDictionary', where),
-    ]);
-
-
-
-    // Check if workflows is valid before mapping
-    if (!workflows || !Array.isArray(workflows)) {
-      return {
-        items: [],
-        total: 0,
-        page,
-        totalPages: 0,
-      };
-    }
-
-    const itemsWithProductNames = await Promise.all(
-      workflows.map(async (workflow: any) => {
-        let gProductName = null;
-
-        if (workflow.gProductId) {
-          try {
-            const productData = await this.grpcValidator.verify(
-              'masters',
-              'GetGeneralKeyValueStore',
-              { id: workflow.gProductId },
-              'general product',
-              { returnData: true }
-            );
-
-            gProductName = productData?.keyName || null;
-          } catch (error) {
-            console.error(`Failed to fetch product name for gProductId ${workflow.gProductId}:`, error);
-          }
-        }
-        return workflow;
-      })
+  if (dto.workflowCategoryId !== undefined) {
+    const category = await this.repo.findFirst(
+      'orchestKeyValueStore',
+      {
+        id: dto.workflowCategoryId,
+        isDeleted: false,
+      },
     );
 
-    return {
-      items: itemsWithProductNames,
-      total,
-      page,
-      totalPages: Math.ceil(total / limit),
-    };
+    if (!category) {
+      return ResponseFactory.notFound(
+        `Workflow category with id ${dto.workflowCategoryId} does not exist`,
+      );
+    }
   }
+
+  if (dto.gProductId !== undefined) {
+    await this.grpcValidator.verify(
+      'masters',
+      'GetGeneralKeyValueStore',
+      { id: dto.gProductId },
+      'general product',
+      { returnData: true },
+    );
+  }
+
+  if (dto.iRegistryId !== undefined) {
+    await this.grpcValidator.verify(
+      'api_engine',
+      'GetInsurerRegistry',
+      { id: dto.iRegistryId },
+      'iRegister',
+      { returnData: true },
+    );
+  }
+
+  const checkCode =
+    dto.code ?? workflow.code;
+  const checkProduct =
+    dto.gProductId ?? workflow.gProductId;
+  const checkRegistry =
+    dto.iRegistryId ?? workflow.iRegistryId;
+  const checkVersion =
+    dto.version ?? workflow.version;
+
+  if (
+    dto.code !== undefined ||
+    dto.gProductId !== undefined ||
+    dto.iRegistryId !== undefined ||
+    dto.version !== undefined
+  ) {
+    const existing = await this.repo.findFirst(
+      'workflowDictionary',
+      {
+        code: checkCode,
+        gProductId: checkProduct,
+        iRegistryId: checkRegistry,
+        version: checkVersion,
+        isDeleted: false,
+        NOT: { id },
+      },
+    );
+
+    if (existing) {
+      return ResponseFactory.conflict(
+        'Workflow dictionary already exists with same code, product, insurer and version',
+      );
+    }
+  }
+
+  const updateData: any = {};
+
+  if (dto.code !== undefined) updateData.code = dto.code;
+  if (dto.name !== undefined) updateData.name = dto.name;
+  if (dto.gProductId !== undefined) updateData.gProductId = dto.gProductId;
+  if (dto.iRegistryId !== undefined) updateData.iRegistryId = dto.iRegistryId;
+  if (dto.workflowCategoryId !== undefined)
+    updateData.workflowCategoryId = dto.workflowCategoryId;
+  if (dto.description !== undefined)
+    updateData.description = dto.description;
+  if (dto.version !== undefined) updateData.version = dto.version;
+  if (dto.effectiveFrom !== undefined)
+    updateData.effectiveFrom = new Date(dto.effectiveFrom);
+  if (dto.effectiveTo !== undefined)
+    updateData.effectiveTo = new Date(dto.effectiveTo);
+  if (dto.isActive !== undefined)
+    updateData.isActive = dto.isActive;
+  if (dto.updatedBy !== undefined)
+    updateData.updatedBy = dto.updatedBy;
+
+  return await this.repo.update(
+    'workflowDictionary',
+    { id },
+    updateData,
+  );
+}
+
+
+ async listWorkflowDictionaries(payload: any) {
+  const {
+    page = 1,
+    limit = 10,
+    filters = {},
+    sortBy = 'createdAt',
+    sortOrder = 'desc',
+    searchTerm,
+    dropdown = false,
+  } = payload;
+console.log(payload,"bhhbhbhb")
+  const filterMapping: any = { isDeleted: false };
+  if (filters.code) filterMapping.code = filters.code;
+  if (filters.gProductId) filterMapping.gProductId = filters.gProductId;
+  if (filters.iRegistryId) filterMapping.iRegistryId = filters.iRegistryId;
+  if (filters.workflowCategoryId) filterMapping.workflowCategoryId = filters.workflowCategoryId;
+  if (filters.version) filterMapping.version = filters.version;
+  if (filters.isActive !== undefined) filterMapping.isActive = filters.isActive === 'true';
+
+  const { where, orderBy, take, skip } = buildQueryOptions({
+    entityName: 'workflowDictionary',
+    filters: filterMapping,
+    searchTerm,
+    sortBy,
+    sortOrder,
+    page,
+    limit,
+    dropdown,
+    deletedField: 'isDeleted',
+  });
+
+  const query: any = {
+    where,
+    orderBy,
+    include: { workflowCategory: true },
+  };
+   const queryOptions = buildQueryOptions({
+    entityName: 'workflowdictionary',
+    filters: { ...filters, isDeleted: false },
+    searchTerm,
+    sortBy,
+    sortOrder,
+    page,
+    limit,
+    dropdown,
+    deletedField: 'isDeleted',
+  });
+
+  const { dropdown: _unused, ...repoQuery } = queryOptions;
+
+  // Select fields for non-dropdown queries
+  const selectFields = repoQuery.select && Object.keys(repoQuery.select).length > 0
+    ? repoQuery.select
+    : { 
+        id: true, code: true, name: true, version: true, isActive: true, createdAt: true, 
+        workflowCategory: true, gProductId: true, iRegistryId: true 
+      };
+
+  // Fetch data and count in a transaction
+  const [workflows, total] = await this.repo.runInTransaction(async () => [
+    await this.repo.findAll('workflowDictionary', {
+      where: repoQuery.where,
+      skip: repoQuery.skip,
+      take: repoQuery.take,
+      orderBy: repoQuery.orderBy,
+      select: selectFields,
+    }),
+    await this.repo.count('workflowDictionary', repoQuery.where),
+  ]);
+
+  if (!dropdown) {
+    if (take) query.take = take;
+    if (skip) query.skip = skip;
+  }
+
+ 
+
+  if (!Array.isArray(workflows)) {
+    return { items: [], total: 0, page, totalPages: 0, limit };
+  }
+
+  const items = await Promise.all(
+    workflows.map(async (workflow: any) => {
+      let product: any = null;
+      let insurer: any = null;
+
+      if (workflow.gProductId) {
+        try {
+          product = await this.grpcValidator.verify(
+            'masters',
+            'GetGeneralKeyValueStore',
+            { id: workflow.gProductId },
+            'product',
+            { returnData: true },
+          );
+        } catch (_) {}
+      }
+
+      if (workflow.iRegistryId) {
+        try {
+          const insurerResp = await this.grpcValidator.verify(
+            'api_engine',
+            'GetInsurerRegistry',
+            { id: workflow.iRegistryId },
+            'iRegister',
+            { returnData: true },
+          );
+          insurer = insurerResp?.insurerRegistry ?? null;
+        } catch (_) {}
+      }
+
+      return {
+        id: workflow.id,
+        code: workflow.code,
+        name: workflow.name,
+        version: workflow.version,
+        isActive: workflow.isActive,
+        createdAt: workflow.createdAt,
+        workflowCategory: workflow.workflowCategory ?? null,
+        product: product ? { id: product.id, name: product.keyName } : null,
+        insurer: insurer ? { id: insurer.id, gInsurerId: insurer.gInsurerId } : null,
+      };
+    }),
+  );
+
+  // Wrap with proper pagination info
+  return {
+    items,
+    total,
+    page: page ?? 1,
+    limit: limit ?? 10,
+    totalPages: limit && limit > 0 ? Math.ceil(total / limit) : 1,
+  };
+}
+
+
 
   async deleteWorkflowDictionaries(ids: string[] | string) {
     try {

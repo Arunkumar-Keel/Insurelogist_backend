@@ -2,7 +2,7 @@ import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/com
 import { MotorKeyValueStoreService } from './motor-key-value-store.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateKeyValueStoreDto, UpdateKeyValueStoreDto, SearchCategoryDto, ListKeyValueStoreDto } from './dto/motor-key-value-store.dto';
+import {  SearchCategoryDto, CreateMotorKeyValueStoreDto, ListMotorKeyValueStoreDto, UpdateMotorKeyValueStoreDto } from './dto/motor-key-value-store.dto';
 import { KeyValueStore } from './interface/key-value-store.interface';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
@@ -22,7 +22,7 @@ export class MotorKeyValueStoreController {
     type: BaseResponse<KeyValueStore>,
   })
   async createKeyValueStore(
-    @Body() dto: CreateKeyValueStoreDto,
+    @Body() dto: CreateMotorKeyValueStoreDto,
     @Req() req: ExpressRequest,
   ): Promise<BaseResponse<KeyValueStore>> {
     const meta = extractMeta(req);
@@ -57,7 +57,7 @@ export class MotorKeyValueStoreController {
     description: ResponseMessages.KEY_VALUE.CREATE_SUCCESS,
     type: BaseResponse<{ items: KeyValueStore[]; total: number }>,
   })
-  async listKeyValueStorePaginated(@Query() query: ListKeyValueStoreDto) {
+  async listKeyValueStorePaginated(@Query() query: ListMotorKeyValueStoreDto) {
     const { page, limit, sortBy, sortOrder, dropdown = false, ...filters } = query;
 
     const result = await this.motorKeyValueStoreService.listKeyValueStorePaginated({
@@ -87,7 +87,7 @@ export class MotorKeyValueStoreController {
   })
   async updateKeyValueStore(
     @Param("id") id: string,
-    @Body() dto: UpdateKeyValueStoreDto,
+    @Body() dto: UpdateMotorKeyValueStoreDto,
     @Req() req: ExpressRequest
 
   ): Promise<BaseResponse<KeyValueStore>> {

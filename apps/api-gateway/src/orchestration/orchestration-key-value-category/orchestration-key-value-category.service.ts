@@ -7,16 +7,16 @@ import { OrchestrationkeyValueCategory } from './interface/orchestration-key-val
 
 
 interface IOrchestrationServiceGrpc {
-  createOrchestrationKeyValueCategory(data: CreateOrchestrationKeyValueCategoryDto,meta?: Record<string, any>): Observable<OrchestrationkeyValueCategory>;
-  getOrchestrationKeyValueCategory(data: { id: string ,meta?: Record<string, any>}): Observable<OrchestrationkeyValueCategory>;
+  createOrchestrationKeyValueCategory(data: CreateOrchestrationKeyValueCategoryDto, meta?: Record<string, any>): Observable<OrchestrationkeyValueCategory>;
+  getOrchestrationKeyValueCategory(data: { id: string, meta?: Record<string, any> }): Observable<OrchestrationkeyValueCategory>;
   ListOrchestrationKeyValueCategory(data: { page: number; limit: number }): Observable<{
     items: OrchestrationkeyValueCategory[];
     total: number;
     currentPage: number;
     page: number;
   }>;
-  updateOrchestrationKeyValueCategory(data: { id: string,meta?: Record<string, any>} & UpdateOrchestrationKeyValueCategoryDto): Observable<OrchestrationkeyValueCategory>;
-  deleteOrchestrationKeyValueCategory(data: { ids: string[],meta?: Record<string, any> }): Observable<{}>;
+  updateOrchestrationKeyValueCategory(data: { id: string, meta?: Record<string, any> } & UpdateOrchestrationKeyValueCategoryDto): Observable<OrchestrationkeyValueCategory>;
+  deleteOrchestrationKeyValueCategory(data: { ids: string[], meta?: Record<string, any> }): Observable<{}>;
 }
 @Injectable()
 export class OrchestrationKeyValueCategoryService {
@@ -27,15 +27,15 @@ export class OrchestrationKeyValueCategoryService {
   onModuleInit() {
     this.grpcService = this.client.getService<IOrchestrationServiceGrpc>('OrchestrationService');
   }
-  async createOrchestrationKeyValueCategory(dto: CreateOrchestrationKeyValueCategoryDto,meta?: Record<string, any>) {
-          const payload = { ...dto, meta };  
+  async createOrchestrationKeyValueCategory(dto: CreateOrchestrationKeyValueCategoryDto, meta?: Record<string, any>) {
+    const payload = { ...dto, meta };
     return await firstValueFrom(this.grpcService.createOrchestrationKeyValueCategory(payload));
 
   }
 
 
-  async getOrchestrationKeyValueCategory(id: string,meta?: Record<string, any>) {
-    return await firstValueFrom(this.grpcService.getOrchestrationKeyValueCategory({ id ,meta}));
+  async getOrchestrationKeyValueCategory(id: string, meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.getOrchestrationKeyValueCategory({ id, meta }));
   }
   async listOrchestrationKeyValueCategory(pagination: {
     page: number;
@@ -46,7 +46,7 @@ export class OrchestrationKeyValueCategoryService {
     searchTerm?: string;
     dropdown?: boolean;
   }) {
-    
+
     const {
       page = 1,
       limit = 10,
@@ -66,7 +66,7 @@ export class OrchestrationKeyValueCategoryService {
       dropdown,
       ...filters,
     };
-    
+
     const res = await firstValueFrom(
       this.grpcService.ListOrchestrationKeyValueCategory(grpcPayload)
     );
@@ -80,13 +80,13 @@ export class OrchestrationKeyValueCategoryService {
     };
   }
 
-  async updateOrchestrationKeyValueCategory(dto: UpdateOrchestrationKeyValueCategoryDto & { id: string },meta?: any) {
+  async updateOrchestrationKeyValueCategory(dto: UpdateOrchestrationKeyValueCategoryDto & { id: string }, meta?: any) {
     return await firstValueFrom(this.grpcService.updateOrchestrationKeyValueCategory({ ...dto, meta }));
   }
 
-  async deleteOrchestrationKeyValueCategory(dto: DeleteDto,meta?: Record<string, any>) {
+  async deleteOrchestrationKeyValueCategory(dto: DeleteDto, meta?: Record<string, any>) {
     return await firstValueFrom(
-      this.grpcService.deleteOrchestrationKeyValueCategory({ ids: dto.ids,meta })
+      this.grpcService.deleteOrchestrationKeyValueCategory({ ids: dto.ids, meta })
     );
   }
 }

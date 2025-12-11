@@ -11,7 +11,7 @@ import {
 import { WorkflowDictionaryService } from './workFlow-dictionary.service';
 
 @ApiTags('WorkFlow Dictionary')
-@Controller('reference/api-engine')
+@Controller('orchestration')
 export class WorkflowDictionaryController {
   constructor(
     private readonly workflowDictionaryService: WorkflowDictionaryService,
@@ -85,23 +85,36 @@ export class WorkflowDictionaryController {
   async listWorkFlowDictionary(
     @Query() query: WorkflowDictionaryFilterDto,
   ): Promise<BaseResponse<any>> {
-    const { page = 1, limit = 10, ...filters } = query;
-    const result = await this.workflowDictionaryService.listWorkflowDictionaries({
+    let {
       page,
       limit,
-      ...filters,
+      sortBy,
+      sortOrder,
+      dropdown = false,
+      ...filters
+    } = query;
+
+
+
+    const result = await this.workflowDictionaryService.listWorkflowDictionaries({
+      page: Number(page),
+      limit: Number(limit),
+      filters,
+      sortBy,
+      sortOrder,
+      dropdown,
     });
 
-    const responseData = {
-      workflow_dictionaries: result.workflow_dictionaries,
-      total_count: result.total_count,
-      page: result.page,
-      limit,
-      page_size: result.page_size,
-    };
+    const {
+      items = [],
+      total = 0,
+      currentPage = page,
+      limit: responseLimit = limit,
+      totalPages = 0
+    } = result;
 
     const response = ResponseFactory.success(
-      responseData,
+      { items, total, page: currentPage, limit: responseLimit, totalPages },
       'Workflow dictionaries retrieved successfully',
     );
     return response;

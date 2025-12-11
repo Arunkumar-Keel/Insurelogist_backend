@@ -9,10 +9,10 @@ import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
 
-@Controller()
+@Controller('orchestration')
 export class WorkflowBindingController {
   constructor(private readonly workflowBindingService: WorkflowBindingService) {}
- @Post("api-engine/workflow-binding")
+ @Post("workflow-binding")
   @ApiOperation({ summary: "Create a new workflow binding" })
   @ApiResponse({
     status: 201,
@@ -36,7 +36,7 @@ export class WorkflowBindingController {
   }
 
 
-  @Get("api-engine/workflow-binding/:id")
+  @Get("workflow-binding/:id")
   @ApiOperation({ summary: "Get a workflow binding by ID" })
   @ApiResponse({
     status: 200,
@@ -55,7 +55,7 @@ export class WorkflowBindingController {
       bindingConfig: keyValue.bindingConfig ? JSON.parse(keyValue.bindingConfig) : {},
     }, ResponseMessages.WORKFLOW_BINDING.FETCH_SUCCESS);
   }
-  @Put("api-engine/workflow-binding/:id")
+  @Put("workflow-binding/:id")
   @ApiOperation({ summary: "Update a workflow binding by ID" })
   @ApiResponse({
     status: 200,
@@ -81,7 +81,7 @@ export class WorkflowBindingController {
     return ResponseFactory.success(parsedResponse, ResponseMessages.WORKFLOW_BINDING.UPDATE_SUCCESS);
   }
 
-  @Post("api-engine/workflow-binding-delete")
+  @Post("workflow-binding-delete")
   @ApiOperation({ summary: "Delete a workflow binding by ID" })
   @ApiResponse({
     status: 200,
@@ -97,7 +97,7 @@ export class WorkflowBindingController {
     return ResponseFactory.success(null, ResponseMessages.WORKFLOW_BINDING.DELETE_SUCCESS);
   }
 
-  @Get("api-engine/workflow-binding")
+  @Get("workflow-binding")
   @ApiOperation({ summary: "List workflow binding with filters, pagination and sort" })
   @ApiResponse({
     status: 200,
