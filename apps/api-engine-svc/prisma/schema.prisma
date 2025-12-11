@@ -62,6 +62,7 @@ model ApiEngineKeyValueStore {
   id          String    @id @default(uuid())
   categoryId  String    @map("category_id")
   keyName     String    @map("key_name")
+  code        String?    @map("code")
   parentKeyId String?   @map("parent_key_id")
   metadata    Json?
   isActive    Boolean   @default(true) @map("is_active")
@@ -115,6 +116,7 @@ model ApiEngineKeyValueStore {
   workflowEntityTypeRefs      WorkflowInstance[]          @relation("WorkflowEntityTypeRef")
 
   //@@unique([categoryId, keyName, parentKeyId, isDeleted])
+  @@index([code])
   @@index([categoryId, parentKeyId])
   @@index([categoryId])
   @@index([isActive, isDeleted])
@@ -154,7 +156,7 @@ model InsurerRegistry {
   schemaOverlays         SchemaOverlay[]          @relation("InsurerRegistrySchemaOverlay")
   apiRegistries          ApiRegistry[]            @relation("InsurerRegistryForApiReg")
   workflows              WorkflowDictionary[]     @relation("InsurerRegistryWorkFlowDict")
-  InsurerProductRegistry InsurerProductRegistry[]  
+  InsurerProductRegistry InsurerProductRegistry[]
 
   //@@unique([gInsurerId, isDeleted])
   @@index([gInsurerId])
@@ -934,10 +936,10 @@ model WorkflowDictionary {
   updatedAt          DateTime  @updatedAt @map("updated_at")
   deletedAt          DateTime? @map("deleted_at")
 
-  insurerRegistry        InsurerRegistry?         @relation("InsurerRegistryWorkFlowDict", fields: [iRegistryId], references: [id])
-  steps                  WorkflowStep[]
-  instances              WorkflowInstance[]
-  workflowCategory       ApiEngineKeyValueStore? @relation("WorkflowCategoryRef", fields: [workflowCategoryId], references: [id])  
+  insurerRegistry  InsurerRegistry?        @relation("InsurerRegistryWorkFlowDict", fields: [iRegistryId], references: [id])
+  steps            WorkflowStep[]
+  instances        WorkflowInstance[]
+  workflowCategory ApiEngineKeyValueStore? @relation("WorkflowCategoryRef", fields: [workflowCategoryId], references: [id])
 
   //@@unique([code, gProductId, iRegistryId, version, isDeleted])
   @@index([iRegistryId])
@@ -975,13 +977,13 @@ model WorkflowStep {
   updatedAt            DateTime  @updatedAt @map("updated_at")
   deletedAt            DateTime? @map("deleted_at")
 
-  workflowDefinition     WorkflowDictionary         @relation(fields: [workflowDictionaryId], references: [id])
-  dependencies           WorkflowStepDependency[]   @relation("StepToDependencies")
-  dependents             WorkflowStepDependency[]   @relation("DependentToDependencies")
-  bindings               WorkflowBinding[]
-  fieldMappings          WorkflowStepFieldMapping[]
-  stepInstances          WorkflowStepInstance[]
-  stepType               ApiEngineKeyValueStore     @relation("WorkflowStepTypeRef", fields: [stepTypeId], references: [id])  
+  workflowDefinition WorkflowDictionary         @relation(fields: [workflowDictionaryId], references: [id])
+  dependencies       WorkflowStepDependency[]   @relation("StepToDependencies")
+  dependents         WorkflowStepDependency[]   @relation("DependentToDependencies")
+  bindings           WorkflowBinding[]
+  fieldMappings      WorkflowStepFieldMapping[]
+  stepInstances      WorkflowStepInstance[]
+  stepType           ApiEngineKeyValueStore     @relation("WorkflowStepTypeRef", fields: [stepTypeId], references: [id])
 
   //@@unique([workflowDictionaryId, stepCode, isDeleted])
   @@index([workflowDictionaryId])

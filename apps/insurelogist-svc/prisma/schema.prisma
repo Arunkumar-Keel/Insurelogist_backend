@@ -32,6 +32,7 @@ model KeyValueCategory {
   parentRelations CategoryRelation[] @relation("InsParentCategory")
   childRelations  CategoryRelation[] @relation("InsChildCategory")
 
+  @@index([code])
   @@index([isActive])
   @@index([isDeleted])
   @@map("key_value_category")
@@ -62,6 +63,7 @@ model KeyValueStore {
   id          String    @id @default(uuid())
   categoryId  String    @map("category_id")
   keyName     String    @map("key_name")
+  code        String?    @map("code")
   parentKeyId String?   @map("parent_key_id")
   sortOrder   Int       @default(0) @map("sort_order")
   isActive    Boolean   @default(true) @map("is_active")
@@ -79,6 +81,7 @@ model KeyValueStore {
   leadSourceTypes Lead[]           @relation("LeadSourceType")
   leadStatuses    Lead[]           @relation("LeadStatus")
 
+  @@index([code])
   @@index([categoryId, parentKeyId])
   @@index([categoryId])
   @@index([isActive])
