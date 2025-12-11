@@ -1,104 +1,106 @@
 version: "3.9"
 
 services:
-  api-gateway:
-    build:
-      context: .
-      dockerfile: ./apps/api-gateway/Dockerfile
-      target: development
-    command: pnpm run start:dev api-gateway
-    ports:
-      - "3000:3000"
-    volumes:
-      - ./apps/api-gateway:/usr/src/ipl/apps/api-gateway
-      - ./libs:/usr/src/ipl/libs
-    env_file:
-      - ./.env.development
-      - ./apps/api-gateway/.env
-    environment:
-      - SERVICE=api-gateway
-      - NODE_ENV=development
-      - LOCAL=false
-    depends_on:
-      - master-management-svc
-
-  master-management-svc:
-    build:
-      context: .
-      dockerfile: ./apps/master-management-svc/Dockerfile
-      target: development
-    command: pnpm run start:dev master-management-svc
-    ports:
-      - "50052:50052"
-    volumes:
-      - ./apps/master-management-svc:/usr/src/ipl/apps/master-management-svc
-      - ./libs:/usr/src/ipl/libs
-    env_file:
-      - ./.env.development
-      - ./apps/master-management-svc/.env
-    environment:
-      - SERVICE=master-management-svc
-      - NODE_ENV=development
-      - LOCAL=false
-
-  motor-insurance-svc:
-    build:
-      context: .
-      dockerfile: ./apps/motor-insurance-svc/Dockerfile
-      target: development
-    command: pnpm run start:dev motor-insurance-svc
-    ports:
-      - "50053:50053"
-    volumes:
-      - ./apps/motor-insurance-svc:/usr/src/ipl/apps/motor-insurance-svc
-      - ./libs:/usr/src/ipl/libs
-    env_file:
-      - ./.env.development
-      - ./apps/motor-insurance-svc/.env
-    environment:
-      - SERVICE=motor-insurance-svc
-      - NODE_ENV=development
-      - LOCAL=false
-    depends_on:
-      - master-management-svc
-
-  api-engine-svc:
-    build:
-      context: .
-      dockerfile: ./apps/api-engine-svc/Dockerfile
-      target: development
-    command: pnpm run start:dev api-engine-svc
-    ports:
-      - "50054:50054"
-    volumes:
-      - ./apps/api-engine-svc:/usr/src/ipl/apps/api-engine-svc
-      - ./libs:/usr/src/ipl/libs
-    env_file:
-      - ./.env.development
-      - ./apps/api-engine-svc/.env
-    environment:
-      - SERVICE=api-engine-svc
-      - NODE_ENV=development
-      - LOCAL=false
-
-  # audit-svc:
+  # api-gateway:
   #   build:
   #     context: .
-  #     dockerfile: ./apps/audit-svc/Dockerfile
+  #     dockerfile: ./apps/api-gateway/Dockerfile
   #     target: development
-  #   command: pnpm run start:dev audit-svc
+  #   command: pnpm run start:dev api-gateway
   #   ports:
-  #     - "50055:50055"
+  #     - "3000:3000"
   #   volumes:
-  #     - ./apps/audit-svc:/usr/src/ipl/apps/audit-svc
+  #     - ./apps/api-gateway:/usr/src/ipl/apps/api-gateway
   #     - ./libs:/usr/src/ipl/libs
   #   env_file:
   #     - ./.env.development
-  #     - ./apps/audit-svc/.env
+  #     - ./apps/api-gateway/.env
   #   environment:
-  #     - SERVICE=audit-svc
+  #     - SERVICE=api-gateway
   #     - NODE_ENV=development
   #     - LOCAL=false
+  #   depends_on:
+  #     - master-management-svc
+
+  # master-management-svc:
+  #   build:
+  #     context: .
+  #     dockerfile: ./apps/master-management-svc/Dockerfile
+  #     target: development
+  #   command: pnpm run start:dev master-management-svc
+  #   ports:
+  #     - "50052:50052"
+  #   volumes:
+  #     - ./apps/master-management-svc:/usr/src/ipl/apps/master-management-svc
+  #     - ./libs:/usr/src/ipl/libs
+  #   env_file:
+  #     - ./.env.development
+  #     - ./apps/master-management-svc/.env
+  #   environment:
+  #     - SERVICE=master-management-svc
+  #     - NODE_ENV=development
+  #     - LOCAL=false
+
+  # motor-insurance-svc:
+  #   build:
+  #     context: .
+  #     dockerfile: ./apps/motor-insurance-svc/Dockerfile
+  #     target: development
+  #   command: pnpm run start:dev motor-insurance-svc
+  #   ports:
+  #     - "50053:50053"
+  #   volumes:
+  #     - ./apps/motor-insurance-svc:/usr/src/ipl/apps/motor-insurance-svc
+  #     - ./libs:/usr/src/ipl/libs
+  #   env_file:
+  #     - ./.env.development
+  #     - ./apps/motor-insurance-svc/.env
+  #   environment:
+  #     - SERVICE=motor-insurance-svc
+  #     - NODE_ENV=development
+  #     - LOCAL=false
+  #   depends_on:
+  #     - master-management-svc
+
+  # api-engine-svc:
+  #   build:
+  #     context: .
+  #     dockerfile: ./apps/api-engine-svc/Dockerfile
+  #     target: development
+  #   command: pnpm run start:dev api-engine-svc
+  #   ports:
+  #     - "50054:50054"
+  #   volumes:
+  #     - ./apps/api-engine-svc:/usr/src/ipl/apps/api-engine-svc
+  #     - ./libs:/usr/src/ipl/libs
+  #   env_file:
+  #     - ./.env.development
+  #     - ./apps/api-engine-svc/.env
+  #   environment:
+  #     - SERVICE=api-engine-svc
+  #     - NODE_ENV=development
+  #     - LOCAL=false
+
+  audit-svc:
+    build:
+      context: .
+      dockerfile: ./apps/audit-svc/Dockerfile
+      target: development
+    command: pnpm run start:dev audit-svc
+    ports:
+      - "50055:50055"
+    volumes:
+      - ./apps/audit-svc:/usr/src/ipl/apps/audit-svc
+      - ./libs:/usr/src/ipl/libs
+    env_file:
+      - ./.env.development
+      - ./apps/audit-svc/.env
+    environment:
+      - SERVICE=audit-svc
+      - NODE_ENV=development
+      - LOCAL=false
+    depends_on:
+      - rabbitmq
 
   # operation-svc:
   #   build:
@@ -172,6 +174,3 @@ services:
     ports:
       - "5672:5672"
       - "15672:15672"
-    environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
