@@ -8,9 +8,6 @@ CREATE TYPE "WorkflowDependencyType" AS ENUM ('prerequisite', 'conditional', 'pa
 CREATE TYPE "BindingType" AS ENUM ('form_template', 'api_operation', 'external_api', 'insurer_registry');
 
 -- CreateEnum
-CREATE TYPE "EntityType" AS ENUM ('quote', 'proposal', 'claim', 'policy', 'customer');
-
--- CreateEnum
 CREATE TYPE "WorkflowStatus" AS ENUM ('running', 'completed', 'failed', 'cancelled', 'paused');
 
 -- CreateEnum
@@ -180,6 +177,24 @@ CREATE TABLE "workflow_step_field_mappings" (
 );
 
 -- CreateTable
+CREATE TABLE "entity_type" (
+    "id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "code" TEXT NOT NULL,
+    "description" TEXT,
+    "is_active" BOOLEAN NOT NULL DEFAULT true,
+    "is_deleted" BOOLEAN NOT NULL DEFAULT false,
+    "created_by" TEXT,
+    "updated_by" TEXT,
+    "deleted_by" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+    "deleted_at" TIMESTAMP(3),
+
+    CONSTRAINT "entity_type_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
 CREATE TABLE "workflow_instances" (
     "id" TEXT NOT NULL,
     "workflow_dictionary_id" TEXT NOT NULL,
@@ -337,6 +352,12 @@ CREATE INDEX "workflow_step_field_mappings_data_direction_id_idx" ON "workflow_s
 CREATE INDEX "workflow_step_field_mappings_is_active_is_deleted_idx" ON "workflow_step_field_mappings"("is_active", "is_deleted");
 
 -- CreateIndex
+CREATE INDEX "entity_type_is_active_idx" ON "entity_type"("is_active");
+
+-- CreateIndex
+CREATE INDEX "entity_type_is_deleted_idx" ON "entity_type"("is_deleted");
+
+-- CreateIndex
 CREATE INDEX "workflow_instances_workflow_dictionary_id_idx" ON "workflow_instances"("workflow_dictionary_id");
 
 -- CreateIndex
@@ -421,7 +442,7 @@ ALTER TABLE "workflow_step_field_mappings" ADD CONSTRAINT "workflow_step_field_m
 ALTER TABLE "workflow_instances" ADD CONSTRAINT "workflow_instances_workflow_dictionary_id_fkey" FOREIGN KEY ("workflow_dictionary_id") REFERENCES "workflow_dictionary"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "workflow_instances" ADD CONSTRAINT "workflow_instances_entity_type_id_fkey" FOREIGN KEY ("entity_type_id") REFERENCES "orchest_key_value_store"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "workflow_instances" ADD CONSTRAINT "workflow_instances_entity_type_id_fkey" FOREIGN KEY ("entity_type_id") REFERENCES "entity_type"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "workflow_instances" ADD CONSTRAINT "workflow_instances_workflow_status_id_fkey" FOREIGN KEY ("workflow_status_id") REFERENCES "orchest_key_value_store"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

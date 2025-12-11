@@ -59,3 +59,8 @@ DROP INDEX IF EXISTS insurer_workflow_config_unique;
 CREATE UNIQUE INDEX insurer_workflow_config_unique
 ON insurer_workflow_config (i_registry_id, workflow_id, workflow_step_id, config_type)
 WHERE is_deleted = false;
+
+DROP INDEX IF EXISTS entity_type_name_unique;
+CREATE UNIQUE INDEX entity_type_name_unique
+ON entity_type (name, code)
+WHERE is_deleted = false;
