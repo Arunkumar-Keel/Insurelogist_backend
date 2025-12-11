@@ -67,7 +67,7 @@ export class WorkflowDictionaryService implements OnModuleInit {
       limit: query.limit || 10,
       filters,
     };
-
+console.log(request,"request")
     const response = await firstValueFrom(this.grpcService.ListWorkflowDictionaries(request));
 
     return {
