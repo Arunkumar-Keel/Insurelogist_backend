@@ -6,6 +6,10 @@ import { TransformModule } from './transform/transform.module';
 import { WorkFlowDictionaryModule } from './workFlow-dictionary/workFlow-dictionary.module';
 import { OrchestrationKeyValueStoreModule } from './orchestration-key-value-store/orchestration-key-value-store.module';
 import { OrchestrationKeyValueCategoryModule } from './orchestration-key-value-category/orchestration-key-value-category.module';
+import { WorkflowStepFieldMappingModule } from './workflow-step-field-mapping/workflow-step-field-mapping.module';
+import { WorkflowBindingModule } from './workflow-binding/workflow-binding.module';
+import { WorkFlowStepsModule } from './workFlow-steps/workFlow-steps.module';
+import { WorkFlowStepDependencyModule } from './workFlow-stepDependency/workflow-step-dependency.module';
 
 @Module({
   imports: [
@@ -34,7 +38,11 @@ import { OrchestrationKeyValueCategoryModule } from './orchestration-key-value-c
     TransformModule,
     WorkFlowDictionaryModule,
     OrchestrationKeyValueStoreModule,
-    OrchestrationKeyValueCategoryModule
+    OrchestrationKeyValueCategoryModule,
+    WorkflowStepFieldMappingModule,
+    WorkflowBindingModule,
+    WorkFlowStepsModule,
+    WorkFlowStepDependencyModule,
   ],
    exports: [
     ClientsModule,            
