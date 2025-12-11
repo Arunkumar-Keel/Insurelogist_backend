@@ -3,16 +3,16 @@ import { TransformRequestDto, TransformResponseDto } from './dto/transform-reque
 import { firstValueFrom, Observable } from 'rxjs';
 import type { ClientGrpc } from '@nestjs/microservices';
 
-interface IMasterManagementServiceGrpc {
+interface OrchestratorServiceGrpc {
   TransformData(data: TransformRequestDto): Observable<TransformResponseDto>;
 }
 
 @Injectable()
 export class TransformService {
- private grpcService: IMasterManagementServiceGrpc;
+ private grpcService: OrchestratorServiceGrpc;
    constructor(@Inject('ORCHESTRATION_SVC') private readonly client: ClientGrpc) { }
    onModuleInit() {
-     this.grpcService = this.client.getService<IMasterManagementServiceGrpc>('OrchestrationService');
+     this.grpcService = this.client.getService<OrchestratorServiceGrpc>('OrchestrationService');
    }
  
  

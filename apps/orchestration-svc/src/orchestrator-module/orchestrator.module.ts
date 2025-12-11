@@ -16,9 +16,7 @@ import { GrpcModule } from "@app/shared/grpc/grpc-module";
   ],
   providers: [
     WorkflowOrchestratorService,
-    WorkflowOrchestratorService,
     StepExecutorService,
-    ApiCallHandlerModule,
   ],
   exports: [
     WorkflowOrchestratorService
