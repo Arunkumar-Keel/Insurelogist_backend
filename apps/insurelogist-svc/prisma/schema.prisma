@@ -73,9 +73,11 @@ model KeyValueStore {
   updatedAt   DateTime  @updatedAt @map("updated_at")
   deletedAt   DateTime? @map("deleted_at")
 
-  category KeyValueCategory @relation(fields: [categoryId], references: [id], name: "InsCategoryKeyValues")
-  parent   KeyValueStore?   @relation("ParentChild", fields: [parentKeyId], references: [id])
-  children KeyValueStore[]  @relation("ParentChild")
+  category        KeyValueCategory @relation(fields: [categoryId], references: [id], name: "InsCategoryKeyValues")
+  parent          KeyValueStore?   @relation("ParentChild", fields: [parentKeyId], references: [id])
+  children        KeyValueStore[]  @relation("ParentChild")
+  leadSourceTypes Lead[]           @relation("LeadSourceType")
+  leadStatuses    Lead[]           @relation("LeadStatus")
 
   @@index([categoryId, parentKeyId])
   @@index([categoryId])
@@ -228,6 +230,9 @@ model Lead {
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
+
+  sourceType KeyValueStore @relation("LeadSourceType", fields: [sourceTypeId], references: [id])
+  status     KeyValueStore @relation("LeadStatus", fields: [statusId], references: [id])
 
   @@index([statusId])
   @@index([pospId])
