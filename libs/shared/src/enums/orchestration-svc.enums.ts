@@ -27,14 +27,6 @@ export enum BindingType {
   insurer_registry = 'insurer_registry',
 }
 
-export enum EntityType {
-  quote = 'quote',
-  proposal = 'proposal',
-  claim = 'claim',
-  policy = 'policy',
-  customer = 'customer',
-}
-
 export enum WorkflowStatus {
   running = 'running',
   completed = 'completed',
