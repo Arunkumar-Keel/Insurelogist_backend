@@ -17,7 +17,6 @@ export class DynamicGrpcValidationService implements OnModuleInit {
     @Inject('MASTER_MANAGEMENT_PACKAGE') private readonly masterClient: ClientGrpc,
     @Inject('API_ENGINE_PACKAGE') private readonly apiEngineClient: ClientGrpc,
     @Inject('MOTOR_INSURER_PACKAGE') private readonly motorInsurerClient: ClientGrpc,
-
   ) {
     this.logger.log('DynamicGrpcValidationService constructor initialized');
   }

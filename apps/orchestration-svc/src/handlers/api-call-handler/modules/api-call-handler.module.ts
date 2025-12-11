@@ -1,24 +1,27 @@
-import { forwardRef, Module } from '@nestjs/common';
+import {  Module } from '@nestjs/common';
 import { ApiCallHandler } from '../services/api-call-handler.service';
 import { FieldMappingService } from '../services/field-mapping.service';
 import { DataTransformerServices } from '../services/data-transformer.service';
 import { HttpClientService } from '../services/http-client.service';
-import { TransformService } from '../../transform.handler';
-import { TransformsModule } from '@app/shared/data-transformers';
 import { GrpcModule } from '@app/shared/grpc/grpc-module';
+import { TransformModule } from '../../transform.module';
+import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
+import { TransformService } from '../../transform.handler';
 
 @Module({
   imports: [
     GrpcModule,
-    TransformsModule
+    // TransformModule,
+    
   ],
   providers: [
+    TransformService,
     ApiCallHandler,
     FieldMappingService,
-    DataTransformerServices,  // Placeholder - will be implemented by colleague
+    DataTransformerServices, 
     HttpClientService,
-    TransformService,
+    DynamicGrpcValidationService,
+     
   ],
-  exports: [ApiCallHandler, DataTransformerServices]
-})
+  exports: [ApiCallHandler, FieldMappingService, DataTransformerServices, HttpClientService]})
 export class ApiCallHandlerModule {}

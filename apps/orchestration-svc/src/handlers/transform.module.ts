@@ -4,24 +4,25 @@ import { TransformService } from './transform.handler';
 import { TransformController } from './transform.controller';
 
 import { DataTransformerService } from '../../../../libs/shared/src/data-transformers/data-tranformer.service';
-import { 
-  ApiTransformService,
-  ArrayTransformService,
-  BasicTransformService,
-  CryptoTransformService,
-  DateTransformService,
-  InsuranceTransformService,
-  ObjectTransformService,
-  SanitizationService,
-  ValidationTransformService
-} from '../../../../libs/shared/src/data-transformers';
+
 import { GrpcModule } from '@app/shared/grpc/grpc-module';
 import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
+import { TransformerModule } from '@app/shared/data-transformers/transforms.module';
+import { BasicTransformService } from '@app/shared/data-transformers/basic.transform.service';
+import { DateTransformService } from '@app/shared/data-transformers/date-transform.service';
+import { ObjectTransformService } from '@app/shared/data-transformers/object-transform.service';
+import { ArrayTransformService } from '@app/shared/data-transformers/array-transform.service';
+import { ApiTransformService } from '@app/shared/data-transformers/api-transform.service';
+import { ValidationTransformService } from '@app/shared/data-transformers/validation-transform.service';
+import { SanitizationService } from '@app/shared/data-transformers/sanitization.service';
+import { CryptoTransformService } from '@app/shared/data-transformers/crypto-transform.service';
+import { InsuranceTransformService } from '@app/shared/data-transformers/insurance-transform.service';
 
 @Module({
   imports: [
     GrpcModule,
     JwtModule.register({}), 
+    TransformerModule
   ],
   controllers: [TransformController],
   providers: [
@@ -38,6 +39,18 @@ import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-vali
     CryptoTransformService,
     InsuranceTransformService,
   ],
-  exports: [TransformService],
+  exports: [TransformService,
+    DynamicGrpcValidationService,
+    DataTransformerService,
+    BasicTransformService,
+    DateTransformService,
+    ObjectTransformService,
+    ArrayTransformService,
+    ApiTransformService,
+    ValidationTransformService,
+    SanitizationService,
+    CryptoTransformService,
+    InsuranceTransformService,
+  ],
 })
 export class TransformModule {}

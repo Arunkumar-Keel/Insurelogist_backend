@@ -8,7 +8,7 @@ import { PrismaExceptionFilter } from '@app/shared/helpers/prisma-error.helper';
 
 async function bootstrap() {
   // Create main app with controllers
-  const appContext = await NestFactory.create(OrchestrationModule);
+  const appContext = await NestFactory.createApplicationContext(OrchestrationModule);
 
   const configService = appContext.get(ConfigService);
 const port = configService.get<string>('GRPC_ORCHESTRATION_SVC_PORT') || '50056';
@@ -22,6 +22,8 @@ const port = configService.get<string>('GRPC_ORCHESTRATION_SVC_PORT') || '50056'
     },
   });
     app.useGlobalFilters(new PrismaExceptionFilter());
+
+    
   await app.listen();
   console.log(`Service running on port ${port}`);
 }

@@ -51,4 +51,4 @@ import { DataTransformerService } from "./data-tranformer.service";
     InsuranceTransformService
   ],
 })
-export class TransformsModule {}
+export class TransformerModule {}
