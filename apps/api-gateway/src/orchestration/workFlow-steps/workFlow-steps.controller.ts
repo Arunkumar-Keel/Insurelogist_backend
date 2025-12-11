@@ -7,7 +7,7 @@ import {
   UpdateWorkflowStepDto,
   DeleteWorkflowStepDto,
   WorkflowStepFilterDto,
-} from '../dtos/workFlow-steps.dto';
+} from './dto/workFlow-steps.dto';
 import { WorkflowStepService } from './workFlow-steps.service';
 
 @ApiTags('Workflow Steps')
@@ -15,7 +15,7 @@ import { WorkflowStepService } from './workFlow-steps.service';
 export class WorkflowStepController {
   constructor(
     private readonly workflowStepService: WorkflowStepService,
-  ) {}
+  ) { }
 
   @Post('work-flow-steps')
   @ApiOperation({ summary: 'Create a new workflow step' })
@@ -27,26 +27,21 @@ export class WorkflowStepController {
   async createWorkFlowStep(
     @Body() dto: CreateWorkflowStepDto,
   ): Promise<BaseResponse<any>> {
-    try {
-      console.log('Controller received DTO:', dto);
-      
-      const data = await this.workflowStepService.createWorkflowStep(dto);
-      console.log('Getting response from workflow step gRPC service:', data);
-      
-      if (!data) {
-        console.error('Received undefined data from service');
-        return ResponseFactory.error('Failed to create workflow step - no data returned');
-      }
-      
-      const response = ResponseFactory.created(
-        data,
-        'Workflow step created successfully',
-      );
-      return response;
-    } catch (error) {
-      console.error('Controller error:', error);
-      throw error;
-    }
+    const data = await this.workflowStepService.createWorkflowStep(dto);
+    const parsedResponse = {
+      ...data,
+      config: typeof data.config === "string"
+        ? JSON.parse(JSON.parse(data.config))
+        : data.config
+
+    };
+
+    const response = ResponseFactory.created(
+      parsedResponse,
+      'Workflow step created successfully',
+    );
+    return response;
+
   }
 
   @Get('work-flow-steps/:id')
@@ -60,14 +55,10 @@ export class WorkflowStepController {
     @Param('id') id: string,
   ): Promise<BaseResponse<any>> {
     const data = await this.workflowStepService.getWorkflowStep(id);
-    
-    if (!data) {
-      return ResponseFactory.notFound('Workflow step not found');
-    }
-    
-    const response = ResponseFactory.success(
-      data,
-      'Workflow step retrieved successfully',
+    const response = ResponseFactory.success({
+      ...data,
+      config: data.config ? JSON.parse(data.config) : {},
+    },'Workflow step retrieved successfully',
     );
     return response;
   }
@@ -87,13 +78,15 @@ export class WorkflowStepController {
       ...dto,
       id,
     });
-    
-    if (!data) {
-      return ResponseFactory.notFound('Workflow step not found');
-    }
-    
+     const parsedResponse = {
+      ...data,
+      config: typeof data.config === "string"
+        ? JSON.parse(JSON.parse(data.config))
+        : data.config
+
+    };
     const response = ResponseFactory.success(
-      data,
+      parsedResponse,
       'Workflow step updated successfully',
     );
     return response;
@@ -156,31 +149,31 @@ export class WorkflowStepController {
     description: 'Workflow steps retrieved successfully',
     type: BaseResponse,
   })
-  async getWorkFlowStepsByDictionary(
-    @Param('workflowDictionaryId') workflowDictionaryId: string,
-    @Query('page') page: number = 1,
-    @Query('limit') limit: number = 10,
-  ): Promise<BaseResponse<any>> {
-    const result = await this.workflowStepService.listWorkflowSteps({
-      workflowDictionaryId,
-      page,
-      limit,
-    });
+  // async getWorkFlowStepsByDictionary(
+  //   @Param('workflowDictionaryId') workflowDictionaryId: string,
+  //   @Query('page') page: number = 1,
+  //   @Query('limit') limit: number = 10,
+  // ): Promise<BaseResponse<any>> {
+  //   const result = await this.workflowStepService.listWorkflowSteps({
+  //     workflowDictionaryId,
+  //     page,
+  //     limit,
+  //   });
 
-    const responseData = {
-      workflow_steps: result.workflow_steps,
-      total_count: result.total_count,
-      page: result.page,
-      limit,
-      page_size: result.page_size,
-    };
+  //   const responseData = {
+  //     workflow_steps: result.workflow_steps,
+  //     total_count: result.total_count,
+  //     page: result.page,
+  //     limit,
+  //     page_size: result.page_size,
+  //   };
 
-    const response = ResponseFactory.success(
-      responseData,
-      'Workflow steps retrieved successfully',
-    );
-    return response;
-  }
+  //   const response = ResponseFactory.success(
+  //     responseData,
+  //     'Workflow steps retrieved successfully',
+  //   );
+  //   return response;
+  // }
 
   @Get('work-flow-steps/type/:stepType')
   @ApiOperation({ summary: 'Get all steps by type' })
@@ -195,7 +188,7 @@ export class WorkflowStepController {
     @Query('limit') limit: number = 10,
   ): Promise<BaseResponse<any>> {
     const result = await this.workflowStepService.listWorkflowSteps({
-      stepType: stepType as any,
+      stepTypeId: stepType as any,
       page,
       limit,
     });

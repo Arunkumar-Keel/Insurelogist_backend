@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { PrismaService } from '../prisma-service/prisma.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { ResponseFactory } from '@app/shared';
-import {WorkflowStepDependency} from '../interface/workFlow-stepDependency.interface'
+import {WorkflowStepDependency} from './interface/workFlow-stepDependency.interface'
 enum WorkflowDependencyType {
   prerequisite = 'prerequisite',
   conditional = 'conditional',

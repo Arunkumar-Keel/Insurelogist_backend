@@ -1,15 +1,9 @@
-import { IsString, IsEnum, IsInt, IsBoolean, IsOptional, IsObject, IsArray, Min } from 'class-validator';
+import { IsString, IsInt, IsBoolean, IsOptional, IsObject, IsArray, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import { PaginationDto } from '@app/shared/dtos/pagination.dto';
 
-export enum StepType {
-  form = 'form',
-  api_call = 'api_call',
-  decision = 'decision',
-  approval = 'approval',
-  webhook = 'webhook',
-}
+
 
 export class CreateWorkflowStepDto {
   @ApiProperty({ description: 'Workflow dictionary ID' })
@@ -24,13 +18,13 @@ export class CreateWorkflowStepDto {
   @IsString()
   stepName: string;
 
-  @ApiProperty({ enum: StepType, description: 'Type of workflow step' })
-  @IsEnum(StepType)
-  stepType: StepType;
+  @ApiProperty({  description: 'Type of workflow step' })
+  @IsString()
+  stepTypeId: string;
 
   @ApiProperty({ description: 'Order of step execution', minimum: 0 })
   @IsInt()
-  @Min(0)
+  @Min(1)
   stepOrder: number;
 
   @ApiPropertyOptional({ description: 'Whether step runs in parallel', default: false })
@@ -94,10 +88,11 @@ export class WorkflowStepFilterDto extends PaginationDto {
   @IsOptional()
   stepCode?: string;
 
-  @ApiPropertyOptional({ enum: StepType, description: 'Filter by step type' })
-  @IsEnum(StepType)
-  @IsOptional()
-  stepType?: StepType;
+  @ApiPropertyOptional({  description: 'Filter by step type' })
+   @IsString()
+   @IsOptional()
+  stepTypeId: string;
+ 
 
   @ApiPropertyOptional({ description: 'Filter by step order' })
   @IsInt()

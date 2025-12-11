@@ -7,7 +7,7 @@ import {
   UpdateWorkflowStepDependencyDto,
   DeleteWorkflowStepDependencyDto,
   WorkflowStepDependencyFilterDto,
-} from '../dtos/workflow-StepDependency.dto';
+} from './dto/workflow-StepDependency.dto';
 
 interface WorkflowStepDependencyGrpc {
   CreateWorkflowStepDependency(data: any): Observable<any>;
@@ -21,10 +21,10 @@ interface WorkflowStepDependencyGrpc {
 export class WorkflowStepDependencyService implements OnModuleInit {
   private grpcService: WorkflowStepDependencyGrpc;
 
-  constructor(@Inject('API_ENGINE') private readonly client: ClientGrpc) {}
+  constructor(@Inject('ORCHESTRATION_SVC') private readonly client: ClientGrpc) {}
 
   onModuleInit() {
-    this.grpcService = this.client.getService<WorkflowStepDependencyGrpc>('ApiEngineService');
+    this.grpcService = this.client.getService<WorkflowStepDependencyGrpc>('OrchestrationService');
   }
 
   async createWorkflowStepDependency(dto: CreateWorkflowStepDependencyDto) {

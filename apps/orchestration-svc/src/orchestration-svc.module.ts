@@ -9,9 +9,11 @@ import { OrchestrationKeyValueCategoryModule } from './orchestration-key-value-c
 import { AppLoggerModule } from '@app/shared/logger';
 import { OrchestrationKeyValueStoreModule } from './orchestration-key-value-store/orchestration-key-value-store.module';
 import { WorkflowStepFieldMappingModule } from './workflow-step-field-mapping/workflow-step-field-mapping.module';
+import { WorkflowBindingModule } from './workflow-binding/workflow-binding.module';
+import { workFlowStepModule } from './workFlow-step/work-flow-step.module';
 
 @Module({
-  imports: [ApiCallHandlerModule, AppConfigModule,TransformModule,workFlowDictionaryModule,OrchestrationKeyValueCategoryModule,AppLoggerModule,OrchestrationKeyValueStoreModule,WorkflowStepFieldMappingModule
+  imports: [ApiCallHandlerModule, AppConfigModule,TransformModule,workFlowDictionaryModule,OrchestrationKeyValueCategoryModule,AppLoggerModule,OrchestrationKeyValueStoreModule,WorkflowStepFieldMappingModule,WorkflowBindingModule,workFlowStepModule
   ],
   controllers: [OrchestrationSvcController],
   providers: [OrchestrationSvcService],

@@ -8,7 +8,7 @@ import {
   UpdateWorkflowStepDependencyDto,
   DeleteWorkflowStepDependencyDto,
   WorkflowStepDependencyFilterDto,
-} from '../dtos/workflow-StepDependency.dto';
+} from './dto/workflow-StepDependency.dto';
 import { WorkflowStepDependencyService } from './workflow-step-dependency.service';
 
 @ApiTags('Workflow Step Dependencies')

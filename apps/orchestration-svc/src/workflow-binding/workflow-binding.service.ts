@@ -1,12 +1,12 @@
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { Inject, Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma-service/prisma.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
 import { CreateWorkflowBindingDto, UpdateWorkflowBindingDto } from './dto/workflow-binding.dto';
 import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
-import { WorkflowBinding } from './interface/workflow-binding.interface';
+import { WorkflowBinding, WorkflowStep } from './interface/workflow-binding.interface';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
@@ -23,14 +23,17 @@ export class WorkflowBindingService {
   async createWorkflowBinding(payload: { meta?: any } & CreateWorkflowBindingDto): Promise<any> {
     const { meta, ...dto } = payload;
     try {
-      const workflowstepExists = await this.repo.findFirst('workflowStep', { id: dto.workflowStepId, isDeleted: false });
+      const workflowstepExists = await this.repo.findFirst<WorkflowStep>(
+        'workflowStep',
+        { id: dto.workflowStepId, isDeleted: false }
+      );
       if (!workflowstepExists) {
         this.logger.warn(`workflowStep not found for workflowStepId: ${dto.workflowStepId}`);
 
         return ResponseFactory.notFound(ResponseMessages.WORKFLOW_BINDING.WORKFLOW_STEP_NOT_FOUND);
       }
 
-      const bindingTypeExists = await this.repo.findFirst('apiEngineKeyValueStore', {
+      const bindingTypeExists = await this.repo.findFirst('orchestKeyValueStore', {
         id: dto.bindingTypeId,
         isDeleted: false
       });
@@ -39,7 +42,7 @@ export class WorkflowBindingService {
         return ResponseFactory.notFound(ResponseMessages.WORKFLOW_BINDING.BINDING_TYPE_NOT_FOUND);
       }
 
-      const environmentExists = await this.repo.findFirst('apiEngineKeyValueStore', {
+      const environmentExists = await this.repo.findFirst('orchestKeyValueStore', {
         id: dto.environmentId,
         isDeleted: false
       });
@@ -48,7 +51,7 @@ export class WorkflowBindingService {
         return ResponseFactory.notFound(ResponseMessages.WORKFLOW_BINDING.ENVIRONMENT_NOT_FOUND);
       }
 
-      const bindingExists = await this.repo.findFirst('apiEngineKeyValueStore', {
+      const bindingExists = await this.repo.findFirst('orchestKeyValueStore', {
         id: dto.bindingId,
         isDeleted: false
       });
@@ -210,7 +213,7 @@ export class WorkflowBindingService {
         }
       }
       if (dto.bindingTypeId) {
-        const bindingTypeExists = await this.repo.findFirst('apiEngineKeyValueStore', {
+        const bindingTypeExists = await this.repo.findFirst('orchestKeyValueStore', {
           id: dto.bindingTypeId,
           isDeleted: false,
         });
@@ -221,7 +224,7 @@ export class WorkflowBindingService {
       }
 
       if (dto.environmentId) {
-        const environmentExists = await this.repo.findFirst('apiEngineKeyValueStore', {
+        const environmentExists = await this.repo.findFirst('orchestKeyValueStore', {
           id: dto.environmentId,
           isDeleted: false,
         });
@@ -231,16 +234,16 @@ export class WorkflowBindingService {
         }
       }
       if (dto.bindingId) {
-       const bindingExists = await this.repo.findFirst('apiEngineKeyValueStore', {
-        id: dto.bindingId,
-        isDeleted: false
-      });
+        const bindingExists = await this.repo.findFirst('orchestKeyValueStore', {
+          id: dto.bindingId,
+          isDeleted: false
+        });
 
-      if (!bindingExists) {
-        return ResponseFactory.notFound(ResponseMessages.WORKFLOW_BINDING.BINDING_ID_NOT_FOUND);
-      }
+        if (!bindingExists) {
+          return ResponseFactory.notFound(ResponseMessages.WORKFLOW_BINDING.BINDING_ID_NOT_FOUND);
+        }
 
-        
+
       }
 
 

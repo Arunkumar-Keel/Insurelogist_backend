@@ -6,7 +6,7 @@ import { ListWorkflowBindingDto, UpdateWorkflowBindingDto } from './dto/workflow
 @Controller('workflow-binding')
 export class WorkflowBindingController {
   constructor(private readonly workflowBindingService: WorkflowBindingService) { }
-  @GrpcMethod('ApiEngineService', 'CreateWorkflowBinding')
+  @GrpcMethod('OrchestrationService', 'CreateWorkflowBinding')
   async createWorkflowBinding(data: any & { meta?: any }) {
     const parsedData = {
       ...data,
@@ -25,7 +25,7 @@ export class WorkflowBindingController {
 
   }
 
-  @GrpcMethod('ApiEngineService', 'GetWorkflowBinding')
+  @GrpcMethod('OrchestrationService', 'GetWorkflowBinding')
   async getWorkflowBinding(payload: { id: string; meta?: any }) {
     const { id, meta } = payload;
     const workflowbinding = await this.workflowBindingService.getWorkflowBinding(id, meta);
@@ -37,7 +37,7 @@ export class WorkflowBindingController {
   };
 
 
-  @GrpcMethod('ApiEngineService', 'UpdateWorkflowBinding')
+  @GrpcMethod('OrchestrationService', 'UpdateWorkflowBinding')
   async updateWorkflowBinding(data: { id: string; meta?: any } & UpdateWorkflowBindingDto) {
     const { id, meta, ...dto } = data;
     const parsedDto = {
@@ -55,12 +55,12 @@ export class WorkflowBindingController {
     };
   }
 
-  @GrpcMethod('ApiEngineService', 'DeleteWorkflowBinding')
+  @GrpcMethod('OrchestrationService', 'DeleteWorkflowBinding')
   async deleteWorkflowBinding(data: { ids: string[], meta?: any }) {
     await this.workflowBindingService.deleteWorkflowBinding(data.ids, data.meta); return {};
   }
 
-  @GrpcMethod('ApiEngineService', 'ListWorkflowBinding')
+  @GrpcMethod('OrchestrationService', 'ListWorkflowBinding')
   async listWorkflowBinding(payload: ListWorkflowBindingDto): Promise<{
     items: any[];
     total: number;

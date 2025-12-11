@@ -8,13 +8,16 @@ import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { WorkflowStepFieldMapping } from './interface/workflow-step-field-mapping.interface';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
+import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
 
 @Injectable()
 export class WorkflowStepFieldMappingService {
   private readonly repo: RepositoryService;
   constructor(private readonly prisma: PrismaService,
     private readonly auditHelper: AuditPublisher,
+    private readonly grpcValidator: DynamicGrpcValidationService,
     @Inject('LOGGER') private readonly logger: Logger,
+
 
   ) {
     this.repo = new RepositoryService(prisma);
@@ -29,7 +32,13 @@ export class WorkflowStepFieldMappingService {
 
         return ResponseFactory.notFound(ResponseMessages.WORKFLOW_BINDING.WORKFLOW_STEP_NOT_FOUND);
       }
-      const fieldExists = await this.repo.findFirst('fieldDictionary', { id: dto.fieldId, isDeleted: false });
+      const fieldExists = await this.grpcValidator.verify(
+        'api_engine',
+        'GetFieldDictionary',
+        { id: dto.fieldId },
+        'fieldDictionary',
+        { returnData: true }
+      );
       if (!fieldExists) {
         this.logger.warn(`field not found for fieldId: ${dto.fieldId}`);
 
@@ -125,7 +134,6 @@ export class WorkflowStepFieldMappingService {
       }, undefined,
         {
           workflowStep: true,
-          field: true,
           dataDirection: true
 
         });
@@ -137,8 +145,21 @@ export class WorkflowStepFieldMappingService {
         );
         return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
       }
+      let fieldData: any = null;
 
-
+      if (workflow.fieldId) {
+        fieldData = await this.grpcValidator.verify(
+          'api_engine',
+          'GetFieldDictionary',
+          { id: workflow.fieldId },
+          'fieldDictionary',
+          { returnData: true }
+        );
+      }
+      const result = {
+        ...workflow,
+        field: fieldData ?? null,
+      };
       this.logger.info(
         { action: 'GET_WORKFLOW_STEP_FIELD_MAPPING_SUCCESS', id, },
         'Workflow step field mapping details fetched successfully'
@@ -156,7 +177,7 @@ export class WorkflowStepFieldMappingService {
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      return workflow;
+      return result;
     } catch (error) {
       this.logger.error(
         { action: 'GET_WORKFLOW_STEP_FIELD_MAPPING_ERROR', id, error: error.message, stack: error.stack },
@@ -210,16 +231,26 @@ export class WorkflowStepFieldMappingService {
         }
       }
 
-      if (dto.fieldId) {
-        const fieldExists = await this.repo.findFirst('fieldDictionary', {
-          id: dto.fieldId,
-          isDeleted: false,
-        });
+let fieldExists: any = null;
 
-        if (!fieldExists) {
-          return ResponseFactory.notFound(ResponseMessages.FIELD_DICTIONARY.NOT_FOUND);
-        }
-      }
+// Validate fieldId ONLY if provided
+if (dto.fieldId) {
+  fieldExists = await this.grpcValidator.verify(
+    'api_engine',
+    'GetFieldDictionary',
+    { id: dto.fieldId },
+    'fieldDictionary',
+    { returnData: true }
+  );
+
+  if (!fieldExists) {
+    this.logger.warn(`field not found for fieldId: ${dto.fieldId}`);
+    return ResponseFactory.notFound(ResponseMessages.FIELD_DICTIONARY.NOT_FOUND);
+  }
+}
+
+       
+      
       if (dto.dataDirectionId) {
         const dataExists = await this.repo.findFirst('orchestKeyValueStore', {
           id: dto.dataDirectionId,
@@ -437,7 +468,6 @@ export class WorkflowStepFieldMappingService {
     } else {
       query.include = {
         workflowStep: true,
-        field: true,
         dataDirection: true
       };
     }
@@ -452,9 +482,34 @@ export class WorkflowStepFieldMappingService {
       this.repo.findAll<any>('workflowStepFieldMapping', query),
       this.repo.count<any>('workflowStepFieldMapping', where),
     ]);
+    const itemsWithField = await Promise.all(
+      items.map(async (item: any) => {
+        let fieldData: any = null;
 
+        if (item.fieldId) {
+          try {
+            fieldData = await this.grpcValidator.verify(
+              'api_engine',
+              'GetFieldDictionary',
+              { id: item.fieldId },
+              'fieldDictionary',
+              { returnData: true }
+            );
+          } catch (err) {
+            console.error(
+              `Failed to fetch fieldDictionary for fieldId ${item.fieldId}`,
+              err,
+            );
+          }
+        }
+        return {
+          ...item,
+          field: fieldData,
+        };
+      }),
+    );
     return {
-      items,
+      items: itemsWithField,
       total,
       page,
       totalPages: Math.ceil(total / (limit || 1)),

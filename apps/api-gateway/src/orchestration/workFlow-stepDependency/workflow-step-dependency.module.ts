@@ -1,11 +1,11 @@
 import { forwardRef, Module } from '@nestjs/common';
-import { ApiEngineModule } from '../api-engine.module';
 import { WorkflowStepDependencyController } from './workflow-step-dependency.controller';
 import { WorkflowStepDependencyService } from './workflow-step-dependency.service';
+import { OrchestrationModule } from '../orchestration.module';
 
 @Module({
   imports: [
-              forwardRef(() => ApiEngineModule), 
+              forwardRef(() => OrchestrationModule), 
             ],
   controllers: [WorkflowStepDependencyController],
   providers: [WorkflowStepDependencyService],

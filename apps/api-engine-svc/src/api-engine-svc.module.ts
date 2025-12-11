@@ -21,9 +21,6 @@ import { FormBindingModule } from './form-binding/form-binding.module';
 import { ApiRegistryModule } from './api-registry/api-registry.module';
 import { ApiEndpointsModule } from './api-endpoints/api-endpoints.module';
 import { ApiOperationModule } from './api-operation/api-operation.module';
-import { WorkflowBindingModule } from './workflow-binding/workflow-binding.module';
-import { workFlowStepModule } from './workFlow-step/work-flow-step.module';
-import { workFlowStepDepedencyModule } from './workFlow-stepDependency/workflow-step-depedency.module';
 import { TransformFnDictionaryModule } from './transform-fn-dictionary/transform-fn-dictionary.module';
 import { GrpcModule } from '@app/shared/grpc/grpc-module';
 
@@ -50,9 +47,6 @@ import { GrpcModule } from '@app/shared/grpc/grpc-module';
     ApiRegistryModule,
   ApiEndpointsModule,
     ApiOperationModule,
-    WorkflowBindingModule,
-    workFlowStepModule,
-    workFlowStepDepedencyModule,
     TransformFnDictionaryModule
   ],
   providers: [PrismaService],  

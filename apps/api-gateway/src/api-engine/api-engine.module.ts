@@ -20,9 +20,6 @@ import { formBindingModule } from './form-binding/form-binding.module';
 import { ApiRegistryModule } from './api-registry/api-registry.module';
 import { ApiEndpointsModule } from './api-endpoints/api-endpoints.module';
 import { ApiOperationModule } from './api-operation/api-operation.module';
-import { WorkflowBindingModule } from './workflow-binding/workflow-binding.module';
-import { WorkFlowStepsModule } from './workFlow-steps/workFlow-steps.module';
-import { WorkFlowStepDependencyModule } from './workFlow-stepDependency/workflow-step-dependency.module';
 import { TransformFnDictionaryModule } from './transform-fn-dictionary/transform-fn-dictionary.module';
 
 @Module({
@@ -65,9 +62,6 @@ import { TransformFnDictionaryModule } from './transform-fn-dictionary/transform
     ApiRegistryModule,
     ApiEndpointsModule,
     ApiOperationModule,
-    WorkflowBindingModule,
-    WorkFlowStepsModule,
-    WorkFlowStepDependencyModule,
     TransformFnDictionaryModule
   ],
   exports: [

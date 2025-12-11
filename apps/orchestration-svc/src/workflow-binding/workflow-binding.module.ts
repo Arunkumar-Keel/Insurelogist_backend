@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { WorkflowBindingService } from './workflow-binding.service';
 import { WorkflowBindingController } from './workflow-binding.controller';
-import { PrismaService } from '../prisma-service/prisma.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { AuditModule } from '@app/shared/audit-log/audit.module';
 
 @Module({
