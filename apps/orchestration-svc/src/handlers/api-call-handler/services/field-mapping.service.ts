@@ -1,5 +1,5 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { DataTransformerServices } from "./data-transformer.service";
+import { DataTransformationSvc } from "./data-transformer.service";
 import { TransformationConfig } from "../interfaces/data-transformer.interface";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/dynamic-grpc-validation.service";
 
@@ -8,7 +8,7 @@ export class FieldMappingService {
   private readonly logger = new Logger(FieldMappingService.name);
 
   constructor(
-    private readonly dataTransformer: DataTransformerServices,
+    private readonly dataTransformer: DataTransformationSvc,
     private readonly grpcValidation: DynamicGrpcValidationService
   ) {}
 

@@ -6,8 +6,8 @@ import {
 import { TransformService } from "../../transform.handler";
 
 @Injectable()
-export class DataTransformerServices implements IDataTransformerService {
-  private readonly logger = new Logger(DataTransformerServices.name);
+export class DataTransformationSvc implements IDataTransformerService {
+  private readonly logger = new Logger(DataTransformationSvc.name);
   constructor(private readonly tranformSvc: TransformService,
   ) {}
   /**
