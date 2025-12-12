@@ -10,7 +10,9 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     if (PrismaService.instance) {
       return PrismaService.instance;
     }
-    super();
+    super({
+      log: ['error'],  
+    });
     PrismaService.instance = this;
   }
  

@@ -1,5 +1,5 @@
 import { Module } from "@nestjs/common";
-import { ApiCallHandlerModule } from "../handlers/api-call-handler/modules/api-call-handler.module";
+import { ApiCallHandlerModule } from "../handlers/api-call-handler/api-call-handler.module";
 import { WorkflowOrchestratorGrpcController } from "./orchestrator.controller";
 import { WorkflowOrchestratorService } from "./orchestrator.service";
 import { StepExecutorService } from "./step-executor.service";

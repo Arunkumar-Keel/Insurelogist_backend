@@ -3,7 +3,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { TransformService } from './transform.handler';
 import { TransformController } from './transform.controller';
 
-import { DataTransformerService } from '../../../../libs/shared/src/data-transformers/data-tranformer.service';
+import { DataTransformerService } from '../../../../../libs/shared/src/data-transformers/data-tranformer.service';
 
 import { GrpcModule } from '@app/shared/grpc/grpc-module';
 import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
@@ -39,7 +39,8 @@ import { InsuranceTransformService } from '@app/shared/data-transformers/insuran
     CryptoTransformService,
     InsuranceTransformService,
   ],
-  exports: [TransformService,
+  exports: [
+    TransformService,
     DynamicGrpcValidationService,
     DataTransformerService,
     BasicTransformService,

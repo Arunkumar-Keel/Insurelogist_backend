@@ -1,8 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ApiCallError, ApiCallExecutionResult, IApiCallHandler } from '../interfaces/api-call-handler.interface';
+import { ApiCallError, ApiCallExecutionResult, IApiCallHandler } from './interfaces/api-call-handler.interface';
 import { FieldMappingService } from './field-mapping.service';
 import { HttpClientService } from './http-client.service';
-import { ApiEndpointConfig, ApiOperationConfig, WorkflowStep, WorkflowStepInstance } from '../interfaces/types';
+import { ApiEndpointConfig, ApiOperationConfig, WorkflowStep, WorkflowStepInstance } from './interfaces/types';
 import { ResponseFactory } from '@app/shared';
 import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
 

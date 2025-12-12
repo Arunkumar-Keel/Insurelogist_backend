@@ -1,6 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { DataTransformationSvc } from "./data-transformer.service";
-import { TransformationConfig } from "../interfaces/data-transformer.interface";
+import { TransformationConfig } from "./interfaces/data-transformer.interface";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/dynamic-grpc-validation.service";
 
 @Injectable()
@@ -12,52 +12,6 @@ export class FieldMappingService {
     private readonly grpcValidation: DynamicGrpcValidationService
   ) {}
 
-  /**
-   * Load field mappings from API Engine Service via gRPC
-   */
-  // async loadFieldMappings(
-  //   insurerRegistryId: string,
-  //   apiCategoryId: string,
-  //   dataDirection: 'request' | 'response'
-  // ): Promise<any[]> {
-  //   try {
-  //     this.logger.debug(`Loading field mappings for ${dataDirection}`, {
-  //       insurerRegistryId,
-  //       apiCategoryId,
-  //       dataDirection
-  //     });
-
-  //     const result = await this.grpcValidation.execute<any>(
-  //       'api_engine',
-  //       'GetFieldMappingsForConfig',
-  //       {
-  //         insurerRegistryId,
-  //         apiCategoryId,
-  //         dataDirection,
-  //       }
-  //     );
-
-  //     const mappings = result.fieldMappings || [];
-      
-  //     this.logger.debug(`Loaded ${mappings.length} field mappings`);
-      
-  //     return mappings;
-  //   } catch (error) {
-  //     this.logger.error(`Failed to load field mappings`, {
-  //       insurerRegistryId,
-  //       apiCategoryId,
-  //       dataDirection,
-  //       error: error.message,
-  //       stack: error.stack
-  //     });
-  //     throw new Error(`Failed to load field mappings: ${error.message}`);
-  //   }
-  // }
-
-  /**
-   * Transform request data: Internal → External
-   * Delegates to DataTransformerService (implemented by colleague)
-   */
   async transformRequest(
     inputData: Record<string, any>,
     insurerRegistryId: string,
@@ -71,13 +25,11 @@ export class FieldMappingService {
       });
 
       const transformationConfig: TransformationConfig = {
-        // fieldMappings: mappings,
         insurerRegistryId,
         apiCategoryId,
         dataDirection: 'request'
       };
 
-      // Delegate to colleague's transformation service
       const transformed = await this.dataTransformer.transformToExternal(
         inputData,
         transformationConfig

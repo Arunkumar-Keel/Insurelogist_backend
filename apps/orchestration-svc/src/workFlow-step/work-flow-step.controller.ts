@@ -40,7 +40,6 @@ export class WorkflowStepGrpcController {
   @GrpcMethod('OrchestrationService', 'ListWorkflowSteps')
   async listWorkflowSteps(data: any) {
     const WorkflowStep= await this.workflowStepService.listWorkflowSteps(data);
-    console.log(WorkflowStep,"WorkflowStepWorkflowStepWorkflowStep")
     return WorkflowStep
   }
 

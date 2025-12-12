@@ -28,7 +28,7 @@ export class InsurerRegistryService {
       }
 
       // Validate insurer master
-      await this.grpcValidator.verify(
+ const gInsurer = await this.grpcValidator.verify(
         "masters",
         "GetInsurer",
         { id: dto.gInsurerId },

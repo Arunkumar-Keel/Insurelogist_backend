@@ -1,6 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { ApiEndpointConfig, ApiOperationConfig, HttpResponse, RetryPolicyConfig } from "../interfaces/types";
-import { DynamicGrpcValidationService } from "../../../../../../libs/shared/src/grpc/dynamic-grpc-validation.service";
+import { ApiEndpointConfig, ApiOperationConfig, HttpResponse, RetryPolicyConfig } from "./interfaces/types";
+import { DynamicGrpcValidationService } from "../../../../../libs/shared/src/grpc/dynamic-grpc-validation.service";
 
 @Injectable()
 export class HttpClientService {

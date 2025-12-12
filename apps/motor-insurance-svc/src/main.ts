@@ -22,9 +22,8 @@ async function bootstrap() {
     },
   });
 
-    app.useGlobalFilters(new PrismaExceptionFilter());
+  app.useGlobalFilters(new PrismaExceptionFilter());
   
-
   await app.listen();
   console.log(`Motor insurance mgmt Service running on port ${port}`);
 }
