@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { WorkflowExecutorService } from './WorkflowExecutorService';
+import { WorkflowExecutorService } from './WorkflowExecutor.service';
 import { ResponseFactory } from '@app/shared';
 
 @Injectable()

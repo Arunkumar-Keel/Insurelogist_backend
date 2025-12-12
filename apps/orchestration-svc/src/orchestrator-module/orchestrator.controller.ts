@@ -13,23 +13,41 @@ export class WorkflowOrchestratorGrpcController {
   /**
    * Execute workflow orchestration via gRPC
    */
-  @GrpcMethod('OrchestrationService', 'ExecuteWorkflow')
-  async executeWorkflow(data: any) {
+  @GrpcMethod('OrchestrationService', 'WorkFlowOrchestrator')
+  async workFlowOrchestrator(data: any) {
     try {
       this.logger.log('gRPC: Received workflow execution request', {
         workflowCode: data.workflowCode,
-        insurerRegistryId: data.insurerRegistryId
+        insurerRegistryId: data.insurerRegistryId,
+        entityType: data.entityType,
+        entityId: data.entityId
       });
 
-      const result: any = await this.workflowOrchestratorService.createExecuteWorkFlow(data);
+      const request = {
+        workflowCode: data.workflowCode,
+        insurerRegistryId: data.insurerRegistryId,
+        entityType: data.entityType,
+        entityId: data.entityId,
+        inputData: data.inputData ? JSON.parse(data.inputData) : {},
+        metadata: data.metadata ? JSON.parse(data.metadata) : undefined
+      };
+
+      const result = await this.workflowOrchestratorService.createExecuteWorkFlow(request);
 
       this.logger.log('gRPC: Workflow execution completed', {
-        workflowInstanceId: result.workflowInstanceId,
+        workflowInstanceId: result.data?.workflowInstanceId,
         success: result.success
       });
 
       return {
-        workflow: result
+        workflow: {
+          workflowInstanceId: result.data?.workflowInstanceId,
+          success: result.data?.success,
+          outputData: result.data?.outputData ? JSON.stringify(result.data.outputData) : null,
+          error: result.data?.error
+        },
+        success: result.success,
+        message: result.message
       };
     } catch (error) {
       this.logger.error('gRPC: Workflow execution failed', {
@@ -40,9 +58,10 @@ export class WorkflowOrchestratorGrpcController {
 
       return {
         workflow: null,
+        success: false,
         error: {
-          code: 'WORKFLOW_EXECUTION_ERROR',
-          message: error.message
+          code: error.error?.code || 'WORKFLOW_EXECUTION_ERROR',
+          message: error.message || error.error?.message
         }
       };
     }
@@ -58,13 +77,21 @@ export class WorkflowOrchestratorGrpcController {
         workflowInstanceId: data.workflowInstanceId
       });
 
-      const status = await this.workflowOrchestratorService.getWorkflowStatus(
+      const result = await this.workflowOrchestratorService.getWorkflowStatus(
         data.workflowInstanceId
       );
 
       return {
-        status,
-        success: true
+        status: {
+          ...result.data,
+          contextData: result.data?.contextData ? JSON.stringify(result.data.contextData) : null,
+          steps: result.data?.steps?.map(step => ({
+            ...step,
+            inputData: step.inputData ? JSON.stringify(step.inputData) : null,
+            outputData: step.outputData ? JSON.stringify(step.outputData) : null
+          }))
+        },
+        success: result.success
       };
     } catch (error) {
       this.logger.error('gRPC: Failed to get workflow status', {
@@ -76,8 +103,8 @@ export class WorkflowOrchestratorGrpcController {
         status: null,
         success: false,
         error: {
-          code: 'STATUS_RETRIEVAL_ERROR',
-          message: error.message
+          code: error.error?.code || 'STATUS_RETRIEVAL_ERROR',
+          message: error.message || error.error?.message
         }
       };
     }
@@ -87,21 +114,21 @@ export class WorkflowOrchestratorGrpcController {
    * List workflows for insurer via gRPC
    */
   @GrpcMethod('OrchestrationService', 'ListWorkflows')
-  async listWorkflows(data: { insurerRegistryId: string; gProductId?: string }) {
+  async listWorkflows(data: { insurerRegistryId?: string; gProductId?: string }) {
     try {
       this.logger.log('gRPC: Listing workflows', {
         insurerRegistryId: data.insurerRegistryId,
         gProductId: data.gProductId
       });
 
-      const workflows = await this.workflowOrchestratorService.listWorkflows(
+      const result = await this.workflowOrchestratorService.listWorkflows(
         data.insurerRegistryId,
         data.gProductId
       );
 
       return {
-        workflows,
-        success: true
+        workflows: result.data || [],
+        success: result.success
       };
     } catch (error) {
       this.logger.error('gRPC: Failed to list workflows', {
@@ -113,8 +140,8 @@ export class WorkflowOrchestratorGrpcController {
         workflows: [],
         success: false,
         error: {
-          code: 'LIST_WORKFLOWS_ERROR',
-          message: error.message
+          code: error.error?.code || 'LIST_WORKFLOWS_ERROR',
+          message: error.message || error.error?.message
         }
       };
     }
@@ -137,8 +164,8 @@ export class WorkflowOrchestratorGrpcController {
       );
 
       return {
-        success: true,
-        result
+        success: result.success,
+        result: result.data
       };
     } catch (error) {
       this.logger.error('gRPC: Failed to cancel workflow', {
@@ -149,8 +176,8 @@ export class WorkflowOrchestratorGrpcController {
       return {
         success: false,
         error: {
-          code: 'CANCEL_WORKFLOW_ERROR',
-          message: error.message
+          code: error.error?.code || 'CANCEL_WORKFLOW_ERROR',
+          message: error.message || error.error?.message
         }
       };
     }
@@ -163,7 +190,7 @@ export class WorkflowOrchestratorGrpcController {
   async retryWorkflowStep(data: { 
     workflowInstanceId: string; 
     stepCode: string;
-    inputData?: Record<string, any>;
+    inputData?: string;
   }) {
     try {
       this.logger.log('gRPC: Retrying workflow step', {
@@ -171,15 +198,20 @@ export class WorkflowOrchestratorGrpcController {
         stepCode: data.stepCode
       });
 
+      const parsedInputData = data.inputData ? JSON.parse(data.inputData) : undefined;
+
       const result = await this.workflowOrchestratorService.retryWorkflowStep(
         data.workflowInstanceId,
         data.stepCode,
-        data.inputData
+        parsedInputData
       );
 
       return {
-        success: true,
-        result
+        success: result.success,
+        result: {
+          ...result.data,
+          outputData: result.data?.outputData ? JSON.stringify(result.data.outputData) : null
+        }
       };
     } catch (error) {
       this.logger.error('gRPC: Failed to retry workflow step', {
@@ -191,8 +223,8 @@ export class WorkflowOrchestratorGrpcController {
       return {
         success: false,
         error: {
-          code: 'RETRY_STEP_ERROR',
-          message: error.message
+          code: error.error?.code || 'RETRY_STEP_ERROR',
+          message: error.message || error.error?.message
         }
       };
     }

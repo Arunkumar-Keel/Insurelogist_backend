@@ -1,16 +1,17 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { forwardRef, Inject, Injectable, Logger } from "@nestjs/common";
 import {
   IDataTransformerService,
   TransformationConfig,
 } from "./interfaces/data-transformer.interface";
-import { TransformService } from "../TransformModule/transform.handler";
+import { TransformService } from "../transformModule/transform.service";
 
 @Injectable()
 export class DataTransformationSvc implements IDataTransformerService {
   private readonly logger = new Logger(DataTransformationSvc.name);
-  constructor(
-    private readonly tranformSvc: TransformService,
-  ) {}
+constructor(
+  @Inject(forwardRef(() => TransformService))
+  private readonly tranformSvc: TransformService,
+) {}
   /**
    * Transform internal data to external API format
    * TODO: Your colleague will implement the actual transformation logic

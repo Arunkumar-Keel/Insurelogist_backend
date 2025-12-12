@@ -1,7 +1,6 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
-import { TransformService } from './transform.handler';
-import { TransformController } from './transform.controller';
+import { TransformService } from './transform.service';
 
 import { DataTransformerService } from '../../../../../libs/shared/src/data-transformers/data-tranformer.service';
 
@@ -17,12 +16,14 @@ import { ValidationTransformService } from '@app/shared/data-transformers/valida
 import { SanitizationService } from '@app/shared/data-transformers/sanitization.service';
 import { CryptoTransformService } from '@app/shared/data-transformers/crypto-transform.service';
 import { InsuranceTransformService } from '@app/shared/data-transformers/insurance-transform.service';
+import { TransformController } from './transform.controller';
 
 @Module({
   imports: [
     GrpcModule,
     JwtModule.register({}), 
-    TransformerModule
+    forwardRef(() => TransformerModule)
+    
   ],
   controllers: [TransformController],
   providers: [
