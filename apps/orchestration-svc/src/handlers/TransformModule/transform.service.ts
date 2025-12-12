@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { DataTransformerService } from '../../../../libs/shared/src/data-transformers/data-tranformer.service';
-import { MappingHandler } from './transform/mapping.handler';
-import { parseInput, validateRequiredFields } from './transform/schema.handler';
-import { getValue, normalizeFieldPath } from './transform/path-utils';
-import { validateDataType } from './transform/datatype.handler';
+import { MappingHandler } from '../transform/mapping.handler';
+import { parseInput, validateRequiredFields } from '../transform/schema.handler';
+import { getValue, normalizeFieldPath } from '../transform/path-utils';
 import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
+import { validateDataType } from '../transform/datatype.handler';
+import { DataTransformerService } from '@app/shared/data-transformers/data-tranformer.service';
 
 @Injectable()
 export class TransformService {

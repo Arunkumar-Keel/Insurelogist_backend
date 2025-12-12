@@ -1,15 +1,17 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { forwardRef, Inject, Injectable, Logger } from "@nestjs/common";
 import {
   IDataTransformerService,
   TransformationConfig,
-} from "../interfaces/data-transformer.interface";
-import { TransformService } from "../../transform.handler";
+} from "./interfaces/data-transformer.interface";
+import { TransformService } from "../transformModule/transform.service";
 
 @Injectable()
-export class DataTransformerServices implements IDataTransformerService {
-  private readonly logger = new Logger(DataTransformerServices.name);
-  constructor(private readonly tranformSvc: TransformService,
-  ) {}
+export class DataTransformationSvc implements IDataTransformerService {
+  private readonly logger = new Logger(DataTransformationSvc.name);
+constructor(
+  @Inject(forwardRef(() => TransformService))
+  private readonly tranformSvc: TransformService,
+) {}
   /**
    * Transform internal data to external API format
    * TODO: Your colleague will implement the actual transformation logic
@@ -18,10 +20,7 @@ export class DataTransformerServices implements IDataTransformerService {
     internalData: Record<string, any>,
     mappingConfig: TransformationConfig
   ): Promise<Record<string, any>> {
-    this.logger.debug(`Transforming to external format`, {
-      insurerRegistryId: mappingConfig.insurerRegistryId,
-      apiCategoryId: mappingConfig.apiCategoryId,
-    });
+
     const mappings ={
         insurerRegistryId :  mappingConfig.insurerRegistryId,
         apiCategoryId : mappingConfig.apiCategoryId,

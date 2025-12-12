@@ -138,7 +138,6 @@ rpc ListWorkflowStepFieldMapping(ListWorkflowStepMappingRequest) returns(Workflo
   rpc DeleteWorkflowDictionaries (DeleteWorkflowDictionariesRequest) returns (DeleteWorkflowDictionariesResponse);
   rpc GetWorkflowDefinition(GetWorkflowDefinitionRequest) returns (GetWorkflowDefinitionResponse);
 
-
   rpc CreateWorkflowStep(CreateWorkflowStepRequest) returns (CreateWorkflowStepResponse);
   rpc GetWorkflowStep(GetWorkflowStepRequest) returns (GetWorkflowStepResponse);
   rpc UpdateWorkflowStep(UpdateWorkflowStepRequest) returns (UpdateWorkflowStepResponse);

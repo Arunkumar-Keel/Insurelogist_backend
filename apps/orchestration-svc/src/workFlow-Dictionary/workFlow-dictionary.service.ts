@@ -169,7 +169,6 @@ export class WorkflowDictionaryService {
             console.error(`Failed to fetch product name for gProductId ${workflow.gProductId}:`, error);
           }
         }
-console.log(workflow,"jnnjnjnjnn")
         return workflow;
       })
     );

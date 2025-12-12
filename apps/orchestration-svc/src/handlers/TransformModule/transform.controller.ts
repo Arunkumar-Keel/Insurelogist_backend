@@ -1,6 +1,6 @@
 import { Controller } from '@nestjs/common';
-import { TransformService } from './transform.handler';
 import { GrpcMethod } from '@nestjs/microservices';
+import { TransformService } from './transform.service';
 
 @Controller()
 export class TransformController {
