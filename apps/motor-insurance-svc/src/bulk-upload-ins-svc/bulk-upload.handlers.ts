@@ -324,7 +324,6 @@ export async function createInsurerDiscount(ctx: HandlerContext, row: any) {
 }
 
 export async function createInsurerBank(ctx: HandlerContext, row: any) {
-  console.log('row data is recieved is ', row);
   
   await ctx.grpcValidator.verify(
     'masters',

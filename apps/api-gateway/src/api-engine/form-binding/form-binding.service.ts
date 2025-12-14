@@ -165,7 +165,6 @@ export class FormBindingService implements OnModuleInit {
     }
 
     async deleteformBindings(dto: { ids: string[] }) {
-        console.log('Client - Delete request:', JSON.stringify(dto, null, 2));
         const response = await firstValueFrom(
             this.grpcService.DeleteFormBinding({
                 ids: dto.ids

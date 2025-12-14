@@ -78,7 +78,6 @@ export class FormOverlayService implements OnModuleInit {
       filters,
     };
 
-    console.log('Client - List request:', JSON.stringify(grpcPayload, null, 2));
 
     const response = await firstValueFrom(this.grpcService.ListFormOverlays(grpcPayload));
     if (!response)
@@ -93,14 +92,12 @@ export class FormOverlayService implements OnModuleInit {
   }
 
   async updateFormOverlay(dto: UpdateFormOverlayDto & { id: string }) {
-    console.log('Client - Update request:', JSON.stringify(dto, null, 2));
     const response = await firstValueFrom(this.grpcService.UpdateFormOverlay(dto));
     if (!response?.form_overlay) throw new Error('Invalid response from gRPC service');
     return response.form_overlay;
   }
 
   async deleteFormOverlays(dto: DeleteFormOverlayDto) {
-    console.log('Client - Delete request:', JSON.stringify(dto, null, 2));
     const response = await firstValueFrom(
       this.grpcService.DeleteFormOverlay({ ids: dto.ids, deleted_by: dto.deletedBy }),
     );

@@ -49,7 +49,6 @@ export class InsurerCoverageService implements OnModuleInit {
 
   async createInsurerCoverage(dto: CreateInsurerCoverageDto,meta?: Record<string, any>) {
      const payload = { ...dto, meta }; 
-     console.log('payloadddd', payload);
      
     return await firstValueFrom(this.grpcService.CreateInsurerCoverage(payload));
   }

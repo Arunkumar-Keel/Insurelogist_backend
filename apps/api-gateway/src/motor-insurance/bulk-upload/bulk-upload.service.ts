@@ -85,9 +85,7 @@ export class InsurerBulkUploadService implements OnModuleInit {
     };
 
     try {
-      console.log(
-        `[Gateway:gRPC] Sending bulk upload to microservice - Entity: ${entity}, Size: ${file.buffer.length} bytes`
-      );
+     
 
       // Send to microservice with timeout
       const result = await firstValueFrom(
@@ -100,9 +98,6 @@ export class InsurerBulkUploadService implements OnModuleInit {
         )
       );
 
-      console.log(
-        `[Gateway:gRPC] Received response from microservice - Success: ${result.success}, Inserted: ${result.insertedCount}`
-      );
 
       return result;
     } catch (error: any) {

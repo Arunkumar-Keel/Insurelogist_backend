@@ -55,7 +55,6 @@ export class InsurerStateService implements OnModuleInit {
         'insurer master',
         { returnData: true }
       );
-      console.log('insurerrr', insurer);
 
       const state = await this.grpcValidator.verify(
         'masters',
@@ -64,7 +63,6 @@ export class InsurerStateService implements OnModuleInit {
         'general state',
         { returnData: true }
       );
-      console.log('countrycountry', state);
 
       const countryExists = await this.repo.findUnique('insurerCountry',{
         where: { id: dto.iCountryId },

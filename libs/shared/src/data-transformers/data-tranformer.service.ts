@@ -31,7 +31,6 @@ export class DataTransformerService {
    * @returns The transformed value
    */
   transform(value: any, transformCode: string, config?: any): any {
-    console.log(value,transformCode,"value,transformCode")
     // ========================================================================
     // STRING TRANSFORMATIONS (BasicTransformService)
     // ========================================================================

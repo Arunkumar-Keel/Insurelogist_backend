@@ -18,15 +18,11 @@ export class FormTemplateGatewayController {
   async createFormTemplate(
     @Body() dto: CreateFormTemplateDto,
   ): Promise<BaseResponse<any>> {
-    console.log('=== REST Controller - CREATE ===');
-    console.log('Request DTO:', JSON.stringify(dto, null, 2));
     
     const data = await this.formTemplateService.createFormTemplate(dto);
     
-    console.log('Service returned data:', JSON.stringify(data, null, 2));
     
     const response = ResponseFactory.created(data, 'Form template created successfully');
-    console.log('Final response:', JSON.stringify(response, null, 2));
     
     return response;
   }
@@ -40,15 +36,11 @@ export class FormTemplateGatewayController {
   async getFormTemplate(
     @Param('id') id: string,
   ): Promise<BaseResponse<any>> {
-    console.log('=== REST Controller - GET BY ID ===');
-    console.log('Request ID:', id);
     
     const data = await this.formTemplateService.getFormTemplate(id);
     
-    console.log('Service returned data:', JSON.stringify(data, null, 2));
     
     const response = ResponseFactory.success(data, 'Form template retrieved successfully');
-    console.log('Final response:', JSON.stringify(response, null, 2));
     
     return response;
   }
@@ -63,19 +55,15 @@ export class FormTemplateGatewayController {
     @Param('id') id: string,
     @Body() dto: UpdateFormTemplateDto,
   ): Promise<BaseResponse<any>> {
-    console.log('=== REST Controller - UPDATE ===');
-    console.log('Request ID:', id);
-    console.log('Request DTO:', JSON.stringify(dto, null, 2));
+   
     
     const data = await this.formTemplateService.updateFormTemplate({
       ...dto,
       id,
     });
     
-    console.log('Service returned data:', JSON.stringify(data, null, 2));
     
     const response = ResponseFactory.success(data, 'Form template updated successfully');
-    console.log('Final response:', JSON.stringify(response, null, 2));
     
     return response;
   }
@@ -105,7 +93,6 @@ export class FormTemplateGatewayController {
       page_size: result.page_size 
     };
     
-    console.log('Response data object:', JSON.stringify(responseData, null, 2));
     
     const response = ResponseFactory.success(
       responseData,

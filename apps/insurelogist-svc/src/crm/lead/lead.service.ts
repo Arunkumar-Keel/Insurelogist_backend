@@ -465,7 +465,6 @@ export class LeadService {
     sortOrder?: 'asc' | 'desc';
     dropdown?: boolean;
   }) {
-    console.log(query, "queryyyyyy")
     try {
       // Build query options using utility
       const { where, orderBy, take, skip, select, dropdown } = buildQueryOptions({

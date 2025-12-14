@@ -116,10 +116,8 @@ async createKeyValueCategory(row: any): Promise<boolean> {
   }
 ) as { id: string };
 
-    console.log("NEW CATEGORY CREATED:", newCategory.id);
 
     if (row.parentCategoryId) {
-      console.log(row.parentCategoryId, "→ creating relation");
 
       await this.repo.create(
         'apiEngineCategoryRelation',
@@ -137,7 +135,6 @@ async createKeyValueCategory(row: any): Promise<boolean> {
     return true;
 
   } catch (error) {
-    console.log("ERROR:", error);
     return false;
   }
 }

@@ -64,7 +64,6 @@ export class CountryService {
 
     try {
       if (file) {
-      console.log(`Uploading logo for country: ${dto.name}`);
 
         const uploadResult = await this.fileUploadService.uploadFile(
           file,

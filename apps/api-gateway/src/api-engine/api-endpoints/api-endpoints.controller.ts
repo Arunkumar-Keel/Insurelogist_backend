@@ -24,7 +24,6 @@ export class ApiEndpointsController {
     @Req() req: ExpressRequest,
   ): Promise<BaseResponse<ApiEndPoint>> {
     const meta = extractMeta(req);
-    console.log(dto,"hbbbbjjbh")
     const field = await this.apiEndpointsService.createApiEndPoint(dto, meta);
     const parsedResponse = {
       ...field,

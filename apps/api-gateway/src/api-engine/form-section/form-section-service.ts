@@ -158,7 +158,6 @@ export class FormSectionService implements OnModuleInit {
   }
 
   async deleteFormSections(dto: { ids: string[] }) {
-    console.log('Client - Delete request:', JSON.stringify(dto, null, 2));
     const response = await firstValueFrom(
       this.grpcService.DeleteFormSection({ 
         ids: dto.ids

@@ -138,7 +138,6 @@ const subproductDetails =
     subproduct:subproductDetails,
     workflowCategory,
   };
-  console.log(result,"njnjnj")
   return result;
 }
 
@@ -267,7 +266,6 @@ const subproductDetails =
     searchTerm,
     dropdown = false,
   } = payload;
-console.log(payload,"bhhbhbhb")
   const filterMapping: any = { isDeleted: false };
   if (filters.code) filterMapping.code = filters.code;
   if (filters.gProductId) filterMapping.gProductId = filters.gProductId;

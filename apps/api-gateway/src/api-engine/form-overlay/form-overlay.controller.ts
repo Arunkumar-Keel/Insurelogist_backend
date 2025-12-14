@@ -25,7 +25,6 @@ export class FormOverlayController {
     @Body() dto: CreateFormOverlayDto,
   ): Promise<BaseResponse<any>> {
     const data = await this.formOverlayService.createFormOverlay(dto);
-    console.log('getting response from form overlay grpc service', data);
     const response = ResponseFactory.created(data, 'Form Overlay created successfully');
     return response;
   }
@@ -40,7 +39,6 @@ export class FormOverlayController {
   async getFormOverlay(@Param('id') id: string): Promise<BaseResponse<any>> {
     const data = await this.formOverlayService.getFormOverlay(id);
     const response = ResponseFactory.success(data, 'Form Overlay retrieved successfully');
-    console.log('Final response:', JSON.stringify(response, null, 2));
     return response;
   }
 

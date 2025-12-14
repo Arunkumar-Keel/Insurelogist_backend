@@ -42,7 +42,6 @@ export class WorkflowStepService {
         );
       }
       if (data.schemaId) {
-        console.log(data.schemaId, "data.schemaId")
         let schemaExists = await this.grpcValidator.verify(
           'api_engine',
           'GetSchema',
@@ -150,7 +149,6 @@ export class WorkflowStepService {
       }
     }
       if (dto.schemaId) {
-        console.log(dto.schemaId, "data.schemaId")
         let schemaExists = await this.grpcValidator.verify(
           'api_engine',
           'GetSchema',

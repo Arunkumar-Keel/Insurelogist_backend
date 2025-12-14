@@ -62,7 +62,6 @@ async function exportAllToCSV() {
 
   fs.mkdirSync(exportDir, { recursive: true });
 
-  console.log(`Found models: ${models.join(", ")}`);
 
   for (const model of models) {
     try {
@@ -99,7 +98,6 @@ async function exportAllToCSV() {
       const filePath = path.join(exportDir, `${model}.csv`);
       fs.writeFileSync(filePath, csvLines.join("\n"), "utf-8");
 
-      console.log(`Exported: ${model}.csv`);
     } catch (err) {
       console.error(`Error exporting ${model}:`, err);
     }
