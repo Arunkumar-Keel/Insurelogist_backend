@@ -29,8 +29,8 @@ export class ApiEngineKeyValueCategoryController {
     totalPages?: number;
   }> {
     const {
-      page = 1,
-      limit = 10,
+      page = 0,
+      limit = 0,
       isActive,
       createdBy,
       updatedBy,

@@ -99,12 +99,15 @@ export class GeneralBankController {
   async listGeneralBank(
     @Query() query: PaginationDto
   ): Promise<BaseResponse<any>> {
-    const { page, limit, sortBy, sortOrder, dropdown = false, ...filters } = query;
+    const { page, limit, sortBy, sortOrder, dropdown = false, isActive } = query;
+      const filters: Record<string, any> = {
+      isActive,
+    };
     const result = await this.vehicleService.listGeneralBank({
       page: Number(page),
       limit: Number(limit),
-      filters,
-      sortBy,
+      ...filters,
+       sortBy,
       sortOrder,
       dropdown,
     });

@@ -56,13 +56,15 @@ export class ApiEngineKeyValueStoreService {
     dropdown?: boolean;
   }) {
     const { page, limit, filters = {}, sortBy, sortOrder, searchTerm, dropdown } = pagination;
-    const grpcPayload: any = { page, limit, ...filters };
-
-    if (sortBy) grpcPayload.sortBy = sortBy;
-    if (sortOrder) grpcPayload.sortOrder = sortOrder;
-    if (searchTerm) grpcPayload.searchTerm = searchTerm;
-    if (dropdown !== undefined) grpcPayload.dropdown = dropdown;
-
+    const grpcPayload: any = {
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+      searchTerm,
+      dropdown,
+      ...filters,
+    };
     const res: any = await firstValueFrom(
       this.grpcService.listApiEngineKeyValueStore(grpcPayload)
     );
