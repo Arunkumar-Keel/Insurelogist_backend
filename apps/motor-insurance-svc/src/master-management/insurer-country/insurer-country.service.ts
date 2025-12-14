@@ -93,7 +93,6 @@ export class InsurerCountryService {
         'insurer master',
         { returnData: true }
       );
-      console.log('insurerrr', insurer);
 
       const country = await this.grpcValidator.verify(
         'masters',
@@ -102,7 +101,6 @@ export class InsurerCountryService {
         'general country',
         { returnData: true }
       );
-      console.log('countrycountry', country);
 
       const created : any = await this.repo.create(
         'insurerCountry',

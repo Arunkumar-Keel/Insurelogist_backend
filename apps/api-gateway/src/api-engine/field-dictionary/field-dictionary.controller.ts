@@ -85,7 +85,6 @@ export class FieldDictionaryController {
 
     };
 
-    console.log(parsedDto,"hbhbgvbhhbhb");
     const field = await this.fieldDictionaryService.updateFieldDictionary({ ...parsedDto, id },meta);
 
     const parsedResponse = {

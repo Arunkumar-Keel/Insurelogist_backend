@@ -1,22 +1,22 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { firstValueFrom, Observable } from 'rxjs';
-import { CreateKeyValueStoreDto, ListKeyValueStoreDto, SearchCategoryDto, UpdateKeyValueStoreDto } from './dto/motor-key-value-store.dto'
+import {  CreateMotorKeyValueStoreDto, ListMotorKeyValueStoreDto, SearchCategoryDto, UpdateMotorKeyValueStoreDto } from './dto/motor-key-value-store.dto'
 import { KeyValueStore, ListKeyValueStoreParams } from './interface/key-value-store.interface';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface IMasterManagementServiceGrpc {
 
-  createKeyValueStore(data: CreateKeyValueStoreDto,meta?: Record<string, any>): Observable<KeyValueStore>;
+  createKeyValueStore(data: CreateMotorKeyValueStoreDto,meta?: Record<string, any>): Observable<KeyValueStore>;
   getKeyValueStore(data: { id: string,meta?: Record<string, any> }): Observable<KeyValueStore>;
   listKeyValueStorePaginated(data: { page: number; limit: number }): Observable<{
-    items: ListKeyValueStoreDto[];
+    items: ListMotorKeyValueStoreDto[];
     totalItems: number;
     currentPage: number;
     totalPages: number;
   }>;
 
-  updateKeyValueStore(data: { id: string,meta?: Record<string, any> } & UpdateKeyValueStoreDto): Observable<KeyValueStore>;
+  updateKeyValueStore(data: { id: string,meta?: Record<string, any> } & UpdateMotorKeyValueStoreDto): Observable<KeyValueStore>;
   deleteKeyValueStore(data: { ids: string[],meta?: Record<string, any> }): Observable<{}>;
   keyValueStoreSearch(data: SearchCategoryDto): Observable<{ items: SearchCategoryDto[]; total: number }>;
 
@@ -31,7 +31,7 @@ export class MotorKeyValueStoreService {
     this.grpcService = this.client.getService<IMasterManagementServiceGrpc>('MasterManagementService');
   }
 
-  async createKeyValueStore(dto: CreateKeyValueStoreDto,meta?: Record<string, any>) {
+  async createKeyValueStore(dto: CreateMotorKeyValueStoreDto,meta?: Record<string, any>) {
    const payload = { ...dto, meta };  
 
     return await firstValueFrom(this.grpcService.createKeyValueStore(payload));
@@ -73,7 +73,7 @@ export class MotorKeyValueStoreService {
 
 }
 
-  async updateKeyValueStore(dto: UpdateKeyValueStoreDto & { id: string },meta?: any) {
+  async updateKeyValueStore(dto: UpdateMotorKeyValueStoreDto & { id: string },meta?: any) {
     return await firstValueFrom(this.grpcService.updateKeyValueStore({ ...dto, meta }));
   }
 

@@ -26,7 +26,11 @@ export class WorkflowStepGrpcController {
   @GrpcMethod('OrchestrationService', 'GetWorkflowStep')
   async getWorkflowStep(data: { id: string }) {
     const workflowStep = await this.workflowStepService.getWorkflowStep(data.id);
-    return workflowStep ;
+    return {
+      ...workflowStep,
+      config: JSON.stringify(workflowStep.config),
+
+    };
   }
 
   @GrpcMethod('OrchestrationService', 'UpdateWorkflowStep')
@@ -37,11 +41,62 @@ export class WorkflowStepGrpcController {
 
   }
 
-  @GrpcMethod('OrchestrationService', 'ListWorkflowSteps')
-  async listWorkflowSteps(data: any) {
-    const WorkflowStep= await this.workflowStepService.listWorkflowSteps(data);
-    return WorkflowStep
-  }
+ @GrpcMethod('OrchestrationService', 'ListWorkflowSteps')
+async listWorkflowSteps(payload: any): Promise<{
+ items: any[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages?: number;
+}> {
+  const {
+    page = 1,
+    limit = 10,
+    workflowDictionaryId,
+    stepTypeId,
+    stepCode,
+    stepOrder,
+    isParallel,
+    isOptional,
+    schemaId,
+    isActive,
+
+    sortBy = 'stepOrder',
+    sortOrder = 'asc',
+    searchTerm,
+    dropdown = false,
+  } = payload;
+
+  const filters: Record<string, any> = {};
+
+  if (workflowDictionaryId) filters.workflowDictionaryId = workflowDictionaryId;
+  if (stepTypeId) filters.stepTypeId = stepTypeId;
+  if (stepCode) filters.stepCode = stepCode;
+  if (stepOrder !== undefined) filters.stepOrder = stepOrder;
+  if (isParallel !== undefined) filters.isParallel = isParallel;
+  if (isOptional !== undefined) filters.isOptional = isOptional;
+  if (schemaId) filters.schemaId = schemaId;
+  if (isActive !== undefined) filters.isActive = isActive;
+  const result = await this.workflowStepService.listWorkflowSteps({
+    page,
+    limit,
+    filters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+  });
+  
+ return {
+  items:result.items,
+  total: result.total,
+  page: result.page,
+  limit: result.limit,
+  totalPages: result.totalPages,
+};
+
+}
+
 
   @GrpcMethod('OrchestrationService', 'DeleteWorkflowSteps')
   async deleteWorkflowSteps(data: { ids: string[]; deleted_by?: string }) {

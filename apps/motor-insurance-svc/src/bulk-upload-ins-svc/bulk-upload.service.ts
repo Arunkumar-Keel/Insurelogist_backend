@@ -164,7 +164,6 @@ async validateUpload(
   }
 
   try {
-    console.log(`[Validation] Starting for entity: ${entity}, file: ${filename}`);
     
     const result = await this.engine.process(
       entity,
@@ -174,9 +173,7 @@ async validateUpload(
       {
         checkForeignKey: async (fkConfig, values) => {
           try {
-            console.log(`[Validation:FK] Checking ${fkConfig.table}.${fkConfig.field}`);
-            console.log(`[Validation:FK] Values to check: ${values.length}`);
-            console.log(`[Validation:FK] Sample values:`, values.slice(0, 3));
+            
 
             // ✅ Check if table exists in Prisma client
             if (!this.prisma[fkConfig.table]) {
@@ -208,9 +205,7 @@ async validateUpload(
               select: { [fkConfig.field]: true },
             });
 
-            console.log(
-              `[Validation:FK] Found ${found.length}/${values.length} valid references`
-            );
+         
 
             return new Set(found.map(x => x[fkConfig.field]));
           } catch (error) {
@@ -227,13 +222,11 @@ async validateUpload(
 
         // Don't actually run handlers in validation mode
         runHandler: async (handlerName: string, row: any) => {
-          console.log(`[Validation:Handler] Skipping handler: ${handlerName}`);
           return Promise.resolve();
         },
 
         // Don't actually insert
         defaultInsert: async (table, rows) => {
-          console.log(`[Validation:Insert] Skipping insert for ${table}: ${rows.length} rows`);
           return { count: rows.length };
         },
 
@@ -242,9 +235,7 @@ async validateUpload(
       }
     );
 
-    console.log(
-      `[Validation] Completed - Valid: ${result.success}, Total: ${result.totalRows}, Errors: ${result.errors.length}`
-    );
+  
 
     return {
       valid: result.success,

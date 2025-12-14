@@ -59,7 +59,6 @@ export class InsurerAddonService {
   }
 
  async listInsurerAddons(pagination: any) {
-  console.log("Pagination before sending to gRPC:", pagination);
 
   const grpcPayload = {
     page: pagination.page || 1,
@@ -71,7 +70,6 @@ export class InsurerAddonService {
     dropdown: pagination.dropdown ?? false,
   };
 
-  console.log("Final gRPC Payload:", grpcPayload);
 
   const res: any = await firstValueFrom(
     this.grpcService.ListInsurerAddons(grpcPayload),

@@ -37,7 +37,6 @@ export class BulkUploadControllerGrpc {
       if (!filename?.trim()) throw ResponseFactory.badRequest('Filename is required');
       if (!file?.length) throw ResponseFactory.badRequest('File buffer is empty or missing');
 
-      console.log(`[BulkUpload] Starting upload for entity: ${entity}, filename: ${filename}`);
 
       const result: BulkUploadResult = await this.bulkUploadService.handleUpload(
         entity,

@@ -11,8 +11,7 @@ import {
 } from './dto/workflow-StepDependency.dto';
 import { WorkflowStepDependencyService } from './workflow-step-dependency.service';
 
-@ApiTags('Workflow Step Dependencies')
-@Controller('reference/api-engine')
+@Controller('reference/orchestration')
 export class WorkflowStepDependencyController {
   constructor(
     private readonly workflowStepDependencyService: WorkflowStepDependencyService,
@@ -29,16 +28,7 @@ export class WorkflowStepDependencyController {
     @Body() dto: CreateWorkflowStepDependencyDto,
   ): Promise<BaseResponse<any>> {
     try {
-      console.log('Controller received DTO:', dto);
-      
       const data = await this.workflowStepDependencyService.createWorkflowStepDependency(dto);
-      console.log('Getting response from workflow step dependency gRPC service:', data);
-      
-      if (!data) {
-        console.error('Received undefined data from service');
-        return ResponseFactory.error('Failed to create workflow step dependency - no data returned');
-      }
-      
       const response = ResponseFactory.created(
         data,
         'Workflow step dependency created successfully',
@@ -60,12 +50,7 @@ export class WorkflowStepDependencyController {
   async getWorkFlowStepDependency(
     @Param('id') id: string,
   ): Promise<BaseResponse<any>> {
-    const data = await this.workflowStepDependencyService.getWorkflowStepDependency(id);
-    
-    if (!data) {
-      return ResponseFactory.notFound('Workflow step dependency not found');
-    }
-    
+    const data = await this.workflowStepDependencyService.getWorkflowStepDependency(id);    
     const response = ResponseFactory.success(
       data,
       'Workflow step dependency retrieved successfully',
@@ -110,23 +95,28 @@ export class WorkflowStepDependencyController {
   async listWorkFlowStepDependencies(
     @Query() query: WorkflowStepDependencyFilterDto,
   ): Promise<BaseResponse<any>> {
-    const { page = 1, limit = 10, ...filters } = query;
-    const result = await this.workflowStepDependencyService.listWorkflowStepDependencies({
+    const {
       page,
       limit,
-      ...filters,
+      sortBy,
+      sortOrder,
+      dropdown = false,
+      ...filters
+    } = query;
+
+    const result = await this.workflowStepDependencyService.listWorkflowStepDependencies({
+      page: Number(page),
+      limit: Number(limit),
+      filters,
+      sortBy,
+      sortOrder,
+      dropdown,
     });
 
-    const responseData = {
-      workflow_step_dependencies: result.workflow_step_dependencies,
-      total_count: result.total_count,
-      page: result.page,
-      limit,
-      page_size: result.page_size,
-    };
+        const { items = [], total = 0, currentPage = page, limit: responseLimit = limit, totalPages = 0 } = result;
 
     const response = ResponseFactory.success(
-      responseData,
+      { items, total, page: currentPage, limit: responseLimit, totalPages },
       'Workflow step dependencies retrieved successfully',
     );
     return response;
@@ -163,17 +153,17 @@ export class WorkflowStepDependencyController {
     @Query('limit') limit: number = 10,
   ): Promise<BaseResponse<any>> {
     const result = await this.workflowStepDependencyService.listWorkflowStepDependencies({
-      stepId,
+      // stepId,
       page,
       limit,
     });
 
     const responseData = {
-      workflow_step_dependencies: result.workflow_step_dependencies,
-      total_count: result.total_count,
-      page: result.page,
+      workflow_step_dependencies: result.items,
+      total_count: result.totalPages,
+      page: result.currentPage,
       limit,
-      page_size: result.page_size,
+      page_size: result.currentPage,
     };
 
     const response = ResponseFactory.success(
@@ -196,17 +186,17 @@ export class WorkflowStepDependencyController {
     @Query('limit') limit: number = 10,
   ): Promise<BaseResponse<any>> {
     const result = await this.workflowStepDependencyService.listWorkflowStepDependencies({
-      dependsOnStepId,
+      // dependsOnStepId,
       page,
       limit,
     });
 
     const responseData = {
-      workflow_step_dependencies: result.workflow_step_dependencies,
-      total_count: result.total_count,
-      page: result.page,
+      workflow_step_dependencies: result.items,
+      total_count: result.totalPages,
+      page: result.totalPages,
       limit,
-      page_size: result.page_size,
+      page_size: result.currentPage,
     };
 
     const response = ResponseFactory.success(
@@ -229,17 +219,16 @@ export class WorkflowStepDependencyController {
     @Query('limit') limit: number = 10,
   ): Promise<BaseResponse<any>> {
     const result = await this.workflowStepDependencyService.listWorkflowStepDependencies({
-      dependencyType: dependencyType as any,
       page,
       limit,
     });
 
-    const responseData = {
-      workflow_step_dependencies: result.workflow_step_dependencies,
-      total_count: result.total_count,
-      page: result.page,
+  const responseData = {
+      workflow_step_dependencies: result.items,
+      total_count: result.total,
+      page: result.currentPage,
       limit,
-      page_size: result.page_size,
+      page_size: result.currentPage,
     };
 
     const response = ResponseFactory.success(

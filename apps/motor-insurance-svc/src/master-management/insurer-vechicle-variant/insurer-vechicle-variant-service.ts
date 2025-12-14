@@ -285,7 +285,6 @@ async createVariant(dto: CreateInsurerVariantDto) {
       createdBy,
       updatedBy,
     } = filters;
-    console.log("isActiveisActive", isActive);
 
     const skip = (page - 1) * limit;
     const allowedSortFields = [

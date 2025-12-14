@@ -8,34 +8,69 @@ export class WorkflowStepDependencyGrpcController {
   constructor(private readonly workflowStepDependencyService: WorkflowStepDependencyService) {}
 
   @GrpcMethod('OrchestrationService', 'CreateWorkflowStepDependency')
-  async createWorkflowStepDependency(data: any) {    
-    try {
+  async createWorkflowStepDependency(data: any) {  
       const workflowStepDependency = await this.workflowStepDependencyService.createWorkflowStepDependency(data);      
-      const response = { workflow_step_dependency: workflowStepDependency };      
-      return response;
-    } catch (error) {
-      console.error('gRPC Controller error:', error);
-      throw error;
-    }
-  }
+      return workflowStepDependency;
+    } 
 
   @GrpcMethod('OrchestrationService', 'GetWorkflowStepDependency')
   async getWorkflowStepDependency(data: { id: string }) {
     const workflowStepDependency = await this.workflowStepDependencyService.getWorkflowStepDependency(data.id);
-    return { workflow_step_dependency: workflowStepDependency };
+    return  workflowStepDependency ;
   }
 
   @GrpcMethod('OrchestrationService', 'UpdateWorkflowStepDependency')
   async updateWorkflowStepDependency(data: any) {
     const { id, ...dto } = data;
     const workflowStepDependency = await this.workflowStepDependencyService.updateWorkflowStepDependency(id, dto);
-    return { workflow_step_dependency: workflowStepDependency };
+    return  workflowStepDependency;
   }
 
   @GrpcMethod('OrchestrationService', 'ListWorkflowStepDependencies')
-  async listWorkflowStepDependencies(data: any) {
-    return await this.workflowStepDependencyService.listWorkflowStepDependencies(data);
-  }
+async listWorkflowStepDependencies(payload: any): Promise<{
+  items: any[];
+  total: number;
+  currentPage: number;
+  totalPages: number;
+}> {
+  const {
+    page,
+    limit,
+    stepId,
+    dependsOnStepId,
+    dependencyTypeId,
+    isActive,
+    sortBy = 'createdAt',
+    sortOrder = 'asc',
+    searchTerm,
+    dropdown = false,
+  } = payload;
+
+  const filters = {
+    stepId,
+    dependsOnStepId,
+    dependencyTypeId,
+    isActive,
+  };
+
+  const result = await this.workflowStepDependencyService.listWorkflowStepDependencies({
+    page,
+    limit,
+    filters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+  });
+
+  return {
+    items: result.items,
+    total: result.total,
+    currentPage: result.page,
+    totalPages: result.totalPages,
+  };
+}
+
 
   @GrpcMethod('OrchestrationService', 'DeleteWorkflowStepDependencies')
   async deleteWorkflowStepDependencies(data: { ids: string[]; deleted_by?: string }) {

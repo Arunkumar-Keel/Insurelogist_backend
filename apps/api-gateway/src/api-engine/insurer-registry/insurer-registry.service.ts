@@ -139,14 +139,12 @@ export class InsurerRegistryService implements OnModuleInit {
   }
 
   async deleteInsurerRegistries(dto: DeleteInsurerRegistryDto) {
-    console.log('Client - Delete request:', JSON.stringify(dto, null, 2));
     const response = await firstValueFrom(
       this.grpcService.DeleteInsurerRegistry({ 
         ids: dto.ids,
         deleted_by: 'user001' 
       })
     );
-    console.log('Client - Delete response:', JSON.stringify(response, null, 2));
     
     if (!response) {
       console.error('Client - Response is null/undefined');

@@ -3,7 +3,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import { IsString, IsOptional, IsInt, IsBoolean, Min, IsArray, ArrayNotEmpty, IsNotEmpty } from 'class-validator';
 
-export class CreateKeyValueStoreDto {
+export class CreateMotorKeyValueStoreDto {
   @ApiProperty({ example: 'a468d401-3796-4805-8be6-f00920a41905-cat-001', description: 'ID of the category this key belongs to' })
   @IsString()
   categoryId: string;
@@ -27,7 +27,7 @@ export class CreateKeyValueStoreDto {
   @IsBoolean()
   isActive?: boolean;
 }
-export class UpdateKeyValueStoreDto {
+export class UpdateMotorKeyValueStoreDto {
   @ApiProperty({ example: 'uuid-cat-001', description: 'ID of the category', required: false })
   @IsOptional()
   @IsString()
@@ -55,7 +55,7 @@ export class UpdateKeyValueStoreDto {
   @IsBoolean()
   isActive?: boolean;
 }
-export class ListKeyValueStoreDto extends PaginationDto {
+export class ListMotorKeyValueStoreDto extends PaginationDto {
 
   @ApiProperty({ description: 'Category Id', required: false })
   @IsString()

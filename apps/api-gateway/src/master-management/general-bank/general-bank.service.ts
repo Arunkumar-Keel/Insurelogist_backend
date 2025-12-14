@@ -260,7 +260,6 @@ export class GeneralBankService {
     filters: mergedFilters    // ✔ MUST be inside filters
   };
 
-  console.log(payload, "grpc payload");
 
   const res = await firstValueFrom(
     this.grpcService.listGeneralBank(payload)
