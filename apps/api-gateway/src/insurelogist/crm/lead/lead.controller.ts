@@ -8,7 +8,7 @@ import { extractMeta } from '@app/shared/utils/request-meta.util';
 import type { Request as ExpressRequest } from 'express';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
-@Controller('lead')
+@Controller()
 export class LeadController {
   constructor(private readonly leadService: LeadService) {}
 

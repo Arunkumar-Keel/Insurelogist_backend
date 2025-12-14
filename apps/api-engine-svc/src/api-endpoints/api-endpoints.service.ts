@@ -393,8 +393,8 @@ export class ApiEndpointsService {
     dropdown?: boolean;
   }) {
     const {
-      page = 1,
-      limit = 10,
+      page = 0,
+      limit = 0,
       filters = {},
       sortBy = 'createdAt',
       sortOrder = 'desc',

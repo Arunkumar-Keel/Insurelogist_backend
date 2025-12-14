@@ -203,7 +203,31 @@ message Address {
   string gCityId = 5;         
   string latitude = 6;
   string longitude = 7;
+  gCity gCity=8;
+  gPincode gPincode=9;
+  
 }
+
+message gPincode {string id = 1;string cityId = 2;string districtId = 3;string stateId = 4;string countryId = 5;string pincode = 6;CityValue city = 7;DistrictValue district = 8;StateValue state = 9;CountryValue country = 10;}
+message CityValue {string id = 1;string districtId = 2;string name = 3;string displayName = 4;DistrictValue district = 5;}
+
+message gCity {
+  string id=1;
+  string name=2;
+  string displayName=3;
+  string districtId=4;
+  DistrictValue district = 7;
+}
+message DistrictValue {string id = 1;string name = 2;string displayName = 3;string stateId = 4;StateValue state = 5;}
+message StateValue {
+  string id = 1;
+  string countryId = 2;
+  string name = 3;
+  string code = 4;
+  string displayName = 5;
+  CountryValue country = 6;
+}
+message CountryValue {string id = 1;string name = 2;string code = 3;string displayName = 4; }
 
 message Contact {
   string contactType = 1;   

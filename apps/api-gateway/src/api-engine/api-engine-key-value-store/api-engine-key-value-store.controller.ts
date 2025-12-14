@@ -75,15 +75,13 @@ export class ApiEngineKeyValueStoreController {
     @Query() query: ListApiEngineKeyValueStoreDto,
   ) {
     let {
-      page,
+     page,
       limit,
       sortBy,
       sortOrder,
       dropdown = false,
-       isActive,
       ...filters
     } = query;
-
     const result = await this.apiEngineKeyValueStoreService.listApiEngineKeyValueStore({
       page: Number(page),
       limit: Number(limit),

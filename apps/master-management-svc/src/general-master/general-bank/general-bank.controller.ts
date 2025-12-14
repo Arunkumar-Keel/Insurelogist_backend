@@ -44,12 +44,11 @@ export class GeneralBankController {
       searchTerm: filterMap.searchTerm,
       sortBy: filterMap.sortBy,
       sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',
-      isActive: filterMap.active !== undefined ? filterMap.active === 'true' : undefined,
+      isActive: filterMap.isActive !== undefined ? filterMap.isActive === 'true' : undefined,
       dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
       createdBy: filterMap.createdBy,
       updatedBy: filterMap.updatedBy,
     };
-    console.log(servicePayload,"service")
     const result = await this.generalBankService.listGeneralBank(servicePayload);
 
     return {

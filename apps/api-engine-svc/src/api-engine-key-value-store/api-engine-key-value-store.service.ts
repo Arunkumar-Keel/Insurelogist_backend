@@ -368,7 +368,6 @@ export class ApiEngineKeyValueStoreService {
           ? { id: store.parent.id, keyName: store.parent.keyName }
           : null,
       }));
-
       return {
         items: responseItems,
         total: paginated.total,
@@ -448,7 +447,7 @@ export class ApiEngineKeyValueStoreService {
       items: responseItems,
       total,
       currentPage: parsedPage,
-      totalPages: Math.ceil(total / parsedLimit),
+      totalPages:Math.ceil(total / limit),
       limit: parsedLimit,
     };
   }

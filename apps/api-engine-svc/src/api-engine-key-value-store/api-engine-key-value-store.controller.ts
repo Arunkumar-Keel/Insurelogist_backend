@@ -60,8 +60,8 @@ async createApiEngineKeyValueStore(data: any & { meta?: any }) {
     totalPages: number;
   }> {
     const {
-      page = 1,
-      limit = 10,
+      page = 0,
+      limit = 0,
       isActive,
       categoryId,
       parentKeyId,
