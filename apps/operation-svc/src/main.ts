@@ -12,20 +12,30 @@ async function bootstrap() {
   
     const port = configService.get<string>('GRPC_OPERATION_SVC_PORT') || '50055';
   
-    const app = await NestFactory.createMicroservice<MicroserviceOptions>(OperationSvcModule, {
-      transport: Transport.GRPC,
-      options: {
-        package: 'operation',
-        protoPath: join(cwd(), 'proto/operation.proto'),
-        url: `0.0.0.0:${port}`,
-        loader: {
-          keepCase: true,
-          arrays: true,
-          objects: true,
-          defaults: true,
+    const app = await NestFactory.createMicroservice<MicroserviceOptions>(
+      OperationSvcModule,
+      {
+        transport: Transport.GRPC,
+        options: {
+          package: "operation",
+          protoPath: join(cwd(), "proto/operation.proto"),
+          url: `0.0.0.0:${port}`,
+          loader: {
+            keepCase: true,
+            arrays: true,
+            objects: true,
+            defaults: true,
+          },
+          channelOptions: {
+            "grpc.keepalive_time_ms": 15000,
+            "grpc.keepalive_timeout_ms": 5000,
+            "grpc.keepalive_permit_without_calls": 1,
+            "grpc.max_receive_message_length": -1,
+            "grpc.max_send_message_length": -1,
+          }
         },
-      },
-    });
+      }
+    );
   
     app.useGlobalFilters(new PrismaExceptionFilter());
 

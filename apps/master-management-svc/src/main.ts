@@ -14,14 +14,24 @@ async function bootstrap() {
 
   const port = configService.get<string>('GRPC_MASTER_MANAGEMENT_PORT') || '50052';
 
-  const app = await NestFactory.createMicroservice<MicroserviceOptions>(MasterManagementModule, {
-    transport: Transport.GRPC,
-    options: {
-      package: 'masters',
-      protoPath: join(cwd(), 'proto/master.proto'),
-      url: `0.0.0.0:${port}`,
-    },
-  });
+  const app = await NestFactory.createMicroservice<MicroserviceOptions>(
+    MasterManagementModule,
+    {
+      transport: Transport.GRPC,
+      options: {
+        package: "masters",
+        protoPath: join(cwd(), "proto/master.proto"),
+        url: `0.0.0.0:${port}`,
+        channelOptions: {
+          "grpc.keepalive_time_ms": 15000,
+          "grpc.keepalive_timeout_ms": 5000,
+          "grpc.keepalive_permit_without_calls": 1,
+          "grpc.max_receive_message_length": -1,
+          "grpc.max_send_message_length": -1,
+        }
+      },
+    }
+  );
 
   app.useGlobalFilters(new PrismaExceptionFilter());
 

@@ -53,15 +53,25 @@ import { InsurerVariantService } from './insurer-vehicle-variant/insurer-vehicle
         inject: [ConfigService],
         useFactory: (configService: ConfigService) => {
           const host = configService.get<string>('GRPC_MOTOR_INSURANCE_HOST');
-          const port = configService.get<number>('GRPC_MOTOR_INSURANCE_PORT');
-          const url = `${host}:${port}`;                            
+          const port = configService.get<string>("GRPC_MOTOR_INSURANCE_PORT");
+          const url = `${host}:${port}`;       
+          
+          const channelOptions = {
+            "grpc.keepalive_time_ms": 15000,
+            "grpc.keepalive_timeout_ms": 5000,
+            "grpc.keepalive_permit_without_calls": 1,
+            "grpc.max_connection_idle_ms": 600000,
+            "grpc.max_send_message_length": -1,
+            "grpc.max_receive_message_length": -1,
+          };
 
           return {
             transport: Transport.GRPC,
             options: {
-              package: 'motor_ins',
-              protoPath: join(process.cwd(), 'proto/motor-ins.proto'),
+              package: "motor_ins",
+              protoPath: join(process.cwd(), "proto/motor-ins.proto"),
               url,
+              channelOptions
             },
           };
         },
