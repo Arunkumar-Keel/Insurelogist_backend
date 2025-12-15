@@ -37,9 +37,10 @@ export class UpdateLeadRequestDto {
   lead: UpdateLeadDto;
 
   @IsOptional()
-  @ValidateNested()
+  @IsArray()
+  @ValidateNested({ each: true })
   @Type(() => AddressDto)
-  address?: AddressDto;
+  addresses?: AddressDto[];
 
   @IsOptional()
   @IsArray()
@@ -53,9 +54,10 @@ export class CreateLeadRequestDto {
   @Type(() => LeadDto)
   lead: LeadDto;
 
-  @ValidateNested()
+  @IsArray()
+  @ValidateNested({ each: true })
   @Type(() => AddressDto)
-  address: AddressDto;
+  addresses: AddressDto[];
 
   @IsArray()
   @ValidateNested({ each: true })

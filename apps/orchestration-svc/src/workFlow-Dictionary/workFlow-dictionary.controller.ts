@@ -71,7 +71,6 @@ async listWorkflowDictionaries(payload: any): Promise<{
     searchTerm,
     dropdown,
   });
-
   return {
     items: result.items,
     total: result.total,

@@ -1,0 +1,167 @@
+import { ResponseFactory } from '@app/shared';
+import { RepositoryService } from '@app/shared/repositories/prisma.respository';
+import { Inject, Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import type { Logger } from 'pino';
+import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
+
+@Injectable()
+export class StatusService {
+   private readonly repo: RepositoryService;
+    constructor(private readonly prisma: PrismaService,
+      private readonly auditHelper: AuditPublisher,
+      @Inject('LOGGER') private readonly logger: Logger,
+    ) {
+      this.repo = new RepositoryService(prisma);
+    }
+
+   async getStatus(instanceId: string, meta: any) {
+    try {
+
+      const instance = await this.repo.findFirst<any>(
+        'workflowInstance',
+        { id: instanceId, isDeleted: false },
+      );
+
+      if (!instance) {
+        this.logger.warn({ instanceId, meta }, 'Workflow instance not found');
+
+        await this.auditHelper
+          .log({
+            actionDesc: 'VIEW',
+            sourceService: 'orchestration-service',
+            severity: 'ERROR',
+            metadata: { error: 'Workflow instance not found', instanceId },
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+          })
+          .catch((err) =>
+            this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+          );
+
+        return ResponseFactory.notFound('Workflow instance not found');
+      }
+
+      const workflowDictionary = await this.repo.findFirst<any>(
+        'workflowDictionary',
+        { id: instance.workflowDictionaryId, isDeleted: false },
+        { code: true },
+      );
+
+      const workflowStatus = await this.repo.findFirst<any>(
+        'orchestKeyValueStore',
+        { id: instance.workflowStatusId, isDeleted: false },
+        { keyName: true, code: true },
+      );
+
+      const steps = await this.repo.findAll<any>(
+        'workflowStep',
+        {
+          where: { workflowDictionaryId: instance.workflowDictionaryId, isDeleted: false },
+          select: { stepCode: true, stepName: true, stepOrder: true },
+          orderBy: { stepOrder: 'asc' },
+        },
+      );
+
+      const currentStepInstance = await this.repo.findFirst<any>(
+        'workflowStepInstance',
+        { workflowInstanceId: instanceId, isDeleted: false },
+        undefined,
+        {
+          step: { select: { stepCode: true, stepName: true, stepOrder: true } },
+          status: { select: { keyName: true } },
+        },
+      );
+
+      const currentStep = currentStepInstance?.step ?? null;
+      const nextAction = currentStep
+        ? steps.find((s) => s.stepOrder === currentStep.stepOrder + 1) ?? null
+        : null;
+
+      const completedSteps = currentStep && currentStep.stepOrder > 1
+        ? currentStep.stepOrder - 1
+        : 0;
+      const totalSteps = steps.length;
+      const completionPercentage =
+        totalSteps > 0 ? Math.round((completedSteps / totalSteps) * 100) : 0;
+
+      const now = new Date();
+      const elapsedMs = instance.startedAt
+        ? now.getTime() - new Date(instance.startedAt).getTime()
+        : 0;
+      const avgStepTimeMs = completedSteps > 0 ? elapsedMs / completedSteps : 0;
+      const remainingSteps = Math.max(totalSteps - completedSteps, 0);
+      const estimatedRemainingMs = completedSteps > 0 ? avgStepTimeMs * remainingSteps : 0;
+
+      const result = {
+        workflowInstanceId: instanceId,
+        workflowCode: workflowDictionary?.code ?? null,
+        workflowStatus: workflowStatus?.keyName ?? null,
+        currentStepCode: currentStep?.stepCode ?? null,
+        currentStepOrder: currentStep?.stepOrder ?? null,
+        currentstepStatus: currentStepInstance?.status?.keyName ?? null,
+        completionPercentage,
+        elapsedTime: elapsedMs,
+        estimatedTime: estimatedRemainingMs,
+        currentStep: currentStep
+          ? {
+              stepCode: currentStep.stepCode,
+              stepName: currentStep.stepName,
+              stepOrder: currentStep.stepOrder,
+              stepStatus: currentStepInstance?.status?.keyName ?? null,
+            }
+          : null,
+        nextAction,
+        totalSteps,
+        steps,
+        errors: instance.errorMessage ?? null,
+      };
+
+      this.logger.info({ instanceId, result }, 'Workflow status retrieved successfully');
+
+      await this.auditHelper
+        .log({
+          entityId: instanceId,
+          actionDesc: 'VIEW',
+          sourceService: 'orchestration-service',
+          severity: 'INFO',
+          fullAfterData: result,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) =>
+          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+        );
+
+      return result;
+    } catch (error) {
+      this.logger.error({ instanceId, err: error }, 'getStatus failed');
+
+      await this.auditHelper
+        .log({
+          actionDesc: 'VIEW',
+          sourceService: 'orchestration-service',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack, instanceId },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) =>
+          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+        );
+
+      throw error;
+    }
+  }
+
+
+}
+
+
+

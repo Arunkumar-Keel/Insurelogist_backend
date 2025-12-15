@@ -22,6 +22,7 @@ export class OrchestrationKeyValueCategoryService {
   async createOrchestrationKeyValueCategory(payload: { meta?: any } & CreateOrchestrationKeyValueCategoryDto) {
     const { meta, ...dto } = payload;
     try {
+      console.log(dto,"jnnnnm")
       const existingCategory = await this.repo.findFirst<OrchestrationKeyValueCategory>(
         'orchestKeyValueCategory',
         { categoryName: dto.categoryName, isDeleted: false }

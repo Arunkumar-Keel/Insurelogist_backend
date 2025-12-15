@@ -1,6 +1,10 @@
 import { IsString, IsOptional, IsNumber, IsBoolean } from 'class-validator';
 
 export class AddressDto {
+  @IsOptional()
+  @IsString()
+  id?: string;
+
   @IsString()
   addressLine1: string;
 

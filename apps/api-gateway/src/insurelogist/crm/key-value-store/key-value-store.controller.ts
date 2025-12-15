@@ -9,7 +9,7 @@ import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 import { KeyValueStore } from './interface/key-value-store';
 import { CreateKeyValueStoreDto, ListKeyValueStoreDto, UpdateKeyValueStoreDto } from './dto/key-value-store.dto';
 
-@Controller()
+@Controller('insurelogist')
 export class KeyValueStoreController {
   constructor(private readonly keyValueStoreService: KeyValueStoreService) {}
 

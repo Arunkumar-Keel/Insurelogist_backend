@@ -30,10 +30,10 @@ export class LeadService {
 
 
   async CreateLead(dto: any) {
-    const { address, contacts, ...leadData } = dto;
+    const { addresses, contacts, ...leadData } = dto;
     const grpcRequest: any = {
       lead: leadData,
-      address,
+      addresses,
       contacts,
     };
     return await firstValueFrom(this.grpcService.CreateLead(grpcRequest));
@@ -45,15 +45,14 @@ export class LeadService {
 
   async UpdateLead(id: string, dto: any) {
 
-    const { address, contacts, ...leadData } = dto;
+    const { addresses, contacts, ...leadData } = dto;
     const grpcRequest: any = {
       lead: {
         ...leadData,
         id: id,
-      }, address,
+      }, addresses,
       contacts,
     };
-
     return await firstValueFrom(this.grpcService.UpdateLead(grpcRequest as any));
   }
 

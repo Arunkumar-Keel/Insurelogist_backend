@@ -19,7 +19,9 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
+    "@nestjs/axios": "^4.0.1",
     "@prisma/client": "6.16.1",
+    "axios": "^1.13.2",
     "prisma-generator-ts-enums": "^1.1.0"
   },
   "devDependencies": {
