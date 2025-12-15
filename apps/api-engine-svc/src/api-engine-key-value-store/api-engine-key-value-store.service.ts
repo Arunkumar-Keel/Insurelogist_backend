@@ -238,6 +238,22 @@ export class ApiEngineKeyValueStoreService {
     }
   }
 
+ async getApiEngineKeyValueStoreKeyName(keyName: string) {
+  try {
+    const stores = await this.repo.findAll<ApiEngineKeyValueStore>(
+      'apiEngineKeyValueStore',
+      { where: { keyName, isDeleted: false } }
+    );
+    if (!stores.length) {
+      return ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND);
+    }  
+
+    return stores;
+  } catch (error) {
+    throw error;
+  }
+}
+
 
   async listApiEngineKeyValueStore(
     page: number,
@@ -352,7 +368,6 @@ export class ApiEngineKeyValueStoreService {
           ? { id: store.parent.id, keyName: store.parent.keyName }
           : null,
       }));
-
       return {
         items: responseItems,
         total: paginated.total,
@@ -432,7 +447,7 @@ export class ApiEngineKeyValueStoreService {
       items: responseItems,
       total,
       currentPage: parsedPage,
-      totalPages: Math.ceil(total / parsedLimit),
+      totalPages:Math.ceil(total / limit),
       limit: parsedLimit,
     };
   }

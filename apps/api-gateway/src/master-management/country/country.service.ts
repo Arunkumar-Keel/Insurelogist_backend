@@ -64,7 +64,6 @@ export class CountryService {
 
     try {
       if (file) {
-      console.log(`Uploading logo for country: ${dto.name}`);
 
         const uploadResult = await this.fileUploadService.uploadFile(
           file,
@@ -81,7 +80,6 @@ export class CountryService {
         ...dto,
         logo: uploadedFilename,
       };
-console.log('payloadpayload', payload);
 
       const country = await firstValueFrom(
         this.grpcService.createGeneralCountry(payload)

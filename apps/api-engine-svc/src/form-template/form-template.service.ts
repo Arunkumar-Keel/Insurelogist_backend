@@ -5,9 +5,9 @@ import { ResponseFactory } from '@app/shared';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
 import { PrismaService } from '../prisma-service/prisma.service';
-import { DynamicGrpcValidationService } from '../../../../libs/grpc/dynamic-grpc-validation.service';
 import { CreateFormTemplateDto, UpdateFormTemplateDto } from '../dtos/form-template.dto';
 import { FormTemplate } from '../interface/form-template.interface';
+import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
 
 @Injectable()
 export class FormTemplateService {
@@ -48,7 +48,6 @@ export class FormTemplateService {
 
 
   async createFormTemplate(payload: { meta?: any } & CreateFormTemplateDto) {
-    console.log('payload recieved in svc svc:', payload);
     
     const { meta, ...dto } = payload;
 

@@ -353,11 +353,23 @@ export const ResponseMessages = {
     INTERNAL_ERROR: 'An unexpected error occurred while processing Workflow Step Field Mapping.',
     NO_IDS: 'No valid Workflow Step Field Mapping IDs provided for deletion.',
   },
+LEAD: {
+    CREATE_SUCCESS: 'Lead created successfully.',
+    UPDATE_SUCCESS: 'Lead updated successfully.',
+    DELETE_SUCCESS: 'Lead deleted successfully.',
+    NOT_FOUND: 'Lead not found.',
+    FETCH_SUCCESS: 'Lead retrieved successfully.',
+    ALREADY_EXISTS: 'Key Name already exists.',
 
+
+  },
   GENERIC: {
     OPERATION_SUCCESS: 'Operation successful.',
     OPERATION_FAILED: 'Operation failed.',
     INVALID_REQUEST: 'Invalid request.',
     UNAUTHORIZED: 'Unauthorized access.',
   },
+  WORKFLOWORCHESTRATOR : {
+    CREATESUCCESS : 'work orchestration completed successfully'
+  }
 };

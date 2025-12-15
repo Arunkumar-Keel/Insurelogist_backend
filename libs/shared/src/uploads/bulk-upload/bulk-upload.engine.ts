@@ -383,7 +383,6 @@ private sanitizeRow(row: any): any {
     const continueOnError = options.continueOnError ?? false;
     const maxConcurrent = options.maxConcurrent || this.DEFAULT_MAX_CONCURRENT;
 
-    console.log(`[BulkUpload] Starting for entity: ${entity}, file: ${filename}`);
 
     // Step 1: Parse file
     let rawRows: any[];
@@ -397,7 +396,6 @@ private sanitizeRow(row: any): any {
       throw new Error('File is empty or contains no valid data');
     }
 
-    console.log(`[BulkUpload] Parsed ${rawRows.length} rows`);
 
     // Step 2: Sanitize and convert to nested structure
     const rows = rawRows
@@ -405,11 +403,9 @@ private sanitizeRow(row: any): any {
       .map(r => this.convertFlatToNested(r));
 
     // Step 3: Validate required fields
-    console.log(`[BulkUpload] Validating required fields...`);
     const validationErrors = this.validateRequiredFields(rows, entityConfig.requiredFields);
 
     if (validationErrors.length > 0) {
-      console.log(`[BulkUpload] Found ${validationErrors.length} validation errors`);
       return {
         success: false,
         insertedCount: 0,
@@ -423,7 +419,6 @@ private sanitizeRow(row: any): any {
     // Step 4: Validate foreign keys
     let fkErrors: BulkUploadError[] = [];
     if (entityConfig.foreignKeys && options.checkForeignKey) {
-      console.log(`[BulkUpload] Validating foreign keys...`);
       try {
         fkErrors = await this.validateForeignKeys(rows, entityConfig.foreignKeys, options.checkForeignKey);
       } catch (error) {
@@ -431,7 +426,6 @@ private sanitizeRow(row: any): any {
       }
 
       if (fkErrors.length > 0) {
-        console.log(`[BulkUpload] Found ${fkErrors.length} foreign key errors`);
         return {
           success: false,
           insertedCount: 0,
@@ -455,14 +449,11 @@ private sanitizeRow(row: any): any {
 
     // Handler-based processing (for complex logic)
     if (entityConfig.handler && options.runHandler) {
-      console.log(`[BulkUpload] Processing ${rows.length} rows with handler: ${entityConfig.handler}`);
       
       const batches = this.chunkArray(rows, batchSize);
-      console.log(`[BulkUpload] Split into ${batches.length} batches of ${batchSize} rows`);
 
       for (let i = 0; i < batches.length; i++) {
         const batch = batches[i];
-        console.log(`[BulkUpload] Processing batch ${i + 1}/${batches.length}`);
 
         try {
           const batchResult = await this.processBatch(
@@ -476,9 +467,7 @@ private sanitizeRow(row: any): any {
           result.failedCount += batchResult.errors.length;
           result.errors.push(...batchResult.errors);
 
-          console.log(
-            `[BulkUpload] Batch ${i + 1} completed: ${batchResult.successCount} success, ${batchResult.errors.length} failed`
-          );
+        
         } catch (error) {
           console.error(`[BulkUpload] Batch ${i + 1} failed:`, error);
           throw error;
@@ -489,7 +478,6 @@ private sanitizeRow(row: any): any {
     }
     // Direct insert (for simple cases)
     else if (options.defaultInsert) {
-      console.log(`[BulkUpload] Performing direct insert for ${rows.length} rows`);
       
       try {
         const insertResult = await options.defaultInsert(entityConfig.table, rows);
@@ -503,10 +491,7 @@ private sanitizeRow(row: any): any {
 
     result.processingTime = Date.now() - startTime;
     
-    console.log(
-      `[BulkUpload] Completed in ${result.processingTime}ms: ` +
-      `${result.insertedCount} inserted, ${result.failedCount} failed`
-    );
+   
 
     return result;
   }

@@ -4,11 +4,11 @@ import {
   CreateInsurerMakeDto,
   UpdateInsurerMakeDto,
 } from "../model/dtos/insurer-make.dto";
-import { DynamicGrpcValidationService } from "../../../../../libs/grpc/dynamic-grpc-validation.service";
 import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 import type { Logger } from "pino";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { ResponseFactory } from "@app/shared";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/dynamic-grpc-validation.service";
 @Injectable()
 export class InsurerMakeService {
   private readonly repo: RepositoryService;
@@ -170,13 +170,11 @@ export class InsurerMakeService {
     if (!ids || !Array.isArray(ids) || ids.length === 0) {
     throw   ResponseFactory.badRequest("No IDs provided for deletion");
     }
-    console.log("idsssssss", ids);
 
     const existing: any = await this.repo.findAll("insurerMake", {
       where: { id: { in: ids } },
       select: { id: true },
     });
-    console.log("existingexisting", existing);
 
     if (existing.length !== ids.length) {
       const foundIds = existing.map((item) => item.id);

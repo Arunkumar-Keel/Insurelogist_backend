@@ -1,9 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateInsurerModelDto, UpdateInsurerModelDto } from '../model/dtos/insurer-veh-model.dto';
-import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { ResponseFactory } from '@app/shared';
+import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
 
 @Injectable()
 export class InsurerModelService {

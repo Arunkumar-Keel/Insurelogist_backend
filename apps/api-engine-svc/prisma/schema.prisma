@@ -62,6 +62,7 @@ model ApiEngineKeyValueStore {
   id          String    @id @default(uuid())
   categoryId  String    @map("category_id")
   keyName     String    @map("key_name")
+  code        String?    @map("code")
   parentKeyId String?   @map("parent_key_id")
   metadata    Json?
   isActive    Boolean   @default(true) @map("is_active")
@@ -115,6 +116,7 @@ model ApiEngineKeyValueStore {
   workflowEntityTypeRefs      WorkflowInstance[]          @relation("WorkflowEntityTypeRef")
 
   //@@unique([categoryId, keyName, parentKeyId, isDeleted])
+  @@index([code])
   @@index([categoryId, parentKeyId])
   @@index([categoryId])
   @@index([isActive, isDeleted])
@@ -166,7 +168,7 @@ model InsurerProductRegistry {
   id                 String    @id @default(uuid())
   iRegistryId        String    @map("i_registry_id")
   gLobId             String    @map("g_lob_id") // LOB from KV - Life or general
-  gProductId         String?   @map("g_product_id") // Product - Motor, Health..etc
+  gProductId         String    @map("g_product_id") // Product - Motor, Health..etc
   gSubProductId      String?   @map("g_sub_product_id") // Sub-Product  - TW, FW..etc
   gVehicleCategoryId String?   @map("g_vehicle_category_id") // Vehicle Category
   isActive           Boolean   @default(true) @map("is_active")
@@ -266,6 +268,7 @@ model FieldDictionary {
   fieldCategoryId String    @map("field_category_id") // personal, vehicle, policy
   isRequired      Boolean   @default(false) @map("is_required")
   gProductId      String    @map("g_product_id")
+  gSubProductId   String?   @map("g_sub_product_id") // Sub-Product  - TW, FW..etc
   description     String?
   isActive        Boolean   @default(true) @map("is_active")
   isDeleted       Boolean   @default(false) @map("is_deleted")
@@ -508,6 +511,7 @@ model Schema {
   id                  String    @id @default(uuid())
   name                String //"motor_quote_request"
   gProductId          String    @map("g_product_id")
+  gSubProductId       String?   @map("g_sub_product_id") // Sub-Product  - TW, FW..etc
   apiCategoryId       String?   @map("api_category_id") // quote, proposal, payment (optional, NULL means all)
   schemaTypeId        String    @map("schema_type_id") // request, response, notification
   version             String // (1.2.0)
@@ -777,21 +781,22 @@ enum ApiStatus {
 }
 
 model ApiRegistry {
-  id          String    @id @default(uuid())
-  iRegistryId String    @map("i_registry_id")
-  name        String
-  code        String
-  gProductId  String    @map("g_product_id")
-  description String? // optional description
-  apiStatusId String    @map("api_status_id")
-  isActive    Boolean   @default(true) @map("is_active")
-  isDeleted   Boolean   @default(false) @map("is_deleted")
-  createdBy   String?   @map("created_by")
-  updatedBy   String?   @map("updated_by")
-  deletedBy   String?   @map("deleted_by")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
-  deletedAt   DateTime? @map("deleted_at")
+  id            String    @id @default(uuid())
+  iRegistryId   String    @map("i_registry_id")
+  name          String
+  code          String
+  gProductId    String    @map("g_product_id")
+  gSubProductId String?   @map("g_sub_product_id") // Sub-Product  - TW, FW..etc
+  description   String? // optional description
+  apiStatusId   String    @map("api_status_id")
+  isActive      Boolean   @default(true) @map("is_active")
+  isDeleted     Boolean   @default(false) @map("is_deleted")
+  createdBy     String?   @map("created_by")
+  updatedBy     String?   @map("updated_by")
+  deletedBy     String?   @map("deleted_by")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
 
   insurerRegistry InsurerRegistry        @relation("InsurerRegistryForApiReg", fields: [iRegistryId], references: [id])
   endpoints       ApiEndpoint[]          @relation("RegistryToEndpoints")
@@ -914,8 +919,9 @@ model WorkflowDictionary {
   id                 String    @id @default(uuid())
   code               String
   name               String
-  gProductId         String    @map("g_product_id")
-  iRegistryId        String    @map("i_registry_id")
+  gProductId         String    @map("g_product_id") // Product - Motor, Health..etc
+  gSubProductId      String?   @map("g_sub_product_id") // Sub-Product  - TW, FW..etc
+  iRegistryId        String?   @map("i_registry_id")
   workflowCategoryId String?   @map("workflow_category_id") // quote, proposal, policy, claim
   description        String?
   version            String
@@ -930,7 +936,7 @@ model WorkflowDictionary {
   updatedAt          DateTime  @updatedAt @map("updated_at")
   deletedAt          DateTime? @map("deleted_at")
 
-  insurerRegistry  InsurerRegistry         @relation("InsurerRegistryWorkFlowDict", fields: [iRegistryId], references: [id])
+  insurerRegistry  InsurerRegistry?        @relation("InsurerRegistryWorkFlowDict", fields: [iRegistryId], references: [id])
   steps            WorkflowStep[]
   instances        WorkflowInstance[]
   workflowCategory ApiEngineKeyValueStore? @relation("WorkflowCategoryRef", fields: [workflowCategoryId], references: [id])

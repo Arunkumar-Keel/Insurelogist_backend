@@ -1,0 +1,30 @@
+FROM node:20-alpine AS development
+WORKDIR /usr/src/ipl
+
+ENV PNPM_HOME="/pnpm"
+ENV PATH="$PNPM_HOME:$PATH"
+RUN corepack enable
+
+COPY pnpm-workspace.yaml ./
+COPY package.json ./
+COPY pnpm-lock.yaml ./
+COPY nest-cli.json ./
+COPY tsconfig.json ./
+COPY apps/insurelogist-svc/prisma ./prisma
+
+COPY apps/insurelogist-svc/package.json ./apps/insurelogist-svc/
+COPY apps/insurelogist-svc/tsconfig.app.json ./apps/insurelogist-svc/
+
+RUN pnpm install
+
+RUN pnpm prisma generate
+
+COPY apps/insurelogist-svc/src ./apps/insurelogist-svc/src
+COPY proto ./proto
+COPY libs ./libs
+COPY .env.development ./
+# COPY .env.production ./
+
+# COPY . .
+
+RUN pnpm run build insurelogist-svc

@@ -40,6 +40,17 @@ async createApiEngineKeyValueStore(data: any & { meta?: any }) {
   };
 }
 
+ @GrpcMethod('ApiEngineService', 'GetApiEngineKeyValueStoreKeyName')
+ async getApiEngineKeyValueStoreKeyName(data: { keyName: string; }) {
+  const store = await this.apiEngineKeyValueStoreService.getApiEngineKeyValueStoreKeyName(data.keyName)as any[];
+  
+    if (!store || store.length === 0) return { items: [] };
+
+ const formatted = store.map((item) => ({
+    ...item,
+  })); 
+  return {items :formatted};
+}
 
   @GrpcMethod('ApiEngineService', 'ListApiEngineKeyValueStore')
   async listApiEngineKeyValueStore(payload: ListApiEngineKeyValueStoreDto): Promise<{
@@ -49,8 +60,8 @@ async createApiEngineKeyValueStore(data: any & { meta?: any }) {
     totalPages: number;
   }> {
     const {
-      page = 1,
-      limit = 10,
+      page = 0,
+      limit = 0,
       isActive,
       categoryId,
       parentKeyId,

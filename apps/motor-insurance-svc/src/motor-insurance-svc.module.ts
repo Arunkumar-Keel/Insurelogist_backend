@@ -21,9 +21,9 @@ import { InsurerModelModule } from './master-management/insurer-model/insurer-ve
 import { InsurerAddonsModule } from './master-management/insurer-addons/insurer-addons.module';
 import { InsurerCoverageModule } from './master-management/insurer-coverage/insurer-coverage.module';
 import { InsurerDiscountModule } from './master-management/insurer-discount/insurer-discount.module';
-import { GrpcModule } from '../../../libs/grpc/grpc-module';
 import { InsurerVehicleVariantModule } from './master-management/insurer-vechicle-variant/insurer-vehicle-module';
 import { AppLoggerModule } from '@app/shared/logger';
+import { GrpcModule } from '@app/shared/grpc/grpc-module';
 
 @Module({
   imports: [AppConfigModule, GrpcModule, InsurerBankBranchModule, InsVehBodyTypeModule, InsVehBodyStyleModule, InsurerFinancerModule, InsurerBankModule, MotorInsurerKeyValueCatModule,

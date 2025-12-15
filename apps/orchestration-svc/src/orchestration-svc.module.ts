@@ -1,13 +1,31 @@
 import { Module } from '@nestjs/common';
-import { OrchestrationSvcController } from './orchestration-svc.controller';
-import { OrchestrationSvcService } from './orchestration-svc.service';
-import { ApiCallHandlerModule } from './handlers/api-call-handler/modules/api-call-handler.module';
+import { ApiCallHandlerModule } from './handlers/api-call-handler/api-call-handler.module';
 import { AppConfigModule } from '@app/config';
-import { TransformModule } from './handlers/transform.module';
+import { workFlowDictionaryModule } from './workFlow-Dictionary/workFlow-dictionary.module';
+import { OrchestrationKeyValueCategoryModule } from './orchestration-key-value-category/orchestration-key-value-category.module';
+import { AppLoggerModule } from '@app/shared/logger';
+import { OrchestrationKeyValueStoreModule } from './orchestration-key-value-store/orchestration-key-value-store.module';
+import { PrismaService } from './prisma/prisma.service';
+import { WorkflowOrchestratorModule } from './orchestrator-module/orchestrator.module';
+import { workFlowStepModule } from './workFlow-step/work-flow-step.module';
+import { workFlowStepDepedencyModule } from './workFlow-stepDependency/workflow-step-depedency.module';
+import { WorkflowStepFieldMappingModule } from './workflow-step-field-mapping/workflow-step-field-mapping.module';
+import { WorkflowBindingModule } from './workflow-binding/workflow-binding.module';
 
 @Module({
-  imports: [ApiCallHandlerModule, AppConfigModule,TransformModule],
-  controllers: [OrchestrationSvcController],
-  providers: [OrchestrationSvcService],
+  imports: [
+    ApiCallHandlerModule, AppConfigModule,
+    workFlowDictionaryModule,
+    OrchestrationKeyValueCategoryModule,
+    AppLoggerModule,
+    OrchestrationKeyValueStoreModule,
+    WorkflowOrchestratorModule,
+    workFlowStepModule,
+    workFlowStepDepedencyModule,
+    WorkflowStepFieldMappingModule,
+    WorkflowBindingModule
+
+  ],
+  providers: [PrismaService],
 })
 export class OrchestrationModule { }

@@ -41,7 +41,6 @@ export class GeneralFinancerListMasterController {
       searchTerm,
       dropdown = false
     } = payload;
-
     const filters = {
       isActive,
       isDeleted,
@@ -55,7 +54,7 @@ export class GeneralFinancerListMasterController {
       limit,
       filters,
       sortBy,
-      sortOrder,
+    sortOrder,
       searchTerm,
       dropdown
     );

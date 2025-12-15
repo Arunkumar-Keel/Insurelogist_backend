@@ -2,7 +2,7 @@ import { PaginationDto } from '@app/shared/dtos/pagination.dto';
 import { ApiProperty } from '@nestjs/swagger';
 import { IsString, IsBoolean, IsNotEmpty, IsOptional, Matches } from 'class-validator';
 
-export class CreateKeyValueCategoryDto {
+export class CreateMotorKeyValueCategoryDto {
   @ApiProperty({ example: 'InsuranceType', description: 'Name of the category' })
   @IsString()
   @IsNotEmpty({ message: 'categoryName is required' })
@@ -38,7 +38,7 @@ export class ListCategoryFilterDto  extends PaginationDto{
   parentCategoryId?: string;
 
 }
-export class UpdateKeyValueCategoryDto {
+export class UpdateMotorKeyValueCategoryDto {
   @ApiProperty({ example: 'InsuranceType', description: 'Updated category name', required: false })
   @IsString()
   @IsOptional()

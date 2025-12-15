@@ -5,7 +5,6 @@ import { SeedModule } from './seed.module';
 import { KvCategoryInsurerSeeder } from './seeders/insurer-kv-category.seeder';
 
 async function bootstrap() {
-  console.log('Starting Master Data Seeding...\n');
 
   const app = await NestFactory.createApplicationContext(SeedModule);
   const prisma = app.get(PrismaService);

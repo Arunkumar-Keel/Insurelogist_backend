@@ -168,6 +168,7 @@ export class GeneralFinancerListMasterService {
             ...filters,
             isDeleted: false,
         };
+
         const { where, orderBy, take, skip, select } = buildQueryOptions({
             entityName: 'financer',
             filters: enforcedFilters,

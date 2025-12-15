@@ -45,7 +45,6 @@ export class FormTemplateGatewayService implements OnModuleInit {
   }
 
   async createFormTemplate(dto: CreateFormTemplateDto) {
-    console.log('dto received in gateway svc', dto);
     
     // Serialize JSON fields to strings for gRPC
     const grpcPayload: any = {

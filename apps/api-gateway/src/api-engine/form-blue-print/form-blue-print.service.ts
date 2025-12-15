@@ -61,21 +61,17 @@ export class FormBlueprintService implements OnModuleInit {
       ...dto,
       jsonSchema: dto.jsonSchema ? JSON.stringify(dto.jsonSchema) : undefined,
     };
-    console.log('grpcPayloadgrpcPayload', grpcPayload);
     
     const response = await firstValueFrom(this.grpcService.CreateFormBlueprint(grpcPayload));    
-    console.log('responseresponse', response);
     
     if (!response?.formBlueprint) {
       throw new Error('Invalid response from gRPC service');
     }
     const parseTheData  = this.parseJsonFields(response.formBlueprint);
-    console.log('parseTheDataparseTheData', parseTheData);
     return parseTheData
   }
 
   async getFormBlueprint(id: string) {
-    console.log('Client - Get request:', id);
     const response = await firstValueFrom(this.grpcService.GetFormBlueprint({ id }));
     
     if (!response?.formBlueprint) {
@@ -118,11 +114,9 @@ export class FormBlueprintService implements OnModuleInit {
       }
     };
 
-    console.log('Client - List request:', JSON.stringify(grpcPayload, null, 2));
 
     const response = await firstValueFrom(this.grpcService.ListFormBlueprints(grpcPayload));
     
-    console.log('Client - List response:', JSON.stringify(response, null, 2));
     
     if (!response) {
       return {
@@ -144,9 +138,7 @@ export class FormBlueprintService implements OnModuleInit {
   }
 
   async updateFormBlueprint(dto: UpdateFormBlueprintDto & { id: string }) {
-    console.log('Client - Update request:', JSON.stringify(dto, null, 2));
     const response = await firstValueFrom(this.grpcService.UpdateFormBlueprint(dto));
-    console.log('Client - Update response:', JSON.stringify(response, null, 2));
     
     if (!response?.form_blueprint) {
       throw new Error('Invalid response from gRPC service');
@@ -155,14 +147,12 @@ export class FormBlueprintService implements OnModuleInit {
   }
 
   async deleteFormBlueprints(dto: DeleteFormBluePrintDto) {
-    console.log('Client - Delete request:', JSON.stringify(dto, null, 2));
     const response = await firstValueFrom(
       this.grpcService.DeleteFormBlueprint({ 
         ids: dto.ids, 
         deletedBy: 'user001' 
       }),
     );
-    console.log('Client - Delete response:', JSON.stringify(response, null, 2));
     
     if (!response) {
       throw new Error('No response from gRPC service');
@@ -178,7 +168,6 @@ export class FormBlueprintService implements OnModuleInit {
 
 
     private parseJsonFields(formBluePrint: any): any {
-      console.log('formBluePrint recieved to parse' , formBluePrint);
       
     return {
       ...formBluePrint,

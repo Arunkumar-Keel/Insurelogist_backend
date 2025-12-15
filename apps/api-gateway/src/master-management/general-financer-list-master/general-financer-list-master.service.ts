@@ -263,36 +263,28 @@ async updateGeneralFinancerListMaster(
    * List financers with pagination and filters
    */
   async listGeneralFinancerListMaster(pagination: any) {
-    const {
-      page = 1,
-      limit = 10,
-      sortBy = 'sortOrder',
-      sortOrder = 'desc',
-      searchTerm,
-      dropdown = false,
-      ...filters
-    } = pagination;
+   const {
+  page = 1,
+  limit = 10,
+  sortBy = 'sortOrder',
+  sortOrder = 'desc',
+  searchTerm,
+  dropdown = false,
+  filters: innerFilters = {},   
+} = pagination;
 
-    const filtersMap: Record<string, string> = {};
-    if (searchTerm) filtersMap.searchTerm = searchTerm;
-    if (sortBy) filtersMap.sortBy = sortBy;
-    if (sortOrder) filtersMap.sortOrder = sortOrder;
-    if (filters.isActive !== undefined) filtersMap.isActive = String(filters.isActive);
-    if (filters.isDeleted !== undefined) filtersMap.isDeleted = String(filters.isDeleted);
-    if (dropdown !== undefined) filtersMap.dropdown = String(dropdown);
-    if (filters.createdBy) filtersMap.createdBy = filters.createdBy;
-    if (filters.updatedBy) filtersMap.updatedBy = filters.updatedBy;
+const finalSearch = searchTerm ?? innerFilters.searchTerm;
 
-    const grpcPayload = {
-      page,
-      limit,
-      filters: filtersMap,
-    };
-
-    const res = await firstValueFrom(
-      this.grpcService.ListGeneralFinancerListMaster(grpcPayload)
-    );
-
+const payload = {
+  page,
+  limit,
+  ...innerFilters,
+  sortBy,
+  sortOrder,
+  searchTerm: finalSearch,
+  dropdown,
+};
+    const res: any = await firstValueFrom(this.grpcService.ListGeneralFinancerListMaster(payload));
     const total = res.totalItems ?? 0;
 
     const itemsWithUrls: any[] = (res.items || []).map((item: any) => ({

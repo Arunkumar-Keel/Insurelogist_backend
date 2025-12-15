@@ -53,7 +53,6 @@ export class GeneralFinancerListMasterController {
   ): Promise<BaseResponse<GeneralFinancerList>> {
     const meta = extractMeta(req);
     const financer = await this.generalFinancerListMasterService.GetGeneralFinancerListMaster(id,meta);
-    console.log('financerfinancer', financer);
     
     return ResponseFactory.success(financer, ResponseMessages.GENERALFINANCERLISTMASTER.FETCH_SUCCESS);
   }

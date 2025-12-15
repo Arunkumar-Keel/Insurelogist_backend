@@ -5,11 +5,11 @@ import {
   UpdateInsurerDiscountDto,
 } from './dto/insurer-discount.dto';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
-import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { ResponseFactory } from '@app/shared';
+import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
 
 @Injectable()
 export class InsurerDiscountService {

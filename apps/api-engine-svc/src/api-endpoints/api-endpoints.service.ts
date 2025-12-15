@@ -24,7 +24,6 @@ export class ApiEndpointsService {
 
   async createApiEndpoint(payload: { meta?: any } & CreateApiEndPointDto): Promise<any> {
     const { meta, ...dto } = payload;
-    console.log(dto, "dto")
     try {
       const registryExists = await this.repo.findFirst('apiRegistry', { id: dto.apiRegistryId, isDeleted: false });
       if (!registryExists) {
@@ -394,8 +393,8 @@ export class ApiEndpointsService {
     dropdown?: boolean;
   }) {
     const {
-      page = 1,
-      limit = 10,
+      page = 0,
+      limit = 0,
       filters = {},
       sortBy = 'createdAt',
       sortOrder = 'desc',

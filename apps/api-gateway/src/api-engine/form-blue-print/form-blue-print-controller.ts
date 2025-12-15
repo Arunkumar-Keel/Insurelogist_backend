@@ -36,7 +36,6 @@ export class FormBlueprintController {
         : dto.effectiveTo,
     };
     const data = await this.formBlueprintService.createFormBlueprint(payload);
-        console.log('getting reponse from fb grpc service', data)
     const response = ResponseFactory.created(data, 'Form Blueprint created successfully');
     
     return response;

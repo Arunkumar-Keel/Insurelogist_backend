@@ -22,6 +22,7 @@ service ApiEngineService {
   rpc ListApiEngineKeyValueStore(ListApiEngineKeyValueStoreRequest) returns (ApiEngineKeyValueStoreList); 
   rpc UpdateApiEngineKeyValueStore(UpdateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
   rpc DeleteApiEngineKeyValueStore(DeleteRequest) returns (Empty);
+  rpc GetApiEngineKeyValueStoreKeyName (GetKeyName)  returns (ApiEngineKeyValueStoreList);
 
   rpc CreateFieldDictionary(CreateFieldDictionaryRequest) returns (FieldDictionary);
   rpc GetFieldDictionary(GetRequest) returns (FieldDictionary);
@@ -40,6 +41,7 @@ service ApiEngineService {
   rpc CreateSchema(CreateSchemaRequest) returns (SchemaResponse);
   rpc GetSchema(GetRequest) returns (SchemaResponse);
   rpc GetSchemaResponse(GetSchemaRequest) returns (SchemaResponse);
+  rpc getApiSchemaResponse(GetSchemaResponse) returns (SchemaResponse);
   rpc UpdateSchema(UpdateSchemaRequest) returns(SchemaResponse);
   rpc DeleteSchema(DeleteRequest) returns (Empty);
   rpc ListSchema(ListSchemaRequest) returns(SchemaList);
@@ -112,6 +114,7 @@ rpc ListApiEndPoint(listApiEndPointRequest) returns (ApiEndPointListResponse);
 
 rpc CreateApiOperation(createApiOperationRequest) returns (ApiOperationResponse);
 rpc GetApiOperation(GetRequest) returns (ApiOperationResponse);
+rpc getApiSchema(SchemaRequest)returns (ApiOperationResponse);
 rpc UpdateApiOperation(updateApiOperationRequest) returns (ApiOperationResponse);
 rpc ListApiOperation(listApiOperationRequest) returns (ApiOperationListResponse);
 rpc DeleteApiOperation(DeleteRequest) returns (Empty);
@@ -133,6 +136,7 @@ rpc ListWorkflowStepFieldMapping(ListWorkflowStepMappingRequest) returns(Workflo
   rpc UpdateWorkflowDictionary (UpdateWorkflowDictionaryRequest) returns (WorkflowDictionaryResponse);
   rpc ListWorkflowDictionaries (ListWorkflowDictionariesRequest) returns (ListWorkflowDictionariesResponse);
   rpc DeleteWorkflowDictionaries (DeleteWorkflowDictionariesRequest) returns (DeleteWorkflowDictionariesResponse);
+  rpc GetWorkflowDefinition(GetWorkflowDefinitionRequest) returns (GetWorkflowDefinitionResponse);
 
   rpc CreateWorkflowStep(CreateWorkflowStepRequest) returns (CreateWorkflowStepResponse);
   rpc GetWorkflowStep(GetWorkflowStepRequest) returns (GetWorkflowStepResponse);
@@ -302,7 +306,8 @@ message UpdateApiEngineKeyValueCategoryRequest {
   optional string categoryName = 2;
   optional string description = 3;
   optional string parentCategoryId = 4;
-  optional bool isActive = 5;
+  optional string code=5;
+  optional bool isActive = 6;
 }
 
 
@@ -349,7 +354,7 @@ message ParentKeyValue {
   string keyName = 2;
 }
 message GetRequest {string id = 1; RequestMetadata meta =2;}
-message GetsRequest{string iRegistryId=1; string apiCategoryId=2;}
+message GetsRequest{string iRegistryId=1; string apiCategoryId=2;string dataDirectionId=3;}
 message ListApiEngineKeyValueStoreRequest {optional int32 page = 1;optional int32 limit = 2; optional string categoryId = 3;optional string keyName = 4;optional bool isActive = 5;optional string createdBy = 6;optional string updatedBy = 7;optional bool isDeleted = 8;optional string sortBy=9;optional string sortOrder=10;optional bool dropdown=11;optional string parentKeyId=12;optional string searchTerm=13;optional bool parent=14;optional string code=15;}
 message ApiEngineKeyValueStoreList {
   repeated CreateKeyValueStoreResponse items = 1;
@@ -1687,6 +1692,50 @@ message WorkflowDictionaryResponse {
   WorkflowDictionary workflow_dictionary = 1;
 }
 
+message GetWorkflowDefinitionRequest {
+  string insurer_id = 1;    
+  string product_type = 2;   
+  string work_flow_code = 3; 
+}
+message GetWorkflowDefinitionResponse {
+  WorkflowDefinition workflow_definition = 1;
+}
+message WorkflowDefinition {
+  string id = 1;
+  string code = 2;
+  string name = 3;
+  string g_product_id = 4;
+  string i_registry_id = 5;
+  string workflow_category_id = 6;
+  string description = 7;
+  string version = 8;
+  string effective_from = 9;   
+  string effective_to = 10;    
+  bool is_active = 11;
+  bool is_deleted = 12;
+  string created_by = 13;
+  string updated_by = 14;
+  string deleted_by = 15;
+  string created_at = 16;      
+  string updated_at = 17;      
+  string deleted_at = 18;      
+  
+  // Related data
+  repeated WorkflowStep steps = 19;  
+}
+
+message KeyValueStore {
+  string id = 1;
+  string category_id = 2;
+  string key_name = 3;
+  string parent_key_id = 4;
+  string metadata = 5;         // JSON string
+  bool is_active = 6;
+  bool is_deleted = 7;
+  string created_at = 8;       // ISO date string
+  string updated_at = 9;       // ISO date string
+}
+
 message ListWorkflowDictionariesResponse {
   repeated WorkflowDictionary workflow_dictionaries = 1;
   int32 total_count = 2;
@@ -1927,3 +1976,18 @@ message GetSchemaRequest {
   string apiCategoryId=1;
   string schemaTypeId=2;
 }
+
+message SchemaRequest {
+  string requestSchemaId=1;
+  string apiCategoryId=2;
+}
+
+message GetSchemaResponse {
+  string requestSchemaId=1;
+  string apiCategoryId=2;
+}
+
+message GetKeyName{
+  string keyName=1;
+}
+

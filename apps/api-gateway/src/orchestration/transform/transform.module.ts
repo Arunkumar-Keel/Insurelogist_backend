@@ -9,5 +9,6 @@ import { OrchestrationModule } from '../orchestration.module';
      ],
   controllers: [TransformController],
   providers: [TransformService],
+  exports: [TransformService]
 })
 export class TransformModule {}

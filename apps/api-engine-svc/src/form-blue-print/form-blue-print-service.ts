@@ -1,13 +1,13 @@
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { Injectable, Logger } from "@nestjs/common";
 import { PrismaService } from "../prisma-service/prisma.service";
-import { DynamicGrpcValidationService } from "../../../../libs/grpc/dynamic-grpc-validation.service";
 import { buildQueryOptions } from "@app/shared/utils/query-utils";
 import {
   CreateFormBlueprintDto,
   UpdateFormBlueprintDto,
 } from "../dtos/form-blue-print";
 import { ResponseFactory } from "@app/shared";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/dynamic-grpc-validation.service";
 
 @Injectable()
 export class FormBlueprintService {
@@ -23,7 +23,6 @@ export class FormBlueprintService {
 
   // Helper to normalize dates and response structure for gRPC
   private normalizeFormBlueprint(blueprint: any, gProductName?: string) {
-    console.log("gProductNamegProductName", gProductName);
 
     return {
       id: blueprint.id || "",
@@ -121,7 +120,6 @@ export class FormBlueprintService {
   }
 
   async createFormBlueprint(dto: CreateFormBlueprintDto) {
-    console.log("data in svc", dto);
 
     try {
       this.validateJsonSchema(dto.jsonSchema);
@@ -460,7 +458,6 @@ export class FormBlueprintService {
           gProductNamesMap.get(item.gProductId) || ""
         )
       );
-      console.log("normalizedItemsnormalizedItems", normalizedItems);
 
       return {
         items: normalizedItems,

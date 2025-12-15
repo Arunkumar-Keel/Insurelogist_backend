@@ -195,6 +195,73 @@ export class ApiOperationService {
     }
   }
 
+
+   async getApiOperationSchema(requestSchemaId: string,apiCategoryId:string) {
+    try {
+      const apiOperation = await this.repo.findFirst<ApiOperationValue>(
+        'apiOperation',
+        { requestSchemaId,apiCategoryId,isDeleted: false },
+        undefined,
+        {
+          apiRegistry: true,
+          endpoint: {
+            include: {
+              apiRegistry: true,
+            }
+          }, apiCategory: true,
+          httpMethod: true,
+          protocol: true,
+          graphqlOperationType: true
+        }
+      );
+      if (!apiOperation) {
+        ResponseFactory.notFound(ResponseMessages.API_OPERATION.NOT_FOUND)
+
+      }
+     
+      return apiOperation;
+    } catch (error) {
+      this.logger.error({ action: 'GET_API_OPERATION_ERROR', error: error.message, stack: error.stack });
+
+   
+
+      throw error;
+    }
+  }
+
+
+    async getApiOperationResponseSchema(responseSchemaId: string,apiCategoryId:string) {
+    try {
+      const apiOperation = await this.repo.findFirst<ApiOperationValue>(
+        'apiOperation',
+        { responseSchemaId,apiCategoryId,isDeleted: false },
+        undefined,
+        {
+          apiRegistry: true,
+          endpoint: {
+            include: {
+              apiRegistry: true,
+            }
+          }, apiCategory: true,
+          httpMethod: true,
+          protocol: true,
+          graphqlOperationType: true
+        }
+      );
+      if (!apiOperation) {
+        ResponseFactory.notFound(ResponseMessages.API_OPERATION.NOT_FOUND)
+
+      }
+     
+      return apiOperation;
+    } catch (error) {
+      this.logger.error({ action: 'GET_API_OPERATION_ERROR', error: error.message, stack: error.stack });
+
+   
+
+      throw error;
+    }
+  }
   async updateApiOperation(
     id: string,
     dto: UpdateApiOperationDto,

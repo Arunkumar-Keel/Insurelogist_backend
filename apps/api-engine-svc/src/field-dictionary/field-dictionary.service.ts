@@ -4,11 +4,11 @@ import { PrismaService } from '../prisma-service/prisma.service';
 import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { FieldDictionaryDto, UpdateFieldDictionaryDto } from './dto/field-dictionary.dto';
-import { DynamicGrpcValidationService } from '../../../../libs/grpc/dynamic-grpc-validation.service';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
 import { FieldDictionary } from './interface/field-dictionary.interface';
+import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
 
 @Injectable()
 export class FieldDictionaryService {

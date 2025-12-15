@@ -2,39 +2,694 @@ syntax = "proto3";
 
 package orchestration_svc;
 
-message PingRequest {
-  string message = 1;
-}
-
-// Response DTO
-message PingResponse {
-  string reply = 1;
-}
-
 service OrchestrationService  {
- rpc Ping(PingRequest) returns (PingResponse);
  rpc TransformData (TransformRequest) returns (TransformResponse);
+  rpc WorkFlowOrchestrator(ExecuteApiCallRequest) returns (WorkFlowOrchestratorResponse);
 
+    rpc GetWorkflowStatus (GetWorkflowStatusRequest) returns (GetWorkflowStatusResponse);
+  rpc ListWorkflows (ListWorkflowsRequest) returns (ListWorkflowsResponse);
+  rpc ListWorkflowInstancesByEntity (ListWorkflowInstancesByEntityRequest) returns (ListWorkflowInstancesResponse);
+  rpc CancelWorkflow (CancelWorkflowRequest) returns (CancelWorkflowResponse);
+  rpc RetryWorkflowStep (RetryWorkflowStepRequest) returns (RetryWorkflowStepResponse);
+
+  rpc CreateWorkflowStepFieldMapping(createWorkflowStepFieldMappingRequest) returns (WorkflowStepFieldMappingResponse);
+rpc GetWorkflowStepFieldMapping(GetRequest) returns (WorkflowStepFieldMappingResponse);
+rpc UpdateWorkflowStepFieldMapping(updateWorkflowStepFieldMappingRequest) returns (WorkflowStepFieldMappingResponse);
+rpc DeleteWorkflowStepFieldMapping(DeleteRequest) returns (Empty);
+rpc ListWorkflowStepFieldMapping(ListWorkflowStepMappingRequest) returns(WorkflowStepFieldMappingListResponse);
+
+rpc CreateWorkflowBinding(createWorkflowBindingRequest) returns (WorkflowBindingResponse);
+rpc GetWorkflowBinding(GetRequest) returns (WorkflowBindingResponse);
+rpc UpdateWorkflowBinding(updateWorkflowBindingRequest) returns (WorkflowBindingResponse);
+rpc DeleteWorkflowBinding(DeleteRequest) returns (Empty);
+rpc ListWorkflowBinding(ListWorkflowBindingRequest) returns (WorkflowBindingListResponse);
+
+
+rpc CreateWorkflowStep(CreateWorkflowStepRequest) returns (WorkflowStep);
+  rpc GetWorkflowStep(GetRequest) returns (WorkflowStep);
+  rpc UpdateWorkflowStep(UpdateWorkflowStepRequest) returns (WorkflowStep);
+  rpc ListWorkflowSteps(ListWorkflowStepsRequest) returns (ListWorkflowStepsResponse);
+  rpc DeleteWorkflowSteps(DeleteRequest) returns (Empty);
+
+  rpc CreateWorkflowDictionary (CreateWorkflowDictionaryRequest) returns (WorkflowDictionary);
+  rpc GetWorkflowDictionary (GetRequest) returns (WorkflowDictionary);
+  rpc UpdateWorkflowDictionary (UpdateWorkflowDictionaryRequest) returns (WorkflowDictionary);
+  rpc ListWorkflowDictionaries (ListWorkflowDictionariesRequest) returns (ListWorkflowDictionariesResponse);
+  rpc DeleteWorkflowDictionaries (DeleteRequest) returns (Empty);
+
+rpc CreateWorkflowStepDependency(CreateWorkflowStepDependencyRequest) returns (WorkflowStepDependency);
+  rpc GetWorkflowStepDependency(GetRequest) returns (WorkflowStepDependency);
+  rpc UpdateWorkflowStepDependency(UpdateWorkflowStepDependencyRequest) returns (WorkflowStepDependency);
+  rpc ListWorkflowStepDependencies(ListWorkflowStepDependenciesRequest) returns (ListWorkflowStepDependenciesResponse);
+  rpc DeleteWorkflowStepDependencies(DeleteWorkflowStepDependenciesRequest) returns (Empty);
+
+  
 }
 
 message ExecuteApiCallRequest {
-  string stepInstanceId = 1;
-  string stepCode = 2;
-  map<string, string> payload = 3;
+ string workflowCode = 1;
+  optional string insurerRegistryId = 2;
+ optional string entityType = 3; 
+  optional string entityId = 4;
+   string inputData = 5;  
+optional string metadata = 6;
 }
 message TransformRequest {
   map<string, string> internalData = 1; // or more specific fields
-  repeated Mapping mappings = 2;
+  map<string, string> mappings = 2;
 }
 
-message Mapping {
-  string apiCategoryId=1;
-  string iRegistryId=2;
-  string dataDirectionId=3;
- optional string responseSchemaId=4;
- optional string requestSchemaId=5;
-}
+message GetRequest {string id = 1; RequestMetadata meta =2;}
 
 message TransformResponse {
   map<string, string> result = 1;
+}
+
+message WorkFlowOrchestrartorRequest{
+    map<string, string> payload = 1;
+}
+message WorkFlowOrchestratorResponse{
+   WorkflowExecution workflow = 1;
+  bool success = 2;
+  string message = 3;
+  Error error = 4;
+  }
+ message WorkflowExecution {
+  string workflowInstanceId = 1;
+  bool success = 2;
+  string outputData = 3; // JSON string
+  Error error = 4;
+}
+ 
+
+// ============================================================================
+// GetWorkflowStatus Messages
+// ============================================================================
+
+message GetWorkflowStatusRequest {
+  string workflowInstanceId = 1;
+} 
+message GetWorkflowStatusResponse {
+  WorkflowStatus status = 1;
+  bool success = 2;
+  Error error = 3;
+}
+
+ 
+message WorkflowStatus {
+ string workflowInstanceId = 1;
+  string workflowCode = 2;
+  string workflowName = 3;
+  string status = 4;
+  optional string entityType = 5;
+  optional string entityId = 6;
+  string startedAt = 7;
+  optional string completedAt = 8;
+  optional string errorMessage = 9;
+  optional string contextData = 10; // JSON string
+  repeated StepStatus steps = 11;
+  int32 totalSteps = 12;
+  int32 completedSteps = 13;
+  int32 failedSteps = 14;
+}
+
+ 
+message StepStatus {
+   string stepId = 1;
+  string stepCode = 2;
+  string stepName = 3;
+  int32 stepOrder = 4;
+  string status = 5;
+  optional string inputData = 6;  // JSON string
+  optional string outputData = 7; // JSON string
+  optional string startedAt = 8;
+  optional string completedAt = 9;
+  optional string errorMessage = 10;
+  int32 retryCount = 11;
+}
+
+
+ 
+// ============================================================================
+// ListWorkflows Messages
+// ============================================================================
+ 
+message ListWorkflowsRequest {
+  string insurerRegistryId = 1;
+  string gProductId = 2;
+}
+
+ 
+message ListWorkflowsResponse {
+  repeated WorkflowDefinition workflows = 1;
+  bool success = 2;
+  Error error = 3;
+}
+
+ 
+message WorkflowDefinition {
+  string id = 1;
+  string code = 2;
+  string name = 3;
+  string description = 4;
+  string version = 5;
+  string gProductId = 6;
+  string category = 7;
+  int32 stepCount = 8;
+  repeated StepDefinition steps = 9;
+  string effectiveFrom = 10;
+  string effectiveTo = 11;
+}
+ 
+message WorkflowDictionary {
+  string id = 1;
+  string code = 2;
+  string name = 3;
+  string description = 4;
+  string version = 5;
+  string gProductId = 6;
+  string iRegistryId = 7;
+  string workflowCategoryId = 8;
+  repeated StepDefinition steps = 9;
+  string effectiveFrom = 10;
+  string effectiveTo = 11;
+  bool isActive=12;
+  string createdBy=13;
+  string updatedBy=14;
+  string createdAt=15;
+  string updatedAt=16;
+  product product=17;
+  product subproduct=18;
+  insurer insurer=19;
+  product workflowCategory=20;
+}
+
+message insurer {
+  string id=1;
+  string gInsurerId=2;
+}
+message StepDefinition {
+  string stepCode = 1;
+  string stepName = 2;
+  string stepType = 3;
+  int32 stepOrder = 4;
+  bool isOptional = 5;
+}
+
+// ============================================================================
+// ListWorkflowInstancesByEntity Messages (New)
+// ============================================================================
+
+message ListWorkflowInstancesByEntityRequest {
+  string entityType = 1; // quote, proposal, claim, policy, customer
+  string entityId = 2;
+  optional string insurerRegistryId = 3;
+}
+
+message ListWorkflowInstancesResponse {
+  repeated WorkflowInstanceSummary instances = 1;
+  bool success = 2;
+  string message = 3;
+  Error error = 4;
+}
+
+message WorkflowInstanceSummary {
+  string workflowInstanceId = 1;
+  string workflowCode = 2;
+  string workflowName = 3;
+  string status = 4;
+  optional string entityType = 5;
+  optional string entityId = 6;
+  string startedAt = 7;
+  optional string completedAt = 8;
+  optional string errorMessage = 9;
+  int32 totalSteps = 10;
+  int32 completedSteps = 11;
+  int32 failedSteps = 12;
+}
+
+// ============================================================================
+// CancelWorkflow Messages
+// ============================================================================
+
+message CancelWorkflowRequest {
+  string workflowInstanceId = 1;
+  optional string reason = 2;
+}
+
+message CancelWorkflowResponse {
+  bool success = 1;
+  CancellationResult result = 2;
+  Error error = 3;
+}
+
+message CancellationResult {
+  string workflowInstanceId = 1;
+  string status = 2;
+  optional string reason = 3;
+}
+
+// ============================================================================
+// RetryWorkflowStep Messages
+// ============================================================================
+
+message RetryWorkflowStepRequest {
+  string workflowInstanceId = 1;
+  string stepCode = 2;
+  optional string inputData = 3; // JSON string
+}
+
+message RetryWorkflowStepResponse {
+  bool success = 1;
+  RetryResult result = 2;
+  Error error = 3;
+}
+
+message RetryResult {
+  string workflowInstanceId = 1;
+  string stepCode = 2;
+  bool success = 3;
+  optional string outputData = 4; // JSON string
+  int32 retryCount = 5;
+  Error error = 6;
+}
+
+// ============================================================================
+// Common Messages
+// ============================================================================
+
+message Error {
+  string code = 1;
+  string message = 2;
+}
+
+message Empty {}
+
+message RequestMetadata {
+  string requestId = 1;
+  string correlationId = 2;
+  string ipAddress = 3;
+  string userAgent = 4;
+  string createdBy = 5;
+  string updatedBy = 6;
+  map<string, string> additional = 7;
+}
+
+message DeleteRequest {
+  string ids = 1;
+  RequestMetadata meta = 2;
+}
+
+// ============================================================================
+// Workflow Step Field Mapping Messages
+// ============================================================================
+
+message createWorkflowStepFieldMappingRequest{
+  string workflowStepId = 1;
+  string fieldId = 2;
+  optional string externalField = 3;
+  string dataDirectionId = 4;
+  optional string mappingConfig = 5;
+  bool isActive = 6;
+  string createdBy = 7;
+  string createdAt = 8;
+  RequestMetadata meta = 9;
+}
+
+message updateWorkflowStepFieldMappingRequest{
+  string id = 1;
+  optional string workflowStepId = 2;
+  optional string fieldId = 3;
+  optional string externalField = 4;
+  optional string dataDirectionId = 5;
+  optional string mappingConfig = 6;
+  optional bool isActive = 7;
+  optional string createdBy = 8;
+  optional string createdAt = 9;
+  RequestMetadata meta = 10;
+}
+
+message WorkflowStepFieldMappingResponse{
+  string id = 1;
+  string workflowStepId = 2;
+  WorkflowStep workflowStep = 3;
+  string fieldId = 4;
+  fieldDictionary field = 5;
+  string externalField = 6;
+  string dataDirectionId = 7;
+  string mappingConfig = 8;
+  bool isActive = 9;
+  string createdBy = 10;
+  string updatedBy = 11;
+  string createdAt = 12;
+  string updatedAt = 13;
+  product dataDirection = 14;
+}
+
+message product {
+  string id = 1;
+  string keyName = 2;
+}
+
+message fieldDictionary{
+  string id = 1;
+  string name = 2;
+  string label = 3;
+}
+
+message ListWorkflowStepMappingRequest{
+  optional int32 page = 1;
+  optional int32 limit = 2;
+  optional bool isActive = 3;
+  optional string createdBy = 4;
+  optional string updatedBy = 5;
+  optional bool isDeleted = 6;
+  optional string sortBy = 7;
+  optional string sortOrder = 8;
+  optional bool dropdown = 9;
+  optional string searchTerm = 10;
+  optional string workflowStepId = 11;
+  optional string fieldId = 12;
+  optional string dataDirectionId = 13;
+}
+
+message WorkflowStepFieldMappingListResponse{
+  repeated WorkflowStepFieldMappingResponse items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+
+// ============================================================================
+// Workflow Binding Messages
+// ============================================================================
+
+message createWorkflowBindingRequest{
+  string workflowStepId = 1;
+  string bindingTypeId = 2;
+  string bindingId = 3;
+  optional string bindingConfig = 4;
+  string environmentId = 5;
+  bool isActive = 6;
+  string createdBy = 7;
+  string createdAt = 8;
+  RequestMetadata meta = 9;
+}
+
+message updateWorkflowBindingRequest{
+  string id = 1;
+  optional string workflowStepId = 2;
+  optional string bindingTypeId = 3;
+  optional string bindingId = 4;
+  optional string bindingConfig = 5;
+  optional string environmentId = 6;
+  optional bool isActive = 7;
+  optional string createdBy = 8;
+  optional string createdAt = 9;
+  optional RequestMetadata meta = 10;
+}
+
+message WorkflowBindingResponse{
+  string id = 1;
+  string workflowStepId = 2;
+  WorkflowStep workflowStep = 3;
+  string bindingTypeId = 4;
+  string bindingId = 5;
+  string bindingConfig = 6;
+  string environmentId = 7;
+  bool isActive = 8;
+  string createdBy = 9;
+  string updatedBy = 10;
+  string createdAt = 11;
+  string updatedAt = 12;
+  product bindingType = 13;
+  product environment = 14;
+}
+
+message ListWorkflowBindingRequest{
+  optional int32 page = 1;
+  optional int32 limit = 2;
+  optional bool isActive = 3;
+  optional string createdBy = 4;
+  optional string updatedBy = 5;
+  optional bool isDeleted = 6;
+  optional string sortBy = 7;
+  optional string sortOrder = 8;
+  optional bool dropdown = 9;
+  optional string searchTerm = 10;
+  optional string workflowStepId = 11;
+  optional string bindingId = 12;
+  optional string environmentId = 13;
+  optional string bindingTypeId = 14;
+}
+
+message WorkflowBindingListResponse{
+  repeated WorkflowBindingResponse items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+
+// ============================================================================
+// Workflow Step Messages
+// ============================================================================
+
+message CreateWorkflowStepRequest {
+  string workflowDictionaryId = 1;
+  string stepCode = 2;
+  string stepName = 3;
+  string stepTypeId = 4;
+  int32 stepOrder = 5;
+  bool isParallel = 6;
+  bool isOptional = 7;
+  optional string config = 8;
+  optional string schemaId = 9;
+  bool isActive = 10;
+  optional string createdBy = 11;
+}
+
+message workflowDefinition{
+  string id = 1;
+  string code = 2;
+  string name = 3;
+}
+
+message GetWorkflowStepRequest {
+  string id = 1;
+}
+
+message UpdateWorkflowStepRequest {
+  string id = 1;
+  optional string workflowDictionaryId = 2;
+  optional string stepCode = 3;
+  optional string stepName = 4;
+  optional string stepTypeId = 5;
+  optional int32 stepOrder = 6;
+  optional bool isParallel = 7;
+  optional bool isOptional = 8;
+  optional string config = 9;
+  optional string schemaId = 10;
+  optional bool isActive = 11;
+  optional string updated_by = 12;
+}
+message WorkflowStepFilters {
+  optional string workflowDictionaryId = 1;
+  optional string stepCode = 2;
+  optional string stepType = 3;
+  optional int32 stepOrder = 4;
+  optional bool isParallel = 5;
+  optional bool isOptional = 6;
+  optional string schemaId = 7;
+  optional bool isActive = 8;
+}
+
+message ListWorkflowStepsRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  optional string sortBy = 3;
+  optional string sortOrder = 4;
+  optional string searchTerm = 5;
+  bool dropdown = 6;
+  optional string workflowDictionaryId = 7;
+  optional string stepCode = 8;
+  optional string stepType = 9;
+  optional int32 stepOrder = 10;
+  optional bool isParallel = 11;
+  optional bool isOptional = 12;
+  optional string schemaId = 13;
+  optional bool isActive = 14;
+}
+
+message ListWorkflowStepsResponse {
+  repeated WorkflowStep items = 1;
+   int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+
+message WorkflowStep {
+  string id = 1;
+  string workflowDictionaryId = 2;
+  string stepCode = 3;
+  string stepName = 4;
+  string stepTypeId = 5;
+  int32 stepOrder = 6;
+  bool isParallel = 7;
+  bool isOptional = 8;
+  string config = 9;
+  optional string schemaId = 10;
+  bool isActive = 11;
+  bool isDeleted = 12;
+  optional string created_by = 13;
+  optional string updated_by = 14;
+  optional string deleted_by = 15;
+  string created_at = 16;
+  string updated_at = 17;
+  optional string deleted_at = 18;
+  workflowDefinition workflowDictionary = 19;
+  product stepType = 20;
+}
+
+message CreateWorkflowDictionaryRequest {
+  string code = 1;
+  string name = 2;
+  string gProductId = 3;
+  string iRegistryId = 4;
+  optional string workflowCategoryId = 5;
+  optional string description = 6;
+  string version = 7;
+  optional string effective_from = 8;
+  optional string effective_to = 9;
+  optional bool isActive = 10;
+}
+
+message UpdateWorkflowDictionaryRequest {
+  string id = 1;
+  optional string code = 2;
+  optional string name = 3;
+  optional string gProductId = 4;
+  optional string iRegistryId = 5;
+  optional string workflowCategoryId = 6;
+  optional string description = 7;
+  optional string version = 8;
+  optional string effective_from = 9;
+  optional string effective_to = 10;
+  optional bool isActive = 11;
+}
+
+message ListWorkflowDictionariesRequest {
+  optional int32 page = 1;
+  optional int32 limit = 2;
+  optional string code=3;
+  optional string gProductId=4;
+  optional string iRegistryId=5;
+  optional string  workflowCategoryId=6;
+  optional string version=7;
+  optional bool isActive=8;
+  optional bool dropdown=9;
+  optional string sortBy = 10;
+  optional string sortOrder = 11;
+  optional string searchTerm = 12;
+
+}
+
+message ListWorkflowDictionariesResponse {
+  repeated WorkflowDictionary items = 1;
+   int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+
+// work flow step dependency
+
+message WorkflowStepDependency {
+  string id = 1;
+  string stepId = 2;
+  string dependsOnStepId = 3;
+  string dependencyTypeId = 4;
+  optional string conditionExpression = 5;
+  optional string description = 6;
+  bool isActive = 7;
+  bool isDeleted = 8;
+  optional string createdBy = 9;
+  optional string updatedBy = 10;
+  optional string deletedBy = 11;
+  string createdAt = 12;
+  string updatedAt = 13;
+  optional string deletedAt = 14;
+  StepDefinition step=15;
+  StepDefinition dependsOnStep=16;
+  product dependencyType=17;
+
+}
+
+// ============================================================================
+// Request Messages
+// ============================================================================
+
+message CreateWorkflowStepDependencyRequest {
+  string stepId = 1;
+  string dependsOnStepId = 2;
+  string dependencyTypeId = 3;
+  optional string conditionExpression = 4;
+  optional string description = 5;
+  bool isActive = 6;
+  optional string createdBy = 7;
+}
+
+
+
+message UpdateWorkflowStepDependencyRequest {
+  string id = 1;
+  optional string stepId = 2;
+  optional string dependsOnStepId = 3;
+  optional string dependencyTypeId = 4;
+  optional string conditionExpression = 5;
+  optional string description = 6;
+  optional bool isActive = 7;
+  optional string updated_by = 8;
+}
+
+message WorkflowStepDependencyFilters {
+  optional string stepId = 1;
+  optional string dependsOnStepId = 2;
+  optional string dependencyTypeId = 3;
+  optional bool isActive = 4;
+}
+
+message ListWorkflowStepDependenciesRequest {
+  int32 page = 1;
+  int32 limit = 2;
+ optional string stepId = 3;
+  optional string dependsOnStepId = 4;
+  optional string dependencyTypeId = 5;
+  optional bool isActive = 6; 
+   optional string sortBy = 7;
+  optional string sortOrder = 8;
+  optional string searchTerm = 9;
+  bool dropdown = 10;
+}
+
+message DeleteWorkflowStepDependenciesRequest {
+  repeated string ids = 1;
+  optional string deleted_by = 2;
+}
+
+
+
+
+
+
+
+message ListWorkflowStepDependenciesResponse {
+  repeated WorkflowStepDependency items = 1;
+    int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+
+message DeleteWorkflowStepDependenciesResponse {
+  bool success = 1;
+  int32 deleted_count = 2;
+  repeated string failed_ids = 3;
 }

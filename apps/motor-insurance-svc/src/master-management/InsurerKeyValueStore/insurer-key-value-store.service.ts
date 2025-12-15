@@ -4,7 +4,6 @@ import {
   CreateInsurerKeyValueStoreDto,
   UpdateInsurerKeyValueStoreDto,
 } from '../model/dtos/insurer-key-value-store.dto';
-import { DynamicGrpcValidationService } from '../../../../../libs/grpc/dynamic-grpc-validation.service';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { InsurerKeyValueStore } from './interface/insurer-key-value-store.interface';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
@@ -12,6 +11,7 @@ import { InsurerCategoryRelation, InsurerKeyValueCategory } from '../InsurerKeyV
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
 import { ResponseFactory } from '@app/shared';
+import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
 
 @Injectable()
 export class InsuranceKeyValueStoreService {

@@ -4,11 +4,11 @@ import {
   CreateInsurerCoverageDto,
   UpdateInsurerCoverageDto,
 } from "./dto/insurer-coverage.dto";
-import { DynamicGrpcValidationService } from "../../../../../libs/grpc/dynamic-grpc-validation.service";
 import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 import type { Logger } from "pino";
 import { ResponseFactory } from "@app/shared";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/dynamic-grpc-validation.service";
 
 @Injectable()
 export class InsurerCoverageService {
@@ -27,7 +27,6 @@ export class InsurerCoverageService {
     payload: { meta?: any } & CreateInsurerCoverageDto
   ) {
     const { meta, ...dto } = payload;
-    console.log("dtoooo", dto);
 
     try {
       const existing = await this.repo.findFirst("insurerCoverage", {
@@ -585,7 +584,6 @@ export class InsurerCoverageService {
   }
 
   private async enrichWithNames(coverage: any) {
-    console.log("coverage", coverage);
 
     try {
       // First, fetch the mapping to get gProductId and gPolicyTypeId
@@ -596,7 +594,6 @@ export class InsurerCoverageService {
         },
       });
 
-      console.log("mapping found:", mapping);
 
       const [insurer, generalCoverage, coverageType, product, policyType] =
         await Promise.all([
@@ -655,16 +652,7 @@ export class InsurerCoverageService {
             : null,
         ]);
 
-      console.log(
-        "coverageType:",
-        coverageType,
-        "product:",
-        product,
-        "policyType:",
-        policyType,
-        "generalCoverage",
-        generalCoverage
-      );
+  
 
       return {
         ...coverage,

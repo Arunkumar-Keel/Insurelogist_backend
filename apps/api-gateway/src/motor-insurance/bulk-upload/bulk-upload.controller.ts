@@ -163,16 +163,10 @@ Available entities:
         throw ResponseFactory.badRequest('Uploaded file is empty');
       }
 
-      console.log(
-        `[Gateway:BulkUpload] Processing upload - Entity: ${entity}, File: ${file.originalname}, Size: ${(file.size / 1024).toFixed(2)}KB`
-      );
 
       // Forward to microservice via gRPC
       const result = await this.bulkUploadService.bulkUpload(entity, file);
 
-      console.log(
-        `[Gateway:BulkUpload] Completed - Success: ${result.success}, Inserted: ${result.insertedCount}, Failed: ${result.failedCount}, Time: ${result.processingTime}ms`
-      );
 
       // Return formatted response
       const response: BulkUploadResponse = {

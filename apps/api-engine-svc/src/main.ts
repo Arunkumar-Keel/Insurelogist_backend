@@ -18,6 +18,13 @@ async function bootstrap() {
       package: 'api_engine',
       protoPath: join(cwd(), 'proto/api-engine.proto'),
       url: `0.0.0.0:${port}`,
+      channelOptions: {
+        "grpc.keepalive_time_ms": 15000,
+        "grpc.keepalive_timeout_ms": 5000,
+        "grpc.keepalive_permit_without_calls": 1,
+        "grpc.max_receive_message_length": -1,
+        "grpc.max_send_message_length": -1,
+      },
       loader: {
         keepCase: true,
         arrays: true,

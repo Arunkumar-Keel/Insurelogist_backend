@@ -32,11 +32,11 @@ export class InsurerPincodeService {
         const payload = { ...dto, meta };  
     return await firstValueFrom(this.grpcService.createInsurerPincode(payload));
   }
-
-
-
   async getPincode(id: string,meta?: Record<string, any>) {
-    return await firstValueFrom(this.grpcService.GetInsurerPincode({ id ,meta}));
+  
+    
+    const result = await firstValueFrom(this.grpcService.GetInsurerPincode({ id ,meta}));
+    return result
   }
   async listPincode(pagination: {
     page: number; limit: number;

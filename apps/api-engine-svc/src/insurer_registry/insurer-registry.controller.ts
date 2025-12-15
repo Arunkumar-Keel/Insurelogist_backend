@@ -14,23 +14,13 @@ export class InsurerRegistryController {
 
   @GrpcMethod('ApiEngineService', 'GetInsurerRegistry')
   async getInsurerRegistry(data: { id: string }) {
-    console.log('gRPC Controller - Get received:', JSON.stringify(data, null, 2));
-    
-    const result = await this.insurerRegistryService.getInsurerRegistry(data.id);
-    
-    console.log('gRPC Controller - Get returning:', JSON.stringify(result, null, 2));
-    
+    const result = await this.insurerRegistryService.getInsurerRegistry(data.id);    
     return result;
   }
 
   @GrpcMethod('ApiEngineService', 'UpdateInsurerRegistry')
   async updateInsurerRegistry(data: any) {
-    console.log('gRPC Controller - Update received:', JSON.stringify(data, null, 2));
-    
     const result = await this.insurerRegistryService.updateInsurerRegistry(data);
-    
-    console.log('gRPC Controller - Update returning:', JSON.stringify(result, null, 2));
-    
     return result;
   }
 
@@ -40,9 +30,7 @@ export class InsurerRegistryController {
     limit: number;
     filters?: Record<string, string>;
   }) {
-    try {
-      console.log('gRPC Controller - List received:', JSON.stringify(data, null, 2));
-      
+    try {      
       const page = data.page || 1;
       const limit = data.limit || 10;
       const filterMap = data.filters || {};
@@ -62,9 +50,7 @@ export class InsurerRegistryController {
       };
 
       const result = await this.insurerRegistryService.listInsurerRegistry(servicePayload);
-      
-      console.log('gRPC Controller - List service result:', JSON.stringify(result, null, 2));
-        return {
+              return {
         insurer_registries: result.insurer_registries || [],
         total: result.total_count || 0,
         page: result.page || page,
@@ -83,9 +69,7 @@ export class InsurerRegistryController {
   }
 
   @GrpcMethod('ApiEngineService', 'DeleteInsurerRegistry')
-  async deleteInsurerRegistry(data: { ids: string[]; deleted_by?: string }) {
-    console.log('gRPC Controller - Delete received:', JSON.stringify(data, null, 2));
-    
+  async deleteInsurerRegistry(data: { ids: string[]; deleted_by?: string }) {    
     const result = await this.insurerRegistryService.deleteInsurerRegistries(
       data.ids,
       data.deleted_by
@@ -95,10 +79,7 @@ export class InsurerRegistryController {
       success: result.success,
       deleted_count: result.deleted_count,
       failed_ids: result.failed_ids,
-    };
-    
-    console.log('gRPC Controller - Delete returning:', JSON.stringify(response, null, 2));
-    
+    };    
     return response;
   }
 }

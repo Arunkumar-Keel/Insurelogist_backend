@@ -38,19 +38,17 @@ export class GeneralBankController {
     const page = data.page || 1;
     const limit = data.limit || 10;
     const filterMap = data.filters || {};
-    
     const servicePayload = {
       page,
       limit,
       searchTerm: filterMap.searchTerm,
       sortBy: filterMap.sortBy,
       sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',
-      isActive: filterMap.active !== undefined ? filterMap.active === 'true' : undefined,
+      isActive: filterMap.isActive !== undefined ? filterMap.isActive === 'true' : undefined,
       dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
       createdBy: filterMap.createdBy,
       updatedBy: filterMap.updatedBy,
     };
-    
     const result = await this.generalBankService.listGeneralBank(servicePayload);
 
     return {

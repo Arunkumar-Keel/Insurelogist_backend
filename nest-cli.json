@@ -39,6 +39,15 @@
         "tsConfigPath": "libs/config/tsconfig.lib.json"
       }
     },
+    "insurelogist-svc": {
+      "type": "application",
+      "root": "apps/insurelogist-svc",
+      "entryFile": "main",
+      "sourceRoot": "apps/insurelogist-svc/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/insurelogist-svc/tsconfig.app.json"
+      }
+    },
     "master-management-svc": {
       "type": "application",
       "root": "apps/master-management-svc",

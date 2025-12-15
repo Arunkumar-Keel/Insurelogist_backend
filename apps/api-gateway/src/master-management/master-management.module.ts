@@ -31,15 +31,25 @@ import { BulkUploadModule } from './bulk-upload/bulk-upload.module';
         inject: [ConfigService],
         useFactory: (configService: ConfigService) => {
           const host = configService.get<string>('GRPC_MASTER_MANAGEMENT_HOST');
-          const port = configService.get<number>('GRPC_MASTER_MANAGEMENT_PORT');
-          const url = `${host}:${port}`;                            
+          const port = configService.get<string>("GRPC_MASTER_MANAGEMENT_PORT");
+          const url = `${host}:${port}`;  
+          
+          const channelOptions = {
+            "grpc.keepalive_time_ms": 15000,
+            "grpc.keepalive_timeout_ms": 5000,
+            "grpc.keepalive_permit_without_calls": 1,
+            "grpc.max_connection_idle_ms": 600000,
+            "grpc.max_send_message_length": -1,
+            "grpc.max_receive_message_length": -1,
+          };
 
           return {
             transport: Transport.GRPC,
             options: {
-              package: 'masters',
-              protoPath: join(process.cwd(), 'proto/master.proto'),
+              package: "masters",
+              protoPath: join(process.cwd(), "proto/master.proto"),
               url,
+              channelOptions,
             },
           };
         },

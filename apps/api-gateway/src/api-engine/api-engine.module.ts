@@ -20,11 +20,6 @@ import { formBindingModule } from './form-binding/form-binding.module';
 import { ApiRegistryModule } from './api-registry/api-registry.module';
 import { ApiEndpointsModule } from './api-endpoints/api-endpoints.module';
 import { ApiOperationModule } from './api-operation/api-operation.module';
-import { WorkflowBindingModule } from './workflow-binding/workflow-binding.module';
-import { WorkflowStepFieldMappingModule } from './workflow-step-field-mapping/workflow-step-field-mapping.module';
-import { WorkFlowDictionaryModule } from './workFlow-dictionary/workFlow-dictionary.module';
-import { WorkFlowStepsModule } from './workFlow-steps/workFlow-steps.module';
-import { WorkFlowStepDependencyModule } from './workFlow-stepDependency/workflow-step-dependency.module';
 import { TransformFnDictionaryModule } from './transform-fn-dictionary/transform-fn-dictionary.module';
 
 @Module({
@@ -35,15 +30,25 @@ import { TransformFnDictionaryModule } from './transform-fn-dictionary/transform
         inject: [ConfigService],
         useFactory: (configService: ConfigService) => {
           const host = configService.get<string>('GRPC_MOTOR_API_ENGINE_HOST');
-          const port = configService.get<number>('GRPC_MOTOR_API_ENGINE_PORT');
-          const url = `${host}:${port}`;                            
+          const port = configService.get<string>("GRPC_MOTOR_API_ENGINE_PORT");
+          const url = `${host}:${port}`;                 
+          
+          const channelOptions = {
+            "grpc.keepalive_time_ms": 15000,
+            "grpc.keepalive_timeout_ms": 5000,
+            "grpc.keepalive_permit_without_calls": 1,
+            "grpc.max_connection_idle_ms": 600000,
+            "grpc.max_send_message_length": -1,
+            "grpc.max_receive_message_length": -1,
+          };
 
           return {
             transport: Transport.GRPC,
             options: {
-              package: 'api_engine',
-              protoPath: join(process.cwd(), 'proto/api-engine.proto'),
+              package: "api_engine",
+              protoPath: join(process.cwd(), "proto/api-engine.proto"),
               url,
+              channelOptions
             },
           };
         },
@@ -67,11 +72,6 @@ import { TransformFnDictionaryModule } from './transform-fn-dictionary/transform
     ApiRegistryModule,
     ApiEndpointsModule,
     ApiOperationModule,
-    WorkflowBindingModule,
-    WorkflowStepFieldMappingModule,
-    WorkFlowDictionaryModule,
-    WorkFlowStepsModule,
-    WorkFlowStepDependencyModule,
     TransformFnDictionaryModule
   ],
   exports: [

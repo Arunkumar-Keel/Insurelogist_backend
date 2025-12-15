@@ -81,10 +81,7 @@ export class BulkUploadInsurerControllerGrpc {
         });
       }
 
-      console.log(
-        `[Microservice:BulkUpload] Starting - Entity: ${entity}, File: ${filename}, Size: ${file.length} bytes`
-      );
-
+  
       // Process upload with actual service
       const result: BulkUploadResult = await this.bulkUploadService.handleUpload(
         entity,
@@ -92,10 +89,7 @@ export class BulkUploadInsurerControllerGrpc {
         filename
       );
 
-      // Log summary
-      console.log(
-        `[Microservice:BulkUpload] Completed - Entity: ${entity}, Inserted: ${result.insertedCount}, Failed: ${result.failedCount}, Time: ${result.processingTime}ms`
-      );
+      
 
       // Construct response message
       let message: string;
@@ -189,9 +183,6 @@ export class BulkUploadInsurerControllerGrpc {
         });
       }
 
-      console.log(
-        `[Microservice:Validation] Starting - Entity: ${entity}, File: ${filename}`
-      );
 
       // Validate with actual service
       const result = await this.bulkUploadService.validateUpload(
@@ -200,9 +191,7 @@ export class BulkUploadInsurerControllerGrpc {
         filename
       );
 
-      console.log(
-        `[Microservice:Validation] Completed - Valid: ${result.valid}, Total Rows: ${result.totalRows}, Errors: ${result.errors.length}`
-      );
+    
 
       const message = result.valid
         ? `File is valid with ${result.totalRows} rows`
