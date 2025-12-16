@@ -116,6 +116,8 @@ services:
       - LOCAL=false
     depends_on:
       - rabbitmq
+    networks:
+      - ipl-net
 
   # operation-svc:
   #   build:
@@ -173,6 +175,8 @@ services:
       - SERVICE=insurelogist-svc
       - NODE_ENV=development
       - LOCAL=false
+    networks:
+      - ipl-net
 
   # postgres:
   #   image: postgres
@@ -189,3 +193,5 @@ services:
     ports:
       - "5672:5672"
       - "15672:15672"
+    networks:
+      - ipl-net
