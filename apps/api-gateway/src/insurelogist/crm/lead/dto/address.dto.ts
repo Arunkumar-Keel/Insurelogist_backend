@@ -2,6 +2,11 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsString, IsOptional, IsNumber, IsBoolean } from 'class-validator';
 
 export class AddressDto {
+  @ApiPropertyOptional({ example: 'address-uuid' })
+  @IsOptional()
+  @IsString()
+  id?: string;
+
   @ApiProperty({ example: '123 MG Road' })
   @IsString()
   addressLine1: string;

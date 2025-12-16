@@ -10,6 +10,7 @@ import { WorkflowStepFieldMappingModule } from './workflow-step-field-mapping/wo
 import { WorkflowBindingModule } from './workflow-binding/workflow-binding.module';
 import { WorkFlowStepsModule } from './workFlow-steps/workFlow-steps.module';
 import { WorkFlowStepDependencyModule } from './workFlow-stepDependency/workflow-step-dependency.module';
+import { StatusModule } from './status/status.module';
 
 @Module({
   imports: [
@@ -53,6 +54,7 @@ import { WorkFlowStepDependencyModule } from './workFlow-stepDependency/workflow
     WorkflowBindingModule,
     WorkFlowStepsModule,
     WorkFlowStepDependencyModule,
+    StatusModule,
   ],
    exports: [
     ClientsModule,            

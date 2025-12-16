@@ -1,0 +1,12 @@
+import { Module } from '@nestjs/common';
+import { StatusService } from './status.service';
+import { StatusController } from './status.controller';
+import { PrismaService } from '../prisma/prisma.service';
+import { AuditModule } from '@app/shared/audit-log/audit.module';
+
+@Module({
+  imports:[AuditModule],
+  controllers: [StatusController],
+  providers: [StatusService,PrismaService],
+})
+export class StatusModule {}

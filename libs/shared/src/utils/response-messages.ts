@@ -371,5 +371,8 @@ LEAD: {
   },
   WORKFLOWORCHESTRATOR : {
     CREATESUCCESS : 'work orchestration completed successfully'
+  },
+   STATUS : {
+    FETCH_SUCCESS: 'Status retrieved successfully.',
   }
 };

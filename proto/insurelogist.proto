@@ -162,13 +162,13 @@ message UpdateKeyValueStoreRequest {
 
 message CreateLeadRequest {
   Lead lead = 1;
-  Address address = 2;
+  repeated Address addresses = 2;
   repeated Contact contacts = 3;
 }
 
 message CreateLeadResponse {
   Lead lead = 1;
-  Address address = 2;
+  repeated Address addresses = 2;
   repeated Contact contacts = 3;
 }
 
@@ -196,15 +196,16 @@ message Lead {
 }
 
 message Address {
-  string addressLine1 = 1;
-  string addressLine2 = 2;
-  string landmark = 3;
-  string gPincodeId = 4;       
-  string gCityId = 5;         
-  string latitude = 6;
-  string longitude = 7;
-  gCity gCity=8;
-  gPincode gPincode=9;
+  string id=1;
+  string addressLine1 = 2;
+  string addressLine2 = 3;
+  string landmark = 4;
+  string gPincodeId = 5;       
+  string gCityId = 6;         
+  string latitude = 7;
+  string longitude = 8;
+  gCity gCity=9;
+  gPincode gPincode=10;
   
 }
 
@@ -230,21 +231,22 @@ message StateValue {
 message CountryValue {string id = 1;string name = 2;string code = 3;string displayName = 4; }
 
 message Contact {
-  string contactType = 1;   
-  string value = 2;         
-  bool primary = 3;
-  bool isActive = 4;
+  string id=1;
+  string contactType = 2;   
+  string value = 3;         
+  bool primary = 4;
+  bool isActive = 5;
 }
 
 message UpdateLeadRequest {
   Lead lead = 1;
-  Address address = 2;
+  repeated Address addresses = 2;
   repeated Contact contacts = 3;
 }
 
 message UpdateLeadResponse {
   Lead lead = 1;
-  Address address = 2;
+  repeated Address addresses = 2;
   repeated Contact contacts = 3;
 }
 
@@ -277,6 +279,6 @@ message ListLeadResponse {
 
 message LeadItem {
   Lead lead = 1;
-  Address address = 2;
+  repeated Address addresses = 2;
   repeated Contact contacts = 3;
 }

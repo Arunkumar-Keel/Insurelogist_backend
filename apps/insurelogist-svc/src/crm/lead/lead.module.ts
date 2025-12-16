@@ -3,9 +3,15 @@ import { LeadService } from './lead.service';
 import { LeadController } from './lead.controller';
 import { PrismaService } from '../../prisma-service/prisma.service';
 import { GrpcModule } from '@app/shared/grpc/grpc-module';
+import { ConfigModule } from '@nestjs/config';
+import { HttpModule } from '@nestjs/axios';
 
 @Module({
-  imports:[GrpcModule],
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    HttpModule,
+    GrpcModule
+  ],
   controllers: [LeadController],
   providers: [LeadService,PrismaService],
 })

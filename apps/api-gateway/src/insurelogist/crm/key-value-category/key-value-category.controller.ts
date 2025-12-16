@@ -7,7 +7,7 @@ import { CreateKeyValueCategoryDto, ListKeyValueCategoryFilterDto, UpdateKeyValu
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
 
-@Controller()
+@Controller('insurelogist')
 export class KeyValueCategoryController {
   constructor(private readonly keyValueCategoryService: KeyValueCategoryService) {}
 

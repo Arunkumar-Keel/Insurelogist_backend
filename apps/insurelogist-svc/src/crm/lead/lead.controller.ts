@@ -8,10 +8,10 @@ export class LeadController {
   constructor(private readonly leadService: LeadService) {}
      @GrpcMethod('InsurelogistService', 'CreateLead')
 async createLead(dto: CreateLeadRequestDto) {
-  const { lead, address, contacts } = dto; 
+  const { lead, addresses, contacts } = dto; 
   const result = await this.leadService.createLead({
     ...lead,
-    address,
+    addresses,
     contacts,
   });
 
@@ -20,12 +20,12 @@ async createLead(dto: CreateLeadRequestDto) {
 
 @GrpcMethod('InsurelogistService', 'updateLead')
 async updateLead(dto: UpdateLeadRequestDto) {
-  const { lead, address, contacts } = dto;
+  const { lead, addresses, contacts } = dto;
   return await this.leadService.updateLead(
     lead.id,
     {
       ...lead,
-      address,
+      addresses,
       contacts,
     }
   );

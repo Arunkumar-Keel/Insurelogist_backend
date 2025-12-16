@@ -31,9 +31,7 @@ async createOrchestrationKeyValueStore(data: any & { meta?: any }) {
   @GrpcMethod('OrchestrationService', 'GetOrchestrationKeyValueStore')
  async getOrchestrationKeyValueStore(data: { id: string;meta?: any }) {
   const store = await this.orchestrationKeyValueStoreService.getOrchestrationKeyValueStore(data.id,data.meta);
-  if (!store) {
-    return null;
-  }
+  
   return {
     ...store,
     metadata: JSON.stringify(store.metadata), 
