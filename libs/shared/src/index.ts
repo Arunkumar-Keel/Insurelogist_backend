@@ -17,3 +17,5 @@ export * from './utils/service-info.util';
 // export * from '../../config/src/config/validation-schema';
 
 export * from './database';
+
+export * from './resilience';

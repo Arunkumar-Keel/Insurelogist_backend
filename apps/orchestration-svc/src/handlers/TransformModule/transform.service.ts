@@ -54,7 +54,7 @@ export class TransformService {
   }
 
   async getSchema(id: string) {
-    const schema = await this.grpc.verify('api_engine', 'getSchema', { id }, 'schema', { returnData: true });
+    const schema = await this.grpc.verify('api_engine', 'GetSchema', { id }, 'schema', { returnData: true });
     if (schema?.jsonSchema && typeof schema.jsonSchema === 'string') {
       schema.jsonSchema = JSON.parse(schema.jsonSchema);
     }
@@ -66,6 +66,8 @@ export class TransformService {
   ======================== */
 
   async transformData(internalData: any, mappings: any) {
+    console.log('log cameeeeeeeeeeeeeeee in conversion');
+    
     // internalData = {
     //   "id_type": "kmm",
     //   "id_num": "123",

@@ -31,8 +31,7 @@ export class OrchestratorController {
   async createWorkFlow(
     @Body(new ValidationPipe({ transform: true })) dto: CreateWorkflowDto,
   ): Promise<BaseResponse<any>> {
-    // Validate entityId is provided when entityType is provided
-    if (dto.entityType && !dto.entityId) {
+    if (dto.entityTypeId && !dto.entityId) {
       return ResponseFactory.validationError(
         [{ 
           code: 'ENTITY_ID_REQUIRED', 

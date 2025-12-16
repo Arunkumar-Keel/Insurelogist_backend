@@ -19,14 +19,14 @@ export class WorkflowOrchestratorGrpcController {
       this.logger.log('gRPC: Received workflow execution request', {
         workflowCode: data.workflowCode,
         insurerRegistryId: data.insurerRegistryId,
-        entityType: data.entityType,
+        entityTypeId: data.entityTypeId,
         entityId: data.entityId
       });
 
       const request = {
         workflowCode: data.workflowCode,
         insurerRegistryId: data.insurerRegistryId,
-        entityType: data.entityType,
+        entityTypeId: data.entityTypeId,
         entityId: data.entityId,
         inputData: data.inputData ? JSON.parse(data.inputData) : {},
         metadata: data.metadata ? JSON.parse(data.metadata) : undefined

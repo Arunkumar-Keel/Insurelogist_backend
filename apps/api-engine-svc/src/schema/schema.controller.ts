@@ -25,8 +25,9 @@ export class SchemaController {
   }
 
   @GrpcMethod('ApiEngineService', 'GetSchema')
-  async getSchema({ id }: { id: string }) {
+  async getSchema({ id }: { id: string }) {    
     const mapping = await this.schemaService.getSchema(id) as any;
+    
     return {
       ...mapping,
       jsonSchema: JSON.stringify(mapping.jsonSchema),
