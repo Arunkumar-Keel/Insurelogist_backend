@@ -35,8 +35,8 @@ export class GeneralBankController {
 
   @GrpcMethod('MasterManagementService', 'ListGeneralBank')
   async listGeneralBank(data: { page: number; limit: number; filters?: Record<string, string>; }) {
-    const page = data.page || 1;
-    const limit = data.limit || 10;
+    const page = data.page ;
+    const limit = data.limit;
     const filterMap = data.filters || {};
     const servicePayload = {
       page,

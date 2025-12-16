@@ -134,12 +134,17 @@ message StepStatus {
   string stepName = 3;
   int32 stepOrder = 4;
   string status = 5;
-  optional string inputData = 6;  // JSON string
-  optional string outputData = 7; // JSON string
+  optional string inputData = 6;  
+  optional string outputData = 7; 
   optional string startedAt = 8;
   optional string completedAt = 9;
   optional string errorMessage = 10;
   int32 retryCount = 11;
+  string message=12;
+  string nextStep=13;
+  string nextWorkflowCode=14;
+  string type=15;
+  bool retryable=16;
 }
 
 

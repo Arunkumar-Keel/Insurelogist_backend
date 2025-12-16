@@ -156,6 +156,7 @@ workflowstepdependency: [
   'dependsOnStepId',
   'dependencyTypeId',
 ],
+transformfndictionary:['id','name','code']
 
 };
 
@@ -232,7 +233,11 @@ workflowstepdependency: [
   'dependencyTypeId',
   'isActive',
 ],
-
+transformfndictionary:['createdAt',
+  'updatedAt',
+  'name',
+  'code',
+  'isActive',]
 };
 
 // Searchable fields configuration
@@ -297,6 +302,6 @@ workflowstepdependency: [
   'conditionExpression',
   'description',
 ],
-
+transformfndictionary:['name','code','description']
 
 };
