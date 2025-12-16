@@ -66,12 +66,13 @@ export class CreateLeadDto {
   @Type(() => ContactDto)
   contacts: ContactDto[];
 
-  // -------- Address (Single Object) --------
-  @ApiProperty({ type: () => AddressDto })
+  // -------- Addresses (Array) --------
+  @ApiProperty({ type: () => [AddressDto] })
   @IsOptional()
-  @ValidateNested()
+  @IsArray()
+  @ValidateNested({ each: true })
   @Type(() => AddressDto)
-  address: AddressDto;
+  addresses: AddressDto[];
 
   @ApiPropertyOptional({ default: true })
   @IsOptional()
@@ -113,7 +114,7 @@ export class UpdateLeadDto {
   statusId: string;
 
   @ApiPropertyOptional()
-    @IsOptional()
+  @IsOptional()
   @IsString()
   gProductId: string;
 
@@ -140,18 +141,20 @@ export class UpdateLeadDto {
   @Type(() => ContactDto)
   contacts: ContactDto[];
 
-  // -------- Address (Single Object) --------
-  @ApiProperty({ type: () => AddressDto })
+  // -------- Addresses (Array) --------
+  @ApiProperty({ type: () => [AddressDto] })
   @IsOptional()
-  @ValidateNested()
+  @IsArray()
+  @ValidateNested({ each: true })
   @Type(() => AddressDto)
-  address: AddressDto;
+  addresses: AddressDto[];
 
   @ApiPropertyOptional({ default: true })
   @IsOptional()
   @IsBoolean()
   isActive?: boolean = true;
 }
+
 export class CreateLeadRequestDto {
   @ApiProperty({ type: () => CreateLeadDto })
   @ValidateNested()
@@ -166,15 +169,12 @@ export class UpdateLeadRequestDto {
   lead: UpdateLeadDto;
 }
 
-export class ListLeadRequestDto extends PaginationDto{
- 
- 
+export class ListLeadRequestDto extends PaginationDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
   sourceTypeId?: string;
 
- 
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()

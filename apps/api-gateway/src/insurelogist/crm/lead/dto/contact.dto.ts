@@ -3,11 +3,16 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsEnum, IsOptional, IsString } from 'class-validator';
 
 export class ContactDto {
+  @ApiPropertyOptional({ example: 'contact-uuid' })
+  @IsOptional()
+  @IsString()
+  id?: string;
+
   @ApiProperty({ example: '9876543210', description: 'Contact value' })
   @IsString()
   value: string;
 
-  @ApiProperty({ enum: ContactType, example: 'mobile'})
+  @ApiProperty({ enum: ContactType, example: 'mobile' })
   @IsEnum(ContactType)
   contactType: ContactType;
 

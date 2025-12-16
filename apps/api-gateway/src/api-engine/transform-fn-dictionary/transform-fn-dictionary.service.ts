@@ -6,8 +6,14 @@ import type { ClientGrpc } from '@nestjs/microservices';
 
 interface IApiEngineServiceGrpc {
    getTransformFnDictionary(data: { id: string }): Observable<transformFnDictionary>;
-   
-}
+    listTransformFnDictionary(data: { page: number; limit: number }): Observable<{
+       items: transformFnDictionary[];
+       total: number;
+       currentPage: number;
+       page: number;
+     }>;
+   }
+
 @Injectable()
 export class TransformFnDictionaryService {
    private grpcService: IApiEngineServiceGrpc;
@@ -21,5 +27,44 @@ export class TransformFnDictionaryService {
   
   async getTransformFnDictionary(id: string) {
       return await firstValueFrom(this.grpcService.getTransformFnDictionary({ id}));
+    }
+
+     async listTransformFnDictionary(pagination: {
+    page: number;
+    limit: number;
+    filters?: Record<string, any>;
+    sortBy?: string;
+    sortOrder?: "asc" | "desc";
+    searchTerm?: string;
+    dropdown?: boolean;
+  }) {
+    const {
+      page,
+      limit,
+      filters = {},
+      sortBy = "createdAt",
+      sortOrder = "desc",
+      searchTerm,
+      dropdown = false,
+    } = pagination;
+
+    const grpcPayload: any = {
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+      searchTerm,
+      dropdown,
+      ...filters,
+    };
+     const res =  await firstValueFrom(this.grpcService.listTransformFnDictionary(grpcPayload));
+      const total = res.total ?? 0;
+    return {
+      items: res.items || [],
+      total: total,
+      currentPage: res.currentPage ?? page,
+      totalPages: res.page ?? (limit ? Math.ceil(total / limit) : 0),
+      limit,
+    };
     }
 }

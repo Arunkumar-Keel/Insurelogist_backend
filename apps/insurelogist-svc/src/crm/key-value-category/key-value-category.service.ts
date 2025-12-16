@@ -129,7 +129,7 @@ export class KeyValueCategoryService {
        await this.auditHelper.log({
          entityId: newCategory.id,
          actionDesc: 'CREATE',
-         sourceService: 'master-service',
+         sourceService: 'insurelogist-service',
          severity: 'INFO',
          fullAfterData: newCategory,
          requestId: meta?.requestId,
@@ -145,7 +145,7 @@ export class KeyValueCategoryService {
        );
        await this.auditHelper.log({
          actionDesc: 'CREATE',
-         sourceService: 'master-service',
+         sourceService: 'insurelogist-service',
          severity: 'ERROR',
          metadata: { error: error.message, stack: error.stack },
          requestId: meta?.requestId,
@@ -224,7 +224,7 @@ export class KeyValueCategoryService {
        await this.auditHelper.log({
        entityId: id,
        actionDesc: 'VIEW',
-       sourceService: 'master-service',
+       sourceService: 'insurelogist-service',
        severity: 'INFO',
        fullAfterData: result,
        requestId: meta?.requestId,
@@ -242,7 +242,7 @@ export class KeyValueCategoryService {
        }, 'Error fetching  key value category details');
        await this.auditHelper.log({
          actionDesc: 'VIEW',
-         sourceService: 'master-service',
+         sourceService: 'insurelogist-service',
          severity: 'ERROR',
          metadata: { error: error.message, stack: error.stack },
          requestId: meta?.requestId,
@@ -515,7 +515,7 @@ export class KeyValueCategoryService {
        await this.auditHelper.log({
          entityId: updated.id,
          actionDesc: 'UPDATE',
-         sourceService: 'master-service',
+         sourceService: 'insurelogist-service',
          severity: 'INFO',
          fullBeforeData: existing,
          fullAfterData: {
@@ -534,7 +534,7 @@ export class KeyValueCategoryService {
        );
        await this.auditHelper.log({
          actionDesc: 'UPDATE',
-         sourceService: 'master-service',
+         sourceService: 'insurelogist-service',
          severity: 'ERROR',
          metadata: { error: error.message, stack: error.stack },
          requestId: meta?.requestId,
@@ -616,7 +616,7 @@ export class KeyValueCategoryService {
        await this.auditHelper.log({
          entityId: foundIds.join(','),
          actionDesc: 'DELETE',
-         sourceService: 'master-service',
+         sourceService: 'insurelogist-service',
          severity: 'INFO',
          metadata: { deletedIds: foundIds },
          requestId: meta?.requestId,
@@ -627,7 +627,7 @@ export class KeyValueCategoryService {
      } catch (error) {
        await this.auditHelper.log({
          actionDesc: 'DELETE',
-         sourceService: 'master-service',
+         sourceService: 'insurelogist-service',
          severity: 'ERROR',
          metadata: { error: error.message },
          requestId: meta?.requestId,

@@ -42,6 +42,20 @@ rpc CreateWorkflowStepDependency(CreateWorkflowStepDependencyRequest) returns (W
   rpc UpdateWorkflowStepDependency(UpdateWorkflowStepDependencyRequest) returns (WorkflowStepDependency);
   rpc ListWorkflowStepDependencies(ListWorkflowStepDependenciesRequest) returns (ListWorkflowStepDependenciesResponse);
   rpc DeleteWorkflowStepDependencies(DeleteWorkflowStepDependenciesRequest) returns (Empty);
+ 
+  rpc CreateOrchestrationKeyValueCategory(CreateKeyValueCategoryRequest) returns (CreateKeyValueCategoryResponse);
+  rpc GetOrchestrationKeyValueCategory (GetRequest) returns (CreateKeyValueCategoryResponse);
+  rpc ListOrchestrationKeyValueCategory(ListKeyValueCategoryRequest) returns (KeyValueCategoryList);
+  rpc UpdateOrchestrationKeyValueCategory (UpdateKeyValueCategoryRequest) returns (CreateKeyValueCategoryResponse);
+  rpc DeleteOrchestrationValueCategory (DeleteRequest) returns (Empty);
+
+  rpc createOrchestrationKeyValueStore(CreateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
+  rpc GetOrchestrationKeyValueStore(GetRequest) returns (CreateKeyValueStoreResponse);
+  rpc ListOrchestrationKeyValueStore(ListKeyValueStoreRequest) returns (KeyValueStoreList); 
+  rpc UpdateOrchestrationKeyValueStore(UpdateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
+  rpc DeleteOrchestrationKeyValueStore(DeleteRequest) returns (Empty);
+
+  rpc GetStatus(GetRequest) returns(GetStatusResponse);
 
   
 }
@@ -120,12 +134,17 @@ message StepStatus {
   string stepName = 3;
   int32 stepOrder = 4;
   string status = 5;
-  optional string inputData = 6;  // JSON string
-  optional string outputData = 7; // JSON string
+  optional string inputData = 6;  
+  optional string outputData = 7; 
   optional string startedAt = 8;
   optional string completedAt = 9;
   optional string errorMessage = 10;
   int32 retryCount = 11;
+  string message=12;
+  string nextStep=13;
+  string nextWorkflowCode=14;
+  string type=15;
+  bool retryable=16;
 }
 
 
@@ -693,3 +712,153 @@ message DeleteWorkflowStepDependenciesResponse {
   int32 deleted_count = 2;
   repeated string failed_ids = 3;
 }
+
+
+message CreateKeyValueCategoryRequest {
+  string categoryName = 1;
+  optional string description = 2;
+  optional bool isActive = 3;
+  optional string parentCategoryId =4;
+  string code=5;
+}
+
+
+message CreateKeyValueCategoryResponse {
+  string id = 1;
+  string categoryName = 2;
+  string description = 3;
+  bool isActive = 4;
+  bool isDeleted = 5;
+  string createdBy = 6;
+  string updatedBy = 7;
+  string createdAt = 8;
+  string updatedAt = 9;
+  string parentCategoryId=10;
+  CategoryParent parentCategory = 11;
+  string code=12;
+    
+
+}
+message CategoryParent {
+  string id = 1;
+  string categoryName = 2;
+}
+message GetKeyValueCategoryRequest {
+  string id = 1;
+}
+
+
+
+
+message CategoryKeyList { 
+  repeated CreateKeyValueCategoryResponse items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+
+
+
+message DeleteKeyValueCategoryRequest { 
+  string ids = 1; 
+}
+
+message ListKeyValueCategoryRequest {
+  optional int32 page = 1;
+ optional int32 limit = 2;
+ optional bool isActive = 3;
+  optional string createdBy = 4;
+  optional string updatedBy = 5;
+  optional bool dropdown = 6;
+  optional string searchTerm = 7;
+  optional string sortBy = 8;
+  optional string sortOrder = 9;
+  optional string parentCategoryId=10;
+}
+
+message KeyValueCategoryList {repeated CreateKeyValueCategoryResponse items = 1;int32 total = 2;int32 page = 3;int32 limit = 4;}
+message UpdateKeyValueCategoryRequest {
+  string id = 1;
+  optional string categoryName = 2;
+  optional string description = 3;
+  optional string parentCategoryId = 4;
+  optional string code=5;
+  optional bool isActive = 6;
+}
+
+
+
+
+message CreateKeyValueStoreRequest {
+  string categoryId = 1;
+  string keyName = 2;
+  optional string parentKeyId = 3;
+  optional string metadata = 4;
+  optional  bool isActive = 5;
+}
+
+message CreateKeyValueStoreResponse {
+  string id = 1;
+  string categoryId = 2;
+  string keyName = 3;
+  string parentKeyId = 4;
+  string metadata = 5;
+  bool isActive = 6;
+  bool isDeleted = 7;                    
+  string createdBy = 8;                
+  string updatedBy = 9;               
+  string createdAt = 10;               
+  string updatedAt = 11;               
+  KeyValueCategory category = 12;
+  ParentKeyValue parent = 13;                    
+  repeated CreateKeyValueStoreResponse keyValues = 14;
+  
+}
+
+message KeyValueCategory {
+  string id = 1;
+  string categoryName = 2;
+  string description = 3;
+  string code=4;
+}
+message ParentKeyValue {
+  string id = 1;
+  string keyName = 2;
+}
+message ListKeyValueStoreRequest {optional int32 page = 1;optional int32 limit = 2; optional string categoryId = 3;optional string keyName = 4;optional bool isActive = 5;optional string createdBy = 6;optional string updatedBy = 7;optional bool isDeleted = 8;optional string sortBy=9;optional string sortOrder=10;optional bool dropdown=11;optional string parentKeyId=12;optional string searchTerm=13;optional bool parent=14;optional string code=15;}
+message KeyValueStoreList {
+  repeated CreateKeyValueStoreResponse items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+
+message UpdateKeyValueStoreRequest {
+  string id = 1;
+ optional string categoryId = 2;
+ optional string keyName = 3;
+ optional string parentKeyId = 4;
+ optional bool isActive = 5;
+ optional string metadata = 6;
+
+}
+
+
+message GetStatusResponse{
+  string workflowInstanceId=1;
+  string workflowCode=2;
+  string workflowStatus=3;
+  string currentStepCode=4;
+  string currentStepOrder=5;
+  string currentStepStatus=6;
+  int32 totalSteps=7;
+  repeated StepStatus steps=8;
+  StepStatus nextAction=9;
+  string completionPercentage=10;
+  string elapsedTime=11;
+  string estimatedTime=12;
+  string errors=13;
+}
+
+
+

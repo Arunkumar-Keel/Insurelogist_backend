@@ -9,7 +9,7 @@ import { FileUploadService } from '@app/shared/uploads/file-upload/file-upload.s
 interface GeneralBankGrpc {
  createGeneralBank(data: CreateGeneralBankDto,meta?: Record<string, any>): Observable<GeneralBankInterface>;
   getGeneralBank(data: { id: string ,meta?: Record<string, any>}): Observable<GeneralBankInterface>;
-  listGeneralBank(data: { page: number; limit: number , filters: Record<string, string>;}): Observable<{
+  listGeneralBank(data: { page: number; limit: number }): Observable<{
     items: GeneralBankInterface[];
     totalItems: number;
     currentPage: number;
@@ -235,57 +235,44 @@ export class GeneralBankService {
   /**
    * List banks with pagination and filters
    */
-  async listGeneralBank(pagination: any) {
-     const {
+ async listGeneralBank(pagination: any) {
+  const {
     page = 1,
     limit = 10,
-    sortBy = 'sortOrder',
+    sortBy = 'createdAt',
     sortOrder = 'desc',
     searchTerm,
     dropdown = false,
-    filters: innerFilters = {},
+    isActive,
+    createdBy,
+    updatedBy,
   } = pagination;
 
-  const mergedFilters = {
-    ...innerFilters,
-    searchTerm: searchTerm ?? innerFilters.searchTerm,
-    sortBy,
-    sortOrder,
-    dropdown: dropdown ? 'true' : 'false'
-  };
-
-  const payload = {
+  const grpcPayload = {
     page,
     limit,
-    filters: mergedFilters    // ✔ MUST be inside filters
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+    isActive,
+    createdBy,
+    updatedBy,
   };
-
-
   const res = await firstValueFrom(
-    this.grpcService.listGeneralBank(payload)
+    this.grpcService.listGeneralBank(grpcPayload),
   );
-   
 
-    const total = res.totalItems ?? 0;
+  const total = res.totalItems ?? 0;
 
-    const itemsWithUrls: bankResponseDto[] = (res.items || []).map((item: any) => ({
-      id: item.id,
-      name: item.name,
-      logo: item.logo 
-        ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_GENERAL_BANK', item.logo) ?? undefined
-        : undefined,
-      isActive: item.isActive,
-      createdAt: item.createdAt,
-      updatedAt: item.updatedAt,
-    }));
+  return {
+    items: res.items ?? [],
+    total,
+    currentPage: res.currentPage ?? page,
+    totalPages: res.totalPages ?? Math.ceil(total / limit),
+  };
+}
 
-    return {
-      items: itemsWithUrls,
-      total,
-      currentPage: res.currentPage ?? page,
-      totalPages: res.totalPages ?? (limit > 0 ? Math.ceil(total / limit) : 1),
-    };
-  }
 
   /**
    * Delete one or more banks

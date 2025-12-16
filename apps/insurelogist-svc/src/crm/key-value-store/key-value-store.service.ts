@@ -96,7 +96,7 @@ export class KeyValueStoreService {
           await this.auditHelper.log({
             entityId: newStore.id,
             actionDesc: 'CREATE',
-            sourceService: 'master-service',
+            sourceService: 'insurelogist-service',
             severity: 'INFO',
             fullAfterData: newStore,
             requestId: meta?.requestId,
@@ -114,7 +114,7 @@ export class KeyValueStoreService {
           }, 'Error occurred while creating  key value store');
           await this.auditHelper.log({
             actionDesc: 'CREATE',
-            sourceService: 'master-service',
+            sourceService: 'insurelogist-service',
             severity: 'ERROR',
             metadata: { error: error.message, stack: error.stack },
             requestId: meta?.requestId,
@@ -190,7 +190,7 @@ export class KeyValueStoreService {
           await this.auditHelper.log({
             entityId: result.id,
             actionDesc: 'VIEW',
-            sourceService: 'master-service',
+            sourceService: 'insurelogist-service',
             severity: 'INFO',
             fullAfterData: result,
             requestId: meta?.requestId,
@@ -206,7 +206,7 @@ export class KeyValueStoreService {
           );
           await this.auditHelper.log({
             actionDesc: 'VIEW',
-            sourceService: 'master-service',
+            sourceService: 'insurelogist-service',
             severity: 'ERROR',
             metadata: { error: error.message, stack: error.stack },
             requestId: meta?.requestId,
@@ -537,7 +537,7 @@ export class KeyValueStoreService {
           await this.auditHelper.log({
             entityId: updated.id,
             actionDesc: 'UPDATE',
-            sourceService: 'master-service',
+            sourceService: 'insurelogist-service',
             severity: 'INFO',
             fullBeforeData: existing,
             fullAfterData: updated,
@@ -555,7 +555,7 @@ export class KeyValueStoreService {
           );
           await this.auditHelper.log({
             actionDesc: 'UPDATE',
-            sourceService: 'master-service',
+            sourceService: 'insurelogist-service',
             severity: 'ERROR',
             metadata: { error: error.message, stack: error.stack },
             requestId: meta?.requestId,
@@ -636,7 +636,7 @@ export class KeyValueStoreService {
           .log({
             entityId: existingIds.join(','),
             actionDesc: 'DELETE',
-            sourceService: 'master-service',
+            sourceService: 'insurelogist-service',
             severity: 'INFO',
             metadata: { deletedIds: existingIds },
             requestId: meta?.requestId,
@@ -668,7 +668,7 @@ export class KeyValueStoreService {
         await this.auditHelper
           .log({
             actionDesc: 'DELETE',
-            sourceService: 'master-service',
+            sourceService: 'insurelogist-service',
             severity: 'ERROR',
             metadata: { error: error.message, stack: error.stack },
             requestId: meta?.requestId,
