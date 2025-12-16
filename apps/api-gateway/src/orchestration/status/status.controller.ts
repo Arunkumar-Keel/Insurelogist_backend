@@ -1,6 +1,6 @@
 import { Controller, Get, Param, Req } from '@nestjs/common';
 import { StatusService } from './status.service';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
+import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger/dist';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import type { Request as ExpressRequest } from 'express';
@@ -12,10 +12,10 @@ export class StatusController {
 
 
    @Get("workflows/:instanceId/status")
-    @ApiOperation({ summary: "Get a  Key Value Category by ID" })
+    @ApiOperation({ summary: "Get a Instance by ID" })
     @ApiResponse({
       status: 200,
-      description: ResponseMessages.CATEGORY.CREATE_SUCCESS,
+      description: ResponseMessages.STATUS.FETCH_SUCCESS,
       type: BaseResponse<any>,
     })
     async getStatus(
@@ -26,6 +26,39 @@ export class StatusController {
       const meta = extractMeta(req);
       const category = await this.statusService.getStatus(id, meta);
       return ResponseFactory.success(category, ResponseMessages.STATUS.FETCH_SUCCESS);
+    }
+
+     @ApiTags('CurrentStep')
+     @Get("workflows/:instanceId/current-step")
+    @ApiOperation({ summary: "Get a  Instance by ID" })
+    @ApiResponse({
+      status: 200,
+      description: ResponseMessages.CURRENTSTEP.FETCH_SUCCESS,
+      type: BaseResponse<any>,
+    })
+    async getCurrentStep(
+      @Param("instanceId") id: string,
+      @Req() req: ExpressRequest
+  
+    ): Promise<BaseResponse<any>> {
+      const meta = extractMeta(req);
+      const step = await this.statusService.getCurrentStep(id, meta);
+      return ResponseFactory.success({
+      ...step,
+      Step: step.Step
+        ? {
+            ...step.Step,
+            inputData:
+              typeof step.Step.inputData === 'string'
+                ? JSON.parse(step.Step.inputData)
+                : step.Step.inputData,
+            config:
+              typeof step.Step.config === 'string'
+                ? JSON.parse(step.Step.config)
+                : step.Step.config,
+          }
+        : null,
+    }, ResponseMessages.CURRENTSTEP.FETCH_SUCCESS);
     }
   
 }
