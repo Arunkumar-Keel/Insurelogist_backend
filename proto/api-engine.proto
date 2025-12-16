@@ -151,6 +151,7 @@ rpc ListWorkflowStepFieldMapping(ListWorkflowStepMappingRequest) returns(Workflo
   rpc DeleteWorkflowStepDependencies(DeleteWorkflowStepDependenciesRequest) returns (DeleteWorkflowStepDependenciesResponse);
 
   rpc GetTransformFnDictionary(GetRequest) returns (TransformFnDictionaryResponse);
+  rpc ListTransformFnDictionary(ListTransformFnDictionaryRequest) returns(ListTransformFnDictionaryResponse);
 }
 
 //-------------------Insurer-registry -----------------------
@@ -1972,6 +1973,22 @@ message TransformFnDictionaryResponse{
    string updatedAt=12;
 }
 
+message ListTransformFnDictionaryResponse{
+repeated TransformFnDictionaryResponse items = 1;int32 total = 2;int32 page = 3;int32 limit = 4;
+}
+message ListTransformFnDictionaryRequest{
+  optional int32 page = 1;
+ optional int32 limit = 2;
+ optional bool isActive = 3;
+  optional string createdBy = 4;
+  optional string updatedBy = 5;
+  optional bool dropdown = 6;
+  optional string searchTerm = 7;
+  optional string sortBy = 8;
+  optional string sortOrder = 9;
+  optional string category =10;
+  optional string code =11;
+}
 message GetSchemaRequest {
   string apiCategoryId=1;
   string schemaTypeId=2;

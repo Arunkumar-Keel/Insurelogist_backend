@@ -374,5 +374,10 @@ LEAD: {
   },
    STATUS : {
     FETCH_SUCCESS: 'Status retrieved successfully.',
+  },
+   TRANSFORM : {
+    FETCH_SUCCESS: 'TransformFn Dictionary retrieved successfully.',
   }
+  
+
 };

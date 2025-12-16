@@ -4,6 +4,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { Logger } from 'pino';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
+import { resolveNextAction } from '@app/shared/utils/resolve-next-action';
 
 @Injectable()
 export class StatusService {
@@ -71,14 +72,17 @@ export class StatusService {
         undefined,
         {
           step: { select: { stepCode: true, stepName: true, stepOrder: true } },
-          status: { select: { keyName: true } },
+          status: { select: { keyName: true, code:true } },
         },
       );
 
       const currentStep = currentStepInstance?.step ?? null;
-      const nextAction = currentStep
-        ? steps.find((s) => s.stepOrder === currentStep.stepOrder + 1) ?? null
-        : null;
+      // const nextAction = currentStep
+      //   ? steps.find((s) => s.stepOrder === currentStep.stepOrder + 1) ?? null
+      //   : null;
+const upcomingStep = currentStep
+  ? steps.find((s) => s.stepOrder === currentStep.stepOrder + 1) ?? null
+  : null;
 
       const completedSteps = currentStep && currentStep.stepOrder > 1
         ? currentStep.stepOrder - 1
@@ -94,11 +98,16 @@ export class StatusService {
       const avgStepTimeMs = completedSteps > 0 ? elapsedMs / completedSteps : 0;
       const remainingSteps = Math.max(totalSteps - completedSteps, 0);
       const estimatedRemainingMs = completedSteps > 0 ? avgStepTimeMs * remainingSteps : 0;
-
+const nextAction = resolveNextAction(
+  workflowStatus?.keyName ?? null,
+  currentStep,
+  upcomingStep,
+);
       const result = {
         workflowInstanceId: instanceId,
         workflowCode: workflowDictionary?.code ?? null,
         workflowStatus: workflowStatus?.keyName ?? null,
+        workflowStatusCode:workflowStatus?.code??null,
         currentStepCode: currentStep?.stepCode ?? null,
         currentStepOrder: currentStep?.stepOrder ?? null,
         currentstepStatus: currentStepInstance?.status?.keyName ?? null,
@@ -118,7 +127,7 @@ export class StatusService {
         steps,
         errors: instance.errorMessage ?? null,
       };
-
+console.log(result,"result")
       this.logger.info({ instanceId, result }, 'Workflow status retrieved successfully');
 
       await this.auditHelper

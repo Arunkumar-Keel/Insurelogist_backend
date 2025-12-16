@@ -236,6 +236,7 @@ export class GeneralBankService {
    * List banks with pagination and filters
    */
   async listGeneralBank(pagination: any) {
+    console.log(pagination,"paginationsss")
      const {
     page = 1,
     limit = 10,
