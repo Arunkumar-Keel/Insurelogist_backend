@@ -10,7 +10,6 @@ export class GeneralBankBranchController {
 
     @GrpcMethod('MasterManagementService', 'CreateBranch')
   async createBranch(dto: { branchWithAddress: CreateBranchWithAddressDto }) {
-    
     const { branch, address,contacts } = dto.branchWithAddress;
     const result = await this.generalBankBranchService.createBranchWithAddress({ branch, address,contacts });
     return { branch: { branch: result?.branch, address: result?.address ,contacts:result?.contacts} };
@@ -52,7 +51,6 @@ async listBranch(data: { page: number; limit: number; filters?: Record<string, s
     createdBy: filterMap.createdBy,
     updatedBy: filterMap.updatedBy,
   };
-
   const serviceResponse = await this.generalBankBranchService.listBranch(servicePayload);
   const { items, totalItems } = serviceResponse.data;  
   const totalPages = Math.ceil(totalItems / limit);

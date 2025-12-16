@@ -1,17 +1,9 @@
 import { IsString, IsOptional, IsBoolean, IsNumber, IsEnum } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ValidateNested } from 'class-validator';
+import { ContactType } from '@app/shared/enums/master-management-svc.enums';
 
-// ---------------- Branch DTOs ----------------
-export enum ContactType {
-  EMAIL = 'email',
-  PHONE = 'phone',
-  MOBILE = 'mobile',
-  FAX = 'fax',
-  WHATSAPP = 'whatsapp',
-  WEBSITE = 'website',
-  OTHER = 'other',
-}
+
 export class CreateBranchDto {
  
 
@@ -81,6 +73,10 @@ export class CreateAddressDto {
 export class UpdateAddressDto {
   @IsOptional()
   @IsString()
+  id?:string;
+
+  @IsOptional()
+  @IsString()
   addressLine1?: string;
 
   @IsOptional()
@@ -91,11 +87,13 @@ export class UpdateAddressDto {
   @IsString()
   landmark?: string;
 
+  @IsOptional()
   @IsString()
-  pinCodeId: string;
+  pinCodeId?: string;
 
+  @IsOptional()
   @IsString()
-  cityId: string;
+  cityId?: string;
 
 
   @IsOptional()
