@@ -1,17 +1,28 @@
-import { Module } from '@nestjs/common';
-import { ClientsModule, Transport } from '@nestjs/microservices';
-import { AuditPublisher } from './audit-publisher';
-import { LoggerModule } from 'nestjs-pino';
+import { Module } from "@nestjs/common";
+import { ClientsModule, Transport } from "@nestjs/microservices";
+import { ConfigService } from "@nestjs/config";
+import { LoggerModule } from "nestjs-pino";
+import { AuditPublisher } from "./audit-publisher";
+
 @Module({
   imports: [
-    ClientsModule.register([
+    ClientsModule.registerAsync([
       {
-        name: 'AUDIT_SERVICE',
-        transport: Transport.RMQ,
-        options: {
-          urls: ['amqp://localhost:5672'],
-          queue: 'audit_log_queue',
-          queueOptions: { durable: true },
+        name: "AUDIT_SERVICE",
+        inject: [ConfigService], 
+        useFactory: (config: ConfigService) => {
+          const host = config.get<string>("RMQ_HOST");
+          const port = config.get<string>("RMQ_PORT");
+          const queue = config.get<string>("RMQ_QUEUE", "audit_log_queue");
+
+          return {
+            transport: Transport.RMQ,
+            options: {
+              urls: [`amqp://${host}:${port}`],
+              queue,
+              queueOptions: { durable: true },
+            },
+          };
         },
       },
     ]),

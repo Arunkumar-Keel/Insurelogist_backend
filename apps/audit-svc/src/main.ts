@@ -1,16 +1,17 @@
-import { NestFactory } from '@nestjs/core';
-import { AuditSvcModule } from './audit-svc.module';
-import { MicroserviceOptions, Transport } from '@nestjs/microservices';
+import { NestFactory } from "@nestjs/core";
+import { AuditSvcModule } from "./audit-svc.module";
+import { MicroserviceOptions, Transport } from "@nestjs/microservices";
+import { ConfigService } from "@nestjs/config";
 
-async function bootstrap() {  
+async function bootstrap() {
+  const appContext = await NestFactory.createApplicationContext(AuditSvcModule);
+  const configService = appContext.get(ConfigService);
 
-  const rmqUser = process.env.RMQ_USER;
-  const rmqPass = process.env.RMQ_PASS;
-  const rmqHost = process.env.RMQ_HOST;
-  const rmqPort = process.env.RMQ_PORT || 5672;
-  const rmqQueue = process.env.RMQ_QUEUE || 'audit_log_queue';
-
-  console.log(`Connecting to RabbitMQ at ${rmqHost}:${rmqPort}, queue: ${rmqQueue}`);
+  const rmqUser = configService.get<string>("RMQ_USER");
+  const rmqPass = configService.get<string>("RMQ_PASS");
+  const rmqHost = configService.get<string>("RMQ_HOST");
+  const rmqPort = configService.get<string>("RMQ_PORT");
+  const rmqQueue = configService.get<string>("RMQ_QUEUE", "audit_log_queue");
 
   const app = await NestFactory.createMicroservice<MicroserviceOptions>(
     AuditSvcModule,
@@ -27,7 +28,9 @@ async function bootstrap() {
   );
 
   await app.listen();
-  console.log('Audit Log Service is listening on RabbitMQ queue: audit_log_queue');
+  console.log(
+    "Audit Log Service is listening on RabbitMQ queue: audit_log_queue"
+  );
 }
 
 bootstrap();

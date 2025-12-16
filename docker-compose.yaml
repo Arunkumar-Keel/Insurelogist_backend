@@ -1,5 +1,8 @@
 version: "3.9"
 
+networks:
+  ipl-net:
+    driver: bridge
 services:
   api-gateway:
     build:
@@ -8,7 +11,8 @@ services:
       target: development
     command: pnpm run start:dev api-gateway
     ports:
-      - "3000:3000"
+      - "3050:3000"
+    restart: always
     volumes:
       - ./apps/api-gateway:/usr/src/ipl/apps/api-gateway
       - ./libs:/usr/src/ipl/libs
@@ -21,6 +25,8 @@ services:
       - LOCAL=false
     depends_on:
       - master-management-svc
+    networks:
+      - ipl-net
 
   master-management-svc:
     build:
@@ -30,6 +36,7 @@ services:
     command: pnpm run start:dev master-management-svc
     ports:
       - "50052:50052"
+    restart: always
     volumes:
       - ./apps/master-management-svc:/usr/src/ipl/apps/master-management-svc
       - ./libs:/usr/src/ipl/libs
@@ -40,6 +47,8 @@ services:
       - SERVICE=master-management-svc
       - NODE_ENV=development
       - LOCAL=false
+    networks:
+      - ipl-net
 
   motor-insurance-svc:
     build:
@@ -49,6 +58,7 @@ services:
     command: pnpm run start:dev motor-insurance-svc
     ports:
       - "50053:50053"
+    restart: always
     volumes:
       - ./apps/motor-insurance-svc:/usr/src/ipl/apps/motor-insurance-svc
       - ./libs:/usr/src/ipl/libs
@@ -61,6 +71,8 @@ services:
       - LOCAL=false
     depends_on:
       - master-management-svc
+    networks:
+      - ipl-net
 
   api-engine-svc:
     build:
@@ -70,6 +82,7 @@ services:
     command: pnpm run start:dev api-engine-svc
     ports:
       - "50054:50054"
+    restart: always
     volumes:
       - ./apps/api-engine-svc:/usr/src/ipl/apps/api-engine-svc
       - ./libs:/usr/src/ipl/libs
@@ -80,6 +93,8 @@ services:
       - SERVICE=api-engine-svc
       - NODE_ENV=development
       - LOCAL=false
+    networks:
+      - ipl-net
 
   audit-svc:
     build:
@@ -101,6 +116,8 @@ services:
       - LOCAL=false
     depends_on:
       - rabbitmq
+    networks:
+      - ipl-net
 
   # operation-svc:
   #   build:
@@ -158,6 +175,8 @@ services:
       - SERVICE=insurelogist-svc
       - NODE_ENV=development
       - LOCAL=false
+    networks:
+      - ipl-net
 
   # postgres:
   #   image: postgres
@@ -174,3 +193,5 @@ services:
     ports:
       - "5672:5672"
       - "15672:15672"
+    networks:
+      - ipl-net
