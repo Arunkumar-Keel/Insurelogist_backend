@@ -377,7 +377,10 @@ LEAD: {
   },
    TRANSFORM : {
     FETCH_SUCCESS: 'TransformFn Dictionary retrieved successfully.',
-  }
+  },
+  CURRENTSTEP : {
+    FETCH_SUCCESS: 'Current Step retrieved successfully.',
+  },
   
 
 };
