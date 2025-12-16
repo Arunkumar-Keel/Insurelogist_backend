@@ -34,30 +34,38 @@ export class GeneralBankController {
   }
 
   @GrpcMethod('MasterManagementService', 'ListGeneralBank')
-  async listGeneralBank(data: { page: number; limit: number; filters?: Record<string, string>; }) {
-    const page = data.page ;
-    const limit = data.limit;
-    const filterMap = data.filters || {};
-    const servicePayload = {
-      page,
-      limit,
-      searchTerm: filterMap.searchTerm,
-      sortBy: filterMap.sortBy,
-      sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',
-      isActive: filterMap.isActive !== undefined ? filterMap.isActive === 'true' : undefined,
-      dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
-      createdBy: filterMap.createdBy,
-      updatedBy: filterMap.updatedBy,
-    };
-    const result = await this.generalBankService.listGeneralBank(servicePayload);
+async listGeneralBank(data: {
+  page: number;
+  limit: number;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  searchTerm?: string;
+  dropdown?: boolean;
+  isActive?: boolean;
+  createdBy?: string;
+  updatedBy?: string;
+}) {
 
-    return {
-      items: result.items,
-      totalItems: result.totalItems,
-      totalPages: result.totalPages,
-      currentPage: result.currentPage,
-    };
-  }
+  const result = await this.generalBankService.listGeneralBank({
+    page: data.page,
+    limit: data.limit,
+    sortBy: data.sortBy,
+    sortOrder: data.sortOrder || 'desc',
+    searchTerm: data.searchTerm,
+    dropdown: data.dropdown ?? false,
+    isActive: data.isActive,
+    createdBy: data.createdBy,
+    updatedBy: data.updatedBy,
+  });
+
+  return {
+    items: result.items,
+    totalItems: result.totalItems,
+    totalPages: result.totalPages,
+    currentPage: result.currentPage,
+  };
+}
+
 
   @GrpcMethod('MasterManagementService', 'DeleteGeneralBank')
   async deleteGeneralBank(data: { ids: string[],meta?: any }) {

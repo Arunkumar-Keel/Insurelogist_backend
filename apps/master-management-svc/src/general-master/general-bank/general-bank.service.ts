@@ -220,6 +220,8 @@ export class GeneralBankService {
     sortOrder?: 'asc' | 'desc';
     isActive?: boolean;
     dropdown?: boolean;
+    createdBy?:string;
+    updatedBy?:string
   }) {
     const { where, orderBy, take, skip, select } = buildQueryOptions({
       entityName: 'generalBank',
