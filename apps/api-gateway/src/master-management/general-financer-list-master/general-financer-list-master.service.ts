@@ -130,7 +130,6 @@ async CreateGeneralFinancerListMaster(
     const financer = await firstValueFrom(
       this.grpcService.GetGeneralFinancerListMaster({ id, meta })
     ) as GeneralFinancerList;
-
     if (!financer) {
       throw new RpcException('Financer not found');
     }

@@ -5,13 +5,40 @@ import {
   IsDateString,
   IsArray,
   ValidateNested,
+  ValidationArguments,
+  ValidatorConstraint,
+  ValidatorConstraintInterface,
+  Validate,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ContactDto } from './contact.dto';
-import { AddressDto } from './address.dto';
+import { ContactDto, UpdateContactDto } from './contact.dto';
+import { AddressDto, UpdateAddressDto } from './address.dto';
 import { PaginationDto } from '@app/shared/dtos/pagination.dto';
+import { ContactType } from '@app/shared/enums/master-management-svc.enums';
 
+@ValidatorConstraint({ name: 'RequiredMobileAndEmail', async: false })
+export class RequiredMobileAndEmailValidator
+  implements ValidatorConstraintInterface
+{
+  validate(contacts: any[], args: ValidationArguments) {
+    if (!Array.isArray(contacts)) return false;
+
+    const hasMobile = contacts.some(
+      (c) => c.contactType === ContactType.mobile && !!c.value,
+    );
+
+    const hasEmail = contacts.some(
+      (c) => c.contactType === ContactType.email && !!c.value,
+    );
+
+    return hasMobile && hasEmail;
+  }
+
+  defaultMessage(args: ValidationArguments) {
+    return 'At least one MOBILE and one EMAIL contact is required';
+  }
+}
 export class CreateLeadDto {
   // -------- Lead Basic --------
   @ApiProperty({ example: 'Arun' })
@@ -29,6 +56,7 @@ export class CreateLeadDto {
 
   // -------- Meta --------
   @ApiProperty()
+  @IsOptional()
   @IsString()
   sourceTypeId: string;
 
@@ -37,6 +65,7 @@ export class CreateLeadDto {
   pospId: string;
 
   @ApiProperty()
+  @IsOptional()
   @IsString()
   statusId: string;
 
@@ -60,10 +89,10 @@ export class CreateLeadDto {
 
   // -------- Contacts (Array) --------
   @ApiProperty({ type: () => [ContactDto] })
-  @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => ContactDto)
+  @Validate(RequiredMobileAndEmailValidator)
   contacts: ContactDto[];
 
   // -------- Addresses (Array) --------
@@ -134,20 +163,20 @@ export class UpdateLeadDto {
   remarks?: string;
 
   // -------- Contacts (Array) --------
-  @ApiProperty({ type: () => [ContactDto] })
+  @ApiProperty({ type: () => [UpdateContactDto] })
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
-  @Type(() => ContactDto)
-  contacts: ContactDto[];
+  @Type(() => UpdateContactDto)
+  contacts: UpdateContactDto[];
 
   // -------- Addresses (Array) --------
-  @ApiProperty({ type: () => [AddressDto] })
+  @ApiProperty({ type: () => [UpdateAddressDto] })
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
-  @Type(() => AddressDto)
-  addresses: AddressDto[];
+  @Type(() => UpdateAddressDto)
+  addresses: UpdateAddressDto[];
 
   @ApiPropertyOptional({ default: true })
   @IsOptional()
