@@ -380,12 +380,15 @@ LEAD: {
   },
   CURRENTSTEP : {
     FETCH_SUCCESS: 'Current Step retrieved successfully.',
+    WORKFLOW_PAUSE:"Workflow pause retreived successfully"
+
   },
+
   BANK:{
     NOT_FOUND:"Bank not found",
     ALREADY_EXIST:"Branch with name and code already exists for this bank.",
     BRANCH:"Branch not found",
-  BRANCH_CONTACT_ALREADY_EXIST: "Contact with the same type already exists for this branch"
+  BRANCH_CONTACT_ALREADY_EXIST: "Contact with the same type already exists for this branch",
 
   }
   
