@@ -148,7 +148,7 @@ async getBranchWithAddress(id: string) {
           where: { isDeleted: false },
           take: 1,
           include: {
-            entityType: true, 
+            entityType: true,
             address: {
               include: {
                 city: true,
@@ -165,12 +165,9 @@ async getBranchWithAddress(id: string) {
     }
 
     const addressMapping = branch.addresses?.[0];
-    if (!addressMapping?.address) {
-      throw ResponseFactory.conflict("Address not found for branch");
-    }
-    const address = addressMapping.address;
+    const address = addressMapping?.address ?? null;
+    const entityType = addressMapping?.entityType ?? null;
 
-    const entityType = addressMapping.entityType; 
     const contacts = await tx.generalContact.findMany({
       where: {
         entityId: id,
@@ -199,24 +196,28 @@ async getBranchWithAddress(id: string) {
             }
           : null,
       },
-      address: {
-        addressLine1: address.addressLine1,
-        addressLine2: address.addressLine2,
-        landmark: address.landmark,
-        pinCodeId: address.pincodeId,
-        cityId: address.cityId,
-        latitude: address.latitude,
-        longitude: address.longitude,
-        createdBy: address.createdBy,
-        updatedBy: address.updatedBy,
-        city: address.city
-          ? { id: address.city.id, name: address.city.name }
-          : null,
-        pinCode: address.pinCode
-          ? { id: address.pinCode.id, code: address.pinCode.pincode }
-          : null,
-        
-      },
+
+      address: address
+        ? {
+            id: address.id,
+            addressLine1: address.addressLine1,
+            addressLine2: address.addressLine2,
+            landmark: address.landmark,
+            pinCodeId: address.pincodeId,
+            cityId: address.cityId,
+            latitude: address.latitude,
+            longitude: address.longitude,
+            createdBy: address.createdBy,
+            updatedBy: address.updatedBy,
+            city: address.city
+              ? { id: address.city.id, name: address.city.name }
+              : null,
+            pinCode: address.pinCode
+              ? { id: address.pinCode.id, code: address.pinCode.pincode }
+              : null,
+          }
+        : null,
+
       contacts: contacts.map((c) => ({
         id: c.id,
         contactType: c.contactType,
@@ -229,6 +230,7 @@ async getBranchWithAddress(id: string) {
     };
   });
 }
+
 
 
 
@@ -639,6 +641,7 @@ async listBranch(filters: {
       },
       address: addressData
         ? {
+            id:addressData.id,
             addressLine1: addressData.addressLine1,
             addressLine2: addressData.addressLine2 || '',
             landmark: addressData.landmark || '',
