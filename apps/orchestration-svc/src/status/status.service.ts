@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { Logger } from 'pino';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import { resolveNextAction } from '@app/shared/utils/resolve-next-action';
+import { WorkflowPause } from './dto/workflow-pause.dto';
 
 @Injectable()
 export class StatusService {
@@ -198,13 +199,13 @@ export class StatusService {
         return ResponseFactory.notFound('Workflow instance not found');
       }
 
-    
-    
+
+
       const steps = await this.repo.findAll<any>(
         'workflowStep',
         {
           where: { workflowDictionaryId: instance.workflowDictionaryId, isDeleted: false },
-          select: { stepCode: true, stepName: true, stepOrder: true ,config:true},
+          select: { stepCode: true, stepName: true, stepOrder: true, config: true },
           orderBy: { stepOrder: 'asc' },
         },
       );
@@ -214,7 +215,7 @@ export class StatusService {
         { workflowInstanceId: instanceId, isDeleted: false },
         undefined,
         {
-          step: { select: { stepCode: true, stepName: true, stepOrder: true,config:true } },
+          step: { select: { stepCode: true, stepName: true, stepOrder: true, config: true } },
           status: { select: { keyName: true, code: true } },
         },
       );
@@ -223,7 +224,7 @@ export class StatusService {
         ? currentStep.stepOrder - 1
         : 0;
       const totalSteps = steps.length;
-      
+
       const now = new Date();
       const elapsedMs = instance.startedAt
         ? now.getTime() - new Date(instance.startedAt).getTime()
@@ -239,12 +240,12 @@ export class StatusService {
             stepCode: currentStep.stepCode,
             stepName: currentStep.stepName,
             stepOrder: currentStep.stepOrder,
-            config:currentStep.config,
+            config: currentStep.config,
             stepStatus: currentStepInstance?.status?.keyName ?? null,
             elapsedTime: elapsedMs,
             estimatedDuration: estimatedRemainingMs,
-            inputData:currentStepInstance?.inputData,
-            retryCount:currentStepInstance?.retryCount
+            inputData: currentStepInstance?.inputData,
+            retryCount: currentStepInstance?.retryCount
           }
           : null,
       };
@@ -288,6 +289,111 @@ export class StatusService {
       throw error;
     }
   }
+
+ async workflowPause(payload: { meta?: any } & WorkflowPause) {
+  const { meta, ...dto } = payload;
+
+  try {
+    const instance = await this.repo.findFirst<any>(
+      'workflowInstance',
+      { id: dto.id, isDeleted: false },
+    );
+
+    if (!instance) {
+      return ResponseFactory.notFound('Workflow instance not found');
+    }
+
+    const statusKv = await this.repo.findFirst<any>(
+      'orchestKeyValueStore',
+      {
+        id: instance.workflowStatusId,
+        isDeleted: false,
+      },
+    );
+
+    if (!statusKv) {
+      return ResponseFactory.badRequest('Workflow status not found');
+    }
+
+    const currentStatus = statusKv.keyName;
+
+    if (currentStatus === 'running') {
+      return ResponseFactory.badRequest(
+        'Workflow is currently RUNNING and cannot be paused',
+      );
+    }
+
+    const pausedStatusKv = await this.repo.findFirst<any>(
+      'orchestKeyValueStore',
+      { keyName: 'paused', isDeleted: false },
+    );
+
+    if (!pausedStatusKv) {
+      return ResponseFactory.badRequest('PAUSED status not configured');
+    }
+
+    const currentStepInstance = await this.repo.findFirst<any>(
+      'workflowStepInstance',
+      { workflowInstanceId: dto.id, isDeleted: false },
+      undefined,
+      {
+        step: {
+          select: {
+            stepCode: true,
+            stepName: true,
+            stepOrder: true,
+          },
+        },
+        status: { select: { keyName: true } },
+      },
+    );
+
+    await this.repo.update(
+      'workflowInstance',
+      { id: dto.id },
+      {
+        workflowStatusId: pausedStatusKv.id,
+      },
+    );
+
+    await this.auditHelper.log({
+      entityId: dto.id,
+      actionDesc: 'PAUSE',
+      sourceService: 'orchestration-service',
+      severity: 'INFO',
+      metadata: {
+        previousStatus: currentStatus,
+        newStatus: 'PAUSED',
+      },
+      requestId: meta?.requestId,
+      correlationId: meta?.correlationId,
+      ipAddress: meta?.ipAddress,
+      userAgent: meta?.userAgent,
+    });
+
+    return {
+      workflowInstanceId: dto.id,
+      workflowStatus: 'PAUSED',
+      currentStepCode: currentStepInstance?.step?.stepCode ?? null,
+      currentStepName: currentStepInstance?.step?.stepName ?? null,
+      currentStepOrder: currentStepInstance?.step?.stepOrder ?? null,
+      currentStepStatus: currentStepInstance?.status?.keyName ?? null,
+    };
+
+  } catch (error) {
+    this.logger.error(
+      { error: error.message, stack: error.stack },
+      'Workflow pause failed',
+    );
+
+    return ResponseFactory.createErrorResponse(
+      'Unable to pause workflow',
+    );
+  }
+}
+
+
+
 }
 
 

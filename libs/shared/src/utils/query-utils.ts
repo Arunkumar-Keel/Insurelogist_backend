@@ -275,7 +275,7 @@ export const SEARCHABLE_FIELDS: Record<string, string[]> = {
   fieldmapping: ["fieldId", "iRegistryId", "apiCategoryId"],
   generalkeyvaluecategory: ["categoryName", "description"],
   generalkeyvaluestore: ["keyName",],
-  schema: ["name", "lobId"],
+  schema: ["name"],
   insurerkeyvaluecategory: ["categoryName", "description"],
   insurerkeyvaluestore: ["keyName",],
   schemabinding: ["versionPinned"],

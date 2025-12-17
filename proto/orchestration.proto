@@ -57,7 +57,7 @@ rpc CreateWorkflowStepDependency(CreateWorkflowStepDependencyRequest) returns (W
 
   rpc GetStatus(GetRequest) returns(GetStatusResponse);
   rpc GetCurrentStep(GetRequest) returns(GetStepResponse);
-
+  rpc WorkflowPause(WorkflowPauseRequest) returns (GetStatusResponse);
 
   
 }
@@ -862,11 +862,18 @@ message GetStatusResponse{
   string elapsedTime=11;
   string estimatedTime=12;
   string errors=13;
+  string currentStepName=14;
 }
 
 message GetStepResponse {
   string workflowInstanceId=1;
   StepStatus Step=2;
+}
+
+message WorkflowPauseRequest{
+  string id=1;
+  string pausedBy=2;
+  optional string pausedReason=3;
 }
 
 
