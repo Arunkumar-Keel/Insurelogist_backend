@@ -23,5 +23,7 @@ export class UpdateSchemaDto extends PartialType (CreateSchemaDto){}
 export class ListSchemaDto extends PaginationDto {
     apiCategoryId?: string;
     compatibilityModeId?:string;
+    schemaTypeId?:string;
+    gProductId?:string;
 
 }

@@ -101,6 +101,12 @@ export class SchemaService {
           isDeleted: false,
         })
         : null;
+      const schemaType = field.schemaTypeId
+        ? await this.repo.findFirst<any>('apiEngineKeyValueStore', {
+          id: field.schemaTypeId,
+          isDeleted: false,
+        })
+        : null;
 
       const product = field.gProductId
         ? await this.grpcValidator.verify(
@@ -118,7 +124,8 @@ export class SchemaService {
         ...field,
         apiCategory,
         product,
-        compatibilityMode
+        compatibilityMode,
+        schemaType
       };
 
       return result;
@@ -127,7 +134,7 @@ export class SchemaService {
     }
   }
 
- async getSchemaResponse(apiCategoryId: string, schemaTypeId: string) {
+  async getSchemaResponse(apiCategoryId: string, schemaTypeId: string) {
     try {
       const field = await this.repo.findFirst<any>('schema', {
         apiCategoryId,
@@ -185,18 +192,18 @@ export class SchemaService {
         'apiEngineKeyValueStore',
         { id: dto.apiCategoryId, isDeleted: false },
       );
-      
+
 
       if (!apiCategoryExists) {
         return ResponseFactory.notFound(ResponseMessages.CATEGORY.NOT_FOUND);
       }
     }
- if (dto.compatibilityModeId) {
+    if (dto.compatibilityModeId) {
       const compatibilityMode = await this.repo.findFirst<any>(
         'apiEngineKeyValueStore',
         { id: dto.compatibilityModeId, isDeleted: false },
       );
-      
+
 
       if (!compatibilityMode) {
         return ResponseFactory.notFound(ResponseMessages.CATEGORY.NOT_FOUND);
@@ -267,7 +274,6 @@ export class SchemaService {
       dropdown = false,
     } = pagination;
 
-
     const { where, orderBy, take, skip, select } = buildQueryOptions({
       entityName: 'schema',
       filters,
@@ -298,7 +304,8 @@ export class SchemaService {
     } else {
       query.include = {
         apiCategory: true,
-        compatibilityMode:true
+        compatibilityMode: true,
+        schemaType: true,
       };
     }
 
@@ -353,7 +360,6 @@ export class SchemaService {
         limit,
       };
     }
-
     return {
       items: itemsWithProduct,
       total,

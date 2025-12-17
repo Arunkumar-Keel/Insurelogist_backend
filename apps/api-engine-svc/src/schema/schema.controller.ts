@@ -64,53 +64,56 @@ export class SchemaController {
   }
 
   @GrpcMethod('ApiEngineService', 'ListSchema')
-  async listSchema(payload: ListSchemaDto): Promise<{
-    items: any[];
-    total: number;
-    currentPage: number;
-    totalPages: number;
-  }> {
-    const {
-      page,
-      limit,
-      isActive,
-      apiCategoryId,
-      deleted,
-      createdBy,
-      updatedBy,
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
-      searchTerm,
-      dropdown = false,
-      ...filters
+async listSchema(payload: ListSchemaDto) {
+  const {
+    page,
+    limit,
+    isActive,
+    apiCategoryId,
+    schemaTypeId,
+    compatibilityModeId,
+    createdBy,
+    updatedBy,
+    sortBy = 'createdAt',
+    sortOrder = 'desc',
+    searchTerm,
+    dropdown = false,
+  } = payload;
 
-    } = payload;
+  const filters: Record<string, any> = {};
 
+  if (isActive !== undefined) filters.isActive = isActive;
+  if (apiCategoryId) filters.apiCategoryId = apiCategoryId;
+  if (schemaTypeId) filters.schemaTypeId = schemaTypeId;
+  if (compatibilityModeId) filters.compatibilityModeId = compatibilityModeId;
+  if (createdBy) filters.createdBy = createdBy;
+  if (updatedBy) filters.updatedBy = updatedBy;
 
-    const result = await this.schemaService.listSchema({
-      page,
-      limit,
-      filters,
-      sortBy,
-      sortOrder,
-      searchTerm,
-      dropdown,
-    });
+  const result = await this.schemaService.listSchema({
+    page,
+    limit,
+    filters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+  });
 
-    const parsedItems = result.items.map((item) => ({
-      ...item,
-      jsonSchema:
-        typeof item.jsonSchema === 'object'
-          ? JSON.stringify(item.jsonSchema)
-          : item.jsonSchema,
-    }));
+  const parsedItems = result.items.map((item) => ({
+    ...item,
+    jsonSchema:
+      typeof item.jsonSchema === 'object'
+        ? JSON.stringify(item.jsonSchema)
+        : item.jsonSchema,
+  }));
 
-    return {
-      items: parsedItems,
-      total: result.total,
-      currentPage: result.page,
-      totalPages: result.totalPages,
-    };
-  }
+  return {
+    items: parsedItems,
+    total: result.total,
+    currentPage: result.page,
+    totalPages: result.totalPages,
+  };
+}
+
 
 }

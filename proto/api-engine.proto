@@ -597,7 +597,7 @@ message UpdateSchemaRequest {
   RequestMetadata meta =12;
 
 }
-message ListSchemaRequest {optional int32 page = 1;optional int32 limit = 2; optional bool isActive = 3;optional string createdBy = 4;optional string updatedBy = 5;bool isDeleted = 6;optional string sortBy=7;optional string sortOrder=8;optional bool dropdown=9;optional string searchTerm=10;optional string apiCategoryId=11;optional string compatibilityModeId=12;}
+message ListSchemaRequest {optional int32 page = 1;optional int32 limit = 2; optional bool isActive = 3;optional string createdBy = 4;optional string updatedBy = 5;bool isDeleted = 6;optional string sortBy=7;optional string sortOrder=8;optional bool dropdown=9;optional string searchTerm=10;optional string apiCategoryId=11;optional string compatibilityModeId=12;optional string schemaTypeId=13;optional string gproductId=14;}
 message SchemaList {
   repeated SchemaResponse items = 1;
   int32 total = 2;
@@ -610,7 +610,7 @@ message SchemaResponse {
   string lobId = 3;
   string apiCategoryId = 4;
   string gProductId=5;
-  string schemaType = 6;
+  string schemaTypeId = 6;
   string version = 7;
   string jsonSchema = 8;
   string compatibilityModeId = 9;
@@ -622,6 +622,7 @@ message SchemaResponse {
   apiCategory apiCategory=15;
   product product=16;
   product compatibilityMode=17;
+  product schemaType=18;
 }
 
 //form blue formBluePrintApiCategories
