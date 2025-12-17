@@ -270,6 +270,9 @@ ALTER TABLE "public"."key_value_store" ADD CONSTRAINT "key_value_store_category_
 ALTER TABLE "public"."key_value_store" ADD CONSTRAINT "key_value_store_parent_key_id_fkey" FOREIGN KEY ("parent_key_id") REFERENCES "public"."key_value_store"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "public"."address" ADD CONSTRAINT "address_address_type_id_fkey" FOREIGN KEY ("address_type_id") REFERENCES "public"."key_value_store"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "public"."address_mapping" ADD CONSTRAINT "address_mapping_address_id_fkey" FOREIGN KEY ("address_id") REFERENCES "public"."address"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey

@@ -56,6 +56,8 @@ rpc CreateWorkflowStepDependency(CreateWorkflowStepDependencyRequest) returns (W
   rpc DeleteOrchestrationKeyValueStore(DeleteRequest) returns (Empty);
 
   rpc GetStatus(GetRequest) returns(GetStatusResponse);
+  rpc GetCurrentStep(GetRequest) returns(GetStepResponse);
+
 
   
 }
@@ -145,6 +147,8 @@ message StepStatus {
   string nextWorkflowCode=14;
   string type=15;
   bool retryable=16;
+  string config=17;
+
 }
 
 
@@ -858,6 +862,11 @@ message GetStatusResponse{
   string elapsedTime=11;
   string estimatedTime=12;
   string errors=13;
+}
+
+message GetStepResponse {
+  string workflowInstanceId=1;
+  StepStatus Step=2;
 }
 
 

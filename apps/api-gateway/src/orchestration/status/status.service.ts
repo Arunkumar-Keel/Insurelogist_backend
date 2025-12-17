@@ -6,6 +6,8 @@ import type { ClientGrpc } from '@nestjs/microservices';
 
 interface IOrchestrationServiceGrpc {
   getStatus(data: { id: string, meta?: Record<string, any> }): Observable<any>;
+  getCurrentStep(data: { id: string, meta?: Record<string, any> }): Observable<any>;
+
  
 }
 @Injectable()
@@ -20,5 +22,9 @@ export class StatusService {
 
     async getStatus(id: string, meta?: Record<string, any>) {
        return await firstValueFrom(this.grpcService.getStatus({ id, meta }));
+     }
+
+      async getCurrentStep(id: string, meta?: Record<string, any>) {
+       return await firstValueFrom(this.grpcService.getCurrentStep({ id, meta }));
      }
 }

@@ -134,4 +134,13 @@ export class ListSchemaDto extends PaginationDto {
   @IsString()
   @IsOptional()
   compatibilityModeId?: string;
+ @ApiProperty({ description: 'schemaType', required: false })
+  @IsString()
+  @IsOptional()
+  schemaTypeId?: string;
+// @ApiProperty({ description: 'gProductId', required: false })
+//   @IsString()
+//   @IsOptional()
+//   gProductId?:string
+  
 }

@@ -377,6 +377,16 @@ LEAD: {
   },
    TRANSFORM : {
     FETCH_SUCCESS: 'TransformFn Dictionary retrieved successfully.',
+  },
+  CURRENTSTEP : {
+    FETCH_SUCCESS: 'Current Step retrieved successfully.',
+  },
+  BANK:{
+    NOT_FOUND:"Bank not found",
+    ALREADY_EXIST:"Branch with name and code already exists for this bank.",
+    BRANCH:"Branch not found",
+  BRANCH_CONTACT_ALREADY_EXIST: "Contact with the same type already exists for this branch"
+
   }
   
 

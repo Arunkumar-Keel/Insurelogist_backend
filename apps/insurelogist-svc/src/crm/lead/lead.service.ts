@@ -41,6 +41,21 @@ async validatePospId(pospId?: string) {
        if (dto.pospId) {
       await this.validatePospId(dto.pospId);
     }
+     let statusId = dto.statusId;
+    let sourceTypeId = dto.sourceTypeId;
+
+    if (!statusId || !sourceTypeId) {
+      const qrKv = await this.repo.findFirst<KeyValueStore>(
+        'keyValueStore',
+        { code: 'QR', isDeleted: false },
+      );
+      if (!qrKv) {
+        return ResponseFactory.notFound('Default QR key value not found');
+      }
+
+      if (!statusId) statusId = qrKv.id;
+      if (!sourceTypeId) sourceTypeId = qrKv.id;
+    }
       const [disposition, status, sourceType] = await Promise.all([
         this.repo.findFirst<KeyValueStore>('keyValueStore', { id: dto.dispositionId }),
         this.repo.findFirst<KeyValueStore>('keyValueStore', { id: dto.statusId }),
@@ -108,9 +123,9 @@ async validatePospId(pospId?: string) {
         dateOfBirth: dto.dateOfBirth
           ? new Date(`${dto.dateOfBirth}T00:00:00.000Z`)
           : null,
-        sourceTypeId: dto.sourceTypeId,
+        sourceTypeId: sourceTypeId,
         pospId: dto.pospId,
-        statusId: dto.statusId,
+        statusId: statusId,
         gProductId: dto.gProductId,
         gSubProductId: dto.gSubProductId,
         dispositionId: dto.dispositionId ?? null,

@@ -928,21 +928,22 @@ message Bank {
   bool isDeleted = 5;
 }
 message Address {
-  string addressLine1 = 1;
-  string addressLine2 = 2;
-  string landmark = 3;
-  string pinCodeId = 4;
-  string cityId = 5;
-  string districtId = 6;
-  string stateId = 7;
-  string countryId = 8;
-  double latitude = 9;
-  double longitude = 10;
-  string createdBy = 11;
-  string updatedBy = 12;
-  PinCode pinCode = 13;
-  City city = 14;
-  EntityType entityType = 15;
+  string id=1;
+  string addressLine1 = 2;
+  string addressLine2 = 3;
+  string landmark = 4;
+  string pinCodeId = 5;
+  string cityId = 6;
+  string districtId = 7;
+  string stateId = 8;
+  string countryId = 9;
+  double latitude = 10;
+  double longitude = 11;
+  string createdBy = 12;
+  string updatedBy = 13;
+  PinCode pinCode = 14;
+  City city = 15;
+  EntityType entityType = 16;
 }
 message PinCode {
   string id = 1;
@@ -1375,10 +1376,11 @@ message ListGeneralDiscountResponse {
 
 
 message Contact {
-  string value = 1;
-  string contactType = 2; 
-  bool primary = 3;            
-  bool isActive = 4;          
+  string id=1;
+  string value = 2;
+  string contactType = 3; 
+  bool primary = 4;            
+  bool isActive = 5;          
 }
 
 
