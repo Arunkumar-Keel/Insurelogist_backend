@@ -38,9 +38,9 @@ async validatePospId(pospId?: string) {
 }
   async createLead(dto: any) {
     try {
-       if (dto.pospId) {
-      await this.validatePospId(dto.pospId);
-    }
+    //    if (dto.pospId) {
+    //   await this.validatePospId(dto.pospId);
+    // }
      let statusId = dto.statusId;
     let sourceTypeId = dto.sourceTypeId;
 
@@ -207,9 +207,9 @@ if (dto.addresses && dto.addresses.length > 0) {
       return ResponseFactory.notFound('Lead not found');
     }
 
-    if (dto.pospId) {
-  await this.validatePospId(dto.pospId);
-}
+//     if (dto.pospId) {
+//   await this.validatePospId(dto.pospId);
+// }
     if (dto.dispositionId) {
       const disposition = await this.repo.findFirst('keyValueStore', {
         id: dto.dispositionId,
