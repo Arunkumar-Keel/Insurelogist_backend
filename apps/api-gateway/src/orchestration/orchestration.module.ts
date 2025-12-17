@@ -11,6 +11,7 @@ import { WorkflowBindingModule } from './workflow-binding/workflow-binding.modul
 import { WorkFlowStepsModule } from './workFlow-steps/workFlow-steps.module';
 import { WorkFlowStepDependencyModule } from './workFlow-stepDependency/workflow-step-dependency.module';
 import { StatusModule } from './status/status.module';
+import { GRPC_CHANNEL_OPTIONS } from "@app/shared";
 
 @Module({
   imports: [
@@ -24,22 +25,13 @@ import { StatusModule } from './status/status.module';
           const port = configService.get<string>("GRPC_ORCHESTRATION_SVC_PORT");
           const url = `${host}:${port}`;
 
-          const channelOptions = {
-            "grpc.keepalive_time_ms": 15000,
-            "grpc.keepalive_timeout_ms": 5000,
-            "grpc.keepalive_permit_without_calls": 1,
-            "grpc.max_connection_idle_ms": 600000,
-            "grpc.max_send_message_length": -1,
-            "grpc.max_receive_message_length": -1,
-          };
-
           return {
             transport: Transport.GRPC,
             options: {
               package: "orchestration_svc",
               protoPath: join(process.cwd(), "proto/orchestration.proto"),
               url,
-              channelOptions
+              channelOptions: GRPC_CHANNEL_OPTIONS
             },
           };
         },

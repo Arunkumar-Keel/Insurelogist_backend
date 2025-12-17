@@ -17,3 +17,6 @@ export * from './utils/service-info.util';
 // export * from '../../config/src/config/validation-schema';
 
 export * from './database';
+
+//constants
+export * from "./constants/grpc.constants";

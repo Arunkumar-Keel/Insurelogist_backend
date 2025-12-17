@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { KeyValueCategoryModule } from './crm/key-value-category/key-value-category.module';
 import { KeyValueStoreModule } from './crm/key-value-store/key-value-store.module';
 import { LeadModule } from './crm/lead/lead.module';
+import { GRPC_CHANNEL_OPTIONS } from "@app/shared";
 
 @Module({
   imports: [
@@ -15,16 +16,7 @@ import { LeadModule } from './crm/lead/lead.module';
         useFactory: (configService: ConfigService) => {
           const host = configService.get<string>('GRPC_INSURELOGIST_HOST');
           const port = configService.get<string>("GRPC_INSURELOGIST_PORT");
-          const url = `${host}:${port}`;     
-          
-          const channelOptions = {
-            "grpc.keepalive_time_ms": 15000,
-            "grpc.keepalive_timeout_ms": 5000,
-            "grpc.keepalive_permit_without_calls": 1,
-            "grpc.max_connection_idle_ms": 600000,
-            "grpc.max_send_message_length": -1,
-            "grpc.max_receive_message_length": -1,
-          };
+          const url = `${host}:${port}`;               
 
           return {
             transport: Transport.GRPC,
@@ -32,7 +24,7 @@ import { LeadModule } from './crm/lead/lead.module';
               package: "insurelogist",
               protoPath: join(process.cwd(), "proto/insurelogist.proto"),
               url,
-              channelOptions
+              channelOptions: GRPC_CHANNEL_OPTIONS
             },
           };
         },

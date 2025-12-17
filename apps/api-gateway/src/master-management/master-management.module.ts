@@ -23,6 +23,9 @@ import { GeneralBankModule } from './general-bank/general-bank.module';
 import { MotorBodyTypeModule } from './motor-body-type/motor-body-type.module';
 import { generalInsurerMasterModule } from './general-insurer/general-insurer.module';
 import { BulkUploadModule } from './bulk-upload/bulk-upload.module';
+import { GRPC_CHANNEL_OPTIONS } from "@app/shared";
+
+
 @Module({
   imports: [
     ClientsModule.registerAsync([
@@ -33,15 +36,6 @@ import { BulkUploadModule } from './bulk-upload/bulk-upload.module';
           const host = configService.get<string>('GRPC_MASTER_MANAGEMENT_HOST');
           const port = configService.get<string>("GRPC_MASTER_MANAGEMENT_PORT");
           const url = `${host}:${port}`;  
-          
-          const channelOptions = {
-            "grpc.keepalive_time_ms": 15000,
-            "grpc.keepalive_timeout_ms": 5000,
-            "grpc.keepalive_permit_without_calls": 1,
-            "grpc.max_connection_idle_ms": 600000,
-            "grpc.max_send_message_length": -1,
-            "grpc.max_receive_message_length": -1,
-          };
 
           return {
             transport: Transport.GRPC,
@@ -49,7 +43,7 @@ import { BulkUploadModule } from './bulk-upload/bulk-upload.module';
               package: "masters",
               protoPath: join(process.cwd(), "proto/master.proto"),
               url,
-              channelOptions,
+              channelOptions: GRPC_CHANNEL_OPTIONS
             },
           };
         },
