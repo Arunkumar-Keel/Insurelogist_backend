@@ -1,4 +1,8 @@
-import { PrismaClient } from "@prisma/client-api-engine";
+//change client import to match the service being exported
+//folder: apps/**svc name**/prisma
+//change export to path
+
+import { PrismaClient } from "@prisma/client-orchestration";
 import * as fs from "fs";
 import * as path from "path";
 
@@ -7,7 +11,7 @@ const prisma = new PrismaClient();
 const SCHEMA_PATH = path.join(
   process.cwd(),
   "apps",
-  "api-engine-svc",
+  "orchestration-svc",
   "prisma",
   "schema.prisma"
 );
@@ -58,10 +62,9 @@ async function getAllModelNames() {
 async function exportAllToCSV() {
   const models = await getAllModelNames();
 
-  const exportDir = path.join(process.cwd(), "exports", "api-engine");
+  const exportDir = path.join(process.cwd(), "exports", "orchestration-svc");
 
   fs.mkdirSync(exportDir, { recursive: true });
-
 
   for (const model of models) {
     try {
@@ -97,7 +100,6 @@ async function exportAllToCSV() {
 
       const filePath = path.join(exportDir, `${model}.csv`);
       fs.writeFileSync(filePath, csvLines.join("\n"), "utf-8");
-
     } catch (err) {
       console.error(`Error exporting ${model}:`, err);
     }

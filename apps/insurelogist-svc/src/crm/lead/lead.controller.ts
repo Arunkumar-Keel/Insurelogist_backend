@@ -5,96 +5,102 @@ import { CreateLeadRequestDto, UpdateLeadRequestDto } from './dto/lead.dto';
 
 @Controller('lead')
 export class LeadController {
-  constructor(private readonly leadService: LeadService) {}
-     @GrpcMethod('InsurelogistService', 'CreateLead')
-async createLead(dto: CreateLeadRequestDto) {
-  const { lead, addresses, contacts } = dto; 
-  const result = await this.leadService.createLead({
-    ...lead,
-    addresses,
-    contacts,
-  });
+  constructor(private readonly leadService: LeadService) { }
 
-  return result;
-}
 
-@GrpcMethod('InsurelogistService', 'updateLead')
-async updateLead(dto: UpdateLeadRequestDto) {
-  const { lead, addresses, contacts } = dto;
-  return await this.leadService.updateLead(
-    lead.id,
-    {
+  @GrpcMethod('InsurelogistService', 'CreateLead')
+  async createLead(dto: CreateLeadRequestDto) {
+    const { lead, addresses, contacts } = dto;
+    const meta = lead?.meta;
+    const result = await this.leadService.createLead({
       ...lead,
       addresses,
       contacts,
-    }
-  );
-}
+    }, meta);
 
-@GrpcMethod('InsurelogistService', 'GetLead')
-  async getLead (payload: { id: string }) {
-    const { id } = payload;
-    const lead = await this.leadService.getLead (id);
-    return lead;
+    return result;
   }
 
-@GrpcMethod('InsurelogistService', 'ListLead')
-async listLead(payload: any): Promise<{
-  items: any[];
-  total: number;
-  page: number;
-  limit: number;
-  totalPages?: number;
-}> {
-  const {
-    page = 1,
-    limit = 10,
-    isActive,
-    sourceTypeId,
-    createdBy,
-    updatedBy,
-    pospId,
-    statusId,
-    gProductId,
-    gSubProductId,
-    dispositionId,
-    sortBy = 'createdAt',
-    sortOrder = 'desc',
-    searchTerm,
-    dropdown = false
-  } = payload;
-  const filters: Record<string, any> = {};
-  if (isActive !== undefined) filters.isActive = isActive;
-  if (sourceTypeId) filters.sourceTypeId = sourceTypeId;
-  if (createdBy) filters.createdBy = createdBy;
-  if (updatedBy) filters.updatedBy = updatedBy;
-  if (pospId !== undefined) filters.pospId = pospId;
-  if (statusId !== undefined) filters.statusId = statusId;
-  if (gProductId !== undefined) filters.gProductId = gProductId;
-  if (gSubProductId !== undefined) filters.gSubProductId = gSubProductId;
-  if (dispositionId !== undefined) filters.dispositionId = dispositionId;
 
-  const result = await this.leadService.listLead({
-    page,
-    limit,
-    searchTerm,
-    sortBy,
-    sortOrder,
-    dropdown,
-    filters, 
-  });
 
-  return {
-    items: result.items,
-    total: result.total,
-    page: result.page,
-    limit: result.limit,
-    totalPages: result.totalPages,
-  };
-}
-  @GrpcMethod('InsurelogistService', 'DeleteLead')
-      async DeleteLead(data: { ids: string[] }) {
-        await this.leadService.deleteLead(data.ids); return {};
+  @GrpcMethod('InsurelogistService', 'updateLead')
+  async updateLead(dto: UpdateLeadRequestDto) {
+    const { lead, addresses, contacts } = dto;
+  return await this.leadService.updateLead(
+      lead.id,
+      {
+        ...lead,
+        addresses,
+        contacts,
       }
+    );
+    ;
+  }
+
+  @GrpcMethod('InsurelogistService', 'GetLead')
+  async getLead(payload: { id: string }) {
+    const { id } = payload;
+    return await this.leadService.getLead(id);
+
+  }
+
+  @GrpcMethod('InsurelogistService', 'ListLead')
+  async listLead(payload: any): Promise<{
+    items: any[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages?: number;
+  }> {
+    const {
+      page = 1,
+      limit = 10,
+      isActive,
+      sourceTypeId,
+      createdBy,
+      updatedBy,
+      pospId,
+      statusId,
+      gProductId,
+      gSubProductId,
+      dispositionId,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      searchTerm,
+      dropdown = false
+    } = payload;
+    const filters: Record<string, any> = {};
+    if (isActive !== undefined) filters.isActive = isActive;
+    if (sourceTypeId) filters.sourceTypeId = sourceTypeId;
+    if (createdBy) filters.createdBy = createdBy;
+    if (updatedBy) filters.updatedBy = updatedBy;
+    if (pospId !== undefined) filters.pospId = pospId;
+    if (statusId !== undefined) filters.statusId = statusId;
+    if (gProductId !== undefined) filters.gProductId = gProductId;
+    if (gSubProductId !== undefined) filters.gSubProductId = gSubProductId;
+    if (dispositionId !== undefined) filters.dispositionId = dispositionId;
+
+    const result = await this.leadService.listLead({
+      page,
+      limit,
+      searchTerm,
+      sortBy,
+      sortOrder,
+      dropdown,
+      filters,
+    });
+
+    return {
+      items: result.items,
+      total: result.total,
+      page: result.page,
+      limit: result.limit,
+      totalPages: result.totalPages,
+    };
+  }
+  @GrpcMethod('InsurelogistService', 'DeleteLead')
+  async DeleteLead(data: { ids: string[] }) {
+    await this.leadService.deleteLead(data.ids); return {};
+  }
 
 }

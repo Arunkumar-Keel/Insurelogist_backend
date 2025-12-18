@@ -5,3 +5,13 @@ export interface EntityType {
   description?: string;
   isActive?: boolean;
 }
+
+export interface RequestMetadata {
+  requestId?: string;
+  correlationId?: string;
+  ipAddress?: string;
+  userAgent?: string;
+  createdBy?: string;
+  updatedBy?: string;
+  additional?: Record<string, string>;
+}
