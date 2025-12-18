@@ -45,7 +45,6 @@ export class LeadService {
 
    async getLead (id: string) {
      let result=  await firstValueFrom(this.grpcService.getLead ({ id }));
-     console.log(result,"result")
      return result
     }
 

@@ -139,7 +139,6 @@ export class WorkflowDictionaryService {
       subproduct: subproductDetails,
       workflowCategory,
     };
-    console.log(result, "hhhh")
 
     return result;
   }
