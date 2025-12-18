@@ -11,60 +11,65 @@ export class TransformFnDictionaryController {
   async getTransformFnDictionary(payload: { id: string }) {
     const { id } = payload;
     const mapping = await this.transformFnDictionaryService.getTransformFnDictionary(id);
-    return {
+    let result = {
       ...mapping,
-      sampleInput: JSON.stringify(mapping.sampleInput),
-      sampleOutput: JSON.stringify(mapping.sampleOutput),
-      configSchema:JSON.stringify(mapping.configSchema),
+      sampleInput:  mapping.sampleOutput?JSON.stringify(mapping.sampleInput):null,
+      sampleOutput: mapping.sampleOutput?JSON.stringify(mapping.sampleOutput):null,
+      configSchema: mapping.configSchema
+        ? JSON.stringify(mapping.configSchema)
+        : null,
     }
+    return result
   };
 
-   @GrpcMethod('ApiEngineService', 'ListTransformFnDictionary')
-     async listTransformFnDictionary(payload: ListTransformFnDictionaryDto): Promise<{
-       items: any[];
-       total: number;
-       currentPage: number;
-       totalPages: number;
-     }> {
-       const {
-         page,
-         limit,
-         isActive,
-         category,
-         code,
-         createdBy,
-         updatedBy,
-         sortBy = 'createdAt',
-         sortOrder = 'desc',
-         searchTerm,
-         dropdown = false,
-   
-       } = payload;
-       const filters = { isActive, createdBy, updatedBy,code,category};
-   
-       const result = await this.transformFnDictionaryService.listTransformFnDictionary({
-         page,
-         limit,
-         filters,
-         sortBy,
-         sortOrder,
-         searchTerm,
-         dropdown,
-       });
-   
-   
+  @GrpcMethod('ApiEngineService', 'ListTransformFnDictionary')
+  async listTransformFnDictionary(payload: ListTransformFnDictionaryDto): Promise<{
+    items: any[];
+    total: number;
+    currentPage: number;
+    totalPages: number;
+  }> {
+    const {
+      page,
+      limit,
+      isActive,
+      category,
+      code,
+      createdBy,
+      updatedBy,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      searchTerm,
+      dropdown = false,
+
+    } = payload;
+    const filters = { isActive, createdBy, updatedBy, code, category };
+
+    const result = await this.transformFnDictionaryService.listTransformFnDictionary({
+      page,
+      limit,
+      filters,
+      sortBy,
+      sortOrder,
+      searchTerm,
+      dropdown,
+    });
+
+
     const items = result.items.map((transform) => ({
-       ...transform,
-       sampleInput: JSON.stringify(transform.sampleInput),
-       sampleOutput: JSON.stringify(transform.sampleOutput),
-       configSchema:JSON.stringify(transform.configSchema),
-     }));
-       return {
-         items:items,
-         total: result.total,
-         currentPage: result.page,
-         totalPages: result.totalPages,
-       };
-     }
-  
+      ...transform,
+        sampleInput:  transform.sampleOutput?JSON.stringify(transform.sampleInput):null,
+      sampleOutput: transform.sampleOutput?JSON.stringify(transform.sampleOutput):null,
+      configSchema: transform.configSchema
+        ? JSON.stringify(transform.configSchema)
+        : null,
+    }));
+    return {
+      items: items,
+      total: result.total,
+      currentPage: result.page,
+      totalPages: result.totalPages,
+    };
+  }
+
 }
