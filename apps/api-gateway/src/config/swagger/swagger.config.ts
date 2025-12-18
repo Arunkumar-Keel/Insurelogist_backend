@@ -78,7 +78,14 @@ export class SwaggerDocumentationConfig {
       .setTitle("IPL API Gateway")
       .setDescription("REST API → gRPC microservices")
       .setVersion("1.6")
-      .addBearerAuth();
+      .addBearerAuth(
+    {
+      type: 'http',
+      scheme: 'bearer',
+      bearerFormat: 'JWT',
+    },
+    'access-token',
+  );
 
     this.applyServers(builder);
     const config = builder.build();
@@ -111,7 +118,14 @@ export class SwaggerDocumentationConfig {
       .setTitle(serviceConfig.title)
       .setDescription(serviceConfig.description)
       .setVersion(serviceConfig.version)
-      .addBearerAuth();
+        .addBearerAuth(
+    {
+      type: 'http',
+      scheme: 'bearer',
+      bearerFormat: 'JWT',
+    },
+    'access-token',
+  );
 
     this.applyServers(builder);
     const config = builder.build();

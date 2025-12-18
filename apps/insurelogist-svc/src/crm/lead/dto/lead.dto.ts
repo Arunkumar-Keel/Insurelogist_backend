@@ -10,6 +10,7 @@ import { Type } from 'class-transformer';
 import { ContactDto } from './contact.dto';
 import { AddressDto } from './address.dto';
 import { PartialType } from '@nestjs/mapped-types';
+import { RequestMetadata } from '../interface/lead.interface';
 
 export class LeadDto {
   @IsString() firstName: string;
@@ -23,6 +24,10 @@ export class LeadDto {
   @IsOptional() @IsString() dispositionId?: string;
   @IsOptional() @IsString() remarks?: string;
   @IsOptional() @IsBoolean() isActive?: boolean = true;
+   @IsOptional()
+  @IsString()
+  authToken?: string;
+  meta?: RequestMetadata;
 }
 
 export class UpdateLeadDto extends PartialType(LeadDto) {
