@@ -9,234 +9,232 @@ import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
 import { FieldDictionary } from './interface/field-dictionary.interface';
 import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
+import { safe } from '@app/shared/utils/safe-execute';
 
 @Injectable()
 export class FieldDictionaryService {
   private readonly repo: RepositoryService;
   constructor(private readonly prisma: PrismaService,
-        private readonly grpcValidator: DynamicGrpcValidationService,
-          private readonly auditHelper: AuditPublisher,
-            @Inject('LOGGER') private readonly logger: Logger,
-    
+    private readonly grpcValidator: DynamicGrpcValidationService,
+    private readonly auditHelper: AuditPublisher,
+    @Inject('LOGGER') private readonly logger: Logger,
+
   ) {
     this.repo = new RepositoryService(prisma);
   }
 
- async createFieldDictionary(payload: { meta?: any } & FieldDictionaryDto) {
-  const { meta, ...dto } = payload;
-  try {
-    const dataType = await this.repo.findFirst('apiEngineKeyValueStore', {
-      id: dto.dataTypeId,
-      isDeleted: false,
-    });
-    if (!dataType) {
-      this.logger.warn(
-        {
-          action: 'CREATE_FIELD_DICTIONARY_DATA_TYPE_NOT_FOUND',
-          dataTypeId: dto.dataTypeId,
-        },
-        'Data type not found for Field Dictionary creation',
-      );
-      return ResponseFactory.notFound(
-        ResponseMessages.FIELD_DICTIONARY.DATA_TYPE_NOT_FOUND,
-      );
-    }
-
-    // Validate Widget Type (optional)
-    if (dto.widgetTypeId) {
-      const widgetType = await this.repo.findFirst('apiEngineKeyValueStore', {
-        id: dto.widgetTypeId,
+  async createFieldDictionary(payload: { meta?: any } & FieldDictionaryDto) {
+    const { meta, ...dto } = payload;
+    try {
+      const dataType = await this.repo.findFirst('apiEngineKeyValueStore', {
+        id: dto.dataTypeId,
         isDeleted: false,
       });
-      if (!widgetType) {
+      if (!dataType) {
         this.logger.warn(
           {
-            action: 'CREATE_FIELD_DICTIONARY_WIDGET_TYPE_NOT_FOUND',
-            widgetTypeId: dto.widgetTypeId,
+            action: 'CREATE_FIELD_DICTIONARY_DATA_TYPE_NOT_FOUND',
+            dataTypeId: dto.dataTypeId,
           },
-          'Widget type not found for Field Dictionary creation',
+          'Data type not found for Field Dictionary creation',
         );
         return ResponseFactory.notFound(
-          ResponseMessages.FIELD_DICTIONARY.WIDGET_TYPE_NOT_FOUND,
+          ResponseMessages.FIELD_DICTIONARY.DATA_TYPE_NOT_FOUND,
         );
       }
-    }
 
-    // Validate Category
-    const fieldCategory = await this.repo.findFirst('apiEngineKeyValueStore', {
-      id: dto.fieldCategoryId,
-      isDeleted: false,
-    });
-    if (!fieldCategory) {
-      this.logger.warn(
-        {
-          action: 'CREATE_FIELD_DICTIONARY_CATEGORY_NOT_FOUND',
-          fieldCategoryId: dto.fieldCategoryId,
-        },
-        'Field category not found',
+      // Validate Widget Type (optional)
+      if (dto.widgetTypeId) {
+        const widgetType = await this.repo.findFirst('apiEngineKeyValueStore', {
+          id: dto.widgetTypeId,
+          isDeleted: false,
+        });
+        if (!widgetType) {
+          this.logger.warn(
+            {
+              action: 'CREATE_FIELD_DICTIONARY_WIDGET_TYPE_NOT_FOUND',
+              widgetTypeId: dto.widgetTypeId,
+            },
+            'Widget type not found for Field Dictionary creation',
+          );
+          return ResponseFactory.notFound(
+            ResponseMessages.FIELD_DICTIONARY.WIDGET_TYPE_NOT_FOUND,
+          );
+        }
+      }
+
+      // Validate Category
+      const fieldCategory = await this.repo.findFirst('apiEngineKeyValueStore', {
+        id: dto.fieldCategoryId,
+        isDeleted: false,
+      });
+      if (!fieldCategory) {
+        this.logger.warn(
+          {
+            action: 'CREATE_FIELD_DICTIONARY_CATEGORY_NOT_FOUND',
+            fieldCategoryId: dto.fieldCategoryId,
+          },
+          'Field category not found',
+        );
+        return ResponseFactory.notFound(
+          ResponseMessages.FIELD_DICTIONARY.CATEGORY_NOT_FOUND,
+        );
+      }
+
+      // Validate Product
+      if (!dto.gProductId) {
+        this.logger.warn(
+          {
+            action: 'CREATE_FIELD_DICTIONARY_MISSING_PRODUCT',
+          },
+          'gProductId missing in Field Dictionary creation',
+        );
+        return ResponseFactory.badRequest('Missing required field: gProductId');
+      }
+
+      const product = await this.grpcValidator.verify(
+        'masters',
+        'getGeneralKeyValueStore',
+        { id: dto.gProductId },
+        'general product',
+        { returnData: true },
       );
-      return ResponseFactory.notFound(
-        ResponseMessages.FIELD_DICTIONARY.CATEGORY_NOT_FOUND,
-      );
-    }
 
-    // Validate Product
-    if (!dto.gProductId) {
-      this.logger.warn(
-        {
-          action: 'CREATE_FIELD_DICTIONARY_MISSING_PRODUCT',
-        },
-        'gProductId missing in Field Dictionary creation',
-      );
-      return ResponseFactory.badRequest('Missing required field: gProductId');
-    }
+      if (!product) {
+        this.logger.warn(
+          {
+            action: 'CREATE_FIELD_DICTIONARY_PRODUCT_NOT_FOUND',
+            gProductId: dto.gProductId,
+          },
+          'Product not found for Field Dictionary creation',
+        );
+        return ResponseFactory.notFound(
+          ResponseMessages.FIELD_DICTIONARY.PRODUCT_NOT_FOUND,
+        );
+      }
 
-    const product = await this.grpcValidator.verify(
-      'masters',
-      'getGeneralKeyValueStore',
-      { id: dto.gProductId },
-      'general product',
-      { returnData: true },
-    );
-
-    if (!product) {
-      this.logger.warn(
-        {
-          action: 'CREATE_FIELD_DICTIONARY_PRODUCT_NOT_FOUND',
-          gProductId: dto.gProductId,
-        },
-        'Product not found for Field Dictionary creation',
-      );
-      return ResponseFactory.notFound(
-        ResponseMessages.FIELD_DICTIONARY.PRODUCT_NOT_FOUND,
-      );
-    }
-
-    // Check duplicate
-    const existingField = await this.repo.findFirst('fieldDictionary', {
-      gProductId: dto.gProductId,
-      name: dto.name,
-      fieldCategoryId: dto.fieldCategoryId,
-      isDeleted: false,
-    });
-
-    if (existingField) {
-      this.logger.warn(
-        {
-          action: 'CREATE_FIELD_DICTIONARY_DUPLICATE',
-          name: dto.name,
-          gProductId: dto.gProductId,
-        },
-        'Field Dictionary already exists',
-      );
-      return ResponseFactory.conflict(
-        ResponseMessages.FIELD_DICTIONARY.ALREADY_EXISTS,
-      );
-    }
-
-   
-
-    const newField = await this.repo.create< FieldDictionary, Partial<FieldDictionary> >(
-      'fieldDictionary',
-      {
-        name: dto.name,
-        label: dto.label,
-        dataTypeId: dto.dataTypeId,
-        constraints: dto.constraints,
-        widgetTypeId: dto.widgetTypeId,
-        widgetOptions: dto.widgetOptions,
-        fieldCategoryId: dto.fieldCategoryId,
-        isRequired: dto.isRequired,
+      // Check duplicate
+      const existingField = await this.repo.findFirst('fieldDictionary', {
         gProductId: dto.gProductId,
-        description: dto.description,
-        isActive: dto.isActive ?? true,
-      },
-    );
+        name: dto.name,
+        fieldCategoryId: dto.fieldCategoryId,
+        isDeleted: false,
+      });
 
-    this.logger.info(
-      {
-        action: 'CREATE_FIELD_DICTIONARY_SUCCESS',
-        fieldId: newField.id,
-        name: newField.name,
-      },
-      'Field Dictionary created successfully',
-    );
+      if (existingField) {
+        this.logger.warn(
+          {
+            action: 'CREATE_FIELD_DICTIONARY_DUPLICATE',
+            name: dto.name,
+            gProductId: dto.gProductId,
+          },
+          'Field Dictionary already exists',
+        );
+        return ResponseFactory.conflict(
+          ResponseMessages.FIELD_DICTIONARY.ALREADY_EXISTS,
+        );
+      }
 
-    // AUDIT LOG
-    await this.auditHelper
-      .log({
-        entityId: newField.id,
-        actionDesc: 'CREATE',
-        sourceService: 'api-engine-service',
-        severity: 'INFO',
-        fullAfterData: newField,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      })
-      .catch((err) =>
-        this.logger.error({
-          action: 'AUDIT_LOG_FAILED',
-          error: err.message,
-        }),
+
+
+      const newField = await this.repo.create<FieldDictionary, Partial<FieldDictionary>>(
+        'fieldDictionary',
+        {
+          name: dto.name,
+          label: dto.label,
+          dataTypeId: dto.dataTypeId,
+          constraints: dto.constraints,
+          widgetTypeId: dto.widgetTypeId,
+          widgetOptions: dto.widgetOptions,
+          fieldCategoryId: dto.fieldCategoryId,
+          isRequired: dto.isRequired,
+          gProductId: dto.gProductId,
+          description: dto.description,
+          isActive: dto.isActive ?? true,
+        },
       );
 
-    return newField;
-  } catch (error) {
-    this.logger.error(
-      {
-        action: 'CREATE_FIELD_DICTIONARY_ERROR',
-        error: error.message,
-        stack: error.stack,
-        dto,
-      },
-      'Error occurred while creating Field Dictionary',
-    );
-
-    // Error audit log
-    await this.auditHelper
-      .log({
-        actionDesc: 'CREATE',
-        sourceService: 'api-engine-service',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      })
-      .catch((err) =>
-        this.logger.error({
-          action: 'AUDIT_LOG_FAILED',
-          error: err.message,
-        }),
+      this.logger.info(
+        {
+          action: 'CREATE_FIELD_DICTIONARY_SUCCESS',
+          fieldId: newField.id,
+          name: newField.name,
+        },
+        'Field Dictionary created successfully',
       );
 
-    throw error;
+      // AUDIT LOG
+      await this.auditHelper
+        .log({
+          entityId: newField.id,
+          actionDesc: 'CREATE',
+          sourceService: 'api-engine-service',
+          severity: 'INFO',
+          fullAfterData: newField,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) =>
+          this.logger.error({
+            action: 'AUDIT_LOG_FAILED',
+            error: err.message,
+          }),
+        );
+
+      return newField;
+    } catch (error) {
+      this.logger.error(
+        {
+          action: 'CREATE_FIELD_DICTIONARY_ERROR',
+          error: error.message,
+          stack: error.stack,
+          dto,
+        },
+        'Error occurred while creating Field Dictionary',
+      );
+
+      // Error audit log
+      await this.auditHelper
+        .log({
+          actionDesc: 'CREATE',
+          sourceService: 'api-engine-service',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) =>
+          this.logger.error({
+            action: 'AUDIT_LOG_FAILED',
+            error: err.message,
+          }),
+        );
+
+      throw error;
+    }
   }
-}
 
 
-async getFieldDictionary(id: string, meta?: any) {
+  async getFieldDictionary(id: string, meta?: any) {
   try {
-   const field = await this.repo.findFirst<FieldDictionary>(
-  'fieldDictionary',
-  {
-    id,
-    isDeleted: false,
-  }
-);
+    const field = await this.repo.findFirst<FieldDictionary>(
+      'fieldDictionary',
+      { id, isDeleted: false },
+    );
+
     if (!field) {
       this.logger.warn(
-        {
-          action: 'GET_FIELD_DICTIONARY_NOT_FOUND',
-          fieldId: id,
-        },
+        { action: 'GET_FIELD_DICTIONARY_NOT_FOUND', fieldId: id },
         'Field Dictionary not found',
       );
 
-      return ResponseFactory.notFound(ResponseMessages.FIELD_DICTIONARY.NOT_FOUND);
+      return ResponseFactory.notFound(
+        ResponseMessages.FIELD_DICTIONARY.NOT_FOUND,
+      );
     }
 
     const [dataType, widgetType, fieldCategory] = await Promise.all([
@@ -262,23 +260,50 @@ async getFieldDictionary(id: string, meta?: any) {
         : null,
     ]);
 
-    const product = field.gProductId
-      ? await this.grpcValidator.verify(
+    if (!dataType || !widgetType || !fieldCategory) {
+      this.logger.warn(
+        {
+          action: 'GET_FIELD_DICTIONARY_KV_MISSING',
+          fieldId: id,
+        },
+        'Required key-value dependencies missing',
+      );
+
+      return ResponseFactory.notFound(
+        ResponseMessages.FIELD_DICTIONARY.NOT_FOUND,
+      );
+    }
+
+    let product :any= null;
+
+    if (field.gProductId) {
+      try {
+        product = await this.grpcValidator.verify(
           'masters',
           'GetGeneralKeyValueStore',
           { id: field.gProductId },
           'general product',
           { returnData: true },
-        )
-      : null;
+        );
+      } catch (err) {
+        this.logger.warn(
+          {
+            action: 'GET_FIELD_DICTIONARY_PRODUCT_NOT_FOUND',
+            gProductId: field.gProductId,
+            error: err.message,
+          },
+          'Associated product not found via gRPC',
+        );
 
-    if (field.gProductId && !product) {
-      this.logger.warn(
-        {
-          action: 'GET_FIELD_DICTIONARY_PRODUCT_NOT_FOUND',
-          gProductId: field.gProductId,
-        },
-        'Associated product not found',
+        return ResponseFactory.notFound(
+          ResponseMessages.FIELD_DICTIONARY.NOT_FOUND,
+        );
+      }
+    }
+
+    if (!product) {
+      return ResponseFactory.notFound(
+        ResponseMessages.FIELD_DICTIONARY.NOT_FOUND,
       );
     }
 
@@ -289,14 +314,6 @@ async getFieldDictionary(id: string, meta?: any) {
       widgetType,
       fieldCategory,
     };
-
-    this.logger.info(
-      {
-        action: 'GET_FIELD_DICTIONARY_SUCCESS',
-        fieldId: id,
-      },
-      'Field Dictionary fetched successfully',
-    );
 
     await this.auditHelper
       .log({
@@ -310,12 +327,17 @@ async getFieldDictionary(id: string, meta?: any) {
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
       })
-      .catch((err) =>
+      .catch(err =>
         this.logger.error({
           action: 'AUDIT_LOG_FAILED',
           error: err.message,
         }),
       );
+
+    this.logger.info(
+      { action: 'GET_FIELD_DICTIONARY_SUCCESS', fieldId: id },
+      'Field Dictionary fetched successfully',
+    );
 
     return result;
   } catch (error) {
@@ -340,7 +362,7 @@ async getFieldDictionary(id: string, meta?: any) {
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
       })
-      .catch((err) =>
+      .catch(err =>
         this.logger.error({
           action: 'AUDIT_LOG_FAILED',
           error: err.message,
@@ -353,266 +375,267 @@ async getFieldDictionary(id: string, meta?: any) {
 
 
 
-async updateFieldDictionary(
-  id: string,
-  dto: UpdateFieldDictionaryDto,
-  meta?: any,
-) {
-  try {
-    const existing = await this.repo.findFirst<FieldDictionary>(
-      'fieldDictionary',
-      { id, isDeleted: false },
-    );
-    if (!existing) {
-      this.logger.warn(
-        { action: 'UPDATE_FIELD_DICTIONARY_NOT_FOUND', fieldId: id },
-        'Field Dictionary not found',
+
+  async updateFieldDictionary(
+    id: string,
+    dto: UpdateFieldDictionaryDto,
+    meta?: any,
+  ) {
+    try {
+      const existing = await this.repo.findFirst<FieldDictionary>(
+        'fieldDictionary',
+        { id, isDeleted: false },
       );
-      return ResponseFactory.notFound(
-        ResponseMessages.FIELD_DICTIONARY.NOT_FOUND,
+      if (!existing) {
+        this.logger.warn(
+          { action: 'UPDATE_FIELD_DICTIONARY_NOT_FOUND', fieldId: id },
+          'Field Dictionary not found',
+        );
+        return ResponseFactory.notFound(
+          ResponseMessages.FIELD_DICTIONARY.NOT_FOUND,
+        );
+      }
+
+
+      if (dto.dataTypeId) {
+        const dataType = await this.repo.findFirst('apiEngineKeyValueStore', {
+          id: dto.dataTypeId,
+          isDeleted: false,
+        });
+
+        if (!dataType) {
+          this.logger.warn(
+            {
+              action: 'UPDATE_FIELD_DICTIONARY_DATA_TYPE_NOT_FOUND',
+              dataTypeId: dto.dataTypeId,
+            },
+            'Data type not found in update',
+          );
+          return ResponseFactory.notFound(
+            ResponseMessages.FIELD_DICTIONARY.DATA_TYPE_NOT_FOUND,
+          );
+        }
+      }
+
+
+      if (dto.widgetTypeId) {
+        const widgetType = await this.repo.findFirst('apiEngineKeyValueStore', {
+          id: dto.widgetTypeId,
+          isDeleted: false,
+        });
+
+        if (!widgetType) {
+          this.logger.warn(
+            {
+              action: 'UPDATE_FIELD_DICTIONARY_WIDGET_TYPE_NOT_FOUND',
+              widgetTypeId: dto.widgetTypeId,
+            },
+            'Widget type not found',
+          );
+          return ResponseFactory.notFound(
+            ResponseMessages.FIELD_DICTIONARY.WIDGET_TYPE_NOT_FOUND,
+          );
+        }
+      }
+      if (dto.fieldCategoryId) {
+        const category = await this.repo.findFirst('apiEngineKeyValueStore', {
+          id: dto.fieldCategoryId,
+          isDeleted: false,
+        });
+
+        if (!category) {
+          this.logger.warn(
+            {
+              action: 'UPDATE_FIELD_DICTIONARY_CATEGORY_NOT_FOUND',
+              fieldCategoryId: dto.fieldCategoryId,
+            },
+            'Category not found',
+          );
+          return ResponseFactory.notFound(
+            ResponseMessages.FIELD_DICTIONARY.CATEGORY_NOT_FOUND,
+          );
+        }
+      }
+
+      let product = null;
+
+      if (dto.gProductId) {
+        const productData = await this.grpcValidator.verify(
+          'masters',
+          'GetGeneralKeyValueStore',
+          { id: dto.gProductId },
+          'general product',
+          { returnData: true },
+        );
+
+        if (!productData) {
+          this.logger.warn(
+            {
+              action: 'UPDATE_FIELD_DICTIONARY_PRODUCT_NOT_FOUND',
+              gProductId: dto.gProductId,
+            },
+            'Product not found for update',
+          );
+          return ResponseFactory.notFound(
+            ResponseMessages.FIELD_DICTIONARY.PRODUCT_NOT_FOUND,
+          );
+        }
+
+        product = productData;
+      }
+      if (dto.name || dto.fieldCategoryId || dto.gProductId) {
+        const duplicate = await this.repo.findFirst('fieldDictionary', {
+          id: { not: id },
+          name: dto.name ?? existing.name,
+          gProductId: dto.gProductId ?? existing.gProductId,
+          fieldCategoryId: dto.fieldCategoryId ?? existing.fieldCategoryId,
+          isDeleted: false,
+        });
+
+        if (duplicate) {
+          this.logger.warn(
+            {
+              action: 'UPDATE_FIELD_DICTIONARY_DUPLICATE',
+              name: dto.name,
+            },
+            'Duplicate Field Dictionary found',
+          );
+          return ResponseFactory.conflict(
+            ResponseMessages.FIELD_DICTIONARY.ALREADY_EXISTS,
+          );
+        }
+      }
+
+      const updated = await this.repo.update<FieldDictionary, Partial<FieldDictionary>>(
+        'fieldDictionary',
+        { id },
+        {
+          name: dto.name ?? existing.name,
+          label: dto.label ?? existing.label,
+          dataTypeId: dto.dataTypeId ?? existing.dataTypeId,
+          constraints: dto.constraints ?? existing.constraints,
+          widgetTypeId: dto.widgetTypeId ?? existing.widgetTypeId,
+          widgetOptions: dto.widgetOptions ?? existing.widgetOptions,
+          fieldCategoryId: dto.fieldCategoryId ?? existing.fieldCategoryId,
+          isRequired: dto.isRequired ?? existing.isRequired,
+          gProductId: dto.gProductId ?? existing.gProductId,
+          description: dto.description ?? existing.description,
+          isActive: dto.isActive ?? existing.isActive,
+        },
       );
-    }
 
-   
-    if (dto.dataTypeId) {
-      const dataType = await this.repo.findFirst('apiEngineKeyValueStore', {
-        id: dto.dataTypeId,
-        isDeleted: false,
-      });
-
-      if (!dataType) {
-        this.logger.warn(
-          {
-            action: 'UPDATE_FIELD_DICTIONARY_DATA_TYPE_NOT_FOUND',
-            dataTypeId: dto.dataTypeId,
-          },
-          'Data type not found in update',
-        );
-        return ResponseFactory.notFound(
-          ResponseMessages.FIELD_DICTIONARY.DATA_TYPE_NOT_FOUND,
-        );
-      }
-    }
-
-   
-    if (dto.widgetTypeId) {
-      const widgetType = await this.repo.findFirst('apiEngineKeyValueStore', {
-        id: dto.widgetTypeId,
-        isDeleted: false,
-      });
-
-      if (!widgetType) {
-        this.logger.warn(
-          {
-            action: 'UPDATE_FIELD_DICTIONARY_WIDGET_TYPE_NOT_FOUND',
-            widgetTypeId: dto.widgetTypeId,
-          },
-          'Widget type not found',
-        );
-        return ResponseFactory.notFound(
-          ResponseMessages.FIELD_DICTIONARY.WIDGET_TYPE_NOT_FOUND,
-        );
-      }
-    }
-    if (dto.fieldCategoryId) {
-      const category = await this.repo.findFirst('apiEngineKeyValueStore', {
-        id: dto.fieldCategoryId,
-        isDeleted: false,
-      });
-
-      if (!category) {
-        this.logger.warn(
-          {
-            action: 'UPDATE_FIELD_DICTIONARY_CATEGORY_NOT_FOUND',
-            fieldCategoryId: dto.fieldCategoryId,
-          },
-          'Category not found',
-        );
-        return ResponseFactory.notFound(
-          ResponseMessages.FIELD_DICTIONARY.CATEGORY_NOT_FOUND,
-        );
-      }
-    }
-
-    let product = null;
-
-    if (dto.gProductId) {
-      const productData = await this.grpcValidator.verify(
-        'masters',
-        'GetGeneralKeyValueStore',
-        { id: dto.gProductId },
-        'general product',
-        { returnData: true },
-      );
-
-      if (!productData) {
-        this.logger.warn(
-          {
-            action: 'UPDATE_FIELD_DICTIONARY_PRODUCT_NOT_FOUND',
-            gProductId: dto.gProductId,
-          },
-          'Product not found for update',
-        );
-        return ResponseFactory.notFound(
-          ResponseMessages.FIELD_DICTIONARY.PRODUCT_NOT_FOUND,
-        );
-      }
-
-      product = productData;
-    }
-    if (dto.name || dto.fieldCategoryId || dto.gProductId) {
-      const duplicate = await this.repo.findFirst('fieldDictionary', {
-        id: { not: id },
-        name: dto.name ?? existing.name,
-        gProductId: dto.gProductId ?? existing.gProductId,
-        fieldCategoryId: dto.fieldCategoryId ?? existing.fieldCategoryId,
-        isDeleted: false,
-      });
-
-      if (duplicate) {
-        this.logger.warn(
-          {
-            action: 'UPDATE_FIELD_DICTIONARY_DUPLICATE',
-            name: dto.name,
-          },
-          'Duplicate Field Dictionary found',
-        );
-        return ResponseFactory.conflict(
-          ResponseMessages.FIELD_DICTIONARY.ALREADY_EXISTS,
-        );
-      }
-    }
-
-   const updated = await this.repo.update<FieldDictionary, Partial<FieldDictionary>>(
-  'fieldDictionary',
-  { id },
-  {
-    name: dto.name ?? existing.name,
-    label: dto.label ?? existing.label,
-    dataTypeId: dto.dataTypeId ?? existing.dataTypeId,
-    constraints: dto.constraints ?? existing.constraints,
-    widgetTypeId: dto.widgetTypeId ?? existing.widgetTypeId,
-    widgetOptions: dto.widgetOptions ?? existing.widgetOptions,
-    fieldCategoryId: dto.fieldCategoryId ?? existing.fieldCategoryId,
-    isRequired: dto.isRequired ?? existing.isRequired,
-    gProductId: dto.gProductId ?? existing.gProductId,
-    description: dto.description ?? existing.description,
-    isActive: dto.isActive ?? existing.isActive,
-  },
-);
-
-    const [dataType, widgetType, fieldCategory] = await Promise.all([
-      updated.dataTypeId
-        ? this.repo.findFirst('apiEngineKeyValueStore', {
+      const [dataType, widgetType, fieldCategory] = await Promise.all([
+        updated.dataTypeId
+          ? this.repo.findFirst('apiEngineKeyValueStore', {
             id: updated.dataTypeId,
             isDeleted: false,
           })
-        : null,
+          : null,
 
-      updated.widgetTypeId
-        ? this.repo.findFirst('apiEngineKeyValueStore', {
+        updated.widgetTypeId
+          ? this.repo.findFirst('apiEngineKeyValueStore', {
             id: updated.widgetTypeId,
             isDeleted: false,
           })
-        : null,
+          : null,
 
-      updated.fieldCategoryId
-        ? this.repo.findFirst('apiEngineKeyValueStore', {
+        updated.fieldCategoryId
+          ? this.repo.findFirst('apiEngineKeyValueStore', {
             id: updated.fieldCategoryId,
             isDeleted: false,
           })
-        : null,
-    ]);
+          : null,
+      ]);
 
-    const result = {
-      ...updated,
-      dataType,
-      widgetType,
-      fieldCategory,
-      product,
-    };
+      const result = {
+        ...updated,
+        dataType,
+        widgetType,
+        fieldCategory,
+        product,
+      };
 
-    await this.auditHelper
-      .log({
-        entityId: id,
+      await this.auditHelper
+        .log({
+          entityId: id,
+          actionDesc: 'UPDATE',
+          sourceService: 'api-engine-service',
+          severity: 'INFO',
+          fullAfterData: result,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) =>
+          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+        );
+
+      this.logger.info(
+        { action: 'UPDATE_FIELD_DICTIONARY_SUCCESS', id },
+        'Field Dictionary updated successfully',
+      );
+
+      return result;
+    } catch (error) {
+      this.logger.error(
+        {
+          action: 'UPDATE_FIELD_DICTIONARY_ERROR',
+          fieldId: id,
+          error: error.message,
+          stack: error.stack,
+        },
+        'Error occurred during update',
+      );
+
+      await this.auditHelper.log({
         actionDesc: 'UPDATE',
         sourceService: 'api-engine-service',
-        severity: 'INFO',
-        fullAfterData: result,
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      })
-      .catch((err) =>
-        this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
-      );
+      });
 
-    this.logger.info(
-      { action: 'UPDATE_FIELD_DICTIONARY_SUCCESS', id },
-      'Field Dictionary updated successfully',
-    );
+      throw error;
+    }
+  }
 
-    return result;
-  } catch (error) {
-    this.logger.error(
-      {
-        action: 'UPDATE_FIELD_DICTIONARY_ERROR',
-        fieldId: id,
-        error: error.message,
-        stack: error.stack,
-      },
-      'Error occurred during update',
-    );
 
-    await this.auditHelper.log({
-      actionDesc: 'UPDATE',
-      sourceService: 'api-engine-service',
-      severity: 'ERROR',
-      metadata: { error: error.message, stack: error.stack },
-      requestId: meta?.requestId,
-      correlationId: meta?.correlationId,
-      ipAddress: meta?.ipAddress,
-      userAgent: meta?.userAgent,
+
+  async deleteFieldDictionary(ids: string[] | string, meta?: any) {
+    const idArray = Array.isArray(ids)
+      ? ids.filter(Boolean)
+      : ids.split(',').map(id => id.trim()).filter(Boolean);
+
+    const existing = await this.repo.findAll<any>('fieldDictionary', {
+      where: { id: { in: idArray }, isDeleted: false },
     });
 
-    throw error;
-  }
-}
+    const foundIds = existing.map(field => field.id);
+    const notFoundIds = idArray.filter(id => !foundIds.includes(id));
 
+    if (notFoundIds.length > 0) {
+      return ResponseFactory.notFound(
+        `Field Dictionary entries with IDs ${notFoundIds.join(', ')} not found or already deleted.`,
+      );
+    }
 
+    await Promise.all(
+      foundIds.map(id =>
+        this.repo.update('fieldDictionary', { id }, { isDeleted: true, updatedAt: new Date() }),
+      ),
+    );
 
-async deleteFieldDictionary(ids: string[] | string,meta?:any) {
-  const idArray = Array.isArray(ids)
-    ? ids.filter(Boolean)
-    : ids.split(',').map(id => id.trim()).filter(Boolean);
-
-  const existing = await this.repo.findAll<any>('fieldDictionary', {
-    where: { id: { in: idArray }, isDeleted: false },
-  });
-
-  const foundIds = existing.map(field => field.id);
-  const notFoundIds = idArray.filter(id => !foundIds.includes(id));
-
-  if (notFoundIds.length > 0) {
-    return ResponseFactory.notFound(
-      `Field Dictionary entries with IDs ${notFoundIds.join(', ')} not found or already deleted.`,
+    return ResponseFactory.success(
+      { deletedIds: foundIds },
+      ResponseMessages.FIELD_DICTIONARY.DELETE_SUCCESS || 'Field Dictionary deleted successfully.',
     );
   }
 
-  await Promise.all(
-    foundIds.map(id =>
-      this.repo.update('fieldDictionary', { id }, { isDeleted: true, updatedAt: new Date() }),
-    ),
-  );
-
-  return ResponseFactory.success(
-    { deletedIds: foundIds },
-    ResponseMessages.FIELD_DICTIONARY.DELETE_SUCCESS || 'Field Dictionary deleted successfully.',
-  );
-}
-
-async listFieldDictionary(pagination: {
+ async listFieldDictionary(pagination: {
   page?: number;
   limit?: number;
   filters?: Record<string, any>;
@@ -647,8 +670,9 @@ async listFieldDictionary(pagination: {
 
   const query: any = { where, orderBy };
 
-  if (select && Object.keys(select).length > 0) query.select = select;
-  else {
+  if (select && Object.keys(select).length > 0) {
+    query.select = select;
+  } else {
     query.include = {
       dataType: true,
       widgetType: true,
@@ -668,7 +692,7 @@ async listFieldDictionary(pagination: {
 
   if (dropdown) {
     return {
-      items: items.map((i) => ({
+      items: items.map(i => ({
         id: i.id,
         label: i.label,
         name: i.name,
@@ -680,39 +704,52 @@ async listFieldDictionary(pagination: {
     };
   }
 
-  const itemsWithProduct = await Promise.all(
-    items.map(async (item) => {
-      let product: { id: string; keyName: string } | null = null;
-
-      if (item.gProductId) {
-        const productData = await this.grpcValidator.verify(
-          'masters',
-          'GetGeneralKeyValueStore',
-          { id: item.gProductId },
-          'general product',
-          { returnData: true },
-        );
-
-        if (productData && typeof productData === 'object') {
-          product = {
-            id: (productData as any).id ?? '',
-            keyName: (productData as any).keyName ?? '',
-          };
+  const itemsWithProduct = (
+    await Promise.all(
+      items.map(async (item) => {
+        if (!item.gProductId) {
+          return null;
         }
-      }
 
-      return { ...item, product };
-    })
-  );
+        try {
+          const productData = await this.grpcValidator.verify(
+            'masters',
+            'GetGeneralKeyValueStore',
+            { id: item.gProductId },
+            'general product',
+            { returnData: true },
+          );
+
+          return {
+            ...item,
+            product: {
+              id: productData.id,
+              keyName: productData.keyName,
+            },
+          };
+        } catch (err) {
+          this.logger.warn(
+            {
+              fieldDictionaryId: item.id,
+              gProductId: item.gProductId,
+            },
+            'Skipping fieldDictionary due to missing product',
+          );
+          return null;
+        }
+      })
+    )
+  ).filter(Boolean); 
 
   return {
     items: itemsWithProduct,
-    total,
+    total: itemsWithProduct.length, 
     page,
-    totalPages: Math.ceil(total / limit),
+    totalPages: Math.ceil(itemsWithProduct.length / limit),
     limit,
   };
 }
+
 
 
 

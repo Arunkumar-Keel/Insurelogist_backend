@@ -12,3 +12,11 @@ export class ApiRegistry{
     updatedBy?:string;
     isDeleted:boolean;
 }
+
+
+export class InsurerRegistry{
+  id:string;
+  gInsurerId: string;
+  
+  isDeleted?:boolean
+}

@@ -123,6 +123,7 @@ export class LeadController {
     const updated = await this.leadService.UpdateLead(id, {
       ...dto,
       authToken: token,
+      meta
     }); return ResponseFactory.success(updated, ResponseMessages.LEAD.UPDATE_SUCCESS);
   }
 
