@@ -44,6 +44,7 @@ import { InsVehBankBranchController } from './InsurerBankBranch/insurer-bank-bra
 import { InsurerBankBranchService } from './InsurerBankBranch/insurer-bank-branch.service';
 import { InsurerVariantController } from './insurer-vehicle-variant/insurer-vehicle-variant-controller';
 import { InsurerVariantService } from './insurer-vehicle-variant/insurer-vehicle-variant.service';
+import { GRPC_CHANNEL_OPTIONS } from "@app/shared";
 
 @Module({
   imports: [
@@ -54,16 +55,7 @@ import { InsurerVariantService } from './insurer-vehicle-variant/insurer-vehicle
         useFactory: (configService: ConfigService) => {
           const host = configService.get<string>('GRPC_MOTOR_INSURANCE_HOST');
           const port = configService.get<string>("GRPC_MOTOR_INSURANCE_PORT");
-          const url = `${host}:${port}`;       
-          
-          const channelOptions = {
-            "grpc.keepalive_time_ms": 15000,
-            "grpc.keepalive_timeout_ms": 5000,
-            "grpc.keepalive_permit_without_calls": 1,
-            "grpc.max_connection_idle_ms": 600000,
-            "grpc.max_send_message_length": -1,
-            "grpc.max_receive_message_length": -1,
-          };
+          const url = `${host}:${port}`;               
 
           return {
             transport: Transport.GRPC,
@@ -71,7 +63,7 @@ import { InsurerVariantService } from './insurer-vehicle-variant/insurer-vehicle
               package: "motor_ins",
               protoPath: join(process.cwd(), "proto/motor-ins.proto"),
               url,
-              channelOptions
+              channelOptions: GRPC_CHANNEL_OPTIONS
             },
           };
         },

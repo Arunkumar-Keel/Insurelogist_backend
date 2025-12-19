@@ -81,6 +81,7 @@ model KeyValueStore {
   leadSourceTypes Lead[]           @relation("LeadSourceType")
   leadStatuses    Lead[]           @relation("LeadStatus")
   leads           Lead[]           @relation("LeadDisposition")
+  addresses       Address[]        @relation("AddressType")
 
   @@index([code])
   @@index([categoryId, parentKeyId])
@@ -132,7 +133,8 @@ model Address {
   updatedAt     DateTime  @updatedAt @map("updated_at")
   deletedAt     DateTime? @map("deleted_at")
 
-  mappings AddressMapping[]
+  mappings    AddressMapping[]
+  addressType KeyValueStore?   @relation(name: "AddressType", fields: [addressTypeId], references: [id])
 
   @@index([gPincodeId, gCityId, addressTypeId])
   @@index([isActive])

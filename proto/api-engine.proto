@@ -636,7 +636,7 @@ message SchemaResponse {
   string jsonSchema = 8;
   string compatibilityModeId = 9;
   string effectiveFrom = 10;
-  bool effectiveTo = 11;
+  string effectiveTo = 11;
   bool isActive = 12;
   string createdAt = 13;
   string updatedAt = 14;

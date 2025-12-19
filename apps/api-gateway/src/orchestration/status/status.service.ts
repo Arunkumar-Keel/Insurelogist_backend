@@ -1,30 +1,45 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { firstValueFrom, Observable } from 'rxjs';
-import { Status } from './interface/status.interface';
+import { PauseWorkflowRequest, Status } from './interface/status.interface';
 import type { ClientGrpc } from '@nestjs/microservices';
+import { WorkflowPauseDto } from './dto/workflow-pause.dto';
 
 
 interface IOrchestrationServiceGrpc {
   getStatus(data: { id: string, meta?: Record<string, any> }): Observable<any>;
   getCurrentStep(data: { id: string, meta?: Record<string, any> }): Observable<any>;
+  workflowPause(data: PauseWorkflowRequest): Observable<any>;
 
- 
+
+
 }
 @Injectable()
 export class StatusService {
   private grpcService: IOrchestrationServiceGrpc;
- 
-   constructor(@Inject('ORCHESTRATION_SVC') private readonly client: ClientGrpc) { }
- 
-   onModuleInit() {
-     this.grpcService = this.client.getService<IOrchestrationServiceGrpc>('OrchestrationService');
-   }
 
-    async getStatus(id: string, meta?: Record<string, any>) {
-       return await firstValueFrom(this.grpcService.getStatus({ id, meta }));
-     }
+  constructor(@Inject('ORCHESTRATION_SVC') private readonly client: ClientGrpc) { }
 
-      async getCurrentStep(id: string, meta?: Record<string, any>) {
-       return await firstValueFrom(this.grpcService.getCurrentStep({ id, meta }));
-     }
+  onModuleInit() {
+    this.grpcService = this.client.getService<IOrchestrationServiceGrpc>('OrchestrationService');
+  }
+
+  async getStatus(id: string, meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.getStatus({ id, meta }));
+  }
+
+  async getCurrentStep(id: string, meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.getCurrentStep({ id, meta }));
+  }
+
+  async workflowPause(id: string, dto: WorkflowPauseDto, meta?: Record<string, any>,
+  ) {
+    const payload = {
+      id,
+      ...dto,
+      meta,
+    };
+    return await firstValueFrom(this.grpcService.workflowPause(payload),
+    );
+  }
+
 }

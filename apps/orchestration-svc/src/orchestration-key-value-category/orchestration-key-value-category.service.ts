@@ -134,7 +134,8 @@ export class OrchestrationKeyValueCategoryService {
         userAgent: meta?.userAgent,
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       return newCategory
-    } catch (error) {
+    } 
+    catch (error) {
       this.logger.error(
         { action: 'CREATE_CATEGORY_ERROR', error: error.message },
         'Failed to create category',

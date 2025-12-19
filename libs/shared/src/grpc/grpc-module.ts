@@ -3,15 +3,7 @@ import { ClientsModule, Transport } from '@nestjs/microservices';
 import { join } from 'path';
 import { ConfigService, ConfigModule } from '@nestjs/config';
 import { DynamicGrpcValidationService } from './dynamic-grpc-validation.service';
-
-const channelOptions = {
-  "grpc.keepalive_time_ms": 15000,
-  "grpc.keepalive_timeout_ms": 5000,
-  "grpc.keepalive_permit_without_calls": 1,
-  "grpc.max_connection_idle_ms": 600000,
-  "grpc.max_send_message_length": -1,
-  "grpc.max_receive_message_length": -1,
-};
+import { GRPC_CHANNEL_OPTIONS } from "@app/shared";
 @Module({
   imports: [
     ConfigModule,
@@ -26,7 +18,7 @@ const channelOptions = {
             package: "masters",
             protoPath: join(process.cwd(), "proto/master.proto"),
             url: `${configService.get<string>("GRPC_MASTER_MANAGEMENT_HOST")}:${configService.get<string>("GRPC_MASTER_MANAGEMENT_PORT")}`,
-            channelOptions,
+            channelOptions: GRPC_CHANNEL_OPTIONS
           },
         }),
       },
@@ -40,7 +32,7 @@ const channelOptions = {
             package: "api_engine",
             protoPath: join(process.cwd(), "proto/api-engine.proto"),
             url: `${configService.get<string>("GRPC_MOTOR_API_ENGINE_HOST")}:${configService.get<string>("GRPC_MOTOR_API_ENGINE_PORT")}`,
-            channelOptions,
+            channelOptions: GRPC_CHANNEL_OPTIONS
           },
         }),
       },
@@ -54,7 +46,7 @@ const channelOptions = {
             package: "motor_ins",
             protoPath: join(process.cwd(), "proto/motor-ins.proto"),
             url: `${configService.get<string>("GRPC_MOTOR_INSURANCE_HOST")}:${configService.get<string>("GRPC_MOTOR_INSURANCE_PORT")}`,
-            channelOptions
+            channelOptions: GRPC_CHANNEL_OPTIONS
           },
         }),
       },

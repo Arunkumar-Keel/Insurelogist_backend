@@ -19,3 +19,5 @@ export * from './utils/service-info.util';
 export * from './database';
 
 export * from './resilience';
+//constants
+export * from "./constants/grpc.constants";

@@ -12,3 +12,11 @@ export interface Status{
      nextAction:string;
      errors:string;
 }
+
+
+export interface PauseWorkflowRequest {
+  id: string;
+  pausedBy: string;
+  pausedReason?: string;
+  meta?: Record<string, any>;
+}

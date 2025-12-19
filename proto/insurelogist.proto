@@ -16,9 +16,9 @@ service InsurelogistService  {
   rpc UpdateKeyValueStore(UpdateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
   rpc DeleteKeyValueStore(DeleteRequest) returns (Empty);
 
-  rpc CreateLead(CreateLeadRequest) returns(CreateLeadResponse);
-  rpc UpdateLead (UpdateLeadRequest) returns (UpdateLeadResponse);
-  rpc GetLead(GetRequest) returns (CreateLeadResponse);
+  rpc CreateLead(CreateLeadRequest) returns(LeadResponse);
+  rpc UpdateLead (UpdateLeadRequest) returns (LeadResponse);
+  rpc GetLead(GetRequest) returns (LeadResponse);
   rpc ListLead(ListLeadRequest) returns (ListLeadResponse);
   rpc DeleteLead(DeleteRequest) returns (Empty);
 }
@@ -161,18 +161,14 @@ message UpdateKeyValueStoreRequest {
 
 
 message CreateLeadRequest {
-  Lead lead = 1;
+  LeadResponse lead = 1;
   repeated Address addresses = 2;
   repeated Contact contacts = 3;
 }
 
-message CreateLeadResponse {
-  Lead lead = 1;
-  repeated Address addresses = 2;
-  repeated Contact contacts = 3;
-}
 
-message Lead {
+
+message LeadResponse {
   string id = 1;
   string firstName = 2;
   string lastName = 3;
@@ -192,6 +188,10 @@ message Lead {
   ParentKeyValue gProduct = 17;
   ParentKeyValue gSubProduct = 18;
   ParentKeyValue disposition = 19;
+  string authToken = 20;
+  RequestMetadata meta =21;
+ repeated Address addresses = 22;
+  repeated Contact contacts = 23;
   
 }
 
@@ -239,13 +239,13 @@ message Contact {
 }
 
 message UpdateLeadRequest {
-  Lead lead = 1;
+  LeadResponse lead = 1;
   repeated Address addresses = 2;
   repeated Contact contacts = 3;
 }
 
 message UpdateLeadResponse {
-  Lead lead = 1;
+  LeadResponse lead = 1;
   repeated Address addresses = 2;
   repeated Contact contacts = 3;
 }
@@ -270,15 +270,11 @@ message ListLeadRequest {
 }
 
 message ListLeadResponse {
-  repeated LeadItem items = 1;  
+  repeated LeadResponse items = 1;  
   int32 total = 2;             
   int32 page = 3;               
   int32 limit = 4;              
   int32 totalPages = 5;        
 }
 
-message LeadItem {
-  Lead lead = 1;
-  repeated Address addresses = 2;
-  repeated Contact contacts = 3;
-}
+

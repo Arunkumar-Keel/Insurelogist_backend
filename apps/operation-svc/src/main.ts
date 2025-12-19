@@ -5,6 +5,8 @@ import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { join } from 'path';
 import { cwd } from 'process';
 import { PrismaExceptionFilter } from '@app/shared/helpers/prisma-error.helper';
+import { GRPC_CHANNEL_OPTIONS } from "@app/shared";
+
 
 async function bootstrap() {
   const appContext = await NestFactory.createApplicationContext(OperationSvcModule);
@@ -20,18 +22,12 @@ async function bootstrap() {
           package: "operation",
           protoPath: join(cwd(), "proto/operation.proto"),
           url: `0.0.0.0:${port}`,
+          channelOptions: GRPC_CHANNEL_OPTIONS,
           loader: {
             keepCase: true,
             arrays: true,
             objects: true,
             defaults: true,
-          },
-          channelOptions: {
-            "grpc.keepalive_time_ms": 15000,
-            "grpc.keepalive_timeout_ms": 5000,
-            "grpc.keepalive_permit_without_calls": 1,
-            "grpc.max_receive_message_length": -1,
-            "grpc.max_send_message_length": -1,
           }
         },
       }

@@ -21,6 +21,7 @@ import { ApiRegistryModule } from './api-registry/api-registry.module';
 import { ApiEndpointsModule } from './api-endpoints/api-endpoints.module';
 import { ApiOperationModule } from './api-operation/api-operation.module';
 import { TransformFnDictionaryModule } from './transform-fn-dictionary/transform-fn-dictionary.module';
+import { GRPC_CHANNEL_OPTIONS } from "@app/shared";
 
 @Module({
   imports: [
@@ -31,16 +32,7 @@ import { TransformFnDictionaryModule } from './transform-fn-dictionary/transform
         useFactory: (configService: ConfigService) => {
           const host = configService.get<string>('GRPC_MOTOR_API_ENGINE_HOST');
           const port = configService.get<string>("GRPC_MOTOR_API_ENGINE_PORT");
-          const url = `${host}:${port}`;                 
-          
-          const channelOptions = {
-            "grpc.keepalive_time_ms": 15000,
-            "grpc.keepalive_timeout_ms": 5000,
-            "grpc.keepalive_permit_without_calls": 1,
-            "grpc.max_connection_idle_ms": 600000,
-            "grpc.max_send_message_length": -1,
-            "grpc.max_receive_message_length": -1,
-          };
+          const url = `${host}:${port}`;                       
 
           return {
             transport: Transport.GRPC,
@@ -48,7 +40,7 @@ import { TransformFnDictionaryModule } from './transform-fn-dictionary/transform
               package: "api_engine",
               protoPath: join(process.cwd(), "proto/api-engine.proto"),
               url,
-              channelOptions
+              channelOptions: GRPC_CHANNEL_OPTIONS
             },
           };
         },
