@@ -29,7 +29,7 @@ export class FieldMappingService {
     requestSchemaId: string
   ): Promise<Record<string, any>> {
     // Validate inputs
-    this.validateTransformInputs(inputData, insurerRegistryId, apiCategoryId, 'request');
+  this.validateTransformInputs(inputData, insurerRegistryId, apiCategoryId, 'request');
 
     return this.transform(inputData, {
       insurerRegistryId,
