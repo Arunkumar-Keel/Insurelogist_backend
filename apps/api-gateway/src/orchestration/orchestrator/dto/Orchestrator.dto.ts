@@ -3,17 +3,9 @@ import {
   IsNotEmpty,
   IsObject,
   IsOptional,
-  IsEnum,
 } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
-export enum EntityType {
-  QUOTE = 'quote',
-  PROPOSAL = 'proposal',
-  CLAIM = 'claim',
-  POLICY = 'policy',
-  CUSTOMER = 'customer'
-}
 
 export class CreateWorkflowDto {
   @ApiProperty({ 
@@ -34,12 +26,10 @@ export class CreateWorkflowDto {
 
   @ApiPropertyOptional({ 
     description: "Entity type for workflow tracking",
-    enum: EntityType,
-    example: EntityType.QUOTE
   })
-  @IsEnum(EntityType)
+  @IsString()
   @IsOptional()
-  entityType?: EntityType;
+  entityTypeId?: string;
 
   @ApiPropertyOptional({ 
     description: "Entity ID (e.g., quote ID, policy ID) - required if entityType is provided",

@@ -1,93 +1,148 @@
-import { Injectable, Logger } from "@nestjs/common";
-import { DataTransformationSvc } from "./data-transformer.service";
-import { TransformationConfig } from "./interfaces/data-transformer.interface";
-import { DynamicGrpcValidationService } from "@app/shared/grpc/dynamic-grpc-validation.service";
+import { forwardRef, Inject, Injectable, Logger } from "@nestjs/common";
+import { TransformService } from "../transformModule/transform.service";
+import { ResponseFactory } from "@app/shared";
 
+export interface TransformationConfig {
+  insurerRegistryId: string;
+  apiCategoryId: string;
+  dataDirection: 'request' | 'response';
+  requestSchemaId?: string;
+  responseSchemaId?: string;
+}
+interface ValidationError {
+  code: string;
+  message: string;
+}
 @Injectable()
 export class FieldMappingService {
   private readonly logger = new Logger(FieldMappingService.name);
 
   constructor(
-    private readonly dataTransformer: DataTransformationSvc,
-    private readonly grpcValidation: DynamicGrpcValidationService
+    @Inject(forwardRef(() => TransformService))
+    private readonly transformService: TransformService,
   ) {}
 
   async transformRequest(
     inputData: Record<string, any>,
     insurerRegistryId: string,
     apiCategoryId: string,
-    // mappings: any[]
+    requestSchemaId: string
   ): Promise<Record<string, any>> {
-    try {
-      this.logger.debug(`Delegating request transformation to DataTransformerService`, {
-        insurerRegistryId,
-        apiCategoryId,
-      });
+    // Validate inputs
+    this.validateTransformInputs(inputData, insurerRegistryId, apiCategoryId, 'request');
 
-      const transformationConfig: TransformationConfig = {
-        insurerRegistryId,
-        apiCategoryId,
-        dataDirection: 'request'
-      };
-
-      const transformed = await this.dataTransformer.transformToExternal(
-        inputData,
-        transformationConfig
-      );
-
-      this.logger.debug(`Request transformation completed`);
-
-      return transformed;
-    } catch (error) {
-      this.logger.error(`Failed to transform request`, {
-        insurerRegistryId,
-        apiCategoryId,
-        error: error.message,
-        stack: error.stack
-      });
-      throw new Error(`Failed to transform request: ${error.message}`);
-    }
+    return this.transform(inputData, {
+      insurerRegistryId,
+      apiCategoryId,
+      requestSchemaId,
+      dataDirection: 'request'
+    });
   }
 
-  /**
-   * Transform response data: External → Internal
-   * Delegates to DataTransformerService (implemented by colleague)
-   */
   async transformResponse(
     externalData: Record<string, any>,
     insurerRegistryId: string,
     apiCategoryId: string,
-    // mappings: any[]
+    responseSchemaId: string
+  ): Promise<Record<string, any>> {
+    // Validate inputs
+    this.validateTransformInputs(externalData, insurerRegistryId, apiCategoryId, 'response');
+
+    return this.transform(externalData, {
+      insurerRegistryId,
+      apiCategoryId,
+      responseSchemaId,
+      dataDirection: 'response'
+    });
+  }
+
+  private validateTransformInputs(
+    data: Record<string, any>,
+    insurerRegistryId: string,
+    apiCategoryId: string,
+    direction: string
+  ): void {
+    const errors : ValidationError[] = [];
+
+    if (!data || typeof data !== 'object') {
+      errors.push({
+        code: 'INVALID_DATA',
+        message: `${direction} data must be a valid object`
+      });
+    }
+
+    if (!insurerRegistryId || typeof insurerRegistryId !== 'string') {
+      errors.push({
+        code: 'INVALID_INSURER_REGISTRY_ID',
+        message: 'Insurer registry ID is required and must be a string'
+      });
+    }
+
+    if (!apiCategoryId || typeof apiCategoryId !== 'string') {
+      errors.push({
+        code: 'INVALID_API_CATEGORY_ID',
+        message: 'API category ID is required and must be a string'
+      });
+    }
+
+    if (errors.length > 0) {
+     throw ResponseFactory.validationError(
+        errors,
+        `Invalid ${direction} transformation parameters`
+      );
+    }
+  }
+
+  private async transform(
+    data: Record<string, any>,
+    config: TransformationConfig
   ): Promise<Record<string, any>> {
     try {
-      this.logger.debug(`Delegating response transformation to DataTransformerService`, {
-        insurerRegistryId,
-        apiCategoryId,
+      this.logger.debug(`Starting ${config.dataDirection} transformation`, {
+        iRegistryId: config.insurerRegistryId,
+        apiCategoryId: config.apiCategoryId,
+        dataDirection: config.dataDirection,
+        schemaId: config.dataDirection === 'request' 
+          ? config.requestSchemaId 
+          : config.responseSchemaId,
+        inputDataKeys: Object.keys(data)
       });
 
-      const transformationConfig: TransformationConfig = {
-        insurerRegistryId,
-        apiCategoryId,
-        dataDirection: 'response'
+      const mappings = {
+        iRegistryId: config.insurerRegistryId,
+        apiCategoryId: config.apiCategoryId,
+        dataDirection: config.dataDirection,
+        requestSchemaId: config.requestSchemaId,
+        responseSchemaId: config.responseSchemaId,
       };
 
-      // Delegate to colleague's transformation service
-      const transformed = await this.dataTransformer.transformToInternal(
-        externalData,
-        transformationConfig
-      );
+      const output = await this.transformService.transformData(data, mappings);
 
-      this.logger.debug(`Response transformation completed`);
+      // Validate output
+      if (!output || typeof output !== 'object') {
+        throw new Error('Transform service returned invalid output');
+      }
 
-      return transformed;
+      this.logger.debug(`${config.dataDirection} transformation completed`, {
+        inputKeys: Object.keys(data),
+        outputKeys: Object.keys(output),
+        recordCount: Array.isArray(output) ? output.length : 1
+      });
+
+      return output;
+
     } catch (error) {
-      this.logger.error(`Failed to transform response`, {
-        insurerRegistryId,
-        apiCategoryId,
+      this.logger.error(`Failed to transform ${config.dataDirection} data`, {
+        insurerRegistryId: config.insurerRegistryId,
+        apiCategoryId: config.apiCategoryId,
+        dataDirection: config.dataDirection,
         error: error.message,
         stack: error.stack
       });
-      throw new Error(`Failed to transform response: ${error.message}`);
+
+      ResponseFactory.internalError(
+        `Failed to transform ${config.dataDirection} data: ${error.message}`
+      );
     }
   }
 }

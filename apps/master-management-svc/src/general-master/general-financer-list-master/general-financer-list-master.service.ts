@@ -8,16 +8,46 @@ import { GeneralFinancerList } from './interface/general-financer-list-master.in
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
+import { FileUploadService } from '@app/shared/uploads/file-upload/file-upload.service';
 @Injectable()
 export class GeneralFinancerListMasterService {
     private readonly repo: RepositoryService;
+  private readonly PATH_KEY = 'UPLOAD_PATH_GENERAL_FINANCER';
 
     constructor(private readonly prisma: PrismaService,
         private readonly auditHelper: AuditPublisher,
         @Inject('LOGGER') private readonly logger: Logger,
+          private readonly fileUploadService: FileUploadService,
     ) {
         this.repo = new RepositoryService(prisma);
     }
+
+     private buildFinancerLogoUrl(logoFilename?: string): string | undefined {
+    return logoFilename 
+      ? this.fileUploadService.buildFileUrl(this.PATH_KEY, logoFilename) ?? undefined 
+      : undefined;
+  }
+
+  /**
+   * Transform raw DB entity to response DTO with logo URL
+   */
+  private transformToResponse(financer: GeneralFinancerList): any {
+    return {
+      id: financer.id,
+      name: financer.name,
+      logo: this.buildFinancerLogoUrl(financer.logo),
+      sortOrder: financer.sortOrder,
+      isActive: financer.isActive as boolean,
+      isDeleted: financer.isDeleted ?? false,
+      createdAt: financer.createdAt as Date,
+      updatedAt: financer.updatedAt as Date,
+    };
+  }
+
+   private transformListToResponse(items: GeneralFinancerList[]): any[] {
+    return items.map(item => this.transformToResponse(item));
+  }
+
 
     async createGeneralFinancerListMaster(payload: { meta?: any } & CreateGeneralFinancerListDto) {
         const { meta, ...dto } = payload;
@@ -35,7 +65,7 @@ export class GeneralFinancerListMasterService {
                 return ResponseFactory.conflict(ResponseMessages.GENERALFINANCERLISTMASTER.ALREADY_EXISTS);
             }
 
-            const newFinancer = await this.prisma.generalFinancerList.create({
+            const newFinancer :any = await this.prisma.generalFinancerList.create({
                 data: {
                     name: dto.name,
                     sortOrder: dto.sortOrder ?? 0,
@@ -60,7 +90,8 @@ export class GeneralFinancerListMasterService {
                 ipAddress: meta?.ipAddress,
                 userAgent: meta?.userAgent,
             }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-            return newFinancer;
+      const test =  this.transformToResponse(newFinancer);
+      return test
         } catch (error) {
             this.logger.error(
                 {
@@ -124,7 +155,7 @@ export class GeneralFinancerListMasterService {
                 ipAddress: meta?.ipAddress,
                 userAgent: meta?.userAgent,
             }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-            return financer
+      return this.transformToResponse(financer);
 
         } catch (error) {
             this.logger.error({
@@ -200,9 +231,10 @@ export class GeneralFinancerListMasterService {
             });
             total = await this.repo.count('generalFinancerList', where);
         }
+    const itemsWithUrls = this.transformListToResponse(items);
 
         return {
-            items, totalItems: total, currentPage: dropdown ? 0 : page, totalPages: dropdown ? 0 : Math.ceil(total / limit),
+            items : itemsWithUrls, totalItems: total, currentPage: dropdown ? 0 : page, totalPages: dropdown ? 0 : Math.ceil(total / limit),
         }
 
     }
@@ -271,7 +303,7 @@ export class GeneralFinancerListMasterService {
                 userAgent: meta?.userAgent,
             }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
-            return updated;
+      return this.transformToResponse(updated);
         } catch (error) {
             this.logger.error({
                 action: 'UPDATE_GENERAL_FINANCER_ERROR',

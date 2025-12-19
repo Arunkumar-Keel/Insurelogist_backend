@@ -156,44 +156,69 @@ rpc ListWorkflowStepFieldMapping(ListWorkflowStepMappingRequest) returns(Workflo
 
 //-------------------Insurer-registry -----------------------
 
-message InsurerRegistry {
+message ProductEnvironment {
+  string environmentId = 1;
+  string integrationStatusId = 2;
+  string onboardedAt = 3;
+  string notes = 4;
+  bool isActive = 5;
+}
+message ProductConfig {
+  string gLobId = 1;
+  string gProductId = 2;
+  string gSubProductId = 3;
+  string gVehicleCategoryId = 4;
+  bool isActive = 5;
+  repeated ProductEnvironment environments = 6;
+}
+message InsurerRegistryResponse {
   string id = 1;
   string gInsurerId = 2;
-  string gLobId =3;
-  string gProductId = 4;
-  string gSubProductId = 5;
-  string gVehicleCategoryId = 6;
-  string environment = 7;
-  string integrationStatus = 8;
-  string onboardedAt = 9;
-  string notes = 10;
-  string lastCheckedAt = 11;
-  bool isActive = 12;
-  bool isDeleted = 13;
-  string createdBy = 14;
-  string updatedBy = 15;
-  string deletedBy = 16;
-  string createdAt = 17;
-  string updatedAt = 18;
-  string deletedAt = 19;
+  string lastCheckedAt = 3;
+  bool isActive = 4;
+  bool isDeleted = 5;
+  repeated ProductConfigResponse products = 6;
+  string createdBy = 7;
+  string updatedBy = 8;
+  string deletedBy = 9;
+  string createdAt = 10;
+  string updatedAt = 11;
+  string deletedAt = 12;
+}
+message ProductConfigResponse {
+  string productId = 1;
+  string gLobId = 2;
+  string gProductId = 3;
+  string gSubProductId = 4;
+  string gVehicleCategoryId = 5;
+  bool isActive = 6;
+  repeated ProductEnvironmentResponse environments = 7;
+  string createdAt = 8;
+  string updatedAt = 9;
+}
+message ProductEnvironmentResponse {
+  string envId = 1;
+  string environmentId = 2;
+  string integrationStatusId = 3;
+  string onboardedAt = 4;
+  string notes = 5;
+  bool isActive = 6;
+  string createdAt = 7;
+  string updatedAt = 8;
 }
 
 //request and response
 message CreateInsurerRegistryRequest {
   string gInsurerId = 1;
-   string gLobId =2;
-  string gProductId = 3;
-  string gSubProductId = 4;
-  string gVehicleCategoryId = 5;
-  string environment = 6;
-  string integrationStatus = 7;
-  string onboardedAt = 8;
-  string notes = 9;
-  bool isActive = 10;
+  repeated ProductConfig products = 2;
+  bool isActive = 3;
+  string lastCheckedAt = 4;
+  string createdBy = 5;
 }
 
+
 message CreateInsurerRegistryResponse {
-  InsurerRegistry insurer_registry = 1;
+  InsurerRegistryResponse insurer_registry = 1;
 }
 message Empty {}
 
@@ -202,40 +227,36 @@ message GetInsurerRegistryRequest {
 }
 
 message GetInsurerRegistryResponse {
-  InsurerRegistry insurer_registry = 1;
-}
-
-message GetInsurerRegistryByGInsurerIdRequest {
-  string gInsurerId = 1;
+  InsurerRegistryResponse insurer_registry = 1;
 }
 
 message UpdateInsurerRegistryRequest {
   string id = 1;
   string gInsurerId = 2;
-  bool active = 3;
-  string updatedBy = 4;
-  google.protobuf.Timestamp lastCheckedAt = 5;  
+  repeated ProductConfig products = 3;
+  bool isActive = 4;
+  google.protobuf.Timestamp lastCheckedAt = 5;
+  string updatedBy = 6;
 }
-
 message UpdateInsurerRegistryResponse {
-  InsurerRegistry insurer_registry = 1;
+  InsurerRegistryResponse insurer_registry = 1;
 }
 
 message DeleteInsurerRegistryRequest {
-  repeated string ids = 1; 
+  repeated string ids = 1;
   string deletedBy = 2;
 }
 
 message DeleteInsurerRegistryResponse {
   bool success = 1;
-  int32 deleted_count = 2; 
-  repeated string failed_ids = 3; 
+  int32 deleted_count = 2;
+  repeated string failed_ids = 3;
 }
 message ListInsurerRegistriesResponse {
-  repeated InsurerRegistry insurer_registries = 1;
-  int32 total = 2;
+  repeated InsurerRegistryResponse insurerRegistries = 1;
+  int32 total_count = 2;
   int32 page = 3;
-  int32 limit = 4;
+  int32 page_size = 4;
 }
 
 message CreateKeyValueCategoryRequest {

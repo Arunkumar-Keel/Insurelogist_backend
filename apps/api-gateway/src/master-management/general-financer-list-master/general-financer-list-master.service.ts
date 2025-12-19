@@ -85,22 +85,8 @@ async CreateGeneralFinancerListMaster(
     if (!financer) {
       throw new RpcException('GRPC service returned undefined');
     }
-
-    // ✅ Step 4: Build response
-    const response: FinancerResponseDto = {
-      id: financer.id,
-      name: financer.name,
-      logo: financer.logo
-        ? this.fileUploadService.buildFileUrl('PATH_GENERAL_FINANCER', financer.logo) ?? undefined
-        : undefined,
-      sortOrder: financer.sortOrder,
-      isActive: financer.isActive as boolean,
-      createdAt: financer.createdAt as Date,
-      updatedAt: financer.updatedAt as Date,
-    };
-
-    this.logger.log(`Financer created successfully: ${financer.id}`);
-    return response;
+    
+    return financer;
 
   } catch (error) {
     this.logger.error(`Error creating financer: ${error.message}`, error.stack);
@@ -129,23 +115,14 @@ async CreateGeneralFinancerListMaster(
   async GetGeneralFinancerListMaster(id: string, meta?: Record<string, any>): Promise<FinancerResponseDto> {
     const financer = await firstValueFrom(
       this.grpcService.GetGeneralFinancerListMaster({ id, meta })
-    ) as GeneralFinancerList;
-    if (!financer) {
-      throw new RpcException('Financer not found');
-    }
+    ) as any
 
-    return {
-      id: financer.id,
-      name: financer.name,
-      logo: financer.logo
-        ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_GENERAL_FINANCER', financer.logo) ?? undefined
-        : undefined,
-      sortOrder: financer.sortOrder,
-      isActive: financer.isActive as boolean,
-      isDeleted : financer.isDeleted ?? false,
-      createdAt: financer.createdAt as Date,
-      updatedAt: financer.updatedAt as Date,
-    };
+    if (!financer) {
+      throw ResponseFactory.notFound('Financer not found');
+    }
+    console.log('financersssssssss', financer);
+    
+    return financer
   }
 
   /**
@@ -217,22 +194,8 @@ async updateGeneralFinancerListMaster(
           // Don't fail the request if old logo deletion fails
         });
     }
-
-    // ✅ Step 6: Build response
-    const response: FinancerResponseDto = {
-      id: updatedFinancer.id,
-      name: updatedFinancer.name,
-      logo: updatedFinancer.logo
-        ? this.fileUploadService.buildFileUrl('PATH_GENERAL_FINANCER', updatedFinancer.logo) ?? undefined
-        : undefined,
-      sortOrder: updatedFinancer.sortOrder,
-      isActive: updatedFinancer.isActive as boolean,
-      createdAt: updatedFinancer.createdAt as Date,
-      updatedAt: updatedFinancer.updatedAt as Date,
-    };
-
     this.logger.log(`Financer updated successfully: ${updatedFinancer.id}`);
-    return response;
+    return updatedFinancer;
 
   } catch (error) {
     this.logger.error(`Error updating financer: ${error.message}`, error.stack);
@@ -286,20 +249,10 @@ const payload = {
     const res: any = await firstValueFrom(this.grpcService.ListGeneralFinancerListMaster(payload));
     const total = res.totalItems ?? 0;
 
-    const itemsWithUrls: any[] = (res.items || []).map((item: any) => ({
-      id: item.id,
-      name: item.name,
-      logo: item.logo
-        ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_GENERAL_FINANCER', item.logo) ?? undefined
-        : undefined,
-      sortOrder: item.sortOrder,
-      isActive: item.isActive,
-      createdAt: item.createdAt,
-      updatedAt: item.updatedAt,
-    }));
+   
 
     return {
-      items: itemsWithUrls,
+      items: res.items,
       total,
       currentPage: res.currentPage ?? page,
       totalPages: res.totalPages ?? (limit > 0 ? Math.ceil(total / limit) : 1),
@@ -316,51 +269,12 @@ async deleteGeneralFinancerListMaster(
   try {
     this.logger.log(`Deleting financers: ${dto.ids.join(', ')}`);
 
-    // ✅ Step 1: Fetch all financers to get their logo filenames
-    const financersToDelete = await Promise.all(
-      dto.ids.map(async (id) => {
-        try {
-          const financer = await firstValueFrom(
-            this.grpcService.GetGeneralFinancerListMaster({ id })
-          ) as GeneralFinancerList;
-          return financer;
-        } catch (error) {
-          this.logger.warn(`Financer not found: ${id}`);
-          return null;
-        }
-      })
-    );
-
-    // ✅ Step 2: Delete from database via gRPC
     const result = await firstValueFrom(
       this.grpcService.deleteGeneralFinancerListMaster({ 
         ids: dto.ids, 
         meta 
       })
     );
-
-    // ✅ Step 3: Delete associated logo files (after successful DB deletion)
-    const deletePromises = financersToDelete
-      .filter(financer => financer && financer.logo) // Only those with logos
-      .map(async (financer) => {
-        try {
-          this.logger.log(`Deleting logo file: ${financer!.logo}`);
-          await this.fileUploadService.deleteFile(
-            'PATH_GENERAL_FINANCER', 
-            financer!.logo!
-          );
-          this.logger.log(`Logo deleted: ${financer!.logo}`);
-        } catch (error) {
-          this.logger.warn(
-            `Failed to delete logo for financer ${financer!.id}: ${error.message}`
-          );
-          // Don't fail the entire delete operation if file deletion fails
-        }
-      });
-
-    // Execute all file deletions (non-blocking)
-    await Promise.allSettled(deletePromises);
-
     this.logger.log(`Financers deleted successfully: ${dto.ids.length} records`);
     return result;
 

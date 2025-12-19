@@ -23,7 +23,8 @@ export class StepExecutorService {
         stepInstanceId: stepInstance.id,
         stepType: step.stepType?.keyName
       });
-
+       console.log('stepppppppppppppp', step);
+       
       // Parse step config (stored as JSON in database)
       const config = typeof step.config === 'string' 
         ? JSON.parse(step.config) 
@@ -86,6 +87,8 @@ export class StepExecutorService {
     config: any,
     executionContext: Record<string, any>
   ) {
+    console.log('configggggggg', config);
+    
     try {
       this.logger.debug('Executing API call step', {
         stepCode: step.stepCode,
