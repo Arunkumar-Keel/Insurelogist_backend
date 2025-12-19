@@ -592,13 +592,13 @@ message apiCategory{
 message CreateSchemaRequest {
   string name = 1;
   string gProductId = 2;
-  string apiCategoryId = 3;
+  optional string apiCategoryId = 3;
   string schemaTypeId = 4;
   string version = 5;
   string  jsonSchema = 6;
   optional string compatibilityModeId = 7;
   string effectiveFrom = 8;
-  string effectiveTo=9;
+  optional string effectiveTo=9;
   optional bool isActive = 10;
   RequestMetadata meta =11;
 

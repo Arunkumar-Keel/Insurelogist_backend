@@ -6,6 +6,7 @@ import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
+import { safe } from '@app/shared/utils/safe-execute';
 
 @Injectable()
 export class SchemaService {
@@ -89,36 +90,53 @@ export class SchemaService {
         return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
       }
 
-      const apiCategory = field.apiCategoryId
-        ? await this.repo.findFirst<any>('apiEngineKeyValueStore', {
+      let apiCategory = null;
+      if (field.apiCategoryId) {
+        apiCategory = await this.repo.findFirst<any>('apiEngineKeyValueStore', {
           id: field.apiCategoryId,
           isDeleted: false,
-        })
-        : null;
-      const compatibilityMode = field.compatibilityModeId
-        ? await this.repo.findFirst<any>('apiEngineKeyValueStore', {
-          id: field.compatibilityModeId,
-          isDeleted: false,
-        })
-        : null;
+        });
+
+        if (!apiCategory) {
+          return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
+        }
+      }
+     let compatibilityMode = null;
+    if (field.compatibilityModeId) {
+      compatibilityMode = await this.repo.findFirst<any>('apiEngineKeyValueStore', {
+        id: field.compatibilityModeId,
+        isDeleted: false,
+      });
+
+      if (!compatibilityMode) {
+        return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
+      }
+    }
       const schemaType = field.schemaTypeId
         ? await this.repo.findFirst<any>('apiEngineKeyValueStore', {
           id: field.schemaTypeId,
           isDeleted: false,
         })
         : null;
+      if (!schemaType) {
+        return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
+      }
+      let product;
+    try {
+      product = await this.grpcValidator.verify(
+        'masters',
+        'GetGeneralKeyValueStore',
+        { id: field.gProductId },
+        'general product',
+        { returnData: true },
+      );
+    } catch (err) {
+      return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
+    }
 
-      const product = field.gProductId
-        ? await this.grpcValidator.verify(
-          'masters',
-          'GetGeneralKeyValueStore',
-          { id: field.gProductId },
-          'general product',
-          { returnData: true },
-        )
-        : null;
-
-
+    if (!product) {
+      return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
+    }
 
       const result = {
         ...field,
