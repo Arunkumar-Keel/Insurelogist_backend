@@ -210,6 +210,7 @@ message WorkflowDictionary {
 message insurer {
   string id=1;
   string gInsurerId=2;
+  string gInsurerName=3;
 }
 message StepDefinition {
   string stepCode = 1;
