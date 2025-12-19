@@ -1,13 +1,15 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Req, Query, Put } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Req, Query, Put, UseGuards } from '@nestjs/common';
 import { LeadService } from './lead.service';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { CreateLeadDto, ListLeadRequestDto, UpdateLeadDto } from './dto/lead.dto';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
 import type { Request as ExpressRequest } from 'express';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
-
+import { JwtTokenGuard } from '../../../auth/guards/jwt-auth.guard';
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 @Controller('insurelogist')
 export class LeadController {
   constructor(private readonly leadService: LeadService) { }
@@ -24,8 +26,12 @@ export class LeadController {
     @Req() req: ExpressRequest,
   ): Promise<BaseResponse<any>> {
     const meta = extractMeta(req);
-    const lead = await this.leadService.CreateLead(dto);
-    return ResponseFactory.created(lead, ResponseMessages.LEAD.CREATE_SUCCESS);
+    const token = req.headers['authorization'];
+    const lead = await this.leadService.CreateLead({
+      ...dto,
+      authToken: token,
+      meta
+    }); return ResponseFactory.created(lead, ResponseMessages.LEAD.CREATE_SUCCESS);
   }
 
 
@@ -112,8 +118,12 @@ export class LeadController {
 
   ): Promise<BaseResponse> {
     const meta = extractMeta(req);
-    const updated = await this.leadService.UpdateLead(id, { ...dto });
-    return ResponseFactory.success(updated, ResponseMessages.LEAD.UPDATE_SUCCESS);
+    const token = req.headers['authorization'];
+
+    const updated = await this.leadService.UpdateLead(id, {
+      ...dto,
+      authToken: token,
+    }); return ResponseFactory.success(updated, ResponseMessages.LEAD.UPDATE_SUCCESS);
   }
 
   @Post("crm/lead-delete")

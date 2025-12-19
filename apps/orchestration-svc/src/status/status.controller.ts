@@ -1,6 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { StatusService } from './status.service';
 import { GrpcMethod } from '@nestjs/microservices';
+import { WorkflowPause } from './dto/workflow-pause.dto';
 @Controller('status')
 export class StatusController {
   constructor(private readonly statusService: StatusService) {}
@@ -30,4 +31,9 @@ export class StatusController {
       : null,
   };
 }
+
+@GrpcMethod('OrchestrationService', 'WorkflowPause')
+  async workflowPause(data:WorkflowPause  & { meta?: any }) {
+    return this.statusService.workflowPause(data);
+  }
 }

@@ -3,6 +3,8 @@ import { SwaggerModule, DocumentBuilder } from "@nestjs/swagger";
 import { MasterManagementModule } from "../../master-management/master-management.module";
 import { MotorInsuranceModule } from "../../motor-insurance/motor-insurance.module";
 import { ApiEngineModule } from "../../api-engine/api-engine.module";
+import { InsurelogistModule } from "../../insurelogist/insurelogist.module";
+import { OrchestrationModule } from "../../orchestration/orchestration.module";
 
 export interface SwaggerConfig {
   title: string;
@@ -41,6 +43,20 @@ export class SwaggerDocumentationConfig {
       path: "api-engine",
       module: ApiEngineModule,
     },
+    {
+      title: "Insurelogist Service",
+      description: "Insurelogist APIs",
+      version: "1.1",
+      path: "insurelogist",
+      module: InsurelogistModule,
+    },
+    {
+      title: "orchestration Service",
+      description: "Orchestration APIs",
+      version: "1.1",
+      path: "orchestration",
+      module: OrchestrationModule,
+    },
   ];
 
   static applyServers(builder: any): void {
@@ -62,7 +78,14 @@ export class SwaggerDocumentationConfig {
       .setTitle("IPL API Gateway")
       .setDescription("REST API → gRPC microservices")
       .setVersion("1.6")
-      .addBearerAuth();
+      .addBearerAuth(
+    {
+      type: 'http',
+      scheme: 'bearer',
+      bearerFormat: 'JWT',
+    },
+    'access-token',
+  );
 
     this.applyServers(builder);
     const config = builder.build();
@@ -95,7 +118,14 @@ export class SwaggerDocumentationConfig {
       .setTitle(serviceConfig.title)
       .setDescription(serviceConfig.description)
       .setVersion(serviceConfig.version)
-      .addBearerAuth();
+        .addBearerAuth(
+    {
+      type: 'http',
+      scheme: 'bearer',
+      bearerFormat: 'JWT',
+    },
+    'access-token',
+  );
 
     this.applyServers(builder);
     const config = builder.build();
