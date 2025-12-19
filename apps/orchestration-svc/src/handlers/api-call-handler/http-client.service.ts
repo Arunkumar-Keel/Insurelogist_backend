@@ -363,8 +363,9 @@ export class HttpClientService {
     // Add authentication
     if (endpoint.authConfig && authTypeName) {
       const authType = authTypeName.toLowerCase();
-      
+
       switch (authType) {
+        
         case 'bearer':
           if (!endpoint.authConfig.token) {
             ResponseFactory.validationError(

@@ -66,7 +66,7 @@ export class TransformService {
   ======================== */
 
   async transformData(internalData: any, mappings: any) {
-    console.log('log cameeeeeeeeeeeeeeee in conversion');
+    console.log('internalData', internalData , 'mappings', mappings);
     
     // internalData = {
     //   "id_type": "kmm",
@@ -130,9 +130,9 @@ export class TransformService {
 
     //  fetch dataDirection info
     const keyName = await this.getApiEngineKeyValueStoreKeyName(mappings.dataDirection);
-    const categoryIds = keyName.items.map(i => i.categoryId);
+    const categoryIds = keyName.items.map(i => i.categoryId);    
     const categories = await Promise.all(categoryIds.map(id => this.getApiEngineKeyValueCategory(id)));
-    const dataDirectionCategory = categories.find(c => c.categoryName === 'DataDirection');
+    const dataDirectionCategory = categories.find(c => c.categoryName === 'DataDirection');        
     const dataDirectionItem = keyName.items.find(item => item.categoryId === dataDirectionCategory.id);
     const dataDirectionId = dataDirectionItem?.id;
 

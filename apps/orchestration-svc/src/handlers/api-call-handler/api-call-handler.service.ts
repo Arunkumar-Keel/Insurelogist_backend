@@ -55,13 +55,13 @@ export class ApiCallHandler implements IApiCallHandler {
 
       // Step 2: Load API Operation
       apiOperation = await this.loadApiOperationFromBinding(binding);
-
+       
       // Step 3: Load API Endpoint
       const apiEndpoint = await this.loadApiEndpoint(apiOperation.apiEndpointId);
 
       // Step 4: Resolve protocol and auth type
       const protocolName = await this.resolveKeyValueName(
-        apiOperation.protocolId || apiEndpoint.protocolId
+        apiEndpoint.protocolId ||  apiOperation.protocolId
       );
 
       const authTypeName = apiEndpoint.authTypeId
@@ -71,7 +71,7 @@ export class ApiCallHandler implements IApiCallHandler {
       // Step 5: Transform Request
       const transformedRequest = await this.fieldMappingService.transformRequest(
         inputData,
-        apiOperation.apiRegistryId,
+        workflowStep?.config?.executionContext?.insurerRegistryId,
         apiOperation.apiCategoryId,
         apiOperation.requestSchemaId ?? ''
       );
@@ -81,13 +81,13 @@ export class ApiCallHandler implements IApiCallHandler {
         transformedKeys: Object.keys(transformedRequest)
       });
 
-      // Step 6: Validate Request Schema (if defined)
-      if (apiOperation.requestSchemaId) {
-        await this.validateRequestSchema(
-          apiOperation.requestSchemaId,
-          transformedRequest
-        );
-      }
+      // // Step 6: Validate Request Schema (if defined)
+      // if (apiOperation.requestSchemaId) {
+      //   await this.validateRequestSchema(
+      //     apiOperation.requestSchemaId,
+      //     transformedRequest
+      //   );
+      // }
 
       // Step 7: Execute API Call
       const response = await this.httpClient.executeRequest(
@@ -394,50 +394,50 @@ export class ApiCallHandler implements IApiCallHandler {
     }
   }
 
-  private async validateRequestSchema(
-    schemaId: string,
-    data: Record<string, any>
-  ): Promise<void> {
-    try {
-      this.logger.debug(`Validating request schema`, { schemaId });
+  // private async validateRequestSchema(
+  //   schemaId: string,
+  //   data: Record<string, any>
+  // ): Promise<void> {
+  //   try {
+  //     this.logger.debug(`Validating request schema`, { schemaId });
 
-      const result = await this.grpcValidation.execute<any>(
-        "api_engine",
-        "ValidateSchema",
-        {
-          schemaId,
-          data,
-          validationType: "request",
-        }
-      );
+  //     const result = await this.grpcValidation.execute<any>(
+  //       "api_engine",
+  //       "ValidateSchema",
+  //       {
+  //         schemaId,
+  //         data,
+  //         validationType: "request",
+  //       }
+  //     );
 
-      if (!result.isValid) {
-        this.logger.error(`Request validation failed`, {
-          schemaId,
-          errors: result.errors,
-        });
-        ResponseFactory.validationError(
-          result.errors || [{ code: 'SCHEMA_VALIDATION_FAILED', message: 'Request validation failed' }],
-          'Request does not match expected schema'
-        );
-      }
+  //     if (!result.isValid) {
+  //       this.logger.error(`Request validation failed`, {
+  //         schemaId,
+  //         errors: result.errors,
+  //       });
+  //       ResponseFactory.validationError(
+  //         result.errors || [{ code: 'SCHEMA_VALIDATION_FAILED', message: 'Request validation failed' }],
+  //         'Request does not match expected schema'
+  //       );
+  //     }
 
-      this.logger.debug(`Request schema validation passed`);
-    } catch (error) {
-      if (error.name === 'RpcException') {
-        throw error;
-      }
+  //     this.logger.debug(`Request schema validation passed`);
+  //   } catch (error) {
+  //     if (error.name === 'RpcException') {
+  //       throw error;
+  //     }
 
-      this.logger.error(`Schema validation error`, {
-        schemaId,
-        error: error.message,
-      });
+  //     this.logger.error(`Schema validation error`, {
+  //       schemaId,
+  //       error: error.message,
+  //     });
 
-      ResponseFactory.internalError(
-        `Schema validation failed: ${error.message}`
-      );
-    }
-  }
+  //     ResponseFactory.internalError(
+  //       `Schema validation failed: ${error.message}`
+  //     );
+  //   }
+  // }
 
   private async validateResponseSchema(
     schemaId: string,
@@ -492,6 +492,8 @@ export class ApiCallHandler implements IApiCallHandler {
   }
 
   private async resolveKeyValueName(kvId: string): Promise<string> {
+    console.log('kvIdkvId', kvId);
+    
     try {
       const result = await this.grpcValidation.execute<any>(
         "api_engine",

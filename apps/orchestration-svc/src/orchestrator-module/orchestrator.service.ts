@@ -65,7 +65,7 @@ export class WorkflowOrchestratorService {
         request.entityTypeId,
         request.entityId
       );
-
+      
       this.logger.log('Workflow instance created', {
         workflowInstanceId: workflowInstance.id
       });

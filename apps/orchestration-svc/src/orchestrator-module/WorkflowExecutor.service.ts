@@ -31,7 +31,7 @@ export class WorkflowExecutorService {
         workflowInstanceId: workflowInstance.id,
         insurerRegistryId: workflowInstance.iRegistryId
       };
- 
+       
       // Execute steps in order
       for (const step of workflowDefinition.steps || []) {
         this.logger.debug('Executing step', {
