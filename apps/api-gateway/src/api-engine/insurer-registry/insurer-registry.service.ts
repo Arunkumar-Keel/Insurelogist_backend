@@ -58,8 +58,6 @@ export class InsurerRegistryService implements OnModuleInit {
   }
 
   async createInsurerRegistry(dto: CreateInsurerRegistryDto) {
-    console.log('=== Client Service - Create ===');
-    console.log('DTO:', JSON.stringify(dto, null, 2));
 
     // Validate DTO structure
     if (!dto.products || !Array.isArray(dto.products) || dto.products.length === 0) {
@@ -148,7 +146,6 @@ export class InsurerRegistryService implements OnModuleInit {
           page_size: 0,
         };
       }
-console.log('response', response);
 
       return {
         insurer_registries: response.insurerRegistries || [],

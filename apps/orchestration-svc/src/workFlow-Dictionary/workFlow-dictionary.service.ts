@@ -350,7 +350,6 @@ export class WorkflowDictionaryService {
 
    const items = await Promise.all(
   workflows.map(async (workflow: any) => {
-    console.log(workflow,"workflowworkflow")
     let product: any = null;
     let subproduct: any = null;
     let insurer: any = null;

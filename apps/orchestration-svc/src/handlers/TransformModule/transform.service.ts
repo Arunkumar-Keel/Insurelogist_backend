@@ -66,7 +66,6 @@ export class TransformService {
   ======================== */
 
   async transformData(internalData: any, mappings: any) {
-    console.log('internalData', internalData , 'mappings', mappings);
     
     // internalData = {
     //   "id_type": "kmm",

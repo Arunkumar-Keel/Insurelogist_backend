@@ -386,7 +386,6 @@ export class InsurerRegistryService {
       const productWhere: any = { isDeleted: false };
       if (gLobId) productWhere.gLobId = gLobId;
       if (gProductId) productWhere.gProductId = gProductId;
-      console.log('productWhereproductWhere', productWhere);
       
       const [registries, totalItems] = await Promise.all([
         this.prisma.insurerRegistry.findMany({

@@ -492,7 +492,6 @@ export class ApiCallHandler implements IApiCallHandler {
   }
 
   private async resolveKeyValueName(kvId: string): Promise<string> {
-    console.log('kvIdkvId', kvId);
     
     try {
       const result = await this.grpcValidation.execute<any>(
