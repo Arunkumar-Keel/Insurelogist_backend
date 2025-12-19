@@ -20,9 +20,12 @@ export class WorkflowOrchestratorService {
       this.logger.log('Starting workflow orchestration', {
         workflowCode: request.workflowCode,
         insurerRegistryId: request.insurerRegistryId,
-        entityType: request.entityType,
+        entityTypeId: request.entityTypeId,
         entityId: request.entityId
       });
+
+      console.log('requestrequestrequest', request);
+      
 
       // Validate required fields
       if (!request.workflowCode) {
@@ -34,7 +37,7 @@ export class WorkflowOrchestratorService {
 
 
       // Validate entity type if provided
-      if (request.entityType && !['quote', 'proposal', 'claim', 'policy', 'customer'].includes(request.entityType)) {
+      if (request.entityTypeId && !['quote', 'proposal', 'claim', 'policy', 'customer'].includes(request.entityTypeId)) {
         ResponseFactory.validationError(
           [{ code: 'INVALID_ENTITY_TYPE', message: 'Entity type must be one of: quote, proposal, claim, policy, customer' }],
           'Invalid entity type'
@@ -59,10 +62,10 @@ export class WorkflowOrchestratorService {
         request.insurerRegistryId,
         request.inputData,
         request.metadata,
-        request.entityType,
+        request.entityTypeId,
         request.entityId
       );
-
+      
       this.logger.log('Workflow instance created', {
         workflowInstanceId: workflowInstance.id
       });
@@ -546,22 +549,27 @@ export class WorkflowOrchestratorService {
     workflowCode: string,
     insurerRegistryId?: string
   ): Promise<any> {
+    console.log('workflowCode', workflowCode, 'insurerRegistryId', insurerRegistryId);
+    
     try {
       // Step 1: Load base workflow definition
       const baseWorkflow = await this.loadBaseWorkflowDefinition(workflowCode);
-
+         console.log('baseWorkflow', baseWorkflow);
+         
       // Step 2: If no insurerRegistryId, return base workflow
       if (!insurerRegistryId) {
         this.logger.debug('Using base workflow definition (no insurer override)');
         return baseWorkflow;
       }
-
+       console.log('entered the execution');
+       
       // Step 3: Load insurer-specific configurations
       const insurerConfigs = await this.loadInsurerWorkflowConfigs(
         baseWorkflow.id,
         insurerRegistryId
       );
-
+      console.log('insurerConfigsinsurerConfigs', insurerConfigs);
+      
       // Step 4: Apply insurer overrides to base workflow
       const overriddenWorkflow = this.applyInsurerOverrides(
         baseWorkflow,
@@ -596,10 +604,11 @@ export class WorkflowOrchestratorService {
    * Load base workflow definition from WorkflowDictionary
    */
   private async loadBaseWorkflowDefinition(workflowCode: string): Promise<any> {
+    console.log('workflowCode in loading base', workflowCode);
+    
     const workflow = await this.prisma.workflowDictionary.findFirst({
       where: {
         code: workflowCode,
-        iRegistryId: null, // Base workflow has no insurer registry
         isActive: true,
         isDeleted: false
       },
@@ -618,6 +627,8 @@ export class WorkflowOrchestratorService {
         workflowCategory: true
       }
     });
+    console.log('workflowworkflow', workflow);
+    
 
     if (!workflow) {
       ResponseFactory.notFound(
@@ -634,7 +645,9 @@ export class WorkflowOrchestratorService {
   private async loadInsurerWorkflowConfigs(
     workflowId: string,
     insurerRegistryId: string
-  ): Promise<any[]> {
+  ): Promise<any[]> {    
+    console.log('entered to insurer config');
+    
     const configs = await this.prisma.insurerWorkflowConfig.findMany({
       where: {
         workflowId,
@@ -646,6 +659,7 @@ export class WorkflowOrchestratorService {
         workflowStep: true
       }
     });
+console.log('configsconfigs', configs);
 
     return configs;
   }
@@ -768,7 +782,7 @@ export class WorkflowOrchestratorService {
     insurerRegistryId: string,
     inputData: Record<string, any>,
     metadata?: Record<string, any>,
-    entityTypeId?: string,
+    entityTypeIdId?: string,
     entityId?: string
   ): Promise<any> {
     try {
@@ -793,7 +807,7 @@ export class WorkflowOrchestratorService {
           iRegistryId: insurerRegistryId,
           workflowStatusId: runningStatus.id,
           contextData: { ...inputData, metadata },
-          entityTypeId: entityTypeId,
+          entityTypeId: entityTypeIdId,
           entityId: entityId,
           startedAt: new Date()
         }

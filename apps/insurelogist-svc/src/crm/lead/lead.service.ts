@@ -214,7 +214,7 @@ export class LeadService {
 
 
 
-  async updateLead(id: string, dto: any) {
+  async updateLead(id: string, dto: any,meta?:any) {
     try {
 
       const existingLead = await this.repo.findFirst<any>('lead', {
@@ -294,6 +294,7 @@ export class LeadService {
         remarks: dto.remarks ?? existingLead.remarks,
         isActive: dto.isActive ?? existingLead.isActive,
         updatedAt: new Date(),
+        updatedBy:meta?.createdBy
       });
 
 
@@ -322,6 +323,8 @@ export class LeadService {
               latitude: parseFloat(addr.latitude ?? '0'),
               longitude: parseFloat(addr.longitude ?? '0'),
               updatedAt: new Date(),
+              updatedBy:meta?.createdBy
+
             });
           } else {
             address = await this.repo.create('address', {
@@ -333,6 +336,8 @@ export class LeadService {
               latitude: parseFloat(addr.latitude ?? '0'),
               longitude: parseFloat(addr.longitude ?? '0'),
               leadId: id,
+              updatedBy:meta?.createdBy
+
             });
           }
 
@@ -354,6 +359,8 @@ export class LeadService {
               primary: c.primary ?? false,
               isActive: c.isActive ?? true,
               updatedAt: new Date(),
+              updatedBy:meta?.createdBy
+
             });
           } else {
             contact = await this.repo.create('contact', {

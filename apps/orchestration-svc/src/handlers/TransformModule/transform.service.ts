@@ -54,7 +54,7 @@ export class TransformService {
   }
 
   async getSchema(id: string) {
-    const schema = await this.grpc.verify('api_engine', 'getSchema', { id }, 'schema', { returnData: true });
+    const schema = await this.grpc.verify('api_engine', 'GetSchema', { id }, 'schema', { returnData: true });
     if (schema?.jsonSchema && typeof schema.jsonSchema === 'string') {
       schema.jsonSchema = JSON.parse(schema.jsonSchema);
     }
@@ -66,6 +66,8 @@ export class TransformService {
   ======================== */
 
   async transformData(internalData: any, mappings: any) {
+    console.log('internalData', internalData , 'mappings', mappings);
+    
     // internalData = {
     //   "id_type": "kmm",
     //   "id_num": "123",
@@ -128,9 +130,9 @@ export class TransformService {
 
     //  fetch dataDirection info
     const keyName = await this.getApiEngineKeyValueStoreKeyName(mappings.dataDirection);
-    const categoryIds = keyName.items.map(i => i.categoryId);
+    const categoryIds = keyName.items.map(i => i.categoryId);    
     const categories = await Promise.all(categoryIds.map(id => this.getApiEngineKeyValueCategory(id)));
-    const dataDirectionCategory = categories.find(c => c.categoryName === 'DataDirection');
+    const dataDirectionCategory = categories.find(c => c.categoryName === 'DataDirection');        
     const dataDirectionItem = keyName.items.find(item => item.categoryId === dataDirectionCategory.id);
     const dataDirectionId = dataDirectionItem?.id;
 

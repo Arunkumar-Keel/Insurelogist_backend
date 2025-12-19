@@ -1,20 +1,36 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ApiCallError, ApiCallExecutionResult, IApiCallHandler } from './interfaces/api-call-handler.interface';
-import { FieldMappingService } from './field-mapping.service';
-import { HttpClientService } from './http-client.service';
-import { ApiEndpointConfig, ApiOperationConfig, WorkflowStep, WorkflowStepInstance } from './interfaces/types';
-import { ResponseFactory } from '@app/shared';
-import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
+
+import { Injectable, Logger } from "@nestjs/common";
+import { PrismaService } from "../../prisma/prisma.service";
+import { RepositoryService } from "@app/shared/repositories/prisma.respository";
+import {
+  ApiCallError,
+  ApiCallExecutionResult,
+  IApiCallHandler,
+} from "./interfaces/api-call-handler.interface";
+import {
+  ApiEndpointConfig,
+  ApiOperationConfig,
+  WorkflowStep,
+  WorkflowStepInstance,
+} from "./interfaces/types";
+import { ResponseFactory } from "@app/shared";
+import { FieldMappingService } from "./field-mapping.service";
+import { HttpClientService } from "./http-client.service";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/dynamic-grpc-validation.service";
 
 @Injectable()
 export class ApiCallHandler implements IApiCallHandler {
   private readonly logger = new Logger(ApiCallHandler.name);
+  private readonly repo: RepositoryService;
 
   constructor(
+    private readonly prisma: PrismaService,
     private readonly fieldMappingService: FieldMappingService,
     private readonly httpClient: HttpClientService,
     private readonly grpcValidation: DynamicGrpcValidationService
-  ) {}
+  ) {
+    this.repo = new RepositoryService(prisma);
+  }
 
   async execute(
     workflowStepInstance: WorkflowStepInstance,
@@ -23,53 +39,64 @@ export class ApiCallHandler implements IApiCallHandler {
   ): Promise<ApiCallExecutionResult> {
     const startTime = Date.now();
     let retryCount = 0;
+    let apiOperation: any = null;
 
     try {
+      // Validate inputs
+      this.validateExecuteInputs(workflowStepInstance, workflowStep, inputData);
+
       this.logger.log(`Executing API call for step: ${workflowStep.stepCode}`, {
         stepInstanceId: workflowStepInstance.id,
-        stepCode: workflowStep.stepCode
+        stepCode: workflowStep.stepCode,
       });
 
-      // Step 1: Load API Operation Config from API Engine via gRPC
-      const apiOperation = await this.loadApiOperation(workflowStep.config);
-      
-      // Step 2: Load API Endpoint Config
+      // Step 1: Load WorkflowBinding
+      const binding = await this.loadWorkflowBinding(workflowStep.id);
+
+      // Step 2: Load API Operation
+      apiOperation = await this.loadApiOperationFromBinding(binding);
+       
+      // Step 3: Load API Endpoint
       const apiEndpoint = await this.loadApiEndpoint(apiOperation.apiEndpointId);
 
-// ADD THIS - Step 2.5: Resolve protocol and auth type
-const protocolName = await this.resolveKeyValueName(
-  apiOperation.protocolId || apiEndpoint.protocolId
-);
+      // Step 4: Resolve protocol and auth type
+      const protocolName = await this.resolveKeyValueName(
+        apiEndpoint.protocolId ||  apiOperation.protocolId
+      );
 
-const authTypeName = apiEndpoint.authTypeId 
-  ? await this.resolveKeyValueName(apiEndpoint.authTypeId)
-  : undefined;
+      const authTypeName = apiEndpoint.authTypeId
+        ? await this.resolveKeyValueName(apiEndpoint.authTypeId)
+        : undefined;
 
-      // Step 4: Transform Input Data (Internal → External)
+      // Step 5: Transform Request
       const transformedRequest = await this.fieldMappingService.transformRequest(
         inputData,
-        apiOperation.apiRegistryId,
+        workflowStep?.config?.executionContext?.insurerRegistryId,
         apiOperation.apiCategoryId,
+        apiOperation.requestSchemaId ?? ''
       );
 
       this.logger.debug(`Transformed request`, {
-        inputData,
-        transformedRequest
+        inputKeys: Object.keys(inputData),
+        transformedKeys: Object.keys(transformedRequest)
       });
 
-      // Step 5: Validate Request Schema (if defined)
-      if (apiOperation.requestSchemaId) {
-        await this.validateRequestSchema(apiOperation.requestSchemaId, transformedRequest);
-      }
+      // // Step 6: Validate Request Schema (if defined)
+      // if (apiOperation.requestSchemaId) {
+      //   await this.validateRequestSchema(
+      //     apiOperation.requestSchemaId,
+      //     transformedRequest
+      //   );
+      // }
 
-      // Step 6: Execute API Call
+      // Step 7: Execute API Call
       const response = await this.httpClient.executeRequest(
         apiEndpoint,
         apiOperation,
         transformedRequest,
         apiEndpoint.retryPolicy,
         protocolName,
-        authTypeName     
+        authTypeName
       );
 
       retryCount = response.retryCount || 0;
@@ -77,25 +104,28 @@ const authTypeName = apiEndpoint.authTypeId
       this.logger.log(`API call completed`, {
         statusCode: response.statusCode,
         duration: response.duration,
-        retryCount
+        retryCount,
       });
 
-      // Step 7: Validate Response Schema (if defined)
+      // Step 8: Validate Response Schema (if defined)
       if (apiOperation.responseSchemaId) {
-        await this.validateResponseSchema(apiOperation.responseSchemaId, response.body);
+        await this.validateResponseSchema(
+          apiOperation.responseSchemaId,
+          response.body
+        );
       }
 
-      // Step 8: Transform Response Data (External → Internal)
-       const transformedResponse = await this.fieldMappingService.transformResponse(
-       response.body,
-       apiOperation.apiRegistryId,   
-       apiOperation.apiCategoryId,    
-      //  responseMappings
+      // Step 9: Transform Response
+      const transformedResponse = await this.fieldMappingService.transformResponse(
+        response.body,
+        apiOperation.apiRegistryId,
+        apiOperation.apiCategoryId,
+        apiOperation.responseSchemaId ?? ''
       );
 
       this.logger.debug(`Transformed response`, {
-        responseBody: response.body,
-        transformedResponse
+        responseKeys: Object.keys(response.body),
+        transformedKeys: Object.keys(transformedResponse)
       });
 
       // Step 10: Store Audit Log
@@ -108,10 +138,9 @@ const authTypeName = apiEndpoint.authTypeId
         statusCode: response.statusCode,
         duration: Date.now() - startTime,
         retryCount,
-        success: response.statusCode >= 200 && response.statusCode < 300
+        success: response.statusCode >= 200 && response.statusCode < 300,
       });
 
-      // Step 11: Return Result
       return {
         success: true,
         outputData: transformedResponse,
@@ -119,320 +148,375 @@ const authTypeName = apiEndpoint.authTypeId
           duration: Date.now() - startTime,
           retryCount,
           statusCode: response.statusCode,
-          timestamp: new Date()
-        }
+          timestamp: new Date(),
+        },
       };
-
     } catch (error) {
       this.logger.error(`API call failed`, {
         stepCode: workflowStep.stepCode,
         error: error.message,
-        stack: error.stack
+        stack: error.stack,
       });
 
       // Store error audit log
       await this.storeAuditLog({
         workflowStepInstanceId: workflowStepInstance.id,
-        apiOperationId: workflowStep.config?.operationCode,
-        insurerRegistryId: workflowStep.config?.insurerRegistryId,
+        apiOperationId: apiOperation?.id,
+        insurerRegistryId: apiOperation?.apiRegistryId,
         requestData: inputData,
         responseData: null,
         statusCode: error.response?.status,
         duration: Date.now() - startTime,
         retryCount,
         success: false,
-        errorMessage: error.message
+        errorMessage: error.message,
       });
+
+      // Re-throw if it's already a formatted error
+      if (error.name === 'RpcException') {
+        throw error;
+      }
 
       return {
         success: false,
-        error: this.mapError(error),
+        error: {
+      code: 'API_CALL_ERROR',
+  technicalMessage: error?.message || 'Unhandled API call failure',
+  userMessage: 'Something went wrong while processing the API call.',
+  retryable: error?.response?.status >= 500,
+  details: {
+    statusCode: error?.response?.status
+  }
+        },
         metadata: {
           duration: Date.now() - startTime,
           retryCount,
           statusCode: error.response?.status,
-          timestamp: new Date()
-        }
+          timestamp: new Date(),
+        },
       };
     }
   }
 
-  /**
-   * Load API Operation Config from API Engine Service via gRPC
-   */
-  private async loadApiOperation(stepConfig: any): Promise<ApiOperationConfig> {
-    try {
-      this.logger.debug(`Loading API operation`, {
-        operationCode: stepConfig.operationCode,
-        insurerRegistryId: stepConfig.insurerRegistryId
-      });
+  private validateExecuteInputs(
+    workflowStepInstance: any,
+    workflowStep: any,
+    inputData: Record<string, any>
+  ): void {
+    const errors  : any = [];
 
-      const result = await this.grpcValidation.execute<any>(
-        'api_engine',
-        'GetApiOperation',
+    if (!workflowStepInstance || !workflowStepInstance.id) {
+      errors.push({
+        code: 'INVALID_STEP_INSTANCE',
+        message: 'Workflow step instance is required'
+      });
+    }
+
+    if (!workflowStep || !workflowStep.id || !workflowStep.stepCode) {
+      errors.push({
+        code: 'INVALID_WORKFLOW_STEP',
+        message: 'Workflow step configuration is required'
+      });
+    }
+
+    if (!inputData || typeof inputData !== 'object') {
+      errors.push({
+        code: 'INVALID_INPUT_DATA',
+        message: 'Input data must be a valid object'
+      });
+    }
+
+    if (errors.length > 0) {
+      ResponseFactory.validationError(errors, 'Invalid API call parameters');
+    }
+  }
+
+  private async loadWorkflowBinding(workflowStepId: string): Promise<any> {
+    try {
+      this.logger.debug(`Loading workflow binding`, { workflowStepId });
+
+      const apiOperationBindingType = await this.repo.findFirst<any>(
+        "orchestKeyValueStore",
         {
-          operationCode: stepConfig.operationCode,
-          apiRegistryId: stepConfig.insurerRegistryId,
+          code: "API_OPERATION",
+          category: { code: "BIND_TYPE" },
           isActive: true,
-          isDeleted: false
+          isDeleted: false,
         }
       );
 
-      if (!result?.apiOperation) {
-        throw new Error(
-          `API Operation not found for code: ${stepConfig.operationCode}, ` +
-          `registry: ${stepConfig.insurerRegistryId}`
+      if (!apiOperationBindingType) {
+        ResponseFactory.internalError(
+          'Binding type "api_operation" not found in system configuration'
+        );
+      }
+
+      const binding = await this.repo.findFirst<any>(
+        "workflowBinding",
+        {
+          workflowStepId,
+          bindingTypeId: apiOperationBindingType.id,
+          isActive: true,
+          isDeleted: false,
+        },
+        undefined,
+        {
+          bindingType: true,
+          environment: true,
+        }
+      );
+
+      if (!binding) {
+        ResponseFactory.notFound(
+          `No API operation binding found for workflow step: ${workflowStepId}`
+        );
+      }
+
+      this.logger.debug(`Workflow binding loaded`, {
+        bindingId: binding.bindingId,
+        bindingType: binding.bindingType.keyName,
+        environment: binding.environment.keyName,
+      });
+
+      return binding;
+    } catch (error) {
+      if (error.name === 'RpcException') {
+        throw error;
+      }
+
+      this.logger.error(`Failed to load workflow binding`, {
+        workflowStepId,
+        error: error.message,
+        stack: error.stack,
+      });
+
+      ResponseFactory.internalError(
+        `Failed to load workflow binding: ${error.message}`
+      );
+    }
+  }
+
+  private async loadApiOperationFromBinding(binding: any): Promise<ApiOperationConfig> {
+    try {
+      this.logger.debug(`Loading API operation from binding`, {
+        bindingId: binding.bindingId,
+        bindingType: binding.bindingType.keyName,
+      });
+
+      const result = await this.grpcValidation.verify<any>(
+        "api_engine",
+        "GetApiOperation",
+        { id: binding.bindingId },
+        "API operation",
+        { returnData: true }
+      );
+
+      if (!result) {
+        ResponseFactory.notFound(
+          `API operation not found for binding ID: ${binding.bindingId}`
+        );
+      }
+
+      // Validate required fields
+      if (!result.apiRegistryId || !result.apiCategoryId || !result.apiEndpointId) {
+        ResponseFactory.internalError(
+          'API operation configuration is incomplete'
         );
       }
 
       this.logger.debug(`API operation loaded`, {
-        operationId: result.apiOperation.id,
-        operationCode: result.apiOperation.operationCode
+        operationId: result.id,
+        operationCode: result.operationCode,
+        apiRegistryId: result.apiRegistryId,
       });
 
-      return result.apiOperation;
+      return result;
     } catch (error) {
+      if (error.name === 'RpcException') {
+        throw error;
+      }
+
       this.logger.error(`Failed to load API operation`, {
-        operationCode: stepConfig.operationCode,
-        insurerRegistryId: stepConfig.insurerRegistryId,
+        bindingId: binding.bindingId,
         error: error.message,
-        stack: error.stack
       });
-      throw new Error(`Failed to load API operation: ${error.message}`);
+
+      ResponseFactory.internalError(
+        `Failed to load API operation: ${error.message}`
+      );
     }
   }
 
-  /**
-   * Load API Endpoint Config from API Engine Service via gRPC
-   */
   private async loadApiEndpoint(apiEndpointId: string): Promise<ApiEndpointConfig> {
     try {
       this.logger.debug(`Loading API endpoint`, { apiEndpointId });
 
-      const result = await this.grpcValidation.execute<any>(
-        'api_engine',
-        'GetApiEndpoint',
-        {
-          id: apiEndpointId,
-          isActive: true,
-          isDeleted: false
-        }
+      const result = await this.grpcValidation.verify<any>(
+        "api_engine",
+        "GetApiEndPoint",
+        { id: apiEndpointId },
+        "API endpoint",
+        { returnData: true }
       );
 
-      if (!result?.apiEndpoint) {
-        throw new Error(`API Endpoint not found: ${apiEndpointId}`);
+      if (!result) {
+        ResponseFactory.notFound(
+          `API endpoint not found: ${apiEndpointId}`
+        );
+      }
+
+      // Validate endpoint URL
+      if (!result.endpointUrl) {
+        ResponseFactory.internalError(
+          'API endpoint URL is missing'
+        );
       }
 
       this.logger.debug(`API endpoint loaded`, {
-        endpointId: result.apiEndpoint.id,
-        url: result.apiEndpoint.endpointUrl
+        endpointId: result.id,
+        url: result.endpointUrl,
       });
 
-      return result.apiEndpoint;
+      return result;
     } catch (error) {
+      if (error.name === 'RpcException') {
+        throw error;
+      }
+
       this.logger.error(`Failed to load API endpoint`, {
         apiEndpointId,
         error: error.message,
-        stack: error.stack
       });
-      throw new Error(`Failed to load API endpoint: ${error.message}`);
-    }
-  }
 
-  /**
-   * Validate Request against Schema via gRPC
-   */
-  private async validateRequestSchema(schemaId: string, data: Record<string, any>): Promise<void> {
-    try {
-      this.logger.debug(`Validating request schema`, { schemaId });
-
-      const result = await this.grpcValidation.execute<any>(
-        'api_engine',
-        'ValidateSchema',
-        {
-          schemaId,
-          data,
-          validationType: 'request'
-        }
+      ResponseFactory.internalError(
+        `Failed to load API endpoint: ${error.message}`
       );
-
-      if (!result.isValid) {
-        this.logger.error(`Request validation failed`, {
-          schemaId,
-          errors: result.errors
-        });
-        throw ResponseFactory.error(`Request validation failed: ${JSON.stringify(result.errors)}`);
-      }
-
-      this.logger.debug(`Request schema validation passed`);
-    } catch (error) {
-      this.logger.error(`Schema validation error`, {
-        schemaId,
-        error: error.message
-      });
-      throw ResponseFactory.internalError(`Schema validation failed: ${error.message}`);
     }
   }
 
-  /**
-   * Validate Response against Schema via gRPC
-   */
-  private async validateResponseSchema(schemaId: string, data: Record<string, any>): Promise<void> {
+  // private async validateRequestSchema(
+  //   schemaId: string,
+  //   data: Record<string, any>
+  // ): Promise<void> {
+  //   try {
+  //     this.logger.debug(`Validating request schema`, { schemaId });
+
+  //     const result = await this.grpcValidation.execute<any>(
+  //       "api_engine",
+  //       "ValidateSchema",
+  //       {
+  //         schemaId,
+  //         data,
+  //         validationType: "request",
+  //       }
+  //     );
+
+  //     if (!result.isValid) {
+  //       this.logger.error(`Request validation failed`, {
+  //         schemaId,
+  //         errors: result.errors,
+  //       });
+  //       ResponseFactory.validationError(
+  //         result.errors || [{ code: 'SCHEMA_VALIDATION_FAILED', message: 'Request validation failed' }],
+  //         'Request does not match expected schema'
+  //       );
+  //     }
+
+  //     this.logger.debug(`Request schema validation passed`);
+  //   } catch (error) {
+  //     if (error.name === 'RpcException') {
+  //       throw error;
+  //     }
+
+  //     this.logger.error(`Schema validation error`, {
+  //       schemaId,
+  //       error: error.message,
+  //     });
+
+  //     ResponseFactory.internalError(
+  //       `Schema validation failed: ${error.message}`
+  //     );
+  //   }
+  // }
+
+  private async validateResponseSchema(
+    schemaId: string,
+    data: Record<string, any>
+  ): Promise<void> {
     try {
       this.logger.debug(`Validating response schema`, { schemaId });
 
       const result = await this.grpcValidation.execute<any>(
-        'api_engine',
-        'ValidateSchema',
+        "api_engine",
+        "ValidateSchema",
         {
           schemaId,
           data,
-          validationType: 'response'
+          validationType: "response",
         }
       );
 
       if (!result.isValid) {
         this.logger.warn(`Response validation failed`, {
           schemaId,
-          errors: result.errors
+          errors: result.errors,
         });
-        // Don't throw - log warning and continue
+        // Don't throw - log warning only for response validation
       } else {
         this.logger.debug(`Response schema validation passed`);
       }
     } catch (error) {
       this.logger.warn(`Response schema validation error`, {
         schemaId,
-        error: error.message
+        error: error.message,
       });
+      // Don't throw - response validation is non-blocking
     }
   }
 
-  /**
-   * Store Audit Log via gRPC
-   */
   private async storeAuditLog(auditData: any): Promise<void> {
     try {
-      this.logger.debug(`Storing audit log`, {
-        workflowStepInstanceId: auditData.workflowStepInstanceId,
-        success: auditData.success
-      });
-
       await this.grpcValidation.execute<any>(
-        'api_engine',
-        'CreateAuditLog',
+        "api_engine",
+        "CreateAuditLog",
         auditData
       );
 
       this.logger.debug(`Audit log stored successfully`);
     } catch (error) {
       this.logger.error(`Failed to store audit log`, {
+        error: error.message,
+      });
+      // Don't throw - audit failures shouldn't break workflow
+    }
+  }
+
+  private async resolveKeyValueName(kvId: string): Promise<string> {
+    console.log('kvIdkvId', kvId);
+    
+    try {
+      const result = await this.grpcValidation.execute<any>(
+        "api_engine",
+        "GetApiEngineKeyValueStore",
+        { id: kvId }
+      );
+
+      if (!result || !result.keyName) {
+        ResponseFactory.internalError(
+          `Key-value entry not found: ${kvId}`
+        );
+      }
+
+      return result.keyName.toLowerCase();
+    } catch (error) {
+      this.logger.error(`Failed to resolve key-value name`, {
+        kvId,
         error: error.message
       });
-      // Don't throw - audit log failure shouldn't break the workflow
+
+      ResponseFactory.internalError(
+        `Failed to resolve configuration: ${error.message}`
+      );
     }
   }
-
-  /**
-   * Map technical errors to user-friendly messages
-   */
-  private mapError(error: any): ApiCallError {
-    const statusCode = error.response?.status;
-    
-    // Network errors
-    if (error.code === 'ECONNREFUSED') {
-      return {
-        code: 'CONNECTION_REFUSED',
-        technicalMessage: error.message,
-        userMessage: 'Unable to connect to insurance provider. Please try again later.',
-        retryable: true
-      };
-    }
-
-    if (error.code === 'ETIMEDOUT') {
-      return {
-        code: 'TIMEOUT',
-        technicalMessage: error.message,
-        userMessage: 'Request timed out. Please try again.',
-        retryable: true
-      };
-    }
-
-    // HTTP status codes
-    if (statusCode === 400) {
-      return {
-        code: 'BAD_REQUEST',
-        technicalMessage: error.response?.data?.message || error.message,
-        userMessage: 'Invalid request data. Please check your input.',
-        retryable: false,
-        details: error.response?.data
-      };
-    }
-
-    if (statusCode === 401 || statusCode === 403) {
-      return {
-        code: 'AUTHENTICATION_FAILED',
-        technicalMessage: error.message,
-        userMessage: 'Authentication failed. Please contact support.',
-        retryable: false
-      };
-    }
-
-    if (statusCode === 404) {
-      return {
-        code: 'NOT_FOUND',
-        technicalMessage: error.message,
-        userMessage: 'Requested resource not found.',
-        retryable: false
-      };
-    }
-
-    if (statusCode === 429) {
-      return {
-        code: 'RATE_LIMIT_EXCEEDED',
-        technicalMessage: error.message,
-        userMessage: 'Too many requests. Please try again in a few minutes.',
-        retryable: true
-      };
-    }
-
-    if (statusCode >= 500) {
-      return {
-        code: 'SERVER_ERROR',
-        technicalMessage: error.message,
-        userMessage: 'Insurance provider server error. Please try again later.',
-        retryable: true,
-        details: error.response?.data
-      };
-    }
-
-    // Circuit breaker
-    if (error.message?.includes('Circuit breaker')) {
-      return {
-        code: 'CIRCUIT_BREAKER_OPEN',
-        technicalMessage: error.message,
-        userMessage: 'Service temporarily unavailable. Please try again in a few minutes.',
-        retryable: true
-      };
-    }
-
-    // Generic error
-    return {
-      code: 'UNKNOWN_ERROR',
-      technicalMessage: error.message,
-      userMessage: 'An unexpected error occurred. Please try again or contact support.',
-      retryable: false,
-      details: error.response?.data
-    };
-  }
-  private async resolveKeyValueName(kvId: string): Promise<string> {
-  const result = await this.grpcValidation.execute<any>(
-    'api_engine',
-    'GetKeyValueById',
-    { id: kvId }
-  );
-  return result.keyValue.keyName.toLowerCase();
 }
-}
-
-

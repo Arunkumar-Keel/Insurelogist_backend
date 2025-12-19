@@ -50,16 +50,16 @@ export class LeadService {
 
   async UpdateLead(id: string, dto: any) {
 
-    const { addresses, contacts, authToken,...leadData } = dto;
+    const { addresses, contacts, authToken,meta,...leadData } = dto;
     const grpcRequest: any = {
     lead: {
       ...leadData,
       id,
       authToken, 
+      meta
     }, addresses,
       contacts,
     };
-
     return await firstValueFrom(this.grpcService.UpdateLead(grpcRequest as any));
   }
 

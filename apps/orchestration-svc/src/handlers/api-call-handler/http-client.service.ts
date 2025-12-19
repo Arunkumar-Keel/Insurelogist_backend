@@ -1,34 +1,41 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { ApiEndpointConfig, ApiOperationConfig, HttpResponse, RetryPolicyConfig } from "./interfaces/types";
-import { DynamicGrpcValidationService } from "../../../../../libs/shared/src/grpc/dynamic-grpc-validation.service";
+import { 
+  ApiEndpointConfig, 
+  ApiOperationConfig, 
+  HttpResponse, 
+  RetryPolicyConfig 
+} from "./interfaces/types";
+import { ResponseFactory } from "@app/shared";
+import { CircuitBreaker } from '@app/shared';
 
 @Injectable()
 export class HttpClientService {
   private readonly logger = new Logger(HttpClientService.name);
   private circuitBreakers = new Map<string, CircuitBreaker>();
-  constructor (
-        private readonly grpcValidation: DynamicGrpcValidationService
-  ){}
 
   async executeRequest(
     endpoint: ApiEndpointConfig,
     operation: ApiOperationConfig,
     transformedData: Record<string, any>,
     retryPolicy?: RetryPolicyConfig,
-    protocolName?: string,  
-    authTypeName?: string    
+    protocolName?: string,
+    authTypeName?: string
   ): Promise<HttpResponse> {
+    // Validate inputs
+    this.validateRequestInputs(endpoint, operation, transformedData);
+
     const circuitBreaker = this.getOrCreateCircuitBreaker(endpoint.id);
 
     try {
-      this.logger.debug(`Executing ${operation.protocolId || endpoint.protocolId} request`, {
+      this.logger.debug(`Executing ${protocolName || 'REST'} request`, {
         endpointId: endpoint.id,
         operationId: operation.id,
-        url: endpoint.endpointUrl
+        url: endpoint.endpointUrl,
+        protocol: protocolName
       });
 
       return await circuitBreaker.execute(() =>
-        this.makeRequest(endpoint, operation, transformedData, retryPolicy, protocolName ,authTypeName )
+        this.makeRequest(endpoint, operation, transformedData, retryPolicy, protocolName, authTypeName)
       );
     } catch (error) {
       this.logger.error(`HTTP request failed`, {
@@ -41,6 +48,33 @@ export class HttpClientService {
     }
   }
 
+  private validateRequestInputs(
+    endpoint: ApiEndpointConfig,
+    operation: ApiOperationConfig,
+    data: Record<string, any>
+  ): void {
+    if (!endpoint || !endpoint.id || !endpoint.endpointUrl) {
+      ResponseFactory.validationError(
+        [{ code: 'INVALID_ENDPOINT', message: 'Invalid API endpoint configuration' }],
+        'Invalid endpoint configuration'
+      );
+    }
+
+    if (!operation || !operation.id) {
+      ResponseFactory.validationError(
+        [{ code: 'INVALID_OPERATION', message: 'Invalid API operation configuration' }],
+        'Invalid operation configuration'
+      );
+    }
+
+    if (!data || typeof data !== 'object') {
+      ResponseFactory.validationError(
+        [{ code: 'INVALID_REQUEST_DATA', message: 'Request data must be a valid object' }],
+        'Invalid request data'
+      );
+    }
+  }
+
   private async makeRequest(
     endpoint: ApiEndpointConfig,
     operation: ApiOperationConfig,
@@ -49,16 +83,17 @@ export class HttpClientService {
     protocolName?: string,
     authTypeName?: string
   ): Promise<HttpResponse> {
-const protocol = protocolName || 'rest';
+    const protocol = (protocolName || 'rest').toLowerCase();
+    
     switch (protocol) {
       case 'rest':
-        return this.executeRestRequest(endpoint, operation, data, retryPolicy,authTypeName);
+        return this.executeRestRequest(endpoint, operation, data, retryPolicy, authTypeName);
       case 'soap':
         return this.executeSoapRequest(endpoint, operation, data, retryPolicy, authTypeName);
       case 'graphql':
         return this.executeGraphqlRequest(endpoint, operation, data, retryPolicy, authTypeName);
       default:
-        throw new Error(`Unsupported protocol: ${protocol}`);
+        ResponseFactory.badRequest(`Unsupported protocol: ${protocol}`);
     }
   }
 
@@ -67,25 +102,33 @@ const protocol = protocolName || 'rest';
     operation: ApiOperationConfig,
     data: Record<string, any>,
     retryPolicy?: RetryPolicyConfig,
-     authTypeName?: string   
+    authTypeName?: string
   ): Promise<HttpResponse> {
     const axios = require('axios');
     const startTime = Date.now();
 
     const url = this.buildUrl(endpoint.endpointUrl, operation.pathTemplate, data);
     const headers = this.buildHeaders(endpoint, operation, authTypeName);
+    const method = (operation.httpMethodId || 'POST').toUpperCase();
+
+    // Validate HTTP method
+    const validMethods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
+    if (!validMethods.includes(method)) {
+      ResponseFactory.badRequest(`Invalid HTTP method: ${method}`);
+    }
 
     const config: any = {
-      method: operation.httpMethodId || 'POST',
+      method,
       url,
       headers,
-      timeout: endpoint.timeoutMs || 15000,
+      timeout: endpoint.timeoutMs || 30000, // Default 30 seconds
       validateStatus: () => true // Handle all status codes
     };
 
-    if (['POST', 'PUT', 'PATCH'].includes(config.method.toUpperCase())) {
+    // Set request body or query params based on method
+    if (['POST', 'PUT', 'PATCH'].includes(method)) {
       config.data = data;
-    } else if (config.method.toUpperCase() === 'GET') {
+    } else if (method === 'GET') {
       config.params = data;
     }
 
@@ -96,20 +139,28 @@ const protocol = protocolName || 'rest';
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       try {
         this.logger.debug(`Making REST request (attempt ${attempt + 1}/${maxRetries + 1})`, {
-          method: config.method,
-          url: config.url
+          method,
+          url,
+          hasData: !!config.data,
+          hasParams: !!config.params
         });
 
         const response = await axios(config);
-        
+
         this.logger.debug(`REST request completed`, {
           statusCode: response.status,
-          duration: Date.now() - startTime
+          duration: Date.now() - startTime,
+          attempt: attempt + 1
         });
+
+        // Validate response structure
+        if (!response || response.status === undefined) {
+          throw new Error('Invalid response structure from API');
+        }
 
         return {
           statusCode: response.status,
-          headers: response.headers,
+          headers: response.headers || {},
           body: response.data,
           duration: Date.now() - startTime,
           retryCount
@@ -132,7 +183,56 @@ const protocol = protocolName || 'rest';
       }
     }
 
-    throw lastError;
+    // Enhanced error handling
+    this.handleRequestError(lastError, retryCount);
+  }
+
+  private handleRequestError(error: any, retryCount: number): never {
+    const statusCode = error.response?.status;
+    const errorMessage = error.response?.data?.message || error.message;
+
+    if (error.code === 'ECONNREFUSED' || error.code === 'ENOTFOUND') {
+      ResponseFactory.serviceUnavailable(
+        `Unable to connect to external API: ${errorMessage}`
+      );
+    }
+
+    if (error.code === 'ETIMEDOUT' || error.code === 'ECONNABORTED') {
+      ResponseFactory.requestTimeout(
+        `Request timed out after ${retryCount + 1} attempts: ${errorMessage}`
+      );
+    }
+
+    if (statusCode === 400) {
+      ResponseFactory.badRequest(`API returned bad request: ${errorMessage}`);
+    }
+
+    if (statusCode === 401 || statusCode === 403) {
+      ResponseFactory.unauthorized(`API authentication failed: ${errorMessage}`);
+    }
+
+    if (statusCode === 404) {
+      ResponseFactory.notFound(`API resource not found: ${errorMessage}`);
+    }
+
+    if (statusCode === 429) {
+      ResponseFactory.error(
+        `Rate limit exceeded: ${errorMessage}`,
+        [{ code: 'RATE_LIMIT_EXCEEDED', message: errorMessage }],
+        429
+      );
+    }
+
+    if (statusCode >= 500) {
+      ResponseFactory.serviceUnavailable(
+        `External API server error: ${errorMessage}`
+      );
+    }
+
+    // Default error
+    ResponseFactory.internalError(
+      `External API call failed: ${errorMessage}`
+    );
   }
 
   private async executeSoapRequest(
@@ -140,33 +240,44 @@ const protocol = protocolName || 'rest';
     operation: ApiOperationConfig,
     data: Record<string, any>,
     retryPolicy?: RetryPolicyConfig,
-     authTypeName?: string 
+    authTypeName?: string
   ): Promise<HttpResponse> {
     const axios = require('axios');
     const startTime = Date.now();
-    
-    const soapEnvelope = this.buildSoapEnvelope(operation.soapAction || '', data);
-    
+
+    if (!operation.soapAction) {
+      ResponseFactory.validationError(
+        [{ code: 'SOAP_ACTION_MISSING', message: 'SOAP action is required for SOAP requests' }],
+        'Invalid SOAP configuration'
+      );
+    }
+
+    const soapEnvelope = this.buildSoapEnvelope(operation.soapAction, data);
+
     this.logger.debug(`Making SOAP request`, {
       url: endpoint.endpointUrl,
       soapAction: operation.soapAction
     });
 
-    const response = await axios.post(endpoint.endpointUrl, soapEnvelope, {
-      headers: {
-        'Content-Type': 'text/xml;charset=UTF-8',
-        'SOAPAction': operation.soapAction || '',
-        ...this.buildHeaders(endpoint, operation, authTypeName)
-      },
-      timeout: endpoint.timeoutMs || 15000
-    });
+    try {
+      const response = await axios.post(endpoint.endpointUrl, soapEnvelope, {
+        headers: {
+          'Content-Type': 'text/xml;charset=UTF-8',
+          'SOAPAction': operation.soapAction,
+          ...this.buildHeaders(endpoint, operation, authTypeName)
+        },
+        timeout: endpoint.timeoutMs || 30000
+      });
 
-    return {
-      statusCode: response.status,
-      headers: response.headers,
-      body: this.parseSoapResponse(response.data),
-      duration: Date.now() - startTime
-    };
+      return {
+        statusCode: response.status,
+        headers: response.headers,
+        body: this.parseSoapResponse(response.data),
+        duration: Date.now() - startTime
+      };
+    } catch (error) {
+      this.handleRequestError(error, 0);
+    }
   }
 
   private async executeGraphqlRequest(
@@ -174,72 +285,123 @@ const protocol = protocolName || 'rest';
     operation: ApiOperationConfig,
     data: Record<string, any>,
     retryPolicy?: RetryPolicyConfig,
-    authTypeName?: string   
+    authTypeName?: string
   ): Promise<HttpResponse> {
     const axios = require('axios');
     const startTime = Date.now();
-    
+
+    if (!operation.pathTemplate) {
+      ResponseFactory.validationError(
+        [{ code: 'GRAPHQL_QUERY_MISSING', message: 'GraphQL query is required' }],
+        'Invalid GraphQL configuration'
+      );
+    }
+
     const graphqlQuery = {
-      query: operation.pathTemplate, // GraphQL query string
+      query: operation.pathTemplate,
       variables: data
     };
 
     this.logger.debug(`Making GraphQL request`, {
-      url: endpoint.endpointUrl
+      url: endpoint.endpointUrl,
+      hasVariables: Object.keys(data).length > 0
     });
 
-    const response = await axios.post(endpoint.endpointUrl, graphqlQuery, {
-      headers: {
-        'Content-Type': 'application/json',
-        ...this.buildHeaders(endpoint, operation, authTypeName)
-      },
-      timeout: endpoint.timeoutMs || 15000
-    });
+    try {
+      const response = await axios.post(endpoint.endpointUrl, graphqlQuery, {
+        headers: {
+          'Content-Type': 'application/json',
+          ...this.buildHeaders(endpoint, operation, authTypeName)
+        },
+        timeout: endpoint.timeoutMs || 30000
+      });
 
-    return {
-      statusCode: response.status,
-      headers: response.headers,
-      body: response.data.data,
-      duration: Date.now() - startTime
-    };
+      // Check for GraphQL errors
+      if (response.data?.errors) {
+        throw new Error(`GraphQL errors: ${JSON.stringify(response.data.errors)}`);
+      }
+
+      return {
+        statusCode: response.status,
+        headers: response.headers,
+        body: response.data.data,
+        duration: Date.now() - startTime
+      };
+    } catch (error) {
+      this.handleRequestError(error, 0);
+    }
   }
 
   private buildUrl(baseUrl: string, pathTemplate?: string, data?: Record<string, any>): string {
     if (!pathTemplate) return baseUrl;
 
     let url = `${baseUrl}${pathTemplate}`;
-    
+
     // Replace path parameters
     if (data) {
       for (const [key, value] of Object.entries(data)) {
-        url = url.replace(`{${key}}`, encodeURIComponent(String(value)));
+        if (value !== undefined && value !== null) {
+          url = url.replace(`{${key}}`, encodeURIComponent(String(value)));
+        }
       }
     }
 
     return url;
   }
 
-  private buildHeaders(endpoint: ApiEndpointConfig, operation: ApiOperationConfig, authTypeName?: string   ): Record<string, string> {
+  private buildHeaders(
+    endpoint: ApiEndpointConfig,
+    operation: ApiOperationConfig,
+    authTypeName?: string
+  ): Record<string, string> {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
+      'User-Agent': 'WorkflowEngine/1.0',
       ...operation.headersConfig
     };
 
     // Add authentication
-    if (endpoint.authConfig  && authTypeName) {
-      switch (authTypeName) {
+    if (endpoint.authConfig && authTypeName) {
+      const authType = authTypeName.toLowerCase();
+
+      switch (authType) {
+        
         case 'bearer':
+          if (!endpoint.authConfig.token) {
+            ResponseFactory.validationError(
+              [{ code: 'AUTH_TOKEN_MISSING', message: 'Bearer token is required' }],
+              'Invalid authentication configuration'
+            );
+          }
           headers['Authorization'] = `Bearer ${endpoint.authConfig.token}`;
           break;
+
         case 'basic':
+          if (!endpoint.authConfig.username || !endpoint.authConfig.password) {
+            ResponseFactory.validationError(
+              [{ code: 'AUTH_CREDENTIALS_MISSING', message: 'Username and password are required' }],
+              'Invalid authentication configuration'
+            );
+          }
           const credentials = Buffer.from(
             `${endpoint.authConfig.username}:${endpoint.authConfig.password}`
           ).toString('base64');
           headers['Authorization'] = `Basic ${credentials}`;
           break;
-        // case 'api_key':
-        //   headers[endpoint.authConfig.headerName || 'X-API-Key'] = endpoint.authConfig.apiKey;
-        //   break;
+
+        case 'api_key':
+          if (!endpoint.authConfig.apiKey) {
+            ResponseFactory.validationError(
+              [{ code: 'API_KEY_MISSING', message: 'API key is required' }],
+              'Invalid authentication configuration'
+            );
+          }
+          const headerName = endpoint.authConfig.headerName || 'X-API-Key';
+          headers[headerName] = endpoint.authConfig.apiKey;
+          break;
+
+        default:
+          this.logger.warn(`Unknown authentication type: ${authType}`);
       }
     }
 
@@ -257,17 +419,31 @@ const protocol = protocolName || 'rest';
 </soap:Envelope>`;
   }
 
-  private objectToXml(obj: Record<string, any>): string {
+  private objectToXml(obj: Record<string, any>, indent: string = '      '): string {
     return Object.entries(obj)
-      .map(([key, value]) => `<${key}>${value}</${key}>`)
+      .map(([key, value]) => {
+        if (typeof value === 'object' && !Array.isArray(value)) {
+          return `${indent}<${key}>\n${this.objectToXml(value, indent + '  ')}\n${indent}</${key}>`;
+        }
+        return `${indent}<${key}>${this.escapeXml(String(value))}</${key}>`;
+      })
       .join('\n');
   }
 
+  private escapeXml(str: string): string {
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+  }
+
   private parseSoapResponse(xml: string): any {
-    // Simplified XML parsing - use a proper XML parser in production
+    // Simplified XML parsing - use a proper XML parser in production (e.g., fast-xml-parser)
     const bodyMatch = xml.match(/<soap:Body>(.*?)<\/soap:Body>/s);
     if (bodyMatch) {
-      return { rawXml: bodyMatch[1] };
+      return { rawXml: bodyMatch[1].trim() };
     }
     return { rawXml: xml };
   }
@@ -275,17 +451,21 @@ const protocol = protocolName || 'rest';
   private isRetryableError(error: any): boolean {
     if (error.response) {
       const status = error.response.status;
-      return status === 408 || status === 429 || status >= 500;
+      return status === 408 || status === 429 || status === 503 || status >= 500;
     }
-    return error.code === 'ECONNRESET' || error.code === 'ETIMEDOUT';
+    return ['ECONNRESET', 'ETIMEDOUT', 'ECONNABORTED', 'ENOTFOUND'].includes(error.code);
   }
 
   private calculateBackoff(attempt: number, policy?: RetryPolicyConfig): number {
     const baseDelay = policy?.initialDelayMs || 1000;
     const multiplier = policy?.backoffMultiplier || 2;
-    const maxDelay = policy?.maxDelayMs || 10000;
+    const maxDelay = policy?.maxDelayMs || 30000; // Max 30 seconds
 
-    return Math.min(baseDelay * Math.pow(multiplier, attempt), maxDelay);
+    const delay = Math.min(baseDelay * Math.pow(multiplier, attempt), maxDelay);
+    
+    // Add jitter to prevent thundering herd
+    const jitter = Math.random() * 0.1 * delay;
+    return Math.floor(delay + jitter);
   }
 
   private sleep(ms: number): Promise<void> {
@@ -296,74 +476,10 @@ const protocol = protocolName || 'rest';
     if (!this.circuitBreakers.has(endpointId)) {
       this.circuitBreakers.set(endpointId, new CircuitBreaker({
         failureThreshold: 5,
-        resetTimeout: 60000
+        resetTimeout: 60000,
+        halfOpenMaxAttempts: 2
       }));
     }
     return this.circuitBreakers.get(endpointId)!;
-  }
-}
-
-// ============================================================================
-// 5. CIRCUIT BREAKER IMPLEMENTATION
-// ============================================================================
-
-class CircuitBreaker {
-  private state: 'CLOSED' | 'OPEN' | 'HALF_OPEN' = 'CLOSED';
-  private failureCount = 0;
-  private lastFailureTime?: number;
-  private successCount = 0;
-
-  constructor(private config: { failureThreshold: number; resetTimeout: number }) {}
-
-  async execute<T>(fn: () => Promise<T>): Promise<T> {
-    if (this.state === 'OPEN') {
-      if (Date.now() - this.lastFailureTime! >= this.config.resetTimeout) {
-        this.state = 'HALF_OPEN';
-        this.successCount = 0;
-      } else {
-        throw new Error('Circuit breaker is OPEN');
-      }
-    }
-
-    try {
-      const result = await fn();
-      this.onSuccess();
-      return result;
-    } catch (error) {
-      this.onFailure();
-      throw error;
-    }
-  }
-
-  private onSuccess(): void {
-    this.failureCount = 0;
-    
-    if (this.state === 'HALF_OPEN') {
-      this.successCount++;
-      if (this.successCount >= 2) {
-        this.state = 'CLOSED';
-        this.successCount = 0;
-      }
-    }
-  }
-
-  private onFailure(): void {
-    this.failureCount++;
-    this.lastFailureTime = Date.now();
-
-    if (this.failureCount >= this.config.failureThreshold) {
-      this.state = 'OPEN';
-    }
-  }
-
-  getState(): 'CLOSED' | 'OPEN' | 'HALF_OPEN' {
-    return this.state;
-  }
-
-  reset(): void {
-    this.state = 'CLOSED';
-    this.failureCount = 0;
-    this.successCount = 0;
-    this.lastFailureTime = undefined;
   }
 }

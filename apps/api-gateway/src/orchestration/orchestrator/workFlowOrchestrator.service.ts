@@ -6,7 +6,7 @@ import { CreateWorkflowDto } from './dto/Orchestrator.dto';
 interface ExecuteWorkflowRequest {
   workflowCode: string;
   insurerRegistryId?: string;
-  entityType?: string;
+  entityTypeId?: string;
   entityId?: string;
   inputData: string; // JSON stringified
   metadata?: string; // JSON stringified
@@ -31,7 +31,7 @@ export class OrchestratorService {
     const grpcRequest: ExecuteWorkflowRequest = {
       workflowCode: dto.workflowCode,
       insurerRegistryId: dto.insurerRegistryId,
-      entityType: dto.entityType,
+      entityTypeId: dto.entityTypeId,
       entityId: dto.entityId,
       inputData: JSON.stringify(dto.inputData),
       metadata: dto.metadata ? JSON.stringify(dto.metadata) : undefined

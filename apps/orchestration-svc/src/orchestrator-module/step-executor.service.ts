@@ -28,7 +28,7 @@ export class StepExecutorService {
       const config = typeof step.config === 'string' 
         ? JSON.parse(step.config) 
         : step.config || {};
-
+      
       // Route to appropriate handler based on step type
       const stepType = step.stepType?.keyName;
 
@@ -86,6 +86,7 @@ export class StepExecutorService {
     config: any,
     executionContext: Record<string, any>
   ) {
+    
     try {
       this.logger.debug('Executing API call step', {
         stepCode: step.stepCode,

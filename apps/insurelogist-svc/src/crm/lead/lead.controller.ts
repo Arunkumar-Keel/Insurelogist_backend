@@ -26,13 +26,15 @@ export class LeadController {
   @GrpcMethod('InsurelogistService', 'updateLead')
   async updateLead(dto: UpdateLeadRequestDto) {
     const { lead, addresses, contacts } = dto;
+    const meta = lead?.meta;
+
   return await this.leadService.updateLead(
       lead.id,
       {
         ...lead,
         addresses,
         contacts,
-      }
+      },meta
     );
     ;
   }
