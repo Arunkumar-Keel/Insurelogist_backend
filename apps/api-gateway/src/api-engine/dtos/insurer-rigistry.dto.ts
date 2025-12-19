@@ -6,83 +6,173 @@ import {
   IsString,
   IsUUID,
   IsArray,
+  ValidateNested,
+  ArrayMinSize,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import { PaginationDto } from '@app/shared/dtos/pagination.dto';
 import { IsDateStringOrTimestamp } from '@app/shared/validation/date.validator';
 
 /**
- * DTO: CreateInsurerRegistryDto
+ * DTO for Product Configuration with Environment
  */
-export class CreateInsurerRegistryDto {
-  @ApiProperty({
-    example: 'ec4628ee-27ba-4263-9c50-5500382a6dbd',
-    description: 'Reference ID of insurer from base master data',
-  })
-  @IsUUID()
-  gInsurerId: string;
-
-  @ApiProperty({
-    example: 'GEN',
-    description: 'LOB (Line of Business) — LIFE / GENERAL (from KV)',
-  })
-  @IsString()
-  gLobId: string;
-
+export class ProductEnvironmentDto {
   @ApiPropertyOptional({
-    example: 'MOTOR',
-    description: 'Product — e.g., Motor, Health',
+    example: 'ENV_PROD',
+    description: 'Environment ID from key-value store',
   })
   @IsOptional()
   @IsString()
-  gProductId?: string;
+  environmentId?: string;
 
   @ApiPropertyOptional({
-    example: 'TW',
-    description: 'Sub Product — e.g., TW (Two Wheeler), FW (Four Wheeler)',
+    example: 'STATUS_ACTIVE',
+    description: 'Integration Status ID from key-value store',
   })
   @IsOptional()
   @IsString()
-  gSubProductId?: string;
-
-  @ApiPropertyOptional({
-    example: 'SUV',
-    description: 'Vehicle Category — e.g., SUV / Sedan / Hatchback',
-  })
-  @IsOptional()
-  @IsString()
-  gVehicleCategoryId?: string;
-
-  @ApiPropertyOptional({
-    example: 'PROD',
-    description: 'Environment — e.g., DEV / UAT / PROD',
-  })
-  @IsOptional()
-  @IsString()
-  environment?: string;
-
-  @ApiPropertyOptional({
-    example: 'pending',
-    description: 'Integration Status — e.g., pending / success / failed',
-  })
-  @IsOptional()
-  @IsString()
-  integrationStatus?: string;
+  integrationStatusId?: string;
 
   @ApiPropertyOptional({
     example: '2025-11-01T10:20:30.000Z',
-    description: 'Onboarding timestamp for registry',
+    description: 'Onboarding timestamp',
   })
   @IsOptional()
   @IsDateString()
   onboardedAt?: string;
 
   @ApiPropertyOptional({
-    example: 'Registered with Motor + TW policy',
-    description: 'Additional notes or remarks',
+    example: 'Initial setup completed',
+    description: 'Notes for this environment configuration',
   })
   @IsOptional()
   @IsString()
   notes?: string;
+
+  @ApiProperty({
+    example: true,
+    description: 'Whether this environment config is active',
+    default: true,
+  })
+  @IsBoolean()
+  isActive: boolean;
+}
+
+export class ProductConfigDto {
+  @ApiProperty({
+    example: 'LOB_GENERAL',
+    description: 'Line of Business ID from key-value store',
+  })
+  @IsString()
+  gLobId: string;
+
+  @ApiProperty({
+    example: 'PRODUCT_MOTOR',
+    description: 'Product ID from key-value store',
+  })
+  @IsString()
+  gProductId: string;
+
+  @ApiPropertyOptional({
+    example: 'TW',
+    description: 'Sub Product ID (e.g., TW, FW)',
+  })
+  @IsOptional()
+  @IsString()
+  gSubProductId?: string;
+
+  @ApiPropertyOptional({
+    example: 'VEHICLE_SUV',
+    description: 'Vehicle Category ID from key-value store',
+  })
+  @IsOptional()
+  @IsString()
+  gVehicleCategoryId?: string;
+
+  @ApiProperty({
+    example: true,
+    description: 'Whether this product config is active',
+    default: true,
+  })
+  @IsBoolean()
+  isActive: boolean;
+
+  @ApiPropertyOptional({
+    type: [ProductEnvironmentDto],
+    description: 'Array of environment configurations for this product',
+    example: [
+      {
+        environmentId: 'ENV_PROD',
+        integrationStatusId: 'STATUS_ACTIVE',
+        onboardedAt: '2025-11-01T10:20:30.000Z',
+        notes: 'Production environment setup',
+        isActive: true,
+      },
+      {
+        environmentId: 'ENV_UAT',
+        integrationStatusId: 'STATUS_PENDING',
+        isActive: true,
+      },
+    ],
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ProductEnvironmentDto)
+  environments?: ProductEnvironmentDto[];
+}
+
+/**
+ * DTO: CreateInsurerRegistryDto
+ */
+export class CreateInsurerRegistryDto {
+  @ApiProperty({
+    example: 'INSURER_HDFC',
+    description: 'Insurer ID from key-value store',
+  })
+  @IsString()
+  gInsurerId: string;
+
+  @ApiProperty({
+    type: [ProductConfigDto],
+    description: 'Array of product configurations with environments',
+    example: [
+      {
+        gLobId: 'LOB_GENERAL',
+        gProductId: 'PRODUCT_MOTOR',
+        gSubProductId: 'TW',
+        gVehicleCategoryId: 'VEHICLE_SUV',
+        isActive: true,
+        environments: [
+          {
+            environmentId: 'ENV_PROD',
+            integrationStatusId: 'STATUS_ACTIVE',
+            onboardedAt: '2025-11-01T10:20:30.000Z',
+            notes: 'Production ready',
+            isActive: true,
+          },
+        ],
+      },
+      {
+        gLobId: 'LOB_HEALTH',
+        gProductId: 'PRODUCT_HEALTH',
+        isActive: true,
+        environments: [
+          {
+            environmentId: 'ENV_UAT',
+            integrationStatusId: 'STATUS_PENDING',
+            notes: 'Testing phase',
+            isActive: true,
+          },
+        ],
+      },
+    ],
+  })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ProductConfigDto)
+  @ArrayMinSize(1, { message: 'At least one product configuration is required' })
+  products: ProductConfigDto[];
 
   @ApiPropertyOptional({
     example: true,
@@ -92,6 +182,14 @@ export class CreateInsurerRegistryDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  @ApiPropertyOptional({
+    example: '2025-12-18T10:00:00.000Z',
+    description: 'Last checked timestamp',
+  })
+  @IsOptional()
+  @IsDateString()
+  lastCheckedAt?: string;
 }
 
 /**
@@ -100,81 +198,28 @@ export class CreateInsurerRegistryDto {
 export class UpdateInsurerRegistryDto {
   @ApiProperty({
     example: 'b4a7eae1-6211-4f4b-8c8b-7c002dfc98fa',
-    description: 'Unique ID of the insurer registry record to update',
+    description: 'ID of the insurer registry to update',
   })
   @IsUUID()
   id: string;
 
-  @ApiProperty({
-    example: 'ec4628ee-27ba-4263-9c50-5500382a6dbd',
-    description: 'Reference ID of insurer from base master data',
-  })
-  @IsString()
-  gInsurerId: string;
-
   @ApiPropertyOptional({
-    example: 'GEN',
-    description: 'LOB (Line of Business) — LIFE / GENERAL (from KV)',
+    example: 'INSURER_HDFC',
+    description: 'Insurer ID from key-value store',
   })
   @IsOptional()
   @IsString()
-  gLobId?: string;
+  gInsurerId?: string;
 
   @ApiPropertyOptional({
-    example: 'MOTOR',
-    description: 'Product — e.g., Motor, Health',
+    type: [ProductConfigDto],
+    description: 'Array of product configurations to update/add',
   })
   @IsOptional()
-  @IsString()
-  gProductId?: string;
-
-  @ApiPropertyOptional({
-    example: 'TW',
-    description: 'Sub Product — e.g., TW (Two Wheeler), FW (Four Wheeler)',
-  })
-  @IsOptional()
-  @IsString()
-  gSubProductId?: string;
-
-  @ApiPropertyOptional({
-    example: 'SUV',
-    description: 'Vehicle Category — e.g., SUV / Sedan / Hatchback',
-  })
-  @IsOptional()
-  @IsString()
-  gVehicleCategoryId?: string;
-
-  @ApiPropertyOptional({
-    example: 'PROD',
-    description: 'Environment — e.g., DEV / UAT / PROD',
-  })
-  @IsOptional()
-  @IsString()
-  environment?: string;
-
-  @ApiPropertyOptional({
-    example: 'pending',
-    description: 'Integration Status — e.g., pending / success / failed',
-  })
-  @IsOptional()
-  @IsString()
-  integrationStatus?: string;
-
-  @ApiPropertyOptional({
-    example: '2025-11-01T10:20:30.000Z',
-    description: 'Onboarding timestamp for registry',
-  })
-  @IsOptional()
-  @IsDateString()
-  onboardedAt?: string;
-
-  @ApiPropertyOptional({
-    example: 'Updated notes for registry',
-    description: 'Additional notes or remarks',
-  })
-  @IsOptional()
-  @IsString()
-  notes?: string;
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ProductConfigDto)
+  products?: ProductConfigDto[];
 
   @ApiPropertyOptional({
     example: true,
@@ -185,14 +230,17 @@ export class UpdateInsurerRegistryDto {
   isActive?: boolean;
 
   @ApiPropertyOptional({
-    example: '2025-10-15T12:30:00Z',
-    description: 'Timestamp of the last status check',
+    example: '2025-12-18T12:30:00Z',
+    description: 'Last checked timestamp',
   })
   @IsOptional()
   @IsDateStringOrTimestamp()
   lastCheckedAt?: Date;
 }
 
+/**
+ * DTO: DeleteInsurerRegistryDto
+ */
 export class DeleteInsurerRegistryDto {
   @ApiProperty({
     example: ['uuid-1', 'uuid-2'],
@@ -208,9 +256,23 @@ export class DeleteInsurerRegistryDto {
  */
 export class ListInsurerRegistryDto extends PaginationDto {
   @ApiPropertyOptional({
-    description: 'Filter by General Insurer ID',
+    description: 'Filter by Insurer ID',
   })
   @IsOptional()
-  @IsUUID()
+  @IsString()
   gInsurerId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter by LOB ID',
+  })
+  @IsOptional()
+  @IsString()
+  gLobId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter by Product ID',
+  })
+  @IsOptional()
+  @IsString()
+  gProductId?: string;
 }

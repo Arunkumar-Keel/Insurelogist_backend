@@ -7,20 +7,83 @@ export class InsurerRegistryController {
   constructor(private readonly insurerRegistryService: InsurerRegistryService) {}
 
   @GrpcMethod('ApiEngineService', 'CreateInsurerRegistry')
-  async createInsurerRegistry(data: any) {    
-    const result = await this.insurerRegistryService.createInsurerRegistry(data);    
+  async createInsurerRegistry(data: any) {
+    // Validate products array
+    if (!data.products || !Array.isArray(data.products)) {
+      throw new Error('Products array is required');
+    }
+
+    // Transform gRPC data to service format
+    const serviceData = {
+      gInsurerId: data.gInsurerId,
+      products: data.products.map((product: any) => ({
+        gLobId: product.gLobId,
+        gProductId: product.gProductId,
+        gSubProductId: product.gSubProductId || null,
+        gVehicleCategoryId: product.gVehicleCategoryId || null,
+        isActive: product.isActive ?? true,
+        environments: (product.environments || []).map((env: any) => ({
+          environmentId: env.environmentId,
+          integrationStatusId: env.integrationStatusId,
+          onboardedAt: env.onboardedAt || null,
+          notes: env.notes || '',
+          isActive: env.isActive ?? true,
+        })),
+      })),
+      isActive: data.isActive ?? true,
+      lastCheckedAt: data.lastCheckedAt || null,
+      createdBy: data.createdBy || 'system',
+    };
+
+    console.log('Transformed service data:', JSON.stringify(serviceData, null, 2));
+    
+    const result = await this.insurerRegistryService.createInsurerRegistry(serviceData);
     return result;
   }
 
   @GrpcMethod('ApiEngineService', 'GetInsurerRegistry')
   async getInsurerRegistry(data: { id: string }) {
-    const result = await this.insurerRegistryService.getInsurerRegistry(data.id);    
+    const result = await this.insurerRegistryService.getInsurerRegistry(data.id);
     return result;
   }
 
   @GrpcMethod('ApiEngineService', 'UpdateInsurerRegistry')
   async updateInsurerRegistry(data: any) {
-    const result = await this.insurerRegistryService.updateInsurerRegistry(data);
+    const serviceData: any = {
+      id: data.id,
+      updatedBy: data.updatedBy || 'system',
+    };
+
+    if (data.gInsurerId) {
+      serviceData.gInsurerId = data.gInsurerId;
+    }
+
+    if (data.isActive !== undefined) {
+      serviceData.isActive = data.isActive;
+    }
+
+    if (data.lastCheckedAt) {
+      serviceData.lastCheckedAt = data.lastCheckedAt;
+    }
+
+    if (data.products && Array.isArray(data.products)) {
+      serviceData.products = data.products.map((product: any) => ({
+        gLobId: product.gLobId,
+        gProductId: product.gProductId,
+        gSubProductId: product.gSubProductId || null,
+        gVehicleCategoryId: product.gVehicleCategoryId || null,
+        isActive: product.isActive ?? true,
+        environments: (product.environments || []).map((env: any) => ({
+          environmentId: env.environmentId,
+          integrationStatusId: env.integrationStatusId,
+          onboardedAt: env.onboardedAt || null,
+          notes: env.notes || '',
+          isActive: env.isActive ?? true,
+        })),
+      }));
+    }
+
+    const result = await this.insurerRegistryService.updateInsurerRegistry(serviceData);
     return result;
   }
 
@@ -30,11 +93,13 @@ export class InsurerRegistryController {
     limit: number;
     filters?: Record<string, string>;
   }) {
-    try {      
+    try {
+      
       const page = data.page || 1;
       const limit = data.limit || 10;
       const filterMap = data.filters || {};
 
+      // Parse filter values
       const parsedFilters = Object.fromEntries(
         Object.entries(filterMap).map(([key, value]) => {
           if (value === 'true') return [key, true];
@@ -50,20 +115,20 @@ export class InsurerRegistryController {
       };
 
       const result = await this.insurerRegistryService.listInsurerRegistry(servicePayload);
-              return {
-        insurer_registries: result.insurer_registries || [],
-        total: result.total_count || 0,
+      
+      return {
+        insurerRegistries: result.insurer_registries || [],
+        total_count: result.total_count || 0,
         page: result.page || page,
-        limit: result.page_size || limit,
+        page_size: result.page_size || Math.ceil((result.total_count || 0) / limit),
       };
     } catch (error) {
       console.error('gRPC Controller - List Error:', error);
-
       return {
-        insurer_registries: [],
-        total: 0,
+        insurerRegistries: [],
+        total_count: 0,
         page: data.page || 1,
-        limit: data.limit || 10,
+        page_size: 0,
       };
     }
   }
@@ -72,14 +137,13 @@ export class InsurerRegistryController {
   async deleteInsurerRegistry(data: { ids: string[]; deleted_by?: string }) {    
     const result = await this.insurerRegistryService.deleteInsurerRegistries(
       data.ids,
-      data.deleted_by
+      data.deleted_by,
     );
-    
-    const response = {
+
+    return {
       success: result.success,
       deleted_count: result.deleted_count,
       failed_ids: result.failed_ids,
-    };    
-    return response;
+    };
   }
 }
