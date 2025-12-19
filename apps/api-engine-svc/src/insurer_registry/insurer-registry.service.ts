@@ -10,6 +10,23 @@ export class InsurerRegistryService {
     private readonly grpcValidator: DynamicGrpcValidationService
   ) {}
 
+  private async getInsurerCompanyName(gInsurerId: string): Promise<string> {
+    try {
+      const insurerData = await this.grpcValidator.verify(
+        "masters",
+        "GetInsurer",
+        { id: gInsurerId },
+        "insurer master",
+        { returnData: true }
+      );
+      return insurerData?.companyName || "";
+    } catch (error) {
+      console.error(`Failed to fetch company name for insurer ${gInsurerId}:`, error);
+      return "";
+    }
+  }
+
+
   /** CREATE */
   async createInsurerRegistry(dto: any) {
     try {
@@ -343,11 +360,17 @@ export class InsurerRegistryService {
           },
         });
 
-        const items = registries.map((reg) => ({
-          id: reg.id,
-          gInsurerId: reg.gInsurerId,
-          isActive: reg.isActive,
-        }));
+         const items = await Promise.all(
+          registries.map(async (reg) => {
+            const companyName = await this.getInsurerCompanyName(reg.gInsurerId);
+            return {
+              id: reg.id,
+              gInsurerId: reg.gInsurerId,
+              gInsurerName: companyName,
+              isActive: reg.isActive,
+            };
+          })
+        );
 
         return {
           insurer_registries: items,
@@ -387,8 +410,16 @@ export class InsurerRegistryService {
         this.prisma.insurerRegistry.count({ where }),
       ]);
 
-      const items = registries.map((reg) => this.mapRegistryToResponse(reg));
-
+     const items = await Promise.all(
+        registries.map(async (reg) => {
+          const mappedRegistry = this.mapRegistryToResponse(reg);
+          const companyName = await this.getInsurerCompanyName(reg.gInsurerId);
+          return {
+            ...mappedRegistry,
+            gInsurerName: companyName,
+          };
+        })
+      );
       return {
         insurer_registries: items,
         total_count: totalItems,
@@ -483,7 +514,7 @@ export class InsurerRegistryService {
 
   /** HELPER: Get complete registry with all products and environments */
   private async getCompleteRegistry(registryId: string) {
-    const registry = await this.prisma.insurerRegistry.findUnique({
+    const registry : any = await this.prisma.insurerRegistry.findUnique({
       where: { id: registryId },
       include: {
         InsurerProductRegistry: {
@@ -499,7 +530,14 @@ export class InsurerRegistryService {
       },
     });
 
-    return this.mapRegistryToResponse(registry);
+ const mappedRegistry = this.mapRegistryToResponse(registry);
+    
+    const companyName = await this.getInsurerCompanyName(registry.gInsurerId);
+    
+    return {
+      ...mappedRegistry,
+      gInsurerName: companyName,
+    };  
   }
 
   /** HELPER: Map registry with products to response format */

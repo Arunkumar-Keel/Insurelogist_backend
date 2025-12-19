@@ -174,16 +174,17 @@ message ProductConfig {
 message InsurerRegistryResponse {
   string id = 1;
   string gInsurerId = 2;
-  string lastCheckedAt = 3;
-  bool isActive = 4;
-  bool isDeleted = 5;
-  repeated ProductConfigResponse products = 6;
-  string createdBy = 7;
-  string updatedBy = 8;
-  string deletedBy = 9;
-  string createdAt = 10;
-  string updatedAt = 11;
-  string deletedAt = 12;
+  string gInsurerName = 3;
+  string lastCheckedAt = 4;
+  bool isActive = 5;
+  bool isDeleted = 6;
+  repeated ProductConfigResponse products = 7;
+  string createdBy = 8;
+  string updatedBy = 9;
+  string deletedBy = 10;
+  string createdAt = 11;
+  string updatedAt = 12;
+  string deletedAt = 13;
 }
 message ProductConfigResponse {
   string productId = 1;
