@@ -7,8 +7,8 @@ import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface generalBankBranchGrpc {
   CreateLead(data: CreateLeadRequestDto): Observable<Lead>;
-  getLead(data: { id: string }): Observable<Lead>;
-  listLead(data: { page: number; limit: number}): Observable<{
+  getLead(data: { id: string ,meta?: Record<string, any>}): Observable<Lead>;
+  listLead(data: { page: number; limit: number ,meta?: Record<string, any>}): Observable<{
     items: Lead[];
     total: number;
     currentPage: number;
@@ -43,8 +43,8 @@ export class LeadService {
     return await firstValueFrom(this.grpcService.CreateLead(grpcRequest));
   }
 
-   async getLead (id: string) {
-     let result=  await firstValueFrom(this.grpcService.getLead ({ id }));
+   async getLead (id: string,meta?: Record<string, any>) {
+     let result=  await firstValueFrom(this.grpcService.getLead ({ id ,meta}));
      return result
     }
 
@@ -64,7 +64,7 @@ export class LeadService {
   }
 
 
-  async listLead(pagination: ListLead) {
+  async listLead(pagination: ListLead,meta?:any) {
      const {
       page = 1,
       limit = 10,
@@ -74,7 +74,6 @@ export class LeadService {
       searchTerm,
       dropdown = false,
     } = pagination;
-    // Build gRPC payload including filters, sorting, search, and dropdown
     const grpcPayload: any = {
       page,
       limit,
@@ -83,8 +82,8 @@ export class LeadService {
       searchTerm,
       dropdown,
        ...filters, 
+       meta
     };
-   
       const res = await firstValueFrom(this.grpcService.listLead(grpcPayload));
        const total =  res.total ?? 0;
     return {
