@@ -40,9 +40,9 @@ export class LeadController {
   }
 
   @GrpcMethod('InsurelogistService', 'GetLead')
-  async getLead(payload: { id: string }) {
-    const { id } = payload;
-    return await this.leadService.getLead(id);
+  async getLead(payload: { id: string;meta?:any }) {
+    const { id,meta } = payload;
+    return await this.leadService.getLead(id,meta);
 
   }
 
@@ -90,8 +90,7 @@ export class LeadController {
       sortOrder,
       dropdown,
       filters,
-    });
-
+    },payload.meta);
     return {
       items: result.items,
       total: result.total,

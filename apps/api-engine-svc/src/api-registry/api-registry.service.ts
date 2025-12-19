@@ -350,18 +350,18 @@ export class ApiRegistryService {
         delete flatWhere[key];
         return;
       }
+
       if (value === 'true') flatWhere[key] = true;
       else if (value === 'false') flatWhere[key] = false;
     });
+    delete flatWhere.searchTerm;
 
-    const query: any = { where: flatWhere, orderBy };
-if (select) {
-  query.select = select; 
+ const query: any = { where: flatWhere, orderBy };
+if (select) query.select = select;
+if (!dropdown) {
+  query.skip = skip;
+  query.take = take;
 }
-    if (!dropdown) {
-      query.skip = skip;
-      query.take = take;
-    }
 
     // fetch main registry items
     const [items, total] = await Promise.all([

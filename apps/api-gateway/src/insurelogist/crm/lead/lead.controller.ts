@@ -48,7 +48,7 @@ export class LeadController {
 
   ): Promise<BaseResponse<any>> {
     const meta = extractMeta(req);
-    const lead = await this.leadService.getLead(id);
+    const lead = await this.leadService.getLead(id,meta);
     return ResponseFactory.success(lead, ResponseMessages.LEAD.FETCH_SUCCESS);
   }
 
@@ -61,7 +61,8 @@ export class LeadController {
   })
 
 
-  async listLead(@Query() query: ListLeadRequestDto) {
+  async listLead(@Query() query: ListLeadRequestDto,
+@Req() req: ExpressRequest) {
     const {
       page,
       limit,
@@ -70,6 +71,7 @@ export class LeadController {
       dropdown = false,
       ...filters
     } = query;
+    const meta = extractMeta(req);
 
     const result = await this.leadService.listLead({
       page: Number(page),
@@ -78,7 +80,7 @@ export class LeadController {
       sortBy,
       sortOrder,
       dropdown,
-    });
+    },meta);
     const {
       items = [],
       total = 0,
