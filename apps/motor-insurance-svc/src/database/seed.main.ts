@@ -15,16 +15,13 @@ async function bootstrap() {
   ];
 
   for (const seeder of seeders) {
-    console.log(`Running ${seeder.constructor.name}...`);
     await seeder.seed({
       skipExisting: true,
       verbose: true,
       batchSize: 100,
     });
-    console.log(`${seeder.constructor.name} completed.\n`);
   }
 
-  console.log('All seeders executed successfully!');
   await prisma.$disconnect();
   await app.close();
 }

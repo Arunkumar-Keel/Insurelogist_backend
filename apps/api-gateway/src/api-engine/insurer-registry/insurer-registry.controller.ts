@@ -21,7 +21,6 @@ export class InsurerRegistryController {
   async createInsurerRegistry(
     @Body() dto: CreateInsurerRegistryDto,
   ): Promise<BaseResponse<any>> {
-    console.log('CreateInsurerRegistryDtoCreateInsurerRegistryDto', dto);
     
     const data = await this.insurerRegistryClientService.createInsurerRegistry(dto);
     return ResponseFactory.created(data, 'Insurer registry created successfully');

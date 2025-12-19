@@ -1405,7 +1405,6 @@ export class MmvService {
 
     const normalized = normalizeForSearch(query);
 
-    console.log(`Normalized query: "${normalized}", query: "${query}"`);
 
     const sql = `
   SELECT 

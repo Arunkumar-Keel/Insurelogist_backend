@@ -90,10 +90,8 @@ async createKeyValueCategory(row: any): Promise<boolean> {
   }
 ) as { id: string };
 
-    console.log("NEW CATEGORY CREATED:", newCategory.id);
 
     if (row.parentCategoryId) {
-      console.log(row.parentCategoryId, "→ creating relation");
 
       await this.repo.create(
         'generalCategoryRelation',
@@ -105,7 +103,6 @@ async createKeyValueCategory(row: any): Promise<boolean> {
         }
       );
 
-      console.log("RELATION STORED SUCCESSFULLY");
     }
 
     return true;
@@ -360,10 +357,8 @@ async createMotorKeyValueCategory(row: any): Promise<boolean> {
   }
 ) as { id: string };
 
-    console.log("NEW CATEGORY CREATED:", newCategory.id);
 
     if (row.parentCategoryId) {
-      console.log(row.parentCategoryId, "→ creating relation");
 
       await this.repo.create(
         'motorCategoryRelation',
@@ -375,13 +370,11 @@ async createMotorKeyValueCategory(row: any): Promise<boolean> {
         }
       );
 
-      console.log("RELATION STORED SUCCESSFULLY");
     }
 
     return true;
 
   } catch (error) {
-    console.log("ERROR:", error);
     return false;
   }
 }

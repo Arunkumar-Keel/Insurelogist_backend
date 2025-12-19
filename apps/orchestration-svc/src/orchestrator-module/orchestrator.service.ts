@@ -24,7 +24,6 @@ export class WorkflowOrchestratorService {
         entityId: request.entityId
       });
 
-      console.log('requestrequestrequest', request);
       
 
       // Validate required fields
@@ -549,26 +548,22 @@ export class WorkflowOrchestratorService {
     workflowCode: string,
     insurerRegistryId?: string
   ): Promise<any> {
-    console.log('workflowCode', workflowCode, 'insurerRegistryId', insurerRegistryId);
     
     try {
       // Step 1: Load base workflow definition
       const baseWorkflow = await this.loadBaseWorkflowDefinition(workflowCode);
-         console.log('baseWorkflow', baseWorkflow);
          
       // Step 2: If no insurerRegistryId, return base workflow
       if (!insurerRegistryId) {
         this.logger.debug('Using base workflow definition (no insurer override)');
         return baseWorkflow;
       }
-       console.log('entered the execution');
        
       // Step 3: Load insurer-specific configurations
       const insurerConfigs = await this.loadInsurerWorkflowConfigs(
         baseWorkflow.id,
         insurerRegistryId
       );
-      console.log('insurerConfigsinsurerConfigs', insurerConfigs);
       
       // Step 4: Apply insurer overrides to base workflow
       const overriddenWorkflow = this.applyInsurerOverrides(
@@ -604,7 +599,6 @@ export class WorkflowOrchestratorService {
    * Load base workflow definition from WorkflowDictionary
    */
   private async loadBaseWorkflowDefinition(workflowCode: string): Promise<any> {
-    console.log('workflowCode in loading base', workflowCode);
     
     const workflow = await this.prisma.workflowDictionary.findFirst({
       where: {
@@ -627,7 +621,6 @@ export class WorkflowOrchestratorService {
         workflowCategory: true
       }
     });
-    console.log('workflowworkflow', workflow);
     
 
     if (!workflow) {
@@ -646,7 +639,6 @@ export class WorkflowOrchestratorService {
     workflowId: string,
     insurerRegistryId: string
   ): Promise<any[]> {    
-    console.log('entered to insurer config');
     
     const configs = await this.prisma.insurerWorkflowConfig.findMany({
       where: {
@@ -659,7 +651,6 @@ export class WorkflowOrchestratorService {
         workflowStep: true
       }
     });
-console.log('configsconfigs', configs);
 
     return configs;
   }
