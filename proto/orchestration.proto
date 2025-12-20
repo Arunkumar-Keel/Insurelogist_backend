@@ -1,7 +1,7 @@
 syntax = "proto3";
 
 package orchestration_svc;
-
+import "google/protobuf/struct.proto";
 service OrchestrationService  {
  rpc TransformData (TransformRequest) returns (TransformResponse);
   rpc WorkFlowOrchestrator(ExecuteApiCallRequest) returns (WorkFlowOrchestratorResponse);
@@ -213,11 +213,12 @@ message insurer {
   string gInsurerName=3;
 }
 message StepDefinition {
-  string stepCode = 1;
-  string stepName = 2;
-  string stepType = 3;
-  int32 stepOrder = 4;
-  bool isOptional = 5;
+  string id=1;
+  string stepCode = 2;
+  string stepName = 3;
+  string stepType = 4;
+  int32 stepOrder = 5;
+  bool isOptional = 6;
 }
 
 // ============================================================================
@@ -436,7 +437,7 @@ message updateWorkflowBindingRequest{
 message WorkflowBindingResponse{
   string id = 1;
   string workflowStepId = 2;
-  WorkflowStep workflowStep = 3;
+  StepDefinition workflowStep = 3;
   string bindingTypeId = 4;
   string bindingId = 5;
   string bindingConfig = 6;
@@ -448,7 +449,35 @@ message WorkflowBindingResponse{
   string updatedAt = 12;
   product bindingType = 13;
   product environment = 14;
+   bindingData bindingData = 15;
 }
+
+message bindingData{
+ string id=1;
+ string gInsurerId=2;
+ string gInsurerName=3;
+ string lastCheckedAt=4;
+ string apiRegistryId=5;
+ string apiEndpointId=6;
+ string operationCode=7;
+ string apiCategoryId=8;
+ apiRegistry apiRegistry=9;
+ endpoint endpoint=10;
+
+
+}
+message apiRegistry{
+  string id=1;
+  string name=2;
+  string code=3;
+}
+message endpoint{
+  string id=1;
+  string apiRegistryId=2;
+  apiRegistry apiRegistry=3;
+
+}
+
 
 message ListWorkflowBindingRequest{
   optional int32 page = 1;
