@@ -327,7 +327,7 @@ export class GeneralKeyValueCategoryService {
 
     if (dropdown) {
       return {
-        items: items.map((i) => ({ id: i.id, categoryName: i.categoryName })),
+        items: items.map((i) => ({ id: i.id, categoryName: i.categoryName ,code:i.code})),
         total,
         page,
         totalPages: Math.ceil(total / limit),

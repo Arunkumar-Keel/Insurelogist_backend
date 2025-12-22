@@ -1,5 +1,4 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
-import { ApiStatus } from "@app/shared/enums/api-engine-svc.enums";
 import { PartialType } from "@nestjs/mapped-types";
 
 export class CreateApiRegistryDto {
@@ -7,6 +6,7 @@ export class CreateApiRegistryDto {
         name:string;
         code:string;
         gProductId:string;
+        gSubProductId?:string;
         description?:string;
         apiStatusId:string;
         isActive:boolean;
@@ -22,6 +22,7 @@ export class UpdateApiRegistryDto extends PartialType(CreateApiRegistryDto) {}
 export class ListApiRegistryDto  extends PaginationDto{
         iRegistryId:string;
         gProductId:string;
-        status:ApiStatus;
+        statusId:string;
+        gSubProductId:string;
 
 }

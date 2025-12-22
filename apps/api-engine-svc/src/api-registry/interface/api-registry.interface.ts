@@ -5,6 +5,7 @@ export class ApiRegistry{
     name:string;
     code:string;
     gProductId:string;
+    gSubProductId?:string;
     description?:string;
     apiStatusId:string;
     isActive:boolean;

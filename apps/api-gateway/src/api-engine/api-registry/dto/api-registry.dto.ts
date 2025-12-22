@@ -19,14 +19,18 @@ export class CreateApiRegistryDto {
   @IsString()
   description?: string;
 
+  @ApiProperty({ example: 'PRODUCT001'})
+  @IsString()
+  gProductId: string;
+
   @ApiProperty({ example: 'PRODUCT001', required: false })
   @IsOptional()
   @IsString()
-  gProductId?: string;
+  gSubProductId?: string;
 
   @ApiProperty({ example: 'active-001', required: false })
-  @IsOptional()
-  apiStatusId?: string;
+  @IsString()
+  apiStatusId: string;
 
   @ApiProperty({ example: true, required: false })
   @IsOptional()
@@ -59,6 +63,11 @@ export class UpdateApiRegistryDto {
   @IsString()
   gProductId?: string;
 
+   @ApiProperty({ example: 'PRODUCT001', required: false })
+  @IsOptional()
+  @IsString()
+  gSubProductId?: string;
+
   @ApiProperty({ example: 'active001', required: false })
   @IsOptional()
   apiStatusId?: string;
@@ -79,7 +88,10 @@ export class ListApiRegistryDto extends PaginationDto {
   @IsOptional()
   @IsString()
   gProductId?: string;
-
+ @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  gSubProductId?: string;
   @ApiProperty({  required: false })
   @IsOptional()
   apiStatusId?: string;
