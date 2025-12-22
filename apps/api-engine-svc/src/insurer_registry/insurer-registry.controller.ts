@@ -35,7 +35,6 @@ export class InsurerRegistryController {
       createdBy: data.createdBy || 'system',
     };
 
-    console.log('Transformed service data:', JSON.stringify(serviceData, null, 2));
     
     const result = await this.insurerRegistryService.createInsurerRegistry(serviceData);
     return result;

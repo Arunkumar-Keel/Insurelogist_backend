@@ -143,8 +143,6 @@ export class WorkflowDictionaryService {
     return result;
   }
 
-
-
   async updateWorkflowDictionary(id: string, dto: any) {
     const workflow = await this.repo.findFirst<WorkflowDictionary>(
       'workflowDictionary',
@@ -257,7 +255,6 @@ export class WorkflowDictionaryService {
     );
   }
 
-
   async listWorkflowDictionaries(payload: any) {
     const {
       page = 1,
@@ -353,7 +350,6 @@ export class WorkflowDictionaryService {
 
    const items = await Promise.all(
   workflows.map(async (workflow: any) => {
-    console.log(workflow,"workflowworkflow")
     let product: any = null;
     let subproduct: any = null;
     let insurer: any = null;
@@ -390,7 +386,7 @@ export class WorkflowDictionaryService {
           { id: workflow.iRegistryId },
           'iRegister',
           { returnData: true },
-        );
+        );        
         insurer = insurerResp?.insurerRegistry ?? null;
       } catch (_) {}
     }
@@ -418,7 +414,7 @@ export class WorkflowDictionaryService {
         : null,
 
       insurer: insurer
-        ? { id: insurer.id, gInsurerId: insurer.gInsurerId }
+        ? { id: insurer.id, gInsurerId: insurer.gInsurerId, gInsurerName: insurer.gInsurerName }
         : null,
     };
   }),

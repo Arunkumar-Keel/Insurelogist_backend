@@ -129,7 +129,6 @@ async createKeyValueCategory(row: any): Promise<boolean> {
         }
       );
 
-      console.log("RELATION STORED SUCCESSFULLY");
     }
 
     return true;

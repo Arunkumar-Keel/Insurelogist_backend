@@ -6,6 +6,7 @@ import { KeyValueCategoryModule } from './crm/key-value-category/key-value-categ
 import { KeyValueStoreModule } from './crm/key-value-store/key-value-store.module';
 import { LeadModule } from './crm/lead/lead.module';
 import { GRPC_CHANNEL_OPTIONS } from "@app/shared";
+import { VerificationModule } from './verification/verification.module';
 
 @Module({
   imports: [
@@ -32,7 +33,8 @@ import { GRPC_CHANNEL_OPTIONS } from "@app/shared";
     ]),
    KeyValueCategoryModule,
    KeyValueStoreModule,
-   LeadModule
+   LeadModule,
+   VerificationModule
   ],
   exports: [
     ClientsModule,            

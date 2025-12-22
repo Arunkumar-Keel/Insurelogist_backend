@@ -120,7 +120,6 @@ async CreateGeneralFinancerListMaster(
     if (!financer) {
       throw ResponseFactory.notFound('Financer not found');
     }
-    console.log('financersssssssss', financer);
     
     return financer
   }
