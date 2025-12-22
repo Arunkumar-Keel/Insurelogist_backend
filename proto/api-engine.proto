@@ -343,9 +343,10 @@ message ListPaginationRequest {
 message CreateKeyValueStoreRequest {
   string categoryId = 1;
   string keyName = 2;
-  optional string parentKeyId = 3;
-  optional string metadata = 4;
-  optional  bool isActive = 5;
+  optional string code=3;
+  optional string parentKeyId = 4;
+  optional string metadata = 5;
+  optional  bool isActive = 6;
 }
 
 message CreateKeyValueStoreResponse {
@@ -363,6 +364,7 @@ message CreateKeyValueStoreResponse {
   KeyValueCategory category = 12;
   ParentKeyValue parent = 13;                    
   repeated CreateKeyValueStoreResponse keyValues = 14;
+  string code =15;
   
 }
 
@@ -393,6 +395,7 @@ message UpdateKeyValueStoreRequest {
  optional string parentKeyId = 4;
  optional bool isActive = 5;
  optional string metadata = 6;
+ optional string code =7;
 
 }
 
@@ -1280,6 +1283,7 @@ message createApiRegistryRequest {
   optional bool isActive=7;
   optional string createdBy=8;
   RequestMetadata meta=9;
+  optional string gSubProductId=10;
   
 
 
@@ -1296,6 +1300,7 @@ message updateApiRegistryRequest {
   optional bool isActive=8;
   optional string updatedBy=9;
   RequestMetadata meta=10;
+  optional string gSubProductId=11;
   
 
 
@@ -1315,6 +1320,9 @@ message ApiRegistryResponse {
   InsurerDetails insurerDetails = 12;
   ProductDetails productDetails = 13;
   ApiStatusDetails  apiStatusDetails=14;
+  string gSubProductId=15;
+  ProductDetails subproductDetails = 16;
+
   
 }
 message ApiStatusDetails {

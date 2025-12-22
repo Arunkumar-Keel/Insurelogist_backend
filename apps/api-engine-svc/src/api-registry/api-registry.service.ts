@@ -46,6 +46,17 @@ export class ApiRegistryService {
       if (!productData) {
         return ResponseFactory.notFound(ResponseMessages.API_REGISTRY.PRODUCT_NOT_FOUND);
       }
+       const subproductData = await this.grpcValidator.verify(
+        'masters',
+        'GetGeneralKeyValueStore',
+        { id: dto.gSubProductId },
+        'subproduct',
+        { returnData: true }
+      );
+
+      if (!subproductData) {
+        return ResponseFactory.notFound(ResponseMessages.API_REGISTRY.PRODUCT_NOT_FOUND);
+      }
       const keyvaluestore = await this.repo.findFirst<ApiEngineKeyValueStore>(
         'apiEngineKeyValueStore',
         { id: dto.apiStatusId, isDeleted: false }
@@ -69,6 +80,7 @@ export class ApiRegistryService {
           name: dto.name,
           code: dto.code,
           gProductId: dto.gProductId,
+          gSubProductId:dto.gSubProductId,
           description: dto.description,
           apiStatusId: dto.apiStatusId,
           isActive: dto.isActive ?? true,
@@ -137,6 +149,14 @@ export class ApiRegistryService {
           'product',
           { returnData: true },
         )) || null;
+          const subproductData =
+        (await this.grpcValidator.verify(
+          'masters',
+          'GetGeneralKeyValueStore',
+          { id: registry.gSubProductId },
+          'subproduct',
+          { returnData: true },
+        )) || null;
       const apiStatusDetails = await this.repo.findFirst<ApiEngineKeyValueStore>(
         'apiEngineKeyValueStore',
         { id: registry.apiStatusId, isDeleted: false }
@@ -145,6 +165,7 @@ export class ApiRegistryService {
         ...registry,
         insurerDetails: insurerDetails ?? null,
         productDetails: productData ?? null,
+        subproductDetails: subproductData?? null,
         apiStatusDetails: apiStatusDetails ?? null,
       };
       await this.auditHelper
@@ -230,6 +251,19 @@ export class ApiRegistryService {
         );
 
         if (!productData) {
+          return ResponseFactory.notFound(ResponseMessages.API_REGISTRY.PRODUCT_NOT_FOUND);
+        }
+      }
+  if (dto.gSubProductId) {
+        const subproductData = await this.grpcValidator.verify(
+          'masters',
+          'GetGeneralKeyValueStore',
+          { id: dto.gSubProductId },
+          'product',
+          { returnData: true }
+        );
+
+        if (!subproductData) {
           return ResponseFactory.notFound(ResponseMessages.API_REGISTRY.PRODUCT_NOT_FOUND);
         }
       }
@@ -404,6 +438,7 @@ if (!dropdown) {
       productDetailsMap[pid] = productData;
     }
 
+    
     const formattedItems = items.map((item) => ({
       ...item,
       insurerDetails: insurerMap[item.iRegistryId] ?? null,

@@ -7,7 +7,7 @@ export class CreateApiEngineKeyValueStoreDto {
     categoryId: string;
     keyName: string;
     parentKeyId?: string | null;
-    code:string;
+    code?:string;
     @IsOptional()
     @Transform(({ value }) => {
         if (!value) return {};

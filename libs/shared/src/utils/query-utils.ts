@@ -120,7 +120,7 @@ export const DROPDOWN_FIELDS: Record<string, string[]> = {
   generalinsurer: ["id", "companyName"],
   fielddictionary: ["id", "name", "label"],
   fieldmapping: ["id", "fieldId", "iRegistryId", "apiCategoryId",],
-  generalkeyvaluecategory: ["id", "categoryName",],
+  generalkeyvaluecategory: ["id", "categoryName","code"],
   generalkeyvaluestore: ["id", "keyName", "parentKeyId"],
   schema: ["id", "name"],
   insurerkeyvaluecategory: ["id", "categoryName",],
@@ -130,7 +130,7 @@ export const DROPDOWN_FIELDS: Record<string, string[]> = {
   apiendpoint: ["id", "endpointUrl", "environment", "protocol", "authType"],
   apioperation: ["id", "operationCode", "httpMethod", "protocol", "version", "apiRegistryId", "apiEndpointId", "apiCategoryId"],
   schemadependency: ["id", "schemaId", "dependsOnSchemaId", "dependencyType"],
-  apienginekeyvaluestore: ["id", "keyName", "parentKeyId"],
+  apienginekeyvaluestore: ["id", "keyName","code", "parentKeyId"],
   workflowbinding: ["id", "environment"],
   workflowstepfieldmapping: ["id", "workflowStepId", "fieldId", "externalField"],
   lead: [
