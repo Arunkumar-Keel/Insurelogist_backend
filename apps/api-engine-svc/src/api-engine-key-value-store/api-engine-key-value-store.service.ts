@@ -81,6 +81,7 @@ export class ApiEngineKeyValueStoreService {
         Partial<ApiEngineKeyValueStore>
       >('apiEngineKeyValueStore', {
         categoryId: dto.categoryId,
+        code:dto.code,
         keyName: dto.keyName,
         parentKeyId: parentKeyId,
         metadata: dto.metadata,

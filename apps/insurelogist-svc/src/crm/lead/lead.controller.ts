@@ -21,6 +21,18 @@ export class LeadController {
     return result;
   }
 
+ @GrpcMethod('InsurelogistService', 'CreateLeadNew')
+  async createLeadNew(dto: CreateLeadRequestDto) {
+    const { lead, addresses, contacts } = dto;
+    const meta = lead?.meta;
+    const result = await this.leadService.createLeadNew({
+      ...lead,
+      addresses,
+      contacts,
+    }, meta);
+
+    return result;
+  }
 
 
   @GrpcMethod('InsurelogistService', 'updateLead')

@@ -19,6 +19,11 @@ export class CreateSchemaDto {
   @IsString()
   gProductId: string;
 
+   @ApiProperty({ example: 'uuid-of-subproduct' })
+  @IsString()
+  @IsOptional()
+  gSubProductId: string;
+
   @ApiProperty({ example: 'uuid-of-api-category', required: false })
   @IsOptional()
   @IsString()
@@ -79,7 +84,15 @@ export class UpdateSchemaDto {
   @IsOptional()
   name: string;
 
+@ApiProperty({ example: 'uuid-of-product' })
+  @IsString()
+  @IsOptional()
+  gProductId: string;
 
+   @ApiProperty({ example: 'uuid-of-subproduct' })
+  @IsString()
+  @IsOptional()
+  gSubProductId: string;
 
   @ApiProperty({ example: 'uuid-of-api-category', required: false })
   @IsOptional()
