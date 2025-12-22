@@ -420,7 +420,7 @@ export class LeadService {
     const posps = lead.pospId
       ? await this.getPospData(lead.pospId, meta?.authorization)
       : null;
-      let posp= {code: posps.code,
+      let posp= {id:posps.id,code: posps.code,
       name: [posps.first_name, posps.last_name].filter(Boolean).join(' '),
       email: posps.email,
       mobile: posps.mobile,}
@@ -746,7 +746,7 @@ export class LeadService {
 const posps = lead.pospId
       ? await this.getPospData(lead.pospId,meta?.authorization)
       : null;
-        let posp= {code: posps.code,
+        let posp= {id:posps.id,code: posps.code,
       name: [posps.first_name, posps.last_name].filter(Boolean).join(' '),
       email: posps.email,
       mobile: posps.mobile,}

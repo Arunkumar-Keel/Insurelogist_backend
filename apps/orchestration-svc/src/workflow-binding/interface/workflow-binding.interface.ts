@@ -1,3 +1,4 @@
+import { OrchestrationKeyValueStore } from "../../orchestration-key-value-store/interface/orchestration-key-value-store.interface";
 
 export class WorkflowBinding {
     id: string;
@@ -14,6 +15,7 @@ export class WorkflowBinding {
     updatedAt: Date;
     deletedAt: Date;
     isDeleted: boolean;
+    bindingType:OrchestrationKeyValueStore;
 
 }
 
