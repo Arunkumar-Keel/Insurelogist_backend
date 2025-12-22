@@ -1,6 +1,6 @@
 import { PaginationDto } from '@app/shared/dtos/pagination.dto';
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsOptional, IsObject, IsBoolean } from 'class-validator';
+import { IsString, IsOptional, IsObject, IsBoolean, IsDateString, IsNumber } from 'class-validator';
 
 export class CreateSchemaOverlayDto {
     @ApiProperty({ description: 'Base Schema ID linked to this overlay',example:'sch001' })
@@ -39,6 +39,7 @@ export class CreateSchemaOverlayDto {
         example: '2025-01-01T00:00:00.000Z',
     })
     @IsString()
+    @IsDateString()
     effectiveFrom: string;
 
     @ApiProperty({
@@ -48,7 +49,15 @@ export class CreateSchemaOverlayDto {
     })
     @IsOptional()
     @IsString()
+     @IsDateString()
     effectiveTo?: string;
+  @ApiProperty({
+    description: 'Base Schema ID linked to this overlay',
+    example: 1,
+  })
+  @IsNumber()
+  @IsOptional() 
+  priority: number;
 
     @ApiProperty({
         description: 'Flag indicating if overlay is active',

@@ -205,7 +205,7 @@ model Lead {
   lastName        String    @map("last_name")
   dateOfBirth     DateTime? @map("date_of_birth")
   sourceTypeId    String    @map("source_type_id")
-  pospId          String    @map("posp_id")
+  pospId          String?    @map("posp_id")
   statusId        String    @map("status_id")
   statusUpdatedAt DateTime? @map("status_updated_at")
   gProductId      String    @map("g_product_id")

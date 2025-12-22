@@ -59,7 +59,6 @@ export class CreateFieldMappingDto {
         required: false,
         description: "External field path in dot notation format",
     })
-    @IsOptional()
     @IsString()
     externalFieldPath?: string;
 
