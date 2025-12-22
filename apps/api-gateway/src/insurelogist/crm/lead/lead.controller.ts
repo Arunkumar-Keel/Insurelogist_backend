@@ -8,12 +8,12 @@ import { extractMeta } from '@app/shared/utils/request-meta.util';
 import type { Request as ExpressRequest } from 'express';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 import { JwtTokenGuard } from '../../../auth/guards/jwt-auth.guard';
-@ApiBearerAuth('access-token')
-@UseGuards(JwtTokenGuard)
+
 @Controller('insurelogist')
 export class LeadController {
   constructor(private readonly leadService: LeadService) { }
-
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
   @Post("crm/lead")
   @ApiOperation({ summary: "Create a new  Store" })
   @ApiResponse({
@@ -34,7 +34,26 @@ export class LeadController {
     }); return ResponseFactory.created(lead, ResponseMessages.LEAD.CREATE_SUCCESS);
   }
 
+ @Post("crm/lead-new")
+  @ApiOperation({ summary: "Create a new  Store" })
+  @ApiResponse({
+    status: 201,
+    description: ResponseMessages.LEAD.CREATE_SUCCESS,
+    type: BaseResponse,
+  })
+  async createLeadNew(
+    @Body() dto: CreateLeadDto,
+    @Req() req: ExpressRequest,
+  ): Promise<BaseResponse<any>> {
+    const meta = extractMeta(req);
+    const lead = await this.leadService.CreateLeadNew({
+      ...dto,
+      meta
+    }); return ResponseFactory.created(lead, ResponseMessages.LEAD.CREATE_SUCCESS);
+  }
 
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
   @Get("crm/lead/:id")
   @ApiOperation({ summary: "Get a  Lead by ID" })
   @ApiResponse({
@@ -42,6 +61,8 @@ export class LeadController {
     description: ResponseMessages.LEAD.FETCH_SUCCESS,
     type: BaseResponse<any>,
   })
+  @ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
   async getLead(
     @Param("id") id: string,
     @Req() req: ExpressRequest
@@ -51,7 +72,8 @@ export class LeadController {
     const lead = await this.leadService.getLead(id,meta);
     return ResponseFactory.success(lead, ResponseMessages.LEAD.FETCH_SUCCESS);
   }
-
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
   @Get("crm/lead")
   @ApiOperation({ summary: "List Lead with pagination" })
   @ApiResponse({
@@ -105,7 +127,8 @@ export class LeadController {
 
 
 
-
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
   @Put("crm/lead/:id")
   @ApiOperation({ summary: "Update a  Lead by ID" })
   @ApiResponse({
@@ -129,6 +152,8 @@ export class LeadController {
     }); return ResponseFactory.success(updated, ResponseMessages.LEAD.UPDATE_SUCCESS);
   }
 
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
   @Post("crm/lead-delete")
   @ApiOperation({ summary: "Delete a  Lead by ID" })
   @ApiResponse({

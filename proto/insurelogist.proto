@@ -17,6 +17,7 @@ service InsurelogistService  {
   rpc DeleteKeyValueStore(DeleteRequest) returns (Empty);
 
   rpc CreateLead(CreateLeadRequest) returns(LeadResponse);
+  rpc CreateLeadNew(CreateLeadRequest) returns (LeadResponse);
   rpc UpdateLead (UpdateLeadRequest) returns (LeadResponse);
   rpc GetLead(GetRequest) returns (LeadResponse);
   rpc ListLead(ListLeadRequest) returns (ListLeadResponse);

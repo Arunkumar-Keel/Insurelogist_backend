@@ -61,6 +61,7 @@ export class CreateLeadDto {
   sourceTypeId: string;
 
   @ApiProperty()
+  @IsOptional()
   @IsString()
   pospId: string;
 

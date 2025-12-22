@@ -13,7 +13,6 @@ export class FieldDictionaryDto {
   label: string;
 
   @ApiProperty({ example: "uuid-of-data-type" })
-  @IsOptional()
   @IsString()
   dataTypeId?: string;
 
@@ -25,7 +24,7 @@ export class FieldDictionaryDto {
   @IsOptional()
   @IsObject()
   @Type(() => Object)
-  constraints?:string;
+  constraints?: string;
 
   @ApiProperty({ example: "uuid-of-widget-type-id" })
   @IsOptional()
@@ -40,10 +39,9 @@ export class FieldDictionaryDto {
   @IsOptional()
   @IsObject()
   @Type(() => Object)
-  widgetOptions?:string;
+  widgetOptions?: string;
 
   @ApiProperty({ example: "uuid-of-field-category" })
-  @IsOptional()
   @IsString()
   fieldCategoryId?: string;
 
@@ -53,9 +51,13 @@ export class FieldDictionaryDto {
   isRequired?: boolean;
 
   @ApiProperty({ example: "uuid-of-product" })
-  @IsOptional()
   @IsString()
   gProductId?: string;
+
+  @ApiProperty({ example: "uuid-of-subproduct" })
+  @IsOptional()
+  @IsString()
+  gSubProductId?: string;
 
   @ApiProperty({ example: "This field is for Motor Insurance form" })
   @IsOptional()
@@ -93,7 +95,7 @@ export class UpdateFieldDictionaryDto {
   @IsOptional()
   @IsObject()
   @Type(() => Object)
-  constraints?:string;
+  constraints?: string;
 
   @ApiProperty({ example: "uuid-of-widget-type-id" })
   @IsOptional()
@@ -124,7 +126,10 @@ export class UpdateFieldDictionaryDto {
   @IsOptional()
   @IsString()
   gProductId?: string;
-
+  @ApiProperty({ example: "uuid-of-subproduct" })
+  @IsOptional()
+  @IsString()
+  gSubProductId?: string;
   @ApiProperty({ example: "This field is for Motor Insurance form" })
   @IsOptional()
   @IsString()
@@ -136,24 +141,24 @@ export class UpdateFieldDictionaryDto {
   isActive?: boolean;
 }
 
-export class ListFieldDictionaryDto extends PaginationDto{
- 
-  @ApiProperty({  description: 'fieldCategoryId', required: false })
+export class ListFieldDictionaryDto extends PaginationDto {
+
+  @ApiProperty({ description: 'fieldCategoryId', required: false })
   @IsString()
   @IsOptional()
   fieldCategoryId?: string;
- @ApiProperty({  description: 'gProductId', required: false })
+  @ApiProperty({ description: 'gProductId', required: false })
   @IsString()
   @IsOptional()
   gProductId?: string;
- @ApiProperty({  description: 'widgetTypeId', required: false })
+  @ApiProperty({ description: 'widgetTypeId', required: false })
   @IsString()
   @IsOptional()
   widgetTypeId?: string;
- @ApiProperty({  description: 'dataTypeId', required: false })
+  @ApiProperty({ description: 'dataTypeId', required: false })
   @IsString()
   @IsOptional()
   dataTypeId?: string;
- 
+
 
 }

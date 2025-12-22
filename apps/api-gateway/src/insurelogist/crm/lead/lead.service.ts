@@ -7,6 +7,7 @@ import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface generalBankBranchGrpc {
   CreateLead(data: CreateLeadRequestDto): Observable<Lead>;
+  CreateLeadNew(data: CreateLeadRequestDto): Observable<Lead>;
   getLead(data: { id: string ,meta?: Record<string, any>}): Observable<Lead>;
   listLead(data: { page: number; limit: number ,meta?: Record<string, any>}): Observable<{
     items: Lead[];
@@ -43,6 +44,19 @@ export class LeadService {
     return await firstValueFrom(this.grpcService.CreateLead(grpcRequest));
   }
 
+   async CreateLeadNew(dto: any) {
+    const { addresses, contacts,authToken,meta, ...leadData } = dto;
+    const grpcRequest: any = {
+    lead: {
+      ...leadData,
+      authToken, 
+      meta
+    },
+      addresses,
+      contacts,
+    };
+    return await firstValueFrom(this.grpcService.CreateLeadNew(grpcRequest));
+  }
    async getLead (id: string,meta?: Record<string, any>) {
      let result=  await firstValueFrom(this.grpcService.getLead ({ id ,meta}));
      return result
