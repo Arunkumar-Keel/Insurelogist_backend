@@ -113,6 +113,27 @@ export class FieldDictionaryService {
         );
       }
 
+      const subproduct = await this.grpcValidator.verify(
+        'masters',
+        'getGeneralKeyValueStore',
+        { id: dto.gSubProductId },
+        'general product',
+        { returnData: true },
+      );
+
+      if (!subproduct) {
+        this.logger.warn(
+          {
+            action: 'CREATE_FIELD_DICTIONARY_PRODUCT_NOT_FOUND',
+            gProductId: dto.gSubProductId,
+          },
+          'sub Product not found for Field Dictionary creation',
+        );
+        return ResponseFactory.notFound(
+          ResponseMessages.FIELD_DICTIONARY.PRODUCT_NOT_FOUND,
+        );
+      }
+
       // Check duplicate
       const existingField = await this.repo.findFirst('fieldDictionary', {
         gProductId: dto.gProductId,
@@ -149,6 +170,7 @@ export class FieldDictionaryService {
           fieldCategoryId: dto.fieldCategoryId,
           isRequired: dto.isRequired,
           gProductId: dto.gProductId,
+          gSubProductId:dto.gSubProductId,
           description: dto.description,
           isActive: dto.isActive ?? true,
         },
@@ -307,9 +329,44 @@ export class FieldDictionaryService {
       );
     }
 
+
+     let subproduct :any= null;
+
+    if (field.gSubProductId) {
+      try {
+        subproduct = await this.grpcValidator.verify(
+          'masters',
+          'GetGeneralKeyValueStore',
+          { id: field.gSubProductId },
+          'general sub product',
+          { returnData: true },
+        );
+      } catch (err) {
+        this.logger.warn(
+          {
+            action: 'GET_FIELD_DICTIONARY_PRODUCT_NOT_FOUND',
+            gSubProductId: field.gSubProductId,
+            error: err.message,
+          },
+          'Associated product not found via gRPC',
+        );
+
+        return ResponseFactory.notFound(
+          ResponseMessages.FIELD_DICTIONARY.NOT_FOUND,
+        );
+      }
+    }
+
+    if (!subproduct) {
+      return ResponseFactory.notFound(
+        ResponseMessages.FIELD_DICTIONARY.NOT_FOUND,
+      );
+    }
+
     const result = {
       ...field,
       product,
+      subproduct,
       dataType,
       widgetType,
       fieldCategory,
@@ -483,6 +540,34 @@ export class FieldDictionaryService {
 
         product = productData;
       }
+
+      
+      let subproduct = null;
+
+      if (dto.gSubProductId) {
+        const subproductData = await this.grpcValidator.verify(
+          'masters',
+          'GetGeneralKeyValueStore',
+          { id: dto.gSubProductId },
+          'general sub product',
+          { returnData: true },
+        );
+
+        if (!subproductData) {
+          this.logger.warn(
+            {
+              action: 'UPDATE_FIELD_DICTIONARY_PRODUCT_NOT_FOUND',
+              gProductId: dto.gSubProductId,
+            },
+            'Product not found for update',
+          );
+          return ResponseFactory.notFound(
+            ResponseMessages.FIELD_DICTIONARY.PRODUCT_NOT_FOUND,
+          );
+        }
+
+        subproduct = subproductData;
+      }
       if (dto.name || dto.fieldCategoryId || dto.gProductId) {
         const duplicate = await this.repo.findFirst('fieldDictionary', {
           id: { not: id },
@@ -519,6 +604,7 @@ export class FieldDictionaryService {
           fieldCategoryId: dto.fieldCategoryId ?? existing.fieldCategoryId,
           isRequired: dto.isRequired ?? existing.isRequired,
           gProductId: dto.gProductId ?? existing.gProductId,
+          gSubProductId: dto.gSubProductId ?? existing.gSubProductId,
           description: dto.description ?? existing.description,
           isActive: dto.isActive ?? existing.isActive,
         },
@@ -704,42 +790,58 @@ export class FieldDictionaryService {
     };
   }
 
-  const itemsWithProduct = (
-    await Promise.all(
-      items.map(async (item) => {
-        if (!item.gProductId) {
-          return null;
-        }
+ const itemsWithProduct = (
+  await Promise.all(
+    items.map(async (item) => {
+      try {
+        let product:any = null;
+        let subproduct :any= null;
 
-        try {
-          const productData = await this.grpcValidator.verify(
+        if (item.gProductId) {
+          product = await this.grpcValidator.verify(
             'masters',
             'GetGeneralKeyValueStore',
             { id: item.gProductId },
             'general product',
             { returnData: true },
           );
-
-          return {
-            ...item,
-            product: {
-              id: productData.id,
-              keyName: productData.keyName,
-            },
-          };
-        } catch (err) {
-          this.logger.warn(
-            {
-              fieldDictionaryId: item.id,
-              gProductId: item.gProductId,
-            },
-            'Skipping fieldDictionary due to missing product',
-          );
-          return null;
         }
-      })
-    )
-  ).filter(Boolean); 
+
+        if (item.gSubProductId) {
+          subproduct = await this.grpcValidator.verify(
+            'masters',
+            'GetGeneralKeyValueStore',
+            { id: item.gSubProductId },
+            'general sub product',
+            { returnData: true },
+          );
+        }
+
+        return {
+          ...item,
+          product: product
+            ? { id: product.id, keyName: product.keyName }
+            : null,
+          subproduct: subproduct
+            ? { id: subproduct.id, keyName: subproduct.keyName }
+            : null,
+        };
+      } catch (err) {
+        this.logger.warn(
+          {
+            fieldDictionaryId: item.id,
+            gProductId: item.gProductId,
+            gSubProductId: item.gSubProductId,
+            error: err.message,
+          },
+          'Skipping fieldDictionary due to gRPC failure',
+        );
+        return null; // 👈 skip only this row
+      }
+    }),
+  )
+).filter(Boolean);
+ 
 
   return {
     items: itemsWithProduct,

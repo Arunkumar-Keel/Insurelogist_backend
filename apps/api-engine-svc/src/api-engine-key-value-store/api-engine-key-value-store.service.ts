@@ -184,6 +184,7 @@ export class ApiEngineKeyValueStoreService {
       const result = {
         id: store.id,
         categoryId: store.categoryId,
+        code:store.code,
         metadata: store.metadata,
         keyName: store.keyName,
         parentKeyId: store.parentKeyId,
@@ -351,6 +352,7 @@ export class ApiEngineKeyValueStoreService {
       const responseItems = paginated.data.map((store: any) => ({
         id: store.id,
         keyName: store.keyName,
+        code:store.code,
         categoryId: store.categoryId,
         sortOrder: store.sortOrder,
         isActive: store.isActive,
@@ -382,6 +384,7 @@ export class ApiEngineKeyValueStoreService {
       ...(isActive === undefined ? {} : { isActive }),
       ...(isDeleted == undefined ? {} : { isDeleted }),
       ...(categoryId ? { categoryId } : {}),
+       ...(code ? { code } : {}),
       ...(code ? { category: { code: { contains: code, mode: 'insensitive' } } } : {}),
       ...(parentKeyId ? { parentKeyId } : {}),
       ...(keyName ? { keyName } : {}),
@@ -428,6 +431,7 @@ export class ApiEngineKeyValueStoreService {
       id: store.id,
       categoryId: store.categoryId,
       keyName: store.keyName,
+      code:store.code,
       metadata: store.metadata,
       parentKeyId: store.parentKeyId,
       isActive: store.isActive,
@@ -502,6 +506,7 @@ export class ApiEngineKeyValueStoreService {
         { id },
         {
           categoryId: dto.categoryId ?? existing.categoryId,
+          code:dto.code?? existing.code,
           keyName: dto.keyName ?? existing.keyName,
           parentKeyId: dto.parentKeyId ?? existing.parentKeyId,
           metadata: parsedMetadata,
