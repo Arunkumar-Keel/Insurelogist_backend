@@ -2,7 +2,7 @@ import { Inject } from '@nestjs/common';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import * as path from 'path';
 import type { Logger } from 'pino';
-import { SEEDER_MAP } from './seeder.config';
+import * as fs from 'fs';
 import { readFileWithoutExt } from './read-file.util';
 
 export abstract class BaseSeederService {
@@ -13,99 +13,97 @@ export abstract class BaseSeederService {
     this.repo = repo;
   }
 
-  abstract getSeederConfig(): Record<string, any>;
+  getSeederConfig?(): Record<string, any>;
+
   protected normalizeRow(row: any) {
     const newRow = { ...row };
-
     for (const key of Object.keys(newRow)) {
       let val = newRow[key];
-
       if (typeof val === 'string') {
         val = val.trim();
         newRow[key] = val;
-
         const looksLikeJson =
           (val.startsWith('{') && val.endsWith('}')) ||
           (val.startsWith('[') && val.endsWith(']'));
-
         if (looksLikeJson) {
           try {
             newRow[key] = JSON.parse(val);
           } catch {
-            console.log(` JSON PARSE FAILED → field: ${key}`);
+            console.log(`JSON PARSE FAILED → field: ${key}`);
           }
         }
       }
     }
-
     return newRow;
   }
 
-  
- async run(group: keyof typeof SEEDER_MAP, module: string) {
-  const groupConfig = SEEDER_MAP[group];
-  if (!groupConfig) {
-    throw new Error(`Seeder group not found: ${group}`);
-  }
+  async run(group: string, module: string) {
+    const baseDir = path.join(process.cwd(), 'excels', group);
 
-  const config = groupConfig[module];
-  if (!config) {
-    throw new Error(`Seeder module not found: ${group}.${module}`);
-  }
+    const xlsxPath = path.join(baseDir, `${module}.xlsx`);
+    const csvPath = path.join(baseDir, `${module}.csv`);
 
-  
-const fileBasePath = path.resolve(__dirname, '../excels', group, config.file);
-
-this.logger.info(`Seeding → ${group}/${config.file}`);
-
-const rows = readFileWithoutExt(fileBasePath);
-
-  let inserted = 0;
-  let skipped = 0;
-
-  for (const rawRow of rows) {
-    const row = this.normalizeRow(rawRow);
-
-    try {
-      const handlerFn = config.handler
-        ? (this as any)[config.handler].bind(this)
-        : (row: any) => this.genericInsert(config.table, row);
-
-      const success = await handlerFn(row);
-      success ? inserted++ : skipped++;
-    } catch (err) {
-      this.logger.error(` Seeder error → ${group}.${module}`, err);
-      skipped++;
+    let filePath: string;
+    if (fs.existsSync(xlsxPath)) {
+      filePath = xlsxPath;
+    } else if (fs.existsSync(csvPath)) {
+      filePath = csvPath;
+    } else {
+      throw new Error(`Seeder file not found: ${group}/${module} (.xlsx or .csv)`);
     }
+
+    this.logger.info(`Seeding → ${path.basename(filePath)}`);
+    const rows = readFileWithoutExt(filePath);
+
+    let inserted = 0;
+    let skipped = 0;
+
+    for (const rawRow of rows) {
+      const row = this.normalizeRow(rawRow);
+      try {
+        const success = await this.genericInsert(module, row);
+        success ? inserted++ : skipped++;
+      } catch (err) {
+        this.logger.error(`Seeder error → ${group}.${module}`, err);
+        skipped++;
+      }
+    }
+
+    return { inserted, skipped };
   }
 
-  return { inserted, skipped };
-}
-
-
+  async genericInsert(table: string, row: any): Promise<boolean> {
  
- async genericInsert(table: string, row: any): Promise<boolean> {
-  const where: any = { isDeleted: false };
-  const existing = await this.repo.findFirst(table, where);
-  if (existing) return false;
-  const data: any = {};
+    const where: any = { 
+      isDeleted: false,
+    };
+    
+     if (row.id) {
+      where.id = row.id;
+    }
+   
+    const existing = Object.keys(where).length > 1 ? 
+      await this.repo.findFirst(table, where) : null;
+    
+    if (existing) {
+      // console.log(`Skipping existing record in ${table}:`, where);
+      return false;
+    }
 
-  for (const key of Object.keys(row)) {
-    const val = row[key];
-    data[key] = typeof val === 'string' ? val.trim() : val;
+    const data: any = {};
+    for (const key of Object.keys(row)) {
+      const val = row[key];
+      data[key] = typeof val === 'string' ? val.trim() : val;
+    }
+
+    Object.keys(data).forEach((k) => {
+      if (data[k] == null || data[k] === '') delete data[k];
+    });
+
+    data.isActive = true;
+    data.createdBy = 'system';
+
+    await this.repo.create(table, data);
+    return true;
   }
-
-  Object.keys(data).forEach((k) => {
-    if (data[k] == null || data[k] === '') delete data[k];
-  });
-
-  data.isActive = true;
-  data.createdBy = 'system';
-
-  await this.repo.create(table, data);
-
-  return true;
-}
-
-
 }

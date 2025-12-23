@@ -875,9 +875,7 @@ export class LeadService {
           );
 
           const validAddresses = addresses.filter(Boolean);
-          if (!validAddresses.length) {
-            return null;
-          }
+          
 
           const leadContacts = contacts.filter(c => c.entityId === lead.id);
           const gProduct = lead.gProductId
