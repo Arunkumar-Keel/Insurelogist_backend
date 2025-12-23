@@ -74,19 +74,15 @@ model OrchestKeyValueStore {
   updatedAt   DateTime  @updatedAt @map("updated_at")
   deletedAt   DateTime? @map("deleted_at")
 
-  category                   OrchestKeyValueCategory    @relation(fields: [categoryId], references: [id], name: "OrchestCategoryKeyValues")
-  parent                     OrchestKeyValueStore?      @relation("ParentChild", fields: [parentKeyId], references: [id])
-  children                   OrchestKeyValueStore[]     @relation("ParentChild")
-  workflowBindingEnvRefs     WorkflowBinding[]          @relation("WorkflowBindingEnvRef")
-  workflowFieldDirectionRefs WorkflowStepFieldMapping[] @relation("WorkflowFieldDirectionRef")
-  workflowCategoryRefs       WorkflowDictionary[]       @relation("WorkflowCategoryRef")
-  workflowStepTypeRefs       WorkflowStep[]             @relation("WorkflowStepTypeRef")
-  workflowDependencyTypeRefs WorkflowStepDependency[]   @relation("WorkflowDependencyTypeRef")
-  workflowBindingTypeRefs    WorkflowBinding[]          @relation("WorkflowBindingTypeRef")
-  workflowStepStatusRefs     WorkflowStepInstance[]     @relation("WorkflowStepStatusRef")
-  workflowStatusRefs         WorkflowInstance[]         @relation("WorkflowStatusRef")
-  workflowBindings           WorkflowBinding[]
-  workflowStepFieldMappings  WorkflowStepFieldMapping[]
+  category                   OrchestKeyValueCategory  @relation(fields: [categoryId], references: [id], name: "OrchestCategoryKeyValues")
+  parent                     OrchestKeyValueStore?    @relation("ParentChild", fields: [parentKeyId], references: [id])
+  children                   OrchestKeyValueStore[]   @relation("ParentChild")
+  workflowCategoryRefs       WorkflowDictionary[]     @relation("WorkflowCategoryRef")
+  workflowStepTypeRefs       WorkflowStep[]           @relation("WorkflowStepTypeRef")
+  workflowDependencyTypeRefs WorkflowStepDependency[] @relation("WorkflowDependencyTypeRef")
+  workflowBindingTypeRefs    WorkflowBinding[]        @relation("WorkflowBindingTypeRef")
+  workflowStepStatusRefs     WorkflowStepInstance[]   @relation("WorkflowStepStatusRef")
+  workflowStatusRefs         WorkflowInstance[]       @relation("WorkflowStatusRef")
 
   //@@unique([categoryId, keyName, parentKeyId, isDeleted])\
   @@index([code])
@@ -242,11 +238,8 @@ model WorkflowBinding {
   updatedAt      DateTime  @updatedAt @map("updated_at")
   deletedAt      DateTime? @map("deleted_at")
 
-  workflowStep           WorkflowStep          @relation(fields: [workflowStepId], references: [id])
-  bindingType            OrchestKeyValueStore  @relation("WorkflowBindingTypeRef", fields: [bindingTypeId], references: [id])
-  orchestKeyValueStore   OrchestKeyValueStore? @relation(fields: [orchestKeyValueStoreId], references: [id])
-  orchestKeyValueStoreId String?
-  orchestKeyValueStore   OrchestKeyValueStore? @relation(fields: [orchestKeyValueStoreId], references: [id])
+  workflowStep WorkflowStep         @relation(fields: [workflowStepId], references: [id])
+  bindingType  OrchestKeyValueStore @relation("WorkflowBindingTypeRef", fields: [bindingTypeId], references: [id])
 
   //@@unique([workflowStepId, bindingType, bindingId, environment, isDeleted])
   @@index([workflowStepId])
@@ -273,10 +266,7 @@ model WorkflowStepFieldMapping {
   updatedAt       DateTime  @updatedAt @map("updated_at")
   deletedAt       DateTime? @map("deleted_at")
 
-  workflowStep           WorkflowStep          @relation(fields: [workflowStepId], references: [id])
-  orchestKeyValueStore   OrchestKeyValueStore? @relation(fields: [orchestKeyValueStoreId], references: [id])
-  orchestKeyValueStoreId String?
-  orchestKeyValueStore   OrchestKeyValueStore? @relation(fields: [orchestKeyValueStoreId], references: [id])
+  workflowStep WorkflowStep @relation(fields: [workflowStepId], references: [id])
 
   //@@unique([workflowStepId, fieldId, direction, isDeleted])
   @@index([workflowStepId])
