@@ -85,6 +85,8 @@ model OrchestKeyValueStore {
   workflowBindingTypeRefs    WorkflowBinding[]          @relation("WorkflowBindingTypeRef")
   workflowStepStatusRefs     WorkflowStepInstance[]     @relation("WorkflowStepStatusRef")
   workflowStatusRefs         WorkflowInstance[]         @relation("WorkflowStatusRef")
+  workflowBindings           WorkflowBinding[]
+  workflowStepFieldMappings  WorkflowStepFieldMapping[]
 
   //@@unique([categoryId, keyName, parentKeyId, isDeleted])\
   @@index([code])
@@ -240,9 +242,11 @@ model WorkflowBinding {
   updatedAt      DateTime  @updatedAt @map("updated_at")
   deletedAt      DateTime? @map("deleted_at")
 
-  workflowStep WorkflowStep         @relation(fields: [workflowStepId], references: [id])
-  bindingType  OrchestKeyValueStore @relation("WorkflowBindingTypeRef", fields: [bindingTypeId], references: [id])
-  environment  OrchestKeyValueStore @relation("WorkflowBindingEnvRef", fields: [environmentId], references: [id])
+  workflowStep           WorkflowStep          @relation(fields: [workflowStepId], references: [id])
+  bindingType            OrchestKeyValueStore  @relation("WorkflowBindingTypeRef", fields: [bindingTypeId], references: [id])
+  orchestKeyValueStore   OrchestKeyValueStore? @relation(fields: [orchestKeyValueStoreId], references: [id])
+  orchestKeyValueStoreId String?
+  orchestKeyValueStore   OrchestKeyValueStore? @relation(fields: [orchestKeyValueStoreId], references: [id])
 
   //@@unique([workflowStepId, bindingType, bindingId, environment, isDeleted])
   @@index([workflowStepId])
@@ -269,8 +273,10 @@ model WorkflowStepFieldMapping {
   updatedAt       DateTime  @updatedAt @map("updated_at")
   deletedAt       DateTime? @map("deleted_at")
 
-  workflowStep  WorkflowStep         @relation(fields: [workflowStepId], references: [id])
-  dataDirection OrchestKeyValueStore @relation("WorkflowFieldDirectionRef", fields: [dataDirectionId], references: [id])
+  workflowStep           WorkflowStep          @relation(fields: [workflowStepId], references: [id])
+  orchestKeyValueStore   OrchestKeyValueStore? @relation(fields: [orchestKeyValueStoreId], references: [id])
+  orchestKeyValueStoreId String?
+  orchestKeyValueStore   OrchestKeyValueStore? @relation(fields: [orchestKeyValueStoreId], references: [id])
 
   //@@unique([workflowStepId, fieldId, direction, isDeleted])
   @@index([workflowStepId])
