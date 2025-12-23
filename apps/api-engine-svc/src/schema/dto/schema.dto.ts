@@ -7,6 +7,7 @@ import { PartialType } from "@nestjs/mapped-types";
 export class CreateSchemaDto {
   name: string;
   gProductId:string;
+  gSubProductId?:string;
   apiCategoryId?: string;
   schemaTypeId: string;
   version: string;

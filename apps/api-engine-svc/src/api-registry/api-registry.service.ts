@@ -437,12 +437,26 @@ if (!dropdown) {
         )) || null;
       productDetailsMap[pid] = productData;
     }
+ const subproductIds = items.map((i) => i.gSubProductId).filter(Boolean);
+    const subproductDetailsMap: Record<string, any> = {};
+    for (const pid of productIds) {
+      const subproductData =
+        (await this.grpcValidator.verify(
+          'masters',
+          'GetGeneralKeyValueStore',
+          { id: pid },
+          'product',
+          { returnData: true }
+        )) || null;
+      subproductDetailsMap[pid] = subproductData;
+    }
 
     
     const formattedItems = items.map((item) => ({
       ...item,
       insurerDetails: insurerMap[item.iRegistryId] ?? null,
       productDetails: productDetailsMap[item.gProductId] ?? null,
+      subproductDetails:subproductDetailsMap[item.gSubProductId]?? null,
       apiStatusDetails: apiStatusMap[item.apiStatusId] ?? null,
     }));
 

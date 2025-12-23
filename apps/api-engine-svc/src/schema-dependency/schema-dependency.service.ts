@@ -65,6 +65,7 @@ export class SchemaDependencyService {
       dependsOnSchemaId: dto.dependsOnSchemaId ?? null,
       dependencyTypeId: dto.dependencyTypeId,
       isRequired: dto.isRequired ?? true,
+      versionConstraint:dto.versionConstraint,
       isActive: dto.isActive ?? true,
 
     });
