@@ -8,7 +8,7 @@ export function readFileWithoutExt(filePathWithoutExt: string): any[] {
   let filePath: string | null = null;
 
   for (const ext of possibleExts) {
-    const fullPath = filePathWithoutExt + ext;
+     const fullPath = `${filePathWithoutExt}${ext}`;;
     if (fs.existsSync(fullPath)) {
       filePath = fullPath;
       break;
