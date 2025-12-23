@@ -9,7 +9,8 @@ export class FieldDictionary {
     widgetOptions?:Record<string, any>;
     fieldCategoryId?: string;
     isRequired?: boolean;
-    gProductId?: string;
+    gProductId: string;
+    gSubProductId?:string;
     description?: string;
     isActive?: boolean;
     isDeleted?:boolean;

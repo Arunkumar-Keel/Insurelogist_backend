@@ -30,7 +30,18 @@ export class SchemaService {
       'general product type',
       { returnData: true },
     );
-
+    if (dto.gSubProductId) {
+      const subproduct = await this.grpcValidator.verify(
+        'masters',
+        'GetGeneralKeyValueStore',
+        { id: dto.gSubProductId },
+        'general product type',
+        { returnData: true },
+      );
+      if (!subproduct) {
+        return ResponseFactory.notFound('Invalid gProductId.');
+      }
+    }
     const existingSchema = await this.repo.findFirst('schema', {
       name: dto.name,
       gProductId: dto.gProductId,
@@ -67,6 +78,7 @@ export class SchemaService {
       name: dto.name,
       apiCategoryId: dto.apiCategoryId ?? null,
       gProductId: dto.gProductId,
+      gSubProductId: dto.gSubProductId,
       schemaTypeId: dto.schemaTypeId,
       version: dto.version,
       jsonSchema: dto.jsonSchema,
@@ -101,17 +113,17 @@ export class SchemaService {
           return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
         }
       }
-     let compatibilityMode = null;
-    if (field.compatibilityModeId) {
-      compatibilityMode = await this.repo.findFirst<any>('apiEngineKeyValueStore', {
-        id: field.compatibilityModeId,
-        isDeleted: false,
-      });
+      let compatibilityMode = null;
+      if (field.compatibilityModeId) {
+        compatibilityMode = await this.repo.findFirst<any>('apiEngineKeyValueStore', {
+          id: field.compatibilityModeId,
+          isDeleted: false,
+        });
 
-      if (!compatibilityMode) {
-        return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
+        if (!compatibilityMode) {
+          return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
+        }
       }
-    }
       const schemaType = field.schemaTypeId
         ? await this.repo.findFirst<any>('apiEngineKeyValueStore', {
           id: field.schemaTypeId,
@@ -122,26 +134,41 @@ export class SchemaService {
         return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
       }
       let product;
-    try {
-      product = await this.grpcValidator.verify(
-        'masters',
-        'GetGeneralKeyValueStore',
-        { id: field.gProductId },
-        'general product',
-        { returnData: true },
-      );
-    } catch (err) {
-      return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
-    }
+      try {
+        product = await this.grpcValidator.verify(
+          'masters',
+          'GetGeneralKeyValueStore',
+          { id: field.gProductId },
+          'general product',
+          { returnData: true },
+        );
+      } catch (err) {
+        return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
+      }
 
-    if (!product) {
-      return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
-    }
+      if (!product) {
+        return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
+      }
+      let subproduct: any = null;
+      if (field.gSubProductId) {
+        try {
+          subproduct = await this.grpcValidator.verify(
+            'masters',
+            'GetGeneralKeyValueStore',
+            { id: field.gSubProductId },
+            'general sub product',
+            { returnData: true },
+          );
+        } catch (err) {
+          subproduct = null;
+        }
+      }
 
       const result = {
         ...field,
         apiCategory,
         product,
+        subproduct,
         compatibilityMode,
         schemaType
       };
@@ -226,6 +253,34 @@ export class SchemaService {
       if (!compatibilityMode) {
         return ResponseFactory.notFound(ResponseMessages.CATEGORY.NOT_FOUND);
       }
+      if (dto.gProductId) {
+        const product = await this.grpcValidator.verify(
+          'masters',
+          'GetGeneralKeyValueStore',
+          { id: dto.gProductId },
+          'general product',
+          { returnData: true },
+        );
+
+        if (!product) {
+          return ResponseFactory.notFound('Invalid gProductId.');
+        }
+      }
+
+      if (dto.gSubProductId) {
+        const subProduct = await this.grpcValidator.verify(
+          'masters',
+          'GetGeneralKeyValueStore',
+          { id: dto.gSubProductId },
+          'general sub product',
+          { returnData: true },
+        );
+
+        if (!subProduct) {
+          return ResponseFactory.notFound('Invalid gSubProductId.');
+        }
+      }
+
     }
     const updated = await this.repo.update<any, Partial<UpdateSchemaDto>>(
       'schema',
@@ -235,6 +290,8 @@ export class SchemaService {
         apiCategoryId: dto.apiCategoryId ?? existing.apiCategoryId,
         schemaTypeId: dto.schemaTypeId ?? existing.schemaType,
         version: dto.version ?? existing.version,
+        gProductId: dto.gProductId ?? existing.gProductId,
+        gSubProductId: dto.gSubProductId ?? existing.gSubProductId,
         jsonSchema: dto.jsonSchema ?? existing.jsonSchema,
         compatibilityModeId: dto.compatibilityModeId ?? existing.compatibilityMode,
         effectiveFrom: dto.effectiveFrom ? new Date(dto.effectiveFrom) : existing.effectiveFrom,
@@ -340,7 +397,7 @@ export class SchemaService {
     const itemsWithProduct = await Promise.all(
       items.map(async (item) => {
         let product = null;
-
+        let subproduct = null;
 
         if (item.gProductId) {
           product =
@@ -353,10 +410,20 @@ export class SchemaService {
             )) || null;
         }
 
-
+        if (item.gSubProductId) {
+          subproduct =
+            (await this.grpcValidator.verify(
+              'masters',
+              'GetGeneralKeyValueStore',
+              { id: item.gSubProductId },
+              'general sub product',
+              { returnData: true },
+            )) || null;
+        }
         return {
           ...item,
           product,
+          subproduct
         };
       })
     );

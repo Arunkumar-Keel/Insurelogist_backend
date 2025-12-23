@@ -60,7 +60,7 @@ export class CreateFieldMappingDto {
         description: "External field path in dot notation format",
     })
     @IsString()
-    externalFieldPath?: string;
+    externalFieldPath: string;
 
     @ApiProperty({
         example:"request",

@@ -424,6 +424,9 @@ message FieldDictionary {
   fieldCategory fieldCategory=16;
   dataType dataType=17;
   product product=18; 
+  optional string gSubProductId = 19;
+  product subproduct=20;
+
 }
 
 message widgetType {
@@ -458,6 +461,7 @@ message CreateFieldDictionaryRequest {
  optional string description = 10;
   bool isActive = 11;
  RequestMetadata meta =12;
+ optional string gSubProductId=13;
 
 }
 
@@ -475,6 +479,7 @@ optional bool isRequired = 9;
  optional string description = 11;
  optional bool isActive = 12;
    optional RequestMetadata meta =13;
+   optional string gSubProductId=14;
 
 }
 
@@ -605,6 +610,7 @@ message CreateSchemaRequest {
   optional string effectiveTo=9;
   optional bool isActive = 10;
   RequestMetadata meta =11;
+  string gSubProductId=12;
 
 }
 message UpdateSchemaRequest {
@@ -620,6 +626,7 @@ message UpdateSchemaRequest {
   optional string effectiveTo=10;
   optional bool isActive = 11;
   RequestMetadata meta =12;
+  string gSubProductId=13;
 
 }
 message ListSchemaRequest {optional int32 page = 1;optional int32 limit = 2; optional bool isActive = 3;optional string createdBy = 4;optional string updatedBy = 5;bool isDeleted = 6;optional string sortBy=7;optional string sortOrder=8;optional bool dropdown=9;optional string searchTerm=10;optional string apiCategoryId=11;optional string compatibilityModeId=12;optional string schemaTypeId=13;optional string gproductId=14;}
@@ -648,6 +655,8 @@ message SchemaResponse {
   product product=16;
   product compatibilityMode=17;
   product schemaType=18;
+  string gSubProductId=19;
+  product subproduct=20;
 }
 
 //form blue formBluePrintApiCategories
@@ -746,6 +755,7 @@ message CreateSchemaOverlayRequest {
   string overlayTypeId = 8;  
   string effectiveFrom=9;  
   optional string effectiveTo=10;  
+  int32 priority=11;
 }
 message ListSchemaOverlayRequest {optional int32 page = 1;optional int32 limit = 2;optional bool isActive = 3;optional string createdBy = 4;optional string updatedBy = 5;optional bool isDeleted = 6;optional string sortBy=7;optional string sortOrder=8;optional bool dropdown=9;optional string searchTerm=10;optional string baseSchemaId=11;optional string iRegistryId=12;optional string overlayTypeId=13;}
 message SchemaOverlayList {
@@ -839,7 +849,8 @@ message UpdateSchemaOverlayRequest {
  optional string createdBy = 9; 
  optional string overlayTypeId = 10;  
  optional string effectiveFrom=11;  
- optional string effectiveTo=12;  
+ optional string effectiveTo=12; 
+ optional int32 priority=13; 
 }
 message SchemaOverlayResponse {
   string id = 1;                
@@ -857,6 +868,7 @@ message SchemaOverlayResponse {
   BaseSchema baseSchema=13;
   IRegistry insurerRegistry=14;
   product overlayType=15;
+  int32 priority=16;
 }
 
 message BaseSchema {
