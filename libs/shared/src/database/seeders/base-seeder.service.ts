@@ -1,8 +1,9 @@
 import { Inject } from '@nestjs/common';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { readExcel } from '@app/shared/database/seeders/excel-reader.util';
 import * as path from 'path';
 import type { Logger } from 'pino';
+import { SEEDER_MAP } from './seeder.config';
+import { readFileWithoutExt } from './read-file.util';
 
 export abstract class BaseSeederService {
   @Inject('LOGGER') protected readonly logger: Logger;
@@ -12,24 +13,17 @@ export abstract class BaseSeederService {
     this.repo = repo;
   }
 
-  /** Must be implemented by child class */
   abstract getSeederConfig(): Record<string, any>;
-
-  /**
-   * Universal Seeder Runner
-   */
   protected normalizeRow(row: any) {
     const newRow = { ...row };
 
     for (const key of Object.keys(newRow)) {
       let val = newRow[key];
 
-      // Trim string values
       if (typeof val === 'string') {
         val = val.trim();
         newRow[key] = val;
 
-        // Detect possible JSON strings
         const looksLikeJson =
           (val.startsWith('{') && val.endsWith('}')) ||
           (val.startsWith('[') && val.endsWith(']'));
@@ -38,7 +32,7 @@ export abstract class BaseSeederService {
           try {
             newRow[key] = JSON.parse(val);
           } catch {
-            console.log(`⚠ JSON PARSE FAILED → field: ${key}`);
+            console.log(` JSON PARSE FAILED → field: ${key}`);
           }
         }
       }
@@ -47,70 +41,53 @@ export abstract class BaseSeederService {
     return newRow;
   }
 
-  /**
-   * ----------------------------
-   *      Seeder Runner
-   * ----------------------------
-   */
-  async run(module: string) {
-    const configMap = this.getSeederConfig();
-    const config = configMap[module];
-
-    if (!config) throw new Error(`No config found for ${module}`);
-
-    const rows = readExcel(path.resolve(__dirname, '../excels', config.file));
-
-    let inserted = 0,
-      skipped = 0;
-
-    for (const rawRow of rows) {
-      const row = this.normalizeRow(rawRow);
-
-      try {
-        const handlerFn = config.handler
-          ? (this as any)[config.handler].bind(this)
-          : (row: any) => this.genericInsert(config.table, row);
-
-        const success = await handlerFn(row);
-        success ? inserted++ : skipped++;
-      } catch (err) {
-        this.logger.error(`Seeder error → ${module}`, err);
-        skipped++;
-      }
-    }
-
-    return { inserted, skipped };
+  
+ async run(group: keyof typeof SEEDER_MAP, module: string) {
+  const groupConfig = SEEDER_MAP[group];
+  if (!groupConfig) {
+    throw new Error(`Seeder group not found: ${group}`);
   }
 
-  /**
-   * ----------------------------
-   *   Generic Insert (Fallback)
-   * ----------------------------
-   */
+  const config = groupConfig[module];
+  if (!config) {
+    throw new Error(`Seeder module not found: ${group}.${module}`);
+  }
+
+  
+const fileBasePath = path.resolve(__dirname, '../excels', group, config.file);
+
+this.logger.info(`Seeding → ${group}/${config.file}`);
+
+const rows = readFileWithoutExt(fileBasePath);
+
+  let inserted = 0;
+  let skipped = 0;
+
+  for (const rawRow of rows) {
+    const row = this.normalizeRow(rawRow);
+
+    try {
+      const handlerFn = config.handler
+        ? (this as any)[config.handler].bind(this)
+        : (row: any) => this.genericInsert(config.table, row);
+
+      const success = await handlerFn(row);
+      success ? inserted++ : skipped++;
+    } catch (err) {
+      this.logger.error(` Seeder error → ${group}.${module}`, err);
+      skipped++;
+    }
+  }
+
+  return { inserted, skipped };
+}
+
+
+ 
  async genericInsert(table: string, row: any): Promise<boolean> {
-  const UNIQUE_MAP = {
-    fieldDictionary: ['name'],
-    apiEngineKeyValueStore: ['categoryId', 'keyName'],
-    apiEngineKeyValueCategory: ['categoryName'], 
-    fieldMapping: ['fieldId', 'iRegistryId', 'apiCategoryId', 'externalFieldPath'],
-  };
-
-  // Pick table-specific unique fields
-  const uniqueFields = UNIQUE_MAP[table] || ['id'];
-
   const where: any = { isDeleted: false };
-
-  for (const f of uniqueFields) {
-    if (row[f] !== undefined) {
-      where[f] = row[f];
-    }
-  }
-
-  // Check if exists
   const existing = await this.repo.findFirst(table, where);
   if (existing) return false;
-
-  // Prepare insert object
   const data: any = {};
 
   for (const key of Object.keys(row)) {

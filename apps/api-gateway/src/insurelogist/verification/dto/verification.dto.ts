@@ -39,7 +39,6 @@ export class CreateVerificationDto {
 
 
 export class OtpVerificationDto {
-
   @ApiProperty({
     example: '123456',
     description: 'OTP sent to mobile or email',
@@ -52,6 +51,7 @@ export class OtpVerificationDto {
     example: '9876543210',
     description: 'Mobile number used for OTP',
   })
+  @IsOptional()
   @Matches(/^\d{10}$/, { message: 'Mobile must be a valid 10-digit number' })
   mobile?: string;
 
@@ -59,7 +59,11 @@ export class OtpVerificationDto {
     example: 'user@example.com',
     description: 'Email used for OTP',
   })
+  @IsOptional()
   @IsEmail({}, { message: 'Email must be valid' })
   email?: string;
 
+  @Validate(ExactlyOneConstraint)
+  _exactlyOneCheck?: any;
 }
+
