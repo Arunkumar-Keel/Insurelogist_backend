@@ -14,7 +14,7 @@
     "prisma:seed": "prisma db seed"
   },
   "prisma": {
-    "seed": "ts-node -r tsconfig-paths/register src/database/seed.main.ts"
+    "seed": "ts-node -r tsconfig-paths/register prisma/seed.ts"
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.13.4",
@@ -31,6 +31,7 @@
     "amqplib": "^0.10.9",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.2",
+    "csv-parse": "^6.1.0",
     "joi": "^18.0.1",
     "multer": "^2.0.2",
     "prisma-generator-ts-enums": "^1.1.0",
@@ -44,6 +45,7 @@
     "@nestjs/cli": "^11.0.0",
     "@nestjs/schematics": "^11.0.0",
     "@nestjs/testing": "^11.0.1",
+    "@types/csv-parse": "^1.2.5",
     "@types/express": "^5.0.0",
     "@types/jest": "^30.0.0",
     "@types/multer": "^2.0.0",
