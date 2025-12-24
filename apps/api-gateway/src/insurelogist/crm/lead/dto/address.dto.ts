@@ -66,10 +66,12 @@ export class UpdateAddressDto {
   landmark?: string;
 
   @ApiProperty({ example: 'gPincode-uuid' })
+  @IsOptional()
   @IsString()
   gPincodeId: string;
 
   @ApiProperty({ example: 'gCity-uuid' })
+   @IsOptional()
   @IsString()
   gCityId: string;
 
