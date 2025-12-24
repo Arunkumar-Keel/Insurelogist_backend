@@ -45,7 +45,7 @@ export class AddressDto {
   isActive?: boolean = true;
 }
 
-export class UpdateAddressDto {
+export class UpdateLeadAddressDto {
   @ApiPropertyOptional({ example: 'address-uuid' })
   @IsOptional()
   @IsString()
