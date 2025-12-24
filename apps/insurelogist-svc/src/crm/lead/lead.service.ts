@@ -1,4 +1,6 @@
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
+import { Logger } from '@nestjs/common';
+
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma-service/prisma.service';
 import { ResponseFactory } from '@app/shared';
@@ -19,20 +21,20 @@ export class LeadService {
   }
 
   async getPospData(pospId?: string, token?: string) {
-  if (!pospId) return null;
+    if (!pospId) return null;
 
-  const url = `${process.env.POSP_API_URL}/${pospId}/`;
-  try {
-    const response = await lastValueFrom(
-      this.httpService.get(url, {
-        headers: token ? { Authorization: token } : undefined,
-      }),
-    );
-    return response?.data?.data ?? null;
-  } catch (error) {
-    return null;
+    const url = `${process.env.POSP_API_URL}/${pospId}/`;
+    try {
+      const response = await lastValueFrom(
+        this.httpService.get(url, {
+          headers: token ? { Authorization: token } : undefined,
+        }),
+      );
+      return response?.data?.data ?? null;
+    } catch (error) {
+      return null;
+    }
   }
-}
 
   async validatePospId(pospId?: string, token?: string) {
     if (!pospId) return;
@@ -228,9 +230,9 @@ export class LeadService {
   }
 
 
- async createLeadNew(dto: any, meta?: any) {
+  async createLeadNew(dto: any, meta?: any) {
     try {
-     
+
 
       let statusId = dto.statusId;
       let sourceTypeId = dto.sourceTypeId;
@@ -395,7 +397,7 @@ export class LeadService {
 
 
 
-  async updateLead(id: string, dto: any,meta?:any) {
+  async updateLead(id: string, dto: any, meta?: any) {
     try {
 
       const existingLead = await this.repo.findFirst<any>('lead', {
@@ -475,7 +477,7 @@ export class LeadService {
         remarks: dto.remarks ?? existingLead.remarks,
         isActive: dto.isActive ?? existingLead.isActive,
         updatedAt: new Date(),
-        updatedBy:meta?.createdBy
+        updatedBy: meta?.createdBy
       });
 
 
@@ -504,7 +506,7 @@ export class LeadService {
               latitude: parseFloat(addr.latitude ?? '0'),
               longitude: parseFloat(addr.longitude ?? '0'),
               updatedAt: new Date(),
-              updatedBy:meta?.createdBy
+              updatedBy: meta?.createdBy
 
             });
           } else {
@@ -517,7 +519,7 @@ export class LeadService {
               latitude: parseFloat(addr.latitude ?? '0'),
               longitude: parseFloat(addr.longitude ?? '0'),
               leadId: id,
-              updatedBy:meta?.createdBy
+              updatedBy: meta?.createdBy
 
             });
           }
@@ -540,7 +542,7 @@ export class LeadService {
               primary: c.primary ?? false,
               isActive: c.isActive ?? true,
               updatedAt: new Date(),
-              updatedBy:meta?.createdBy
+              updatedBy: meta?.createdBy
 
             });
           } else {
@@ -570,7 +572,7 @@ export class LeadService {
   }
 
 
- async getLead(id: string, meta?: any) {
+async getLead(id: string, meta?: any) {
   try {
     const lead = await this.repo.findFirst<any>('lead', {
       id,
@@ -584,10 +586,17 @@ export class LeadService {
     const posps = lead.pospId
       ? await this.getPospData(lead.pospId, meta?.authorization)
       : null;
-      let posp= {id:posps.id,code: posps.code,
-      name: [posps.first_name, posps.last_name].filter(Boolean).join(' '),
-      email: posps.email,
-      mobile: posps.mobile,}
+
+    const posp = posps
+      ? {
+          id: posps.id,
+          code: posps.code,
+          name: [posps.first_name, posps.last_name].filter(Boolean).join(' '),
+          email: posps.email,
+          mobile: posps.mobile,
+        }
+      : null;
+
     const [sourceType, status] = await Promise.all([
       lead.sourceTypeId
         ? this.repo.findFirst<any>('keyValueStore', { id: lead.sourceTypeId, isDeleted: false })
@@ -597,28 +606,29 @@ export class LeadService {
         : null,
     ]);
 
+    // Validate Product & SubProduct
     const [gProduct, gSubProduct] = await Promise.all([
       lead.gProductId
         ? safe(
-          this.grpcValidator.verify(
-            'masters',
-            'GetGeneralKeyValueStore',
-            { id: lead.gProductId },
-            'product',
-            { returnData: true },
-          ),
-        )
+            this.grpcValidator.verify(
+              'masters',
+              'GetGeneralKeyValueStore',
+              { id: lead.gProductId },
+              'product',
+              { returnData: true },
+            )
+          )
         : null,
       lead.gSubProductId
         ? safe(
-          this.grpcValidator.verify(
-            'masters',
-            'GetGeneralKeyValueStore',
-            { id: lead.gSubProductId },
-            'product',
-            { returnData: true },
-          ),
-        )
+            this.grpcValidator.verify(
+              'masters',
+              'GetGeneralKeyValueStore',
+              { id: lead.gSubProductId },
+              'product',
+              { returnData: true },
+            )
+          )
         : null,
     ]);
 
@@ -627,58 +637,59 @@ export class LeadService {
     }
 
     const entity = await this.repo.findFirst<any>('entityType', { name: 'Lead' });
-    let addresses: any[] = [];
+    if (!entity) return ResponseFactory.notFound('Lead not found');
 
-    if (entity) {
-      const addressMappings = await this.repo.findAll<any>('addressMapping', {
-        where: { entityId: id, entityTypeId: entity.id, isDeleted: false },
+    // Fetch and validate addresses
+    const addressMappings = await this.repo.findAll<any>('addressMapping', {
+      where: { entityId: id, entityTypeId: entity.id, isDeleted: false },
+    });
+
+    const addresses: any[] = [];
+
+    for (const mapping of addressMappings) {
+      const addr = await this.repo.findFirst<any>('address', { id: mapping.addressId, isDeleted: false });
+      if (!addr) continue;
+
+      const [gCity, gPincode] = await Promise.all([
+        addr.gCityId
+          ? safe(this.grpcValidator.verify('masters', 'GetGeneralCity', { id: addr.gCityId }, 'city', { returnData: true }))
+          : null,
+        addr.gPincodeId
+          ? safe(this.grpcValidator.verify('masters', 'GetGeneralPincode', { id: addr.gPincodeId }, 'pincode', { returnData: true }))
+          : null,
+      ]);
+
+      // If city or pincode invalid → lead is invalid
+      if (!gCity || !gPincode) {
+        return ResponseFactory.notFound('Lead not found');
+      }
+
+      addresses.push({
+        id: addr.id,
+        addressLine1: addr.addressLine1,
+        addressLine2: addr.addressLine2,
+        landmark: addr.landmark,
+        latitude: addr.latitude,
+        longitude: addr.longitude,
+        gCity,
+        gPincode,
+        isActive: addr.isActive,
+        posp,
       });
-
-      addresses = await Promise.all(addressMappings.map(async mapping => {
-        const addr = await this.repo.findFirst<any>('address', { id: mapping.addressId, isDeleted: false });
-        if (!addr) return null;
-
-        const [gCity, gPincode] = await Promise.all([
-          addr.gCityId
-            ? this.grpcValidator.verify('masters', 'GetGeneralCity', { id: addr.gCityId }, 'city', { returnData: true })
-            : null,
-          addr.gPincodeId
-            ? this.grpcValidator.verify('masters', 'GetGeneralPincode', { id: addr.gPincodeId }, 'pincode', { returnData: true })
-            : null,
-        ]);
-        if (!gCity || !gPincode) return null;
-        return {
-          id: addr.id,
-          addressLine1: addr.addressLine1,
-          addressLine2: addr.addressLine2,
-          landmark: addr.landmark,
-          latitude: addr.latitude,
-          longitude: addr.longitude,
-          gCity,
-          gPincode,
-          isActive: addr.isActive,
-          posp
-        };
-      }));
-
-      addresses = addresses.filter(Boolean);
     }
 
     // Fetch contacts
-    const contacts = entity
-      ? await this.repo.findAll<any>('contact', {
-          where: { entityId: id, entityTypeId: entity.id, isDeleted: false },
-        })
-      : [];
+    const contacts = await this.repo.findAll<any>('contact', {
+      where: { entityId: id, entityTypeId: entity.id, isDeleted: false },
+    });
 
-    // Return combined result with POSP data
     return {
       id: lead.id,
       firstName: lead.firstName,
       lastName: lead.lastName,
       dateOfBirth: lead.dateOfBirth,
       pospId: lead.pospId,
-      posp,  
+      posp,
       sourceTypeId: lead.sourceTypeId,
       statusId: lead.statusId,
       gProductId: lead.gProductId,
@@ -705,27 +716,12 @@ export class LeadService {
 
 
 
-  async listLead(query: {
-    page?: number;
-    limit?: number;
-    filters?: {
-      statusId?: string;
-      sourceTypeId?: string;
-      dispositionId?: string;
-      isActive?: boolean;
-      createdBy?: string;
-      updatedBy?: string;
-      pospId?: string;
-      gProductId?: string;
-      gSubProductId?: string;
-    };
-    searchTerm?: string;
-    sortBy?: string;
-    sortOrder?: 'asc' | 'desc';
-    dropdown?: boolean;
-  },meta?:any) {
+
+
+  async listLead(query: any, meta?: any) {
+
     try {
-      const { where, orderBy, take, skip, dropdown } = buildQueryOptions({
+      const { where, orderBy, take, skip, select } = buildQueryOptions({
         entityName: 'lead',
         filters: query.filters,
         searchTerm: query.searchTerm,
@@ -737,67 +733,19 @@ export class LeadService {
         deletedField: 'isDeleted',
       });
 
-      if (dropdown) {
-        const select = Object.fromEntries(
-          (DROPDOWN_FIELDS['lead'] || []).map(f => [f, true]),
-        );
-
-        const leads = await this.repo.findAll<any>('lead', {
-          where,
-          select,
-          orderBy,
-        });
-
-        const total = leads.length;
-
-        const kvIds = [
-          ...leads.map(l => l.statusId),
-          ...leads.map(l => l.sourceTypeId),
-        ].filter(Boolean);
-
-        const kvItems = kvIds.length
-          ? await this.repo.findAll<any>('keyValueStore', {
-            where: { id: { in: kvIds } },
-          })
-          : [];
-
-        const kvMap = new Map(kvItems.map(k => [k.id, k]));
-
-        return {
-          items: leads.map(l => ({
-            ...l,
-            status: l.statusId ? kvMap.get(l.statusId) : null,
-            sourceType: l.sourceTypeId ? kvMap.get(l.sourceTypeId) : null,
-          })),
-          total,
-          page: 1,
-          totalPages: 1,
-          limit: total,
-        };
-      }
-
-      const leads = await this.repo.findAll<any>('lead', {
+      const allLeads = await this.repo.findAll<any>('lead', {
         where,
         orderBy,
-        skip,
-        take,
+        select,
       });
 
-      if (!leads.length) {
-        return {
-          items: [],
-          total: 0,
-          page: query.page || 1,
-          totalPages: 0,
-          limit: query.limit || 0,
-        };
+      if (!allLeads.length) {
+        return { items: [], total: 0, page: query.page || 1, limit: query.limit || 0 };
       }
 
-      const leadIds = leads.map(l => l.id);
+      const leadIds = allLeads.map(l => l.id);
 
-      const entity = await this.repo.findFirst<any>('entityType', {
-        name: 'Lead',
-      });
+      const entity = await this.repo.findFirst<any>('entityType', { name: 'Lead' });
       const entityTypeId = entity?.id;
 
       const addressMappings = entityTypeId
@@ -807,137 +755,107 @@ export class LeadService {
         })
         : [];
 
-      const contacts = entityTypeId
-        ? await this.repo.findAll<any>('contact', {
-          where: {
-            entityId: { in: leadIds },
-            entityTypeId,
-            isDeleted: false,
-          },
-        })
-        : [];
+      const validItems: any[] = [];
 
-      const kvIds = [
-        ...leads.map(l => l.sourceTypeId),
-        ...leads.map(l => l.statusId),
-      ].filter(Boolean);
+      for (const lead of allLeads) {
 
-      const kvItems = kvIds.length
-        ? await this.repo.findAll<any>('keyValueStore', {
-          where: { id: { in: kvIds } },
-        })
-        : [];
+        let leadInvalid = false;
 
-      const kvMap = new Map(kvItems.map(k => [k.id, k]));
+        const leadAddresses = addressMappings.filter(m => m.entityId === lead.id && m.address);
 
+        for (const mapping of leadAddresses) {
+          const addr = mapping.address;
+          let addressValid = true;
 
-      const itemsWithNulls = await Promise.all(
-        leads.map(async lead => {
-          const leadAddressMappings = addressMappings.filter(
-            m => m.entityId === lead.id && m.address,
-          );
-
-          const addresses = await Promise.all(
-            leadAddressMappings.map(async m => {
-              const addr = m.address;
-
-              const [gCity, gPincode] = await Promise.all([
-                addr.gCityId
-                  ? safe(
-                    this.grpcValidator.verify(
-                      'masters',
-                      'GetGeneralCity',
-                      { id: addr.gCityId },
-                      'city',
-                      { returnData: true },
-                    ),
-                  )
-                  : null,
-                addr.gPincodeId
-                  ? safe(
-                    this.grpcValidator.verify(
-                      'masters',
-                      'GetGeneralPincode',
-                      { id: addr.gPincodeId },
-                      'pincode',
-                      { returnData: true },
-                    ),
-                  )
-                  : null,
-              ]);
-
-              if (!gCity || !gPincode) {
-                return null;
-              }
-
-              return { ...addr, gCity, gPincode };
-            }),
-          );
-
-          const validAddresses = addresses.filter(Boolean);
-          
-
-          const leadContacts = contacts.filter(c => c.entityId === lead.id);
-          const gProduct = lead.gProductId
-            ? await safe(
-              this.grpcValidator.verify(
-                'masters',
-                'GetGeneralKeyValueStore',
-                { id: lead.gProductId },
-                'product',
-                { returnData: true },
-              ),
-            )
-            : null;
-
-          const gSubProduct = lead.gSubProductId
-            ? await safe(
-              this.grpcValidator.verify(
-                'masters',
-                'GetGeneralKeyValueStore',
-                { id: lead.gSubProductId },
-                'product',
-                { returnData: true },
-              ),
-            )
-            : null;
-
-          if (!gProduct || !gSubProduct) {
-            return null;
+          if (addr.gCityId) {
+            try {
+              await this.grpcValidator.verify('masters', 'GetGeneralCity', { id: addr.gCityId }, 'city', { returnData: true });
+            } catch {
+              addressValid = false;
+            }
           }
-const posps = lead.pospId
-      ? await this.getPospData(lead.pospId,meta?.authorization)
-      : null;
-        let posp= {id:posps.id,code: posps.code,
-      name: [posps.first_name, posps.last_name].filter(Boolean).join(' '),
-      email: posps.email,
-      mobile: posps.mobile,}
-          return {
-            ...lead,
-            sourceType: kvMap.get(lead.sourceTypeId) || null,
-            status: kvMap.get(lead.statusId) || null,
-            gProduct,
-            gSubProduct,
-            addresses: validAddresses,
-            contacts: leadContacts,
-            posp
-          };
-        }),
-      );
 
-      const items = itemsWithNulls.filter(Boolean);
+          if (addr.gPincodeId) {
+            try {
+              await this.grpcValidator.verify('masters', 'GetGeneralPincode', { id: addr.gPincodeId }, 'pincode', { returnData: true });
+            } catch {
+              addressValid = false;
+            }
+          }
+
+          if (!addressValid) {
+            leadInvalid = true;
+            break;
+          }
+        }
+
+        if (leadInvalid) continue;
+
+        let productValid = true;
+        try {
+          if (lead.gProductId) {
+            await this.grpcValidator.verify('masters', 'GetGeneralKeyValueStore', { id: lead.gProductId }, 'product', { returnData: true });
+          }
+          if (lead.gSubProductId) {
+            await this.grpcValidator.verify('masters', 'GetGeneralKeyValueStore', { id: lead.gSubProductId }, 'sub product', { returnData: true });
+          }
+        } catch {
+          productValid = false;
+        }
+
+        if (!productValid) continue;
+
+        if (query.dropdown) {
+          validItems.push({ ...lead });
+        } else {
+          const contacts = entityTypeId
+            ? await this.repo.findAll<any>('contact', {
+              where: { entityId: lead.id, entityTypeId, isDeleted: false },
+            })
+            : [];
+
+          const posps = lead.pospId ? await this.getPospData(lead.pospId, meta?.authorization) : null;
+
+          const validAddresses = leadAddresses.map(m => m.address); // include all valid addresses
+
+          validItems.push({
+            ...lead,
+            addresses: validAddresses,
+            contacts,
+            posp: posps
+              ? {
+                id: posps.id,
+                code: posps.code,
+                name: [posps.first_name, posps.last_name].filter(Boolean).join(' '),
+                email: posps.email,
+                mobile: posps.mobile,
+              }
+              : null,
+          });
+        }
+      }
+
+      const page = query.page || 1;
+      const limit = query.limit || validItems.length;
+      const paginatedItems = validItems.slice((page - 1) * limit, page * limit);
+
       return {
-        items,
-        total: items.length,
-        page: query.page || 1,
-        totalPages: Math.ceil(items.length / (query.limit || 1)),
-        limit: query.limit || 0,
+        items: paginatedItems,
+        total: validItems.length,
+        page,
+        limit,
       };
     } catch (error) {
-      console.error('List lead failed:', error);
-      return ResponseFactory.internalError('Failed to list leads');
+      throw ResponseFactory.internalError('Failed to list leads');
     }
   }
+
+
+
+
+
+
+
 
 
 
