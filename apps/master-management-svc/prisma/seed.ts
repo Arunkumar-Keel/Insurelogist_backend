@@ -12,11 +12,11 @@ async function main() {
 
   const modules = [
     'generalCountry', 'generalState', 'generalDistrict', 'generalCity',
-    'generalPincode', 'generalBank', 'generalKeyValueCategory', 'generalFinancierList',
-    'generalInsurer', 'generalKeyValueStore', 'generalAddon', 'generalCoverage',
-    'generalDiscount', 'motorBodyType', 'motorBodyStyle', 'motorMake',
-    'motorModel', 'motorKeyValueCategory', 'motorKeyValueStore', 'motorVariant',
-    'generalBankBranch', 'motorRto'
+    'generalPincode','generalAddress','generalEntityType','generalAddressMapping', 'generalBank','generalBankBranch', 'generalKeyValueCategory','generalCategoryRelation', 'generalFinancierList',
+    'generalInsurer','generalContact', 'generalKeyValueStore', 'generalAddon', 'generalCoverage',
+    'generalDiscount','generalProductCoverageMap','generalProductAddonMap','generalProductDiscountMap', 'motorBodyType', 'motorBodyStyle', 'motorMake',
+    'motorModel','motorCategoryRelation', 'motorKeyValueCategory', 'motorKeyValueStore', 'motorVariant',
+     'motorRto'
   ];
 
 const excelDir = path.join(__dirname, '..', '..', '..', 'excels', 'master');  

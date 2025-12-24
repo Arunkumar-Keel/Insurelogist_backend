@@ -518,18 +518,7 @@ export class LeadService {
 
             address = await this.repo.update('address', { id: addr.id }, updateData);
           } else {
-            const duplicate = await this.repo.findFirst<any>('address', {
-              addressLine1: addr.addressLine1,
-              addressLine2: addr.addressLine2 ?? null,
-              landmark: addr.landmark ?? null,
-              gPincodeId: addr.gPincodeId,
-              gCityId: addr.gCityId,
-              isDeleted: false,
-            });
-
-            if (duplicate) {
-              throw ResponseFactory.badRequest('Address already exists');
-            }
+         
 
             address = await this.repo.create('address', {
               addressLine1: addr.addressLine1,
