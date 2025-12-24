@@ -462,6 +462,16 @@ export class LeadService {
               { returnData: false },
             );
           }
+          if (addr.addressTypeId) {
+            const addressType = await this.repo.findFirst('keyValueStore', {
+              id: addr.addressTypeId,
+              isDeleted: false,
+            });
+            if (!addressType) {
+              return ResponseFactory.notFound(`Address Type ${addr.addressTypeId} not found`);
+            }
+          }
+
         }
       }
 
@@ -527,7 +537,7 @@ export class LeadService {
               landmark: addr.landmark ?? null,
               gPincodeId: addr.gPincodeId,
               gCityId: addr.gCityId,
-             addressTypeId: addr.addressType?.id ?? null,
+              addressTypeId: addr.addressType?.id ?? null,
               latitude: addr.latitude ? parseFloat(addr.latitude) : null,
               longitude: addr.longitude ? parseFloat(addr.longitude) : null,
               createdBy: meta?.createdBy,
@@ -670,17 +680,19 @@ export class LeadService {
       });
 
       const addresses: any[] = [];
-
       for (const mapping of addressMappings) {
         const addr = await this.repo.findFirst<any>('address', { id: mapping.addressId, isDeleted: false });
         if (!addr) continue;
 
-        const [gCity, gPincode] = await Promise.all([
+        const [gCity, gPincode, addressType] = await Promise.all([
           addr.gCityId
             ? safe(this.grpcValidator.verify('masters', 'GetGeneralCity', { id: addr.gCityId }, 'city', { returnData: true }))
             : null,
           addr.gPincodeId
             ? safe(this.grpcValidator.verify('masters', 'GetGeneralPincode', { id: addr.gPincodeId }, 'pincode', { returnData: true }))
+            : null,
+          addr.addressTypeId
+            ? this.repo.findFirst<KeyValueStore>('keyValueStore', { id: addr.addressTypeId, isDeleted: false })
             : null,
         ]);
 
@@ -698,6 +710,7 @@ export class LeadService {
           longitude: addr.longitude,
           gCity,
           gPincode,
+          addressType,
           isActive: addr.isActive,
           posp,
         });
