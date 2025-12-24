@@ -8,49 +8,49 @@ export class ApiEngineKeyValueStoreController {
   constructor(private readonly apiEngineKeyValueStoreService: ApiEngineKeyValueStoreService) { }
 
   @GrpcMethod('ApiEngineService', 'createApiEngineKeyValueStore')
-async createApiEngineKeyValueStore(data: any & { meta?: any }) {
-  const parsedData = {
-    ...data,
-    metadata: data.metadata ? JSON.parse(data.metadata) : {},
-    
-  };
+  async createApiEngineKeyValueStore(data: any & { meta?: any }) {
+    const parsedData = {
+      ...data,
+      metadata: data.metadata ? JSON.parse(data.metadata) : {},
+
+    };
 
 
-  const newStore = await this.apiEngineKeyValueStoreService.createApiEngineKeyValueStore(parsedData);
-  
-  const response = {
-    ...newStore,
-    metadata: JSON.stringify(newStore.metadata), 
-    active: newStore.isActive 
-  };
-  
-  return response;
-}
+    const newStore = await this.apiEngineKeyValueStoreService.createApiEngineKeyValueStore(parsedData);
+
+    const response = {
+      ...newStore,
+      metadata: JSON.stringify(newStore.metadata),
+      active: newStore.isActive
+    };
+
+    return response;
+  }
 
 
   @GrpcMethod('ApiEngineService', 'GetApiEngineKeyValueStore')
- async getApiEngineKeyValueStore(data: { id: string;meta?: any }) {
-  const store = await this.apiEngineKeyValueStoreService.getApiEngineKeyValueStore(data.id,data.meta);
-  if (!store) {
-    return null;
+  async getApiEngineKeyValueStore(data: { id: string; meta?: any }) {
+    const store = await this.apiEngineKeyValueStoreService.getApiEngineKeyValueStore(data.id, data.meta);
+    if (!store) {
+      return null;
+    }
+    return {
+      ...store,
+      metadata: JSON.stringify(store.metadata),
+    };
   }
-  return {
-    ...store,
-    metadata: JSON.stringify(store.metadata), 
-  };
-}
 
- @GrpcMethod('ApiEngineService', 'GetApiEngineKeyValueStoreKeyName')
- async getApiEngineKeyValueStoreKeyName(data: { keyName: string; }) {
-  const store = await this.apiEngineKeyValueStoreService.getApiEngineKeyValueStoreKeyName(data.keyName)as any[];
-  
+  @GrpcMethod('ApiEngineService', 'GetApiEngineKeyValueStoreKeyName')
+  async getApiEngineKeyValueStoreKeyName(data: { keyName: string; }) {
+    const store = await this.apiEngineKeyValueStoreService.getApiEngineKeyValueStoreKeyName(data.keyName) as any[];
+
     if (!store || store.length === 0) return { items: [] };
 
- const formatted = store.map((item) => ({
-    ...item,
-  })); 
-  return {items :formatted};
-}
+    const formatted = store.map((item) => ({
+      ...item,
+    }));
+    return { items: formatted };
+  }
 
   @GrpcMethod('ApiEngineService', 'ListApiEngineKeyValueStore')
   async listApiEngineKeyValueStore(payload: ListApiEngineKeyValueStoreDto): Promise<{
@@ -74,7 +74,7 @@ async createApiEngineKeyValueStore(data: any & { meta?: any }) {
       dropdown = false,
       parent,
       code,
-
+      storeCode,
 
     } = payload;
     const filters = {
@@ -83,6 +83,7 @@ async createApiEngineKeyValueStore(data: any & { meta?: any }) {
       parentKeyId,
       keyName,
       code,
+      storeCode,
       createdBy,
       updatedBy,
     };
@@ -98,9 +99,9 @@ async createApiEngineKeyValueStore(data: any & { meta?: any }) {
       parent,
     );
     const items = result.items.map((item) => ({
-    ...item,
-    metadata: JSON.stringify(item.metadata ),
-  }));
+      ...item,
+      metadata: JSON.stringify(item.metadata),
+    }));
     return {
       items: items,
       total: result.total,
@@ -109,31 +110,31 @@ async createApiEngineKeyValueStore(data: any & { meta?: any }) {
     };
   }
 
- @GrpcMethod('ApiEngineService', 'UpdateApiEngineKeyValueStore')
-async updateApiEngineKeyValueStore(data: { id: string;meta?:any } & UpdateApiEngineKeyValueStoreDto) {
-  const { id,meta, ...dto } = data;
+  @GrpcMethod('ApiEngineService', 'UpdateApiEngineKeyValueStore')
+  async updateApiEngineKeyValueStore(data: { id: string; meta?: any } & UpdateApiEngineKeyValueStoreDto) {
+    const { id, meta, ...dto } = data;
 
-  let parsedMetadata: any ;
+    let parsedMetadata: any;
 
- 
-    parsedMetadata = dto.metadata ;
-  
 
-  const updated = await this.apiEngineKeyValueStoreService.updateApiEngineKeyValueStore(id, {
-    ...dto,
-    metadata: parsedMetadata,
-  },meta);
+    parsedMetadata = dto.metadata;
 
-  return {
-    ...updated,
-    metadata: JSON.stringify(updated.metadata ?? {}),
-  };
-}
+
+    const updated = await this.apiEngineKeyValueStoreService.updateApiEngineKeyValueStore(id, {
+      ...dto,
+      metadata: parsedMetadata,
+    }, meta);
+
+    return {
+      ...updated,
+      metadata: JSON.stringify(updated.metadata ?? {}),
+    };
+  }
 
 
   @GrpcMethod('ApiEngineService', 'DeleteApiEngineKeyValueStore')
-  async deleteApiEngineKeyValueStore(data: { ids: string[],meta?: any }) {
-    await this.apiEngineKeyValueStoreService.deleteApiEngineKeyValueStore(data.ids,data.meta); return {};
+  async deleteApiEngineKeyValueStore(data: { ids: string[], meta?: any }) {
+    await this.apiEngineKeyValueStoreService.deleteApiEngineKeyValueStore(data.ids, data.meta); return {};
   }
 
 }

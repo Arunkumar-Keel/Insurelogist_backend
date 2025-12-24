@@ -12,3 +12,16 @@ export class WorkflowPauseDto{
   @IsString()
   pausedReason?: string;
 }
+
+
+export class WorkflowResumeDto{
+   @ApiProperty({ example: 'user-uuid', description: 'User ID' })
+  @IsString()
+  @IsNotEmpty({ message: 'resumedBy is required' })
+  resumedBy: string;
+
+  @ApiProperty({ example: 'Paused due to dependency issue', required: false })
+  @IsOptional()
+  @IsString()
+  resumeReason?: string;
+}

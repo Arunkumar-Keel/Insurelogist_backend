@@ -2,13 +2,15 @@ import { Inject, Injectable } from '@nestjs/common';
 import { firstValueFrom, Observable } from 'rxjs';
 import { PauseWorkflowRequest, Status } from './interface/status.interface';
 import type { ClientGrpc } from '@nestjs/microservices';
-import { WorkflowPauseDto } from './dto/workflow-pause.dto';
+import { WorkflowPauseDto, WorkflowResumeDto } from './dto/workflow-pause.dto';
 
 
 interface IOrchestrationServiceGrpc {
   getStatus(data: { id: string, meta?: Record<string, any> }): Observable<any>;
   getCurrentStep(data: { id: string, meta?: Record<string, any> }): Observable<any>;
   workflowPause(data: PauseWorkflowRequest): Observable<any>;
+  workflowResume(data: any): Observable<any>;
+
 
 
 
@@ -39,6 +41,17 @@ export class StatusService {
       meta,
     };
     return await firstValueFrom(this.grpcService.workflowPause(payload),
+    );
+  }
+
+  async workflowResume(id: string, dto: WorkflowResumeDto, meta?: Record<string, any>,
+  ) {
+    const payload = {
+      id,
+      ...dto,
+      meta,
+    };
+    return await firstValueFrom(this.grpcService.workflowResume(payload),
     );
   }
 
