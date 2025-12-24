@@ -144,6 +144,16 @@ export class LeadService {
               )
             );
           }
+          let addressType: any = null;
+          if (addr.addressTypeId) {
+            addressType = await this.repo.findFirst<KeyValueStore>('keyValueStore', {
+              id: addr.addressTypeId,
+              isDeleted: false
+            });
+            if (!addressType) {
+              return ResponseFactory.notFound(`Address Type with id ${addr.addressTypeId} not found`);
+            }
+          }
 
           await Promise.all(checks);
         }
@@ -184,6 +194,7 @@ export class LeadService {
             landmark: addr.landmark ?? null,
             gPincodeId: addr.gPincodeId,
             gCityId: addr.gCityId,
+            addressTypeId: addr.addressTypeId,
             latitude: parseFloat(addr.latitude),
             longitude: parseFloat(addr.longitude),
             createdBy: meta?.createdBy
@@ -397,188 +408,190 @@ export class LeadService {
 
 
 
-async updateLead(id: string, dto: any, meta?: any) {
-  try {
-    const existingLead = await this.repo.findFirst<any>('lead', {
-      id,
-      isDeleted: false,
-    });
-    if (!existingLead) return ResponseFactory.notFound('Lead not found');
-
-    if (dto.pospId) await this.validatePospId(dto.pospId, dto.authToken);
-
-    if (dto.dispositionId) {
-      const disposition = await this.repo.findFirst('keyValueStore', {
-        id: dto.dispositionId,
+  async updateLead(id: string, dto: any, meta?: any) {
+    try {
+      const existingLead = await this.repo.findFirst<any>('lead', {
+        id,
         isDeleted: false,
       });
-      if (!disposition) return ResponseFactory.notFound('Disposition not found');
-    }
+      if (!existingLead) return ResponseFactory.notFound('Lead not found');
 
-    if (dto.statusId) {
-      const status = await this.repo.findFirst('keyValueStore', {
-        id: dto.statusId,
-        isDeleted: false,
-      });
-      if (!status) return ResponseFactory.notFound('Status not found');
-    }
+      if (dto.pospId) await this.validatePospId(dto.pospId, dto.authToken);
 
-    if (dto.sourceTypeId) {
-      const sourceType = await this.repo.findFirst('keyValueStore', {
-        id: dto.sourceTypeId,
-        isDeleted: false,
-      });
-      if (!sourceType) return ResponseFactory.notFound('Source Type not found');
-    }
-
-    if (dto.addresses?.length) {
-      for (const addr of dto.addresses) {
-        if (addr.gCityId) {
-          await this.grpcValidator.verify(
-            'masters',
-            'GetGeneralCity',
-            { id: addr.gCityId },
-            'general city',
-            { returnData: false },
-          );
-        }
-        if (addr.gPincodeId) {
-          await this.grpcValidator.verify(
-            'masters',
-            'GetGeneralPincode',
-            { id: addr.gPincodeId },
-            'general pincode',
-            { returnData: false },
-          );
-        }
-      }
-    }
-
-    const updatedLead = await this.repo.update('lead', { id }, {
-      firstName: dto.firstName ?? existingLead.firstName,
-      lastName: dto.lastName ?? existingLead.lastName,
-      dateOfBirth: dto.dateOfBirth
-        ? new Date(`${dto.dateOfBirth}T00:00:00.000Z`)
-        : existingLead.dateOfBirth,
-      sourceTypeId: dto.sourceTypeId ?? existingLead.sourceTypeId,
-      pospId: dto.pospId ?? existingLead.pospId,
-      statusId: dto.statusId ?? existingLead.statusId,
-      gProductId: dto.gProductId ?? existingLead.gProductId,
-      gSubProductId: dto.gSubProductId ?? existingLead.gSubProductId,
-      dispositionId: dto.dispositionId ?? existingLead.dispositionId,
-      remarks: dto.remarks ?? existingLead.remarks,
-      isActive: dto.isActive ?? existingLead.isActive,
-      updatedAt: new Date(),
-      updatedBy: meta?.createdBy,
-    });
-
-    const updatedAddresses: any[] = [];
-    const entityType = await this.repo.findFirst<any>('entityType', { name: 'Lead' });
-    if (!entityType) return ResponseFactory.notFound('EntityType Lead not found');
-    const entityTypeId = entityType.id;
-
-    if (dto.addresses?.length) {
-      for (const addr of dto.addresses) {
-        let address;
-
-        if (addr.id) {
-          const updateData: any = {
-            addressLine1: addr.addressLine1,
-            addressLine2: addr.addressLine2 ?? null,
-            landmark: addr.landmark ?? null,
-            gPincodeId: addr.gPincodeId,
-            gCityId: addr.gCityId,
-            updatedAt: new Date(),
-            updatedBy: meta?.createdBy,
-          };
-          if (addr.latitude !== undefined) updateData.latitude = parseFloat(addr.latitude);
-          if (addr.longitude !== undefined) updateData.longitude = parseFloat(addr.longitude);
-
-          address = await this.repo.update('address', { id: addr.id }, updateData);
-        } else {
-          const duplicate = await this.repo.findFirst<any>('address', {
-            addressLine1: addr.addressLine1,
-            addressLine2: addr.addressLine2 ?? null,
-            landmark: addr.landmark ?? null,
-            gPincodeId: addr.gPincodeId,
-            gCityId: addr.gCityId,
-            isDeleted: false,
-          });
-
-          if (duplicate) {
-            throw ResponseFactory.badRequest('Address already exists');
-          }
-
-          address = await this.repo.create('address', {
-            addressLine1: addr.addressLine1,
-            addressLine2: addr.addressLine2 ?? null,
-            landmark: addr.landmark ?? null,
-            gPincodeId: addr.gPincodeId,
-            gCityId: addr.gCityId,
-            latitude: addr.latitude ? parseFloat(addr.latitude) : null,
-            longitude: addr.longitude ? parseFloat(addr.longitude) : null,
-            createdBy: meta?.createdBy,
-          });
-        }
-
-        const mappingExists = await this.repo.findFirst<any>('addressMapping', {
-          addressId: address.id,
-          entityId: id,
-          entityTypeId,
+      if (dto.dispositionId) {
+        const disposition = await this.repo.findFirst('keyValueStore', {
+          id: dto.dispositionId,
           isDeleted: false,
         });
+        if (!disposition) return ResponseFactory.notFound('Disposition not found');
+      }
 
-        if (!mappingExists) {
-          await this.repo.create('addressMapping', {
+      if (dto.statusId) {
+        const status = await this.repo.findFirst('keyValueStore', {
+          id: dto.statusId,
+          isDeleted: false,
+        });
+        if (!status) return ResponseFactory.notFound('Status not found');
+      }
+
+      if (dto.sourceTypeId) {
+        const sourceType = await this.repo.findFirst('keyValueStore', {
+          id: dto.sourceTypeId,
+          isDeleted: false,
+        });
+        if (!sourceType) return ResponseFactory.notFound('Source Type not found');
+      }
+
+      if (dto.addresses?.length) {
+        for (const addr of dto.addresses) {
+          if (addr.gCityId) {
+            await this.grpcValidator.verify(
+              'masters',
+              'GetGeneralCity',
+              { id: addr.gCityId },
+              'general city',
+              { returnData: false },
+            );
+          }
+          if (addr.gPincodeId) {
+            await this.grpcValidator.verify(
+              'masters',
+              'GetGeneralPincode',
+              { id: addr.gPincodeId },
+              'general pincode',
+              { returnData: false },
+            );
+          }
+        }
+      }
+
+      const updatedLead = await this.repo.update('lead', { id }, {
+        firstName: dto.firstName ?? existingLead.firstName,
+        lastName: dto.lastName ?? existingLead.lastName,
+        dateOfBirth: dto.dateOfBirth
+          ? new Date(`${dto.dateOfBirth}T00:00:00.000Z`)
+          : existingLead.dateOfBirth,
+        sourceTypeId: dto.sourceTypeId ?? existingLead.sourceTypeId,
+        pospId: dto.pospId ?? existingLead.pospId,
+        statusId: dto.statusId ?? existingLead.statusId,
+        gProductId: dto.gProductId ?? existingLead.gProductId,
+        gSubProductId: dto.gSubProductId ?? existingLead.gSubProductId,
+        dispositionId: dto.dispositionId ?? existingLead.dispositionId,
+        remarks: dto.remarks ?? existingLead.remarks,
+        isActive: dto.isActive ?? existingLead.isActive,
+        updatedAt: new Date(),
+        updatedBy: meta?.createdBy,
+      });
+
+      const updatedAddresses: any[] = [];
+      const entityType = await this.repo.findFirst<any>('entityType', { name: 'Lead' });
+      if (!entityType) return ResponseFactory.notFound('EntityType Lead not found');
+      const entityTypeId = entityType.id;
+
+      if (dto.addresses?.length) {
+        for (const addr of dto.addresses) {
+          let address;
+
+          if (addr.id) {
+            const updateData: any = {
+              addressLine1: addr.addressLine1,
+              addressLine2: addr.addressLine2 ?? null,
+              landmark: addr.landmark ?? null,
+              addressTypeId: addr.addressType?.id ?? null,
+              gPincodeId: addr.gPincodeId,
+              gCityId: addr.gCityId,
+              updatedAt: new Date(),
+              updatedBy: meta?.createdBy,
+            };
+            if (addr.latitude !== undefined) updateData.latitude = parseFloat(addr.latitude);
+            if (addr.longitude !== undefined) updateData.longitude = parseFloat(addr.longitude);
+
+            address = await this.repo.update('address', { id: addr.id }, updateData);
+          } else {
+            const duplicate = await this.repo.findFirst<any>('address', {
+              addressLine1: addr.addressLine1,
+              addressLine2: addr.addressLine2 ?? null,
+              landmark: addr.landmark ?? null,
+              gPincodeId: addr.gPincodeId,
+              gCityId: addr.gCityId,
+              isDeleted: false,
+            });
+
+            if (duplicate) {
+              throw ResponseFactory.badRequest('Address already exists');
+            }
+
+            address = await this.repo.create('address', {
+              addressLine1: addr.addressLine1,
+              addressLine2: addr.addressLine2 ?? null,
+              landmark: addr.landmark ?? null,
+              gPincodeId: addr.gPincodeId,
+              gCityId: addr.gCityId,
+             addressTypeId: addr.addressType?.id ?? null,
+              latitude: addr.latitude ? parseFloat(addr.latitude) : null,
+              longitude: addr.longitude ? parseFloat(addr.longitude) : null,
+              createdBy: meta?.createdBy,
+            });
+          }
+
+          const mappingExists = await this.repo.findFirst<any>('addressMapping', {
             addressId: address.id,
             entityId: id,
             entityTypeId,
-            createdBy: meta?.createdBy,
+            isDeleted: false,
           });
+
+          if (!mappingExists) {
+            await this.repo.create('addressMapping', {
+              addressId: address.id,
+              entityId: id,
+              entityTypeId,
+              createdBy: meta?.createdBy,
+            });
+          }
+
+          updatedAddresses.push(address);
         }
-
-        updatedAddresses.push(address);
       }
-    }
 
-    const updatedContacts: any[] = [];
-    if (dto.contacts?.length) {
-      for (const c of dto.contacts) {
-        let contact;
-        if (c.id) {
-          contact = await this.repo.update('contact', { id: c.id }, {
-            value: c.value,
-            contactType: c.contactType,
-            primary: c.primary ?? false,
-            isActive: c.isActive ?? true,
-            updatedAt: new Date(),
-            updatedBy: meta?.createdBy,
-          });
-        } else {
-          contact = await this.repo.create('contact', {
-            entityId: id,
-            entityTypeId,
-            value: c.value,
-            contactType: c.contactType,
-            primary: c.primary ?? false,
-            isActive: c.isActive ?? true,
-            createdBy: meta?.createdBy,
-          });
+      const updatedContacts: any[] = [];
+      if (dto.contacts?.length) {
+        for (const c of dto.contacts) {
+          let contact;
+          if (c.id) {
+            contact = await this.repo.update('contact', { id: c.id }, {
+              value: c.value,
+              contactType: c.contactType,
+              primary: c.primary ?? false,
+              isActive: c.isActive ?? true,
+              updatedAt: new Date(),
+              updatedBy: meta?.createdBy,
+            });
+          } else {
+            contact = await this.repo.create('contact', {
+              entityId: id,
+              entityTypeId,
+              value: c.value,
+              contactType: c.contactType,
+              primary: c.primary ?? false,
+              isActive: c.isActive ?? true,
+              createdBy: meta?.createdBy,
+            });
+          }
+          updatedContacts.push(contact);
         }
-        updatedContacts.push(contact);
       }
-    }
 
-    return {
-      ...updatedLead,
-      addresses: updatedAddresses,
-      contacts: updatedContacts,
-    };
-  } catch (error) {
-    console.error('Lead update failed:', error);
-    throw error;
+      return {
+        ...updatedLead,
+        addresses: updatedAddresses,
+        contacts: updatedContacts,
+      };
+    } catch (error) {
+      console.error('Lead update failed:', error);
+      throw error;
+    }
   }
-}
 
 
 
@@ -828,8 +841,56 @@ async updateLead(id: string, dto: any, meta?: any) {
 
           const posps = lead.pospId ? await this.getPospData(lead.pospId, meta?.authorization) : null;
 
-          const validAddresses = leadAddresses.map(m => m.address); // include all valid addresses
+          const validAddresses: any = [];
+          for (const mapping of leadAddresses) {
+            const addr = mapping.address;
 
+            // Fetch related data
+            const [gCity, gPincode, addressType] = await Promise.all([
+              addr.gCityId
+                ? safe(
+                  this.grpcValidator.verify(
+                    'masters',
+                    'GetGeneralCity',
+                    { id: addr.gCityId },
+                    'city',
+                    { returnData: true }
+                  )
+                )
+                : null,
+              addr.gPincodeId
+                ? safe(
+                  this.grpcValidator.verify(
+                    'masters',
+                    'GetGeneralPincode',
+                    { id: addr.gPincodeId },
+                    'pincode',
+                    { returnData: true }
+                  )
+                )
+                : null,
+              addr.addressTypeId
+                ? this.repo.findFirst<KeyValueStore>('keyValueStore', {
+                  id: addr.addressTypeId,
+                  isDeleted: false,
+                })
+                : null,
+            ]);
+            if (!gCity || !gPincode) continue;
+
+            validAddresses.push({
+              id: addr.id,
+              addressLine1: addr.addressLine1,
+              addressLine2: addr.addressLine2,
+              landmark: addr.landmark,
+              latitude: addr.latitude,
+              longitude: addr.longitude,
+              gCity,
+              gPincode,
+              addressType,
+              isActive: addr.isActive,
+            });
+          }
           validItems.push({
             ...lead,
             addresses: validAddresses,
