@@ -5,7 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { Logger } from 'pino';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import { resolveNextAction } from '@app/shared/utils/resolve-next-action';
-import { WorkflowPause } from './dto/workflow-pause.dto';
+import { WorkflowPause, WorkflowResume } from './dto/workflow-pause.dto';
 
 @Injectable()
 export class StatusService {
@@ -392,7 +392,45 @@ export class StatusService {
   }
 }
 
+ async workflowResume(payload: { meta?: any } & WorkflowResume) {
+   const { meta, ...dto } = payload;
 
+  try {
+    const instance = await this.repo.findFirst<any>(
+      'workflowInstance',
+      { id: dto.id, isDeleted: false },
+    );
+
+    if (!instance) {
+      return ResponseFactory.notFound('Workflow instance not found');
+    }
+
+    const statusKv = await this.repo.findFirst<any>(
+      'orchestKeyValueStore',
+      {
+        id: instance.workflowStatusId,
+        isDeleted: false,
+      },
+    );
+
+    if (!statusKv) {
+      return ResponseFactory.badRequest('Workflow status not found');
+    }
+
+    const currentStatus = statusKv.code;
+console.log(currentStatus,"current")
+
+  } catch (error) {
+    this.logger.error(
+      { error: error.message, stack: error.stack },
+      'Workflow pause failed',
+    );
+
+    return ResponseFactory.createErrorResponse(
+      'Unable to Resume workflow',
+    );
+  }
+ }
 
 }
 
