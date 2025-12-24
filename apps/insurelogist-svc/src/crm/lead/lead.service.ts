@@ -621,11 +621,14 @@ export class LeadService {
         }
         : null;
 
-      const [sourceType, status] = await Promise.all([
+      const [sourceType, status,disposition] = await Promise.all([
         lead.sourceTypeId
           ? this.repo.findFirst<any>('keyValueStore', { id: lead.sourceTypeId, isDeleted: false })
           : null,
         lead.statusId
+          ? this.repo.findFirst<any>('keyValueStore', { id: lead.statusId, isDeleted: false })
+          : null,
+            lead.dispositionId
           ? this.repo.findFirst<any>('keyValueStore', { id: lead.statusId, isDeleted: false })
           : null,
       ]);
@@ -717,6 +720,8 @@ export class LeadService {
         dateOfBirth: lead.dateOfBirth,
         pospId: lead.pospId,
         posp,
+        dispositionId:lead.dispositionId,
+        disposition,
         sourceTypeId: lead.sourceTypeId,
         statusId: lead.statusId,
         gProductId: lead.gProductId,
@@ -745,185 +750,274 @@ export class LeadService {
 
 
 
-  async listLead(query: any, meta?: any) {
+async listLead(query: any, meta?: any) {
+  try {
+    const { where, orderBy, select } = buildQueryOptions({
+      entityName: 'lead',
+      filters: query.filters,
+      searchTerm: query.searchTerm,
+      sortBy: query.sortBy,
+      sortOrder: query.sortOrder,
+      page: query.page,
+      limit: query.limit,
+      dropdown: query.dropdown,
+      deletedField: 'isDeleted',
+    });
 
-    try {
-      const { where, orderBy, take, skip, select } = buildQueryOptions({
-        entityName: 'lead',
-        filters: query.filters,
-        searchTerm: query.searchTerm,
-        sortBy: query.sortBy,
-        sortOrder: query.sortOrder,
-        page: query.page,
-        limit: query.limit,
-        dropdown: query.dropdown,
-        deletedField: 'isDeleted',
-      });
+    const allLeads = await this.repo.findAll<any>('lead', {
+      where,
+      orderBy,
+      select,
+    });
 
-      const allLeads = await this.repo.findAll<any>('lead', {
-        where,
-        orderBy,
-        select,
-      });
+    if (!allLeads.length) {
+      return { items: [], total: 0, page: query.page || 1, limit: query.limit || 0 };
+    }
 
-      if (!allLeads.length) {
-        return { items: [], total: 0, page: query.page || 1, limit: query.limit || 0 };
-      }
+    const leadIds = allLeads.map(l => l.id);
 
-      const leadIds = allLeads.map(l => l.id);
+    const entity = await this.repo.findFirst<any>('entityType', { name: 'Lead' });
+    const entityTypeId = entity?.id;
 
-      const entity = await this.repo.findFirst<any>('entityType', { name: 'Lead' });
-      const entityTypeId = entity?.id;
-
-      const addressMappings = entityTypeId
-        ? await this.repo.findAll<any>('addressMapping', {
+    const addressMappings = entityTypeId
+      ? await this.repo.findAll<any>('addressMapping', {
           where: { entityId: { in: leadIds }, entityTypeId },
           include: { address: true },
         })
-        : [];
+      : [];
 
-      const validItems: any[] = [];
+    const validItems: any[] = [];
 
-      for (const lead of allLeads) {
+    for (const lead of allLeads) {
+      /* =====================================================
+         ADDRESS VALIDATION (COMMON FOR DROPDOWN & NORMAL)
+      ===================================================== */
+      const leadAddresses = addressMappings.filter(
+        m => m.entityId === lead.id && m.address
+      );
 
-        let leadInvalid = false;
+      let invalidLead = false;
 
-        const leadAddresses = addressMappings.filter(m => m.entityId === lead.id && m.address);
+      for (const mapping of leadAddresses) {
+        const addr = mapping.address;
 
-        for (const mapping of leadAddresses) {
-          const addr = mapping.address;
-          let addressValid = true;
-
+        try {
           if (addr.gCityId) {
-            try {
-              await this.grpcValidator.verify('masters', 'GetGeneralCity', { id: addr.gCityId }, 'city', { returnData: true });
-            } catch {
-              addressValid = false;
-            }
+            await this.grpcValidator.verify(
+              'masters',
+              'GetGeneralCity',
+              { id: addr.gCityId },
+              'city',
+              { returnData: false }
+            );
           }
 
           if (addr.gPincodeId) {
-            try {
-              await this.grpcValidator.verify('masters', 'GetGeneralPincode', { id: addr.gPincodeId }, 'pincode', { returnData: true });
-            } catch {
-              addressValid = false;
-            }
-          }
-
-          if (!addressValid) {
-            leadInvalid = true;
-            break;
-          }
-        }
-
-        if (leadInvalid) continue;
-
-        let productValid = true;
-        try {
-          if (lead.gProductId) {
-            await this.grpcValidator.verify('masters', 'GetGeneralKeyValueStore', { id: lead.gProductId }, 'product', { returnData: true });
-          }
-          if (lead.gSubProductId) {
-            await this.grpcValidator.verify('masters', 'GetGeneralKeyValueStore', { id: lead.gSubProductId }, 'sub product', { returnData: true });
+            await this.grpcValidator.verify(
+              'masters',
+              'GetGeneralPincode',
+              { id: addr.gPincodeId },
+              'pincode',
+              { returnData: false }
+            );
           }
         } catch {
-          productValid = false;
-        }
-
-        if (!productValid) continue;
-
-        if (query.dropdown) {
-          validItems.push({ ...lead });
-        } else {
-          const contacts = entityTypeId
-            ? await this.repo.findAll<any>('contact', {
-              where: { entityId: lead.id, entityTypeId, isDeleted: false },
-            })
-            : [];
-
-          const posps = lead.pospId ? await this.getPospData(lead.pospId, meta?.authorization) : null;
-
-          const validAddresses: any = [];
-          for (const mapping of leadAddresses) {
-            const addr = mapping.address;
-
-            // Fetch related data
-            const [gCity, gPincode, addressType] = await Promise.all([
-              addr.gCityId
-                ? safe(
-                  this.grpcValidator.verify(
-                    'masters',
-                    'GetGeneralCity',
-                    { id: addr.gCityId },
-                    'city',
-                    { returnData: true }
-                  )
-                )
-                : null,
-              addr.gPincodeId
-                ? safe(
-                  this.grpcValidator.verify(
-                    'masters',
-                    'GetGeneralPincode',
-                    { id: addr.gPincodeId },
-                    'pincode',
-                    { returnData: true }
-                  )
-                )
-                : null,
-              addr.addressTypeId
-                ? this.repo.findFirst<KeyValueStore>('keyValueStore', {
-                  id: addr.addressTypeId,
-                  isDeleted: false,
-                })
-                : null,
-            ]);
-            if (!gCity || !gPincode) continue;
-
-            validAddresses.push({
-              id: addr.id,
-              addressLine1: addr.addressLine1,
-              addressLine2: addr.addressLine2,
-              landmark: addr.landmark,
-              latitude: addr.latitude,
-              longitude: addr.longitude,
-              gCity,
-              gPincode,
-              addressType,
-              isActive: addr.isActive,
-            });
-          }
-          validItems.push({
-            ...lead,
-            addresses: validAddresses,
-            contacts,
-            posp: posps
-              ? {
-                id: posps.id,
-                code: posps.code,
-                name: [posps.first_name, posps.last_name].filter(Boolean).join(' '),
-                email: posps.email,
-                mobile: posps.mobile,
-              }
-              : null,
-          });
+          invalidLead = true;
+          break;
         }
       }
 
-      const page = query.page || 1;
-      const limit = query.limit || validItems.length;
-      const paginatedItems = validItems.slice((page - 1) * limit, page * limit);
+      if (invalidLead) continue;
 
-      return {
-        items: paginatedItems,
-        total: validItems.length,
-        page,
-        limit,
-      };
-    } catch (error) {
-      throw ResponseFactory.internalError('Failed to list leads');
+      /* =====================================================
+         PRODUCT & SUB PRODUCT VALIDATION (COMMON)
+      ===================================================== */
+      try {
+        if (lead.gProductId) {
+          await this.grpcValidator.verify(
+            'masters',
+            'GetGeneralKeyValueStore',
+            { id: lead.gProductId },
+            'product',
+            { returnData: false }
+          );
+        }
+
+        if (lead.gSubProductId) {
+          await this.grpcValidator.verify(
+            'masters',
+            'GetGeneralKeyValueStore',
+            { id: lead.gSubProductId },
+            'sub product',
+            { returnData: false }
+          );
+        }
+      } catch {
+        continue; // ❌ invalid product → skip lead
+      }
+
+      /* =====================================================
+         DROPDOWN RESPONSE (NO ADDRESS / NO CONCAT / NO PRODUCT DATA)
+      ===================================================== */
+      if (query.dropdown) {
+        validItems.push({
+          id: lead.id,
+          firstName: lead.firstName,
+          lastName: lead.lastName,
+        });
+        continue;
+      }
+
+      /* =====================================================
+         NORMAL RESPONSE (FETCH EXTRA DATA)
+      ===================================================== */
+
+      const [sourceType, status,disposition] = await Promise.all([
+        lead.sourceTypeId
+          ? this.repo.findFirst<any>('keyValueStore', {
+              id: lead.sourceTypeId,
+              isDeleted: false,
+            })
+          : null,
+        lead.statusId
+          ? this.repo.findFirst<any>('keyValueStore', {
+              id: lead.statusId,
+              isDeleted: false,
+            })
+          : null,
+            lead.dispositionId
+          ? this.repo.findFirst<any>('keyValueStore', {
+              id: lead.dispositionId,
+              isDeleted: false,
+            })
+          : null,
+      ]);
+
+      const [gProduct, gSubProduct] = await Promise.all([
+        lead.gProductId
+          ? safe(
+              this.grpcValidator.verify(
+                'masters',
+                'GetGeneralKeyValueStore',
+                { id: lead.gProductId },
+                'product',
+                { returnData: true }
+              )
+            )
+          : null,
+
+        lead.gSubProductId
+          ? safe(
+              this.grpcValidator.verify(
+                'masters',
+                'GetGeneralKeyValueStore',
+                { id: lead.gSubProductId },
+                'sub product',
+                { returnData: true }
+              )
+            )
+          : null,
+          
+      ]);
+
+      const contacts = entityTypeId
+        ? await this.repo.findAll<any>('contact', {
+            where: { entityId: lead.id, entityTypeId, isDeleted: false },
+          })
+        : [];
+
+      const posps = lead.pospId
+        ? await this.getPospData(lead.pospId, meta?.authorization)
+        : null;
+
+      const validAddresses: any[] = [];
+
+      for (const mapping of leadAddresses) {
+        const addr = mapping.address;
+
+        const [gCity, gPincode, addressType] = await Promise.all([
+          addr.gCityId
+            ? safe(
+                this.grpcValidator.verify(
+                  'masters',
+                  'GetGeneralCity',
+                  { id: addr.gCityId },
+                  'city',
+                  { returnData: true }
+                )
+              )
+            : null,
+          addr.gPincodeId
+            ? safe(
+                this.grpcValidator.verify(
+                  'masters',
+                  'GetGeneralPincode',
+                  { id: addr.gPincodeId },
+                  'pincode',
+                  { returnData: true }
+                )
+              )
+            : null,
+          addr.addressTypeId
+            ? this.repo.findFirst<any>('keyValueStore', {
+                id: addr.addressTypeId,
+                isDeleted: false,
+              })
+            : null,
+        ]);
+
+        if (!gCity || !gPincode) continue;
+
+        validAddresses.push({
+          id: addr.id,
+          addressLine1: addr.addressLine1,
+          addressLine2: addr.addressLine2,
+          landmark: addr.landmark,
+          latitude: addr.latitude,
+          longitude: addr.longitude,
+          gCity,
+          gPincode,
+          addressType,
+          isActive: addr.isActive,
+        });
+      }
+
+      validItems.push({
+        ...lead,
+        sourceType,
+        status,
+        disposition,
+        gProduct,
+        gSubProduct,
+        addresses: validAddresses,
+        contacts,
+        posp: posps
+          ? {
+              id: posps.id,
+              code: posps.code,
+              name: [posps.first_name, posps.last_name].filter(Boolean).join(' '),
+              email: posps.email,
+              mobile: posps.mobile,
+            }
+          : null,
+      });
     }
+
+    const page = query.page || 1;
+    const limit = query.limit || validItems.length;
+    const paginatedItems = validItems.slice((page - 1) * limit, page * limit);
+
+    return {
+      items: paginatedItems,
+      total: validItems.length,
+      page,
+      limit,
+    };
+  } catch (error) {
+    throw ResponseFactory.internalError('Failed to list leads');
   }
+}
+
 
 
 
