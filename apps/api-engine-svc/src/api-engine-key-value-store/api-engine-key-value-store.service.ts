@@ -269,10 +269,9 @@ export class ApiEngineKeyValueStoreService {
   ) {
     const parsedPage = page && page > 0 ? Number(page) : 1;
     const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
-    const { parentKeyId, categoryId, code, keyName, isActive, isDeleted, createdBy, updatedBy } = filters;
+    const { parentKeyId, categoryId, code, storeCode,keyName, isActive, isDeleted, createdBy, updatedBy } = filters;
     let items: any[] = [];
     let total = 0;
-
     if (parent) {
       if (!categoryId) {
         return {
@@ -344,7 +343,7 @@ export class ApiEngineKeyValueStoreService {
           orderBy: { [sortBy]: sortOrder },
           include: {
             category: { select: { id: true, categoryName: true, code: true } },
-            parent: { select: { id: true, keyName: true } },
+            parent: { select: { id: true, keyName: true} },
           },
         },
       );
@@ -352,7 +351,6 @@ export class ApiEngineKeyValueStoreService {
       const responseItems = paginated.data.map((store: any) => ({
         id: store.id,
         keyName: store.keyName,
-        code:store.code,
         categoryId: store.categoryId,
         sortOrder: store.sortOrder,
         isActive: store.isActive,
@@ -379,13 +377,14 @@ export class ApiEngineKeyValueStoreService {
         limit: parsedLimit,
       };
     }
+    
     // Normal key-value fetch
     const where: any = {
       ...(isActive === undefined ? {} : { isActive }),
       ...(isDeleted == undefined ? {} : { isDeleted }),
       ...(categoryId ? { categoryId } : {}),
-       ...(code ? { code } : {}),
-      ...(code ? { category: { code: { contains: code, mode: 'insensitive' } } } : {}),
+      ...(code ? { category: { code } } : {}),
+      ...(storeCode ? { code: storeCode } : {}),
       ...(parentKeyId ? { parentKeyId } : {}),
       ...(keyName ? { keyName } : {}),
       ...(createdBy ? { createdBy } : {}),

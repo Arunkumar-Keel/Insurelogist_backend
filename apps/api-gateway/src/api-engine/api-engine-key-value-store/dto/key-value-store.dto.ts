@@ -12,8 +12,8 @@ export class CreateApiEngineKeyValueStoreDto {
   @IsString()
   keyName: string;
 
-   @ApiProperty({ example: "IN", })
-   @IsOptional()
+  @ApiProperty({ example: "IN", })
+  @IsOptional()
   @IsString()
   @Matches(/^[A-Z0-9_]+$/, {
     message: 'code must contain only uppercase letters (A-Z), numbers (0-9), and underscores (_)',
@@ -56,9 +56,9 @@ export class UpdateApiEngineKeyValueStoreDto {
   @ApiProperty({ example: "InsuranceType", required: false })
   keyName?: string;
 
-  
-   @ApiProperty({ example: "IN", })
-   @IsOptional()
+
+  @ApiProperty({ example: "IN", })
+  @IsOptional()
   @IsString()
   @Matches(/^[A-Z0-9_]+$/, {
     message: 'code must contain only uppercase letters (A-Z), numbers (0-9), and underscores (_)',
@@ -117,5 +117,11 @@ export class ListApiEngineKeyValueStoreDto extends PaginationDto {
   @IsOptional()
   @IsString()
   code?: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  storeCode?: string;
+
 
 }
