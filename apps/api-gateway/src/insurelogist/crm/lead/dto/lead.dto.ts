@@ -13,7 +13,7 @@ import {
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ContactDto, UpdateContactDto } from './contact.dto';
-import { AddressDto, UpdateAddressDto } from './address.dto';
+import { AddressDto, UpdateLeadAddressDto } from './address.dto';
 import { PaginationDto } from '@app/shared/dtos/pagination.dto';
 import { ContactType } from '@app/shared/enums/master-management-svc.enums';
 
@@ -172,12 +172,12 @@ export class UpdateLeadDto {
   contacts: UpdateContactDto[];
 
   // -------- Addresses (Array) --------
-  @ApiProperty({ type: () => [UpdateAddressDto] })
+  @ApiProperty({ type: () => [UpdateLeadAddressDto] })
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
-  @Type(() => UpdateAddressDto)
-  addresses: UpdateAddressDto[];
+  @Type(() => UpdateLeadAddressDto)
+  addresses: UpdateLeadAddressDto[];
 
   @ApiPropertyOptional({ default: true })
   @IsOptional()
