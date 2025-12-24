@@ -1,19 +1,4 @@
 /* -----------------------------------------
-   Address - Partial Unique Index
------------------------------------------ */
-DROP INDEX IF EXISTS address_unique;
-CREATE UNIQUE INDEX address_unique
-ON address (
-  address_line1,
-  COALESCE(address_line2, ''),
-  COALESCE(landmark, ''),
-  pincode_id,
-  city_id,
-  COALESCE(address_type_id, '')
-)
-WHERE is_deleted = false;
-
-/* -----------------------------------------
    AddressMapping
 ----------------------------------------- */
 DROP INDEX IF EXISTS address_mapping_unique;

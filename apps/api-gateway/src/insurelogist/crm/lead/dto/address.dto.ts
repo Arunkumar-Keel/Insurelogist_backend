@@ -45,7 +45,7 @@ export class AddressDto {
   isActive?: boolean = true;
 }
 
-export class UpdateAddressDto {
+export class UpdateLeadAddressDto {
   @ApiPropertyOptional({ example: 'address-uuid' })
   @IsOptional()
   @IsString()
@@ -66,10 +66,12 @@ export class UpdateAddressDto {
   landmark?: string;
 
   @ApiProperty({ example: 'gPincode-uuid' })
+  @IsOptional()
   @IsString()
   gPincodeId: string;
 
   @ApiProperty({ example: 'gCity-uuid' })
+   @IsOptional()
   @IsString()
   gCityId: string;
 

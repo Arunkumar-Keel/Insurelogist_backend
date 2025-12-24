@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
-import { PrismaService } from '../src/prisma-service/prisma.service';
-import { ApiEngineSeederService } from './seeder/seeder.service';
+import { PrismaService } from '../../src/prisma-service/prisma.service';
+import { ApiEngineSeederService } from './seeder.service';
 import { AppLoggerModule } from '@app/shared/logger';
 
 @Module({

@@ -217,6 +217,8 @@ message Address {
   string longitude = 8;
   gCity gCity=9;
   gPincode gPincode=10;
+  string addressTypeId=11;
+  ParentKeyValue addressType=12;
   
 }
 
