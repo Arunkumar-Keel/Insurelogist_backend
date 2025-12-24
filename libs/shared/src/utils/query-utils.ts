@@ -287,6 +287,7 @@ export const SEARCHABLE_FIELDS: Record<string, string[]> = {
   lead:[
   'firstName',
   'lastName',
+  'remarks'
 ],
 workflowdictionary:['name',
   'code',

@@ -108,7 +108,7 @@ export class LeadController {
       total: result.total,
       page: result.page,
       limit: result.limit,
-      totalPages: result.totalPages,
+      totalPages: result.total,
     };
   }
   @GrpcMethod('InsurelogistService', 'DeleteLead')
