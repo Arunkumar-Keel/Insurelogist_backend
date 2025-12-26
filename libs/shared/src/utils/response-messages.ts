@@ -382,7 +382,9 @@ LEAD: {
     FETCH_SUCCESS: 'Current Step retrieved successfully.',
     WORKFLOW_PAUSE:"Workflow pause retreived successfully",
     WORKFLOW_RESUME:"Workflow resume retreived successfully",
-    WORKFLOW_CANCEL:"Workflow cancel retreived successfully"
+    WORKFLOW_CANCEL:"Workflow cancel retreived successfully",
+    WORKFLOW_COMPLETE:"Workflow complete retreived successfully"
+
 
 
   },

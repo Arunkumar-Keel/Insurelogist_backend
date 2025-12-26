@@ -16,3 +16,10 @@ export class WorkflowCancel {
   cancelledBy: string;
   cancelReason?: string;
 }
+
+export class WorkflowComplete {
+ 
+  id: string;
+  stepStatus: string;
+  workflowInput: any;
+}

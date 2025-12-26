@@ -280,7 +280,7 @@ export const SEARCHABLE_FIELDS: Record<string, string[]> = {
   insurerkeyvaluestore: ["keyName",],
   schemabinding: ["versionPinned"],
   apiregistry: ["name", "code", "description"],
-  apiendpoint: ["endpointUrl", "environment", "protocol", "authType"],
+  apiendpoint: ["endpointUrl", "wsdlUrl", "graphqlSchemaLocation", "openapiSpecUrl"],
   apioperation: ["operationCode", "version", "pathTemplate", "soapAction"],
   schemadependency: ["schemaId", "dependsOnSchemaId", "dependencyType", "versionConstraint"],
   workflowstepfieldmapping: ["externalField", "direction"],

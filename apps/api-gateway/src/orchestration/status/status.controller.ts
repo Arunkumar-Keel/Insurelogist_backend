@@ -5,7 +5,7 @@ import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
-import { WorkflowCancel, WorkflowPauseDto, WorkflowResumeDto } from './dto/workflow-pause.dto';
+import { WorkflowCancel, WorkflowCompleteDto, WorkflowPauseDto, WorkflowResumeDto } from './dto/workflow-pause.dto';
 import { status } from '@grpc/grpc-js/build/src';
 
 @Controller('orchestration')
@@ -122,5 +122,26 @@ export class StatusController {
 
 
     return ResponseFactory.created(workflow, ResponseMessages.CURRENTSTEP.WORKFLOW_CANCEL);
+  }
+
+  
+    @Post("workflows/:instanceId/workflow-complete")
+  @ApiOperation({ summary: "Get Workflow Complete By Id" })
+  @ApiResponse({
+    status: 201,
+    description: ResponseMessages.CURRENTSTEP.WORKFLOW_COMPLETE,
+    type: BaseResponse<status>,
+  })
+  async createWorkflowComplete(
+    @Body() dto: WorkflowCompleteDto,
+    @Param('instanceId') id: string,
+    @Req() req: ExpressRequest,
+
+  ): Promise<BaseResponse<status>> {
+    const meta = extractMeta(req);
+    const workflow = await this.statusService.workflowComplete(id, dto, meta);
+
+
+    return ResponseFactory.created(workflow, ResponseMessages.CURRENTSTEP.WORKFLOW_COMPLETE);
   }
 }
