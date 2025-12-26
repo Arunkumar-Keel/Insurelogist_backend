@@ -25,3 +25,16 @@ export class WorkflowResumeDto{
   @IsString()
   resumeReason?: string;
 }
+
+export class WorkflowCancel {
+ 
+  @ApiProperty({ example: 'user-uuid' })
+  @IsString()
+  @IsNotEmpty()
+  cancelledBy: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  cancelReason?: string;
+}

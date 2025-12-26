@@ -82,11 +82,9 @@ export class WorkflowDictionaryService {
   }
 
   async getWorkflowDictionary(id: string) {
-    const workflow = await this.prisma.workflowDictionary.findFirst({
-      where: { id, isDeleted: false },
-      include: {
-        steps: true,
-      },
+    const workflow = await this.repo.findFirst<WorkflowDictionary>('workflowDictionary', {
+      id,
+      isDeleted: false,
     });
 
 
@@ -305,24 +303,24 @@ export class WorkflowDictionaryService {
     const { dropdown: _unused, ...repoQuery } = queryOptions;
 
     // Select fields for non-dropdown queries
-   const selectFields = repoQuery.select && Object.keys(repoQuery.select).length > 0
-  ? repoQuery.select
-  : {
-      id: true,
-      code: true,
-      name: true,
-      description: true,
-      version: true,
-      isActive: true,
-      createdAt: true,
-      effectiveFrom: true,   
-      effectiveTo: true,     
-      workflowCategoryId: true,
-      workflowCategory: true,
-      gProductId: true,
-      gSubProductId: true,   
-      iRegistryId: true,
-    };
+    const selectFields = repoQuery.select && Object.keys(repoQuery.select).length > 0
+      ? repoQuery.select
+      : {
+        id: true,
+        code: true,
+        name: true,
+        description: true,
+        version: true,
+        isActive: true,
+        createdAt: true,
+        effectiveFrom: true,
+        effectiveTo: true,
+        workflowCategoryId: true,
+        workflowCategory: true,
+        gProductId: true,
+        gSubProductId: true,
+        iRegistryId: true,
+      };
 
 
     // Fetch data and count in a transaction
@@ -348,77 +346,77 @@ export class WorkflowDictionaryService {
       return { items: [], total: 0, page, totalPages: 0, limit };
     }
 
-   const items = await Promise.all(
-  workflows.map(async (workflow: any) => {
-    let product: any = null;
-    let subproduct: any = null;
-    let insurer: any = null;
+    const items = await Promise.all(
+      workflows.map(async (workflow: any) => {
+        let product: any = null;
+        let subproduct: any = null;
+        let insurer: any = null;
 
-    if (workflow.gProductId) {
-      try {
-        product = await this.grpcValidator.verify(
-          'masters',
-          'GetGeneralKeyValueStore',
-          { id: workflow.gProductId },
-          'product',
-          { returnData: true },
-        );
-      } catch (_) {}
-    }
+        if (workflow.gProductId) {
+          try {
+            product = await this.grpcValidator.verify(
+              'masters',
+              'GetGeneralKeyValueStore',
+              { id: workflow.gProductId },
+              'product',
+              { returnData: true },
+            );
+          } catch (_) { }
+        }
 
-    if (workflow.gSubProductId) {
-      try {
-        subproduct = await this.grpcValidator.verify(
-          'masters',
-          'GetGeneralKeyValueStore',
-          { id: workflow.gSubProductId },
-          'product',
-          { returnData: true },
-        );
-      } catch (_) {}
-    }
+        if (workflow.gSubProductId) {
+          try {
+            subproduct = await this.grpcValidator.verify(
+              'masters',
+              'GetGeneralKeyValueStore',
+              { id: workflow.gSubProductId },
+              'product',
+              { returnData: true },
+            );
+          } catch (_) { }
+        }
 
-    if (workflow.iRegistryId) {
-      try {
-        const insurerResp = await this.grpcValidator.verify(
-          'api_engine',
-          'GetInsurerRegistry',
-          { id: workflow.iRegistryId },
-          'iRegister',
-          { returnData: true },
-        );        
-        insurer = insurerResp?.insurerRegistry ?? null;
-      } catch (_) {}
-    }
-    return {
-      id: workflow.id,
-      code: workflow.code,
-      name: workflow.name,
-      description:workflow.description,
-      gProductId:workflow.gProductId,
-      iRegistryId:workflow.iRegistryId,
-      workflowCategoryId:workflow.workflowCategoryId,
-      effectiveFrom:workflow.effectiveFrom,
-      effectiveTo:workflow.effectiveTo,
-      version: workflow.version,
-      isActive: workflow.isActive,
-      createdAt: workflow.createdAt,
-      workflowCategory: workflow.workflowCategory ?? null,
+        if (workflow.iRegistryId) {
+          try {
+            const insurerResp = await this.grpcValidator.verify(
+              'api_engine',
+              'GetInsurerRegistry',
+              { id: workflow.iRegistryId },
+              'iRegister',
+              { returnData: true },
+            );
+            insurer = insurerResp?.insurerRegistry ?? null;
+          } catch (_) { }
+        }
+        return {
+          id: workflow.id,
+          code: workflow.code,
+          name: workflow.name,
+          description: workflow.description,
+          gProductId: workflow.gProductId,
+          iRegistryId: workflow.iRegistryId,
+          workflowCategoryId: workflow.workflowCategoryId,
+          effectiveFrom: workflow.effectiveFrom,
+          effectiveTo: workflow.effectiveTo,
+          version: workflow.version,
+          isActive: workflow.isActive,
+          createdAt: workflow.createdAt,
+          workflowCategory: workflow.workflowCategory ?? null,
 
-      product: product
-        ? { id: product.id, keyName: product.keyName }
-        : null,
+          product: product
+            ? { id: product.id, keyName: product.keyName }
+            : null,
 
-      subproduct: subproduct
-        ? { id: subproduct.id, keyName: subproduct.keyName }
-        : null,
+          subproduct: subproduct
+            ? { id: subproduct.id, keyName: subproduct.keyName }
+            : null,
 
-      insurer: insurer
-        ? { id: insurer.id, gInsurerId: insurer.gInsurerId, gInsurerName: insurer.gInsurerName }
-        : null,
-    };
-  }),
-);
+          insurer: insurer
+            ? { id: insurer.id, gInsurerId: insurer.gInsurerId, gInsurerName: insurer.gInsurerName }
+            : null,
+        };
+      }),
+    );
 
 
     return {
