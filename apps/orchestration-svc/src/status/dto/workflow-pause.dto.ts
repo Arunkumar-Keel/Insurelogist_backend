@@ -9,3 +9,10 @@ export class WorkflowResume{
     resumedBy:string;
     resumeReason?:string
 }
+
+export class WorkflowCancel {
+ 
+  id: string;
+  cancelledBy: string;
+  cancelReason?: string;
+}

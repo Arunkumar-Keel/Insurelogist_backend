@@ -3,6 +3,7 @@ export interface OrchestrationKeyValueStore {
     id: string;
     categoryId: string;
     keyName: string;
+    code:string;
     parentKeyId?: string | null;
     metadata: Record<string, any>;
     isActive: boolean;

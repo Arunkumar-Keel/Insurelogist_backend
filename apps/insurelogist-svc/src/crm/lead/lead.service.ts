@@ -1,12 +1,10 @@
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { Logger } from '@nestjs/common';
-
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma-service/prisma.service';
 import { ResponseFactory } from '@app/shared';
 import { KeyValueStore } from '../key-value-store/interface/key-value-store.interface';
 import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
-import { buildQueryOptions, DROPDOWN_FIELDS } from '@app/shared/utils/query-utils';
+import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { HttpService } from '@nestjs/axios';
 import { lastValueFrom } from 'rxjs';
 import { safe } from '@app/shared/utils/safe-execute';
