@@ -81,6 +81,7 @@ export class OrchestrationKeyValueStoreService {
         Partial<OrchestrationKeyValueStore>
       >('orchestKeyValueStore', {
         categoryId: dto.categoryId,
+        code:dto.code,
         keyName: dto.keyName,
         parentKeyId: parentKeyId,
         metadata: dto.metadata,
@@ -589,10 +590,15 @@ export class OrchestrationKeyValueStoreService {
       // -------------------------------
       // 3. Soft delete all records in SINGLE QUERY (NO LOOP)
       // -------------------------------
-      await this.prisma.orchestKeyValueStore.updateMany({
-        where: { id: { in: existingIds } },
-        data: { isDeleted: true, updatedAt: new Date() },
-      });
+     await this.repo.updateMany(
+      'orchestKeyValueStore',
+      { id: { in: existingIds } },
+      {
+        isDeleted: true,
+        updatedAt: new Date(),
+        updatedBy: meta?.createdBy,
+      },
+    );
 
       this.logger.info(
         { action: 'DELETE_KEY_VALUE_STORE_SUCCESS', ids: existingIds },

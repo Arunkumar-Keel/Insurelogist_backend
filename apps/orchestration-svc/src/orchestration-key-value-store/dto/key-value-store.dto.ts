@@ -6,6 +6,7 @@ import { IsOptional } from "class-validator";
 export class CreateOrchestrationKeyValueStoreDto {
     categoryId: string;
     keyName: string;
+    code?:string;
     parentKeyId?: string | null;
     @IsOptional()
     @Transform(({ value }) => {

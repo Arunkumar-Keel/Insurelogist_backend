@@ -58,7 +58,8 @@ rpc CreateWorkflowStepDependency(CreateWorkflowStepDependencyRequest) returns (W
   rpc GetStatus(GetRequest) returns(GetStatusResponse);
   rpc GetCurrentStep(GetRequest) returns(GetStepResponse);
   rpc WorkflowPause(WorkflowPauseRequest) returns (GetStatusResponse);
-  rpc WorkflowResume(WorkflowResumeRequest) returns (Empty);
+  rpc WorkflowResume(WorkflowResumeRequest) returns (GetStatusResponse);
+  rpc WorkflowCancel(WorkflowCancelRequest) returns (GetStatusResponse);
 
 
   
@@ -914,4 +915,9 @@ message WorkflowResumeRequest{
   optional string resumeReason=3;
 }
 
+message WorkflowCancelRequest{
+  string id=1;
+  string cancelledBy=2;
+  optional string cancelReason=3;
+}
 

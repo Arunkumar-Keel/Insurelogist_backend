@@ -1,13 +1,12 @@
-// auth/remote-token.guard.ts
 import {
   CanActivate,
   ExecutionContext,
   Injectable,
-  UnauthorizedException,
 } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { lastValueFrom } from 'rxjs';
 import { ConfigService } from '@nestjs/config';
+import { ResponseFactory } from '@app/shared';
 
 @Injectable()
 export class JwtTokenGuard implements CanActivate {
@@ -21,7 +20,7 @@ export class JwtTokenGuard implements CanActivate {
     const authHeader = request.headers['authorization'];
 
     if (!authHeader?.startsWith('Bearer ')) {
-      throw new UnauthorizedException('Authorization token missing');
+      return ResponseFactory.forbidden('Authorization token missing');
     }
 
     const token = authHeader.split(' ')[1];
@@ -30,7 +29,7 @@ export class JwtTokenGuard implements CanActivate {
       this.configService.get<string>('VALIDATE_TOKEN_API');
 
     if (!validateTokenUrl) {
-      throw new Error('VALIDATE_TOKEN_API not configured');
+      return ResponseFactory.notFound('VALIDATE_TOKEN_API not configured');
     }
 
     try {
@@ -47,7 +46,7 @@ export class JwtTokenGuard implements CanActivate {
 
       return true;
     } catch {
-      throw new UnauthorizedException('Invalid or expired token');
+      return ResponseFactory.unauthorized('Invalid or expired token');
     }
   }
 }
