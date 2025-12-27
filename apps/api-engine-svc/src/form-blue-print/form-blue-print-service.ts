@@ -7,7 +7,7 @@ import {
   UpdateFormBlueprintDto,
 } from "../dtos/form-blue-print";
 import { ResponseFactory } from "@app/shared";
-import { DynamicGrpcValidationService } from "@app/shared/grpc/dynamic-grpc-validation.service";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 
 @Injectable()
 export class FormBlueprintService {
@@ -23,7 +23,6 @@ export class FormBlueprintService {
 
   // Helper to normalize dates and response structure for gRPC
   private normalizeFormBlueprint(blueprint: any, gProductName?: string) {
-
     return {
       id: blueprint.id || "",
       gProductId: blueprint.gProductId || "",
@@ -71,22 +70,18 @@ export class FormBlueprintService {
     const fromDate = new Date(effectiveFrom);
 
     if (isNaN(fromDate.getTime())) {
-      throw ResponseFactory.badRequest(
-      "effectiveFrom must be a valid date",
-      );
+      throw ResponseFactory.badRequest("effectiveFrom must be a valid date");
     }
 
     if (effectiveTo) {
       const toDate = new Date(effectiveTo);
       if (isNaN(toDate.getTime())) {
-        throw ResponseFactory.badRequest(
-          "effectiveTo must be a valid date",
-        );
+        throw ResponseFactory.badRequest("effectiveTo must be a valid date");
       }
 
       if (toDate <= fromDate) {
         throw ResponseFactory.badRequest(
-         "effectiveTo must be after effectiveFrom",
+          "effectiveTo must be after effectiveFrom"
         );
       }
     }
@@ -114,13 +109,12 @@ export class FormBlueprintService {
 
     if (existing) {
       throw ResponseFactory.conflict(
-      `Form Blueprint with version ${version} already exists for this product and category`,
+        `Form Blueprint with version ${version} already exists for this product and category`
       );
     }
   }
 
   async createFormBlueprint(dto: CreateFormBlueprintDto) {
-
     try {
       this.validateJsonSchema(dto.jsonSchema);
 
@@ -146,7 +140,7 @@ export class FormBlueprintService {
 
       if (!isCategoryIdExists) {
         throw ResponseFactory.notFound(
-           `API Category with ID ${dto.apiCategoryId} not found`,
+          `API Category with ID ${dto.apiCategoryId} not found`
         );
       }
 
@@ -187,12 +181,12 @@ export class FormBlueprintService {
       // Handle Prisma specific errors
       if (error.code === "P2002") {
         throw ResponseFactory.conflict(
-        "A form blueprint with this combination already exists"
+          "A form blueprint with this combination already exists"
         );
       }
 
       throw ResponseFactory.internalError(
-       `Failed to create form blueprint: ${error.message}`,
+        `Failed to create form blueprint: ${error.message}`
       );
     }
   }
@@ -200,9 +194,7 @@ export class FormBlueprintService {
   async getFormBlueprint(id: string) {
     try {
       if (!id || id.trim() === "") {
-        throw ResponseFactory.badRequest(
-         "Form Blueprint ID is required",
-        );
+        throw ResponseFactory.badRequest("Form Blueprint ID is required");
       }
 
       const formBlueprint = await this.prisma.formBlueprint.findFirst({
@@ -227,7 +219,7 @@ export class FormBlueprintService {
 
       this.logger.error(`Error fetching form blueprint ${id}`, error);
       throw ResponseFactory.internalError(
-       `Failed to fetch form blueprint: ${error.message}`,
+        `Failed to fetch form blueprint: ${error.message}`
       );
     }
   }
@@ -235,9 +227,7 @@ export class FormBlueprintService {
   async updateFormBlueprint(dto: { id: string } & UpdateFormBlueprintDto) {
     try {
       if (!dto.id || dto.id.trim() === "") {
-        throw ResponseFactory.badRequest(
-           "Form Blueprint ID is required",
-        );
+        throw ResponseFactory.badRequest("Form Blueprint ID is required");
       }
 
       // Check if blueprint exists
@@ -250,7 +240,7 @@ export class FormBlueprintService {
 
       if (!existingBlueprint) {
         throw ResponseFactory.notFound(
-          `Form Blueprint with ID ${dto.id} not found`,
+          `Form Blueprint with ID ${dto.id} not found`
         );
       }
 
@@ -295,7 +285,7 @@ export class FormBlueprintService {
 
         if (!isCategoryIdExists) {
           throw ResponseFactory.notFound(
-         `API Category with ID ${dto.apiCategoryId} not found`,
+            `API Category with ID ${dto.apiCategoryId} not found`
           );
         }
       }
@@ -348,18 +338,18 @@ export class FormBlueprintService {
 
       if (error.code === "P2002") {
         throw ResponseFactory.conflict(
-          "A form blueprint with this combination already exists",
+          "A form blueprint with this combination already exists"
         );
       }
 
       if (error.code === "P2025") {
         throw ResponseFactory.notFound(
-         `Form Blueprint with ID ${dto.id} not found`,
+          `Form Blueprint with ID ${dto.id} not found`
         );
       }
 
       throw ResponseFactory.internalError(
-      `Failed to update form blueprint: ${error.message}`,
+        `Failed to update form blueprint: ${error.message}`
       );
     }
   }

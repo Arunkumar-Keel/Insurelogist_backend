@@ -1,5 +1,5 @@
 import { ApiProperty } from "@nestjs/swagger/dist";
-import { IsNotEmpty, IsOptional, IsString } from "class-validator";
+import { IsNotEmpty, IsObject, IsOptional, IsString } from "class-validator";
 
 export class WorkflowPauseDto{
    @ApiProperty({ example: 'user-uuid', description: 'User ID' })
@@ -37,4 +37,27 @@ export class WorkflowCancel {
   @IsOptional()
   @IsString()
   cancelReason?: string;
+}
+
+export class WorkflowCompleteDto {
+  @ApiProperty({ example: 'user-uuid', description: 'User who completed the step' })
+  @IsString()
+  @IsNotEmpty({ message: 'completedBy is required' })
+  completedBy: string;
+
+  @ApiProperty({
+    description: 'Output data from user-task (stored as step output)',
+    example: { approved: true, comments: 'Looks good' },
+  })
+  @IsNotEmpty({ message: 'workflowInput is required' })
+  @IsObject()
+  workflowInput: Record<string, any>;
+
+  @ApiProperty({
+    example: 'User approved the task',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  completionReason?: string;
 }

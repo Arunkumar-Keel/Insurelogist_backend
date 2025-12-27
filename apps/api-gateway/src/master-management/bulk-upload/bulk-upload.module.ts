@@ -1,12 +1,10 @@
-import { forwardRef, Module } from '@nestjs/common';
-import { MasterManagementModule } from '../master-management.module';
-import { BulkUploadController } from './bulk-upload.controller';
-import { BulkUploadService } from './bulk-upload.service';
+import { Module } from "@nestjs/common";
+import { BulkUploadController } from "./bulk-upload.controller";
+import { BulkUploadService } from "./bulk-upload.service";
+import { GrpcModule } from "@app/shared";
 
 @Module({
-  imports: [
-      forwardRef (() => MasterManagementModule), 
-    ],
+  imports: [GrpcModule],
   controllers: [BulkUploadController],
   providers: [BulkUploadService],
 })

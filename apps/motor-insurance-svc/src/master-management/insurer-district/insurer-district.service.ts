@@ -9,7 +9,7 @@ import type { Logger } from "pino";
 import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { ResponseFactory } from "@app/shared";
-import { DynamicGrpcValidationService } from "@app/shared/grpc/dynamic-grpc-validation.service";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 
 @Injectable()
 export class InsurerDistrictService {
@@ -20,8 +20,7 @@ export class InsurerDistrictService {
     private readonly auditHelper: AuditPublisher,
     @Inject("LOGGER") private readonly logger: Logger
   ) {
-       this.repo = new RepositoryService(prisma)
-
+    this.repo = new RepositoryService(prisma);
   }
 
   /**
@@ -133,15 +132,15 @@ export class InsurerDistrictService {
         );
       }
 
-      const createdDistrict : any = await this.repo.create('insurerDistrict',{
-          gInsurerId: dto.gInsurerId,
-          gDistrictId: dto.gDistrictId,
-          code: dto.code,
-          name: dto.name,
-          iStateId: dto.iStateId,
-          isActive: dto.isActive ?? true,
-          isDeleted: dto.isDeleted ?? false,
-          createdBy: dto.createdBy || null,
+      const createdDistrict: any = await this.repo.create("insurerDistrict", {
+        gInsurerId: dto.gInsurerId,
+        gDistrictId: dto.gDistrictId,
+        code: dto.code,
+        name: dto.name,
+        iStateId: dto.iStateId,
+        isActive: dto.isActive ?? true,
+        isDeleted: dto.isDeleted ?? false,
+        createdBy: dto.createdBy || null,
       });
 
       this.logger.info(
@@ -220,7 +219,9 @@ export class InsurerDistrictService {
           "Insurer District not found"
         );
 
-      throw  ResponseFactory.notFound(`Insurer District with ID ${id} not found`);
+        throw ResponseFactory.notFound(
+          `Insurer District with ID ${id} not found`
+        );
       }
 
       this.logger.info(
@@ -353,7 +354,7 @@ export class InsurerDistrictService {
 
       if (!existing) {
         this.logger.warn({ action: "UPDATE_DISTRICT_NOT_FOUND", id });
-      throw  ResponseFactory.notFound(`District with ID ${id} not found`);
+        throw ResponseFactory.notFound(`District with ID ${id} not found`);
       }
 
       if (dto.gInsurerId) {
@@ -383,7 +384,7 @@ export class InsurerDistrictService {
         });
 
         if (!isInsurerStateExists) {
-        throw  ResponseFactory.notFound(`Insurer state does not exist`);
+          throw ResponseFactory.notFound(`Insurer state does not exist`);
         }
       }
 
@@ -465,7 +466,7 @@ export class InsurerDistrictService {
       const validIds = idArray.filter((id) => id && id.trim() !== "");
 
       if (!validIds.length) {
-      throw  ResponseFactory.badRequest("No valid IDs provided for deletion");
+        throw ResponseFactory.badRequest("No valid IDs provided for deletion");
       }
 
       const existing = await this.repo.findAll("insurerDistrict", {
@@ -473,7 +474,9 @@ export class InsurerDistrictService {
       });
 
       if (!existing.length) {
-       throw ResponseFactory.notFound("No valid districts found or already deleted");
+        throw ResponseFactory.notFound(
+          "No valid districts found or already deleted"
+        );
       }
 
       await this.prisma.insurerDistrict.updateMany({

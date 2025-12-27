@@ -1,15 +1,11 @@
-import { forwardRef, Module } from '@nestjs/common';
-import { MasterManagementModule } from '../master-management.module';
-import { insurerMastserController } from './general-insurer.controller';
-import { InsurerMasterService } from './general-insurer.service';
-import { FileUploadModule } from '@app/shared/uploads/file-upload/file-upload.module';
-
+import { Module } from "@nestjs/common";
+import { insurerMastserController } from "./general-insurer.controller";
+import { InsurerMasterService } from "./general-insurer.service";
+import { FileUploadModule } from "@app/shared/uploads/file-upload/file-upload.module";
+import { GrpcModule } from "@app/shared";
 
 @Module({
-   imports: [
-      forwardRef(() => MasterManagementModule),
-      FileUploadModule
-    ],
+  imports: [GrpcModule, FileUploadModule],
   controllers: [insurerMastserController],
   providers: [InsurerMasterService],
 })

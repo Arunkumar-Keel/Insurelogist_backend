@@ -1,12 +1,10 @@
-import { forwardRef, Module } from '@nestjs/common';
-import { RtoService } from './rto.service';
-import { RtoController } from './rto.controller';
-import { MasterManagementModule } from '../master-management.module';
+import { Module } from "@nestjs/common";
+import { RtoService } from "./rto.service";
+import { RtoController } from "./rto.controller";
+import { GrpcModule } from "@app/shared";
 
 @Module({
-    imports: [
-        forwardRef(() => MasterManagementModule),
-      ],
+  imports: [GrpcModule],
   controllers: [RtoController],
   providers: [RtoService],
 })

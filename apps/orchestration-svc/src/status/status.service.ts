@@ -5,7 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { Logger } from 'pino';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import { resolveNextAction } from '@app/shared/utils/resolve-next-action';
-import { WorkflowCancel, WorkflowPause, WorkflowResume } from './dto/workflow-pause.dto';
+import { WorkflowCancel, WorkflowComplete, WorkflowPause, WorkflowResume } from './dto/workflow-pause.dto';
 
 @Injectable()
 export class StatusService {
@@ -590,6 +590,131 @@ return result
   }
 }
 
+async workflowComplete(payload: { meta?: any } & WorkflowComplete) {
+    const { meta, ...dto } = payload;
+
+  try {
+    /* ------------------ LOAD WORKFLOW INSTANCE ------------------ */
+    const instance = await this.repo.findFirst<any>(
+      'workflowInstance',
+      { id: dto.id, isDeleted: false },
+    );
+
+    if (!instance) {
+      ResponseFactory.notFound('Workflow instance not found');
+    }
+
+    /* ------------------ VALIDATE WORKFLOW STATE ------------------ */
+    const workflowStatus = await this.repo.findFirst<any>(
+      'orchestKeyValueStore',
+      { id: instance.workflowStatusId, isDeleted: false },
+    );
+
+    if (!workflowStatus) {
+      ResponseFactory.badRequest('Workflow status not found');
+    }
+
+    if (['RUNNING', 'PAUSED'].includes(workflowStatus.code)) {
+      ResponseFactory.badRequest(
+        `Workflow in ${workflowStatus.code} state cannot be completed`,
+      );
+    }
+
+    /* ------------------ LOAD CURRENT STEP INSTANCE ------------------ */
+    const stepInstance = await this.repo.findFirst<any>(
+      'workflowStepInstance',
+      { workflowInstanceId: dto.id, isDeleted: false },
+      undefined,
+      {
+        step: {
+          select: {
+            id: true,
+            stepCode: true,
+            stepType: true,
+          },
+        },
+        status: { select: { code: true } },
+      },
+    );
+
+    if (!stepInstance) {
+      ResponseFactory.notFound('Workflow step instance not found');
+    }
+
+    /* ------------------ VALIDATE STEP TYPE ------------------ */
+    if (stepInstance.step.stepType !== 'user-task') {
+      ResponseFactory.badRequest(
+        'Only USER-TASK steps can be manually completed',
+      );
+    }
+
+    /* ------------------ VALIDATE STEP STATUS ------------------ */
+    const allowedStatuses = [
+      'WAITING_FOR_USER',
+      'PENDING',
+      'RUNNING',
+    ];
+
+    if (!allowedStatuses.includes(stepInstance.status.code)) {
+      ResponseFactory.badRequest(
+        `Step in ${stepInstance.status.code} state cannot be completed`,
+      );
+    }
+
+    /* ------------------ LOAD COMPLETED STATUS ------------------ */
+    const completedStatus = await this.repo.findFirst<any>(
+      'orchestKeyValueStore',
+      { code: 'COMPLETED', isDeleted: false },
+    );
+
+    if (!completedStatus) {
+      ResponseFactory.badRequest('COMPLETED status not configured');
+    }
+
+    /* ------------------ UPDATE STEP INSTANCE ------------------ */
+    await this.repo.update(
+      'workflowStepInstance',
+      { id: stepInstance.id },
+      {
+        outputData: dto.workflowInput,
+        statusId: completedStatus.id,
+        completedAt: new Date(),
+      },
+    );
+
+    /* ------------------ AUDIT LOG ------------------ */
+    await this.auditHelper.log({
+      entityId: stepInstance.id,
+      actionDesc: 'STEP_COMPLETE',
+      sourceService: 'orchestration-service',
+      severity: 'INFO',
+      metadata: {
+        workflowInstanceId: dto.id,
+        stepCode: stepInstance.step.stepCode,
+      },
+      requestId: meta?.requestId,
+      correlationId: meta?.correlationId,
+      ipAddress: meta?.ipAddress,
+      userAgent: meta?.userAgent,
+    });
+
+    /* ------------------ SUCCESS RESPONSE ------------------ */
+    return {
+      workflowInstanceId: dto.id,
+      stepCode: stepInstance.step.stepCode,
+      stepStatus: 'COMPLETED',
+    };
+
+  } catch (error) {
+    this.logger.error(
+      { error: error.message, stack: error.stack },
+      'Workflow complete failed',
+    );
+
+    ResponseFactory.internalError('Unable to complete workflow step');
+  }
+
+}
 
 }
 

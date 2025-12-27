@@ -1,12 +1,12 @@
-import { Module } from '@nestjs/common';
-import { WorkflowDictionaryGrpcController } from './workFlow-dictionary.controller';
-import {  WorkflowDictionaryService } from './workFlow-dictionary.service';
-import { PrismaService } from '../prisma/prisma.service';
-import { GrpcModule } from '@app/shared/grpc/grpc-module';
+import { Module } from "@nestjs/common";
+import { WorkflowDictionaryGrpcController } from "./workFlow-dictionary.controller";
+import { WorkflowDictionaryService } from "./workFlow-dictionary.service";
+import { PrismaService } from "../prisma/prisma.service";
+import { GrpcValidationModule } from "@app/shared/grpc/validation/grpc-validation.module";
 
 @Module({
-    imports:[GrpcModule],
+  imports: [GrpcValidationModule],
   controllers: [WorkflowDictionaryGrpcController],
-  providers: [WorkflowDictionaryService,PrismaService],
+  providers: [WorkflowDictionaryService, PrismaService],
 })
 export class workFlowDictionaryModule {}

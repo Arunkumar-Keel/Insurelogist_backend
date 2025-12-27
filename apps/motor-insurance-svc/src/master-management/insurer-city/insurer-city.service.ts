@@ -9,19 +9,18 @@ import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { CityValue } from "../interface/insurer-city.interface";
 import { ResponseFactory } from "@app/shared";
 import { PrismaService } from "../../prisma/prisma.service";
-import { DynamicGrpcValidationService } from "@app/shared/grpc/dynamic-grpc-validation.service";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 @Injectable()
 export class InsurerCityService {
-
-      private readonly repo: RepositoryService;
+  private readonly repo: RepositoryService;
 
   constructor(
-     prisma: PrismaService,
+    prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
     @Inject("LOGGER") private readonly logger: Logger
   ) {
-    this.repo = new RepositoryService(prisma)
+    this.repo = new RepositoryService(prisma);
   }
 
   private async enrichInsurerCityWithNames(city: any) {
@@ -86,9 +85,7 @@ export class InsurerCityService {
       );
 
       if (!isInsurerDistrictIdExists) {
-        ResponseFactory.notFound(
-           `insurer district do not exists`,
-        );
+        ResponseFactory.notFound(`insurer district do not exists`);
       }
 
       const created = await this.repo.create<CityValue, Partial<CityValue>>(
@@ -141,19 +138,19 @@ export class InsurerCityService {
         .catch((err) => console.error("Audit log failed", err));
 
       if (error.code === "P2002") {
-      throw ResponseFactory.badRequest(
-         "City with this code or name already exists",
+        throw ResponseFactory.badRequest(
+          "City with this code or name already exists"
         );
       }
 
       if (error.code === "P2003") {
-       throw  ResponseFactory.notFound(
-         `Referenced entity not found: ${error.meta?.field_name || "unknown field"}`,
+        throw ResponseFactory.notFound(
+          `Referenced entity not found: ${error.meta?.field_name || "unknown field"}`
         );
       }
 
-     throw ResponseFactory.internalError(
-         error.message || "Internal server error",
+      throw ResponseFactory.internalError(
+        error.message || "Internal server error"
       );
     }
   }
@@ -181,9 +178,7 @@ export class InsurerCityService {
           `City with ID ${id} not found`
         );
 
-      throw  ResponseFactory.notFound(
-          `City with ID ${id} not found`,
-        );
+        throw ResponseFactory.notFound(`City with ID ${id} not found`);
       }
       this.logger.info(
         { action: "GET_INSURER_CITY_SUCCESS", cityId: id },
@@ -317,9 +312,7 @@ export class InsurerCityService {
         where: { id },
       });
       if (!existing || existing.isDeleted) {
-      throw  ResponseFactory.notFound(
-         `City with ID ${id} not found`
-        );
+        throw ResponseFactory.notFound(`City with ID ${id} not found`);
       }
 
       if (dto.name && dto.name !== existing.name) {
@@ -338,8 +331,8 @@ export class InsurerCityService {
             action: "UPDATE_CITY_DUPLICATE",
             name: existing.id,
           });
-         throw ResponseFactory.conflict(
-            `City "${dto.name}" already exists in this district`,
+          throw ResponseFactory.conflict(
+            `City "${dto.name}" already exists in this district`
           );
         }
       }
@@ -411,7 +404,7 @@ export class InsurerCityService {
       const notFound = idArray.filter((id) => !foundIds.includes(id));
 
       if (notFound.length > 0) {
-      throw  ResponseFactory.notFound(
+        throw ResponseFactory.notFound(
           `City IDs not found or already deleted: ${notFound.join(", ")}`
         );
       }

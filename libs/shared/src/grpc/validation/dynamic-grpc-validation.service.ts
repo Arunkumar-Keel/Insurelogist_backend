@@ -14,51 +14,72 @@ export class DynamicGrpcValidationService implements OnModuleInit {
   private grpcServices: Map<string, any> = new Map();
 
   constructor(
-    @Inject('MASTER_MANAGEMENT_PACKAGE') private readonly masterClient: ClientGrpc,
-    @Inject('API_ENGINE_PACKAGE') private readonly apiEngineClient: ClientGrpc,
-    @Inject('MOTOR_INSURER_PACKAGE') private readonly motorInsurerClient: ClientGrpc,
+    @Inject("MASTER_MANAGEMENT") private readonly masterClient: ClientGrpc,
+    @Inject("API_ENGINE") private readonly apiEngineClient: ClientGrpc,
+    @Inject("MOTOR_INSURANCE")
+    private readonly motorInsurerClient: ClientGrpc
   ) {
-    this.logger.log('DynamicGrpcValidationService constructor initialized');
+    this.logger.log("DynamicGrpcValidationService constructor initialized");
   }
 
   onModuleInit() {
-    this.logger.log('Starting gRPC service registration...');
+    this.logger.log("Starting gRPC service registration...");
 
     // Wrap in setTimeout to make it non-blocking
     setTimeout(() => {
       // Register Master Management Service
       try {
-        this.registerService('masters', this.masterClient, 'MasterManagementService');
-        this.logger.log('✓ MasterManagementService registered successfully');
+        this.registerService(
+          "masters",
+          this.masterClient,
+          "MasterManagementService"
+        );
+        this.logger.log("✓ MasterManagementService registered successfully");
       } catch (error) {
-        this.logger.warn(`⚠ Failed to register MasterManagementService: ${error.message}`);
-        this.logger.warn('  Master Management Service is unavailable');
+        this.logger.warn(
+          `⚠ Failed to register MasterManagementService: ${error.message}`
+        );
+        this.logger.warn("  Master Management Service is unavailable");
       }
 
       // Register API Engine Service
       try {
-        this.registerService('api_engine', this.apiEngineClient, 'ApiEngineService');
-        this.logger.log('✓ ApiEngineService registered successfully');
+        this.registerService(
+          "api_engine",
+          this.apiEngineClient,
+          "ApiEngineService"
+        );
+        this.logger.log("✓ ApiEngineService registered successfully");
       } catch (error) {
-        this.logger.warn(`⚠ Failed to register ApiEngineService: ${error.message}`);
-        this.logger.warn('  API Engine Service is unavailable');
+        this.logger.warn(
+          `⚠ Failed to register ApiEngineService: ${error.message}`
+        );
+        this.logger.warn("  API Engine Service is unavailable");
       }
 
       // Register Motor Insurer Service
       try {
-        this.registerService('motor_insurer', this.motorInsurerClient, 'MotorInsuranceService'); // Update service name to match your proto
-        this.logger.log('✓ MotorInsurerService registered successfully');
+        this.registerService(
+          "motor_insurer",
+          this.motorInsurerClient,
+          "MotorInsuranceService"
+        ); // Update service name to match your proto
+        this.logger.log("✓ MotorInsurerService registered successfully");
       } catch (error) {
-        this.logger.warn(`⚠ Failed to register MotorInsurerService: ${error.message}`);
-        this.logger.warn('  Motor Insurer Service is unavailable');
+        this.logger.warn(
+          `⚠ Failed to register MotorInsurerService: ${error.message}`
+        );
+        this.logger.warn("  Motor Insurer Service is unavailable");
       }
 
       // Summary
       const availableServices = Array.from(this.grpcServices.keys());
       if (availableServices.length > 0) {
-        this.logger.log(`Available gRPC services: ${availableServices.join(', ')}`);
+        this.logger.log(
+          `Available gRPC services: ${availableServices.join(", ")}`
+        );
       } else {
-        this.logger.warn('No gRPC services are currently available');
+        this.logger.warn("No gRPC services are currently available");
       }
     }, 0);
   }
@@ -66,7 +87,11 @@ export class DynamicGrpcValidationService implements OnModuleInit {
   /**
    * Register a gRPC service for use
    */
-  private registerService(key: string, client: ClientGrpc, serviceName: string) {
+  private registerService(
+    key: string,
+    client: ClientGrpc,
+    serviceName: string
+  ) {
     const service = client.getService<any>(serviceName);
     this.grpcServices.set(key, service);
   }
@@ -92,7 +117,7 @@ export class DynamicGrpcValidationService implements OnModuleInit {
 
     const method = service[methodName];
 
-    if (!method || typeof method !== 'function') {
+    if (!method || typeof method !== "function") {
       throw new RpcException({
         code: status.INTERNAL,
         message: `Method '${methodName}' not found in service '${serviceName}'`,
@@ -103,22 +128,21 @@ export class DynamicGrpcValidationService implements OnModuleInit {
       const result = await method(params).toPromise();
 
       if (!result) {
-        throw new Error('Entity not found');
+        throw new Error("Entity not found");
       }
-     
+
       return options.returnData ? result : undefined;
     } catch (err) {
       const errorMessage =
         options.customErrorMessage ||
         `${entityDisplayName} with ${JSON.stringify(params)} does not exist`;
-     
+
       throw new RpcException({
         code: status.NOT_FOUND,
         message: errorMessage,
       });
     }
   }
-
 
   /**
    * Verify multiple entities in parallel
@@ -137,7 +161,14 @@ export class DynamicGrpcValidationService implements OnModuleInit {
 
     await Promise.all(
       verifications.map(async (verification) => {
-        const { serviceName, methodName, params, entityDisplayName, options, key } = verification;
+        const {
+          serviceName,
+          methodName,
+          params,
+          entityDisplayName,
+          options,
+          key,
+        } = verification;
 
         const result = await this.verify(
           serviceName,
@@ -176,7 +207,7 @@ export class DynamicGrpcValidationService implements OnModuleInit {
 
     const method = service[methodName];
 
-    if (!method || typeof method !== 'function') {
+    if (!method || typeof method !== "function") {
       throw new RpcException({
         code: status.INTERNAL,
         message: `Method '${methodName}' not found in service '${serviceName}'`,
@@ -202,7 +233,9 @@ export class DynamicGrpcValidationService implements OnModuleInit {
     params: Record<string, any>
   ): Promise<boolean> {
     try {
-      await this.verify(serviceName, methodName, params, 'Entity', { returnData: false });
+      await this.verify(serviceName, methodName, params, "Entity", {
+        returnData: false,
+      });
       return true;
     } catch {
       return false;

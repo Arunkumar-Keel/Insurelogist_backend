@@ -1,21 +1,24 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
-import { CreateInsurerModelDto, UpdateInsurerModelDto } from '../model/dtos/insurer-veh-model.dto';
-import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { ResponseFactory } from '@app/shared';
-import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
+import { Injectable, Logger } from "@nestjs/common";
+import { PrismaService } from "../../prisma/prisma.service";
+import {
+  CreateInsurerModelDto,
+  UpdateInsurerModelDto,
+} from "../model/dtos/insurer-veh-model.dto";
+import { RepositoryService } from "@app/shared/repositories/prisma.respository";
+import { ResponseFactory } from "@app/shared";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 
 @Injectable()
 export class InsurerModelService {
   private readonly logger = new Logger(InsurerModelService.name);
   private readonly MAX_BATCH_SIZE = 50;
-    private readonly repo: RepositoryService;
-  
+  private readonly repo: RepositoryService;
+
   constructor(
     private readonly prisma: PrismaService,
-    private readonly grpcValidator: DynamicGrpcValidationService,
+    private readonly grpcValidator: DynamicGrpcValidationService
   ) {
-                this.repo = new RepositoryService(prisma)
+    this.repo = new RepositoryService(prisma);
   }
 
   private async fetchInsurersInBatch(ids: string[]): Promise<Map<string, any>> {
@@ -28,12 +31,12 @@ export class InsurerModelService {
 
     for (const batch of batches) {
       const results = await Promise.allSettled(
-        batch.map(id =>
+        batch.map((id) =>
           this.grpcValidator.verify(
-            'masters',
-            'GetInsurer',
+            "masters",
+            "GetInsurer",
             { id },
-            'insurer master',
+            "insurer master",
             { returnData: true }
           )
         )
@@ -41,7 +44,7 @@ export class InsurerModelService {
 
       results.forEach((result, index) => {
         const id = batch[index];
-        if (result.status === 'fulfilled' && result.value) {
+        if (result.status === "fulfilled" && result.value) {
           insurerMap.set(id, result.value);
         } else {
           this.logger.warn(`Failed to fetch insurer ${id}`);
@@ -63,12 +66,12 @@ export class InsurerModelService {
 
     for (const batch of batches) {
       const results = await Promise.allSettled(
-        batch.map(id =>
+        batch.map((id) =>
           this.grpcValidator.verify(
-            'masters',
-            'GetModel',
+            "masters",
+            "GetModel",
             { id },
-            'motor model',
+            "motor model",
             { returnData: true }
           )
         )
@@ -76,7 +79,7 @@ export class InsurerModelService {
 
       results.forEach((result, index) => {
         const id = batch[index];
-        if (result.status === 'fulfilled' && result.value) {
+        if (result.status === "fulfilled" && result.value) {
           modelMap.set(id, result.value);
         } else {
           this.logger.warn(`Failed to fetch model ${id}`);
@@ -88,16 +91,18 @@ export class InsurerModelService {
     return modelMap;
   }
 
-  private async fetchInsurerMakesInBatch(ids: string[]): Promise<Map<string, any>> {
+  private async fetchInsurerMakesInBatch(
+    ids: string[]
+  ): Promise<Map<string, any>> {
     if (ids.length === 0) return new Map();
 
     const uniqueIds = [...new Set(ids)];
-    const makes : any = await this.repo.findAll('insurerMake',{
+    const makes: any = await this.repo.findAll("insurerMake", {
       where: { id: { in: uniqueIds } },
-      select: { id: true, name: true }
+      select: { id: true, name: true },
     });
 
-    return new Map(makes.map(make => [make.id, make]));
+    return new Map(makes.map((make) => [make.id, make]));
   }
 
   // ============================================================================
@@ -107,9 +112,11 @@ export class InsurerModelService {
   private async enrichItemsWithNames(items: any[]): Promise<any[]> {
     if (items.length === 0) return [];
 
-    const insurerIds = [...new Set(items.map(i => i.gInsurerId).filter(Boolean))];
-    const modelIds = [...new Set(items.map(i => i.mModelId).filter(Boolean))];
-    const makeIds = [...new Set(items.map(i => i.iMakeId).filter(Boolean))];
+    const insurerIds = [
+      ...new Set(items.map((i) => i.gInsurerId).filter(Boolean)),
+    ];
+    const modelIds = [...new Set(items.map((i) => i.mModelId).filter(Boolean))];
+    const makeIds = [...new Set(items.map((i) => i.iMakeId).filter(Boolean))];
 
     const [insurerMap, modelMap, makeMap] = await Promise.all([
       this.fetchInsurersInBatch(insurerIds),
@@ -117,7 +124,7 @@ export class InsurerModelService {
       this.fetchInsurerMakesInBatch(makeIds),
     ]);
 
-    return items.map(item => ({
+    return items.map((item) => ({
       ...item,
       gInsurerName: insurerMap.get(item.gInsurerId)?.companyName || null,
       mModelName: modelMap.get(item.mModelId)?.name || null,
@@ -129,20 +136,22 @@ export class InsurerModelService {
   // VALIDATION HELPERS
   // ============================================================================
 
-  private async validateRelatedEntities(dto: CreateInsurerModelDto | UpdateInsurerModelDto) {
+  private async validateRelatedEntities(
+    dto: CreateInsurerModelDto | UpdateInsurerModelDto
+  ) {
     const [insurer, motorModel, insurerMake] = await Promise.all([
       this.grpcValidator.verify(
-        'masters',
-        'GetInsurer',
+        "masters",
+        "GetInsurer",
         { id: dto.gInsurerId },
-        'insurer master',
+        "insurer master",
         { returnData: true }
       ),
       this.grpcValidator.verify(
-        'masters',
-        'GetModel',
+        "masters",
+        "GetModel",
         { id: dto.mModelId },
-        'motor model',
+        "motor model",
         { returnData: true }
       ),
       this.prisma.insurerMake.findFirst({
@@ -151,9 +160,7 @@ export class InsurerModelService {
     ]);
 
     if (!insurerMake) {
-     throw ResponseFactory.notFound(
-       `Insurer make does not exist`,
-      );
+      throw ResponseFactory.notFound(`Insurer make does not exist`);
     }
 
     return { insurer, motorModel, insurerMake };
@@ -173,16 +180,17 @@ export class InsurerModelService {
 
   async createModel(dto: CreateInsurerModelDto) {
     try {
-      const { insurer, motorModel, insurerMake } = await this.validateRelatedEntities(dto);
+      const { insurer, motorModel, insurerMake } =
+        await this.validateRelatedEntities(dto);
 
-      const created: any = await this.repo.create('insurerModel',dto );
+      const created: any = await this.repo.create("insurerModel", dto);
 
       return {
         ...created,
         gInsurerName: insurer.companyName || null,
         mModelName: motorModel.name || null,
         iMakeName: insurerMake.name || null,
-        createdBy : insurerMake.createdBy || 'user001'
+        createdBy: insurerMake.createdBy || "user001",
       };
     } catch (error) {
       ResponseFactory.error(error.message);
@@ -190,8 +198,9 @@ export class InsurerModelService {
   }
 
   async getModel(id: string) {
-    const model = await this.repo.findUnique('insurerModel',{ where: { id } });
-    if (!model) ResponseFactory.notFound(`Insurer Model with ID ${id} not found`);
+    const model = await this.repo.findUnique("insurerModel", { where: { id } });
+    if (!model)
+      ResponseFactory.notFound(`Insurer Model with ID ${id} not found`);
 
     const [enrichedModel] = await this.enrichItemsWithNames([model]);
     return enrichedModel;
@@ -202,7 +211,7 @@ export class InsurerModelService {
     limit: number;
     searchTerm?: string;
     sortBy?: string;
-    sortOrder?: 'asc' | 'desc';
+    sortOrder?: "asc" | "desc";
     isActive?: boolean;
     isDeleted?: boolean;
     dropdown?: boolean;
@@ -212,41 +221,49 @@ export class InsurerModelService {
       page,
       limit,
       searchTerm,
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
+      sortBy = "createdAt",
+      sortOrder = "desc",
       isActive,
       isDeleted = false,
       dropdown = false,
       gInsurerId,
     } = filters;
 
-    const allowedSortFields = ['name', 'createdAt', 'updatedAt'];
-    const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
-    const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
+    const allowedSortFields = ["name", "createdAt", "updatedAt"];
+    const orderField = allowedSortFields.includes(sortBy)
+      ? sortBy
+      : "createdAt";
+    const orderDirection = sortOrder === "asc" ? "asc" : "desc";
 
     const where: any = { isDeleted };
     if (isActive !== undefined) where.isActive = isActive;
-    if (searchTerm) where.name = { contains: searchTerm, mode: 'insensitive' };
+    if (searchTerm) where.name = { contains: searchTerm, mode: "insensitive" };
     if (gInsurerId) where.gInsurerId = gInsurerId;
 
-     if (dropdown) {
-    const items = await this.repo.findAll('insurerModel', {
-      where,
-      orderBy: { [orderField]: orderDirection },
-      select: { id: true, name: true , gInsurerId : true, mModelId : true, iMakeId : true}, 
-    });
-    return { items, totalItems: items.length };
-  }
+    if (dropdown) {
+      const items = await this.repo.findAll("insurerModel", {
+        where,
+        orderBy: { [orderField]: orderDirection },
+        select: {
+          id: true,
+          name: true,
+          gInsurerId: true,
+          mModelId: true,
+          iMakeId: true,
+        },
+      });
+      return { items, totalItems: items.length };
+    }
 
     const skip = (page - 1) * limit;
     const [items, totalItems] = await Promise.all([
-      this.repo.findAll('insurerModel',{
+      this.repo.findAll("insurerModel", {
         skip,
         take: limit,
         where,
         orderBy: { [orderField]: orderDirection },
       }),
-      this.repo.count('insurerModel', where ),
+      this.repo.count("insurerModel", where),
     ]);
 
     const enrichedItems = await this.enrichItemsWithNames(items);
@@ -255,16 +272,17 @@ export class InsurerModelService {
   }
 
   async updateModel(id: string, dto: UpdateInsurerModelDto) {
-    const existing = await this.repo.findUnique('insurerModel',{ where: { id } });
-    if (!existing) throw ResponseFactory.notFound(`Insurer Model with ID ${id} not found`);
+    const existing = await this.repo.findUnique("insurerModel", {
+      where: { id },
+    });
+    if (!existing)
+      throw ResponseFactory.notFound(`Insurer Model with ID ${id} not found`);
 
     try {
-      const { insurer, motorModel, insurerMake } = await this.validateRelatedEntities(dto);
+      const { insurer, motorModel, insurerMake } =
+        await this.validateRelatedEntities(dto);
 
-      const updated = await this.repo.update('insurerModel',
-        { id },
-        dto,
-      );
+      const updated = await this.repo.update("insurerModel", { id }, dto);
 
       return {
         ...updated,
@@ -278,7 +296,7 @@ export class InsurerModelService {
   }
 
   async deleteModel(ids: string[]) {
-    const existing: any = await this.repo.findAll('insurerModel',{
+    const existing: any = await this.repo.findAll("insurerModel", {
       where: { id: { in: ids } },
       select: { id: true },
     });
@@ -286,12 +304,15 @@ export class InsurerModelService {
     if (existing.length !== ids.length) {
       const foundIds = existing.map((item) => item.id);
       const notFound = ids.filter((id) => !foundIds.includes(id));
-    throw  ResponseFactory.notFound(`Insurer Model(s) with ID(s) ${notFound.join(', ')} not found`);
+      throw ResponseFactory.notFound(
+        `Insurer Model(s) with ID(s) ${notFound.join(", ")} not found`
+      );
     }
 
-    const result = await this.repo.updateMany('insurerModel',
+    const result = await this.repo.updateMany(
+      "insurerModel",
       { id: { in: ids } },
-      { isDeleted: true },
+      { isDeleted: true }
     );
 
     return { deleted: result.count, ids };
@@ -311,16 +332,16 @@ export class InsurerModelService {
 
     for (const batch of batches) {
       const batchResults = await Promise.allSettled(
-        batch.map(dto => this.createModel(dto))
+        batch.map((dto) => this.createModel(dto))
       );
 
       batchResults.forEach((result, index) => {
-        if (result.status === 'fulfilled') {
+        if (result.status === "fulfilled") {
           results.success.push(result.value);
         } else {
           results.failed.push({
             dto: batch[index],
-            error: result.reason.message || 'Unknown error',
+            error: result.reason.message || "Unknown error",
           });
         }
       });

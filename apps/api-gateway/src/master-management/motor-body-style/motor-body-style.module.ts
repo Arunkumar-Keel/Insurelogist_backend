@@ -1,12 +1,10 @@
-import { forwardRef, Module } from '@nestjs/common';
-import { MasterManagementModule } from '../master-management.module';
-import { MotorBodyStyleController } from './motor-body-style.controller';
-import { MotorBodyStyleService } from './motor-body-style.service';
+import { Module } from "@nestjs/common";
+import { MotorBodyStyleController } from "./motor-body-style.controller";
+import { MotorBodyStyleService } from "./motor-body-style.service";
+import { GrpcModule } from "@app/shared";
 
 @Module({
-   imports: [
-        forwardRef(() => MasterManagementModule), 
-      ],
+  imports: [GrpcModule],
   controllers: [MotorBodyStyleController],
   providers: [MotorBodyStyleService],
 })

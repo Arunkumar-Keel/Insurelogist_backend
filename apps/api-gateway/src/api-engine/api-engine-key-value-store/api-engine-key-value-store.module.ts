@@ -1,12 +1,10 @@
-import { forwardRef, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { ApiEngineKeyValueStoreService } from './api-engine-key-value-store.service';
 import { ApiEngineKeyValueStoreController } from './api-engine-key-value-store.controller';
-import { ApiEngineModule } from '../api-engine.module';
+import { GrpcModule } from '@app/shared';
 
 @Module({
-   imports: [
-            forwardRef(() => ApiEngineModule), 
-          ],
+  imports: [GrpcModule],
   controllers: [ApiEngineKeyValueStoreController],
   providers: [ApiEngineKeyValueStoreService],
 })

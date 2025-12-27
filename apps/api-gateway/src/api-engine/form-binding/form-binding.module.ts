@@ -1,13 +1,11 @@
-import { forwardRef, Module } from '@nestjs/common';
-import { ApiEngineModule } from '../api-engine.module';
+import { Module } from '@nestjs/common';
 import { FormBindingController } from './form-binding.controller';
 import { FormBindingService } from './form-binding.service';
+import { GrpcModule } from '@app/shared';
 
 
 @Module({
-   imports: [
-        forwardRef(() => ApiEngineModule), 
-      ],
+  imports: [GrpcModule],
   controllers: [FormBindingController],
   providers: [FormBindingService],
 })

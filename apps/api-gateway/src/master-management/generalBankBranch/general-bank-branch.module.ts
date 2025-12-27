@@ -1,12 +1,10 @@
-import { forwardRef, Module } from '@nestjs/common';
-import { MasterManagementModule } from '../master-management.module';
-import { GeneralBankBranchController } from './general-bank-branch.controller';
-import { GeneralBankBranchService } from './general-banl-branch.service';
+import { Module } from "@nestjs/common";
+import { GeneralBankBranchController } from "./general-bank-branch.controller";
+import { GeneralBankBranchService } from "./general-banl-branch.service";
+import { GrpcModule } from "@app/shared";
 
 @Module({
-   imports: [
-        forwardRef(() => MasterManagementModule), 
-      ],
+  imports: [GrpcModule],
   controllers: [GeneralBankBranchController],
   providers: [GeneralBankBranchService],
 })

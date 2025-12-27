@@ -1,40 +1,47 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
-import { CreateInsurerVehBodyStyleDto, UpdateInsurerVehBodyStyleDto } from '../model/dtos/insurer-bank-style.dto';
-import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
-import type { Logger } from 'pino';
-import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { ResponseFactory } from '@app/shared';
-import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
+import { Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { PrismaService } from "../../prisma/prisma.service";
+import {
+  CreateInsurerVehBodyStyleDto,
+  UpdateInsurerVehBodyStyleDto,
+} from "../model/dtos/insurer-bank-style.dto";
+import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
+import type { Logger } from "pino";
+import { RepositoryService } from "@app/shared/repositories/prisma.respository";
+import { ResponseFactory } from "@app/shared";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 @Injectable()
 export class InsurerVehicleBodyStyleService {
-    private readonly repo: RepositoryService;
-  
+  private readonly repo: RepositoryService;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
-     private readonly auditHelper: AuditPublisher,
-    @Inject('LOGGER') private readonly logger: Logger,
+    private readonly auditHelper: AuditPublisher,
+    @Inject("LOGGER") private readonly logger: Logger
   ) {
-                this.repo = new RepositoryService(prisma)
+    this.repo = new RepositoryService(prisma);
   }
 
   private async enrichBodyStyleData(bodyStyle: any) {
     const [insurer, mBodyStyle] = await Promise.all([
-      this.grpcValidator.verify(
-        'masters',
-        'GetInsurer',
-        { id: bodyStyle.gInsurerId },
-        'insurer master',
-        { returnData: true }
-      ).catch(() => null),
-      this.grpcValidator.verify(
-        'masters',
-        'GetBodyStyle',
-        { id: bodyStyle.mBodyStyleId },
-        'motor body style',
-        { returnData: true }
-      ).catch(() => null),
+      this.grpcValidator
+        .verify(
+          "masters",
+          "GetInsurer",
+          { id: bodyStyle.gInsurerId },
+          "insurer master",
+          { returnData: true }
+        )
+        .catch(() => null),
+      this.grpcValidator
+        .verify(
+          "masters",
+          "GetBodyStyle",
+          { id: bodyStyle.mBodyStyleId },
+          "motor body style",
+          { returnData: true }
+        )
+        .catch(() => null),
     ]);
 
     return {
@@ -44,226 +51,248 @@ export class InsurerVehicleBodyStyleService {
     };
   }
 
-  async createVehicleBodyStyle(payload: { meta?: any } &  CreateInsurerVehBodyStyleDto) {
-   const { meta, ...dto } = payload;
+  async createVehicleBodyStyle(
+    payload: { meta?: any } & CreateInsurerVehBodyStyleDto
+  ) {
+    const { meta, ...dto } = payload;
     try {
+      const [insurer, isMBodyStyleExists] = await Promise.all([
+        this.grpcValidator.verify(
+          "masters",
+          "GetInsurer",
+          { id: dto.gInsurerId },
+          "insurer master",
+          { returnData: true }
+        ),
+        this.grpcValidator.verify(
+          "masters",
+          "GetBodyStyle",
+          { id: dto.mBodyStyleId },
+          "motor body style",
+          { returnData: true }
+        ),
+      ]);
 
-    const [insurer, isMBodyStyleExists] = await Promise.all([
-      this.grpcValidator.verify(
-        'masters',
-        'GetInsurer',
-        { id: dto.gInsurerId },
-        'insurer master',
-        { returnData: true }
-      ),
-      this.grpcValidator.verify(
-        'masters',
-        'GetBodyStyle',
-        { id: dto.mBodyStyleId },
-        'motor body style',
-        { returnData: true }
-      ),
-    ]);
-
-    const create: any = await this.repo.create('insurerBodyStyle',{
+      const create: any = await this.repo.create("insurerBodyStyle", {
         gInsurerId: dto.gInsurerId,
         mBodyStyleId: dto.mBodyStyleId,
         code: dto.code,
         name: dto.name,
         iBodyTypeId: dto.iBodyTypeId,
         isActive: dto.isActive ?? true,
-        createdBy: 'user001',
-    });
-this.logger.info({
-        action: 'CREATE_BODY_STYLE_SUCCESS',
+        createdBy: "user001",
+      });
+      this.logger.info({
+        action: "CREATE_BODY_STYLE_SUCCESS",
         name: create.name,
         id: create.id,
         user: meta?.userId,
       });
-      await this.auditHelper.log({
-        actionDesc: 'CREATE',
-        entityId: create.id,
-        sourceService: 'insurer-service',
-        severity: 'INFO',
-        fullAfterData: create,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
-    return {
-      ...create,
-      gInsurerName: insurer.companyName || null,
-      mBodyStleName: isMBodyStyleExists.name || null,
-    };
-  }catch(error){
- this.logger.error({
-        action: 'CREATE_BODY_STYLE_ERROR',
+      await this.auditHelper
+        .log({
+          actionDesc: "CREATE",
+          entityId: create.id,
+          sourceService: "insurer-service",
+          severity: "INFO",
+          fullAfterData: create,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) => console.error("Audit log failed", err));
+      return {
+        ...create,
+        gInsurerName: insurer.companyName || null,
+        mBodyStleName: isMBodyStyleExists.name || null,
+      };
+    } catch (error) {
+      this.logger.error({
+        action: "CREATE_BODY_STYLE_ERROR",
         message: error.message,
         stack: error.stack,
         name: dto.name,
       });
-      await this.auditHelper.log({
-        actionDesc: 'CREATE',
-        sourceService: 'insurer-service',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack, name: dto.name },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
+      await this.auditHelper
+        .log({
+          actionDesc: "CREATE",
+          sourceService: "insurer-service",
+          severity: "ERROR",
+          metadata: {
+            error: error.message,
+            stack: error.stack,
+            name: dto.name,
+          },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) => console.error("Audit log failed", err));
       throw error;
-  }
-  }
-
-  async getVehicleBodyStyle(id: string,meta?: any) {
-        try {
-
- const bodyStyle : any= await this.repo.findUnique('insurerBodyStyle',{
-  where: { id, isDeleted: false },
-  include: {
-    insurerBodyType: {
-      select: {
-        id: true,
-        name: true,
-        code: true,
-      },
-    },
-  },
-});
-
-    if (!bodyStyle) {
-    throw  ResponseFactory.notFound(`Vehicle body style with ID ${id} not found`);
     }
-    this.logger.info({
-        action: 'GET_BODY_STYLE_SUCCESS',
+  }
+
+  async getVehicleBodyStyle(id: string, meta?: any) {
+    try {
+      const bodyStyle: any = await this.repo.findUnique("insurerBodyStyle", {
+        where: { id, isDeleted: false },
+        include: {
+          insurerBodyType: {
+            select: {
+              id: true,
+              name: true,
+              code: true,
+            },
+          },
+        },
+      });
+
+      if (!bodyStyle) {
+        throw ResponseFactory.notFound(
+          `Vehicle body style with ID ${id} not found`
+        );
+      }
+      this.logger.info({
+        action: "GET_BODY_STYLE_SUCCESS",
         id: bodyStyle.id,
         name: bodyStyle.name,
       });
-      await this.auditHelper.log({
-        actionDesc: 'VIEW',
-        entityId: bodyStyle.id,
-        sourceService: 'insurer-service',
-        severity: 'INFO',
-        fullAfterData: bodyStyle,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
+      await this.auditHelper
+        .log({
+          actionDesc: "VIEW",
+          entityId: bodyStyle.id,
+          sourceService: "insurer-service",
+          severity: "INFO",
+          fullAfterData: bodyStyle,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) => console.error("Audit log failed", err));
 
-    return this.enrichBodyStyleData(bodyStyle);
-  }catch(error){
-    this.logger.error({
-        action: 'GET_BODY_STYLE_ERROR',
+      return this.enrichBodyStyleData(bodyStyle);
+    } catch (error) {
+      this.logger.error({
+        action: "GET_BODY_STYLE_ERROR",
         message: error.message,
         stack: error.stack,
         id,
       });
 
-      await this.auditHelper.log({
-        actionDesc: 'VIEW',
-        entityId: id,
-        sourceService: 'insurer-service',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
+      await this.auditHelper
+        .log({
+          actionDesc: "VIEW",
+          entityId: id,
+          sourceService: "insurer-service",
+          severity: "ERROR",
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) => console.error("Audit log failed", err));
 
       throw error;
-  }
+    }
   }
 
-  async updateVehicleBodyStyle(dto: { id: string } & UpdateInsurerVehBodyStyleDto,meta?: any) {
-        const { id, ...updateData } = dto;
+  async updateVehicleBodyStyle(
+    dto: { id: string } & UpdateInsurerVehBodyStyleDto,
+    meta?: any
+  ) {
+    const { id, ...updateData } = dto;
     try {
+      const existing = await this.prisma.insurerBodyStyle.findUnique({
+        where: { id: dto.id, isDeleted: false },
+      });
+      if (!existing) {
+        throw ResponseFactory.notFound(
+          `Vehicle body style with ID ${dto.id} not found`
+        );
+      }
 
-    const existing = await this.prisma.insurerBodyStyle.findUnique({
-      where: { id: dto.id, isDeleted: false },
-    });
-    if (!existing) {
-     throw ResponseFactory.notFound(`Vehicle body style with ID ${dto.id} not found`);
-    }
+      if (dto.gInsurerId) {
+        await this.grpcValidator.verify(
+          "masters",
+          "GetInsurer",
+          { id: dto.gInsurerId },
+          "insurer master",
+          { returnData: true }
+        );
+      }
 
-    if (dto.gInsurerId) {
-      await this.grpcValidator.verify(
-        'masters',
-        'GetInsurer',
-        { id: dto.gInsurerId },
-        'insurer master',
-        { returnData: true }
+      if (dto.mBodyStyleId) {
+        await this.grpcValidator.verify(
+          "masters",
+          "GetBodyStyle",
+          { id: dto.mBodyStyleId },
+          "motor body style",
+          { returnData: true }
+        );
+      }
+
+      const updated: any = await this.repo.update(
+        "insurerBodyStyle",
+        { id: dto.id },
+        {
+          gInsurerId: dto.gInsurerId,
+          mBodyStyleId: dto.mBodyStyleId,
+          code: dto.code,
+          name: dto.name,
+          iBodyTypeId: dto.iBodyTypeId,
+          isActive: dto.isActive,
+          updatedBy: "useroo2",
+          updatedAt: new Date(),
+        }
       );
-    }
-
-    if (dto.mBodyStyleId) {
-      await this.grpcValidator.verify(
-        'masters',
-        'GetBodyStyle',
-        { id: dto.mBodyStyleId },
-        'motor body style',
-        { returnData: true }
-      );
-    }
-
-    const updated: any = await this.repo.update('insurerBodyStyle',
-      { id: dto.id },
-     {
-        gInsurerId: dto.gInsurerId,
-        mBodyStyleId: dto.mBodyStyleId,
-        code: dto.code,
-        name: dto.name,
-        iBodyTypeId: dto.iBodyTypeId,
-        isActive: dto.isActive,
-        updatedBy: 'useroo2',
-        updatedAt: new Date(),
-      },
-    );
- this.logger.info({
-        action: 'UPDATE_BODY_STYLE_SUCCESS',
+      this.logger.info({
+        action: "UPDATE_BODY_STYLE_SUCCESS",
         id: updated.id,
         name: updated.name,
       });
-      await this.auditHelper.log({
-        actionDesc: 'UPDATE',
-        entityId: updated.id,
-        entityTypeId: 'insurerBodyStyle',
-        sourceService: 'insurer-service',
-        severity: 'INFO',
-        fullBeforeData: existing,
-        fullAfterData: updated,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
-    return this.enrichBodyStyleData(updated);
-  }catch(error){
-     this.logger.error({
-        action: 'UPDATE_BODY_STYLE_ERROR',
+      await this.auditHelper
+        .log({
+          actionDesc: "UPDATE",
+          entityId: updated.id,
+          entityTypeId: "insurerBodyStyle",
+          sourceService: "insurer-service",
+          severity: "INFO",
+          fullBeforeData: existing,
+          fullAfterData: updated,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) => console.error("Audit log failed", err));
+      return this.enrichBodyStyleData(updated);
+    } catch (error) {
+      this.logger.error({
+        action: "UPDATE_BODY_STYLE_ERROR",
         message: error.message,
         stack: error.stack,
         id,
       });
 
-      await this.auditHelper.log({
-        actionDesc: 'UPDATE',
-        entityId: id,
-        entityTypeId: 'insurerBodyStyle',
-        sourceService: 'insurer-service',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
+      await this.auditHelper
+        .log({
+          actionDesc: "UPDATE",
+          entityId: id,
+          entityTypeId: "insurerBodyStyle",
+          sourceService: "insurer-service",
+          severity: "ERROR",
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) => console.error("Audit log failed", err));
       throw error;
-
-  }
+    }
   }
 
   async listVehicleBodyStyle(filters: {
@@ -271,7 +300,7 @@ this.logger.info({
     limit: number;
     searchTerm?: string;
     sortBy?: string;
-    sortOrder?: 'asc' | 'desc';
+    sortOrder?: "asc" | "desc";
     isActive?: boolean;
     dropdown?: boolean;
     createdBy?: string;
@@ -284,8 +313,8 @@ this.logger.info({
       page,
       limit,
       searchTerm,
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
+      sortBy = "createdAt",
+      sortOrder = "desc",
       isActive,
       dropdown = false,
       createdBy,
@@ -296,9 +325,11 @@ this.logger.info({
     } = filters;
     const skip = (page - 1) * limit;
 
-    const allowedSortFields = ['name', 'code', 'createdAt', 'updatedAt'];
-    const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
-    const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
+    const allowedSortFields = ["name", "code", "createdAt", "updatedAt"];
+    const orderField = allowedSortFields.includes(sortBy)
+      ? sortBy
+      : "createdAt";
+    const orderDirection = sortOrder === "asc" ? "asc" : "desc";
 
     const where: any = { isDeleted: false };
 
@@ -310,8 +341,8 @@ this.logger.info({
     if (isActive !== undefined) where.isActive = isActive;
     if (searchTerm) {
       where.OR = [
-        { name: { contains: searchTerm, mode: 'insensitive' } },
-        { code: { contains: searchTerm, mode: 'insensitive' } },
+        { name: { contains: searchTerm, mode: "insensitive" } },
+        { code: { contains: searchTerm, mode: "insensitive" } },
       ];
     }
 
@@ -339,84 +370,91 @@ this.logger.info({
           insurerBodyType: { select: { id: true, name: true, code: true } },
         };
 
-    const [items, totalItems] : any = await Promise.all([
-      this.repo.findAll('insurerBodyStyle',{
+    const [items, totalItems]: any = await Promise.all([
+      this.repo.findAll("insurerBodyStyle", {
         skip,
         take: limit,
         where,
         orderBy: { [orderField]: orderDirection },
         select: selectFields,
       }),
-      this.repo.count('insurerBodyStyle',where  ),
+      this.repo.count("insurerBodyStyle", where),
     ]);
 
     const enrichedItems = await Promise.all(
-      items.map(item => this.enrichBodyStyleData(item))
+      items.map((item) => this.enrichBodyStyleData(item))
     );
 
     return { items: enrichedItems, totalItems };
   }
 
-  async deleteVehicleBodyStyle(ids: string[],meta?: any) {
-        try {
+  async deleteVehicleBodyStyle(ids: string[], meta?: any) {
+    try {
+      const existing: any = await this.repo.findAll("insurerBodyStyle", {
+        where: {
+          id: { in: ids },
+          isDeleted: false,
+        },
+        select: { id: true },
+      });
+      const foundIds = existing.map((item) => item.id);
 
-    const existing: any = await this.repo.findAll('insurerBodyStyle',{
-      where: {
-        id: { in: ids },
-        isDeleted: false,
-      },
-      select: { id: true },
-    });
-      const foundIds = existing.map(item => item.id);
+      if (existing.length !== ids.length) {
+        const notFoundIds = ids.filter((id) => !foundIds.includes(id));
+        throw ResponseFactory.notFound(
+          `Vehicle body style(s) with ID(s) ${notFoundIds.join(", ")} not found or already deleted`
+        );
+      }
 
-    if (existing.length !== ids.length) {
-      const notFoundIds = ids.filter(id => !foundIds.includes(id));
-     throw ResponseFactory.notFound(
-        `Vehicle body style(s) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`
+      await this.repo.updateMany(
+        "insurerBodyStyle",
+        { id: { in: ids } },
+        {
+          isDeleted: true,
+          deletedAt: new Date(),
+          deletedBy: "user001",
+        }
       );
-    }
-
-    await this.repo.updateMany('insurerBodyStyle',
-       { id: { in: ids } },
-       {
-        isDeleted: true,
-        deletedAt: new Date(),
-        deletedBy: 'user001',
-      },
-    );
- this.logger.info(
-        { action: 'DELETE_BODY_TYPE_SUCCESS', ids: foundIds },
-        'body type(s) marked as deleted successfully',
+      this.logger.info(
+        { action: "DELETE_BODY_TYPE_SUCCESS", ids: foundIds },
+        "body type(s) marked as deleted successfully"
       );
-      await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
-        entityId: foundIds.join(','),
-        actionDesc: 'DELETE',
-        sourceService: 'insurer-service',
-        severity: 'INFO',
-        metadata: { deletedIds: foundIds },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
-  
-  }catch(error){
- this.logger.error(
-        { action: 'DELETE_BODYTYPE_ERROR', error: error.message, stack: error.stack },
-        'Error occurred while deleting insurer'
+      await this.auditHelper
+        .log({
+          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+          entityId: foundIds.join(","),
+          actionDesc: "DELETE",
+          sourceService: "insurer-service",
+          severity: "INFO",
+          metadata: { deletedIds: foundIds },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) => console.error("Audit log failed", err));
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "DELETE_BODYTYPE_ERROR",
+          error: error.message,
+          stack: error.stack,
+        },
+        "Error occurred while deleting insurer"
       );
-      await this.auditHelper.log({
-        actionDesc: 'DELETE',
-        sourceService: 'insurer-service',
-        severity: 'ERROR',
-        metadata: { error: error.message },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
+      await this.auditHelper
+        .log({
+          actionDesc: "DELETE",
+          sourceService: "insurer-service",
+          severity: "ERROR",
+          metadata: { error: error.message },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) => console.error("Audit log failed", err));
       throw error;
-  }
+    }
   }
 }

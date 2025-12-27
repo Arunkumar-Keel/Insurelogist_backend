@@ -1,12 +1,10 @@
-import { forwardRef, Module } from '@nestjs/common';
-import { PincodeService } from './pincode.service';
-import { PincodeController } from './pincode.controller';
-import { MasterManagementModule } from '../master-management.module';
+import { Module } from "@nestjs/common";
+import { PincodeService } from "./pincode.service";
+import { PincodeController } from "./pincode.controller";
+import { GrpcModule } from "@app/shared";
 
 @Module({
-   imports: [
-      forwardRef(() => MasterManagementModule),
-    ],
+  imports: [GrpcModule],
   controllers: [PincodeController],
   providers: [PincodeService],
 })

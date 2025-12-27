@@ -1,13 +1,13 @@
-import { Module } from '@nestjs/common';
-import { InsurerDistrictService } from './insurer-district.service';
-import { InsurerDistrictController } from './insurer-district.controller';
-import { PrismaService } from '../../prisma/prisma.service';
-import { AuditModule } from '@app/shared/audit-log/audit.module';
-import { GrpcModule } from '@app/shared/grpc/grpc-module';
+import { Module } from "@nestjs/common";
+import { InsurerDistrictService } from "./insurer-district.service";
+import { InsurerDistrictController } from "./insurer-district.controller";
+import { PrismaService } from "../../prisma/prisma.service";
+import { AuditModule } from "@app/shared/audit-log/audit.module";
+import { GrpcValidationModule } from "@app/shared/grpc/validation/grpc-validation.module";
 
 @Module({
-  imports:[GrpcModule,AuditModule],
+  imports: [GrpcValidationModule, AuditModule],
   controllers: [InsurerDistrictController],
-  providers: [InsurerDistrictService,PrismaService],
+  providers: [InsurerDistrictService, PrismaService],
 })
 export class InsurerDistrictModule {}

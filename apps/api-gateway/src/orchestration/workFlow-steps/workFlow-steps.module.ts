@@ -1,12 +1,10 @@
-import { forwardRef, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { WorkflowStepController } from './workFlow-steps.controller';
 import { WorkflowStepService } from './workFlow-steps.service';
-import { OrchestrationModule } from '../orchestration.module';
+import { GrpcModule } from '@app/shared';
 
 @Module({
-  imports: [
-              forwardRef(() => OrchestrationModule), 
-            ],
+  imports: [GrpcModule],
   controllers: [WorkflowStepController],
   providers: [WorkflowStepService],
 })

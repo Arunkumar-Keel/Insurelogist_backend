@@ -1,12 +1,10 @@
-import { forwardRef, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { VerificationService } from './verification.service';
 import { VerificationController } from './verification.controller';
-import { InsurelogistModule } from '../insurelogist.module';
+import { GrpcModule } from '@app/shared';
 
 @Module({
-  imports: [
-        forwardRef(() => InsurelogistModule), 
-      ],
+  imports: [GrpcModule],
   controllers: [VerificationController],
   providers: [VerificationService],
 })

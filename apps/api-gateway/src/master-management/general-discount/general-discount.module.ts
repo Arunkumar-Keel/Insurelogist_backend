@@ -1,12 +1,10 @@
-import { forwardRef, Module } from '@nestjs/common';
-import { GeneralDiscountService } from './general-discount.service';
-import { GeneralDiscountController } from './general-discount.controller';
-import { MasterManagementModule } from '../master-management.module';
+import { Module } from "@nestjs/common";
+import { GeneralDiscountService } from "./general-discount.service";
+import { GeneralDiscountController } from "./general-discount.controller";
+import { GrpcModule } from "@app/shared";
 
 @Module({
-  imports: [
-        forwardRef(() => MasterManagementModule),
-      ],
+  imports: [GrpcModule],
   controllers: [GeneralDiscountController],
   providers: [GeneralDiscountService],
 })

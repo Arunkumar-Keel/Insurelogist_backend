@@ -1,60 +1,62 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
+import { Inject, Injectable } from "@nestjs/common";
+import { PrismaService } from "../../prisma/prisma.service";
 import {
   CreateInsurerDiscountDto,
   UpdateInsurerDiscountDto,
-} from './dto/insurer-discount.dto';
-import { buildQueryOptions } from '@app/shared/utils/query-utils';
-import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
-import type { Logger } from 'pino';
-import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { ResponseFactory } from '@app/shared';
-import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
+} from "./dto/insurer-discount.dto";
+import { buildQueryOptions } from "@app/shared/utils/query-utils";
+import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
+import type { Logger } from "pino";
+import { RepositoryService } from "@app/shared/repositories/prisma.respository";
+import { ResponseFactory } from "@app/shared";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 
 @Injectable()
 export class InsurerDiscountService {
-        private readonly repo: RepositoryService;
-  
+  private readonly repo: RepositoryService;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
-    @Inject('LOGGER') private readonly logger: Logger,
+    @Inject("LOGGER") private readonly logger: Logger
   ) {
-   this.repo = new RepositoryService(prisma)
+    this.repo = new RepositoryService(prisma);
   }
 
-  async createInsurerDiscount(payload: { meta?: any } & CreateInsurerDiscountDto) {
+  async createInsurerDiscount(
+    payload: { meta?: any } & CreateInsurerDiscountDto
+  ) {
     const { meta, ...dto } = payload;
     try {
       const [insurer, discount, product, policyType] = await Promise.all([
         this.grpcValidator.verify(
-          'masters',
-          'GetInsurer',
+          "masters",
+          "GetInsurer",
           { id: dto.gInsurerId },
-          'insurer master',
-          { returnData: true },
+          "insurer master",
+          { returnData: true }
         ),
         this.grpcValidator.verify(
-          'masters',
-          'GetGeneralDiscount',
+          "masters",
+          "GetGeneralDiscount",
           { id: dto.gDiscountId },
-          'general discount',
-          { returnData: true },
+          "general discount",
+          { returnData: true }
         ),
         this.grpcValidator.verify(
-          'masters',
-          'GetGeneralKeyValueStore',
+          "masters",
+          "GetGeneralKeyValueStore",
           { id: dto.gProductId },
-          'general product',
-          { returnData: true },
+          "general product",
+          { returnData: true }
         ),
         this.grpcValidator.verify(
-          'masters',
-          'GetGeneralKeyValueStore',
+          "masters",
+          "GetGeneralKeyValueStore",
           { id: dto.gPolicyTypeId },
-          'general policy type',
-          { returnData: true },
+          "general policy type",
+          { returnData: true }
         ),
       ]);
 
@@ -81,16 +83,16 @@ export class InsurerDiscountService {
         });
 
         this.logger.info(
-          { action: 'CREATE_DISCOUNT_SUCCESS', discountId: create.id },
-          'Discount created successfully'
+          { action: "CREATE_DISCOUNT_SUCCESS", discountId: create.id },
+          "Discount created successfully"
         );
 
         await this.auditHelper
           .log({
             entityId: create.id,
-            actionDesc: 'CREATE',
-            sourceService: 'master-service',
-            severity: 'INFO',
+            actionDesc: "CREATE",
+            sourceService: "master-service",
+            severity: "INFO",
             fullAfterData: { ...create, mapping: discountMap },
             requestId: meta?.requestId,
             correlationId: meta?.correlationId,
@@ -98,7 +100,10 @@ export class InsurerDiscountService {
             userAgent: meta?.userAgent,
           })
           .catch((err) =>
-            this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+            this.logger.error({
+              action: "AUDIT_LOG_FAILED",
+              error: err.message,
+            })
           );
 
         return { discount: create, mapping: discountMap };
@@ -115,37 +120,43 @@ export class InsurerDiscountService {
       };
     } catch (error: any) {
       this.logger.error(
-        { action: 'CREATE_DISCOUNT_ERROR', error: error.message, stack: error.stack },
-        'Error occurred while creating discount'
+        {
+          action: "CREATE_DISCOUNT_ERROR",
+          error: error.message,
+          stack: error.stack,
+        },
+        "Error occurred while creating discount"
       );
 
       await this.auditHelper
         .log({
-          actionDesc: 'CREATE',
-          sourceService: 'master-service',
-          severity: 'ERROR',
+          actionDesc: "CREATE",
+          sourceService: "master-service",
+          severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
         })
-        .catch((err) => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+        .catch((err) =>
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+        );
 
-      if (error.code === 'P2002') {
-      throw  ResponseFactory.conflict(
-          'Duplicate discount name, code, or mapping already exists',
+      if (error.code === "P2002") {
+        throw ResponseFactory.conflict(
+          "Duplicate discount name, code, or mapping already exists"
         );
       }
-    ResponseFactory.internalError(
-     error.message || 'Failed to create insurer discount',
+      ResponseFactory.internalError(
+        error.message || "Failed to create insurer discount"
       );
     }
   }
 
   async getInsurerDiscount(id: string, meta?: any) {
     try {
-      const discount : any = await this.repo.findFirst('insurerDiscount',{
+      const discount: any = await this.repo.findFirst("insurerDiscount", {
         where: { id, isDeleted: false },
         include: {
           mappings: {
@@ -156,31 +167,31 @@ export class InsurerDiscountService {
       });
 
       if (!discount) {
-       throw ResponseFactory.notFound(
-         `Discount with ID ${id} not found`,
-        );
+        throw ResponseFactory.notFound(`Discount with ID ${id} not found`);
       }
 
-      this.logger.info({ action: 'GET_DISCOUNT_SUCCESS', discountId: id });
+      this.logger.info({ action: "GET_DISCOUNT_SUCCESS", discountId: id });
 
       await this.auditHelper
         .log({
           entityId: discount.id,
-          actionDesc: 'VIEW',
-          sourceService: 'master-service',
-          severity: 'INFO',
+          actionDesc: "VIEW",
+          sourceService: "master-service",
+          severity: "INFO",
           fullAfterData: discount,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
         })
-        .catch((err) => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+        .catch((err) =>
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+        );
 
       return this.enrichWithNames(discount);
     } catch (error) {
       this.logger.error({
-        action: 'GET_GENERAL_DISCOUNT_FAILED',
+        action: "GET_GENERAL_DISCOUNT_FAILED",
         id,
         meta,
         error: error.message,
@@ -188,16 +199,18 @@ export class InsurerDiscountService {
 
       await this.auditHelper
         .log({
-          actionDesc: 'VIEW',
-          sourceService: 'master-service',
-          severity: 'ERROR',
+          actionDesc: "VIEW",
+          sourceService: "master-service",
+          severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
         })
-        .catch((err) => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+        .catch((err) =>
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+        );
 
       throw error;
     }
@@ -207,16 +220,16 @@ export class InsurerDiscountService {
     page: number,
     limit: number,
     filters: Record<string, any> = {},
-    sortBy = 'createdAt',
-    sortOrder: 'asc' | 'desc' = 'desc',
+    sortBy = "createdAt",
+    sortOrder: "asc" | "desc" = "desc",
     searchTerm?: string,
-    dropdown = false,
+    dropdown = false
   ) {
     const parsedPage = Math.max(page || 1, 1);
     const parsedLimit = Math.max(limit || 10, 1);
 
     const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: 'insurerdiscount',
+      entityName: "insurerdiscount",
       filters,
       sortBy,
       sortOrder,
@@ -281,7 +294,7 @@ export class InsurerDiscountService {
       // Debug log
       if (items.length > 0) {
         this.logger.info({
-          action: 'LIST_ITEMS_LOADED',
+          action: "LIST_ITEMS_LOADED",
           count: items.length,
           firstItemKeys: Object.keys(items[0]),
           hasMappings: !!items[0].mappings,
@@ -303,203 +316,221 @@ export class InsurerDiscountService {
     };
   }
 
-async updateInsurerDiscount(id: string, dto: UpdateInsurerDiscountDto, meta?: any) {
-  const existing: any = await this.repo.findFirst('insurerDiscount',{
-    where: { id, isDeleted: false },
-    include: {
-      mappings: {
-        where: { isDeleted: false },
-        take: 1,
-      },
-    },
-  });
-
-  if (!existing) {
-  throw  ResponseFactory.notFound(
-       `Discount with ID ${id} not found`,
-    );
-  }
-
-  if (dto.gInsurerId) {
-    await this.grpcValidator.verify(
-      'masters',
-      'GetInsurer',
-      { id: dto.gInsurerId },
-      'insurer master',
-      { returnData: true },
-    );
-  }
-
-  if (dto.gDiscountId) {
-    await this.grpcValidator.verify(
-      'masters',
-      'GetGeneralDiscount',
-      { id: dto.gDiscountId },
-      'general discount',
-      { returnData: true },
-    );
-  }
-
-  if (dto.gProductId) {
-    await this.grpcValidator.verify(
-      'masters',
-      'GetGeneralKeyValueStore',
-      { id: dto.gProductId },
-      'product',
-      { returnData: true },
-    );
-  }
-
-  if (dto.gPolicyTypeId) {
-    await this.grpcValidator.verify(
-      'masters',
-      'GetGeneralKeyValueStore',
-      { id: dto.gPolicyTypeId },
-      'policy type',
-      { returnData: true },
-    );
-  }
-
-  if (
-    dto.name &&
-    dto.name.trim().toLowerCase() !== existing.name.trim().toLowerCase()
+  async updateInsurerDiscount(
+    id: string,
+    dto: UpdateInsurerDiscountDto,
+    meta?: any
   ) {
-    const duplicate: any = await this.repo.findFirst('insurerDiscount',{
-      where: {
-        name: {
-          equals: dto.name,
-          mode: 'insensitive',
+    const existing: any = await this.repo.findFirst("insurerDiscount", {
+      where: { id, isDeleted: false },
+      include: {
+        mappings: {
+          where: { isDeleted: false },
+          take: 1,
         },
-        isDeleted: false,
-        id: { not: id },
       },
     });
 
-    if (duplicate) {
-    throw  ResponseFactory.conflict(
-      `Discount name "${dto.name}" already exists`,
+    if (!existing) {
+      throw ResponseFactory.notFound(`Discount with ID ${id} not found`);
+    }
+
+    if (dto.gInsurerId) {
+      await this.grpcValidator.verify(
+        "masters",
+        "GetInsurer",
+        { id: dto.gInsurerId },
+        "insurer master",
+        { returnData: true }
       );
     }
-  }
 
-  try {
-    this.logger.info({
-      action: 'UPDATE_DISCOUNT_START',
-      discountId: id,
-      fieldsToUpdate: Object.keys(dto),
-    });
+    if (dto.gDiscountId) {
+      await this.grpcValidator.verify(
+        "masters",
+        "GetGeneralDiscount",
+        { id: dto.gDiscountId },
+        "general discount",
+        { returnData: true }
+      );
+    }
 
-    const result = await this.prisma.$transaction(async (tx) => {
-      const updated = await tx.insurerDiscount.update({
-        where: { id },
-        data: {
-          name: dto.name ?? existing.name,
-          code: dto.code ?? existing.code,
-          gInsurerId: dto.gInsurerId ?? existing.gInsurerId,
-          gDiscountId: dto.gDiscountId ?? existing.gDiscountId,
-          isActive: dto.isActive ?? existing.isActive,
-          updatedBy: dto.updatedBy,
-          updatedAt: new Date(),
+    if (dto.gProductId) {
+      await this.grpcValidator.verify(
+        "masters",
+        "GetGeneralKeyValueStore",
+        { id: dto.gProductId },
+        "product",
+        { returnData: true }
+      );
+    }
+
+    if (dto.gPolicyTypeId) {
+      await this.grpcValidator.verify(
+        "masters",
+        "GetGeneralKeyValueStore",
+        { id: dto.gPolicyTypeId },
+        "policy type",
+        { returnData: true }
+      );
+    }
+
+    if (
+      dto.name &&
+      dto.name.trim().toLowerCase() !== existing.name.trim().toLowerCase()
+    ) {
+      const duplicate: any = await this.repo.findFirst("insurerDiscount", {
+        where: {
+          name: {
+            equals: dto.name,
+            mode: "insensitive",
+          },
+          isDeleted: false,
+          id: { not: id },
         },
       });
 
-      let updatedMapping: any = null;
+      if (duplicate) {
+        throw ResponseFactory.conflict(
+          `Discount name "${dto.name}" already exists`
+        );
+      }
+    }
 
-      if (dto.gProductId || dto.gPolicyTypeId) {
-        const existingMap = await tx.insurerDiscountMap.findFirst({
-          where: {
-            iDiscountId: id,
-            isDeleted: false,
+    try {
+      this.logger.info({
+        action: "UPDATE_DISCOUNT_START",
+        discountId: id,
+        fieldsToUpdate: Object.keys(dto),
+      });
+
+      const result = await this.prisma.$transaction(async (tx) => {
+        const updated = await tx.insurerDiscount.update({
+          where: { id },
+          data: {
+            name: dto.name ?? existing.name,
+            code: dto.code ?? existing.code,
+            gInsurerId: dto.gInsurerId ?? existing.gInsurerId,
+            gDiscountId: dto.gDiscountId ?? existing.gDiscountId,
+            isActive: dto.isActive ?? existing.isActive,
+            updatedBy: dto.updatedBy,
+            updatedAt: new Date(),
           },
         });
 
-        if (existingMap) {
-          updatedMapping = await tx.insurerDiscountMap.update({
-            where: { id: existingMap.id },
-            data: {
-              gProductId: dto.gProductId ?? existingMap.gProductId,
-              gPolicyTypeId: dto.gPolicyTypeId ?? existingMap.gPolicyTypeId,
-              updatedBy: dto.updatedBy,
-              updatedAt: new Date(),
-            },
-          });
-        } else if (dto.gProductId && dto.gPolicyTypeId) {
-          updatedMapping = await tx.insurerDiscountMap.create({
-            data: {
-              gProductId: dto.gProductId,
-              gPolicyTypeId: dto.gPolicyTypeId,
-              iDiscountId: id,
-              isActive: true,
-              createdBy: dto.updatedBy,
-            },
-          });
-        }
-      }
+        let updatedMapping: any = null;
 
-      this.logger.info({
-        action: 'UPDATE_DISCOUNT_SUCCESS',
-        discountId: id,
-        updatedFields: Object.keys(dto),
+        if (dto.gProductId || dto.gPolicyTypeId) {
+          const existingMap = await tx.insurerDiscountMap.findFirst({
+            where: {
+              iDiscountId: id,
+              isDeleted: false,
+            },
+          });
+
+          if (existingMap) {
+            updatedMapping = await tx.insurerDiscountMap.update({
+              where: { id: existingMap.id },
+              data: {
+                gProductId: dto.gProductId ?? existingMap.gProductId,
+                gPolicyTypeId: dto.gPolicyTypeId ?? existingMap.gPolicyTypeId,
+                updatedBy: dto.updatedBy,
+                updatedAt: new Date(),
+              },
+            });
+          } else if (dto.gProductId && dto.gPolicyTypeId) {
+            updatedMapping = await tx.insurerDiscountMap.create({
+              data: {
+                gProductId: dto.gProductId,
+                gPolicyTypeId: dto.gPolicyTypeId,
+                iDiscountId: id,
+                isActive: true,
+                createdBy: dto.updatedBy,
+              },
+            });
+          }
+        }
+
+        this.logger.info({
+          action: "UPDATE_DISCOUNT_SUCCESS",
+          discountId: id,
+          updatedFields: Object.keys(dto),
+        });
+
+        await this.auditHelper
+          .log({
+            entityId: id,
+            actionDesc: "UPDATE",
+            sourceService: "master-service",
+            severity: "INFO",
+            fullBeforeData: existing,
+            fullAfterData: { ...updated, mapping: updatedMapping },
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+          })
+          .catch((err) =>
+            this.logger.error({
+              action: "AUDIT_LOG_FAILED",
+              error: err.message,
+            })
+          );
+
+        return {
+          ...updated,
+          mappings: updatedMapping ? [updatedMapping] : existing.mappings,
+        };
       });
+
+      return this.enrichWithNames(result);
+    } catch (error: any) {
+      this.logger.error(
+        {
+          action: "UPDATE_DISCOUNT_ERROR",
+          id,
+          error: error.message,
+          stack: error.stack,
+        },
+        "Error occurred while updating discount"
+      );
 
       await this.auditHelper
         .log({
           entityId: id,
-          actionDesc: 'UPDATE',
-          sourceService: 'master-service',
-          severity: 'INFO',
-          fullBeforeData: existing,
-          fullAfterData: { ...updated, mapping: updatedMapping },
+          actionDesc: "UPDATE",
+          sourceService: "master-service",
+          severity: "ERROR",
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
         })
-        .catch((err) => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+        .catch((err) =>
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+        );
 
-      return {
-        ...updated,
-        mappings: updatedMapping ? [updatedMapping] : existing.mappings,
-      };
-    });
-
-    return this.enrichWithNames(result);
-  } catch (error: any) {
-    this.logger.error(
-      { action: 'UPDATE_DISCOUNT_ERROR', id, error: error.message, stack: error.stack },
-      'Error occurred while updating discount'
-    );
-
-    await this.auditHelper
-      .log({
-        entityId: id,
-        actionDesc: 'UPDATE',
-        sourceService: 'master-service',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      })
-      .catch((err) => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-
-    if (error.code === 'P2002') {
-    throw  ResponseFactory.badRequest(
-          'Duplicate discount mapping already exists for the given product and policy type',
+      if (error.code === "P2002") {
+        throw ResponseFactory.badRequest(
+          "Duplicate discount mapping already exists for the given product and policy type"
+        );
+      }
+      ResponseFactory.internalError(
+        error.message || "Failed to update insurer discount"
       );
     }
-    ResponseFactory.internalError(
-      error.message || 'Failed to update insurer discount',
-    );
   }
-}
 
-  async deleteInsurerDiscount(ids: string[] | string, deletedBy?: string, meta?: any) {
+  async deleteInsurerDiscount(
+    ids: string[] | string,
+    deletedBy?: string,
+    meta?: any
+  ) {
     try {
       const idArray = Array.isArray(ids) ? ids : [ids];
 
-      const existing: any = await this.repo.findAll('insurerDiscount',{
+      const existing: any = await this.repo.findAll("insurerDiscount", {
         where: { id: { in: idArray }, isDeleted: false },
       });
 
@@ -507,8 +538,8 @@ async updateInsurerDiscount(id: string, dto: UpdateInsurerDiscountDto, meta?: an
       const notFoundIds = idArray.filter((id) => !foundIds.includes(id));
 
       if (notFoundIds.length > 0) {
-     throw ResponseFactory.notFound(
-          `Discounts not found: ${notFoundIds.join(', ')}`,
+        throw ResponseFactory.notFound(
+          `Discounts not found: ${notFoundIds.join(", ")}`
         );
       }
 
@@ -536,43 +567,55 @@ async updateInsurerDiscount(id: string, dto: UpdateInsurerDiscountDto, meta?: an
       });
 
       this.logger.info(
-        { action: 'DELETE_DISCOUNT_SUCCESS', deletedCount: foundIds.length, ids: foundIds },
-        'Discount(s) deleted successfully'
+        {
+          action: "DELETE_DISCOUNT_SUCCESS",
+          deletedCount: foundIds.length,
+          ids: foundIds,
+        },
+        "Discount(s) deleted successfully"
       );
 
       await this.auditHelper
         .log({
-          entityId: foundIds.join(','),
-          actionDesc: 'DELETE',
-          sourceService: 'master-service',
-          severity: 'INFO',
+          entityId: foundIds.join(","),
+          actionDesc: "DELETE",
+          sourceService: "master-service",
+          severity: "INFO",
           metadata: { deletedIds: foundIds },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
         })
-        .catch((err) => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+        .catch((err) =>
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+        );
 
-      return { message: 'Deleted successfully', deletedCount: foundIds.length };
+      return { message: "Deleted successfully", deletedCount: foundIds.length };
     } catch (error) {
       this.logger.error(
-        { action: 'DELETE_COVERAGE_ERROR', error: error.message, stack: error.stack },
-        'Error occurred while deleting coverages'
+        {
+          action: "DELETE_COVERAGE_ERROR",
+          error: error.message,
+          stack: error.stack,
+        },
+        "Error occurred while deleting coverages"
       );
 
       await this.auditHelper
         .log({
-          actionDesc: 'DELETE',
-          sourceService: 'master-service',
-          severity: 'ERROR',
+          actionDesc: "DELETE",
+          sourceService: "master-service",
+          severity: "ERROR",
           metadata: { error: error.message },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
         })
-        .catch((err) => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+        .catch((err) =>
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+        );
 
       throw error;
     }
@@ -585,29 +628,29 @@ async updateInsurerDiscount(id: string, dto: UpdateInsurerDiscountDto, meta?: an
       // Log for debugging
       if (!mapping) {
         this.logger.warn({
-          action: 'ENRICH_NO_MAPPING',
+          action: "ENRICH_NO_MAPPING",
           discountId: discount.id,
-          message: 'No mapping found for discount',
+          message: "No mapping found for discount",
         });
       }
 
       const promises = [
         this.grpcValidator
           .verify(
-            'masters',
-            'GetInsurer',
+            "masters",
+            "GetInsurer",
             { id: discount.gInsurerId },
-            'insurer master',
-            { returnData: true },
+            "insurer master",
+            { returnData: true }
           )
           .catch(() => null),
         this.grpcValidator
           .verify(
-            'masters',
-            'GetGeneralDiscount',
+            "masters",
+            "GetGeneralDiscount",
             { id: discount.gDiscountId },
-            'general discount',
-            { returnData: true },
+            "general discount",
+            { returnData: true }
           )
           .catch(() => null),
       ];
@@ -617,13 +660,13 @@ async updateInsurerDiscount(id: string, dto: UpdateInsurerDiscountDto, meta?: an
         promises.push(
           this.grpcValidator
             .verify(
-              'masters',
-              'GetGeneralKeyValueStore',
+              "masters",
+              "GetGeneralKeyValueStore",
               { id: mapping.gProductId },
-              'product',
-              { returnData: true },
+              "product",
+              { returnData: true }
             )
-            .catch(() => null),
+            .catch(() => null)
         );
       } else {
         promises.push(Promise.resolve(null));
@@ -633,19 +676,20 @@ async updateInsurerDiscount(id: string, dto: UpdateInsurerDiscountDto, meta?: an
         promises.push(
           this.grpcValidator
             .verify(
-              'masters',
-              'GetGeneralKeyValueStore',
+              "masters",
+              "GetGeneralKeyValueStore",
               { id: mapping.gPolicyTypeId },
-              'policy type',
-              { returnData: true },
+              "policy type",
+              { returnData: true }
             )
-            .catch(() => null),
+            .catch(() => null)
         );
       } else {
         promises.push(Promise.resolve(null));
       }
 
-      const [insurer, generalDiscount, product, policyType] = await Promise.all(promises);
+      const [insurer, generalDiscount, product, policyType] =
+        await Promise.all(promises);
 
       // Remove the relation data from response
       const { mappings, ...discountData } = discount;
@@ -661,7 +705,7 @@ async updateInsurerDiscount(id: string, dto: UpdateInsurerDiscountDto, meta?: an
       };
     } catch (error) {
       this.logger.error({
-        action: 'ENRICH_ERROR',
+        action: "ENRICH_ERROR",
         discountId: discount?.id,
         error: error.message,
       });

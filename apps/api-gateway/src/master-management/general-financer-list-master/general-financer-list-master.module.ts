@@ -1,14 +1,11 @@
-import { forwardRef, Module } from '@nestjs/common';
-import { GeneralFinancerListMasterService } from './general-financer-list-master.service';
-import { GeneralFinancerListMasterController } from './general-financer-list-master.controller';
-import { MasterManagementModule } from '../master-management.module';
-import { FileUploadModule } from '@app/shared/uploads/file-upload/file-upload.module';
+import { Module } from "@nestjs/common";
+import { GeneralFinancerListMasterService } from "./general-financer-list-master.service";
+import { GeneralFinancerListMasterController } from "./general-financer-list-master.controller";
+import { FileUploadModule } from "@app/shared/uploads/file-upload/file-upload.module";
+import { GrpcModule } from "@app/shared";
 
 @Module({
-   imports: [
-      forwardRef(() => MasterManagementModule),
-      FileUploadModule
-    ],
+  imports: [GrpcModule, FileUploadModule],
   controllers: [GeneralFinancerListMasterController],
   providers: [GeneralFinancerListMasterService],
 })
