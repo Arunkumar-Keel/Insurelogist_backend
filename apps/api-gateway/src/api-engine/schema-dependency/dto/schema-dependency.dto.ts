@@ -1,7 +1,6 @@
-import { IsBoolean, IsEnum, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsOptional, IsString } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PaginationDto } from '@app/shared/dtos/pagination.dto';
-import { SchemaDependencyType } from '@app/shared/enums/api-engine-svc.enums';
 
 export class CreateSchemaDependencyDto {
   @ApiProperty({ description: 'ID of the schema that has a dependency', example: 'schema_123', })

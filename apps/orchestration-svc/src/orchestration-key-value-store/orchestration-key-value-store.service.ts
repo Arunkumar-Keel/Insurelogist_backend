@@ -162,7 +162,7 @@ export class OrchestrationKeyValueStoreService {
 
       if (!store) {
 
-        ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND)
+       return  ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND)
 
       }
 
@@ -180,10 +180,16 @@ export class OrchestrationKeyValueStoreService {
           'orchestKeyValueStore',
           { id: store.parentKeyId, isDeleted: false }
         );
+        if (!parent) {
+        return ResponseFactory.notFound(
+          ResponseMessages.KEY_VALUE.NOT_FOUND
+        );
+      }
       }
       const result = {
         id: store.id,
         categoryId: store.categoryId,
+        code:store.code,
         metadata: store.metadata,
         keyName: store.keyName,
         parentKeyId: store.parentKeyId,
@@ -254,7 +260,7 @@ export class OrchestrationKeyValueStoreService {
   ) {
     const parsedPage = page && page > 0 ? Number(page) : 1;
     const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
-    const { parentKeyId, categoryId, code, keyName, isActive, isDeleted, createdBy, updatedBy } = filters;
+    const { parentKeyId, categoryId, code, keyName, isActive, isDeleted, createdBy, updatedBy,storeCode } = filters;
     let items: any[] = [];
     let total = 0;
 
@@ -370,6 +376,7 @@ export class OrchestrationKeyValueStoreService {
       ...(isDeleted == undefined ? {} : { isDeleted }),
       ...(categoryId ? { categoryId } : {}),
       ...(code ? { category: { code: { contains: code, mode: 'insensitive' } } } : {}),
+     ...(storeCode ? { code: storeCode } : {}),
       ...(parentKeyId ? { parentKeyId } : {}),
       ...(keyName ? { keyName } : {}),
       ...(createdBy ? { createdBy } : {}),
@@ -415,6 +422,7 @@ export class OrchestrationKeyValueStoreService {
       id: store.id,
       categoryId: store.categoryId,
       keyName: store.keyName,
+      code:store.code,
       metadata: store.metadata,
       parentKeyId: store.parentKeyId,
       isActive: store.isActive,
@@ -490,6 +498,7 @@ export class OrchestrationKeyValueStoreService {
         {
           categoryId: dto.categoryId ?? existing.categoryId,
           keyName: dto.keyName ?? existing.keyName,
+          code: dto.code ?? existing.code,
           parentKeyId: dto.parentKeyId ?? existing.parentKeyId,
           metadata: parsedMetadata,
           isActive: dto.isActive ?? existing.isActive,

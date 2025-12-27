@@ -43,6 +43,7 @@ async listWorkflowDictionaries(payload: any): Promise<{
     limit = 10,
     code,
     gProductId,
+    gSubProductId,
     iRegistryId,
     workflowCategoryId,
     version,
@@ -56,6 +57,7 @@ async listWorkflowDictionaries(payload: any): Promise<{
   const filters: Record<string, any> = {};
   if (code) filters.code = code;
   if (gProductId) filters.gProductId = gProductId;
+  if (gSubProductId) filters.gSubProductId = gSubProductId;
   if (iRegistryId) filters.iRegistryId = iRegistryId;
   if (workflowCategoryId) filters.workflowCategoryId = workflowCategoryId;
   if (version) filters.version = version;

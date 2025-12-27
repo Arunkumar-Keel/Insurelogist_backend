@@ -1,6 +1,6 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
 import { Transform } from "class-transformer";
-import { IsOptional, IsBoolean, IsString } from "class-validator";
+import { IsOptional, IsBoolean, IsString, Matches } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger/dist";
 
 export class CreateOrchestrationKeyValueStoreDto {
@@ -12,6 +12,13 @@ export class CreateOrchestrationKeyValueStoreDto {
   @IsString()
   keyName: string;
 
+ @ApiProperty({ example: "IN", })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Z0-9_]+$/, {
+    message: 'code must contain only uppercase letters (A-Z), numbers (0-9), and underscores (_)',
+  })
+  code: string;
   @ApiProperty({ example: "b7a8f123-d4e3-4ab8-a0c7-7f8b0a9c12df", })
   @IsOptional()
   @IsString()
@@ -48,6 +55,14 @@ export class UpdateOrchestrationKeyValueStoreDto {
   @ApiProperty({ example: "InsuranceType", required: false })
   keyName?: string;
 
+   @ApiProperty({ example: "IN", })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Z0-9_]+$/, {
+    message: 'code must contain only uppercase letters (A-Z), numbers (0-9), and underscores (_)',
+  })
+  code: string;
+  
   @IsOptional()
   @IsString()
   @ApiProperty({ example: "b7a8f123-d4e3-4ab8-a0c7-7f8b0a9c12df", required: false, nullable: true })
@@ -101,5 +116,10 @@ export class ListOrchestrationKeyValueStoreDto extends PaginationDto {
   @IsOptional()
   @IsString()
   code?: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  storeCode?: string;
 
 }

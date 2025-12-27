@@ -1,7 +1,6 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
-import { BindingContext, BindingTargetType, Environment } from "@app/shared/enums/api-engine-svc.enums";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger/dist";
-import { IsBoolean, IsEnum, IsOptional, IsString } from "class-validator";
+import { IsBoolean, IsOptional, IsString } from "class-validator";
 
 
 

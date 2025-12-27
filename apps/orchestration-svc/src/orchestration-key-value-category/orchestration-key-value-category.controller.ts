@@ -70,7 +70,7 @@ export class OrchestrationeKeyValueCategoryController {
     const { id,meta, ...dto } = data;
     return this.orchestrationKeyValueCategoryService.updateOrchestrationKeyValueCategory(id, dto,meta);
   }
-  @GrpcMethod('OrchestrationService', 'deleteOrchestrationKeyValueCategory')
+  @GrpcMethod('OrchestrationService', 'DeleteOrchestrationKeyValueCategory')
   async deleteOrchestrationkeyValueCategory(data: { ids: string[],meta?:any }) {
     await this.orchestrationKeyValueCategoryService.deleteOrchestrationkeyValueCategory(data.ids,data.meta); return {};
 

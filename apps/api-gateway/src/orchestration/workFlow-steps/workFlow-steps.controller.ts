@@ -131,7 +131,7 @@ async listWorkFlowSteps(
 
  const parsedItems = items.map(item => ({
   ...item,
-  config: (() => { let v = item.config; while (typeof v === 'string') v = JSON.parse(v); return v || {}; })(),
+  config: (() => { let v = item.config; while (typeof v === 'string') v = JSON.parse(v); return v ; })(),
 }));
 
 

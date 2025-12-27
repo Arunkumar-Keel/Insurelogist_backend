@@ -265,7 +265,7 @@ message CreateKeyValueCategoryRequest {
   optional string description = 2;
   optional bool isActive = 3;
   optional string parentCategoryId =4;
-  string code=5;
+  optional string code=5;
 }
 message GetApiEngineKeyValueCategoryRequest {string id = 1;}
 
