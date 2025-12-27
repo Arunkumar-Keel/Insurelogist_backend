@@ -88,7 +88,6 @@ export function createGrpcRegistrations(): ClientsProviderAsyncOptions[] {
   );
 }
 
-
 export function getGrpcRegistration(
   serviceName: string
 ): GrpcRegistrationConfig | undefined {

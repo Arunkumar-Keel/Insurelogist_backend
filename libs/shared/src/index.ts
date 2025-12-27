@@ -24,4 +24,5 @@ export * from "./constants/grpc.constants";
 
 // gRPC related exports
 export * from "./grpc/validation/grpc-validation.module";
-export * from "./grpc/client/grpc.module";
+export * from "./grpc/client/grpc-module";
+export * from "./factories/microservice.factory";

@@ -128,6 +128,8 @@ export class CountryService {
 
     const totalPages = Math.ceil(total / limit);
 
+    console.log(items, "uhuh")
+
     return {
       items,
       total,
