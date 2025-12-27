@@ -1,12 +1,10 @@
-import { forwardRef, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { OrchestrationKeyValueStoreService } from './orchestration-key-value-store.service';
 import { OrchestrationKeyValueStoreController } from './orchestration-key-value-store.controller';
-import { OrchestrationModule } from '../orchestration.module';
+import { GrpcModule } from '@app/shared';
 
 @Module({
-   imports: [
-            forwardRef(() => OrchestrationModule), 
-          ],
+  imports: [GrpcModule],
   controllers: [OrchestrationKeyValueStoreController],
   providers: [OrchestrationKeyValueStoreService],
 })

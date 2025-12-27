@@ -1,18 +1,18 @@
-import { Module } from '@nestjs/common';
-import { LeadService } from './lead.service';
-import { LeadController } from './lead.controller';
-import { PrismaService } from '../../prisma-service/prisma.service';
-import { GrpcModule } from '@app/shared/grpc/grpc-module';
-import { ConfigModule } from '@nestjs/config';
-import { HttpModule } from '@nestjs/axios';
+import { Module } from "@nestjs/common";
+import { LeadService } from "./lead.service";
+import { LeadController } from "./lead.controller";
+import { PrismaService } from "../../prisma-service/prisma.service";
+import { GrpcValidationModule } from "@app/shared/grpc/validation/grpc-validation.module";
+import { ConfigModule } from "@nestjs/config";
+import { HttpModule } from "@nestjs/axios";
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     HttpModule,
-    GrpcModule
+    GrpcValidationModule,
   ],
   controllers: [LeadController],
-  providers: [LeadService,PrismaService],
+  providers: [LeadService, PrismaService],
 })
 export class LeadModule {}

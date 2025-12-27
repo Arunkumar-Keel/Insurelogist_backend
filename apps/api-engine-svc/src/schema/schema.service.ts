@@ -1,48 +1,53 @@
-import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma-service/prisma.service';
-import { CreateSchemaDto, UpdateSchemaDto } from './dto/schema.dto';
-import { ResponseFactory } from '@app/shared';
-import { ResponseMessages } from '@app/shared/utils/response-messages';
-import { buildQueryOptions } from '@app/shared/utils/query-utils';
-import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
-import { safe } from '@app/shared/utils/safe-execute';
+import { RepositoryService } from "@app/shared/repositories/prisma.respository";
+import { Injectable } from "@nestjs/common";
+import { PrismaService } from "../prisma-service/prisma.service";
+import { CreateSchemaDto, UpdateSchemaDto } from "./dto/schema.dto";
+import { ResponseFactory } from "@app/shared";
+import { ResponseMessages } from "@app/shared/utils/response-messages";
+import { buildQueryOptions } from "@app/shared/utils/query-utils";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
+import { safe } from "@app/shared/utils/safe-execute";
 
 @Injectable()
 export class SchemaService {
   private readonly repo: RepositoryService;
 
-  constructor(private readonly prisma: PrismaService,
-    private readonly grpcValidator: DynamicGrpcValidationService,
-
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly grpcValidator: DynamicGrpcValidationService
   ) {
     this.repo = new RepositoryService(prisma);
   }
 
   async createSchema(dto: CreateSchemaDto): Promise<any> {
-    if (dto.effectiveTo && new Date(dto.effectiveTo) <= new Date(dto.effectiveFrom)) {
-      return ResponseFactory.badRequest('Effective To date must be after Effective From date');
+    if (
+      dto.effectiveTo &&
+      new Date(dto.effectiveTo) <= new Date(dto.effectiveFrom)
+    ) {
+      return ResponseFactory.badRequest(
+        "Effective To date must be after Effective From date"
+      );
     }
     const product = await this.grpcValidator.verify(
-      'masters',
-      'GetGeneralKeyValueStore',
+      "masters",
+      "GetGeneralKeyValueStore",
       { id: dto.gProductId },
-      'general product type',
-      { returnData: true },
+      "general product type",
+      { returnData: true }
     );
     if (dto.gSubProductId) {
       const subproduct = await this.grpcValidator.verify(
-        'masters',
-        'GetGeneralKeyValueStore',
+        "masters",
+        "GetGeneralKeyValueStore",
         { id: dto.gSubProductId },
-        'general product type',
-        { returnData: true },
+        "general product type",
+        { returnData: true }
       );
       if (!subproduct) {
-        return ResponseFactory.notFound('Invalid gProductId.');
+        return ResponseFactory.notFound("Invalid gProductId.");
       }
     }
-    const existingSchema = await this.repo.findFirst('schema', {
+    const existingSchema = await this.repo.findFirst("schema", {
       name: dto.name,
       gProductId: dto.gProductId,
       apiCategoryId: dto.apiCategoryId ?? null,
@@ -52,29 +57,43 @@ export class SchemaService {
     });
 
     if (existingSchema) {
-      return ResponseFactory.conflict('A schema with the same combination already exists.');
+      return ResponseFactory.conflict(
+        "A schema with the same combination already exists."
+      );
     }
     const [schemaType, apiCategory, compatibilityMode] = await Promise.all([
-      this.repo.findFirst('apiEngineKeyValueStore', { id: dto.schemaTypeId, isDeleted: false }),
-      dto.apiCategoryId ? this.repo.findFirst('apiEngineKeyValueStore', { id: dto.apiCategoryId, isDeleted: false }) : Promise.resolve(true),
-      dto.compatibilityModeId ? this.repo.findFirst('apiEngineKeyValueStore', { id: dto.compatibilityModeId, isDeleted: false }) : Promise.resolve(true),
-
+      this.repo.findFirst("apiEngineKeyValueStore", {
+        id: dto.schemaTypeId,
+        isDeleted: false,
+      }),
+      dto.apiCategoryId
+        ? this.repo.findFirst("apiEngineKeyValueStore", {
+            id: dto.apiCategoryId,
+            isDeleted: false,
+          })
+        : Promise.resolve(true),
+      dto.compatibilityModeId
+        ? this.repo.findFirst("apiEngineKeyValueStore", {
+            id: dto.compatibilityModeId,
+            isDeleted: false,
+          })
+        : Promise.resolve(true),
     ]);
 
     if (!product) {
-      return ResponseFactory.notFound('Invalid gProductId.');
+      return ResponseFactory.notFound("Invalid gProductId.");
     }
     if (!compatibilityMode) {
-      return ResponseFactory.notFound('Invalid compatibilityModeId.');
+      return ResponseFactory.notFound("Invalid compatibilityModeId.");
     }
     if (!schemaType) {
-      return ResponseFactory.notFound('Invalid schemaTypeId.');
+      return ResponseFactory.notFound("Invalid schemaTypeId.");
     }
     if (!apiCategory && dto.apiCategoryId) {
-      return ResponseFactory.notFound('Invalid apiCategoryId.');
+      return ResponseFactory.notFound("Invalid apiCategoryId.");
     }
 
-    const newSchema = await this.repo.create('schema', {
+    const newSchema = await this.repo.create("schema", {
       name: dto.name,
       apiCategoryId: dto.apiCategoryId ?? null,
       gProductId: dto.gProductId,
@@ -86,14 +105,13 @@ export class SchemaService {
       effectiveFrom: new Date(dto.effectiveFrom),
       effectiveTo: dto.effectiveTo ? new Date(dto.effectiveTo) : null,
       isActive: dto.isActive ?? true,
-
     });
     return newSchema;
   }
 
   async getSchema(id: string, meta?: any) {
     try {
-      const field = await this.repo.findFirst<any>('schema', {
+      const field = await this.repo.findFirst<any>("schema", {
         id,
         isDeleted: false,
       });
@@ -104,7 +122,7 @@ export class SchemaService {
 
       let apiCategory = null;
       if (field.apiCategoryId) {
-        apiCategory = await this.repo.findFirst<any>('apiEngineKeyValueStore', {
+        apiCategory = await this.repo.findFirst<any>("apiEngineKeyValueStore", {
           id: field.apiCategoryId,
           isDeleted: false,
         });
@@ -115,20 +133,23 @@ export class SchemaService {
       }
       let compatibilityMode = null;
       if (field.compatibilityModeId) {
-        compatibilityMode = await this.repo.findFirst<any>('apiEngineKeyValueStore', {
-          id: field.compatibilityModeId,
-          isDeleted: false,
-        });
+        compatibilityMode = await this.repo.findFirst<any>(
+          "apiEngineKeyValueStore",
+          {
+            id: field.compatibilityModeId,
+            isDeleted: false,
+          }
+        );
 
         if (!compatibilityMode) {
           return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
         }
       }
       const schemaType = field.schemaTypeId
-        ? await this.repo.findFirst<any>('apiEngineKeyValueStore', {
-          id: field.schemaTypeId,
-          isDeleted: false,
-        })
+        ? await this.repo.findFirst<any>("apiEngineKeyValueStore", {
+            id: field.schemaTypeId,
+            isDeleted: false,
+          })
         : null;
       if (!schemaType) {
         return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
@@ -136,11 +157,11 @@ export class SchemaService {
       let product;
       try {
         product = await this.grpcValidator.verify(
-          'masters',
-          'GetGeneralKeyValueStore',
+          "masters",
+          "GetGeneralKeyValueStore",
           { id: field.gProductId },
-          'general product',
-          { returnData: true },
+          "general product",
+          { returnData: true }
         );
       } catch (err) {
         return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
@@ -153,11 +174,11 @@ export class SchemaService {
       if (field.gSubProductId) {
         try {
           subproduct = await this.grpcValidator.verify(
-            'masters',
-            'GetGeneralKeyValueStore',
+            "masters",
+            "GetGeneralKeyValueStore",
             { id: field.gSubProductId },
-            'general sub product',
-            { returnData: true },
+            "general sub product",
+            { returnData: true }
           );
         } catch (err) {
           subproduct = null;
@@ -170,7 +191,7 @@ export class SchemaService {
         product,
         subproduct,
         compatibilityMode,
-        schemaType
+        schemaType,
       };
 
       return result;
@@ -181,7 +202,7 @@ export class SchemaService {
 
   async getSchemaResponse(apiCategoryId: string, schemaTypeId: string) {
     try {
-      const field = await this.repo.findFirst<any>('schema', {
+      const field = await this.repo.findFirst<any>("schema", {
         apiCategoryId,
         schemaTypeId,
         isDeleted: false,
@@ -191,35 +212,33 @@ export class SchemaService {
         return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
       }
       const apiCategory = field.apiCategoryId
-        ? await this.repo.findFirst<any>('apiEngineKeyValueStore', {
-          id: field.apiCategoryId,
-          isDeleted: false,
-        })
+        ? await this.repo.findFirst<any>("apiEngineKeyValueStore", {
+            id: field.apiCategoryId,
+            isDeleted: false,
+          })
         : null;
       const compatibilityMode = field.compatibilityModeId
-        ? await this.repo.findFirst<any>('apiEngineKeyValueStore', {
-          id: field.compatibilityModeId,
-          isDeleted: false,
-        })
+        ? await this.repo.findFirst<any>("apiEngineKeyValueStore", {
+            id: field.compatibilityModeId,
+            isDeleted: false,
+          })
         : null;
 
       const product = field.gProductId
         ? await this.grpcValidator.verify(
-          'masters',
-          'GetGeneralKeyValueStore',
-          { id: field.gProductId },
-          'general product',
-          { returnData: true },
-        )
+            "masters",
+            "GetGeneralKeyValueStore",
+            { id: field.gProductId },
+            "general product",
+            { returnData: true }
+          )
         : null;
-
-
 
       const result = {
         ...field,
         apiCategory,
         product,
-        compatibilityMode
+        compatibilityMode,
       };
 
       return result;
@@ -228,16 +247,18 @@ export class SchemaService {
     }
   }
   async updateSchema(id: string, dto: Partial<UpdateSchemaDto>): Promise<any> {
-    const existing = await this.repo.findFirst<any>('schema', { id, isDeleted: false });
+    const existing = await this.repo.findFirst<any>("schema", {
+      id,
+      isDeleted: false,
+    });
     if (!existing) {
       return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
     }
     if (dto.apiCategoryId) {
       const apiCategoryExists = await this.repo.findFirst<any>(
-        'apiEngineKeyValueStore',
-        { id: dto.apiCategoryId, isDeleted: false },
+        "apiEngineKeyValueStore",
+        { id: dto.apiCategoryId, isDeleted: false }
       );
-
 
       if (!apiCategoryExists) {
         return ResponseFactory.notFound(ResponseMessages.CATEGORY.NOT_FOUND);
@@ -245,45 +266,43 @@ export class SchemaService {
     }
     if (dto.compatibilityModeId) {
       const compatibilityMode = await this.repo.findFirst<any>(
-        'apiEngineKeyValueStore',
-        { id: dto.compatibilityModeId, isDeleted: false },
+        "apiEngineKeyValueStore",
+        { id: dto.compatibilityModeId, isDeleted: false }
       );
-
 
       if (!compatibilityMode) {
         return ResponseFactory.notFound(ResponseMessages.CATEGORY.NOT_FOUND);
       }
       if (dto.gProductId) {
         const product = await this.grpcValidator.verify(
-          'masters',
-          'GetGeneralKeyValueStore',
+          "masters",
+          "GetGeneralKeyValueStore",
           { id: dto.gProductId },
-          'general product',
-          { returnData: true },
+          "general product",
+          { returnData: true }
         );
 
         if (!product) {
-          return ResponseFactory.notFound('Invalid gProductId.');
+          return ResponseFactory.notFound("Invalid gProductId.");
         }
       }
 
       if (dto.gSubProductId) {
         const subProduct = await this.grpcValidator.verify(
-          'masters',
-          'GetGeneralKeyValueStore',
+          "masters",
+          "GetGeneralKeyValueStore",
           { id: dto.gSubProductId },
-          'general sub product',
-          { returnData: true },
+          "general sub product",
+          { returnData: true }
         );
 
         if (!subProduct) {
-          return ResponseFactory.notFound('Invalid gSubProductId.');
+          return ResponseFactory.notFound("Invalid gSubProductId.");
         }
       }
-
     }
     const updated = await this.repo.update<any, Partial<UpdateSchemaDto>>(
-      'schema',
+      "schema",
       { id },
       {
         name: dto.name ?? existing.name,
@@ -293,11 +312,16 @@ export class SchemaService {
         gProductId: dto.gProductId ?? existing.gProductId,
         gSubProductId: dto.gSubProductId ?? existing.gSubProductId,
         jsonSchema: dto.jsonSchema ?? existing.jsonSchema,
-        compatibilityModeId: dto.compatibilityModeId ?? existing.compatibilityMode,
-        effectiveFrom: dto.effectiveFrom ? new Date(dto.effectiveFrom) : existing.effectiveFrom,
-        effectiveTo: dto.effectiveTo ? new Date(dto.effectiveTo) : existing.effectiveTo,
+        compatibilityModeId:
+          dto.compatibilityModeId ?? existing.compatibilityMode,
+        effectiveFrom: dto.effectiveFrom
+          ? new Date(dto.effectiveFrom)
+          : existing.effectiveFrom,
+        effectiveTo: dto.effectiveTo
+          ? new Date(dto.effectiveTo)
+          : existing.effectiveTo,
         isActive: dto.isActive ?? existing.isActive,
-      },
+      }
     );
 
     return updated;
@@ -306,28 +330,33 @@ export class SchemaService {
   async deleteSchema(ids: string[] | string) {
     const idArray = Array.isArray(ids)
       ? ids.filter(Boolean)
-      : ids.split(',').map(id => id.trim()).filter(Boolean);
+      : ids
+          .split(",")
+          .map((id) => id.trim())
+          .filter(Boolean);
 
-    const existing = await this.repo.findAll<any>('schema', {
+    const existing = await this.repo.findAll<any>("schema", {
       where: { id: { in: idArray }, isDeleted: false },
     });
 
-    const foundIds = existing.map(field => field.id);
-    const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+    const foundIds = existing.map((field) => field.id);
+    const notFoundIds = idArray.filter((id) => !foundIds.includes(id));
 
     if (notFoundIds.length > 0) {
       return ResponseFactory.notFound(
-        `Schema with IDs ${notFoundIds.join(', ')} not found or already deleted.`,
+        `Schema with IDs ${notFoundIds.join(", ")} not found or already deleted.`
       );
     }
 
     await Promise.all(
-      foundIds.map(id =>
-        this.repo.update('schema', { id }, { isDeleted: true, updatedAt: new Date() }),
-      ),
+      foundIds.map((id) =>
+        this.repo.update(
+          "schema",
+          { id },
+          { isDeleted: true, updatedAt: new Date() }
+        )
+      )
     );
-
-
   }
 
   async listSchema(pagination: {
@@ -335,7 +364,7 @@ export class SchemaService {
     limit?: number;
     filters?: Record<string, any>;
     sortBy?: string;
-    sortOrder?: 'asc' | 'desc';
+    sortOrder?: "asc" | "desc";
     searchTerm?: string;
     dropdown?: boolean;
   }) {
@@ -343,14 +372,14 @@ export class SchemaService {
       page = 1,
       limit = 10,
       filters = {},
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
+      sortBy = "createdAt",
+      sortOrder = "desc",
       searchTerm,
       dropdown = false,
     } = pagination;
 
     const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: 'schema',
+      entityName: "schema",
       filters,
       searchTerm,
       sortBy,
@@ -358,7 +387,7 @@ export class SchemaService {
       page,
       limit,
       dropdown,
-      deletedField: 'isDeleted',
+      deletedField: "isDeleted",
     });
 
     where.isDeleted = false;
@@ -390,8 +419,8 @@ export class SchemaService {
     }
 
     const [items, total] = await Promise.all([
-      this.repo.findAll<any>('schema', query),
-      this.repo.count<any>('schema', where),
+      this.repo.findAll<any>("schema", query),
+      this.repo.count<any>("schema", where),
     ]);
 
     const itemsWithProduct = await Promise.all(
@@ -402,32 +431,31 @@ export class SchemaService {
         if (item.gProductId) {
           product =
             (await this.grpcValidator.verify(
-              'masters',
-              'GetGeneralKeyValueStore',
+              "masters",
+              "GetGeneralKeyValueStore",
               { id: item.gProductId },
-              'general product',
-              { returnData: true },
+              "general product",
+              { returnData: true }
             )) || null;
         }
 
         if (item.gSubProductId) {
           subproduct =
             (await this.grpcValidator.verify(
-              'masters',
-              'GetGeneralKeyValueStore',
+              "masters",
+              "GetGeneralKeyValueStore",
               { id: item.gSubProductId },
-              'general sub product',
-              { returnData: true },
+              "general sub product",
+              { returnData: true }
             )) || null;
         }
         return {
           ...item,
           product,
-          subproduct
+          subproduct,
         };
       })
     );
-
 
     if (dropdown) {
       return {
@@ -453,11 +481,4 @@ export class SchemaService {
       limit,
     };
   }
-
-
-
-
-
 }
-
-

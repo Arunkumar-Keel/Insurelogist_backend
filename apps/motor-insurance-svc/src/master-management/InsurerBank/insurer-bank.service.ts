@@ -1,47 +1,49 @@
-import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
-import { CreateInsurerBankDto, UpdateInsurerBankDto } from '../model/dtos/insurer-bank.dto';
-import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { ResponseFactory } from '@app/shared';
-import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
+import { Injectable } from "@nestjs/common";
+import { PrismaService } from "../../prisma/prisma.service";
+import {
+  CreateInsurerBankDto,
+  UpdateInsurerBankDto,
+} from "../model/dtos/insurer-bank.dto";
+import { RepositoryService } from "@app/shared/repositories/prisma.respository";
+import { ResponseFactory } from "@app/shared";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 
 @Injectable()
 export class InsurerBankService {
-    private readonly repo: RepositoryService;
-  
+  private readonly repo: RepositoryService;
+
   constructor(
     private readonly prisma: PrismaService,
-    private readonly grpcValidator: DynamicGrpcValidationService,
+    private readonly grpcValidator: DynamicGrpcValidationService
   ) {
-    this.repo = new RepositoryService(prisma)
+    this.repo = new RepositoryService(prisma);
   }
 
   async createBank(dto: CreateInsurerBankDto) {
     const [insurer, bank] = await Promise.all([
       this.grpcValidator.verify(
-        'masters',
-        'GetInsurer',
+        "masters",
+        "GetInsurer",
         { id: dto.gInsurerId },
-        'insurer master',
-        { returnData: true },
+        "insurer master",
+        { returnData: true }
       ),
       this.grpcValidator.verify(
-        'masters',
-        'GetGeneralBank',
+        "masters",
+        "GetGeneralBank",
         { id: dto.gBankId },
-        'General Bank',
-        { returnData: true },
+        "General Bank",
+        { returnData: true }
       ),
     ]);
 
-    const create : any = await this.repo.create('insurerBank',{
-        gInsurerId: dto.gInsurerId,
-        gBankId: dto.gBankId,
-        code: dto.code,
-        name: dto.name,
-        isActive: dto.isActive ?? true,
-        createdBy: dto.createdBy,
-      
+    const create: any = await this.repo.create("insurerBank", {
+      gInsurerId: dto.gInsurerId,
+      gBankId: dto.gBankId,
+      code: dto.code,
+      name: dto.name,
+      isActive: dto.isActive ?? true,
+      createdBy: dto.createdBy,
     });
 
     return {
@@ -52,14 +54,26 @@ export class InsurerBankService {
   }
 
   async getBank(id: string) {
-    const bank : any = await this.repo.findUnique('insurerBank',{
+    const bank: any = await this.repo.findUnique("insurerBank", {
       where: { id, isDeleted: false },
     });
     if (!bank) throw ResponseFactory.notFound(`Bank with ID ${id} not found`);
 
     const [insurer, generalBank] = await Promise.all([
-      this.grpcValidator.verify('masters', 'GetInsurer', { id: bank.gInsurerId }, 'insurer master', { returnData: true }),
-      this.grpcValidator.verify('masters', 'GetGeneralBank', { id: bank.gBankId }, 'General Bank', { returnData: true }),
+      this.grpcValidator.verify(
+        "masters",
+        "GetInsurer",
+        { id: bank.gInsurerId },
+        "insurer master",
+        { returnData: true }
+      ),
+      this.grpcValidator.verify(
+        "masters",
+        "GetGeneralBank",
+        { id: bank.gBankId },
+        "General Bank",
+        { returnData: true }
+      ),
     ]);
 
     return {
@@ -70,30 +84,32 @@ export class InsurerBankService {
   }
 
   async updateBank(dto: { id: string } & UpdateInsurerBankDto) {
-    const existing = await this.repo.findUnique('insurerBank',{
+    const existing = await this.repo.findUnique("insurerBank", {
       where: { id: dto.id, isDeleted: false },
     });
-    if (!existing) throw ResponseFactory.notFound(`Bank with ID ${dto.id} not found`);
+    if (!existing)
+      throw ResponseFactory.notFound(`Bank with ID ${dto.id} not found`);
 
     const [insurer, bank] = await Promise.all([
       this.grpcValidator.verify(
-        'masters',
-        'GetInsurer',
+        "masters",
+        "GetInsurer",
         { id: dto.gInsurerId },
-        'insurer master',
-        { returnData: true },
+        "insurer master",
+        { returnData: true }
       ),
       this.grpcValidator.verify(
-        'masters',
-        'GetGeneralBank',
+        "masters",
+        "GetGeneralBank",
         { id: dto.gBankId },
-        'General Bank',
-        { returnData: true },
+        "General Bank",
+        { returnData: true }
       ),
     ]);
 
-    const updated = await this.repo.update('insurerBank',
-   { id: dto.id },
+    const updated = await this.repo.update(
+      "insurerBank",
+      { id: dto.id },
       {
         gInsurerId: dto.gInsurerId,
         gBankId: dto.gBankId,
@@ -101,7 +117,7 @@ export class InsurerBankService {
         name: dto.name,
         isActive: dto.isActive,
         updatedBy: dto.updatedBy,
-      },
+      }
     );
 
     return {
@@ -117,7 +133,7 @@ export class InsurerBankService {
     limit: number;
     searchTerm?: string;
     sortBy?: string;
-    sortOrder?: 'asc' | 'desc';
+    sortOrder?: "asc" | "desc";
     isActive?: boolean;
     dropdown?: boolean;
     createdBy?: string;
@@ -129,8 +145,8 @@ export class InsurerBankService {
       page,
       limit,
       searchTerm,
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
+      sortBy = "createdAt",
+      sortOrder = "desc",
       isActive,
       dropdown = false,
       createdBy,
@@ -140,9 +156,11 @@ export class InsurerBankService {
     } = filters;
 
     const skip = (page - 1) * limit;
-    const allowedSortFields = ['name', 'code', 'createdAt', 'updatedAt'];
-    const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
-    const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
+    const allowedSortFields = ["name", "code", "createdAt", "updatedAt"];
+    const orderField = allowedSortFields.includes(sortBy)
+      ? sortBy
+      : "createdAt";
+    const orderDirection = sortOrder === "asc" ? "asc" : "desc";
 
     const where: any = { isDeleted: false };
     if (createdBy) where.createdBy = createdBy;
@@ -152,8 +170,8 @@ export class InsurerBankService {
     if (isActive !== undefined) where.isActive = isActive;
     if (searchTerm) {
       where.OR = [
-        { name: { contains: searchTerm, mode: 'insensitive' } },
-        { code: { contains: searchTerm, mode: 'insensitive' } },
+        { name: { contains: searchTerm, mode: "insensitive" } },
+        { code: { contains: searchTerm, mode: "insensitive" } },
       ];
     }
 
@@ -179,36 +197,48 @@ export class InsurerBankService {
           updatedAt: true,
         };
 
-    const [items, totalItems] : any = await Promise.all([
-      this.repo.findAll<any>('insurerBank',{
+    const [items, totalItems]: any = await Promise.all([
+      this.repo.findAll<any>("insurerBank", {
         skip,
         take: limit,
         where,
         orderBy: { [orderField]: orderDirection },
         select: selectFields,
       }),
-      this.repo.count('insurerBank', where ),
+      this.repo.count("insurerBank", where),
     ]);
 
     const enhancedItems = await Promise.all(
       items.map(async (item) => {
         const [insurer, bank] = await Promise.all([
-          this.grpcValidator.verify('masters', 'GetInsurer', { id: item.gInsurerId }, 'insurer master', { returnData: true }),
-          this.grpcValidator.verify('masters', 'GetGeneralBank', { id: item.gBankId }, 'General Bank', { returnData: true }),
+          this.grpcValidator.verify(
+            "masters",
+            "GetInsurer",
+            { id: item.gInsurerId },
+            "insurer master",
+            { returnData: true }
+          ),
+          this.grpcValidator.verify(
+            "masters",
+            "GetGeneralBank",
+            { id: item.gBankId },
+            "General Bank",
+            { returnData: true }
+          ),
         ]);
         return {
           ...item,
           gInsurerName: insurer?.companyName || null,
           gBankName: bank?.name || null,
         };
-      }),
+      })
     );
 
     return { items: enhancedItems, totalItems };
   }
 
   async deleteBank(ids: string[]) {
-    const existing : any = await this.repo.findAll('insurerBank',{
+    const existing: any = await this.repo.findAll("insurerBank", {
       where: {
         id: { in: ids },
         isDeleted: false,
@@ -219,7 +249,9 @@ export class InsurerBankService {
     if (existing.length !== ids.length) {
       const foundIds = existing.map((item) => item.id);
       const notFoundIds = ids.filter((id) => !foundIds.includes(id));
-    throw  ResponseFactory.notFound(`Bank(s) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`);
+      throw ResponseFactory.notFound(
+        `Bank(s) with ID(s) ${notFoundIds.join(", ")} not found or already deleted`
+      );
     }
 
     await this.prisma.insurerBank.updateMany({

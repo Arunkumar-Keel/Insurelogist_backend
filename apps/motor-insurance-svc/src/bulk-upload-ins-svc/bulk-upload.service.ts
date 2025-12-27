@@ -1,12 +1,15 @@
-import { Injectable } from '@nestjs/common';
-import { RpcException } from '@nestjs/microservices';
-import { PrismaService } from '../prisma/prisma.service';
-import { ResponseFactory } from '@app/shared';
-import { BulkUploadEngine, BulkUploadResult } from '@app/shared/uploads/bulk-upload/bulk-upload.engine';
-import { BULK_UPLOAD_CONFIG } from './bulk-upload.config';
-import { HANDLER_REGISTRY } from './handler-registry';
-import { HandlerContext } from './handlers.types';
-import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
+import { Injectable } from "@nestjs/common";
+import { RpcException } from "@nestjs/microservices";
+import { PrismaService } from "../prisma/prisma.service";
+import { ResponseFactory } from "@app/shared";
+import {
+  BulkUploadEngine,
+  BulkUploadResult,
+} from "@app/shared/uploads/bulk-upload/bulk-upload.engine";
+import { BULK_UPLOAD_CONFIG } from "./bulk-upload.config";
+import { HANDLER_REGISTRY } from "./handler-registry";
+import { HandlerContext } from "./handlers.types";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 
 @Injectable()
 export class BulkUploadInsurerService {
@@ -14,7 +17,7 @@ export class BulkUploadInsurerService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly grpcValidator: DynamicGrpcValidationService,
+    private readonly grpcValidator: DynamicGrpcValidationService
   ) {}
 
   /**
@@ -29,7 +32,7 @@ export class BulkUploadInsurerService {
     // Validate entity exists in config
     if (!BULK_UPLOAD_CONFIG[entity]) {
       throw ResponseFactory.badRequest(
-        `Invalid entity: ${entity}. Available entities: ${Object.keys(BULK_UPLOAD_CONFIG).join(', ')}`
+        `Invalid entity: ${entity}. Available entities: ${Object.keys(BULK_UPLOAD_CONFIG).join(", ")}`
       );
     }
 
@@ -59,11 +62,11 @@ export class BulkUploadInsurerService {
                     select: { [fkConfig.field]: true },
                   });
 
-                  return new Set(found.map(x => x[fkConfig.field]));
+                  return new Set(found.map((x) => x[fkConfig.field]));
                 } catch (error) {
                   throw ResponseFactory.internalError(
                     `Failed to validate foreign key in ${fkConfig.table}.${fkConfig.field}: ${
-                      error instanceof Error ? error.message : 'Unknown error'
+                      error instanceof Error ? error.message : "Unknown error"
                     }`
                   );
                 }
@@ -95,14 +98,14 @@ export class BulkUploadInsurerService {
                     skipDuplicates: false,
                   });
                 } catch (error) {
-                  if (error?.code === 'P2002') {
+                  if (error?.code === "P2002") {
                     throw ResponseFactory.conflict(
-                      `Duplicate entry detected: ${error?.meta?.target?.join(', ')}`
+                      `Duplicate entry detected: ${error?.meta?.target?.join(", ")}`
                     );
                   }
-                  
+
                   throw ResponseFactory.internalError(
-                    `Database insert failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+                    `Database insert failed: ${error instanceof Error ? error.message : "Unknown error"}`
                   );
                 }
               },
@@ -117,11 +120,11 @@ export class BulkUploadInsurerService {
         {
           maxWait: 30000, // 30 seconds max wait for transaction
           timeout: 300000, // 5 minutes timeout for large uploads (10k rows)
-          isolationLevel: 'Serializable', // Highest isolation for consistency
+          isolationLevel: "Serializable", // Highest isolation for consistency
         }
       );
     } catch (error) {
-      console.error('[BulkUpload] Transaction failed:', error);
+      console.error("[BulkUpload] Transaction failed:", error);
 
       // Handle specific error types
       if (error instanceof RpcException) {
@@ -129,22 +132,22 @@ export class BulkUploadInsurerService {
       }
 
       // Prisma transaction timeout
-      if (error?.code === 'P2024') {
+      if (error?.code === "P2024") {
         throw ResponseFactory.requestTimeout(
-          'Upload processing exceeded time limit. Please try with smaller batches.'
+          "Upload processing exceeded time limit. Please try with smaller batches."
         );
       }
 
       // Connection errors
-      if (error?.code === 'P1001' || error?.code === 'P1002') {
+      if (error?.code === "P1001" || error?.code === "P1002") {
         throw ResponseFactory.serviceUnavailable(
-          'Database connection failed. Please try again later.'
+          "Database connection failed. Please try again later."
         );
       }
 
       // Generic error
       throw ResponseFactory.internalError(
-        `Bulk upload failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Bulk upload failed: ${error instanceof Error ? error.message : "Unknown error"}`
       );
     }
   }
@@ -152,108 +155,105 @@ export class BulkUploadInsurerService {
   /**
    * Validate upload without processing (dry-run)
    */
-async validateUpload(
-  entity: string,
-  fileBuffer: Buffer,
-  filename: string
-): Promise<{ valid: boolean; errors: any[]; totalRows: number }> {
-  if (!BULK_UPLOAD_CONFIG[entity]) {
-    throw ResponseFactory.badRequest(
-      `Invalid entity: ${entity}. Available entities: ${Object.keys(BULK_UPLOAD_CONFIG).join(', ')}`
-    );
-  }
-
-  try {
-    
-    const result = await this.engine.process(
-      entity,
-      fileBuffer,
-      filename,
-      BULK_UPLOAD_CONFIG,
-      {
-        checkForeignKey: async (fkConfig, values) => {
-          try {
-            
-
-            // ✅ Check if table exists in Prisma client
-            if (!this.prisma[fkConfig.table]) {
-              const availableTables = Object.keys(this.prisma).filter(
-                key => typeof this.prisma[key] === 'object' && this.prisma[key].findMany
-              );
-              
-              console.error(
-                `[Validation:FK] Table "${fkConfig.table}" not found in Prisma client!`
-              );
-              console.error(
-                `[Validation:FK] Available tables:`, 
-                availableTables.slice(0, 10)
-              );
-              
-              throw new Error(
-                `Invalid table name in config: "${fkConfig.table}". ` +
-                `Check BULK_UPLOAD_CONFIG foreignKeys. ` +
-                `Available tables: ${availableTables.join(', ')}`
-              );
-            }
-
-            // ✅ Execute query
-            const found = await this.prisma[fkConfig.table].findMany({
-              where: {
-                [fkConfig.field]: { in: values },
-                isDeleted: false,
-              },
-              select: { [fkConfig.field]: true },
-            });
-
-         
-
-            return new Set(found.map(x => x[fkConfig.field]));
-          } catch (error) {
-            console.error(`[Validation:FK] Error checking ${fkConfig.table}:`, error);
-            
-            // Provide detailed error message
-            throw new Error(
-              `Foreign key validation failed for ${fkConfig.table}.${fkConfig.field}: ${
-                error instanceof Error ? error.message : 'Unknown error'
-              }`
-            );
-          }
-        },
-
-        // Don't actually run handlers in validation mode
-        runHandler: async (handlerName: string, row: any) => {
-          return Promise.resolve();
-        },
-
-        // Don't actually insert
-        defaultInsert: async (table, rows) => {
-          return { count: rows.length };
-        },
-
-        batchSize: 1000,
-        continueOnError: true, // Continue to collect all validation errors
-      }
-    );
-
-  
-
-    return {
-      valid: result.success,
-      errors: result.errors,
-      totalRows: result.totalRows,
-    };
-  } catch (error) {
-    console.error('[Validation] Failed:', error);
-    
-    // If it's already an RpcException, re-throw
-    if (error instanceof RpcException) {
-      throw error;
+  async validateUpload(
+    entity: string,
+    fileBuffer: Buffer,
+    filename: string
+  ): Promise<{ valid: boolean; errors: any[]; totalRows: number }> {
+    if (!BULK_UPLOAD_CONFIG[entity]) {
+      throw ResponseFactory.badRequest(
+        `Invalid entity: ${entity}. Available entities: ${Object.keys(BULK_UPLOAD_CONFIG).join(", ")}`
+      );
     }
 
-    throw ResponseFactory.internalError(
-      `Validation failed: ${error instanceof Error ? error.message : 'Unknown error'}`
-    );
-  }
-}
+    try {
+      const result = await this.engine.process(
+        entity,
+        fileBuffer,
+        filename,
+        BULK_UPLOAD_CONFIG,
+        {
+          checkForeignKey: async (fkConfig, values) => {
+            try {
+              // ✅ Check if table exists in Prisma client
+              if (!this.prisma[fkConfig.table]) {
+                const availableTables = Object.keys(this.prisma).filter(
+                  (key) =>
+                    typeof this.prisma[key] === "object" &&
+                    this.prisma[key].findMany
+                );
 
+                console.error(
+                  `[Validation:FK] Table "${fkConfig.table}" not found in Prisma client!`
+                );
+                console.error(
+                  `[Validation:FK] Available tables:`,
+                  availableTables.slice(0, 10)
+                );
+
+                throw new Error(
+                  `Invalid table name in config: "${fkConfig.table}". ` +
+                    `Check BULK_UPLOAD_CONFIG foreignKeys. ` +
+                    `Available tables: ${availableTables.join(", ")}`
+                );
+              }
+
+              // ✅ Execute query
+              const found = await this.prisma[fkConfig.table].findMany({
+                where: {
+                  [fkConfig.field]: { in: values },
+                  isDeleted: false,
+                },
+                select: { [fkConfig.field]: true },
+              });
+
+              return new Set(found.map((x) => x[fkConfig.field]));
+            } catch (error) {
+              console.error(
+                `[Validation:FK] Error checking ${fkConfig.table}:`,
+                error
+              );
+
+              // Provide detailed error message
+              throw new Error(
+                `Foreign key validation failed for ${fkConfig.table}.${fkConfig.field}: ${
+                  error instanceof Error ? error.message : "Unknown error"
+                }`
+              );
+            }
+          },
+
+          // Don't actually run handlers in validation mode
+          runHandler: async (handlerName: string, row: any) => {
+            return Promise.resolve();
+          },
+
+          // Don't actually insert
+          defaultInsert: async (table, rows) => {
+            return { count: rows.length };
+          },
+
+          batchSize: 1000,
+          continueOnError: true, // Continue to collect all validation errors
+        }
+      );
+
+      return {
+        valid: result.success,
+        errors: result.errors,
+        totalRows: result.totalRows,
+      };
+    } catch (error) {
+      console.error("[Validation] Failed:", error);
+
+      // If it's already an RpcException, re-throw
+      if (error instanceof RpcException) {
+        throw error;
+      }
+
+      throw ResponseFactory.internalError(
+        `Validation failed: ${error instanceof Error ? error.message : "Unknown error"}`
+      );
+    }
+  }
 }

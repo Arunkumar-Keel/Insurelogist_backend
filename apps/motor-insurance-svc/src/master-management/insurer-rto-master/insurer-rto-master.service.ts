@@ -1,9 +1,12 @@
-import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
-import { CreateInsurerRtoDto, UpdateInsurerRtoDto } from './dto/insurer-rto-master.dto';
-import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { ResponseFactory } from '@app/shared';
-import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
+import { Injectable } from "@nestjs/common";
+import { PrismaService } from "../../prisma/prisma.service";
+import {
+  CreateInsurerRtoDto,
+  UpdateInsurerRtoDto,
+} from "./dto/insurer-rto-master.dto";
+import { RepositoryService } from "@app/shared/repositories/prisma.respository";
+import { ResponseFactory } from "@app/shared";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 
 @Injectable()
 export class InsurerRtoMasterService {
@@ -11,15 +14,27 @@ export class InsurerRtoMasterService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly grpcValidator: DynamicGrpcValidationService,
+    private readonly grpcValidator: DynamicGrpcValidationService
   ) {
     this.repo = new RepositoryService(prisma);
   }
 
   private async fetchExternalNames(gInsurerId: string, mRtoId: string) {
     const [insurer, rto] = await Promise.all([
-      this.grpcValidator.verify('masters', 'GetInsurer', { id: gInsurerId }, 'insurer master', { returnData: true }),
-      this.grpcValidator.verify('masters', 'GetRTO', { id: mRtoId }, 'motor rto', { returnData: true }),
+      this.grpcValidator.verify(
+        "masters",
+        "GetInsurer",
+        { id: gInsurerId },
+        "insurer master",
+        { returnData: true }
+      ),
+      this.grpcValidator.verify(
+        "masters",
+        "GetRTO",
+        { id: mRtoId },
+        "motor rto",
+        { returnData: true }
+      ),
     ]);
     return {
       gInsurerName: insurer?.companyName || null,
@@ -27,16 +42,29 @@ export class InsurerRtoMasterService {
     };
   }
 
-  private async fetchInternalNames(iRtoRegionId: string, iRtoZoneId: string, iCityId: string) {
+  private async fetchInternalNames(
+    iRtoRegionId: string,
+    iRtoZoneId: string,
+    iCityId: string
+  ) {
     const [region, zone, city]: any = await Promise.all([
       iRtoRegionId
-        ? this.repo.findUnique('insurerKeyValueStore', { where: { id: iRtoRegionId }, select: { keyName: true } })
+        ? this.repo.findUnique("insurerKeyValueStore", {
+            where: { id: iRtoRegionId },
+            select: { keyName: true },
+          })
         : null,
       iRtoZoneId
-        ? this.repo.findUnique('insurerKeyValueStore', { where: { id: iRtoZoneId }, select: { keyName: true } })
+        ? this.repo.findUnique("insurerKeyValueStore", {
+            where: { id: iRtoZoneId },
+            select: { keyName: true },
+          })
         : null,
       iCityId
-        ? this.repo.findUnique('insurerCity', { where: { id: iCityId }, select: { name: true } })
+        ? this.repo.findUnique("insurerCity", {
+            where: { id: iCityId },
+            select: { name: true },
+          })
         : null,
     ]);
     return {
@@ -54,45 +82,70 @@ export class InsurerRtoMasterService {
     return { ...item, ...external, ...internal };
   }
 
-  private async validateForeignKeys(dto: CreateInsurerRtoDto | UpdateInsurerRtoDto) {
+  private async validateForeignKeys(
+    dto: CreateInsurerRtoDto | UpdateInsurerRtoDto
+  ) {
     const validations: Promise<any>[] = [];
 
-    if ('gInsurerId' in dto) {
+    if ("gInsurerId" in dto) {
       validations.push(
-        this.grpcValidator.verify('masters', 'GetInsurer', { id: dto.gInsurerId }, 'insurer master')
+        this.grpcValidator.verify(
+          "masters",
+          "GetInsurer",
+          { id: dto.gInsurerId },
+          "insurer master"
+        )
       );
     }
-    if ('mRtoId' in dto) {
+    if ("mRtoId" in dto) {
       validations.push(
-        this.grpcValidator.verify('masters', 'GetRTO', { id: dto.mRtoId }, 'motor rto')
+        this.grpcValidator.verify(
+          "masters",
+          "GetRTO",
+          { id: dto.mRtoId },
+          "motor rto"
+        )
       );
     }
 
     if (dto.iRtoRegionId) {
       validations.push(
-        this.repo.findUnique('insurerKeyValueStore', {
-          where: { id: dto.iRtoRegionId, isDeleted: false },
-        }).then(result => {
-          if (!result) throw ResponseFactory.notFound(`RTO Region ${dto.iRtoRegionId} not found`);
-        })
+        this.repo
+          .findUnique("insurerKeyValueStore", {
+            where: { id: dto.iRtoRegionId, isDeleted: false },
+          })
+          .then((result) => {
+            if (!result)
+              throw ResponseFactory.notFound(
+                `RTO Region ${dto.iRtoRegionId} not found`
+              );
+          })
       );
     }
     if (dto.iRtoZoneId) {
       validations.push(
-        this.repo.findUnique('insurerKeyValueStore', {
-          where: { id: dto.iRtoZoneId, isDeleted: false },
-        }).then(result => {
-          if (!result) throw ResponseFactory.notFound(`RTO Zone ${dto.iRtoZoneId} not found`);
-        })
+        this.repo
+          .findUnique("insurerKeyValueStore", {
+            where: { id: dto.iRtoZoneId, isDeleted: false },
+          })
+          .then((result) => {
+            if (!result)
+              throw ResponseFactory.notFound(
+                `RTO Zone ${dto.iRtoZoneId} not found`
+              );
+          })
       );
     }
     if (dto.iCityId) {
       validations.push(
-        this.repo.findUnique('insurerCity', {
-          where: { id: dto.iCityId, isDeleted: false },
-        }).then(result => {
-          if (!result) throw ResponseFactory.notFound(`City ${dto.iCityId} not found`);
-        })
+        this.repo
+          .findUnique("insurerCity", {
+            where: { id: dto.iCityId, isDeleted: false },
+          })
+          .then((result) => {
+            if (!result)
+              throw ResponseFactory.notFound(`City ${dto.iCityId} not found`);
+          })
       );
     }
 
@@ -102,20 +155,20 @@ export class InsurerRtoMasterService {
   async createRto(dto: CreateInsurerRtoDto) {
     await this.validateForeignKeys(dto);
 
-    const existing = await this.repo.findFirst('insurerRto', {
+    const existing = await this.repo.findFirst("insurerRto", {
       where: { rtoCode: dto.rtoCode, iCityId: dto.iCityId, isDeleted: false },
     });
 
     if (existing) {
       throw ResponseFactory.conflict(
-        `RTO with code "${dto.rtoCode}" already exists in this city`,
+        `RTO with code "${dto.rtoCode}" already exists in this city`
       );
     }
 
-    const created = await this.repo.create('insurerRto', {
+    const created = await this.repo.create("insurerRto", {
       ...dto,
       isActive: dto.isActive ?? true,
-      createdBy: dto.createdBy ?? 'user001',
+      createdBy: dto.createdBy ?? "user001",
       createdAt: dto.createdAt ?? new Date(),
       updatedAt: dto.updatedAt ?? new Date(),
     });
@@ -124,7 +177,9 @@ export class InsurerRtoMasterService {
   }
 
   async getRto(id: string) {
-    const rto = await this.repo.findUnique('insurerRto', { where: { id, isDeleted: false } });
+    const rto = await this.repo.findUnique("insurerRto", {
+      where: { id, isDeleted: false },
+    });
     if (!rto) {
       throw ResponseFactory.notFound(`RTO with ID ${id} not found`);
     }
@@ -135,8 +190,8 @@ export class InsurerRtoMasterService {
     const {
       page = 1,
       limit = 10,
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
+      sortBy = "createdAt",
+      sortOrder = "desc",
       searchTerm,
       iCityId,
       iRtoRegionId,
@@ -153,13 +208,13 @@ export class InsurerRtoMasterService {
 
     if (searchTerm) {
       where.OR = [
-        { rtoName: { contains: searchTerm, mode: 'insensitive' } },
-        { rtoCode: { contains: searchTerm, mode: 'insensitive' } },
+        { rtoName: { contains: searchTerm, mode: "insensitive" } },
+        { rtoCode: { contains: searchTerm, mode: "insensitive" } },
       ];
     }
 
     if (dropdown) {
-      const items = await this.repo.findAll('insurerRto', {
+      const items = await this.repo.findAll("insurerRto", {
         where,
         orderBy: { [sortBy]: sortOrder },
         select: { id: true, rtoName: true, rtoCode: true },
@@ -169,16 +224,18 @@ export class InsurerRtoMasterService {
 
     const skip = (page - 1) * limit;
     const [items, totalItems] = await Promise.all([
-      this.repo.findAll('insurerRto', {
+      this.repo.findAll("insurerRto", {
         skip,
         take: limit,
         where,
         orderBy: { [sortBy]: sortOrder },
       }),
-      this.repo.count('insurerRto', where),
+      this.repo.count("insurerRto", where),
     ]);
 
-    const enrichedItems = await Promise.all(items.map((item) => this.enrichRto(item)));
+    const enrichedItems = await Promise.all(
+      items.map((item) => this.enrichRto(item))
+    );
 
     return {
       items: enrichedItems,
@@ -189,7 +246,9 @@ export class InsurerRtoMasterService {
   }
 
   async updateRto(id: string, dto: UpdateInsurerRtoDto) {
-    const existing : any = await this.repo.findUnique('insurerRto', { where: { id, isDeleted: false } });
+    const existing: any = await this.repo.findUnique("insurerRto", {
+      where: { id, isDeleted: false },
+    });
     if (!existing) {
       throw ResponseFactory.notFound(`RTO with ID ${id} not found`);
     }
@@ -197,7 +256,7 @@ export class InsurerRtoMasterService {
     await this.validateForeignKeys(dto);
 
     if (dto.rtoCode && dto.rtoCode !== existing.rtoCode) {
-      const duplicate = await this.repo.findFirst('insurerRto', {
+      const duplicate = await this.repo.findFirst("insurerRto", {
         where: {
           rtoCode: dto.rtoCode,
           iCityId: dto.iCityId || existing.iCityId,
@@ -208,36 +267,42 @@ export class InsurerRtoMasterService {
 
       if (duplicate) {
         throw ResponseFactory.conflict(
-          `RTO with code "${dto.rtoCode}" already exists in this city`,
+          `RTO with code "${dto.rtoCode}" already exists in this city`
         );
       }
     }
 
-    const updated = await this.repo.update('insurerRto', { id }, { ...dto, updatedAt: new Date() });
+    const updated = await this.repo.update(
+      "insurerRto",
+      { id },
+      { ...dto, updatedAt: new Date() }
+    );
 
     return await this.enrichRto(updated);
   }
 
   async deleteRtos(ids: string[], deletedBy?: string) {
     if (!ids?.length) {
-      throw ResponseFactory.badRequest('No IDs provided for deletion');
+      throw ResponseFactory.badRequest("No IDs provided for deletion");
     }
 
-    const existingRtos = await this.repo.findAll('insurerRto', {
+    const existingRtos = await this.repo.findAll("insurerRto", {
       where: { id: { in: ids }, isDeleted: false },
       select: { id: true },
     });
 
     if (existingRtos.length !== ids.length) {
       const foundIds = existingRtos.map((r: any) => r.id);
-      const missingIds = ids.filter(id => !foundIds.includes(id));
-      throw ResponseFactory.notFound(`RTOs not found: ${missingIds.join(', ')}`);
+      const missingIds = ids.filter((id) => !foundIds.includes(id));
+      throw ResponseFactory.notFound(
+        `RTOs not found: ${missingIds.join(", ")}`
+      );
     }
 
     const result = await this.repo.updateMany(
-      'insurerRto',
+      "insurerRto",
       { id: { in: ids } },
-      { isDeleted: true, deletedBy, deletedAt: new Date() },
+      { isDeleted: true, deletedBy, deletedAt: new Date() }
     );
 
     return { count: result.count };

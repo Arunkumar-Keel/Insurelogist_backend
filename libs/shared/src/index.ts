@@ -1,23 +1,27 @@
 // Response structures
-export * from './dtos/base-response.dto';
-export * from './interfaces/error-detail.interface';
-export * from './factories/response.factory';
+export * from "./dtos/base-response.dto";
+export * from "./interfaces/error-detail.interface";
+export * from "./factories/response.factory";
 
 // Interceptors and Filters
-export * from './interceptors/global-response.interceptors';
-export * from './filters/global-exceptions.filter';
+export * from "./interceptors/global-response.interceptors";
+export * from "./filters/global-exceptions.filter";
 
 // Common decorators
 // export * from './decorators/grpc-service.decorator';
 
 // Utilities
-export * from './utils/request-id.util';
-export * from './utils/service-info.util';
+export * from "./utils/request-id.util";
+export * from "./utils/service-info.util";
 
 // export * from '../../config/src/config/validation-schema';
 
-export * from './database';
+export * from "./database";
 
-export * from './resilience';
+export * from "./resilience";
 //constants
 export * from "./constants/grpc.constants";
+
+// gRPC related exports
+export * from "./grpc/validation/grpc-validation.module";
+export * from "./grpc/client/grpc.module";

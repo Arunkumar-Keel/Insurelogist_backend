@@ -1,12 +1,10 @@
-import { forwardRef, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { FieldmappingService } from './fieldmapping.service';
 import { FieldmappingController } from './fieldmapping.controller';
-import { ApiEngineModule } from '../api-engine.module';
+import { GrpcModule } from '@app/shared';
 
 @Module({
-   imports: [
-              forwardRef(() => ApiEngineModule), 
-            ],
+  imports: [GrpcModule],
   controllers: [FieldmappingController],
   providers: [FieldmappingService],
 })

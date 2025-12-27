@@ -1,13 +1,11 @@
-import { forwardRef, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { InsurerRegistryController } from './insurer-registry.controller';
 import { InsurerRegistryService } from './insurer-registry.service';
-import { ApiEngineModule } from '../api-engine.module';
+import { GrpcModule } from '@app/shared';
 
 
 @Module({
-   imports: [
-        forwardRef(() => ApiEngineModule), 
-      ],
+  imports: [GrpcModule],
   controllers: [InsurerRegistryController],
   providers: [InsurerRegistryService],
 })

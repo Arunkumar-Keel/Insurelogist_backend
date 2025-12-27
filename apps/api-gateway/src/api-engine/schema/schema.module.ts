@@ -1,12 +1,10 @@
-import { forwardRef, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { SchemaService } from './schema.service';
 import { SchemaController } from './schema.controller';
-import { ApiEngineModule } from '../api-engine.module';
+import { GrpcModule } from '@app/shared';
 
 @Module({
-   imports: [
-          forwardRef(() => ApiEngineModule), 
-        ],
+  imports: [GrpcModule],
   controllers: [SchemaController],
   providers: [SchemaService],
 })

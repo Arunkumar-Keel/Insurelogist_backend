@@ -1,12 +1,10 @@
-import { forwardRef, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { KeyValueStoreService } from './key-value-store.service';
 import { KeyValueStoreController } from './key-value-store.controller';
-import { InsurelogistModule } from '../../insurelogist.module';
+import { GrpcModule } from '@app/shared';
 
 @Module({
-  imports: [
-        forwardRef(() => InsurelogistModule), 
-      ], 
+  imports: [GrpcModule],
   controllers: [KeyValueStoreController],
   providers: [KeyValueStoreService],
 })

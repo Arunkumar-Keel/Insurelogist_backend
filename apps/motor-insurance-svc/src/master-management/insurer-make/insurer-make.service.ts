@@ -8,7 +8,7 @@ import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 import type { Logger } from "pino";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { ResponseFactory } from "@app/shared";
-import { DynamicGrpcValidationService } from "@app/shared/grpc/dynamic-grpc-validation.service";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 @Injectable()
 export class InsurerMakeService {
   private readonly repo: RepositoryService;
@@ -18,7 +18,7 @@ export class InsurerMakeService {
     private readonly auditHelper: AuditPublisher,
     @Inject("LOGGER") private readonly logger: Logger
   ) {
-                this.repo = new RepositoryService(prisma)
+    this.repo = new RepositoryService(prisma);
   }
 
   private async fetchGrpcNames(gInsurerId: string, mMakeId: string) {
@@ -54,12 +54,12 @@ export class InsurerMakeService {
   async createMake(dto: CreateInsurerMakeDto, meta?: any) {
     try {
       const created: any = await this.repo.create("insurerMake", {
-          gInsurerId: dto.gInsurerId,
-          mMakeId: dto.mMakeId,
-          code: dto.code,
-          name: dto.name,
-          isActive: dto.isActive ?? true,
-          createdAt: new Date(),
+        gInsurerId: dto.gInsurerId,
+        mMakeId: dto.mMakeId,
+        code: dto.code,
+        name: dto.name,
+        isActive: dto.isActive ?? true,
+        createdAt: new Date(),
       });
       this.logger.info(
         {
@@ -156,7 +156,7 @@ export class InsurerMakeService {
       where: { id },
     });
     if (!existing)
-    throw  ResponseFactory.notFound(`Insurer Make with ID ${id} not found`);
+      throw ResponseFactory.notFound(`Insurer Make with ID ${id} not found`);
 
     const updated = await this.prisma.insurerMake.update({
       where: { id },
@@ -168,7 +168,7 @@ export class InsurerMakeService {
 
   async deleteMake(ids: string[]) {
     if (!ids || !Array.isArray(ids) || ids.length === 0) {
-    throw   ResponseFactory.badRequest("No IDs provided for deletion");
+      throw ResponseFactory.badRequest("No IDs provided for deletion");
     }
 
     const existing: any = await this.repo.findAll("insurerMake", {
@@ -179,7 +179,7 @@ export class InsurerMakeService {
     if (existing.length !== ids.length) {
       const foundIds = existing.map((item) => item.id);
       const notFound = ids.filter((id) => !foundIds.includes(id));
-    throw  ResponseFactory.notFound(
+      throw ResponseFactory.notFound(
         `Insurer Make(s) with ID(s) ${notFound.join(", ")} not found`
       );
     }

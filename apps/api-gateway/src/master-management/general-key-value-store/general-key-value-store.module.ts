@@ -1,12 +1,10 @@
-import { forwardRef, Module } from '@nestjs/common';
-import { GeneralKeyValueStoreService } from './general-key-value-store.service';
-import { GeneralKeyValueStoreController } from './general-key-value-store.controller';
-import { MasterManagementModule } from '../master-management.module';
+import { Module } from "@nestjs/common";
+import { GeneralKeyValueStoreService } from "./general-key-value-store.service";
+import { GeneralKeyValueStoreController } from "./general-key-value-store.controller";
+import { GrpcModule } from "@app/shared";
 
 @Module({
-   imports: [
-        forwardRef(() => MasterManagementModule), 
-      ],
+  imports: [GrpcModule],
   controllers: [GeneralKeyValueStoreController],
   providers: [GeneralKeyValueStoreService],
 })

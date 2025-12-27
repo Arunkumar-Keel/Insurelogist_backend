@@ -1,37 +1,37 @@
-import { Injectable } from '@nestjs/common';
-import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { PrismaService } from '../prisma/prisma.service';
-import { buildQueryOptions } from '@app/shared/utils/query-utils';
-import { ResponseFactory } from '@app/shared';
-import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
-
-
+import { Injectable } from "@nestjs/common";
+import { RepositoryService } from "@app/shared/repositories/prisma.respository";
+import { PrismaService } from "../prisma/prisma.service";
+import { buildQueryOptions } from "@app/shared/utils/query-utils";
+import { ResponseFactory } from "@app/shared";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 
 @Injectable()
 export class WorkflowStepService {
   private readonly repo: RepositoryService;
 
-  constructor(private readonly prisma: PrismaService,
+  constructor(
+    private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService
-
   ) {
     this.repo = new RepositoryService(prisma);
   }
 
   async createWorkflowStep(data: any) {
     try {
-
-      const workflowDictionary = await this.repo.findFirst('workflowDictionary', {
-        id: data.workflowDictionaryId,
-        isDeleted: false,
-      });
+      const workflowDictionary = await this.repo.findFirst(
+        "workflowDictionary",
+        {
+          id: data.workflowDictionaryId,
+          isDeleted: false,
+        }
+      );
 
       if (!workflowDictionary) {
         return ResponseFactory.notFound(
           `Workflow dictionary with id ${data.workflowDictionaryId} not found`
         );
       }
-      const Step = await this.repo.findFirst('orchestKeyValueStore', {
+      const Step = await this.repo.findFirst("orchestKeyValueStore", {
         id: data.stepTypeId,
         isDeleted: false,
       });
@@ -43,19 +43,19 @@ export class WorkflowStepService {
       }
       if (data.schemaId) {
         let schemaExists = await this.grpcValidator.verify(
-          'api_engine',
-          'GetSchema',
+          "api_engine",
+          "GetSchema",
           { id: data.schemaId },
-          'schema',
+          "schema",
           { returnData: true }
         );
 
         if (!schemaExists) {
-          return ResponseFactory.notFound('schema not found');
+          return ResponseFactory.notFound("schema not found");
         }
       }
       // Check for duplicate step code
-      const existingStep = await this.repo.findFirst('workflowStep', {
+      const existingStep = await this.repo.findFirst("workflowStep", {
         workflowDictionaryId: data.workflowDictionaryId,
         stepCode: data.stepCode,
         isDeleted: false,
@@ -67,9 +67,7 @@ export class WorkflowStepService {
         );
       }
 
-
-
-      const workflowStep = await this.repo.create('workflowStep', {
+      const workflowStep = await this.repo.create("workflowStep", {
         workflowDictionaryId: data.workflowDictionaryId,
         stepCode: data.stepCode,
         stepName: data.stepName,
@@ -81,21 +79,23 @@ export class WorkflowStepService {
         schemaId: data.schemaId || null,
         isActive: data.isActive ?? true,
         createdBy: data.created_by || null,
-
       });
       const protoMessage = this.toProtoMessage(workflowStep);
       return protoMessage;
     } catch (error) {
-      console.error('Error in createWorkflowStep:', error);
+      console.error("Error in createWorkflowStep:", error);
       throw error;
     }
   }
 
   async getWorkflowStep(id: string) {
-    const workflowStep = await this.repo.findFirst('workflowStep', {
-      id,
-      isDeleted: false,
-    }, undefined,
+    const workflowStep = await this.repo.findFirst(
+      "workflowStep",
+      {
+        id,
+        isDeleted: false,
+      },
+      undefined,
       {
         workflowDefinition: true,
         dependencies: true,
@@ -105,30 +105,34 @@ export class WorkflowStepService {
         stepInstances: true,
         stepType: true,
         insurerWorkflowConfigs: true,
-      });
+      }
+    );
     if (!workflowStep) {
-      throw ResponseFactory.notFound('Workflow step not found');
+      throw ResponseFactory.notFound("Workflow step not found");
     }
 
     return this.toProtoMessage(workflowStep);
   }
 
   async updateWorkflowStep(id: string, dto: any) {
-    const workflowStep = await this.repo.findFirst('workflowStep', {
+    const workflowStep = await this.repo.findFirst("workflowStep", {
       id,
       isDeleted: false,
     });
 
     if (!workflowStep) {
-      throw ResponseFactory.notFound('Workflow step not found');
+      throw ResponseFactory.notFound("Workflow step not found");
     }
 
     // Validate workflow dictionary if being updated
     if (dto.workflowDictionaryId !== undefined) {
-      const workflowDictionary = await this.repo.findFirst('workflowDictionary', {
-        id: dto.workflowDictionaryId,
-        isDeleted: false,
-      });
+      const workflowDictionary = await this.repo.findFirst(
+        "workflowDictionary",
+        {
+          id: dto.workflowDictionaryId,
+          isDeleted: false,
+        }
+      );
 
       if (!workflowDictionary) {
         throw ResponseFactory.notFound(
@@ -136,8 +140,8 @@ export class WorkflowStepService {
         );
       }
     }
-    if(dto.stepTypeId){
- const Step = await this.repo.findFirst('orchestKeyValueStore', {
+    if (dto.stepTypeId) {
+      const Step = await this.repo.findFirst("orchestKeyValueStore", {
         id: dto.stepTypeId,
         isDeleted: false,
       });
@@ -148,24 +152,25 @@ export class WorkflowStepService {
         );
       }
     }
-      if (dto.schemaId) {
-        let schemaExists = await this.grpcValidator.verify(
-          'api_engine',
-          'GetSchema',
-          { id: dto.schemaId },
-          'schema',
-          { returnData: true }
-        );
+    if (dto.schemaId) {
+      let schemaExists = await this.grpcValidator.verify(
+        "api_engine",
+        "GetSchema",
+        { id: dto.schemaId },
+        "schema",
+        { returnData: true }
+      );
 
-        if (!schemaExists) {
-          return ResponseFactory.notFound('schema not found');
-        }
+      if (!schemaExists) {
+        return ResponseFactory.notFound("schema not found");
       }
+    }
     if (dto.stepCode !== undefined || dto.workflowDictionaryId !== undefined) {
-      const targetWorkflowId = dto.workflowDictionaryId || (workflowStep as any).workflowDictionaryId;
+      const targetWorkflowId =
+        dto.workflowDictionaryId || (workflowStep as any).workflowDictionaryId;
       const targetStepCode = dto.stepCode || (workflowStep as any).stepCode;
 
-      const existingStep = await this.repo.findFirst('workflowStep', {
+      const existingStep = await this.repo.findFirst("workflowStep", {
         workflowDictionaryId: targetWorkflowId,
         stepCode: targetStepCode,
         isDeleted: false,
@@ -178,11 +183,10 @@ export class WorkflowStepService {
       }
     }
 
-
-
     // Build update data (map camelCase proto to Prisma snake_case)
     const updateData: any = {};
-    if (dto.workflowDictionaryId !== undefined) updateData.workflowDictionaryId = dto.workflowDictionaryId;
+    if (dto.workflowDictionaryId !== undefined)
+      updateData.workflowDictionaryId = dto.workflowDictionaryId;
     if (dto.stepCode !== undefined) updateData.stepCode = dto.stepCode;
     if (dto.stepName !== undefined) updateData.stepName = dto.stepName;
     if (dto.stepTypeId !== undefined) updateData.stepTypeId = dto.stepTypeId;
@@ -194,131 +198,133 @@ export class WorkflowStepService {
     if (dto.isActive !== undefined) updateData.isActive = dto.isActive;
     if (dto.updated_by !== undefined) updateData.updatedBy = dto.updated_by;
 
-    const updated = await this.repo.update('workflowStep', { id }, updateData);
+    const updated = await this.repo.update("workflowStep", { id }, updateData);
 
     return this.toProtoMessage(updated);
   }
 
   async listWorkflowSteps(payload: any) {
-  const {
-    page = 1,
-    limit = 10,
-    filters = {},
-    sortBy = 'stepOrder',
-    sortOrder = 'asc',
-    searchTerm,
-    dropdown = false,
-  } = payload;
-  
+    const {
+      page = 1,
+      limit = 10,
+      filters = {},
+      sortBy = "stepOrder",
+      sortOrder = "asc",
+      searchTerm,
+      dropdown = false,
+    } = payload;
 
-  const filterMapping: any = { isDeleted: false };
+    const filterMapping: any = { isDeleted: false };
 
-  if (filters.workflowDictionaryId)
-    filterMapping.workflowDictionaryId = filters.workflowDictionaryId;
+    if (filters.workflowDictionaryId)
+      filterMapping.workflowDictionaryId = filters.workflowDictionaryId;
 
-  if (filters.stepTypeId)
-    filterMapping.stepTypeId = filters.stepTypeId;
+    if (filters.stepTypeId) filterMapping.stepTypeId = filters.stepTypeId;
 
-  if (filters.stepCode)
-    filterMapping.stepCode = filters.stepCode;
+    if (filters.stepCode) filterMapping.stepCode = filters.stepCode;
 
-  if (filters.stepOrder !== undefined)
-    filterMapping.stepOrder = filters.stepOrder;
+    if (filters.stepOrder !== undefined)
+      filterMapping.stepOrder = filters.stepOrder;
 
-  if (filters.isParallel !== undefined)
-    filterMapping.isParallel =
-      filters.isParallel === true || filters.isParallel === 'true';
+    if (filters.isParallel !== undefined)
+      filterMapping.isParallel =
+        filters.isParallel === true || filters.isParallel === "true";
 
-  if (filters.isOptional !== undefined)
-    filterMapping.isOptional =
-      filters.isOptional === true || filters.isOptional === 'true';
+    if (filters.isOptional !== undefined)
+      filterMapping.isOptional =
+        filters.isOptional === true || filters.isOptional === "true";
 
-  if (filters.schemaId)
-    filterMapping.schemaId = filters.schemaId;
+    if (filters.schemaId) filterMapping.schemaId = filters.schemaId;
 
-  if (filters.isActive !== undefined)
-    filterMapping.isActive =
-      filters.isActive === true || filters.isActive === 'true';
+    if (filters.isActive !== undefined)
+      filterMapping.isActive =
+        filters.isActive === true || filters.isActive === "true";
 
-  const { where, orderBy, take, skip,select  } = buildQueryOptions({
-    entityName: 'workflowStep',
-    filters: filterMapping,
-    searchTerm,
-    sortBy,
-    sortOrder,
-    page,
-    limit,
-    dropdown,
-    deletedField: 'isDeleted',
-    
-  });
+    const { where, orderBy, take, skip, select } = buildQueryOptions({
+      entityName: "workflowStep",
+      filters: filterMapping,
+      searchTerm,
+      sortBy,
+      sortOrder,
+      page,
+      limit,
+      dropdown,
+      deletedField: "isDeleted",
+    });
 
-const query: any = {
-  where,
-  orderBy,
-  include: {
-    workflowDefinition: true,
-    stepType: true,
-    dependencies: true,
-    dependents: true,
-    bindings: true,
-    fieldMappings: true,
-    stepInstances: true,
-    insurerWorkflowConfigs: true,
-  },
-};
+    const query: any = {
+      where,
+      orderBy,
+      include: {
+        workflowDefinition: true,
+        stepType: true,
+        dependencies: true,
+        dependents: true,
+        bindings: true,
+        fieldMappings: true,
+        stepInstances: true,
+        insurerWorkflowConfigs: true,
+      },
+    };
 
- if (dropdown) {
-  delete query.include;
-  query.select = select;
-} else {
-  delete query.select;
-  query.include = {
-    workflowDefinition: true,
-    stepType: true,
-    dependencies: true,
-    dependents: true,
-    bindings: true,
-    fieldMappings: true,
-    stepInstances: true,
-    insurerWorkflowConfigs: true,
-  };
-}
-  const [workflowSteps, total] = await this.repo.runInTransaction(async () => [
-    await this.repo.findAll('workflowStep', query),
-    await this.repo.count('workflowStep', where),
-  ]);
+    if (dropdown) {
+      delete query.include;
+      query.select = select;
+    } else {
+      delete query.select;
+      query.include = {
+        workflowDefinition: true,
+        stepType: true,
+        dependencies: true,
+        dependents: true,
+        bindings: true,
+        fieldMappings: true,
+        stepInstances: true,
+        insurerWorkflowConfigs: true,
+      };
+    }
+    const [workflowSteps, total] = await this.repo.runInTransaction(
+      async () => [
+        await this.repo.findAll("workflowStep", query),
+        await this.repo.count("workflowStep", where),
+      ]
+    );
 
-  return {
-    items: workflowSteps.map(step => this.toProtoMessage(step)),
-    total,
-    page,
-    limit,
-    totalPages: limit && limit > 0 ? Math.ceil(total / limit) : 1,
-  };
-}
-
+    return {
+      items: workflowSteps.map((step) => this.toProtoMessage(step)),
+      total,
+      page,
+      limit,
+      totalPages: limit && limit > 0 ? Math.ceil(total / limit) : 1,
+    };
+  }
 
   async deleteWorkflowSteps(ids: string[], deletedBy?: string) {
     if (!ids || ids.length === 0) {
-      throw ResponseFactory.badRequest('At least one ID is required for deletion');
+      throw ResponseFactory.badRequest(
+        "At least one ID is required for deletion"
+      );
     }
 
-    const existing = await this.repo.findAll('workflowStep', {
+    const existing = await this.repo.findAll("workflowStep", {
       where: { id: { in: ids }, isDeleted: false },
     });
 
     const foundIds = existing.map((step: any) => step.id);
-    const notFoundIds = ids.filter(id => !foundIds.includes(id));
+    const notFoundIds = ids.filter((id) => !foundIds.includes(id));
 
     await Promise.all(
       foundIds.map((id: string) =>
-        this.repo.update('workflowStep', { id }, {
-          isDeleted: true,
-          deletedBy,
-          deletedAt: new Date(),
-        }),
-      ),
+        this.repo.update(
+          "workflowStep",
+          { id },
+          {
+            isDeleted: true,
+            deletedBy,
+            deletedAt: new Date(),
+          }
+        )
+      )
     );
 
     // Return proto DeleteWorkflowStepsResponse
@@ -331,50 +337,57 @@ const query: any = {
 
   // Private helper methods
   private validateRequiredFields(data: any, requiredFields: string[]) {
-    const missingFields = requiredFields.filter(field => !data[field]);
+    const missingFields = requiredFields.filter((field) => !data[field]);
     if (missingFields.length > 0) {
       throw ResponseFactory.badRequest(
-        `Missing required fields: ${missingFields.join(', ')}`
+        `Missing required fields: ${missingFields.join(", ")}`
       );
     }
   }
 
-
   private validateConfig(config: any) {
     // Proto expects config as string (JSON string)
     // Handle empty string or null
-    if (!config || config === '') {
+    if (!config || config === "") {
       return null;
     }
 
-    if (config === '[object Object]') {
+    if (config === "[object Object]") {
       throw ResponseFactory.badRequest(
-        'Config was not properly serialized. Please ensure config is sent as a valid JSON string.'
+        "Config was not properly serialized. Please ensure config is sent as a valid JSON string."
       );
     }
 
     // If it's a string, validate it's valid JSON
-    if (typeof config === 'string') {
+    if (typeof config === "string") {
       try {
         const parsed = JSON.parse(config);
-        if (typeof parsed !== 'object' || Array.isArray(parsed) || parsed === null) {
-          throw new Error('Config must be an object');
+        if (
+          typeof parsed !== "object" ||
+          Array.isArray(parsed) ||
+          parsed === null
+        ) {
+          throw new Error("Config must be an object");
         }
         // Return the parsed object for Prisma (Prisma stores Json type)
         return parsed;
       } catch (error) {
-        throw ResponseFactory.badRequest(`Invalid JSON format for config field: ${error.message}`);
+        throw ResponseFactory.badRequest(
+          `Invalid JSON format for config field: ${error.message}`
+        );
       }
     }
 
     // If it's already an object (shouldn't happen from proto), validate and return
-    if (typeof config === 'object' && !Array.isArray(config) && config !== null) {
+    if (
+      typeof config === "object" &&
+      !Array.isArray(config) &&
+      config !== null
+    ) {
       return config;
     }
 
-    throw ResponseFactory.badRequest(
-      'Config must be a valid JSON string'
-    );
+    throw ResponseFactory.badRequest("Config must be a valid JSON string");
   }
 
   // Convert Prisma model to proto WorkflowStep message (camelCase)
@@ -390,15 +403,15 @@ const query: any = {
       stepOrder: step.stepOrder,
       isParallel: step.isParallel,
       isOptional: step.isOptional,
-      config: step.config ? JSON.stringify(step.config) :  null, // Proto expects string
+      config: step.config ? JSON.stringify(step.config) : null, // Proto expects string
       schemaId: step.schemaId || undefined,
       isActive: step.isActive,
       isDeleted: step.isDeleted,
       created_by: step.createdBy || undefined,
       updated_by: step.updatedBy || undefined,
       deleted_by: step.deletedBy || undefined,
-      created_at: step.createdAt?.toISOString() || '',
-      updated_at: step.updatedAt?.toISOString() || '',
+      created_at: step.createdAt?.toISOString() || "",
+      updated_at: step.updatedAt?.toISOString() || "",
       deleted_at: step.deletedAt?.toISOString() || undefined,
     };
   }

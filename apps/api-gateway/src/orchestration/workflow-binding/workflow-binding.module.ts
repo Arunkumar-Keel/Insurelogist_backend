@@ -1,13 +1,11 @@
-import { forwardRef, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { WorkflowBindingService } from './workflow-binding.service';
 import { WorkflowBindingController } from './workflow-binding.controller';
-import { OrchestrationModule } from '../orchestration.module';
+import { GrpcModule } from '@app/shared';
 
 @Module({
-  imports: [
-    forwardRef(() => OrchestrationModule),
-  ],
+  imports: [GrpcModule],
   controllers: [WorkflowBindingController],
   providers: [WorkflowBindingService],
 })
-export class WorkflowBindingModule { }
+export class WorkflowBindingModule {}

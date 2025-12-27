@@ -8,7 +8,7 @@ import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 import type { Logger } from "pino";
 import { ResponseFactory } from "@app/shared";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
-import { DynamicGrpcValidationService } from "@app/shared/grpc/dynamic-grpc-validation.service";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 
 @Injectable()
 export class InsurerCoverageService {
@@ -20,7 +20,7 @@ export class InsurerCoverageService {
     private readonly auditHelper: AuditPublisher,
     @Inject("LOGGER") private readonly logger: Logger
   ) {
-            this.repo = new RepositoryService(prisma)
+    this.repo = new RepositoryService(prisma);
   }
 
   async createInsurerCoverage(
@@ -43,8 +43,8 @@ export class InsurerCoverageService {
           { action: "CREATE_COVERAGE_ALREADY_EXISTS", coverageName: dto.name },
           `Coverage with name "${dto.name}" already exists`
         );
-     throw  ResponseFactory.conflict(
-         `Coverage "${dto.name}" already exists for this insurer.`,
+        throw ResponseFactory.conflict(
+          `Coverage "${dto.name}" already exists for this insurer.`
         );
       }
 
@@ -168,13 +168,13 @@ export class InsurerCoverageService {
         );
 
       if (error.code === "P2002") {
-        throw ResponseFactory.conflict(          
-            "This coverage mapping already exists for the given product and policy type.",
+        throw ResponseFactory.conflict(
+          "This coverage mapping already exists for the given product and policy type."
         );
       }
 
-     ResponseFactory.internalError(
-      `${error.message} || "Failed to create insurer coverage`
+      ResponseFactory.internalError(
+        `${error.message} || "Failed to create insurer coverage`
       );
     }
   }
@@ -186,9 +186,7 @@ export class InsurerCoverageService {
       });
 
       if (!coverage || coverage.isDeleted) {
-     throw  ResponseFactory.notFound(
-        `Coverage with ID ${id} not found`,
-        );
+        throw ResponseFactory.notFound(`Coverage with ID ${id} not found`);
       }
       this.logger.info(
         { action: "GET_COVERAGE_SUCCESS", coverageId: id },
@@ -263,7 +261,7 @@ export class InsurerCoverageService {
     if (searchTerm && searchTerm.trim()) {
       where.OR = [
         { name: { contains: searchTerm, mode: "insensitive" } },
-         { code: { contains: searchTerm, mode: "insensitive" } },
+        { code: { contains: searchTerm, mode: "insensitive" } },
       ];
     }
 
@@ -289,7 +287,7 @@ export class InsurerCoverageService {
         take: limit,
         orderBy: { [sortBy]: sortOrder },
       }),
-      this.repo.count("insurerCoverage", where ),
+      this.repo.count("insurerCoverage", where),
     ]);
 
     const enrichedItems = await Promise.all(
@@ -309,14 +307,12 @@ export class InsurerCoverageService {
     dto: UpdateInsurerCoverageDto,
     meta?: any
   ) {
-    const existing : any = await this.repo.findUnique('insurerCoverage',{
+    const existing: any = await this.repo.findUnique("insurerCoverage", {
       where: { id },
     });
 
     if (!existing || existing.isDeleted) {
-     throw ResponseFactory.notFound(
-        `Coverage with ID ${id} not found`,
-      );
+      throw ResponseFactory.notFound(`Coverage with ID ${id} not found`);
     }
 
     if (dto.gInsurerId) {
@@ -379,7 +375,8 @@ export class InsurerCoverageService {
       });
 
       if (duplicate) {
-     throw ResponseFactory.conflict(  `Coverage with name "${dto.name}" already exists`
+        throw ResponseFactory.conflict(
+          `Coverage with name "${dto.name}" already exists`
         );
       }
     }
@@ -482,13 +479,13 @@ export class InsurerCoverageService {
         );
 
       if (error.code === "P2002") {
-      throw  ResponseFactory.conflict(
-            "This coverage mapping already exists for the given product and policy type.",
+        throw ResponseFactory.conflict(
+          "This coverage mapping already exists for the given product and policy type."
         );
       }
 
       ResponseFactory.internalError(
-       error.message || "Failed to update insurer coverage",
+        error.message || "Failed to update insurer coverage"
       );
     }
   }
@@ -505,8 +502,8 @@ export class InsurerCoverageService {
       const notFound = idArray.filter((id) => !foundIds.includes(id));
 
       if (notFound.length > 0) {
-       throw ResponseFactory.notFound(
-           `Coverage IDs not found or already deleted: ${notFound.join(", ")}`,
+        throw ResponseFactory.notFound(
+          `Coverage IDs not found or already deleted: ${notFound.join(", ")}`
         );
       }
 
@@ -584,7 +581,6 @@ export class InsurerCoverageService {
   }
 
   private async enrichWithNames(coverage: any) {
-
     try {
       // First, fetch the mapping to get gProductId and gPolicyTypeId
       const mapping: any = await this.repo.findAll("insurerCoverageMap", {
@@ -593,7 +589,6 @@ export class InsurerCoverageService {
           isDeleted: false,
         },
       });
-
 
       const [insurer, generalCoverage, coverageType, product, policyType] =
         await Promise.all([
@@ -651,8 +646,6 @@ export class InsurerCoverageService {
                 .catch(() => null)
             : null,
         ]);
-
-  
 
       return {
         ...coverage,

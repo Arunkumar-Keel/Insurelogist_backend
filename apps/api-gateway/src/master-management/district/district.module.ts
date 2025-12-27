@@ -1,12 +1,10 @@
-import { Module, forwardRef } from '@nestjs/common';
-import { DistrictController } from './district.controller';
-import { DistrictService } from './district.service';
-import { MasterManagementModule } from '../master-management.module';
+import { Module } from "@nestjs/common";
+import { DistrictController } from "./district.controller";
+import { DistrictService } from "./district.service";
+import { GrpcModule } from "@app/shared";
 
 @Module({
-  imports: [
-    forwardRef(() => MasterManagementModule),
-  ],
+  imports: [GrpcModule],
   controllers: [DistrictController],
   providers: [DistrictService],
   exports: [DistrictService],

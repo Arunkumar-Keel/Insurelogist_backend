@@ -1,14 +1,12 @@
-import { forwardRef, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { TransformService } from './transform.service';
 import { TransformController } from './transform.controller';
-import { OrchestrationModule } from '../orchestration.module';
+import { GrpcModule } from '@app/shared';
 
 @Module({
- imports: [
-       forwardRef(() => OrchestrationModule),
-     ],
+  imports: [GrpcModule],
   controllers: [TransformController],
   providers: [TransformService],
-  exports: [TransformService]
+  exports: [TransformService],
 })
 export class TransformModule {}

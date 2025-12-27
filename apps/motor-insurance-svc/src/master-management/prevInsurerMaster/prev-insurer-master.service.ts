@@ -1,43 +1,47 @@
-import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
+import { Injectable } from "@nestjs/common";
+import { PrismaService } from "../../prisma/prisma.service";
 import {
   CreatePreviousInsurerMasterDto,
   UpdatePreviousInsurerMasterDto,
-} from '../model/dtos/prev-insurer-master.dto';
-import { BusinessType } from '../../../../../libs/shared/src/enums/business-type.enum';
-import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { ResponseFactory } from '@app/shared';
-import { DynamicGrpcValidationService } from '@app/shared/grpc/dynamic-grpc-validation.service';
+} from "../model/dtos/prev-insurer-master.dto";
+import { BusinessType } from "../../../../../libs/shared/src/enums/business-type.enum";
+import { RepositoryService } from "@app/shared/repositories/prisma.respository";
+import { ResponseFactory } from "@app/shared";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 
 @Injectable()
 export class InsurerPreviousInsurerService {
-      private readonly repo: RepositoryService;
-  
+  private readonly repo: RepositoryService;
+
   constructor(
     private readonly prisma: PrismaService,
-    private readonly grpcValidator: DynamicGrpcValidationService,
+    private readonly grpcValidator: DynamicGrpcValidationService
   ) {
-  this.repo = new RepositoryService(prisma)
+    this.repo = new RepositoryService(prisma);
   }
 
   private async enrichPreviousInsurerData(prevInsurer: any) {
     const [insurer, prevInsurerMaster] = await Promise.all([
-      this.grpcValidator.verify(
-        'masters',
-        'GetInsurer',
-        { id: prevInsurer.gInsurerId },
-        'insurer master',
-        { returnData: true }
-      ).catch(() => null),
-      this.grpcValidator.verify(
-        'masters',
-        'GetInsurer',
-        { id: prevInsurer.gPrevInsId },
-        'previous insurer',
-        { returnData: true }
-      ).catch(() => null),
+      this.grpcValidator
+        .verify(
+          "masters",
+          "GetInsurer",
+          { id: prevInsurer.gInsurerId },
+          "insurer master",
+          { returnData: true }
+        )
+        .catch(() => null),
+      this.grpcValidator
+        .verify(
+          "masters",
+          "GetInsurer",
+          { id: prevInsurer.gPrevInsId },
+          "previous insurer",
+          { returnData: true }
+        )
+        .catch(() => null),
     ]);
-   
+
     return {
       ...prevInsurer,
       gInsurerName: insurer?.companyName ?? null,
@@ -47,22 +51,24 @@ export class InsurerPreviousInsurerService {
 
   async createPreviousInsurer(dto: CreatePreviousInsurerMasterDto) {
     if (dto.gInsurerId === dto.gPrevInsId) {
-      throw ResponseFactory.conflict('Insurer and Previous Insurer cannot be the same');
+      throw ResponseFactory.conflict(
+        "Insurer and Previous Insurer cannot be the same"
+      );
     }
 
     const [insurer, prevInsurer] = await Promise.all([
       this.grpcValidator.verify(
-        'masters',
-        'GetInsurer',
+        "masters",
+        "GetInsurer",
         { id: dto.gInsurerId },
-        'insurer master',
+        "insurer master",
         { returnData: true }
       ),
       this.grpcValidator.verify(
-        'masters',
-        'GetInsurer',
+        "masters",
+        "GetInsurer",
         { id: dto.gPrevInsId },
-        'previous insurer',
+        "previous insurer",
         { returnData: true }
       ),
     ]);
@@ -91,43 +97,51 @@ export class InsurerPreviousInsurerService {
       where: { id },
     });
     if (!insurer) {
-      throw ResponseFactory.notFound(`Previous Insurer with ID ${id} not found`);
+      throw ResponseFactory.notFound(
+        `Previous Insurer with ID ${id} not found`
+      );
     }
-    
+
     return this.enrichPreviousInsurerData(insurer);
   }
 
-  async updatePreviousInsurer(dto: { id: string } & UpdatePreviousInsurerMasterDto) {
+  async updatePreviousInsurer(
+    dto: { id: string } & UpdatePreviousInsurerMasterDto
+  ) {
     const existing = await this.prisma.insurerPreviousInsurer.findUnique({
       where: { id: dto.id },
     });
     if (!existing) {
-      throw ResponseFactory.notFound(`Previous Insurer with ID ${dto.id} not found`);
+      throw ResponseFactory.notFound(
+        `Previous Insurer with ID ${dto.id} not found`
+      );
     }
 
     const finalGInsurerId = dto.gInsurerId ?? existing.gInsurerId;
     const finalGPrevInsId = dto.gPrevInsId ?? existing.gPrevInsId;
 
     if (finalGInsurerId === finalGPrevInsId) {
-      throw ResponseFactory.conflict('Insurer and Previous Insurer cannot be the same');
+      throw ResponseFactory.conflict(
+        "Insurer and Previous Insurer cannot be the same"
+      );
     }
 
     if (dto.gInsurerId) {
       await this.grpcValidator.verify(
-        'masters',
-        'GetInsurer',
+        "masters",
+        "GetInsurer",
         { id: dto.gInsurerId },
-        'insurer master',
+        "insurer master",
         { returnData: true }
       );
     }
 
     if (dto.gPrevInsId) {
       await this.grpcValidator.verify(
-        'masters',
-        'GetInsurer',
+        "masters",
+        "GetInsurer",
         { id: dto.gPrevInsId },
-        'previous insurer',
+        "previous insurer",
         { returnData: true }
       );
     }
@@ -145,7 +159,7 @@ export class InsurerPreviousInsurerService {
     limit: number;
     searchTerm?: string;
     sortBy?: string;
-    sortOrder?: 'asc' | 'desc';
+    sortOrder?: "asc" | "desc";
     active?: boolean;
     deleted?: boolean;
     dropdown?: boolean;
@@ -159,8 +173,8 @@ export class InsurerPreviousInsurerService {
       page,
       limit,
       searchTerm,
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
+      sortBy = "createdAt",
+      sortOrder = "desc",
       active,
       deleted = false,
       dropdown = false,
@@ -171,9 +185,11 @@ export class InsurerPreviousInsurerService {
       gPrevInsId,
     } = filters;
     const skip = (page - 1) * limit;
-    const allowedSortFields = ['createdAt', 'updatedAt'];
-    const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
-    const orderDirection = sortOrder === 'asc' ? 'asc' : 'desc';
+    const allowedSortFields = ["createdAt", "updatedAt"];
+    const orderField = allowedSortFields.includes(sortBy)
+      ? sortBy
+      : "createdAt";
+    const orderDirection = sortOrder === "asc" ? "asc" : "desc";
 
     const where: any = {};
 
@@ -187,8 +203,8 @@ export class InsurerPreviousInsurerService {
 
     if (searchTerm) {
       where.OR = [
-        { prevInsurerName: { contains: searchTerm, mode: 'insensitive' } },
-        { code: { contains: searchTerm, mode: 'insensitive' } },
+        { prevInsurerName: { contains: searchTerm, mode: "insensitive" } },
+        { code: { contains: searchTerm, mode: "insensitive" } },
       ];
     }
 
@@ -230,22 +246,22 @@ export class InsurerPreviousInsurerService {
     ]);
 
     const enrichedItems = await Promise.all(
-      items.map(item => this.enrichPreviousInsurerData(item))
+      items.map((item) => this.enrichPreviousInsurerData(item))
     );
 
     const totalPages = Math.ceil(totalItems / limit);
 
-    return { 
-      prevInsurers: enrichedItems, 
-      totalItems, 
-      totalPages, 
-      currentPage: page 
+    return {
+      prevInsurers: enrichedItems,
+      totalItems,
+      totalPages,
+      currentPage: page,
     };
   }
 
   async deletePreviousInsurer(ids: string[]) {
     if (!ids || ids.length === 0) {
-      throw ResponseFactory.badRequest('No IDs provided for deletion');
+      throw ResponseFactory.badRequest("No IDs provided for deletion");
     }
 
     const existingRecords = await this.prisma.insurerPreviousInsurer.findMany({
@@ -257,7 +273,7 @@ export class InsurerPreviousInsurerService {
       const foundIds = existingRecords.map((record) => record.id);
       const missingIds = ids.filter((id) => !foundIds.includes(id));
       throw ResponseFactory.notFound(
-        `Previous Insurers with IDs ${missingIds.join(', ')} not found`
+        `Previous Insurers with IDs ${missingIds.join(", ")} not found`
       );
     }
 
@@ -269,6 +285,6 @@ export class InsurerPreviousInsurerService {
       },
     });
 
-    return { message: 'Previous Insurer deleted successfully' };
+    return { message: "Previous Insurer deleted successfully" };
   }
 }
