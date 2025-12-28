@@ -11,5 +11,7 @@ export interface FieldMapping {
   version: string;
   isActive?: boolean;
   createdBy?:string;
-  createdAt:Date
+  createdAt:Date;
+  isDeleted?:boolean
+  
 }

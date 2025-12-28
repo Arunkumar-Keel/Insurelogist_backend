@@ -102,7 +102,7 @@ rpc ListSchemaBinding(ListSchemaBindingRequest) returns(SchemaBindingListRespons
   rpc DeleteFormBinding (DeleteFormBindingRequest) returns (DeleteFormBindingResponse);
 rpc CreateApiRegistry(createApiRegistryRequest) returns (ApiRegistryResponse);
 rpc GetApiRegistry(GetRequest) returns (ApiRegistryResponse);
-rpc ListApiRegistry(ListPaginationRequest) returns (ApiRegistryListResponse);
+rpc ListApiRegistry(ListApiRegistryRequest) returns (ApiRegistryListResponse);
 rpc UpdateApiRegistry(updateApiRegistryRequest)returns (ApiRegistryResponse);
 rpc DeleteApiRegistry(DeleteRequest) returns(Empty);
 
@@ -338,6 +338,22 @@ message ListPaginationRequest {
   int32 page = 1;  
   int32 limit = 2; 
   map<string, string> filters = 3;
+}
+message ListApiRegistryRequest {
+ optional int32 page = 1; 
+  optional int32 limit = 2;
+  optional bool isActive = 3;
+optional string createdBy = 4;
+optional string updatedBy = 5;
+optional bool isDeleted = 6;
+optional string sortBy=7;
+optional string sortOrder=8;
+optional bool dropdown=9;
+optional string searchTerm=10;
+optional string gProductId=11;
+optional string gSubProductId=12;
+ optional string apiStatusId=13;
+ optional string iRegistryId=14;
 }
 
 message CreateKeyValueStoreRequest {
@@ -1329,9 +1345,9 @@ message ApiRegistryResponse {
   string createdBy=9;
   string createdAt=10;
   string updatedAt=11;
-  InsurerDetails insurerDetails = 12;
+  InsurerDetails insurerRegistry = 12;
   ProductDetails productDetails = 13;
-  ApiStatusDetails  apiStatusDetails=14;
+  ApiStatusDetails  apiStatus=14;
   string gSubProductId=15;
   ProductDetails subproductDetails = 16;
 
@@ -1526,10 +1542,15 @@ string updatedAt=24;
 product protocol=25;
 product httpMethod=26;
 product graphqlOperationType=27;
-
-
+notificationSchema notificationSchema=28;
+notificationSchema responseSchema=29;
+notificationSchema requestSchema=30;
 }
-
+message notificationSchema{
+ string id =1;
+  string name=2;
+  string version=3;
+}
 message Endpoint{
  string id=1;
  string apiRegistryId=2;

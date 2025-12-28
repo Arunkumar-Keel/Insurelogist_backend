@@ -156,8 +156,8 @@ workflowstepdependency: [
   'dependsOnStepId',
   'dependencyTypeId',
 ],
-transformfndictionary:['id','name','code']
-
+transformfndictionary:['id','name','code'],
+schemaoverlay:['id','baseSchemaId','overlayName','overlaySchema']
 };
 
 //  Sortable fields configuration
@@ -237,6 +237,11 @@ transformfndictionary:['createdAt',
   'updatedAt',
   'name',
   'code',
+  'isActive',],
+  schemaoverlay:['createdAt',
+  'updatedAt',
+  'overlayName',
+  'apiVersion',
   'isActive',]
 };
 
@@ -303,6 +308,9 @@ workflowstepdependency: [
   'conditionExpression',
   'description',
 ],
-transformfndictionary:['name','code','description']
-
+transformfndictionary:['name','code','description'],
+ schemaoverlay:[
+  'overlayName',
+  'apiVersion',
+  ]
 };

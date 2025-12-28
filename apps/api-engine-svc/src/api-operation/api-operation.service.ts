@@ -6,7 +6,7 @@ import type { Logger } from 'pino';
 import { CreateApiOperationDto, UpdateApiOperationDto } from './dto/api-operation.dto';
 import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
-import { ApiOperationValue } from './interface/api-operation.interface';
+import { ApiOperationRelation, ApiOperationValue } from './interface/api-operation.interface';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
@@ -140,7 +140,7 @@ export class ApiOperationService {
 
   async getApiOperation(id: string, meta?: any) {
     try {
-      const apiOperation = await this.repo.findFirst<ApiOperationValue>(
+      const apiOperation = await this.repo.findFirst<ApiOperationRelation>(
         'apiOperation',
         { id, isDeleted: false },
         undefined,
@@ -153,13 +153,31 @@ export class ApiOperationService {
           }, apiCategory: true,
           httpMethod: true,
           protocol: true,
-          graphqlOperationType: true
+          graphqlOperationType: true,
+          requestSchema: true,
+          responseSchema: true,
+          notificationSchema: true,
         }
       );
-
       if (!apiOperation) {
         this.logger.warn(`ApiOperation not found for id: ${id}`);
-        ResponseFactory.notFound(ResponseMessages.API_OPERATION.NOT_FOUND)
+        return ResponseFactory.notFound(ResponseMessages.API_OPERATION.NOT_FOUND)
+
+      }
+      if (
+        apiOperation.apiRegistry?.isDeleted ||
+        apiOperation.endpoint?.isDeleted ||
+        apiOperation.protocol?.isDeleted ||
+        apiOperation.apiCategory?.isDeleted ||
+        apiOperation.httpMethod?.isDeleted ||
+        apiOperation.graphqlOperationType?.isDeleted ||
+        apiOperation.requestSchema?.isDeleted ||
+        apiOperation.responseSchema?.isDeleted ||
+        apiOperation.notificationSchema?.isDeleted
+
+
+      ) {
+        return ResponseFactory.notFound(ResponseMessages.API_OPERATION.NOT_FOUND)
 
       }
       await this.auditHelper.log({
@@ -196,11 +214,11 @@ export class ApiOperationService {
   }
 
 
-   async getApiOperationSchema(requestSchemaId: string,apiCategoryId:string) {
+  async getApiOperationSchema(requestSchemaId: string, apiCategoryId: string) {
     try {
       const apiOperation = await this.repo.findFirst<ApiOperationValue>(
         'apiOperation',
-        { requestSchemaId,apiCategoryId,isDeleted: false },
+        { requestSchemaId, apiCategoryId, isDeleted: false },
         undefined,
         {
           apiRegistry: true,
@@ -211,30 +229,32 @@ export class ApiOperationService {
           }, apiCategory: true,
           httpMethod: true,
           protocol: true,
-          graphqlOperationType: true
+          graphqlOperationType: true,
+          requestSchema: true,
+          responseSchema: true,
+          notificationSchema: true,
         }
       );
       if (!apiOperation) {
         ResponseFactory.notFound(ResponseMessages.API_OPERATION.NOT_FOUND)
 
       }
-     
       return apiOperation;
     } catch (error) {
       this.logger.error({ action: 'GET_API_OPERATION_ERROR', error: error.message, stack: error.stack });
 
-   
+
 
       throw error;
     }
   }
 
 
-    async getApiOperationResponseSchema(responseSchemaId: string,apiCategoryId:string) {
+  async getApiOperationResponseSchema(responseSchemaId: string, apiCategoryId: string) {
     try {
       const apiOperation = await this.repo.findFirst<ApiOperationValue>(
         'apiOperation',
-        { responseSchemaId,apiCategoryId,isDeleted: false },
+        { responseSchemaId, apiCategoryId, isDeleted: false },
         undefined,
         {
           apiRegistry: true,
@@ -252,12 +272,12 @@ export class ApiOperationService {
         ResponseFactory.notFound(ResponseMessages.API_OPERATION.NOT_FOUND)
 
       }
-     
+
       return apiOperation;
     } catch (error) {
       this.logger.error({ action: 'GET_API_OPERATION_ERROR', error: error.message, stack: error.stack });
 
-   
+
 
       throw error;
     }
@@ -426,82 +446,101 @@ export class ApiOperationService {
   }
 
   async listApiOperation(pagination: {
-    page?: number;
-    limit?: number;
-    filters?: Record<string, any>;
-    sortBy?: string;
-    sortOrder?: 'asc' | 'desc';
-    searchTerm?: string;
-    dropdown?: boolean;
-  }) {
-    const {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
-      searchTerm,
-      dropdown = false,
-    } = pagination;
+  page?: number;
+  limit?: number;
+  filters?: Record<string, any>;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  searchTerm?: string;
+  dropdown?: boolean;
+}) {
+  const {
+    page = 1,
+    limit = 10,
+    filters = {},
+    sortBy = 'createdAt',
+    sortOrder = 'desc',
+    searchTerm,
+    dropdown = false,
+  } = pagination;
 
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: 'apiOperation',
-      filters,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: 'isDeleted',
-    });
+  const { where, orderBy, take, skip, select } = buildQueryOptions({
+    entityName: 'apiOperation',
+    filters,
+    searchTerm,
+    sortBy,
+    sortOrder,
+    page,
+    limit,
+    dropdown,
+    deletedField: 'isDeleted',
+  });
 
-    where.isDeleted = false;
+  const finalWhere = {
+    ...where,
+    isDeleted: false,
 
-    const query: any = {
-      where,
-      orderBy,
+    apiRegistry: { isDeleted: false },
+    endpoint: { isDeleted: false },
+    apiCategory: { isDeleted: false },
+    protocol: { isDeleted: false },
+
+    AND: [
+      { OR: [{ httpMethod: null }, { httpMethod: { isDeleted: false } }] },
+      {
+        OR: [
+          { graphqlOperationType: null },
+          { graphqlOperationType: { isDeleted: false } },
+        ],
+      },
+      { OR: [{ requestSchema: null }, { requestSchema: { isDeleted: false } }] },
+      { OR: [{ responseSchema: null }, { responseSchema: { isDeleted: false } }] },
+      {
+        OR: [
+          { notificationSchema: null },
+          { notificationSchema: { isDeleted: false } },
+        ],
+      },
+    ],
+  };
+
+  const query: any = {
+    where: finalWhere,
+    orderBy,
+  };
+
+  if (dropdown) {
+    if (select && Object.keys(select).length > 0) {
+      query.select = select;
+    }
+  } else {
+    query.include = {
+      apiRegistry: true,
+      endpoint: { include: { apiRegistry: true } },
+      apiCategory: true,
+      httpMethod: true,
+      protocol: true,
+      graphqlOperationType: true,
     };
 
-    if (dropdown) {
-      if (select && Object.keys(select).length > 0) {
-        query.select = select;
-      }
-    } else {
-      query.include = {
-        apiRegistry: true,
-        endpoint: {
-          include: {
-            apiRegistry: true,
-          }
-        },
-        apiCategory: true,
-        httpMethod: true,
-        protocol: true,
-        graphqlOperationType: true
-
-      };
-    }
-
-    const disablePagination = !page || !limit || limit <= 0;
-    if (!dropdown && !disablePagination) {
-      query.take = take;
-      query.skip = skip;
-    }
-
-    const [items, total] = await Promise.all([
-      this.repo.findAll<any>('apiOperation', query),
-      this.repo.count<any>('apiOperation', where),
-    ]);
-
-    return {
-      items,
-      total,
-      page,
-      totalPages: Math.ceil(total / (limit || 1)),
-      limit,
-    };
+    query.take = take;
+    query.skip = skip;
   }
+
+  const [items, total] = await Promise.all([
+    this.repo.findAll<any>('apiOperation', query),
+    this.repo.count<any>('apiOperation', finalWhere),
+  ]);
+
+  return {
+    items,
+    total,
+    page,
+    totalPages: Math.ceil(total / (limit || 1)),
+    limit,
+  };
+}
+
 
 
   async deleteApiOperation(ids: string[] | string, meta?: any) {

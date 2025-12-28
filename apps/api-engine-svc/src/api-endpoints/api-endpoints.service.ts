@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma-service/prisma.service';
 import type { Logger } from 'pino';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import { CreateApiEndPointDto, UpdateApiEndPointDto } from './dto/api-endpoint.dto';
-import { ApiEndPoint } from './interface/api-endpoints.interface';
+import { ApiEndPoint, ApiEndPointRelation } from './interface/api-endpoints.interface';
 import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
@@ -139,7 +139,7 @@ export class ApiEndpointsService {
 
   async getApiEndPoint(id: string, meta?: any) {
     try {
-      const apipoint = await this.repo.findFirst<ApiEndPoint>(
+      const apipoint = await this.repo.findFirst<ApiEndPointRelation>(
         'apiEndpoint',
         { id, isDeleted: false },
         undefined,
@@ -154,7 +154,17 @@ export class ApiEndpointsService {
 
       if (!apipoint) {
         this.logger.warn(`ApiEndpoint not found for id: ${id}`);
-        ResponseFactory.notFound(ResponseMessages.API_ENDPOINT.NOT_FOUND)
+        return ResponseFactory.notFound(ResponseMessages.API_ENDPOINT.NOT_FOUND)
+
+      }
+      if (
+        apipoint.apiRegistry?.isDeleted ||
+        apipoint.environment?.isDeleted ||
+        apipoint.protocol?.isDeleted ||
+        apipoint.authType?.isDeleted
+
+      ) {
+        return ResponseFactory.notFound(ResponseMessages.API_ENDPOINT.NOT_FOUND)
 
       }
       await this.auditHelper.log({
@@ -414,9 +424,22 @@ export class ApiEndpointsService {
     });
 
     where.isDeleted = false;
-
-    const query: any = { where, orderBy };
-    if (select && Object.keys(select).length > 0) query.select = select;
+    const finalWhere = {
+      ...where,
+      apiRegistry: { isDeleted: false },
+      environment: { isDeleted: false },
+      protocol: { isDeleted: false },
+      OR: [
+        { authTypeId: null },
+        { authType: { isDeleted: false } },
+      ],
+    };
+    const query: any = {
+      where: finalWhere,
+      orderBy,
+      ...(take !== undefined && { take }),
+      ...(skip !== undefined && { skip }),
+    }; if (select && Object.keys(select).length > 0) query.select = select;
     if (dropdown) {
       if (select && Object.keys(select).length > 0) {
         query.select = select;
@@ -438,7 +461,7 @@ export class ApiEndpointsService {
 
     const [items, total] = await Promise.all([
       this.repo.findAll<any>('apiEndpoint', query),
-      this.repo.count<any>('apiEndpoint', where),
+      this.repo.count<any>('apiEndpoint', finalWhere),
     ]);
     return {
       items: items,

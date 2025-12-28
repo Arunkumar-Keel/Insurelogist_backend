@@ -14,6 +14,7 @@ import { InsurerRegistry } from "./interface/api-registry.interface";
 import { buildQueryOptions } from "@app/shared/utils/query-utils";
 import { ApiEngineKeyValueStore } from "../api-engine-key-value-store/interface/api-engine-key-value-store.interface";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
+import { safe } from "@app/shared/utils/safe-execute";
 
 @Injectable()
 export class ApiRegistryService {
@@ -147,49 +148,50 @@ export class ApiRegistryService {
 
   async getApiRegistry(id: string, meta?: any) {
     try {
-      const registry = await this.repo.findFirst<ApiRegistry>("apiRegistry", {
-        id,
-        isDeleted: false,
-      });
+      const registry = await this.repo.findFirst<any>("apiRegistry", 
+       { id,
+        isDeleted: false},
+       undefined,
+        { insurerRegistry: true ,apiStatus:true}
+      );
 
-      if (!registry) {
+      if (!registry|| registry.insurerRegistry?.isDeleted|| registry.apiStatus?.isDeleted) {
         return ResponseFactory.notFound(
           ResponseMessages.API_REGISTRY.NOT_FOUND
         );
       }
-
-      const insurerDetails = await this.repo.findFirst<any>("insurerRegistry", {
-        id: registry.iRegistryId,
-        isDeleted: false,
-      });
-
-      const productData =
-        (await this.grpcValidator.verify(
+    
+      const[ productData,subproductData] = await Promise.all([
+      registry.gProductId?safe  (this.grpcValidator.verify(
           "masters",
           "GetGeneralKeyValueStore",
           { id: registry.gProductId },
           "product",
           { returnData: true }
-        )) || null;
-      const subproductData =
-        (await this.grpcValidator.verify(
+        )) :null,
+      registry.gSubProductId ? safe
+        ( this.grpcValidator.verify(
           "masters",
           "GetGeneralKeyValueStore",
           { id: registry.gSubProductId },
           "subproduct",
           { returnData: true }
-        )) || null;
-      const apiStatusDetails =
-        await this.repo.findFirst<ApiEngineKeyValueStore>(
-          "apiEngineKeyValueStore",
-          { id: registry.apiStatusId, isDeleted: false }
+        )) :null,
+      ]);
+       if (registry.gProductId && !productData) {
+        return ResponseFactory.notFound(
+          ResponseMessages.API_REGISTRY.NOT_FOUND
         );
+      }
+      if (registry.gSubProductId && !subproductData) {
+        return ResponseFactory.notFound(
+          ResponseMessages.API_REGISTRY.NOT_FOUND
+        );
+      }
       const responseData = {
         ...registry,
-        insurerDetails: insurerDetails ?? null,
         productDetails: productData ?? null,
         subproductDetails: subproductData ?? null,
-        apiStatusDetails: apiStatusDetails ?? null,
       };
       await this.auditHelper
         .log({
@@ -372,154 +374,153 @@ export class ApiRegistryService {
     }
   }
 
-  async listApiRegistry(pagination: {
-    page?: number;
-    limit?: number;
-    filters?: Record<string, any>;
-    sortBy?: string;
-    sortOrder?: "asc" | "desc";
-    searchTerm?: string;
-  }) {
-    const {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy,
-      sortOrder,
-      searchTerm,
-    } = pagination;
-    const dropdown =
-      filters.filters?.dropdown === "true" ||
-      filters.filters?.dropdown === true;
-    let actualSearchTerm =
-      searchTerm || filters.searchTerm || filters.filters?.searchTerm;
-    if (
-      actualSearchTerm === "undefined" ||
-      actualSearchTerm === "" ||
-      actualSearchTerm === null
-    ) {
-      actualSearchTerm = undefined;
-    }
 
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: "apiregistry",
-      filters: filters,
-      searchTerm: actualSearchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: "isDeleted",
-    });
+async listApiRegistry(pagination: {
+  page?: number;
+  limit?: number;
+  filters?: Record<string, any>;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  searchTerm?: string;
+  dropdown?: boolean;
+}) {
+  const {
+    page = 1,
+    limit = 10,
+    filters = {},
+    sortBy = "createdAt",
+    sortOrder = "desc",
+    searchTerm,
+    dropdown = false,
+  } = pagination;
 
-    const flatWhere: Record<string, any> = { ...where };
-    if ("filters" in flatWhere) {
-      Object.assign(flatWhere, flatWhere.filters);
-      delete flatWhere.filters;
-    }
-    if (flatWhere.dropdown !== undefined) delete flatWhere.dropdown;
-    if (flatWhere.isDeleted === undefined) flatWhere.isDeleted = false;
+  const { where, orderBy, take, skip } = buildQueryOptions({
+    entityName: "apiRegistry",
+    filters,
+    searchTerm,
+    sortBy,
+    sortOrder,
+    page,
+    limit,
+    dropdown: false, 
+    deletedField: "isDeleted",
+  });
 
-    Object.keys(flatWhere).forEach((key) => {
-      const value = flatWhere[key];
+  where.isDeleted = false;
+
+  const query: any = {
+    where,
+    orderBy,
+    include: {
+      insurerRegistry: true,
+      apiStatus: true,
+    },
+  };
+
+  const disablePagination = !page || !limit || limit <= 0;
+  if (!dropdown && !disablePagination) {
+    query.take = take;
+    query.skip = skip;
+  }
+
+  const items = await this.repo.findAll<any>("apiRegistry", query);
+
+ const validatedItems = (
+  await Promise.all(
+    items.map(async (item: any) => {
       if (
-        value === undefined ||
-        value === null ||
-        value === "" ||
-        value === "undefined"
+        !item.insurerRegistry ||
+        item.insurerRegistry.isDeleted ||
+        !item.apiStatus ||
+        item.apiStatus.isDeleted
       ) {
-        delete flatWhere[key];
-        return;
+        return null;
       }
 
-      if (value === "true") flatWhere[key] = true;
-      else if (value === "false") flatWhere[key] = false;
-    });
-    delete flatWhere.searchTerm;
+      let product: any = null;
+      let subproduct: any = null;
 
-    const query: any = { where: flatWhere, orderBy };
-    if (select) query.select = select;
-    if (!dropdown) {
-      query.skip = skip;
-      query.take = take;
-    }
+      try {
+        if (item.gProductId) {
+          product = await this.grpcValidator.verify(
+            "masters",
+            "GetGeneralKeyValueStore",
+            { id: item.gProductId },
+            "product",
+            { returnData: true }
+          );
+        }
 
-    // fetch main registry items
-    const [items, total] = await Promise.all([
-      this.repo.findAll<any>("apiRegistry", query),
-      this.repo.count<any>("apiRegistry", flatWhere),
-    ]);
-    const apiStatusIds = items.map((i) => i.apiStatusId).filter(Boolean);
+        if (item.gSubProductId) {
+          subproduct = await this.grpcValidator.verify(
+            "masters",
+            "GetGeneralKeyValueStore",
+            { id: item.gSubProductId },
+            "subproduct",
+            { returnData: true }
+          );
+        }
+      } catch {
+        return null;
+      }
 
-    const apiStatusDetails = apiStatusIds.length
-      ? await this.repo.findAll<ApiEngineKeyValueStore>(
-          "apiEngineKeyValueStore",
-          {
-            where: { id: { in: apiStatusIds }, isDeleted: false },
-          }
-        )
-      : [];
+      if ((item.gProductId && !product) || (item.gSubProductId && !subproduct)) {
+        return null;
+      }
 
-    const apiStatusMap = Object.fromEntries(
-      apiStatusDetails.map((stat) => [stat.id, stat])
-    );
-    // Fetch insurer details
-    const insurerIds = items.map((i) => i.iRegistryId).filter(Boolean);
-    const insurerDetails = insurerIds.length
-      ? await this.repo.findAll<any>("insurerRegistry", {
-          where: { id: { in: insurerIds }, isDeleted: false },
-        })
-      : [];
+      return { item, product, subproduct };
+    })
+  )
+).filter(Boolean) as { item: any; product: any; subproduct: any }[]; 
 
-    const insurerMap = Object.fromEntries(
-      insurerDetails.map((ins) => [ins.id, ins])
-    );
+  const responseItems = dropdown
+    ? validatedItems.map(({ item }) => ({
+        id: item.id,
+        name: item.name,
+        code: item.code,
+      }))
+    : validatedItems.map(({ item, product, subproduct }) => ({
+        id: item.id,
+        name: item.name,
+        code: item.code,
+        description: item.description,
+        iRegistryId: item.iRegistryId,
+        gProductId: item.gProductId,
+        gSubProductId: item.gSubProductId,
+        apiStatusId: item.apiStatusId,
+        isActive: item.isActive,
+        createdBy: item.createdBy,
+        createdAt: item.createdAt,
+        updatedAt: item.updatedAt,
+        insurerRegistry: item.insurerRegistry
+          ? {
+              id: item.insurerRegistry.id,
+              gInsurerId: item.insurerRegistry.gInsurerId,
+              lastCheckedAt: item.insurerRegistry.lastCheckedAt,
+            }
+          : null,
+        apiStatus: item.apiStatus
+          ? {
+              id: item.apiStatus.id,
+              keyName: item.apiStatus.keyName,
+            }
+          : null,
+        productDetails: product ? { id: product.id, keyName: product.keyName } : null,
+        subproductDetails: subproduct ? { id: subproduct.id, keyName: subproduct.keyName } : null,
+      }));
 
-    // Fetch product details via gRPC (like getApiRegistry)
-    const productIds = items.map((i) => i.gProductId).filter(Boolean);
-    const productDetailsMap: Record<string, any> = {};
-    for (const pid of productIds) {
-      const productData =
-        (await this.grpcValidator.verify(
-          "masters",
-          "GetGeneralKeyValueStore",
-          { id: pid },
-          "product",
-          { returnData: true }
-        )) || null;
-      productDetailsMap[pid] = productData;
-    }
-    const subproductIds = items.map((i) => i.gSubProductId).filter(Boolean);
-    const subproductDetailsMap: Record<string, any> = {};
-    for (const pid of productIds) {
-      const subproductData =
-        (await this.grpcValidator.verify(
-          "masters",
-          "GetGeneralKeyValueStore",
-          { id: pid },
-          "product",
-          { returnData: true }
-        )) || null;
-      subproductDetailsMap[pid] = subproductData;
-    }
+  const total = responseItems.length;
 
-    const formattedItems = items.map((item) => ({
-      ...item,
-      insurerDetails: insurerMap[item.iRegistryId] ?? null,
-      productDetails: productDetailsMap[item.gProductId] ?? null,
-      subproductDetails: subproductDetailsMap[item.gSubProductId] ?? null,
-      apiStatusDetails: apiStatusMap[item.apiStatusId] ?? null,
-    }));
+  return {
+    items: responseItems,
+    total,
+    page,
+    limit,
+    totalPages: limit > 0 ? Math.ceil(total / limit) : 1,
+  };
+}
 
-    return {
-      items: formattedItems,
-      total,
-      page,
-      totalPages: Math.ceil(total / limit),
-      limit,
-    };
-  }
+
 
   async deleteApiRegistry(ids: string[] | string, meta?: any) {
     try {

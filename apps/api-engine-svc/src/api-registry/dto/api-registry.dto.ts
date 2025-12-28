@@ -22,7 +22,7 @@ export class UpdateApiRegistryDto extends PartialType(CreateApiRegistryDto) {}
 export class ListApiRegistryDto  extends PaginationDto{
         iRegistryId:string;
         gProductId:string;
-        statusId:string;
+        apiStatusId:string;
         gSubProductId:string;
 
 }
