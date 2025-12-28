@@ -131,7 +131,7 @@ export const DROPDOWN_FIELDS: Record<string, string[]> = {
   apioperation: ["id", "operationCode", "httpMethod", "protocol", "version", "apiRegistryId", "apiEndpointId", "apiCategoryId"],
   schemadependency: ["id", "schemaId", "dependsOnSchemaId", "dependencyType"],
   apienginekeyvaluestore: ["id", "keyName","code", "parentKeyId"],
-  workflowbinding: ["id", "environment"],
+  workflowbinding: ["id", "workflowStepId","bindingTypeId"],
   workflowstepfieldmapping: ["id", "workflowStepId", "fieldId", "externalField"],
   lead: [
   'id',
@@ -147,7 +147,7 @@ workflowstep: [
   'stepName',
   'stepCode',
   'stepOrder',
-  'config'
+  
  
 ],
 workflowstepdependency: [
@@ -156,8 +156,8 @@ workflowstepdependency: [
   'dependsOnStepId',
   'dependencyTypeId',
 ],
-transformfndictionary:['id','name','code']
-
+transformfndictionary:['id','name','code'],
+schemaoverlay:['id','baseSchemaId','overlayName','overlaySchema']
 };
 
 //  Sortable fields configuration
@@ -200,8 +200,8 @@ export const SORTABLE_FIELDS: Record<string, string[]> = {
   insurerkeyvaluestore: ["createdAt", "updatedAt", "keyName",],
   schemabinding: ["createdAt", "updatedAt", "schemaId", "bindingTargetType", "bindingContext"],
   apiregistry: ["createdAt", "updatedAt", "name", "code"],
-  apiendpoint: ["createdAt", "updatedAt", "endpointUrl", "environment", "protocol", "authType"],
-  apioperation: ["createdAt", "updatedAt", "operationCode", "httpMethod", "protocol", "version"],
+  apiendpoint: ["createdAt", "updatedAt", "endpointUrl", ],
+  apioperation: ["createdAt", "updatedAt", "operationCode", "version"],
   schemadependency: ["createdAt", "updatedAt", "schemaId", "dependsOnSchemaId", "dependencyType", "versionConstraint", "isRequired", "isActive"],
   workflowstepfieldmapping: ["createdAt", "updatedAt", "workflowStepId", "fieldId", "externalField"],
   lead: [
@@ -237,6 +237,11 @@ transformfndictionary:['createdAt',
   'updatedAt',
   'name',
   'code',
+  'isActive',],
+  schemaoverlay:['createdAt',
+  'updatedAt',
+  'overlayName',
+  'apiVersion',
   'isActive',]
 };
 
@@ -303,6 +308,9 @@ workflowstepdependency: [
   'conditionExpression',
   'description',
 ],
-transformfndictionary:['name','code','description']
-
+transformfndictionary:['name','code','description'],
+ schemaoverlay:[
+  'overlayName',
+  'apiVersion',
+  ]
 };

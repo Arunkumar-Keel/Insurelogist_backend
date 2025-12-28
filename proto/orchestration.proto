@@ -47,7 +47,7 @@ rpc CreateWorkflowStepDependency(CreateWorkflowStepDependencyRequest) returns (W
   rpc GetOrchestrationKeyValueCategory (GetRequest) returns (CreateKeyValueCategoryResponse);
   rpc ListOrchestrationKeyValueCategory(ListKeyValueCategoryRequest) returns (KeyValueCategoryList);
   rpc UpdateOrchestrationKeyValueCategory (UpdateKeyValueCategoryRequest) returns (CreateKeyValueCategoryResponse);
-  rpc DeleteOrchestrationValueCategory (DeleteRequest) returns (Empty);
+  rpc DeleteOrchestrationKeyValueCategory (DeleteRequest) returns (Empty);
 
   rpc createOrchestrationKeyValueStore(CreateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
   rpc GetOrchestrationKeyValueStore(GetRequest) returns (CreateKeyValueStoreResponse);
@@ -209,6 +209,8 @@ message WorkflowDictionary {
   product subproduct=18;
   insurer insurer=19;
   product workflowCategory=20;
+  string gSubProductId=21;
+  product gSubProduct=22;
 }
 
 message insurer {
@@ -361,7 +363,7 @@ message updateWorkflowStepFieldMappingRequest{
 message WorkflowStepFieldMappingResponse{
   string id = 1;
   string workflowStepId = 2;
-  WorkflowStep workflowStep = 3;
+  WorkflowSteps workflowStep = 3;
   string fieldId = 4;
   fieldDictionary field = 5;
   string externalField = 6;
@@ -597,14 +599,30 @@ message WorkflowStep {
   optional string schemaId = 10;
   bool isActive = 11;
   bool isDeleted = 12;
-  optional string created_by = 13;
-  optional string updated_by = 14;
-  optional string deleted_by = 15;
-  string created_at = 16;
-  string updated_at = 17;
-  optional string deleted_at = 18;
-  workflowDefinition workflowDictionary = 19;
+  optional string createdBy = 13;
+  optional string updatedBy = 14;
+  optional string deletedBy = 15;
+  string createdAt = 16;
+  string updatedAt = 17;
+  optional string deletedAt = 18;
+  workflowDefinition workflowDefinition = 19;
   product stepType = 20;
+  schema schema=21;
+}
+message schema {
+  string id=1;
+  string name=2;
+  string version=3;
+}
+
+message WorkflowSteps {
+  string id = 1;
+  string stepCode = 2;
+  string stepName = 3;
+  string stepTypeId = 4;
+  int32 stepOrder = 5;
+ 
+ 
 }
 
 message CreateWorkflowDictionaryRequest {
@@ -618,6 +636,7 @@ message CreateWorkflowDictionaryRequest {
   optional string effective_from = 8;
   optional string effective_to = 9;
   optional bool isActive = 10;
+  optional string gSubProductId=11;
 }
 
 message UpdateWorkflowDictionaryRequest {
@@ -632,6 +651,8 @@ message UpdateWorkflowDictionaryRequest {
   optional string effective_from = 9;
   optional string effective_to = 10;
   optional bool isActive = 11;
+  optional string gSubProductId=12;
+
 }
 
 message ListWorkflowDictionariesRequest {
@@ -647,6 +668,7 @@ message ListWorkflowDictionariesRequest {
   optional string sortBy = 10;
   optional string sortOrder = 11;
   optional string searchTerm = 12;
+  optional string gSubProductId=13;
 
 }
 
@@ -833,6 +855,7 @@ message CreateKeyValueStoreRequest {
   optional string parentKeyId = 3;
   optional string metadata = 4;
   optional  bool isActive = 5;
+  optional string code=6;
 }
 
 message CreateKeyValueStoreResponse {
@@ -850,6 +873,7 @@ message CreateKeyValueStoreResponse {
   KeyValueCategory category = 12;
   ParentKeyValue parent = 13;                    
   repeated CreateKeyValueStoreResponse keyValues = 14;
+  string code=15;
   
 }
 
@@ -863,7 +887,7 @@ message ParentKeyValue {
   string id = 1;
   string keyName = 2;
 }
-message ListKeyValueStoreRequest {optional int32 page = 1;optional int32 limit = 2; optional string categoryId = 3;optional string keyName = 4;optional bool isActive = 5;optional string createdBy = 6;optional string updatedBy = 7;optional bool isDeleted = 8;optional string sortBy=9;optional string sortOrder=10;optional bool dropdown=11;optional string parentKeyId=12;optional string searchTerm=13;optional bool parent=14;optional string code=15;}
+message ListKeyValueStoreRequest {optional int32 page = 1;optional int32 limit = 2; optional string categoryId = 3;optional string keyName = 4;optional bool isActive = 5;optional string createdBy = 6;optional string updatedBy = 7;optional bool isDeleted = 8;optional string sortBy=9;optional string sortOrder=10;optional bool dropdown=11;optional string parentKeyId=12;optional string searchTerm=13;optional bool parent=14;optional string code=15;optional string storeCode=16;}
 message KeyValueStoreList {
   repeated CreateKeyValueStoreResponse items = 1;
   int32 total = 2;
@@ -878,6 +902,7 @@ message UpdateKeyValueStoreRequest {
  optional string parentKeyId = 4;
  optional bool isActive = 5;
  optional string metadata = 6;
+ optional string code=7;
 
 }
 

@@ -36,6 +36,8 @@ export class ListOrchestrationKeyValueStoreDto extends PaginationDto {
     parent?: boolean;
     keyName?: string;
     code?:string;
+    storeCode?:string;
+
 
 }
 

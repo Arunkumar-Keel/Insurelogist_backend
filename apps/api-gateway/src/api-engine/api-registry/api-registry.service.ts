@@ -49,33 +49,24 @@ async createApiRegistry(dto: CreateApiRegistryDto,meta?: Record<string, any>) {
      }
 
  async listApiRegistry(pagination: {
-  page: number;
-  limit: number;
-  filters?: Record<string, any>;
-  sortBy?: string;
-  sortOrder?: "asc" | "desc";
-}): Promise<{
-  items: any[];
-  total: number;
-  currentPage: number;
-  totalPages: number;
-  limit: number;
-}> {
-  const {
-    page,
-    limit,
-    filters = {},
-    sortBy = "createdAt",
-    sortOrder = "desc",
-  } = pagination;
-
-  const payload = {
-    page,
-    limit,
-    sortBy,
-    sortOrder,
-    filters,
-  };
+    page: number;
+    limit: number;
+    filters?: Record<string, any>;
+    sortBy?: string;
+    sortOrder?: "asc" | "desc";
+    searchTerm?: string;
+    dropdown?: boolean;
+      }) {
+  const { page, limit, filters = {}, sortBy, sortOrder, searchTerm, dropdown } = pagination;
+    const payload: any = {
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+      searchTerm,
+      dropdown,
+      ...filters,
+    };
 
   const res: any = await firstValueFrom(
     this.grpcService.listApiRegistry(payload)

@@ -62,6 +62,7 @@ async createOrchestrationKeyValueStore(data: any & { meta?: any }) {
       dropdown = false,
       parent,
       code,
+      storeCode,
 
 
     } = payload;
@@ -71,6 +72,7 @@ async createOrchestrationKeyValueStore(data: any & { meta?: any }) {
       parentKeyId,
       keyName,
       code,
+      storeCode,
       createdBy,
       updatedBy,
     };

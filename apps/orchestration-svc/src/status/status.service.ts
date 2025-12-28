@@ -6,6 +6,7 @@ import type { Logger } from 'pino';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import { resolveNextAction } from '@app/shared/utils/resolve-next-action';
 import { WorkflowCancel, WorkflowComplete, WorkflowPause, WorkflowResume } from './dto/workflow-pause.dto';
+import { RpcException } from '@nestjs/microservices';
 
 @Injectable()
 export class StatusService {
@@ -591,10 +592,8 @@ return result
 }
 
 async workflowComplete(payload: { meta?: any } & WorkflowComplete) {
-    const { meta, ...dto } = payload;
-
+  const { meta, ...dto } = payload;
   try {
-    /* ------------------ LOAD WORKFLOW INSTANCE ------------------ */
     const instance = await this.repo.findFirst<any>(
       'workflowInstance',
       { id: dto.id, isDeleted: false },
@@ -604,7 +603,6 @@ async workflowComplete(payload: { meta?: any } & WorkflowComplete) {
       ResponseFactory.notFound('Workflow instance not found');
     }
 
-    /* ------------------ VALIDATE WORKFLOW STATE ------------------ */
     const workflowStatus = await this.repo.findFirst<any>(
       'orchestKeyValueStore',
       { id: instance.workflowStatusId, isDeleted: false },
@@ -614,13 +612,12 @@ async workflowComplete(payload: { meta?: any } & WorkflowComplete) {
       ResponseFactory.badRequest('Workflow status not found');
     }
 
-    if (['RUNNING', 'PAUSED'].includes(workflowStatus.code)) {
+    if (workflowStatus.code !== 'RUNNING') {
       ResponseFactory.badRequest(
-        `Workflow in ${workflowStatus.code} state cannot be completed`,
+        `Workflow in ${workflowStatus.code} state cannot complete steps`,
       );
     }
 
-    /* ------------------ LOAD CURRENT STEP INSTANCE ------------------ */
     const stepInstance = await this.repo.findFirst<any>(
       'workflowStepInstance',
       { workflowInstanceId: dto.id, isDeleted: false },
@@ -641,19 +638,13 @@ async workflowComplete(payload: { meta?: any } & WorkflowComplete) {
       ResponseFactory.notFound('Workflow step instance not found');
     }
 
-    /* ------------------ VALIDATE STEP TYPE ------------------ */
-    if (stepInstance.step.stepType !== 'user-task') {
+    if (stepInstance.step.stepType.keyName !== 'user-task') {
       ResponseFactory.badRequest(
         'Only USER-TASK steps can be manually completed',
       );
     }
 
-    /* ------------------ VALIDATE STEP STATUS ------------------ */
-    const allowedStatuses = [
-      'WAITING_FOR_USER',
-      'PENDING',
-      'RUNNING',
-    ];
+    const allowedStatuses = ['WAITING_FOR_USER', 'PENDING', 'RUNNING'];
 
     if (!allowedStatuses.includes(stepInstance.status.code)) {
       ResponseFactory.badRequest(
@@ -661,7 +652,6 @@ async workflowComplete(payload: { meta?: any } & WorkflowComplete) {
       );
     }
 
-    /* ------------------ LOAD COMPLETED STATUS ------------------ */
     const completedStatus = await this.repo.findFirst<any>(
       'orchestKeyValueStore',
       { code: 'COMPLETED', isDeleted: false },
@@ -671,7 +661,6 @@ async workflowComplete(payload: { meta?: any } & WorkflowComplete) {
       ResponseFactory.badRequest('COMPLETED status not configured');
     }
 
-    /* ------------------ UPDATE STEP INSTANCE ------------------ */
     await this.repo.update(
       'workflowStepInstance',
       { id: stepInstance.id },
@@ -682,7 +671,6 @@ async workflowComplete(payload: { meta?: any } & WorkflowComplete) {
       },
     );
 
-    /* ------------------ AUDIT LOG ------------------ */
     await this.auditHelper.log({
       entityId: stepInstance.id,
       actionDesc: 'STEP_COMPLETE',
@@ -698,7 +686,6 @@ async workflowComplete(payload: { meta?: any } & WorkflowComplete) {
       userAgent: meta?.userAgent,
     });
 
-    /* ------------------ SUCCESS RESPONSE ------------------ */
     return {
       workflowInstanceId: dto.id,
       stepCode: stepInstance.step.stepCode,
@@ -711,9 +698,11 @@ async workflowComplete(payload: { meta?: any } & WorkflowComplete) {
       'Workflow complete failed',
     );
 
-    ResponseFactory.internalError('Unable to complete workflow step');
-  }
+   
+      throw error;
+    
 
+  }
 }
 
 }

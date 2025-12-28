@@ -207,8 +207,15 @@ export class FieldmappingService {
 
       const field = await this.repo.findFirst<any>('fieldMapping', {
         id,
-        isDeleted: false,
-      });
+        isDeleted: false},
+        undefined,
+        {
+         fieldDictionary:true,
+        insurerRegistry:true,
+        apiCategory:true,
+        transformFns:true,
+        dataDirection:true,
+        });
 
       if (!field) {
         this.logger.warn(
@@ -221,40 +228,20 @@ export class FieldmappingService {
         return ResponseFactory.notFound(ResponseMessages.FIELD_MAPPING.NOT_FOUND);
       }
 
-      const [
-        fieldDictionary,
-        insurerRegistry,
-        apiCategory,
-        transformFns,
-        dataDirection,
+      if (
+      field.fieldDictionary?.isDeleted ||
+      field.insurerRegistry?.isDeleted ||
+      field.apiCategory?.isDeleted||
+      field.transformFns?.isDeleted||
+      field.dataDirection?.isDeleted
 
-      ] = await Promise.all([
-        field.fieldId
-          ? this.repo.findFirst<any>('fieldDictionary', { id: field.fieldId })
-          : null,
-        field.iRegistryId
-          ? this.repo.findFirst<any>('insurerRegistry', { id: field.iRegistryId })
-          : null,
-        field.apiCategoryId
-          ? this.repo.findFirst<any>('apiEngineKeyValueStore', { id: field.apiCategoryId })
-          : null,
-        field.transformFnId
-          ? this.repo.findFirst<any>('transformFnDictionary', { id: field.transformFnId })
-          : null,
-           field.dataDirectionId
-    ? this.repo.findFirst<any>('apiEngineKeyValueStore', { id: field.dataDirectionId })
-    : null,
-      ]);
 
-      const result = {
-        ...field,
-        fieldDictionary,
-        insurerRegistry,
-        apiCategory,
-        transformFns,
-        dataDirection,
+    ) {
+        return ResponseFactory.notFound(ResponseMessages.FIELD_MAPPING.NOT_FOUND);
+    }
 
-      };
+
+     
       this.logger.info(
         {
           action: 'GET_FIELD_MAPPING_SUCCESS',
@@ -269,7 +256,7 @@ export class FieldmappingService {
           actionDesc: 'VIEW',
           sourceService: 'api-engine-service',
           severity: 'INFO',
-          fullAfterData: result,
+          fullAfterData: field,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
@@ -281,7 +268,7 @@ export class FieldmappingService {
             error: err.message,
           }),
         );
-      return result
+      return field
 
     } catch (error) {
       this.logger.error(
@@ -623,114 +610,97 @@ export class FieldmappingService {
     }
   }
 
-  async listFieldMapping(pagination: {
-    page?: number;
-    limit?: number;
-    filters?: Record<string, any>;
-    sortBy?: string;
-    sortOrder?: 'asc' | 'desc';
-    searchTerm?: string;
-    dropdown?: boolean;
-  }) {
-    const {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
-      searchTerm,
-      dropdown = false,
-    } = pagination;
+ async listFieldMapping(pagination: {
+  page?: number;
+  limit?: number;
+  filters?: Record<string, any>;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  searchTerm?: string;
+  dropdown?: boolean;
+}) {
+  const {
+    page = 1,
+    limit = 10,
+    filters = {},
+    sortBy = 'createdAt',
+    sortOrder = 'desc',
+    searchTerm,
+    dropdown = false,
+  } = pagination;
 
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: 'fieldmapping',
-      filters,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: 'isDeleted',
-    });
+  const { where, orderBy, take, skip, select } = buildQueryOptions({
+    entityName: 'fieldmapping',
+    filters,
+    searchTerm,
+    sortBy,
+    sortOrder,
+    page,
+    limit,
+    dropdown,
+    deletedField: 'isDeleted',
+  });
 
-    where.isDeleted = false;
+  where.isDeleted = false;
 
-    const query: any = { where, orderBy };
+  const finalWhere: any = {
+   
+      ...where,
+       fieldDictionary: { isDeleted: false } ,
+      apiCategory: { isDeleted: false },
+      dataDirection:{ isDeleted: false},
+      insurerRegistry:{ isDeleted: false},
+       OR: [
+        { transformFns: null },
+        { transformFns: { isDeleted: false } },
+      ], 
+    
+  };
 
-    if (dropdown) {
-      query.select = {
-        id: true,
-        fieldId: true,
-        iRegistryId: true,
-        apiCategoryId: true,
-        fieldDictionary: {
-          select: { id: true, name: true, label: true },
-        },
-        dataDirection: {
-          select: { id: true, keyName: true,  },
-        },
-        insurerRegistry: {
-          select: { id: true, },
-        },
-        apiCategory: {
-          select: { id: true, },
-        },
-      };
-    } else if (select && Object.keys(select).length > 0) {
-      query.select = select;
-    } else {
-      query.include = {
-        fieldDictionary: true,
-        insurerRegistry: true,
-        apiCategory: true,
-        transformFns: true,
-        dataDirection:true
-      };
-    }
-
-    if (!dropdown) {
-      if (take) query.take = take;
-      if (skip) query.skip = skip;
-    }
-
-    const [items, total] = await Promise.all([
-      this.repo.findAll<any>('fieldMapping', query),
-      this.repo.count<any>('fieldMapping', where),
-    ]);
-
-    if (dropdown) {
-      return {
-        items: items.map((i) => ({
-          id: i.id,
-          fieldId: i.fieldId,
-          iRegistryId: i.iRegistryId,
-          apiCategoryId: i.apiCategoryId,
-          label:
-            i.fieldDictionary?.label ||
-            i.apiCategory?.name ||
-            i.insurerRegistry?.name ||
-            i.id,
-          name:
-            i.fieldDictionary?.name ||
-            i.apiCategory?.name ||
-            i.insurerRegistry?.name ||
-            i.id,
-        })),
-        total,
-        page,
-        totalPages: Math.ceil(total / limit),
-        limit,
-      };
-    }
-    return {
-      items,
-      total,
-      page,
-      totalPages: Math.ceil(total / limit),
-      limit,
+ const query: any = {
+      where: finalWhere,
+      orderBy,
+      ...(take !== undefined && { take }),
+      ...(skip !== undefined && { skip }),
+    };
+  if (dropdown) {
+      if (select && Object.keys(select).length > 0) {
+        query.select = select;
+      }
+    } 
+  else {
+    query.include = {
+      fieldDictionary: true,
+      insurerRegistry: true,
+      apiCategory: true,
+      transformFns: true,
+      dataDirection: true,
     };
   }
+const disablePagination = !page || !limit || limit <= 0;
+    if (!dropdown && !disablePagination) {
+      query.take = take;
+      query.skip = skip;
+    }
+  if (!dropdown) {
+    if (take) query.take = take;
+    if (skip) query.skip = skip;
+  }
+
+  const [items, total] = await Promise.all([
+    this.repo.findAll<any>('fieldMapping', query),
+    this.repo.count<any>('fieldMapping', finalWhere),
+  ]);
+
+  return {
+    items,
+    total,
+    page,
+    totalPages: Math.ceil(total / limit),
+    limit,
+  };
+}
+
 
 
 
