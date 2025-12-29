@@ -1,11 +1,11 @@
 import { forwardRef, Inject, Injectable, Logger } from "@nestjs/common";
-import { TransformService } from "../transformModule/transform.service";
+import { TransformService } from "../transform-module/transform.service";
 import { ResponseFactory } from "@app/shared";
 
 export interface TransformationConfig {
   insurerRegistryId: string;
   apiCategoryId: string;
-  dataDirection: 'request' | 'response';
+  dataDirection: "request" | "response";
   requestSchemaId?: string;
   responseSchemaId?: string;
 }
@@ -19,7 +19,7 @@ export class FieldMappingService {
 
   constructor(
     @Inject(forwardRef(() => TransformService))
-    private readonly transformService: TransformService,
+    private readonly transformService: TransformService
   ) {}
 
   async transformRequest(
@@ -29,13 +29,18 @@ export class FieldMappingService {
     requestSchemaId: string
   ): Promise<Record<string, any>> {
     // Validate inputs
-  this.validateTransformInputs(inputData, insurerRegistryId, apiCategoryId, 'request');
+    this.validateTransformInputs(
+      inputData,
+      insurerRegistryId,
+      apiCategoryId,
+      "request"
+    );
 
     return this.transform(inputData, {
       insurerRegistryId,
       apiCategoryId,
       requestSchemaId,
-      dataDirection: 'request'
+      dataDirection: "request",
     });
   }
 
@@ -46,13 +51,18 @@ export class FieldMappingService {
     responseSchemaId: string
   ): Promise<Record<string, any>> {
     // Validate inputs
-    this.validateTransformInputs(externalData, insurerRegistryId, apiCategoryId, 'response');
+    this.validateTransformInputs(
+      externalData,
+      insurerRegistryId,
+      apiCategoryId,
+      "response"
+    );
 
     return this.transform(externalData, {
       insurerRegistryId,
       apiCategoryId,
       responseSchemaId,
-      dataDirection: 'response'
+      dataDirection: "response",
     });
   }
 
@@ -62,31 +72,31 @@ export class FieldMappingService {
     apiCategoryId: string,
     direction: string
   ): void {
-    const errors : ValidationError[] = [];
+    const errors: ValidationError[] = [];
 
-    if (!data || typeof data !== 'object') {
+    if (!data || typeof data !== "object") {
       errors.push({
-        code: 'INVALID_DATA',
-        message: `${direction} data must be a valid object`
+        code: "INVALID_DATA",
+        message: `${direction} data must be a valid object`,
       });
     }
 
-    if (!insurerRegistryId || typeof insurerRegistryId !== 'string') {
+    if (!insurerRegistryId || typeof insurerRegistryId !== "string") {
       errors.push({
-        code: 'INVALID_INSURER_REGISTRY_ID',
-        message: 'Insurer registry ID is required and must be a string'
+        code: "INVALID_INSURER_REGISTRY_ID",
+        message: "Insurer registry ID is required and must be a string",
       });
     }
 
-    if (!apiCategoryId || typeof apiCategoryId !== 'string') {
+    if (!apiCategoryId || typeof apiCategoryId !== "string") {
       errors.push({
-        code: 'INVALID_API_CATEGORY_ID',
-        message: 'API category ID is required and must be a string'
+        code: "INVALID_API_CATEGORY_ID",
+        message: "API category ID is required and must be a string",
       });
     }
 
     if (errors.length > 0) {
-     throw ResponseFactory.validationError(
+      throw ResponseFactory.validationError(
         errors,
         `Invalid ${direction} transformation parameters`
       );
@@ -102,10 +112,11 @@ export class FieldMappingService {
         iRegistryId: config.insurerRegistryId,
         apiCategoryId: config.apiCategoryId,
         dataDirection: config.dataDirection,
-        schemaId: config.dataDirection === 'request' 
-          ? config.requestSchemaId 
-          : config.responseSchemaId,
-        inputDataKeys: Object.keys(data)
+        schemaId:
+          config.dataDirection === "request"
+            ? config.requestSchemaId
+            : config.responseSchemaId,
+        inputDataKeys: Object.keys(data),
       });
 
       const mappings = {
@@ -119,25 +130,24 @@ export class FieldMappingService {
       const output = await this.transformService.transformData(data, mappings);
 
       // Validate output
-      if (!output || typeof output !== 'object') {
-        throw new Error('Transform service returned invalid output');
+      if (!output || typeof output !== "object") {
+        throw new Error("Transform service returned invalid output");
       }
 
       this.logger.debug(`${config.dataDirection} transformation completed`, {
         inputKeys: Object.keys(data),
         outputKeys: Object.keys(output),
-        recordCount: Array.isArray(output) ? output.length : 1
+        recordCount: Array.isArray(output) ? output.length : 1,
       });
 
       return output;
-
     } catch (error) {
       this.logger.error(`Failed to transform ${config.dataDirection} data`, {
         insurerRegistryId: config.insurerRegistryId,
         apiCategoryId: config.apiCategoryId,
         dataDirection: config.dataDirection,
         error: error.message,
-        stack: error.stack
+        stack: error.stack,
       });
 
       ResponseFactory.internalError(
