@@ -138,24 +138,24 @@ services:
   #     - NODE_ENV=development
   #     - LOCAL=false
 
-  # orchestration-svc:
-  #   build:
-  #     context: .
-  #     dockerfile: ./apps/orchestration-svc/Dockerfile
-  #     target: development
-  #   command: pnpm run start:dev orchestration-svc
-  #   ports:
-  #     - "50057:50057"
-  #   volumes:
-  #     - ./apps/orchestration-svc:/usr/src/ipl/apps/orchestration-svc
-  #     - ./libs:/usr/src/ipl/libs
-  #   env_file:
-  #     - ./.env.development
-  #     - ./apps/orchestration-svc/.env
-  #   environment:
-  #     - SERVICE=orchestration-svc
-  #     - NODE_ENV=development
-  #     - LOCAL=false
+  orchestration-svc:
+    build:
+      context: .
+      dockerfile: ./apps/orchestration-svc/Dockerfile
+      target: development
+    command: pnpm run start:dev orchestration-svc
+    ports:
+      - "50057:50057"
+    volumes:
+      - ./apps/orchestration-svc:/usr/src/ipl/apps/orchestration-svc
+      - ./libs:/usr/src/ipl/libs
+    env_file:
+      - ./.env.development
+      - ./apps/orchestration-svc/.env
+    environment:
+      - SERVICE=orchestration-svc
+      - NODE_ENV=development
+      - LOCAL=false
 
   insurelogist-svc:
     build:
