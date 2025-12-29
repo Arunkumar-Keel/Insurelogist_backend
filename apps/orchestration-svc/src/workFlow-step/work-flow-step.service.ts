@@ -99,57 +99,32 @@ export class WorkflowStepService {
     undefined,
     {
       workflowDefinition: true,
-      dependencies: true,
-      dependents: true,
-      bindings: true,
-      fieldMappings: true,
-      stepInstances: true,
       stepType: true,
-      insurerWorkflowConfigs: true,
     }
   );
-
-  if (!workflowStep) {
+  if (!workflowStep|| workflowStep.workflowDefinition?.isDeleted|| workflowStep.stepType?.isDeleted) {
     throw ResponseFactory.notFound('Workflow step not found');
   }
 
-  if (workflowStep.workflowDefinition?.isDeleted) {
-    throw ResponseFactory.notFound('Workflow step not found');
-  }
-
-  if (workflowStep.stepType?.isDeleted) {
-    throw ResponseFactory.notFound('Workflow step not found');
-  }
-
-  const hasDeletedDependency =
-    workflowStep.dependencies?.some(d => d.isDeleted) ||
-    workflowStep.dependents?.some(d => d.isDeleted) ||
-    workflowStep.bindings?.some(b => b.isDeleted) ||
-    workflowStep.fieldMappings?.some(fm => fm.isDeleted) ||
-    workflowStep.stepInstances?.some(si => si.isDeleted) ||
-    workflowStep.insurerWorkflowConfigs?.some(c => c.isDeleted);
-
-  if (hasDeletedDependency) {
-    throw ResponseFactory.notFound('Workflow step not found');
-  }
-  let schema: any = null;
-  if (workflowStep.schemaId) {
-    const schemaResult = await safe(
-      this.grpcValidator.verify(
+ 
+  let [schema]= await Promise.all([
+ workflowStep.schemaId?safe(
+     this.grpcValidator.verify(
         'api_engine',
         'GetSchema',
         { id: workflowStep.schemaId },
         'schema',
         { returnData: true }
       )
-    );
+    ):null
+  ])
+    if (workflowStep.schemaId && !schema) {
+          return ResponseFactory.notFound('Workflow step not found');
+        
+        }
+  
 
-  schema = schemaResult;
-
-    if (!schema) {
-      throw ResponseFactory.notFound('Workflow step not found');
-    }
-  }
+   
 let result={
   ...workflowStep,
   schema
@@ -249,7 +224,7 @@ let result={
   }
 
 async listWorkflowSteps(payload: any) {
-  const {
+  let {
     page = 1,
     limit = 10,
     filters = {},
@@ -259,35 +234,12 @@ async listWorkflowSteps(payload: any) {
     dropdown = false,
   } = payload;
 
-    const filterMapping: any = { isDeleted: false };
-
-    if (filters.workflowDictionaryId)
-      filterMapping.workflowDictionaryId = filters.workflowDictionaryId;
-
-    if (filters.stepTypeId) filterMapping.stepTypeId = filters.stepTypeId;
-
-    if (filters.stepCode) filterMapping.stepCode = filters.stepCode;
-
-    if (filters.stepOrder !== undefined)
-      filterMapping.stepOrder = filters.stepOrder;
-
-    if (filters.isParallel !== undefined)
-      filterMapping.isParallel =
-        filters.isParallel === true || filters.isParallel === "true";
-
-    if (filters.isOptional !== undefined)
-      filterMapping.isOptional =
-        filters.isOptional === true || filters.isOptional === "true";
-
-    if (filters.schemaId) filterMapping.schemaId = filters.schemaId;
-
-    if (filters.isActive !== undefined)
-      filterMapping.isActive =
-        filters.isActive === true || filters.isActive === "true";
+  page = Number(page) > 0 ? Number(page) : 1;
+  limit = Number(limit) > 0 ? Number(limit) : 10;
 
   const { where, orderBy, take, skip, select } = buildQueryOptions({
     entityName: 'workflowStep',
-    filters: filterMapping,
+    filters,
     searchTerm,
     sortBy,
     sortOrder,
@@ -297,13 +249,27 @@ async listWorkflowSteps(payload: any) {
     deletedField: 'isDeleted',
   });
 
-  const query: any = { where, orderBy };
+  where.isDeleted = false;
+
+  where.workflowDefinition = { isDeleted: false };
+  where.stepType = { isDeleted: false };
+  where.dependencies = { none: { isDeleted: true } };
+  where.dependents = { none: { isDeleted: true } };
+  where.bindings = { none: { isDeleted: true } };
+  where.fieldMappings = { none: { isDeleted: true } };
+  where.stepInstances = { none: { isDeleted: true } };
+  where.insurerWorkflowConfigs = { none: { isDeleted: true } };
+
+  const query: any = {
+    where,
+    orderBy,
+  };
 
   if (dropdown) {
-     query.select = {
-    ...select,
-    schemaId: true,
-     }
+    query.select = {
+      ...select,
+      schemaId: true,
+    };
   } else {
     query.include = {
       workflowDefinition: true,
@@ -319,57 +285,40 @@ async listWorkflowSteps(payload: any) {
     query.skip = skip;
   }
 
-  const steps = await this.repo.findAll<any>('workflowStep', query);
+  const [steps, total] = await Promise.all([
+    this.repo.findAll<any>('workflowStep', query),
+    this.repo.count<any>('workflowStep', where),
+  ]);
 
-  const validSteps = (
-    await Promise.all(
-      steps.map(async (step: any) => {
-        if (step.workflowDefinition?.isDeleted) return null;
-        if (step.stepType?.isDeleted) return null;
+  const enrichedSteps = await Promise.all(
+    steps.map(async (step: any) => {
+      let schema :any= null;
 
-        const hasDeletedChild =
-          step.dependencies?.some(d => d.isDeleted) ||
-          step.dependents?.some(d => d.isDeleted) ||
-          step.bindings?.some(b => b.isDeleted) ||
-          step.fieldMappings?.some(fm => fm.isDeleted) ||
-          step.stepInstances?.some(si => si.isDeleted) ||
-          step.insurerWorkflowConfigs?.some(c => c.isDeleted);
+      if (step.schemaId) {
+        schema = await safe(
+          this.grpcValidator.verify(
+            'api_engine',
+            'GetSchema',
+            { id: step.schemaId },
+            'schema',
+            { returnData: true }
+          )
+        );
+      }
 
-        if (hasDeletedChild) return null;
-
-        let schema:any = null;
-        if (step.schemaId) {
-          schema = await safe(
-            this.grpcValidator.verify(
-              'api_engine',
-              'GetSchema',
-              { id: step.schemaId },
-              'schema',
-              { returnData: true }
-            )
-          );
-
-          if (!schema) return null;
-        }
-
-        return {
-          ...step,
-          schema,
-        };
-      })
-    )
-  ).filter(Boolean);
-
-  const total = validSteps.length;
+      return { ...step, schema };
+    })
+  );
 
   return {
-    items: validSteps,
+    items: enrichedSteps,
     total,
     page,
     limit,
-    totalPages: limit && limit > 0 ? Math.ceil(total / limit) : 1,
+    totalPages: Math.ceil(total / limit),
   };
 }
+
 
     
 
