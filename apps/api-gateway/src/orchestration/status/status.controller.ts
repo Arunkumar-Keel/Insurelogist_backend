@@ -1,13 +1,15 @@
-import { Body, Controller, Get, Param, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
 import { StatusService } from './status.service';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger/dist';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger/dist';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
 import { WorkflowCancel, WorkflowCompleteDto, WorkflowPauseDto, WorkflowResumeDto } from './dto/workflow-pause.dto';
 import { status } from '@grpc/grpc-js/build/src';
-
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 @Controller('orchestration')
 export class StatusController {
   constructor(private readonly statusService: StatusService) { }
@@ -140,8 +142,13 @@ export class StatusController {
   ): Promise<BaseResponse<status>> {
     const meta = extractMeta(req);
     const workflow = await this.statusService.workflowComplete(id, dto, meta);
+  const parsedResponse = {
+      ...workflow,
+      workflowInput:
+        typeof workflow.workflowInput === "string" ? JSON.parse(workflow.workflowInput) : workflow.workflowInput,
+     
+    };
 
-
-    return ResponseFactory.created(workflow, ResponseMessages.CURRENTSTEP.WORKFLOW_COMPLETE);
+    return ResponseFactory.created(parsedResponse, ResponseMessages.CURRENTSTEP.WORKFLOW_COMPLETE);
   }
 }

@@ -68,15 +68,15 @@ export class SchemaService {
       }),
       dto.apiCategoryId
         ? this.repo.findFirst("apiEngineKeyValueStore", {
-            id: dto.apiCategoryId,
-            isDeleted: false,
-          })
+          id: dto.apiCategoryId,
+          isDeleted: false,
+        })
         : Promise.resolve(true),
       dto.compatibilityModeId
         ? this.repo.findFirst("apiEngineKeyValueStore", {
-            id: dto.compatibilityModeId,
-            isDeleted: false,
-          })
+          id: dto.compatibilityModeId,
+          isDeleted: false,
+        })
         : Promise.resolve(true),
     ]);
 
@@ -114,84 +114,46 @@ export class SchemaService {
       const field = await this.repo.findFirst<any>("schema", {
         id,
         isDeleted: false,
-      });
+      },
+        undefined,
+        { apiCategory: true, compatibilityMode: true, schemaType: true }
+      );
 
       if (!field) {
         return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
       }
 
-      let apiCategory = null;
-      if (field.apiCategoryId) {
-        apiCategory = await this.repo.findFirst<any>("apiEngineKeyValueStore", {
-          id: field.apiCategoryId,
-          isDeleted: false,
-        });
-
-        if (!apiCategory) {
-          return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
-        }
-      }
-      let compatibilityMode = null;
-      if (field.compatibilityModeId) {
-        compatibilityMode = await this.repo.findFirst<any>(
-          "apiEngineKeyValueStore",
-          {
-            id: field.compatibilityModeId,
-            isDeleted: false,
-          }
-        );
-
-        if (!compatibilityMode) {
-          return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
-        }
-      }
-      const schemaType = field.schemaTypeId
-        ? await this.repo.findFirst<any>("apiEngineKeyValueStore", {
-            id: field.schemaTypeId,
-            isDeleted: false,
-          })
-        : null;
-      if (!schemaType) {
-        return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
-      }
-      let product;
-      try {
-        product = await this.grpcValidator.verify(
+      const [product, subproduct] = await Promise.all([
+        field.gProductId ? safe(this.grpcValidator.verify(
           "masters",
           "GetGeneralKeyValueStore",
           { id: field.gProductId },
           "general product",
           { returnData: true }
-        );
-      } catch (err) {
-        return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
-      }
+        )) : null,
 
-      if (!product) {
-        return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
-      }
-      let subproduct: any = null;
-      if (field.gSubProductId) {
-        try {
-          subproduct = await this.grpcValidator.verify(
-            "masters",
-            "GetGeneralKeyValueStore",
-            { id: field.gSubProductId },
-            "general sub product",
-            { returnData: true }
-          );
-        } catch (err) {
-          subproduct = null;
-        }
-      }
+        field.gSubProductId ? safe(this.grpcValidator.verify(
+          "masters",
+          "GetGeneralKeyValueStore",
+          { id: field.gSubProductId },
+          "general sub product",
+          { returnData: true }
+        )) : null,
+      ]);
 
+      if (field.gProductId && !product) {
+        return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
+
+      }
+      if (field.gSubProductId && !subproduct) {
+        return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
+
+      }
       const result = {
         ...field,
-        apiCategory,
         product,
         subproduct,
-        compatibilityMode,
-        schemaType,
+
       };
 
       return result;
@@ -213,25 +175,25 @@ export class SchemaService {
       }
       const apiCategory = field.apiCategoryId
         ? await this.repo.findFirst<any>("apiEngineKeyValueStore", {
-            id: field.apiCategoryId,
-            isDeleted: false,
-          })
+          id: field.apiCategoryId,
+          isDeleted: false,
+        })
         : null;
       const compatibilityMode = field.compatibilityModeId
         ? await this.repo.findFirst<any>("apiEngineKeyValueStore", {
-            id: field.compatibilityModeId,
-            isDeleted: false,
-          })
+          id: field.compatibilityModeId,
+          isDeleted: false,
+        })
         : null;
 
       const product = field.gProductId
         ? await this.grpcValidator.verify(
-            "masters",
-            "GetGeneralKeyValueStore",
-            { id: field.gProductId },
-            "general product",
-            { returnData: true }
-          )
+          "masters",
+          "GetGeneralKeyValueStore",
+          { id: field.gProductId },
+          "general product",
+          { returnData: true }
+        )
         : null;
 
       const result = {
@@ -331,9 +293,9 @@ export class SchemaService {
     const idArray = Array.isArray(ids)
       ? ids.filter(Boolean)
       : ids
-          .split(",")
-          .map((id) => id.trim())
-          .filter(Boolean);
+        .split(",")
+        .map((id) => id.trim())
+        .filter(Boolean);
 
     const existing = await this.repo.findAll<any>("schema", {
       where: { id: { in: idArray }, isDeleted: false },
@@ -360,125 +322,109 @@ export class SchemaService {
   }
 
   async listSchema(pagination: {
-    page?: number;
-    limit?: number;
-    filters?: Record<string, any>;
-    sortBy?: string;
-    sortOrder?: "asc" | "desc";
-    searchTerm?: string;
-    dropdown?: boolean;
-  }) {
-    const {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy = "createdAt",
-      sortOrder = "desc",
-      searchTerm,
-      dropdown = false,
-    } = pagination;
+  page?: number;
+  limit?: number;
+  filters?: Record<string, any>;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  searchTerm?: string;
+  dropdown?: boolean;
+}) {
+  const {
+    page = 1,
+    limit = 10,
+    filters = {},
+    sortBy = "createdAt",
+    sortOrder = "desc",
+    searchTerm,
+    dropdown = false,
+  } = pagination;
 
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: "schema",
-      filters,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: "isDeleted",
-    });
+  const { where, orderBy, take, skip, select } = buildQueryOptions({
+    entityName: "schema",
+    filters,
+    searchTerm,
+    sortBy,
+    sortOrder,
+    page,
+    limit,
+    dropdown,
+    deletedField: "isDeleted",
+  });
 
-    where.isDeleted = false;
+  where.isDeleted = false;
 
-    const query: any = { where, orderBy };
+  const query: any = {
+    where,
+    orderBy,
+    include: {
+      apiCategory: true,
+      compatibilityMode: true,
+      schemaType: true,
+    },
+  };
 
-    if (dropdown) {
-      query.select = {
-        id: true,
-        name: true,
-        apiCategoryId: true,
-        apiCategory: {
-          select: { id: true, keyName: true },
-        },
-      };
-    } else if (select && Object.keys(select).length > 0) {
-      query.select = select;
-    } else {
-      query.include = {
-        apiCategory: true,
-        compatibilityMode: true,
-        schemaType: true,
-      };
-    }
+  const disablePagination = !page || !limit || limit <= 0;
+  if (!dropdown && !disablePagination) {
+    query.take = take;
+    query.skip = skip;
+  }
 
-    if (!dropdown) {
-      if (take) query.take = take;
-      if (skip) query.skip = skip;
-    }
+  const [items, total] = await Promise.all([
+    this.repo.findAll<any>("schema", query),
+    this.repo.count<any>("schema", where),
+  ]);
 
-    const [items, total] = await Promise.all([
-      this.repo.findAll<any>("schema", query),
-      this.repo.count<any>("schema", where),
-    ]);
+  const validatedItems = (
+    await Promise.all(
+      items.map(async (item: any) => {
+        let product: any = null;
+        let subproduct: any = null;
 
-    const itemsWithProduct = await Promise.all(
-      items.map(async (item) => {
-        let product = null;
-        let subproduct = null;
-
-        if (item.gProductId) {
-          product =
-            (await this.grpcValidator.verify(
+        try {
+          if (item.gProductId) {
+            product = await this.grpcValidator.verify(
               "masters",
               "GetGeneralKeyValueStore",
               { id: item.gProductId },
-              "general product",
+              "product",
               { returnData: true }
-            )) || null;
-        }
+            );
+          }
 
-        if (item.gSubProductId) {
-          subproduct =
-            (await this.grpcValidator.verify(
+          if (item.gSubProductId) {
+            subproduct = await this.grpcValidator.verify(
               "masters",
               "GetGeneralKeyValueStore",
               { id: item.gSubProductId },
-              "general sub product",
+              "subproduct",
               { returnData: true }
-            )) || null;
+            );
+          }
+        } catch {
+          return null;
         }
+
+        if ((item.gProductId && !product) || (item.gSubProductId && !subproduct)) {
+          return null;
+        }
+
         return {
           ...item,
           product,
           subproduct,
         };
       })
-    );
+    )
+  ).filter(Boolean);
 
-    if (dropdown) {
-      return {
-        items: items.map((i) => ({
-          id: i.id,
-          name: i.name,
-          apiCategoryId: i.apiCategoryId,
-          apiCategory: i.apiCategory
-            ? { id: i.apiCategory.id, keyName: i.apiCategory.keyName }
-            : null,
-        })),
-        total,
-        page,
-        totalPages: Math.ceil(total / limit),
-        limit,
-      };
-    }
-    return {
-      items: itemsWithProduct,
-      total,
-      page,
-      totalPages: Math.ceil(total / limit),
-      limit,
-    };
-  }
+  return {
+    items: validatedItems,
+    total,
+    page,
+    totalPages: Math.ceil(total / limit),
+    limit,
+  };
+}
+
 }

@@ -4,6 +4,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { buildQueryOptions } from "@app/shared/utils/query-utils";
 import { ResponseFactory } from "@app/shared";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
+import { safe } from "@app/shared/utils/safe-execute";
 
 @Injectable()
 export class WorkflowStepService {
@@ -88,31 +89,75 @@ export class WorkflowStepService {
     }
   }
 
-  async getWorkflowStep(id: string) {
-    const workflowStep = await this.repo.findFirst(
-      "workflowStep",
-      {
-        id,
-        isDeleted: false,
-      },
-      undefined,
-      {
-        workflowDefinition: true,
-        dependencies: true,
-        dependents: true,
-        bindings: true,
-        fieldMappings: true,
-        stepInstances: true,
-        stepType: true,
-        insurerWorkflowConfigs: true,
-      }
-    );
-    if (!workflowStep) {
-      throw ResponseFactory.notFound("Workflow step not found");
+ async getWorkflowStep(id: string) {
+  const workflowStep = await this.repo.findFirst<any>(
+    'workflowStep',
+    {
+      id,
+      isDeleted: false,
+    },
+    undefined,
+    {
+      workflowDefinition: true,
+      dependencies: true,
+      dependents: true,
+      bindings: true,
+      fieldMappings: true,
+      stepInstances: true,
+      stepType: true,
+      insurerWorkflowConfigs: true,
     }
+  );
 
-    return this.toProtoMessage(workflowStep);
+  if (!workflowStep) {
+    throw ResponseFactory.notFound('Workflow step not found');
   }
+
+  if (workflowStep.workflowDefinition?.isDeleted) {
+    throw ResponseFactory.notFound('Workflow step not found');
+  }
+
+  if (workflowStep.stepType?.isDeleted) {
+    throw ResponseFactory.notFound('Workflow step not found');
+  }
+
+  const hasDeletedDependency =
+    workflowStep.dependencies?.some(d => d.isDeleted) ||
+    workflowStep.dependents?.some(d => d.isDeleted) ||
+    workflowStep.bindings?.some(b => b.isDeleted) ||
+    workflowStep.fieldMappings?.some(fm => fm.isDeleted) ||
+    workflowStep.stepInstances?.some(si => si.isDeleted) ||
+    workflowStep.insurerWorkflowConfigs?.some(c => c.isDeleted);
+
+  if (hasDeletedDependency) {
+    throw ResponseFactory.notFound('Workflow step not found');
+  }
+  let schema: any = null;
+  if (workflowStep.schemaId) {
+    const schemaResult = await safe(
+      this.grpcValidator.verify(
+        'api_engine',
+        'GetSchema',
+        { id: workflowStep.schemaId },
+        'schema',
+        { returnData: true }
+      )
+    );
+
+  schema = schemaResult;
+
+    if (!schema) {
+      throw ResponseFactory.notFound('Workflow step not found');
+    }
+  }
+let result={
+  ...workflowStep,
+  schema
+}
+  return result;
+}
+
+
 
   async updateWorkflowStep(id: string, dto: any) {
     const workflowStep = await this.repo.findFirst("workflowStep", {
@@ -203,16 +248,16 @@ export class WorkflowStepService {
     return this.toProtoMessage(updated);
   }
 
-  async listWorkflowSteps(payload: any) {
-    const {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy = "stepOrder",
-      sortOrder = "asc",
-      searchTerm,
-      dropdown = false,
-    } = payload;
+async listWorkflowSteps(payload: any) {
+  const {
+    page = 1,
+    limit = 10,
+    filters = {},
+    sortBy = 'stepOrder',
+    sortOrder = 'asc',
+    searchTerm,
+    dropdown = false,
+  } = payload;
 
     const filterMapping: any = { isDeleted: false };
 
@@ -240,64 +285,95 @@ export class WorkflowStepService {
       filterMapping.isActive =
         filters.isActive === true || filters.isActive === "true";
 
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: "workflowStep",
-      filters: filterMapping,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: "isDeleted",
-    });
+  const { where, orderBy, take, skip, select } = buildQueryOptions({
+    entityName: 'workflowStep',
+    filters: filterMapping,
+    searchTerm,
+    sortBy,
+    sortOrder,
+    page,
+    limit,
+    dropdown,
+    deletedField: 'isDeleted',
+  });
 
-    const query: any = {
-      where,
-      orderBy,
-      include: {
-        workflowDefinition: true,
-        stepType: true,
-        dependencies: true,
-        dependents: true,
-        bindings: true,
-        fieldMappings: true,
-        stepInstances: true,
-        insurerWorkflowConfigs: true,
-      },
+  const query: any = { where, orderBy };
+
+  if (dropdown) {
+     query.select = {
+    ...select,
+    schemaId: true,
+     }
+  } else {
+    query.include = {
+      workflowDefinition: true,
+      stepType: true,
+      dependencies: true,
+      dependents: true,
+      bindings: true,
+      fieldMappings: true,
+      stepInstances: true,
+      insurerWorkflowConfigs: true,
     };
-
-    if (dropdown) {
-      delete query.include;
-      query.select = select;
-    } else {
-      delete query.select;
-      query.include = {
-        workflowDefinition: true,
-        stepType: true,
-        dependencies: true,
-        dependents: true,
-        bindings: true,
-        fieldMappings: true,
-        stepInstances: true,
-        insurerWorkflowConfigs: true,
-      };
-    }
-    const [workflowSteps, total] = await this.repo.runInTransaction(
-      async () => [
-        await this.repo.findAll("workflowStep", query),
-        await this.repo.count("workflowStep", where),
-      ]
-    );
-
-    return {
-      items: workflowSteps.map((step) => this.toProtoMessage(step)),
-      total,
-      page,
-      limit,
-      totalPages: limit && limit > 0 ? Math.ceil(total / limit) : 1,
-    };
+    query.take = take;
+    query.skip = skip;
   }
+
+  const steps = await this.repo.findAll<any>('workflowStep', query);
+
+  const validSteps = (
+    await Promise.all(
+      steps.map(async (step: any) => {
+        if (step.workflowDefinition?.isDeleted) return null;
+        if (step.stepType?.isDeleted) return null;
+
+        const hasDeletedChild =
+          step.dependencies?.some(d => d.isDeleted) ||
+          step.dependents?.some(d => d.isDeleted) ||
+          step.bindings?.some(b => b.isDeleted) ||
+          step.fieldMappings?.some(fm => fm.isDeleted) ||
+          step.stepInstances?.some(si => si.isDeleted) ||
+          step.insurerWorkflowConfigs?.some(c => c.isDeleted);
+
+        if (hasDeletedChild) return null;
+
+        let schema:any = null;
+        if (step.schemaId) {
+          schema = await safe(
+            this.grpcValidator.verify(
+              'api_engine',
+              'GetSchema',
+              { id: step.schemaId },
+              'schema',
+              { returnData: true }
+            )
+          );
+
+          if (!schema) return null;
+        }
+
+        return {
+          ...step,
+          schema,
+        };
+      })
+    )
+  ).filter(Boolean);
+
+  const total = validSteps.length;
+
+  return {
+    items: validSteps,
+    total,
+    page,
+    limit,
+    totalPages: limit && limit > 0 ? Math.ceil(total / limit) : 1,
+  };
+}
+
+    
+
+
 
   async deleteWorkflowSteps(ids: string[], deletedBy?: string) {
     if (!ids || ids.length === 0) {
@@ -389,6 +465,19 @@ export class WorkflowStepService {
 
     throw ResponseFactory.badRequest("Config must be a valid JSON string");
   }
+private async getSchema(schemaId?: string) {
+  if (!schemaId) return null;
+
+  return safe(
+    this.grpcValidator.verify(
+      'api_engine',
+      'GetSchema',
+      { id: schemaId },
+      'schema',
+      { returnData: true }
+    )
+  );
+}
 
   // Convert Prisma model to proto WorkflowStep message (camelCase)
   private toProtoMessage(step: any) {
@@ -407,12 +496,12 @@ export class WorkflowStepService {
       schemaId: step.schemaId || undefined,
       isActive: step.isActive,
       isDeleted: step.isDeleted,
-      created_by: step.createdBy || undefined,
-      updated_by: step.updatedBy || undefined,
-      deleted_by: step.deletedBy || undefined,
-      created_at: step.createdAt?.toISOString() || "",
-      updated_at: step.updatedAt?.toISOString() || "",
-      deleted_at: step.deletedAt?.toISOString() || undefined,
+      createdBy: step.createdBy || undefined,
+      updatedBy: step.updatedBy || undefined,
+      deletedBy: step.deletedBy || undefined,
+      createdAt: step.createdAt?.toISOString() || '',
+      updatedAt: step.updatedAt?.toISOString() || '',
+      deletedAt: step.deletedAt?.toISOString() || undefined,
     };
   }
 }

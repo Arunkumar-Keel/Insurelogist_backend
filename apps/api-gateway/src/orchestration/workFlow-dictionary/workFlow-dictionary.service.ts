@@ -5,7 +5,6 @@ import {
   CreateWorkflowDictionaryDto,
   UpdateWorkflowDictionaryDto,
   DeleteWorkFlowDictionary,
-  WorkflowDictionaryFilterDto,
 } from './dto/workFlow-dictionary.dto';
 
 interface WorkflowDictionaryGrpc {
@@ -76,10 +75,10 @@ export class WorkflowDictionaryService implements OnModuleInit {
       dropdown,
       ...filters,
     };
-     const res = await firstValueFrom(
+     const res:any = await firstValueFrom(
       this.grpcService.ListWorkflowDictionaries(grpcPayload)
     );
-    const total = res.totalPages ?? 0;
+        const total = res.total ?? res.totalItems ?? res.items?.length ?? 0;
     return {
       items: res.items || [],
       total: total,
@@ -103,22 +102,5 @@ export class WorkflowDictionaryService implements OnModuleInit {
     };
   }
 
-  private toDto(data: any) {
-    return {
-      id: data.id,
-      code: data.code,
-      name: data.name,
-      gProductId: data.gProductId,
-      gProductName: data.gProductName || null,
-      iRegistryId: data.iRegistryId,
-      workflowCategoryId: data.workflowCategoryId,
-      description: data.description,
-      version: data.version,
-      effectiveFrom: data.effectiveFrom,
-      effectiveTo: data.effectiveTo,
-      isActive: data.is_active,
-      createdAt: data.created_at,
-      updatedAt: data.updated_at,
-    };
-  }
+ 
 }

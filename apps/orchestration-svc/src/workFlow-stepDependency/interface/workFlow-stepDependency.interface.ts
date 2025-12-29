@@ -14,3 +14,20 @@ export interface WorkflowStepDependency {
   updatedBy?: string | null;
   deletedBy?: string | null;
 }
+
+export interface WorkflowStepDependencyWithRelations
+  extends WorkflowStepDependency {
+  step?: {
+    id: string;
+    isDeleted: boolean;
+  };
+  dependsOnStep?: {
+    id: string;
+    isDeleted: boolean;
+  };
+  dependencyType?: {
+    id: string;
+    isDeleted: boolean;
+  };
+}
+

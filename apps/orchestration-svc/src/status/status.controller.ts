@@ -48,7 +48,13 @@ export class StatusController {
   }
 
    @GrpcMethod('OrchestrationService', 'WorkflowComplete')
-  async workflowComplete(data:WorkflowComplete  & { meta?: any }) {
-    return this.statusService.workflowComplete(data);
+  async workflowComplete(data:any  & { meta?: any }) {
+     const parsedData = {
+      ...data,
+      workflowInput: data.workflowInput ? JSON.parse(data.workflowInput) : {},
+
+
+    };
+    return this.statusService.workflowComplete(parsedData);
   }
 }

@@ -58,12 +58,21 @@ export class SchemaOverlayService {
     return overlay;
   }
   async getSchemaOverlay(id: string): Promise<any> {
-    const overlay = await this.repo.findFirst(
+    const overlay = await this.repo.findFirst<any>(
       'schemaOverlay',
       { id, isDeleted: false },
       undefined,
       { baseSchema: true, insurerRegistry: true, overlayType: true }
     );
+    if (
+      overlay.baseSchema?.isDeleted ||
+      overlay.insurerRegistry?.isDeleted ||
+      overlay.overlayType?.isDeleted
+
+    ) {
+      return ResponseFactory.notFound(ResponseMessages.SCHEMA_OVERLAY.NOT_FOUND);
+
+    }
     if (!overlay) {
       return ResponseFactory.notFound(ResponseMessages.SCHEMA_OVERLAY.NOT_FOUND);
     } return overlay;
@@ -171,7 +180,7 @@ export class SchemaOverlayService {
       dropdown = false,
     } = pagination;
 
-    const { where, orderBy, take, skip } = buildQueryOptions({
+    const { where, orderBy, take, skip, select } = buildQueryOptions({
       entityName: 'schemaOverlay',
       filters,
       searchTerm,
@@ -184,43 +193,47 @@ export class SchemaOverlayService {
     });
 
     where.isDeleted = false;
+    const finalWhere = {
+      ...where,
+      insurerRegistry: { isDeleted: false },
+      overlayType: { isDeleted: false },
+      baseSchema: { isDeleted: false },
 
-    const query: any = { where, orderBy };
-
-    // Include only baseSchema and insurerRegistry
-    query.include = {
-      baseSchema: { select: { id: true, name: true } },
-      overlayType: { select: { id: true, keyName: true } },
-      insurerRegistry: { select: { id: true, gInsurerId: true } },
+    };
+    const query: any = {
+      where: finalWhere,
+      orderBy,
+      ...(take !== undefined && { take }),
+      ...(skip !== undefined && { skip }),
     };
 
-    if (!dropdown) {
-      if (take) query.take = take;
-      if (skip) query.skip = skip;
+    if (dropdown) {
+      if (select && Object.keys(select).length > 0) {
+        query.select = select;
+      }
+    } else {
+      query.include = {
+        insurerRegistry: true,
+        overlayType: true,
+        baseSchema: true,
+      };
     }
+    const disablePagination = !page || !limit || limit <= 0;
+    if (!dropdown && !disablePagination) {
+      query.take = take;
+      query.skip = skip;
+    }
+
 
     const [items, total] = await Promise.all([
       this.repo.findAll<any>('schemaOverlay', query),
-      this.repo.count<any>('schemaOverlay', where),
+      this.repo.count<any>('schemaOverlay', finalWhere),
     ]);
 
 
 
     return {
-      items: items.map((i) => ({
-        id: i.id,
-        name: i.name,
-        overlayType: i.overlayType,
-        apiVersion: i.apiVersion,
-        isActive: i.isActive,
-        effectiveFrom: i.effectiveFrom,
-        effectiveTo: i.effectiveTo,
-        overlaySchema: i.overlaySchema,
-        baseSchema: i.baseSchema ? { id: i.baseSchema.id, name: i.baseSchema.name } : null,
-        insurerRegistry: i.insurerRegistry
-          ? { id: i.insurerRegistry.id, gInsurerId: i.insurerRegistry.gInsurerId }
-          : null,
-      })),
+      items: items,
       total,
       page,
       totalPages: Math.ceil(total / limit),

@@ -12,6 +12,7 @@ import { ResponseMessages } from "@app/shared/utils/response-messages";
 import { WorkflowStepFieldMapping } from "./interface/workflow-step-field-mapping.interface";
 import { buildQueryOptions } from "@app/shared/utils/query-utils";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
+import { safe } from "@app/shared/utils/safe-execute";
 
 @Injectable()
 export class WorkflowStepFieldMappingService {
@@ -160,71 +161,91 @@ export class WorkflowStepFieldMappingService {
   async getWorkflowStepFieldMapping(id: string, meta?: any) {
     try {
       const workflow = await this.repo.findFirst<any>(
-        "workflowStepFieldMapping",
-        {
-          id,
-          isDeleted: false,
-        },
+        'workflowStepFieldMapping',
+        { id, isDeleted: false },
         undefined,
-        {
-          workflowStep: true,
-          dataDirection: true,
-        }
+        { workflowStep: true }
       );
 
-      if (!workflow) {
+      if (!workflow || workflow.workflowStep?.isDeleted) {
         this.logger.warn(
           { action: "GET_WORKFLOW_STEP_FIELD_MAPPING_NOT_FOUND", id },
           "workflow step field mapping not found"
         );
-        return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
-      }
-      let fieldData: any = null;
-
-      if (workflow.fieldId) {
-        fieldData = await this.grpcValidator.verify(
-          "api_engine",
-          "GetFieldDictionary",
-          { id: workflow.fieldId },
-          "fieldDictionary",
-          { returnData: true }
+        return ResponseFactory.notFound(
+          ResponseMessages.WORKFLOW_STEP_FIELD_MAPPING.NOT_FOUND
         );
       }
+
+      const [fieldData, dataDirection] = await Promise.all([
+        workflow.fieldId
+          ? safe(
+            this.grpcValidator.verify(
+              'api_engine',
+              'GetFieldDictionary',
+              { id: workflow.fieldId },
+              'fieldDictionary',
+              { returnData: true }
+            )
+          )
+          : null,
+
+        workflow.dataDirectionId
+          ? safe(
+            this.repo.findFirst(
+              'orchestKeyValueStore',
+              { id: workflow.dataDirectionId, isDeleted: false }
+            )
+          )
+          : null,
+      ]);
+      if (workflow.fieldId && !fieldData) {
+        return ResponseFactory.notFound(
+          ResponseMessages.WORKFLOW_STEP_FIELD_MAPPING.NOT_FOUND
+        );
+      }
+      if (workflow.dataDirectionId && !dataDirection) {
+        return ResponseFactory.notFound(
+          ResponseMessages.WORKFLOW_STEP_FIELD_MAPPING.NOT_FOUND
+        );
+      }
+
       const result = {
         ...workflow,
         field: fieldData ?? null,
+        dataDirection: dataDirection ?? null,
       };
+
       this.logger.info(
-        { action: "GET_WORKFLOW_STEP_FIELD_MAPPING_SUCCESS", id },
-        "Workflow step field mapping details fetched successfully"
+        { action: 'GET_WORKFLOW_STEP_FIELD_MAPPING_SUCCESS', id },
+        'Workflow step field mapping details fetched successfully'
       );
 
-      await this.auditHelper
-        .log({
-          entityId: id,
-          actionDesc: "VIEW",
-          sourceService: "api-engine-service",
-          severity: "INFO",
-          fullBeforeData: null,
-          fullAfterData: workflow,
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-        })
-        .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
-        );
+      await this.auditHelper.log({
+        entityId: id,
+        actionDesc: 'VIEW',
+        sourceService: 'api-engine-service',
+        severity: 'INFO',
+        fullBeforeData: null,
+        fullAfterData: workflow,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      }).catch(err =>
+        this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
+      );
+
       return result;
     } catch (error) {
       this.logger.error(
         {
-          action: "GET_WORKFLOW_STEP_FIELD_MAPPING_ERROR",
+          action: 'GET_WORKFLOW_STEP_FIELD_MAPPING_ERROR',
           id,
           error: error.message,
           stack: error.stack,
         },
-        "Error while fetching workflow step field mapping"
+        'Error while fetching workflow step field mapping'
       );
 
       await this.auditHelper
@@ -244,6 +265,7 @@ export class WorkflowStepFieldMappingService {
       throw error;
     }
   }
+
   async updateWorkflowStepFieldMapping(
     id: string,
     dto: UpdateWorkflowStepFieldMappingDto,
@@ -283,20 +305,20 @@ export class WorkflowStepFieldMappingService {
       // Validate fieldId ONLY if provided
       if (dto.fieldId) {
         fieldExists = await this.grpcValidator.verify(
-          "api_engine",
-          "GetFieldDictionary",
+          'api_engine',
+          'GetFieldDictionary',
           { id: dto.fieldId },
-          "fieldDictionary",
+          'fieldDictionary',
           { returnData: true }
         );
 
         if (!fieldExists) {
           this.logger.warn(`field not found for fieldId: ${dto.fieldId}`);
-          return ResponseFactory.notFound(
-            ResponseMessages.FIELD_DICTIONARY.NOT_FOUND
-          );
+          return ResponseFactory.notFound(ResponseMessages.FIELD_DICTIONARY.NOT_FOUND);
         }
       }
+
+
 
       if (dto.dataDirectionId) {
         const dataExists = await this.repo.findFirst("orchestKeyValueStore", {
@@ -528,8 +550,9 @@ export class WorkflowStepFieldMappingService {
       searchTerm,
       dropdown = false,
     } = pagination;
+
     const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: "workflowstepfieldmapping",
+      entityName: 'workflowStepFieldMapping',
       filters,
       searchTerm,
       sortBy,
@@ -554,7 +577,6 @@ export class WorkflowStepFieldMappingService {
     } else {
       query.include = {
         workflowStep: true,
-        dataDirection: true,
       };
     }
 
@@ -564,42 +586,66 @@ export class WorkflowStepFieldMappingService {
       query.skip = skip;
     }
 
-    const [items, total] = await Promise.all([
-      this.repo.findAll<any>("workflowStepFieldMapping", query),
-      this.repo.count<any>("workflowStepFieldMapping", where),
-    ]);
-    const itemsWithField = await Promise.all(
-      items.map(async (item: any) => {
-        let fieldData: any = null;
-
-        if (item.fieldId) {
-          try {
-            fieldData = await this.grpcValidator.verify(
-              "api_engine",
-              "GetFieldDictionary",
-              { id: item.fieldId },
-              "fieldDictionary",
-              { returnData: true }
-            );
-          } catch (err) {
-            console.error(
-              `Failed to fetch fieldDictionary for fieldId ${item.fieldId}`,
-              err
-            );
-          }
-        }
-        return {
-          ...item,
-          field: fieldData,
-        };
-      })
+    const items = await this.repo.findAll<any>(
+      'workflowStepFieldMapping',
+      query
     );
+
+    const validItems = (
+      await Promise.all(
+        items.map(async (item: any) => {
+          if (!item.workflowStep || item.workflowStep.isDeleted) {
+            return null;
+          }
+
+          const [fieldData, dataDirection] = await Promise.all([
+            item.fieldId
+              ? safe(
+                this.grpcValidator.verify(
+                  'api_engine',
+                  'GetFieldDictionary',
+                  { id: item.fieldId },
+                  'fieldDictionary',
+                  { returnData: true }
+                )
+              )
+              : null,
+
+            item.dataDirectionId
+              ? safe(
+                this.repo.findFirst(
+                  'orchestKeyValueStore',
+                  { id: item.dataDirectionId, isDeleted: false }
+                )
+              )
+              : null,
+          ]);
+
+          if (item.fieldId && !fieldData) {
+            return null;
+          }
+
+          if (item.dataDirectionId && !dataDirection) {
+            return null;
+          }
+
+          return {
+            ...item,
+            field: fieldData ?? null,
+            dataDirection: dataDirection ?? null,
+          };
+        })
+      )
+    ).filter(Boolean);
+
+    const total = validItems.length;
+
     return {
-      items: itemsWithField,
+      items: validItems,
       total,
       page,
-      totalPages: Math.ceil(total / (limit || 1)),
       limit,
+      totalPages: limit > 0 ? Math.ceil(total / limit) : 1,
     };
   }
 }

@@ -86,9 +86,14 @@ async listWorkflowSteps(payload: any): Promise<{
     searchTerm,
     dropdown,
   });
-  
+   const items = result.items.map((workflowstep) => ({
+      ...workflowstep,
+      config: JSON.stringify(workflowstep.config),
+
+    }));
+    console.log(result,"result")
  return {
-  items:result.items,
+  items:items,
   total: result.total,
   page: result.page,
   limit: result.limit,

@@ -34,12 +34,7 @@ export class WorkflowBindingService {
   ): Promise<any> {
     const { meta, ...dto } = payload;
     try {
-      const BINDING_TABLE_MAP: Record<string, string> = {
-        formTemplate: "formTemplate",
-        apiOperation: "apiOperation",
-        externalApi: "externalApi",
-        insurerRegistry: "insurerRegistry",
-      };
+    
 
       const BINDING_VALIDATORS: Record<string, (id: string) => Promise<any>> = {
         formTemplate: async (id: string) => {
@@ -102,7 +97,6 @@ export class WorkflowBindingService {
         );
       }
       const keyName = bindingTypeExists.keyName;
-      console.log(keyName, "keynames");
 
       const validator = BINDING_VALIDATORS[keyName];
 
@@ -120,38 +114,35 @@ export class WorkflowBindingService {
           `Invalid bindingId for binding type: ${keyName}`
         );
       }
+  const environmentExists = await this.grpc.verify(
+      'api_engine',
+      'getApiEngineKeyValueStore',
+      { id: dto.environmentId },
+      'apiEngineKeyValueStore',
+      { returnData: true },
+    );
 
-      const environmentExists = await this.repo.findFirst(
-        "orchestKeyValueStore",
-        {
-          id: dto.environmentId,
-          isDeleted: false,
-        }
+    if (!environmentExists) {
+      ResponseFactory.notFound(
+        ResponseMessages.WORKFLOW_BINDING.ENVIRONMENT_NOT_FOUND,
       );
+    }
 
-      if (!environmentExists) {
-        return ResponseFactory.notFound(
-          ResponseMessages.WORKFLOW_BINDING.ENVIRONMENT_NOT_FOUND
-        );
-      }
+      const workflowbindingExists = await this.repo.findFirst('workflowBinding', {
+        workflowStepId: dto.workflowStepId,
+        bindingTypeId: dto.bindingTypeId,
+        bindingId: dto.bindingId,
+        environmentId: dto.environmentId,
+        isDeleted: false,
+      });
 
-      const workflowbindingExists = await this.repo.findFirst(
-        "workflowBinding",
-        {
-          workflowStepId: dto.workflowStepId,
-          bindingTypeId: dto.bindingTypeId,
-          bindingId: dto.bindingId,
-          environmentId: dto.environmentId,
-          isDeleted: false,
-        }
-      );
 
       if (workflowbindingExists) {
-        return ResponseFactory.conflict(
-          ResponseMessages.WORKFLOW_BINDING.ALREADY_EXISTS
-        );
+        return ResponseFactory.conflict(ResponseMessages.WORKFLOW_BINDING.ALREADY_EXISTS);
       }
 
+
+     
       const newWorkflowBinding = await this.repo.create<
         WorkflowBinding,
         Partial<WorkflowBinding>
@@ -222,8 +213,7 @@ export class WorkflowBindingService {
         {
           workflowStep: true,
           bindingType: true,
-          environment: true,
-        }
+        },
       );
 
       if (!workflowBinding) {
@@ -383,16 +373,19 @@ export class WorkflowBindingService {
       }
 
       if (dto.environmentId) {
-        const environmentExists = await this.repo.findFirst(
-          "orchestKeyValueStore",
-          { id: dto.environmentId, isDeleted: false }
-        );
+       const environmentExists = await this.grpc.verify(
+      'api_engine',
+      'getApiEngineKeyValueStore',
+      { id: dto.environmentId },
+      'apiEngineKeyValueStore',
+      { returnData: true },
+    );
 
-        if (!environmentExists) {
-          return ResponseFactory.notFound(
-            ResponseMessages.WORKFLOW_BINDING.ENVIRONMENT_NOT_FOUND
-          );
-        }
+    if (!environmentExists) {
+      ResponseFactory.notFound(
+        ResponseMessages.WORKFLOW_BINDING.ENVIRONMENT_NOT_FOUND,
+      );
+    }
       }
 
       if (dto.bindingTypeId || dto.bindingId) {
@@ -642,7 +635,6 @@ export class WorkflowBindingService {
       query.include = {
         workflowStep: true,
         bindingType: true,
-        environment: true,
       };
     }
 

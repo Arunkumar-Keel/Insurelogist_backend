@@ -24,13 +24,18 @@ export class CreateWorkflowDictionaryDto {
   @IsUUID()
   gProductId: string;
 
+  @ApiProperty({ description: 'Sub Product ID (UUID)' })
+  @IsOptional()
+  @IsUUID()
+  gSubProductId: string
+
   @ApiProperty({ description: 'Registry ID (UUID)' })
   @IsString()
   iRegistryId: string;
 
   @ApiPropertyOptional({ description: 'Workflow category ID (UUID)' })
   @IsOptional()
-  @IsUUID()
+  @IsString()
   workflowCategoryId?: string;
 
   @ApiPropertyOptional({ description: 'Workflow description' })
@@ -75,6 +80,11 @@ export class UpdateWorkflowDictionaryDto {
   @IsUUID()
   gProductId?: string;
 
+  @ApiPropertyOptional({ description: 'Sub Product ID (UUID)' })
+  @IsOptional()
+  @IsUUID()
+  gSubProductId: string;
+
   @ApiPropertyOptional({ description: 'Registry ID (UUID)' })
   @IsOptional()
   @IsUUID()
@@ -82,7 +92,7 @@ export class UpdateWorkflowDictionaryDto {
 
   @ApiPropertyOptional({ description: 'Workflow category ID (UUID)' })
   @IsOptional()
-  @IsUUID()
+  @IsString()
   workflowCategoryId?: string;
 
   @ApiPropertyOptional({ description: 'Workflow description' })
@@ -123,6 +133,11 @@ export class WorkflowDictionaryFilterDto extends PaginationDto {
   @IsUUID()
   gProductId?: string;
 
+  @ApiPropertyOptional({ description: 'Filter by sub product ID (UUID)' })
+  @IsOptional()
+  @IsUUID()
+  gSubProductId: string
+
   @ApiPropertyOptional({ description: 'Filter by registry ID (UUID)' })
   @IsOptional()
   @IsUUID()
@@ -132,6 +147,8 @@ export class WorkflowDictionaryFilterDto extends PaginationDto {
   @IsOptional()
   @IsUUID()
   workflowCategoryId?: string;
+
+
 
   @ApiPropertyOptional({ description: 'Filter by version' })
   @IsOptional()

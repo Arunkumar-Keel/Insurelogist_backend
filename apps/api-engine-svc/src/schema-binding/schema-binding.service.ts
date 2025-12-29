@@ -141,9 +141,16 @@ export class SchemaBindingService {
 
       const field = await this.repo.findFirst<any>('schemaBinding', {
         id,
-        isDeleted: false,
-      });
-
+        isDeleted: false
+      },
+        undefined,
+        {
+          schema: true,
+          bindingContext: true,
+          bindingTargetType: true,
+          environment: true
+        }
+      );
       if (!field) {
         this.logger.warn(
           { action: 'GET_SCHEMA_BINDING_NOT_FOUND', id },
@@ -152,30 +159,16 @@ export class SchemaBindingService {
         return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
       }
 
-      const apiCategory = field.apiEngineKeyValueStoreId
-        ? await this.repo.findFirst<any>('apiEngineKeyValueStore', { id: field.apiCategoryId })
-        : null;
-      const schema = field.schemaId
-        ? await this.repo.findFirst<any>('schema', { id: field.schemaId })
-        : null;
-      const bindingContext = field.bindingContextId
-        ? await this.repo.findFirst<any>('apiEngineKeyValueStore', { id: field.bindingContextId })
-        : null;
-      const bindingTargetType = field.bindingTargetTypeId
-        ? await this.repo.findFirst<any>('apiEngineKeyValueStore', { id: field.bindingTargetTypeId })
-        : null;
-      const environment = field.environmentId
-        ? await this.repo.findFirst<any>('apiEngineKeyValueStore', { id: field.environmentId })
-        : null;
-      const result = {
-        ...field,
 
-        apiCategory,
-        schema,
-        bindingContext,
-        bindingTargetType,
-        environment
-      };
+      if (
+        field.apiCategory?.isDeleted ||
+        field.schema?.isDeleted ||
+        field.bindingContext?.isDeleted ||
+        field.bindingTargetType?.isDeleted ||
+        field.environment?.isDeleted
+      ) {
+        return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
+      }
       this.logger.info(
         { action: 'GET_SCHEMA_BINDING_SUCCESS', id, },
         'Schema binding details fetched successfully'
@@ -187,14 +180,14 @@ export class SchemaBindingService {
         sourceService: 'api-engine-service',
         severity: 'INFO',
         fullBeforeData: null,
-        fullAfterData: result,
+        fullAfterData: field,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
-      return result;
+      return field;
     } catch (error) {
       this.logger.error(
         { action: 'GET_SCHEMA_BINDING_ERROR', id, error: error.message, stack: error.stack },
@@ -463,10 +456,21 @@ export class SchemaBindingService {
     });
 
     where.isDeleted = false;
+    const finalWhere = {
+      ...where,
+      schema: { isDeleted: false },
+      environment: { isDeleted: false },
+      bindingContext: { isDeleted: false },
+      bindingTargetType: { isDeleted: false },
 
-    const query: any = { where, orderBy };
-    if (select && Object.keys(select).length > 0) query.select = select;
-    else query.include = { schema: true };
+    };
+    const query: any = {
+      where: finalWhere,
+      orderBy,
+      ...(take !== undefined && { take }),
+      ...(skip !== undefined && { skip }),
+    }; if (select && Object.keys(select).length > 0) query.select = select;
+    else query.include = { schema: true, environment: true, bindingContext: true, bindingTargetType: true };
 
     const disablePagination = !page || !limit || limit <= 0;
     if (!dropdown && !disablePagination) {
@@ -477,40 +481,12 @@ export class SchemaBindingService {
 
     const [items, total] = await Promise.all([
       this.repo.findAll<any>('schemaBinding', query),
-      this.repo.count<any>('schemaBinding', where),
+      this.repo.count<any>('schemaBinding', finalWhere),
     ]);
-    const enrichedItems = await Promise.all(
-      items.map(async (item: any) => {
-        const schema = item.schemaId
-          ? await this.repo.findFirst('schema', { id: item.schemaId })
-          : null;
 
-        const apiCategory = item.apiEngineKeyValueStoreId
-          ? await this.repo.findFirst('apiEngineKeyValueStore', {
-            id: item.apiEngineKeyValueStoreId,
-          })
-          : null;
-        const bindingContext = item.bindingContextId
-          ? await this.repo.findFirst<any>('apiEngineKeyValueStore', { id: item.bindingContextId })
-          : null;
-        const bindingTargetType = item.bindingTargetTypeId
-          ? await this.repo.findFirst<any>('apiEngineKeyValueStore', { id: item.bindingTargetTypeId })
-          : null;
-        const environment = item.environmentId
-          ? await this.repo.findFirst<any>('apiEngineKeyValueStore', { id: item.environmentId })
-          : null;
-        return {
-          ...item,
-          schema,
-          apiCategory,
-          bindingContext,
-          bindingTargetType,
-          environment
-        };
-      })
-    );
+
     return {
-      items: enrichedItems,
+      items: items,
       total,
       page,
       totalPages: Math.ceil(total / (limit || 1)),
