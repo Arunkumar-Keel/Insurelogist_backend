@@ -104,6 +104,7 @@ services:
     command: pnpm run start:dev audit-svc
     ports:
       - "50055:50055"
+    restart: always
     volumes:
       - ./apps/audit-svc:/usr/src/ipl/apps/audit-svc
       - ./libs:/usr/src/ipl/libs
@@ -146,6 +147,7 @@ services:
     command: pnpm run start:dev orchestration-svc
     ports:
       - "50057:50057"
+    restart: always
     volumes:
       - ./apps/orchestration-svc:/usr/src/ipl/apps/orchestration-svc
       - ./libs:/usr/src/ipl/libs
@@ -156,6 +158,8 @@ services:
       - SERVICE=orchestration-svc
       - NODE_ENV=development
       - LOCAL=false
+    networks:
+      - ipl-net
 
   insurelogist-svc:
     build:
@@ -165,6 +169,7 @@ services:
     command: pnpm run start:dev insurelogist-svc
     ports:
       - "50058:50058"
+    restart: always
     volumes:
       - ./apps/insurelogist-svc:/usr/src/ipl/apps/insurelogist-svc
       - ./libs:/usr/src/ipl/libs
