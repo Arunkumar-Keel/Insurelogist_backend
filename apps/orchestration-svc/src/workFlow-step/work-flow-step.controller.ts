@@ -91,7 +91,6 @@ async listWorkflowSteps(payload: any): Promise<{
       config: JSON.stringify(workflowstep.config),
 
     }));
-    console.log(result,"result")
  return {
   items:items,
   total: result.total,

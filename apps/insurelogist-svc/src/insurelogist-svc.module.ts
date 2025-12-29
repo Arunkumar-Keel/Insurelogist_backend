@@ -4,6 +4,7 @@ import { InsurelogistSvcService } from './insurelogist-svc.service';
 import { CrmModule } from './crm/crm.module';
 import { VerificationModule } from './verification/verification.module';
 
+
 @Module({
   imports: [CrmModule, VerificationModule],
   controllers: [InsurelogistSvcController],

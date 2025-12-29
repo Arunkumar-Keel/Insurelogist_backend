@@ -729,7 +729,7 @@ export class FieldDictionaryService {
   if (!dropdown && take) query.take = take;
   if (!dropdown && skip) query.skip = skip;
 
-  const [items, totalCount] = await Promise.all([
+  const [items] = await Promise.all([
     this.repo.findAll<any>("fieldDictionary", query),
     this.repo.count<any>("fieldDictionary", where),
   ]);

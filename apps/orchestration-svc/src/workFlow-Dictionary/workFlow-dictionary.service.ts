@@ -410,6 +410,7 @@ async getWorkflowDictionary(id: string) {
               'iRegister',
               { returnData: true }
             );
+            console.log(insurerResp,"insurerResp")
             insurer = insurerResp ;
           }
         } catch {

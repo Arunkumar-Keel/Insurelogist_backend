@@ -20,7 +20,10 @@ export class InsurerCountryService {
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
     @Inject("LOGGER") private readonly logger: Logger
-  ) {}
+  ) {
+        this.repo = new RepositoryService(prisma);
+
+  }
 
   onModuleInit() {}
 
@@ -84,7 +87,6 @@ export class InsurerCountryService {
 
   async createCountry(payload: { meta?: any } & CreateInsurerCountryDto) {
     const { meta, ...dto } = payload;
-
     try {
       const insurer = await this.grpcValidator.verify(
         "masters",
@@ -93,7 +95,6 @@ export class InsurerCountryService {
         "insurer master",
         { returnData: true }
       );
-
       const country = await this.grpcValidator.verify(
         "masters",
         "GetGeneralCountry",
@@ -101,6 +102,7 @@ export class InsurerCountryService {
         "general country",
         { returnData: true }
       );
+
 
       const created: any = await this.repo.create("insurerCountry", {
         gInsurerId: dto.gInsurerId,
@@ -110,9 +112,7 @@ export class InsurerCountryService {
         countryCode: dto.countryCode,
         isActive: dto.isActive ?? true,
         isDeleted: false,
-        createdBy: "user001",
       });
-
       this.logger.info(
         {
           action: "CREATE_INSURER_COUNTRY_SUCCESS",
@@ -139,11 +139,13 @@ export class InsurerCountryService {
         })
         .catch((err) => console.error("Audit log failed", err));
 
-      return await this.enrichCountryItem({
+      let result= await this.enrichCountryItem({
         ...created,
         gInsurerName: insurer.companyName,
         gCountryName: country.name,
       });
+      console.log(result,"result")
+      return result
     } catch (err: any) {
       this.auditHelper
         .log({
