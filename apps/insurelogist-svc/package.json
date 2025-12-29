@@ -10,13 +10,11 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:generate": "prisma generate",
     "prisma:reset": "prisma migrate reset",
-     "prisma:seed": "prisma db seed"
+    "prisma:seed": "prisma db seed"
   },
   "prisma": {
     "seed": "ts-node -r tsconfig-paths/register prisma/seed.ts"
-
   },
- 
   "author": "",
   "license": "ISC",
   "description": "",
@@ -24,6 +22,8 @@
     "@nestjs/axios": "^4.0.1",
     "@prisma/client": "6.16.1",
     "axios": "^1.13.2",
+    "ioredis": "^5.8.2",
+    "nodemailer": "^7.0.12",
     "prisma-generator-ts-enums": "^1.1.0"
   },
   "devDependencies": {

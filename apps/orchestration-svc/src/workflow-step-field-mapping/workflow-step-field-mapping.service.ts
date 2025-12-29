@@ -541,7 +541,7 @@ export class WorkflowStepFieldMappingService {
     searchTerm?: string;
     dropdown?: boolean;
   }) {
-    const {
+    let {
       page = 1,
       limit = 10,
       filters = {},
@@ -551,8 +551,9 @@ export class WorkflowStepFieldMappingService {
       dropdown = false,
     } = pagination;
 
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: 'workflowStepFieldMapping',
+
+    const { where, orderBy, take, skip } = buildQueryOptions({
+      entityName: "workflowStepFieldMapping",
       filters,
       searchTerm,
       sortBy,
@@ -568,64 +569,50 @@ export class WorkflowStepFieldMappingService {
     const query: any = {
       where,
       orderBy,
+      include: {
+        workflowStep: true
+      },
     };
 
-    if (dropdown) {
-      if (select && Object.keys(select).length > 0) {
-        query.select = select;
-      }
-    } else {
-      query.include = {
-        workflowStep: true,
-      };
-    }
+    if (!dropdown && take) query.take = take;
+    if (!dropdown && skip) query.skip = skip;
 
-    const disablePagination = !page || !limit || limit <= 0;
-    if (!dropdown && !disablePagination) {
-      query.take = take;
-      query.skip = skip;
-    }
 
-    const items = await this.repo.findAll<any>(
-      'workflowStepFieldMapping',
-      query
-    );
+    const [items] = await Promise.all([
+      this.repo.findAll<any>("workflowStepFieldMapping", query),
+      this.repo.count<any>("workflowStepFieldMapping", where),
+    ]);
 
-    const validItems = (
+    const validatedItems = (
       await Promise.all(
         items.map(async (item: any) => {
-          if (!item.workflowStep || item.workflowStep.isDeleted) {
-            return null;
-          }
+          if (!item.workflowStep) return null;
 
           const [fieldData, dataDirection] = await Promise.all([
             item.fieldId
               ? safe(
                 this.grpcValidator.verify(
-                  'api_engine',
-                  'GetFieldDictionary',
+                  "api_engine",
+                  "GetFieldDictionary",
                   { id: item.fieldId },
-                  'fieldDictionary',
+                  "fieldDictionary",
                   { returnData: true }
                 )
               )
               : null,
 
             item.dataDirectionId
-              ? safe(
-                this.repo.findFirst(
-                  'orchestKeyValueStore',
-                  { id: item.dataDirectionId, isDeleted: false }
-                )
-              )
+              ? this.repo.findFirst("orchestKeyValueStore", {
+                id: item.dataDirectionId,
+                isDeleted: false,
+              })
               : null,
           ]);
 
-          if (item.fieldId && !fieldData) {
-            return null;
-          }
-
-          if (item.dataDirectionId && !dataDirection) {
+          if (
+            (item.fieldId && !fieldData) ||
+            (item.dataDirectionId && !dataDirection)
+          ) {
             return null;
           }
 
@@ -637,15 +624,18 @@ export class WorkflowStepFieldMappingService {
         })
       )
     ).filter(Boolean);
+    const responseItems = dropdown
+      ? validatedItems.map((i) => ({ id: i.id, workflowStepId: i.workflowStepId, fieldId: i.fieldId, externalField: i.externalField }))
+      : validatedItems;
 
-    const total = validItems.length;
-
+    const total = responseItems.length;
     return {
-      items: validItems,
+      items: responseItems,
       total,
       page,
       limit,
-      totalPages: limit > 0 ? Math.ceil(total / limit) : 1,
+      totalPages: Math.ceil(total / limit),
     };
   }
+
 }
