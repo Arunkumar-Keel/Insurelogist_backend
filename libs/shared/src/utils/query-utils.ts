@@ -104,7 +104,7 @@ export const DROPDOWN_FIELDS: Record<string, string[]> = {
   motorkeyvaluecategory: ["id", "categoryName",],
   motorkeyvaluestore: ["id", "keyName", "parentKeyId"],
   insurerstate: ["id", "name", "code"],
-  insurercountry: ["id", "name",],
+  insurercountry: ["id", "name","gInsurerId","gCountryId"],
   insurerdistrict: ["id", "name", "code"],
   insurerpincode: ["id", "pinCode",],
   insurercoverage: ["id", "name",],

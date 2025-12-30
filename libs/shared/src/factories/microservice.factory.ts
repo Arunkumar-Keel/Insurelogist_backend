@@ -31,12 +31,13 @@ export async function createGrpcMicroservice(config: MicroserviceConfig) {
         package: config.packageName,
         protoPath: join(cwd(), `proto/${config.protoFileName}`),
         url: `0.0.0.0:${port}`,
-        // loader: {
-        //   keepCase: true,
-        //   arrays: true,
-        //   objects: true,
-        //   defaults: true,
-        // },        
+        loader: {
+          keepCase: true,
+          arrays: true,
+          objects: true,
+          defaults: true,
+          longs: String,
+        },        
         keepalive: GRPC_SERVER_KEEPALIVE_OPTIONS,
       },
     }

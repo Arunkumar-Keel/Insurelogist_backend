@@ -189,23 +189,29 @@ message InsurerRegistryResponse {
 message ProductConfigResponse {
   string productId = 1;
   string gLobId = 2;
-  string gProductId = 3;
-  string gSubProductId = 4;
-  string gVehicleCategoryId = 5;
-  bool isActive = 6;
-  repeated ProductEnvironmentResponse environments = 7;
-  string createdAt = 8;
-  string updatedAt = 9;
+  string gLobName = 3;
+  string gProductId = 4;
+  string gProductName = 5;
+  string gSubProductId = 6;
+  string gSubProductName = 7;
+  string gVehicleCategoryId = 8;
+  string gVehicleCategoryName = 9;
+  bool isActive = 10;
+  repeated ProductEnvironmentResponse environments = 11;
+  string createdAt = 12;
+  string updatedAt = 13;
 }
 message ProductEnvironmentResponse {
   string envId = 1;
   string environmentId = 2;
-  string integrationStatusId = 3;
-  string onboardedAt = 4;
-  string notes = 5;
-  bool isActive = 6;
-  string createdAt = 7;
-  string updatedAt = 8;
+  string environmentName=3;
+  string integrationStatusId = 4;
+  string integrationStatusName = 5;
+  string onboardedAt = 6;
+  string notes = 7;
+  bool isActive = 8;
+  string createdAt = 9;
+  string updatedAt = 10;
 }
 
 //request and response
