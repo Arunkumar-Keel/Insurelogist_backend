@@ -89,37 +89,6 @@ export class InsurerRegistryService {
     };
   }
 
-
-  // Add these new helper methods using Prisma
-private async getEnvironmentName(envId: string): Promise<string> {
-  if (!envId) return "";
-  try {
-    const keyValue = await this.prisma.apiEngineKeyValueStore.findUnique({
-      where: { id: envId },
-      select: { keyName: true }
-    });
-    return keyValue?.keyName || "";
-  } catch (error) {
-    console.error(`Failed to fetch environment name for ID ${envId}:`, error);
-    return "";
-  }
-}
-
-private async getIntegrationStatusName(statusId: string): Promise<string> {
-  if (!statusId) return "";
-  try {
-    const keyValue = await this.prisma.apiEngineKeyValueStore.findUnique({
-      where: { id: statusId },
-      select: { keyName: true }
-    });
-    return keyValue?.keyName || "";
-  } catch (error) {
-    console.error(`Failed to fetch status name for ID ${statusId}:`, error);
-    return "";
-  }
-}
-
-
   
 
   /** CREATE */
@@ -656,6 +625,14 @@ private async getIntegrationStatusName(statusId: string): Promise<string> {
             insurerProductRegistryEnvs: {
               where: { isDeleted: false },
               orderBy: { createdAt: "desc" },
+                include: {
+              environment: {
+                select: { keyName: true }
+              },
+              integrationStatus: {
+                select: { keyName: true }
+              }
+            }
             },
           },
         },
@@ -694,29 +671,22 @@ private async getIntegrationStatusName(statusId: string): Promise<string> {
         // Add environments
         return {
           ...enrichedProduct,
-        // In mapRegistryToResponse, replace environments map with:
-environments: await Promise.all(
-  (product.insurerProductRegistryEnvs || []).map(async (env: any) => {
-    const [environmentName, integrationStatusName] = await Promise.all([
-      this.getEnvironmentName(env.environmentId),
-      this.getIntegrationStatusName(env.integrationStatusId)
-    ]);
-
-    return {
-      envId: env.id,
-      environmentId: env.environmentId,
-      environmentName,         
-      integrationStatusId: env.integrationStatusId,
-      integrationStatusName,    
-      onboardedAt: env.onboardedAt ? env.onboardedAt.toISOString() : "",
-      notes: env.notes || "",
-      isActive: env.isActive,
-      createdAt: env.createdAt ? env.createdAt.toISOString() : "",
-      updatedAt: env.updatedAt ? env.updatedAt.toISOString() : "",
-    };
-  })
-),
-
+          environments: (product.insurerProductRegistryEnvs || []).map(
+            (env: any) => ({
+              envId: env.id,
+              environmentId: env.environmentId,
+              environmentName: env.environment?.keyName || "",
+              integrationStatusId: env.integrationStatusId,
+              integrationStatusName: env.integrationStatus?.keyName || "",
+              onboardedAt: env.onboardedAt
+                ? env.onboardedAt.toISOString()
+                : "",
+              notes: env.notes || "",
+              isActive: env.isActive,
+              createdAt: env.createdAt ? env.createdAt.toISOString() : "",
+              updatedAt: env.updatedAt ? env.updatedAt.toISOString() : "",
+            })
+          ),
         };
       })
     );
