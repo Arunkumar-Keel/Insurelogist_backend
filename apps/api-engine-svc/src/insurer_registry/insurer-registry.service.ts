@@ -29,6 +29,99 @@ export class InsurerRegistryService {
     }
   }
 
+  private async getGeneralKeyValueName(keyId: string): Promise<string> {
+    if (!keyId) return "";
+    try {
+      const data = await this.grpcValidator.verify(
+        "masters",
+        "GetGeneralKeyValueStore",
+        { id: keyId },
+        "general key value store",
+        { returnData: true }
+      );
+      return data?.keyName || "";
+    } catch (error) {
+      console.error(`Failed to fetch keyName for ID ${keyId}:`, error);
+      return "";
+    }
+  }
+
+  private async getVehicleCategoryName(categoryId: string): Promise<string> {
+    if (!categoryId) return "";
+    try {
+      const data = await this.grpcValidator.verify(
+        "masters",
+        "GetCategoryKeyValue",
+        { id: categoryId },
+        "category key value",
+        { returnData: true }
+      );
+      return data?.categoryName || "";
+    } catch (error) {
+      console.error(
+        `Failed to fetch categoryName for ID ${categoryId}:`,
+        error
+      );
+      return "";
+    }
+  }
+
+  // Helper to fetch all names for a product
+  private async enrichProductWithNames(product: any) {
+    const [gLobName, gProductName, gSubProductName, gVehicleCategoryName] =
+      await Promise.all([
+        this.getGeneralKeyValueName(product.gLobId),
+        this.getGeneralKeyValueName(product.gProductId),
+        product.gSubProductId
+          ? this.getGeneralKeyValueName(product.gSubProductId)
+          : Promise.resolve(""),
+        product.gVehicleCategoryId
+          ? this.getVehicleCategoryName(product.gVehicleCategoryId)
+          : Promise.resolve(""),
+      ]);
+
+    return {
+      ...product,
+      gLobName,
+      gProductName,
+      gSubProductName,
+      gVehicleCategoryName,
+    };
+  }
+
+
+  // Add these new helper methods using Prisma
+private async getEnvironmentName(envId: string): Promise<string> {
+  if (!envId) return "";
+  try {
+    const keyValue = await this.prisma.apiEngineKeyValueStore.findUnique({
+      where: { id: envId },
+      select: { keyName: true }
+    });
+    return keyValue?.keyName || "";
+  } catch (error) {
+    console.error(`Failed to fetch environment name for ID ${envId}:`, error);
+    return "";
+  }
+}
+
+private async getIntegrationStatusName(statusId: string): Promise<string> {
+  if (!statusId) return "";
+  try {
+    const keyValue = await this.prisma.apiEngineKeyValueStore.findUnique({
+      where: { id: statusId },
+      select: { keyName: true }
+    });
+    return keyValue?.keyName || "";
+  } catch (error) {
+    console.error(`Failed to fetch status name for ID ${statusId}:`, error);
+    return "";
+  }
+}
+
+
+  
+
   /** CREATE */
   async createInsurerRegistry(dto: any) {
     try {
@@ -451,7 +544,7 @@ export class InsurerRegistryService {
 
       const items = await Promise.all(
         registries.map(async (reg) => {
-          const mappedRegistry = this.mapRegistryToResponse(reg);
+          const mappedRegistry = await this.mapRegistryToResponse(reg);
           const companyName = await this.getInsurerCompanyName(reg.gInsurerId);
           return {
             ...mappedRegistry,
@@ -569,7 +662,7 @@ export class InsurerRegistryService {
       },
     });
 
-    const mappedRegistry = this.mapRegistryToResponse(registry);
+    const mappedRegistry = await this.mapRegistryToResponse(registry);
 
     const companyName = await this.getInsurerCompanyName(registry.gInsurerId);
 
@@ -580,29 +673,51 @@ export class InsurerRegistryService {
   }
 
   /** HELPER: Map registry with products to response format */
-  private mapRegistryToResponse(registry: any) {
-    const products = (registry.InsurerProductRegistry || []).map(
-      (product: any) => ({
-        productId: product.id,
-        gLobId: product.gLobId,
-        gProductId: product.gProductId,
-        gSubProductId: product.gSubProductId || "",
-        gVehicleCategoryId: product.gVehicleCategoryId || "",
-        isActive: product.isActive,
-        environments: (product.insurerProductRegistryEnvs || []).map(
-          (env: any) => ({
-            envId: env.id,
-            environmentId: env.environmentId,
-            integrationStatusId: env.integrationStatusId,
-            onboardedAt: env.onboardedAt ? env.onboardedAt.toISOString() : "",
-            notes: env.notes || "",
-            isActive: env.isActive,
-            createdAt: env.createdAt ? env.createdAt.toISOString() : "",
-            updatedAt: env.updatedAt ? env.updatedAt.toISOString() : "",
-          })
-        ),
-        createdAt: product.createdAt ? product.createdAt.toISOString() : "",
-        updatedAt: product.updatedAt ? product.updatedAt.toISOString() : "",
+  private async mapRegistryToResponse(registry: any) {
+    const products = await Promise.all(
+      (registry.InsurerProductRegistry || []).map(async (product: any) => {
+        // Build base product object
+        const baseProduct = {
+          productId: product.id,
+          gLobId: product.gLobId,
+          gProductId: product.gProductId,
+          gSubProductId: product.gSubProductId || "",
+          gVehicleCategoryId: product.gVehicleCategoryId || "",
+          isActive: product.isActive,
+          createdAt: product.createdAt ? product.createdAt.toISOString() : "",
+          updatedAt: product.updatedAt ? product.updatedAt.toISOString() : "",
+        };
+
+        // Enrich with names
+        const enrichedProduct = await this.enrichProductWithNames(baseProduct);
+
+        // Add environments
+        return {
+          ...enrichedProduct,
+        // In mapRegistryToResponse, replace environments map with:
+environments: await Promise.all(
+  (product.insurerProductRegistryEnvs || []).map(async (env: any) => {
+    const [environmentName, integrationStatusName] = await Promise.all([
+      this.getEnvironmentName(env.environmentId),
+      this.getIntegrationStatusName(env.integrationStatusId)
+    ]);
+
+    return {
+      envId: env.id,
+      environmentId: env.environmentId,
+      environmentName,         
+      integrationStatusId: env.integrationStatusId,
+      integrationStatusName,    
+      onboardedAt: env.onboardedAt ? env.onboardedAt.toISOString() : "",
+      notes: env.notes || "",
+      isActive: env.isActive,
+      createdAt: env.createdAt ? env.createdAt.toISOString() : "",
+      updatedAt: env.updatedAt ? env.updatedAt.toISOString() : "",
+    };
+  })
+),
+
+        };
       })
     );
 

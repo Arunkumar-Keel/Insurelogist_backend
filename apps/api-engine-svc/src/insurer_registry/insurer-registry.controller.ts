@@ -42,8 +42,10 @@ export class InsurerRegistryController {
 
   @GrpcMethod('ApiEngineService', 'GetInsurerRegistry')
   async getInsurerRegistry(data: { id: string }) {
-    const result = await this.insurerRegistryService.getInsurerRegistry(data.id);
-    return result;
+    const result = await this.insurerRegistryService.getInsurerRegistry(data.id); 
+ return { 
+    insurer_registry: result.insurer_registry 
+  };
   }
 
   @GrpcMethod('ApiEngineService', 'UpdateInsurerRegistry')
