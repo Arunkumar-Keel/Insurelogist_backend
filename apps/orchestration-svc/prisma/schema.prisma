@@ -81,8 +81,6 @@ model OrchestKeyValueStore {
   workflowStepTypeRefs       WorkflowStep[]           @relation("WorkflowStepTypeRef")
   workflowDependencyTypeRefs WorkflowStepDependency[] @relation("WorkflowDependencyTypeRef")
   workflowBindingTypeRefs    WorkflowBinding[]        @relation("WorkflowBindingTypeRef")
-  workflowStepStatusRefs     WorkflowStepInstance[]   @relation("WorkflowStepStatusRef")
-  workflowStatusRefs         WorkflowInstance[]       @relation("WorkflowStatusRef")
 
   //@@unique([categoryId, keyName, parentKeyId, isDeleted])\
   @@index([code])
@@ -126,14 +124,6 @@ model WorkflowDictionary {
   @@map("workflow_dictionary")
 }
 
-enum StepType {
-  form
-  api_call
-  decision
-  approval
-  webhook
-}
-
 model WorkflowStep {
   id                   String    @id @default(uuid())
   workflowDictionaryId String    @map("workflow_dictionary_id")
@@ -173,20 +163,6 @@ model WorkflowStep {
   @@map("workflow_steps")
 }
 
-enum WorkflowDependencyType {
-  prerequisite // Child waits until parent completes successfully
-  conditional // Child proceeds only if conditionExpression evaluates to true
-  parallel_join_all // Join: proceed when all listed parents are completed
-  parallel_join_any // Join: proceed when any one of the listed parents is completed
-  event_wait // Wait for a named event in contextData (ex: async signal)
-  webhook_callback // Wait for a webhook-driven completion signal
-  approval_gate // Wait for an approval step/result before proceeding
-  data_ready // Proceed when a specific data key/path is present/valid in context
-  sla_timeout // Proceed when a timer/timeout expires (ex:, escalate or fallback)
-  error_gate // Proceed only if the parent finished in error (compensation path)
-  manual_trigger // Proceed when a human/operator triggers the next step
-}
-
 model WorkflowStepDependency {
   id                  String    @id @default(uuid())
   stepId              String    @map("step_id")
@@ -213,13 +189,6 @@ model WorkflowStepDependency {
   @@index([dependencyTypeId])
   @@index([isActive, isDeleted])
   @@map("workflow_step_dependencies")
-}
-
-enum BindingType {
-  form_template
-  api_operation
-  external_api
-  insurer_registry
 }
 
 model WorkflowBinding {
@@ -306,36 +275,35 @@ enum WorkflowStatus {
 }
 
 model WorkflowInstance {
-  id                   String    @id @default(uuid())
-  workflowDictionaryId String    @map("workflow_dictionary_id")
-  instanceKey          String?   @map("instance_key") //quote_id, proposal_id
-  iRegistryId          String?   @map("i_registry_id")
-  entityTypeId         String?   @map("entity_type_id")
-  entityId             String?   @map("entity_id")
-  workflowStatusId     String    @map("workflow_status_id")
-  startedBy            String?   @map("started_by")
-  startedAt            DateTime  @default(now()) @map("started_at")
-  completedAt          DateTime? @map("completed_at")
-  errorMessage         String?   @map("error_message")
-  contextData          Json?     @map("context_data")
-  isActive             Boolean   @default(true) @map("is_active")
-  isDeleted            Boolean   @default(false) @map("is_deleted")
-  createdBy            String?   @map("created_by")
-  updatedBy            String?   @map("updated_by")
-  deletedBy            String?   @map("deleted_by")
-  createdAt            DateTime  @default(now()) @map("created_at")
-  updatedAt            DateTime  @updatedAt @map("updated_at")
-  deletedAt            DateTime? @map("deleted_at")
+  id                   String         @id @default(uuid())
+  workflowDictionaryId String         @map("workflow_dictionary_id")
+  instanceKey          String?        @map("instance_key") //quote_id, proposal_id
+  iRegistryId          String?        @map("i_registry_id")
+  entityTypeId         String?        @map("entity_type_id")
+  entityId             String?        @map("entity_id")
+  workflowStatus       WorkflowStatus @map("workflow_status")
+  startedBy            String?        @map("started_by")
+  startedAt            DateTime       @default(now()) @map("started_at")
+  completedAt          DateTime?      @map("completed_at")
+  errorMessage         String?        @map("error_message")
+  contextData          Json?          @map("context_data")
+  isActive             Boolean        @default(true) @map("is_active")
+  isDeleted            Boolean        @default(false) @map("is_deleted")
+  createdBy            String?        @map("created_by")
+  updatedBy            String?        @map("updated_by")
+  deletedBy            String?        @map("deleted_by")
+  createdAt            DateTime       @default(now()) @map("created_at")
+  updatedAt            DateTime       @updatedAt @map("updated_at")
+  deletedAt            DateTime?      @map("deleted_at")
 
   workflowDefinition WorkflowDictionary     @relation(fields: [workflowDictionaryId], references: [id])
   stepInstances      WorkflowStepInstance[]
   entityType         EntityType?            @relation("WorkflowEntityTypeRef", fields: [entityTypeId], references: [id])
-  status             OrchestKeyValueStore   @relation("WorkflowStatusRef", fields: [workflowStatusId], references: [id])
 
   //@@unique([workflowDictionaryId, instanceKey, isDeleted])
   //@@unique([entityType, entityId, iRegistryId, isDeleted])
   @@index([workflowDictionaryId])
-  @@index([workflowStatusId])
+  @@index([workflowStatus])
   @@index([startedAt])
   @@index([isActive, isDeleted])
   @@index([isDeleted])
@@ -354,33 +322,32 @@ enum WorkflowStepStatus {
 }
 
 model WorkflowStepInstance {
-  id                 String    @id @default(uuid())
-  workflowInstanceId String    @map("workflow_instance_id")
-  workflowStepId     String    @map("workflow_step_id")
-  stepStatusId       String    @map("step_status_id")
-  inputData          Json?     @map("input_data")
-  outputData         Json?     @map("output_data")
-  errorMessage       String?   @map("error_message")
-  retryCount         Int       @default(0) @map("retry_count")
-  startedAt          DateTime? @map("started_at")
-  completedAt        DateTime? @map("completed_at")
-  isActive           Boolean   @default(true) @map("is_active")
-  isDeleted          Boolean   @default(false) @map("is_deleted")
-  createdBy          String?   @map("created_by")
-  updatedBy          String?   @map("updated_by")
-  deletedBy          String?   @map("deleted_by")
-  createdAt          DateTime  @default(now()) @map("created_at")
-  updatedAt          DateTime  @updatedAt @map("updated_at")
-  deletedAt          DateTime? @map("deleted_at")
+  id                 String             @id @default(uuid())
+  workflowInstanceId String             @map("workflow_instance_id")
+  workflowStepId     String             @map("workflow_step_id")
+  stepStatus         WorkflowStepStatus @map("step_status")
+  inputData          Json?              @map("input_data")
+  outputData         Json?              @map("output_data")
+  errorMessage       String?            @map("error_message")
+  retryCount         Int                @default(0) @map("retry_count")
+  startedAt          DateTime?          @map("started_at")
+  completedAt        DateTime?          @map("completed_at")
+  isActive           Boolean            @default(true) @map("is_active")
+  isDeleted          Boolean            @default(false) @map("is_deleted")
+  createdBy          String?            @map("created_by")
+  updatedBy          String?            @map("updated_by")
+  deletedBy          String?            @map("deleted_by")
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
+  deletedAt          DateTime?          @map("deleted_at")
 
   workflowInstance WorkflowInstance     @relation(fields: [workflowInstanceId], references: [id])
-  step             WorkflowStep         @relation(fields: [workflowStepId], references: [id])
-  status           OrchestKeyValueStore @relation("WorkflowStepStatusRef", fields: [stepStatusId], references: [id])
+  step             WorkflowStep         @relation(fields: [workflowStepId], references: [id])  
 
   //@@unique([workflowInstanceId, workflowStepId, isDeleted])
   @@index([workflowInstanceId])
   @@index([workflowStepId])
-  @@index([stepStatusId])
+  @@index([stepStatus])
   @@index([isActive, isDeleted])
   @@map("workflow_step_instances")
 }
