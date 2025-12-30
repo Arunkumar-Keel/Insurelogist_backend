@@ -31,9 +31,8 @@ export class InsurerCountryService {
    * Helper method to enrich a single country item with insurer and country names
    */
   private async enrichCountryItem(country: any) {
-    let gInsurerName = "";
-    let gCountryName = "";
-
+    let gInsurerName ;
+    let gCountryName ;
     try {
       const insurer = await this.grpcValidator.verify(
         "masters",
@@ -42,7 +41,7 @@ export class InsurerCountryService {
         "insurer master",
         { returnData: true }
       );
-      gInsurerName = insurer?.companyName || "";
+      gInsurerName = insurer?.companyName ;
     } catch (error) {
       this.logger.warn(
         { gInsurerId: country.gInsurerId, error: error.message },
@@ -58,7 +57,7 @@ export class InsurerCountryService {
         "general country",
         { returnData: true }
       );
-      gCountryName = generalCountry?.name || "";
+      gCountryName = generalCountry?.name ;
     } catch (error) {
       this.logger.warn(
         { gCountryId: country.gCountryId, error: error.message },
@@ -218,7 +217,7 @@ export class InsurerCountryService {
     }
   }
 
-  async listCountries(
+ async listCountries(
     page: number,
     limit: number,
     filters: Record<string, any> = {},
@@ -265,10 +264,28 @@ export class InsurerCountryService {
       ]);
     }
 
-    // Enrich all items with insurer and country names
-    const enrichedItems = await Promise.all(
+    const enrichmentResults = await Promise.allSettled(
       items.map((country) => this.enrichCountryItem(country))
     );
+
+    const enrichedItems = enrichmentResults
+      .filter(
+        (result): result is PromiseFulfilledResult<any> =>
+          result.status === "fulfilled"
+      )
+      .map((result) => result.value);
+
+    enrichmentResults.forEach((result, index) => {
+      if (result.status === "rejected") {
+        this.logger.warn(
+          {
+            countryId: items[index]?.id,
+            error: result.reason?.message,
+          },
+          "Skipping invalid insurer country mapping"
+        );
+      }
+    });
 
     return {
       items: enrichedItems,
@@ -278,6 +295,8 @@ export class InsurerCountryService {
       limit: parsedLimit,
     };
   }
+
+
 
   async updateCountry(id: string, dto: UpdateInsurerCountryDto, meta?: any) {
     try {
