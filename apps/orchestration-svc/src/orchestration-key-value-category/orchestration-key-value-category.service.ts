@@ -349,7 +349,7 @@ const cleanedFilters = Object.fromEntries(
 
     const parentIds = parentRelations.map((r) => r.parentCategoryId);
     const parentCategories = parentIds.length
-      ? await this.repo.findAll<OrchestrationKeyValueCategory>('orchestCategoryCategory', {
+      ? await this.repo.findAll<OrchestrationKeyValueCategory>('orchestKeyValueCategory', {
         where: { id: { in: parentIds }, isDeleted: false },
       })
       : [];
