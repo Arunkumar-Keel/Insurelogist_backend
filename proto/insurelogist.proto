@@ -173,28 +173,27 @@ message CreateLeadRequest {
 
 
 message LeadResponse {
-  string id = 1;
-  string firstName = 2;
-  string lastName = 3;
-  string dateOfBirth = 4;
-  string sourceTypeId = 5;
-  string pospId = 6;
-  string statusId = 7;
-  string gProductId = 8;
-  string gSubProductId = 9;
-  string dispositionId = 10;
-  string remarks = 11;
-  bool isActive = 12;
-  string createdAt = 13;
-  string updatedAt = 14;
-  ParentKeyValue sourceType = 15;
-  ParentKeyValue status = 16;
-  ParentKeyValue gProduct = 17;
-  ParentKeyValue gSubProduct = 18;
+ optional string id = 1;
+  optional string firstName = 2;
+ optional string lastName = 3;
+ optional string dateOfBirth = 4;
+ optional string sourceTypeId = 5;
+ optional string pospId = 6;
+ optional string statusId = 7;
+ optional string gProductId = 8;
+ optional string gSubProductId = 9;
+ optional string dispositionId = 10;
+ optional string remarks = 11;
+ optional bool isActive = 12;
+ optional string createdAt = 13;
+ optional string updatedAt = 14;
+optional  ParentKeyValue sourceType = 15;
+optional  ParentKeyValue status = 16;
+optional  ParentKeyValue gProduct = 17;
+optional  ParentKeyValue gSubProduct = 18;
   ParentKeyValue disposition = 19;
-  string authToken = 20;
+optional  string authToken = 20;
   RequestMetadata meta =21;
- repeated Address addresses = 22;
   repeated Contact contacts = 23;
   posp posp=24;
   
@@ -207,7 +206,7 @@ message posp{
   string mobile=5;
 }
 message Address {
-  string id=1;
+ optional string id=1;
   string addressLine1 = 2;
   string addressLine2 = 3;
   string landmark = 4;
@@ -244,11 +243,11 @@ message StateValue {
 message CountryValue {string id = 1;string name = 2;string code = 3;string displayName = 4; }
 
 message Contact {
-  string id=1;
+  optional string id=1;
   string contactType = 2;   
   string value = 3;         
   bool primary = 4;
-  bool isActive = 5;
+ optional bool isActive = 5;
 }
 
 message UpdateLeadRequest {
