@@ -235,7 +235,6 @@ export class GeneralKeyValueStoreService {
   ) {
     const parsedPage = page && page > 0 ? Number(page) : 1;
     const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
-
     const {
       parentKeyId,
       categoryId,

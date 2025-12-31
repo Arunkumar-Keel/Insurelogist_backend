@@ -231,36 +231,36 @@ message VehicleBodyType {
   int32 totalPages = 3;  
   int32 currentPage = 4;
   }
-message CreateMakeRequest { string name = 1; string logo = 2; bool isActive = 3;  RequestMetadata meta =4;}
+message CreateMakeRequest { string name = 1; optional string logo = 2; bool isActive = 3;  RequestMetadata meta =4;}
 message GetMakeRequest { string id = 1;  RequestMetadata meta =2;}
-message UpdateMakeRequest { string id = 1; string name = 2; string logo = 3; bool isActive = 4; bool isDeleted = 5;  RequestMetadata meta =6; }
+message UpdateMakeRequest {optional string id = 1;optional string name = 2;optional string logo = 3; optional bool isActive = 4;optional  bool isDeleted = 5; optional RequestMetadata meta =6; }
 message DeleteMakeRequest { string ids = 1;   RequestMetadata meta =2;}
 
 message CreateModelRequest { string name = 1; string motorCategoryId = 2; string motorMakeId = 3; bool isActive = 4;  RequestMetadata meta =5;}
 message GetModelRequest { string id = 1;  RequestMetadata meta =2; }
-message UpdateModelRequest { string id = 1; string name = 2; string motorCategoryId = 3; string motorMakeId = 4; bool isActive = 5; bool isDeleted = 6;  RequestMetadata meta =7; }
+message UpdateModelRequest { optional string id = 1; optional string name = 2;optional string motorCategoryId = 3; string motorMakeId = 4;optional  bool isActive = 5;optional bool isDeleted = 6; optional RequestMetadata meta =7; }
 message DeleteModelRequest { string ids = 1;  RequestMetadata meta =2; }
 
-message CreateVariantRequest { string name = 1; string motorCategoryId = 2; string motorModelId = 3; string fuelTypeId = 4; string bodyTypeId = 5; int32 engineCapacity = 6; int32 seatCapacity = 7;  int32 carryingCapacity = 8;  int32 iibCode = 9;  int32 wheels = 10; int32 launchYear = 11; bool isActive = 12; string bodyStyleId=13; string normalizedMmv=14;  RequestMetadata meta =15;}
+message CreateVariantRequest { string name = 1; string motorCategoryId = 2; string motorModelId = 3; string fuelTypeId = 4; string bodyTypeId = 5; int32 engineCapacity = 6; int32 seatCapacity = 7;  int32 carryingCapacity = 8; optional int32 iibCode = 9; optional int32 wheels = 10; optional int32 launchYear = 11; bool isActive = 12; string bodyStyleId=13; string normalizedMmv=14;  RequestMetadata meta =15;}
 message GetVariantRequest { string id = 1;  RequestMetadata meta =2; }
-message UpdateVariantRequest { string id = 1; string name = 2; string motorCategoryId = 3; string motorModelId = 4; string fuelTypeId = 5; string bodyTypeId = 6; int32 engineCapacity = 7; int32 seatCapacity = 8;  int32 carryingCapacity = 9;  int32 iibCode = 10;  int32 wheels = 11; int32 launchYear = 12; bool isActive = 13; bool isDeleted = 14;string normalizedMmv=15;string bodyStyleId=16;  RequestMetadata meta =17; }
+message UpdateVariantRequest {optional string id = 1;optional string name = 2;optional string motorCategoryId = 3;optional string motorModelId = 4;optional string fuelTypeId = 5;optional string bodyTypeId = 6;optional int32 engineCapacity = 7;optional int32 seatCapacity = 8; optional int32 carryingCapacity = 9; optional int32 iibCode = 10;optional  int32 wheels = 11;optional int32 launchYear = 12;optional bool isActive = 13; optional bool isDeleted = 14;optional string normalizedMmv=15;optional string bodyStyleId=16; optional RequestMetadata meta =17; }
 message DeleteVariantRequest { string ids = 1;  RequestMetadata meta =2; }
 message ListVariantRequest {
-  int32 page = 1;
-  int32 limit = 2;
-  bool isActive = 3;
-  bool isDeleted = 4;
-  string createdBy = 5;
-  string updatedBy = 6;
-  string sortBy = 7;
-  string sortOrder = 8;
-  string searchTerm = 9;
-  bool dropdown = 10;
-  string motorCategoryId=11;
-  string motorModelId=12;
-  string fuelTypeId=13;
-  string bodyTypeId=14;
-  string bodyStyleId=15;
+ optional int32 page = 1;
+ optional int32 limit = 2;
+ optional bool isActive = 3;
+ optional bool isDeleted = 4;
+ optional string createdBy = 5;
+ optional string updatedBy = 6;
+ optional string sortBy = 7;
+ optional string sortOrder = 8;
+ optional string searchTerm = 9;
+ optional bool dropdown = 10;
+ optional string motorCategoryId=11;
+ optional string motorModelId=12;
+ optional string fuelTypeId=13;
+ optional string bodyTypeId=14;
+ optional string bodyStyleId=15;
 }
 message MakeResponse {
   string id = 1;
@@ -271,18 +271,18 @@ message MakeResponse {
   string updatedAt = 6;
 }
 message ListModelRequest {
-  int32 page = 1;
-  int32 limit = 2;
-  bool isActive = 3;
-  bool isDeleted = 4;
-  string createdBy = 5;
-  string updatedBy = 6;
-  string sortBy = 7;
-  string sortOrder = 8;
-  string searchTerm = 9;
-  bool dropdown = 10;
-  string motorCategoryId=11;
-  string motorMakeId=12;
+ optional int32 page = 1;
+ optional int32 limit = 2;
+ optional bool isActive = 3;
+ optional bool isDeleted = 4;
+ optional string createdBy = 5;
+ optional string updatedBy = 6;
+ optional string sortBy = 7;
+ optional string sortOrder = 8;
+ optional string searchTerm = 9;
+ optional bool dropdown = 10;
+ optional string motorCategoryId=11;
+ optional string motorMakeId=12;
 }
 message ModelResponse { string id = 1;  string name = 2; string motorCategoryId = 3;  string motorMakeId = 4; bool isActive = 5; string createdAt = 6; string updatedAt = 7;
   MakeResponse make = 8;
@@ -359,11 +359,11 @@ message CreateBodyStyleRequest {
 message GetBodyStyleRequest { string id = 1;  RequestMetadata meta =2;
  }
 message UpdateBodyStyleRequest { 
-  string id = 1;
-  string motorBodyTypeId = 2; 
-  string name = 3; 
-  bool isActive = 4; 
-  RequestMetadata meta =5;
+ optional string id = 1;
+ optional string motorBodyTypeId = 2; 
+ optional string name = 3; 
+ optional bool isActive = 4; 
+ optional RequestMetadata meta =5;
 
 }
 message DeleteBodyStyleRequest { string ids = 1;  RequestMetadata meta =2;
@@ -379,24 +379,24 @@ message CreateBodyTypeRequest {
 }
 message GetBodyTypeRequest { string id = 1;RequestMetadata meta =2; }
 message UpdateBodyTypeRequest {
-  string id = 1;
-  string name = 2;
-  bool isActive = 3;
-  bool isDeleted = 4;
-  string updatedBy = 5;
-  RequestMetadata meta =6;
+ optional string id = 1;
+ optional string name = 2;
+ optional bool isActive = 3;
+optional  bool isDeleted = 4;
+optional  string updatedBy = 5;
+optional  RequestMetadata meta =6;
 }
 message ListBodyTypeRequest{
-   int32 page = 1;
-  int32 limit = 2;
-  bool isActive = 3;
-  bool isDeleted = 4;
-  string createdBy = 5;
-  string updatedBy = 6;
-  string sortBy = 7;
-  string sortOrder = 8;
-  string searchTerm = 9;
-  bool dropdown = 10;
+ optional  int32 page = 1;
+ optional int32 limit = 2;
+ optional bool isActive = 3;
+ optional bool isDeleted = 4;
+optional  string createdBy = 5;
+ optional string updatedBy = 6;
+ optional string sortBy = 7;
+ optional string sortOrder = 8;
+ optional string searchTerm = 9;
+ optional bool dropdown = 10;
 }
 message DeleteBodyTypeRequest { string ids = 1;RequestMetadata meta =2; }
 
@@ -409,7 +409,7 @@ message CreateKeyValueCategoryRequest {
   string categoryName = 1;
   string description = 2;
   bool isActive = 3;
-  string parentCategoryId =4;
+ optional string parentCategoryId =4;
   string code=5;
   RequestMetadata meta =6;
 
@@ -443,19 +443,19 @@ message GetCategoryKeyValueRequest {
 }
 
 message ListCategoryKeyValueRequest {
-  int32 page = 1;
-  int32 limit = 2;
-  string categoryName = 3;
-  bool isActive = 4;
-  bool isDeleted = 5;
-  string createdBy = 6;
-  string updatedBy = 7;
-  string sortBy = 8;
-  string sortOrder = 9;
-  string searchTerm = 10;
-  bool dropdown = 11;
-  string parentCategoryId = 12;
-  string code=13;
+ optional int32 page = 1;
+ optional int32 limit = 2;
+ optional string categoryName = 3;
+ optional bool isActive = 4;
+optional  bool isDeleted = 5;
+ optional string createdBy = 6;
+ optional string updatedBy = 7;
+ optional string sortBy = 8;
+ optional string sortOrder = 9;
+ optional string searchTerm = 10;
+ optional bool dropdown = 11;
+ optional string parentCategoryId = 12;
+ optional string code=13;
 }
 
 
@@ -467,13 +467,13 @@ message CategoryKeyList {
 }
 
 message UpdateCategoryKeyValueRequest {
-  string id = 1;
-  string categoryName = 2;
-  string description = 3;
-  string parentCategoryId = 4;
-  bool isActive = 5;
-  string code=6;
-  RequestMetadata meta =7;
+  optional string id = 1;
+optional  string categoryName = 2;
+optional  string description = 3;
+ optional string parentCategoryId = 4;
+ optional bool isActive = 5;
+ optional string code=6;
+ optional RequestMetadata meta =7;
 
 }
 
@@ -485,7 +485,7 @@ message DeleteCategoryKeyValueRequest {
 message CreateKeyValueStoreRequest {
   string categoryId = 1;
   string keyName = 2;
-  string parentKeyId = 3;
+ optional string parentKeyId = 3;
   int32 sortOrder = 4;
   bool isActive = 5;
   RequestMetadata meta =6;
@@ -520,13 +520,13 @@ message CreateKeyValueStoreResponse {
 }
 
 message UpdateKeyValueStoreRequest {
-  string id = 1;
-  string categoryId = 2;
-  string keyName = 3;
-  string parentKeyId = 4;
-  int32 sortOrder = 5;
-  bool isActive = 6;
-  RequestMetadata meta =7;
+ optional string id = 1;
+ optional string categoryId = 2;
+ optional string keyName = 3;
+ optional string parentKeyId = 4;
+ optional int32 sortOrder = 5;
+ optional bool isActive = 6;
+ optional RequestMetadata meta =7;
 }
 
 message GetKeyValueStoreRequest {
@@ -535,21 +535,21 @@ message GetKeyValueStoreRequest {
 }
 
 message ListKeyValueStoreRequest {
-  int32 page = 1;
-  int32 limit = 2;
-  string categoryId = 3;
-  string keyName = 4;
-  bool isActive = 5;
-  string createdBy = 6;
-  string updatedBy = 7;
-  bool isDeleted = 8;
-  bool dropdown = 9;                  
-  string sortBy = 10;                  
-  string sortOrder = 11;               
-  string searchTerm = 12;  
-  bool parent =13;  
-  string parentKeyId=14;
-  string code=15;          
+ optional int32 page = 1;
+ optional int32 limit = 2;
+optional  string categoryId = 3;
+ optional string keyName = 4;
+ optional bool isActive = 5;
+ optional string createdBy = 6;
+ optional string updatedBy = 7;
+ optional bool isDeleted = 8;
+ optional bool dropdown = 9;                  
+ optional string sortBy = 10;                  
+ optional string sortOrder = 11;               
+ optional string searchTerm = 12;  
+ optional bool parent =13;  
+ optional string parentKeyId=14;
+ optional string code=15;          
 }
 
 message KeyValueStoreList {
@@ -579,14 +579,14 @@ message RequestMetadata {
   string updatedBy=6;
   map<string, string> additional = 7; 
 }
-message CreateGeneralCountryRequest {string name = 2;string code = 3;string displayName = 4;bool isActive = 5;RequestMetadata meta = 6;string logo = 7;}
+message CreateGeneralCountryRequest {string name = 2;string code = 3;string displayName = 4;bool isActive = 5;RequestMetadata meta = 6;optional string logo = 7;}
 message ListGeneralCountryRequest{optional int32 page = 1;optional int32 limit = 2;optional  string name = 3;optional string code = 4;optional string displayName = 5;optional bool isActive = 6;optional string createdBy = 7;optional string updatedBy = 8;optional bool isDeleted = 9;optional string sortBy = 10;optional string sortOrder = 11;
   optional string searchTerm = 12;        
   optional bool dropdown = 13;  }
 message GetGeneralCountryRequest {string id = 1;RequestMetadata meta = 2;}
 message GeneralCountryResponse { string id = 1;  string name = 2; string code = 3; string displayName = 4;bool isActive = 5;string createdAt=6;string updatedAt=7; string logo=8;}
 message ListGeneralCountryResponse { repeated CountryValue items = 1; int32 total = 2;int32 page = 3;int32 limit = 4;}
-message UpdateGeneralCountryRequest {string id = 1;string name = 2;string code = 3;string displayName = 4;bool isActive = 5;RequestMetadata meta =6; string logo = 7;}
+message UpdateGeneralCountryRequest {optional string id = 1;optional string name = 2;optional string code = 3;optional string displayName = 4;optional bool isActive = 5;optional RequestMetadata meta =6;optional string logo = 7;}
 message DeleteGeneralCountryRequest   {repeated string ids = 1;RequestMetadata meta =2;}
 
 message GeneralCountryRequest { int32 page = 1;int32 limit = 2;string search = 3;}
@@ -594,24 +594,24 @@ message CountryValue {string id = 1;string name = 2;string code = 3;string displ
 
 message CreateGeneralStateRequest {string countryId = 1; string name = 2;string code = 3;string displayName = 4;bool isActive = 5;string createdBy = 6;RequestMetadata meta =7;}
 message GeneralStateResponse { string id = 1;  string countryId = 2;string name = 3;string code = 4;string displayName = 5;bool isActive = 6;bool isDeleted = 7;CountryValue country = 8;string createdAt=9;string updatedAt=10;}
-message UpdateGeneralStateRequest {string id = 1;string name = 2;string code = 3;string displayName = 4;bool isActive = 5;string countryId = 6;RequestMetadata meta =7;}
+message UpdateGeneralStateRequest {optional string id = 1;optional string name = 2;optional string code = 3;optional string displayName = 4;optional bool isActive = 5;optional string countryId = 6;optional RequestMetadata meta =7;}
 message GetGeneralStateRequest {string id = 1;RequestMetadata meta =2;}
 
 message ListGeneralStateRequest {
-  int32 page = 1;
-  int32 limit = 2;
-  string countryId = 3;
-  string name = 4;
-  string code = 5;
-  string displayName = 6;
-  bool isActive = 7;
-  string createdBy = 8;
-  string updatedBy = 9;
-  bool isDeleted = 10;
-  string sortBy = 11;
-  string sortOrder = 12;
-  string searchTerm = 13;
-  bool dropdown = 14;
+  optional int32 page = 1;
+ optional int32 limit = 2;
+  optional string countryId = 3;
+  optional string name = 4;
+  optional string code = 5;
+  optional string displayName = 6;
+ optional bool isActive = 7;
+ optional string createdBy = 8;
+ optional string updatedBy = 9;
+ optional bool isDeleted = 10;
+  optional string sortBy = 11;
+  optional string sortOrder = 12;
+  optional string searchTerm = 13;
+  optional bool dropdown = 14;
 }
 
 message ListGeneralStateResponse {
@@ -639,9 +639,9 @@ message GeneralStateRequest {int32 page = 1;int32 limit = 2;string search = 3;}
 
 message CreateGeneralDistrictRequest {string stateId = 1; string name = 2;string code = 3;string displayName = 4;bool isActive = 5;string createdBy = 6;RequestMetadata meta =7;}
 message GeneralDistrictResponse { string id = 1;  string stateId = 2;string name = 3;string displayName = 4;bool isActive = 5;StateValue state = 6;string createdAt = 7;string updatedAt = 8;bool isDeleted=9;}
-message UpdateGeneralDistrictRequest {string id = 1;string name = 2;string code = 3;string displayName = 4;bool isActive = 5;string stateId = 6;RequestMetadata meta =7;}
+message UpdateGeneralDistrictRequest {optional string id = 1;optional string name = 2;optional string code = 3;optional string displayName = 4;optional bool isActive = 5;optional string stateId = 6;optional RequestMetadata meta =7;}
 message GetGeneralDistrictRequest {string id = 1;RequestMetadata meta =2;}
-message ListGeneralDistrictRequest{int32 page = 1;int32 limit = 2;  string name = 3;string displayName = 4;bool isActive = 5;string createdBy = 6;string updatedBy = 7;bool isDeleted = 8;string countryId=9;string stateId=10;string sortBy = 11;          
+message ListGeneralDistrictRequest{optional int32 page = 1;optional int32 limit = 2; optional string name = 3;optional string displayName = 4;optional bool isActive = 5;optional string createdBy = 6;optional string updatedBy = 7;optional bool isDeleted = 8;optional string countryId=9;optional string stateId=10;optional string sortBy = 11;          
   string sortOrder = 12; string dropdown=13;string searchTerm=14;}
 message DistrictValue {string id = 1;string name = 2;string displayName = 3;bool isActive = 4;string stateId = 5;StateValue state = 6;string createdAt = 7;string updatedAt = 8;}
 message ListGeneralDistrictResponse {repeated DistrictValue items = 1;int32 total = 2;int32 totalPages = 3;
@@ -649,11 +649,11 @@ message ListGeneralDistrictResponse {repeated DistrictValue items = 1;int32 tota
 message DeleteGeneralDistrictRequest {string ids = 1;RequestMetadata meta =2;}
 message GeneralDistrictRequest {int32 page = 1;int32 limit = 2;string search = 3;}
 
-message CreateGeneralPincodeRequest {string cityId = 1;string pincode = 2;bool isActive = 3; string createdBy = 4;RequestMetadata meta =5;}
-message UpdateGeneralPincodeRequest {string id = 1;string cityId = 2;string districtId = 3;string stateId = 4;string countryId = 5;string pincode = 6;bool isActive = 7;RequestMetadata meta =8;}
+message CreateGeneralPincodeRequest {string cityId = 1;string pincode = 2;bool isActive = 3;optional string createdBy = 4;RequestMetadata meta =5;}
+message UpdateGeneralPincodeRequest {optional string id = 1;optional string cityId = 2;optional string districtId = 3;optional string stateId = 4;optional string countryId = 5;optional string pincode = 6;optional bool isActive = 7;optional RequestMetadata meta =8;}
 message GetGeneralPincodeRequest {string id = 1;RequestMetadata meta =2;}
 message DeleteGeneralPincodeRequest {string ids = 1;RequestMetadata meta =2;}
-message ListGeneralPincodeRequest {int32 page = 1;int32 limit = 2;string cityId = 3;string districtId = 4;string stateId = 5;string countryId = 6;string code = 7;bool isActive = 8;string createdBy = 9;string updatedBy = 10;bool isDeleted = 11;
+message ListGeneralPincodeRequest {optional int32 page = 1;optional int32 limit = 2;optional string cityId = 3;optional string districtId = 4;optional string stateId = 5;optional string countryId = 6;optional string code = 7;optional bool isActive = 8;optional string createdBy = 9;optional string updatedBy = 10;optional bool isDeleted = 11;
   string sortBy = 12;
   string sortOrder = 13;
   string searchTerm = 14;
@@ -663,22 +663,22 @@ message ListGeneralPincodeResponse {repeated PincodeValue items = 1;int32 total 
 message GeneralPincodeResponse {string id = 1;string cityId = 2;string districtId = 3;string stateId = 4;string countryId = 5;string pincode = 6;bool isActive = 7;CityValue city = 8;DistrictValue district = 9;StateValue state = 10;CountryValue country = 11;string createdAt = 12;string updatedAt = 13;}
 message GeneralPincodeRequest {int32 page = 1;int32 limit = 2;string search = 3; }
 
-message CreateGeneralCityRequest {string districtId = 1;string name = 2;string displayName = 3;bool isActive = 4;string createdBy = 5;RequestMetadata meta =6;}
-message UpdateGeneralCityRequest {string id = 1;string districtId = 2;string name = 3;string displayName = 4;bool isActive = 5;string updatedBy = 6;RequestMetadata meta =7;}
+message CreateGeneralCityRequest {string districtId = 1;string name = 2;string displayName = 3;bool isActive = 4;optional string createdBy = 5;RequestMetadata meta =6;}
+message UpdateGeneralCityRequest {optional string id = 1;optional string districtId = 2;optional string name = 3;optional string displayName = 4;optional bool isActive = 5;optional string updatedBy = 6;optional RequestMetadata meta =7;}
 message GetGeneralCityRequest {string id = 1;RequestMetadata meta =2;}
 message DeleteGeneralCityRequest {string ids = 1;RequestMetadata meta =2;}
 message ListGeneralCityRequest {
-  int32 page = 1;
-  int32 limit = 2;
-  string countryId = 3;
-  string stateId = 4;
-  string districtId = 5;
-  string name = 6;
-  bool isActive = 7;
-  string sortBy = 8;
-  string sortOrder = 9;
-  string searchTerm = 10;
-  bool dropdown = 11;
+ optional int32 page = 1;
+  optional int32 limit = 2;
+ optional string countryId = 3;
+optional  string stateId = 4;
+optional  string districtId = 5;
+ optional string name = 6;
+ optional bool isActive = 7;
+ optional string sortBy = 8;
+ optional string sortOrder = 9;
+ optional string searchTerm = 10;
+ optional bool dropdown = 11;
 }
 message SearchGeneralCityRequest {int32 page = 1;int32 limit = 2;string search = 3;}
 message CityValue {string id = 1;string districtId = 2;string name = 3;string displayName = 4;bool isActive = 5;DistrictValue district = 6;string createdAt = 7;string updatedAt = 8;}
@@ -688,27 +688,27 @@ message GeneralCityResponse {string id = 1;string districtId = 2;string name = 3
   
 
 message CreateRTORequest {string cityId = 1;string displayName = 2;bool isActive = 3;string createdBy = 4;string rtoRegionId=5;string rtoZoneId=6;string name=7;string rtoCode=8;  RequestMetadata meta =9;}
-message UpdateRTORequest {string id = 1;string cityId = 2;string displayName = 3;bool isActive = 4;string updatedBy = 5;string rtoRegionId=6;string rtoZoneId=7;string name=8;string rtoCode=9;  RequestMetadata meta =10;}
+message UpdateRTORequest {optional string id = 1;optional string cityId = 2;optional string displayName = 3;optional bool isActive = 4;optional string updatedBy = 5;optional string rtoRegionId=6;optional string rtoZoneId=7;optional string name=8;optional string rtoCode=9;optional  RequestMetadata meta =10;}
 message GetRTORequest {string id = 1;  RequestMetadata meta =2;
 }
 message DeleteRTORequest {string ids = 1;  RequestMetadata meta =2;
 }
 message ListRTORequest {
-  int32 page = 1;
-  int32 limit = 2;
-  string displayName = 3;
-  string cityId = 4;
-  string rtoRegionId = 5;
-  string rtoZoneId = 6;
-  bool isActive = 7;
-  bool isDeleted = 8;
-  string createdBy = 9;
-  string updatedBy = 10;
-  string sortBy = 11;
-  string sortOrder = 12;
-  string searchTerm = 13;
-  bool dropdown = 14;
-  string name =15;
+ optional int32 page = 1;
+ optional int32 limit = 2;
+ optional string displayName = 3;
+ optional string cityId = 4;
+ optional string rtoRegionId = 5;
+ optional string rtoZoneId = 6;
+ optional bool isActive = 7;
+ optional bool isDeleted = 8;
+ optional string createdBy = 9;
+ optional string updatedBy = 10;
+ optional string sortBy = 11;
+ optional string sortOrder = 12;
+ optional string searchTerm = 13;
+ optional bool dropdown = 14;
+ optional string name =15;
 }message SearchRTORequest {int32 page = 1;int32 limit = 2;string search = 3; }
 message RTOValue {
   string id = 1;
@@ -740,7 +740,7 @@ message ListRTOResponse {
 message RTOResponse {string id = 1;string cityId = 2;string displayName = 3;bool isActive = 4;bool isDeleted = 5;CityValue city = 6;DistrictValue district = 7;StateValue state = 8;KeyValueStoreValue rtoRegion = 9;KeyValueStoreValue rtoZone = 10;string name=11;string createAt=12;string updatedAt=13;string rtocode=14;}
 message KeyValueStoreValue {string id = 1;string keyName = 2;string displayName = 3;}
 
-message CreateGeneralKeyValueCategoryRequest {string categoryName = 1;string description = 2;bool isActive = 4;string parentCategoryId=5;string code=6;RequestMetadata meta =7;}
+message CreateGeneralKeyValueCategoryRequest {string categoryName = 1;optional string description = 2;bool isActive = 4;optional string parentCategoryId=5;string code=6;RequestMetadata meta =7;}
 message CreateGeneralKeyValueCategoryResponse {string id = 1;string categoryName = 2;string description = 3;bool isActive = 4; string parentCategoryId=5;ParentCategory parent = 6;string createdAt=7;string updatedAt=8;string code=9;}
 message ParentCategory {
   string id = 1;
@@ -750,29 +750,29 @@ message ParentCategory {
 }
 message GetGeneralKeyValueCategoryRequest {string id = 1;RequestMetadata meta =2;}
 message ListGeneralKeyValueCategoryRequest {
-  int32 page = 1;
-  int32 limit = 2;
-  string categoryName = 3;
-  bool isActive = 4;
-  string keyValues = 5;
-  string createdBy = 6;
-  string updatedBy = 7;
-  bool isDeleted = 8;
-  bool dropdown = 9;
-  string searchTerm = 10;
-  string sortBy = 11;
-  string sortOrder = 12;
-  string parentCategoryId=13;
+ optional int32 page = 1;
+ optional int32 limit = 2;
+ optional string categoryName = 3;
+ optional bool isActive = 4;
+ optional string keyValues = 5;
+ optional string createdBy = 6;
+ optional string updatedBy = 7;
+ optional bool isDeleted = 8;
+ optional bool dropdown = 9;
+ optional string searchTerm = 10;
+ optional string sortBy = 11;
+ optional string sortOrder = 12;
+ optional string parentCategoryId=13;
 }
 message GeneralKeyValueCategoryList {repeated CreateGeneralKeyValueCategoryResponse items = 1;int32 total = 2;int32 page = 3;int32 limit = 4;}
-message UpdateGeneralKeyValueCategoryRequest {string id = 1;string categoryName = 2;string description = 3;string keyValues = 4;bool isActive = 5;string parentCategoryId=6;string code=7;RequestMetadata meta =8;}
+message UpdateGeneralKeyValueCategoryRequest {optional string id = 1;optional string categoryName = 2;optional string description = 3;optional string keyValues = 4;optional bool isActive = 5;optional string parentCategoryId=6;optional string code=7;optional RequestMetadata meta =8;}
 message DeleteGeneralKeyValueCategoryRequest {string ids = 1;RequestMetadata meta =2;}
 
-message CreateGeneralKeyValueStoreRequest {string categoryId = 1;string keyName = 2;string parentKeyId = 3;int32 sortOrder = 4;bool isActive = 5;RequestMetadata meta =6;}
-message UpdateGeneralKeyValueStoreRequest {string id = 1;string categoryId = 2;string keyName = 3;string parentKeyId = 4;int32 sortOrder = 5;bool isActive = 6;RequestMetadata meta =7;}
+message CreateGeneralKeyValueStoreRequest {string categoryId = 1;string keyName = 2;optional string parentKeyId = 3;int32 sortOrder = 4;optional bool isActive = 5;RequestMetadata meta =6;}
+message UpdateGeneralKeyValueStoreRequest {optional string id = 1;optional string categoryId = 2;optional string keyName = 3;optional string parentKeyId = 4;optional int32 sortOrder = 5;optional bool isActive = 6;optional RequestMetadata meta =7;}
 message GetGeneralKeyValueStoreRequest {string id = 1;RequestMetadata meta =2;}
 message GeneralKeyValueCategoryValue {string id = 1;string categoryName = 2;string code=3;}
-message ListGeneralKeyValueStoreRequest {int32 page = 1;int32 limit = 2; string categoryId = 3;string keyName = 4;bool isActive = 5;string createdBy = 6;string updatedBy = 7;bool isDeleted = 8;string sortBy=9;string sortOrder=10;bool dropdown=11;string parentKeyId=12;string searchTerm=13;bool parent=14;string code=15;}
+message ListGeneralKeyValueStoreRequest {optional int32 page = 1;optional int32 limit = 2;optional string categoryId = 3;optional string keyName = 4;optional bool isActive = 5;optional string createdBy = 6;optional string updatedBy = 7;optional bool isDeleted = 8;optional string sortBy=9;optional string sortOrder=10;optional bool dropdown=11;optional string parentKeyId=12;optional string searchTerm=13;optional bool parent=14;optional string code=15;}
 message GeneralKeyValueStoreList {
   repeated CreateGeneralKeyValueStoreResponse items = 1;
   int32 total = 2;
@@ -844,25 +844,25 @@ message GeneralInsurer {
 // ---------------- Insurer Requests ----------------
 message CreateInsurerRequest {
   string companyName = 1;
-  string companyCode = 2;
+ optional string companyCode = 2;
   string companyType = 3;
-  string websiteUrl = 4;
+ optional string websiteUrl = 4;
   int32 sortOrder = 5;
   bool isActive = 6;
-  RequestMetadata meta =7;
-   string logo = 8;
+ optional RequestMetadata meta =7;
+ optional  string logo = 8;
 }
 
 message UpdateInsurerRequest {
-  string id = 1;
-  string companyName = 2;
-  string companyCode = 3;
-  string companyType = 4;
-  string websiteUrl = 5;
-  int32 sortOrder = 6;
-  bool isActive = 7;
-  RequestMetadata meta =8;
-  string logo = 9;
+ optional string id = 1;
+optional  string companyName = 2;
+ optional string companyCode = 3;
+ optional string companyType = 4;
+ optional string websiteUrl = 5;
+ optional int32 sortOrder = 6;
+ optional bool isActive = 7;
+ optional RequestMetadata meta =8;
+ optional string logo = 9;
 }
 
 message DeleteInsurerRequest { string ids = 1;  RequestMetadata meta =2;
@@ -886,18 +886,18 @@ message CreatGeneralBankRequest {
   bool isDeleted = 3;
   string createdBy = 4;
   RequestMetadata meta =5;
-  string logo = 6;
+  optional string logo = 6;
 }
 message GetGeneralBankRequest { string id = 1;  RequestMetadata meta =2;
  }
 message UpdateGeneralBankRequest {
-  string id = 1;
-  string name = 2;
-  string logo = 3;
-  bool isActive = 4;
-  bool isDeleted = 5;
-  string updatedBy = 6;
-  RequestMetadata meta =7;
+  optional string id = 1;
+  optional string name = 2;
+ optional string logo = 3;
+ optional bool isActive = 4;
+ optional bool isDeleted = 5;
+ optional string updatedBy = 6;
+ optional RequestMetadata meta =7;
 
 }
 message DeleteGeneralBankRequest { string ids = 1;  RequestMetadata meta =2;
@@ -1014,17 +1014,17 @@ message CreateGeneralFinancerListMasterRequest {
   bool isActive = 3;
   string createdBy = 4;
   RequestMetadata meta =5;
-  string logo = 6;
+ optional string logo = 6;
 }
 
 message UpdateGeneralFinancerListMasterRequest {
-  string id = 1;
-  string name = 2;
-  int32 sortOrder = 3;
-  bool isActive = 4;
-  string updatedBy = 5;
-  RequestMetadata meta =6;
-  string logo = 7;
+ optional string id = 1;
+ optional string name = 2;
+ optional int32 sortOrder = 3;
+ optional bool isActive = 4;
+ optional string updatedBy = 5;
+  optional RequestMetadata meta =6;
+  optional string logo = 7;
 }
 
 message GetGeneralFinancerListMasterRequest {
@@ -1034,17 +1034,17 @@ message GetGeneralFinancerListMasterRequest {
 }
 
 message ListGeneralFinancerListMasterRequest {
-  int32 page = 1;
-  int32 limit = 2;
-  bool isActive = 3;
-  bool isDeleted = 4;
-  string createdBy = 5;
-  string updatedBy = 6;
-  string name = 7;
-  string sortBy = 8;
-  string sortOrder = 9; 
-  string searchTerm = 10;
-  bool dropdown = 11;
+ optional int32 page = 1;
+ optional int32 limit = 2;
+ optional bool isActive = 3;
+ optional bool isDeleted = 4;
+ optional string createdBy = 5;
+ optional string updatedBy = 6;
+ optional string name = 7;
+ optional string sortBy = 8;
+ optional string sortOrder = 9; 
+ optional string searchTerm = 10;
+ optional bool dropdown = 11;
 }
 
 message DeleteGeneralFinancerListMasterRequest {
@@ -1074,7 +1074,7 @@ message ListGeneralFinancerListMasterResponse {
 
 message CreateGeneralAddonsRequest {
   string name = 1;
-  string description = 2;
+ optional string description = 2;
   bool autoApply = 3;
   bool mandatory = 4;
   int32 sortOrder = 5;
@@ -1086,15 +1086,15 @@ message CreateGeneralAddonsRequest {
 }
 
 message UpdateGeneralAddonsRequest {
-  string id = 1;
-  string name = 2;
-  string description = 3;
-  bool autoApply = 4;
-  bool mandatory = 5;
-  int32 sortOrder = 6;
-  bool isActive = 7;
-  string updatedBy = 8;
-  RequestMetadata meta =9;
+ optional string id = 1;
+ optional string name = 2;
+optional  string description = 3;
+optional  bool autoApply = 4;
+optional  bool mandatory = 5;
+optional  int32 sortOrder = 6;
+optional  bool isActive = 7;
+optional  string updatedBy = 8;
+optional  RequestMetadata meta =9;
 }
 
 message GetGeneralAddonsRequest {
@@ -1103,23 +1103,23 @@ message GetGeneralAddonsRequest {
 }
 
 message ListGeneralAddonsRequest {
-  int32 page = 1;
-  int32 limit = 2;
-  bool isActive = 3;
-  bool isDeleted = 4;
-  string createdBy = 5;
-  string updatedBy = 6;
-  string name = 7;
-  string description = 8;       
-  string productId = 9;
-  string policyTypeId = 10;
-  string categoryId = 11;
-  bool autoApply = 12;         
-  bool mandatory = 13;          
-  string sortBy = 14;           
-  string sortOrder = 15;        
-  string searchTerm = 16;   
-  string dropdown=17;    
+ optional int32 page = 1;
+ optional int32 limit = 2;
+ optional bool isActive = 3;
+ optional bool isDeleted = 4;
+ optional string createdBy = 5;
+ optional string updatedBy = 6;
+ optional string name = 7;
+ optional string description = 8;       
+ optional string productId = 9;
+ optional string policyTypeId = 10;
+ optional string categoryId = 11;
+ optional bool autoApply = 12;         
+ optional bool mandatory = 13;          
+ optional string sortBy = 14;           
+ optional string sortOrder = 15;        
+ optional string searchTerm = 16;   
+ optional string dropdown=17;    
 }
 
 
@@ -1184,7 +1184,7 @@ message ListGeneralAddonsResponse {
 
 message CreateGeneralCoverageRequest {
   string name = 1;
-  string description = 2;
+optional  string description = 2;
   string coverageTypeId = 3;
   bool autoApply = 4;
   bool mandatory = 5;
@@ -1196,16 +1196,16 @@ message CreateGeneralCoverageRequest {
 
 
 message UpdateGeneralCoverageRequest {
-  string id = 1;
-  string name = 2;
-  string description = 3;
-  string coverageTypeId = 4;
-  bool autoApply = 5;
-  bool mandatory = 6;
-  bool isActive = 7;
-   string productId = 8;
-  string policyTypeId = 9;
-  RequestMetadata meta =10;
+ optional string id = 1;
+ optional string name = 2;
+ optional string description = 3;
+ optional string coverageTypeId = 4;
+optional  bool autoApply = 5;
+optional  bool mandatory = 6;
+optional  bool isActive = 7;
+optional   string productId = 8;
+optional  string policyTypeId = 9;
+optional  RequestMetadata meta =10;
 }
 
 message GetGeneralCoverageRequest {
@@ -1219,24 +1219,24 @@ message DeleteGeneralCoverageRequest {
 }
 
 message ListGeneralCoverageRequest {
-  int32 page = 1;
-  int32 limit = 2;
-  string name = 3;
-  string description = 4;
-  bool isActive = 5;
-  bool autoApply = 6;
-  bool mandatory = 7;
-  string productId = 8;
-  string policyTypeId = 9;
-  string createdBy = 10;
-  string updatedBy = 11;
-  bool isDeleted = 12;
-  string sortBy = 13;       
-  string sortOrder = 14;    
-  bool dropdown = 15;       
-  string searchTerm = 16;   
-  string categoryId = 17;  
-  string coverageTypeId=18;
+ optional int32 page = 1;
+ optional int32 limit = 2;
+ optional string name = 3;
+ optional string description = 4;
+ optional bool isActive = 5;
+ optional bool autoApply = 6;
+ optional bool mandatory = 7;
+ optional string productId = 8;
+ optional string policyTypeId = 9;
+ optional string createdBy = 10;
+ optional string updatedBy = 11;
+ optional bool isDeleted = 12;
+ optional string sortBy = 13;       
+ optional string sortOrder = 14;    
+ optional bool dropdown = 15;       
+ optional string searchTerm = 16;   
+ optional string categoryId = 17;  
+ optional string coverageTypeId=18;
 }
 
 message SearchGeneralCoverageRequest {
@@ -1307,7 +1307,7 @@ message GeneralDiscount {
 // Request messages
 message CreateGeneralDiscountRequest {
   string name = 1;
-  string description = 2;
+  optional string description = 2;
   double maxLimit = 3;
   bool autoApply = 4;
   bool mandatory = 5;
@@ -1319,14 +1319,14 @@ message CreateGeneralDiscountRequest {
 }
 
 message UpdateGeneralDiscountRequest {
-  string id = 1;
-  string name = 2;
-  string description = 3;
-  double maxLimit = 4;
-  bool autoApply = 5;
-  bool mandatory = 6;
-  bool isActive = 7;
-  RequestMetadata meta =8;
+ optional string id = 1;
+ optional string name = 2;
+ optional string description = 3;
+ optional double maxLimit = 4;
+ optional bool autoApply = 5;
+ optional  bool mandatory = 6;
+ optional bool isActive = 7;
+ optional RequestMetadata meta =8;
 
 }
 
@@ -1343,22 +1343,22 @@ message DeleteGeneralDiscountRequest {
 }
 
 message ListGeneralDiscountRequest {
-  int32 page = 1;
-  int32 limit = 2;
-  string name = 3;
-  string description = 4;
-  bool isActive = 5;
-  bool mandatory = 6;
-  bool autoApply = 7;
-  string sortBy = 8;
-  string productId = 9;
-  string policyTypeId = 10;
-  string createdBy = 11;
-  string updatedBy = 12;
-  bool isDeleted = 13;
-  bool dropdown = 14;       
-  string sortOrder =15;
-  string searchTerm=16;
+optional  int32 page = 1;
+optional  int32 limit = 2;
+optional  string name = 3;
+ optional string description = 4;
+ optional bool isActive = 5;
+ optional bool mandatory = 6;
+ optional bool autoApply = 7;
+ optional string sortBy = 8;
+ optional string productId = 9;
+ optional string policyTypeId = 10;
+ optional string createdBy = 11;
+ optional string updatedBy = 12;
+ optional bool isDeleted = 13;
+ optional bool dropdown = 14;       
+ optional string sortOrder =15;
+ optional string searchTerm=16;
 }
 
 message SearchGeneralDiscountRequest {
@@ -1385,18 +1385,18 @@ message Contact {
 
 
 message ListGeneralBankRequest {
-  int32 page = 1;  
-  int32 limit = 2; 
-  string name = 3;
-  string logo = 4;
-  bool isActive = 5;
-  string createdBy = 6;
-  string updatedBy = 7;
-  bool isDeleted = 8;
-  string sortBy = 9;
-  string sortOrder = 10;
-  string searchTerm = 11;
-  bool dropdown = 12;
+ optional int32 page = 1;  
+ optional int32 limit = 2; 
+ optional string name = 3;
+ optional string logo = 4;
+optional  bool isActive = 5;
+ optional string createdBy = 6;
+ optional string updatedBy = 7;
+ optional bool isDeleted = 8;
+ optional string sortBy = 9;
+ optional string sortOrder = 10;
+ optional string searchTerm = 11;
+ optional bool dropdown = 12;
   
 }
 

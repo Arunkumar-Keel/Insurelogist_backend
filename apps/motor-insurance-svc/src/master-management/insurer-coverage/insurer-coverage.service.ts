@@ -30,12 +30,10 @@ export class InsurerCoverageService {
 
     try {
       const existing = await this.repo.findFirst("insurerCoverage", {
-        where: {
           isDeleted: false,
           name: dto.name,
           gInsurerId: dto.gInsurerId,
           gCoverageId: dto.gCoverageId,
-        },
       });
 
       if (existing) {
@@ -43,7 +41,7 @@ export class InsurerCoverageService {
           { action: "CREATE_COVERAGE_ALREADY_EXISTS", coverageName: dto.name },
           `Coverage with name "${dto.name}" already exists`
         );
-        throw ResponseFactory.conflict(
+        return ResponseFactory.conflict(
           `Coverage "${dto.name}" already exists for this insurer.`
         );
       }
@@ -166,17 +164,8 @@ export class InsurerCoverageService {
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
         );
-
-      if (error.code === "P2002") {
-        throw ResponseFactory.conflict(
-          "This coverage mapping already exists for the given product and policy type."
-        );
+        throw error
       }
-
-      ResponseFactory.internalError(
-        `${error.message} || "Failed to create insurer coverage`
-      );
-    }
   }
 
   async getInsurerCoverage(id: string, meta?: any) {
