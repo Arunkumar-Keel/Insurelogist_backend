@@ -228,6 +228,7 @@ export class InsurerAddonsService {
         { action: "GET_ADDON_SUCCESS", addonId: addon.id },
         `Fetched addon successfully`
       );
+      
       await this.auditHelper
         .log({
           // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),

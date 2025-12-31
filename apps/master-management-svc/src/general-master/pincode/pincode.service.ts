@@ -113,10 +113,9 @@ return newPincode
 
   async getPincode(id: string, meta?: any) {
     try {
-      const pincode = await this.repo.findFirst<GeneralPincode>('generalPincode', {
+      const pincode = await this.repo.findActiveById<GeneralPincode>('generalPincode', 
         id,
-        isDeleted: false,
-      });
+      );
 
       if (!pincode) {
         this.logger.warn(

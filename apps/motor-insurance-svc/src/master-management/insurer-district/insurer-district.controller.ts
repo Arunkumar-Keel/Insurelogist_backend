@@ -43,8 +43,8 @@ export class InsurerDistrictController {
       code: data.code,
       isActive: data.isActive,
       isDeleted: data.isDeleted,
+      iStateId:data.iStateId,
     };
-
     const result = await this.insurerDistrictService.listDistricts(
       page,
       limit,
