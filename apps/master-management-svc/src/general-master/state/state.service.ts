@@ -61,7 +61,7 @@ export class StateService {
           code: dto.code ?? '',
           displayName,
           isActive: dto.isActive ?? true,
-          createdBy:meta?.createdBy,
+          createdBy: meta?.createdBy,
         }
       );
 
@@ -105,11 +105,9 @@ export class StateService {
 
   async getState(id: string, meta?: any) {
     try {
-      const state = await this.repo.findFirst<GeneralState>('generalState', {
+      const state = await this.repo.findActiveById<GeneralState>('generalState',
         id,
-        isDeleted: false,
-      });
-
+      );
       if (!state) {
         this.logger.warn(
           { action: 'VIEW', stateId: id },
@@ -341,8 +339,8 @@ export class StateService {
           code: finalCode,
           displayName,
           isActive: dto.isActive ?? existing.isActive,
-          updatedAt:new Date(),
-          updatedBy:meta?.createdBy
+          updatedAt: new Date(),
+          updatedBy: meta?.createdBy
         }
       );
       this.logger.info(
@@ -439,7 +437,7 @@ export class StateService {
         },
         'States deleted successfully'
       );
-       await this.auditHelper
+      await this.auditHelper
         .log({
           entityId: foundIds.join(','),
           actionDesc: 'DELETE',
@@ -468,7 +466,7 @@ export class StateService {
           actionDesc: 'DELETE',
           sourceService: 'master-service',
           severity: 'ERROR',
-          metadata: { error: error.message, stack: error.stack }, 
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,

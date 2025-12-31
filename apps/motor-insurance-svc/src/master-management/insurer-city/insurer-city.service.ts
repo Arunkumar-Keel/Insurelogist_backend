@@ -23,43 +23,44 @@ export class InsurerCityService {
     this.repo = new RepositoryService(prisma);
   }
 
-  private async enrichInsurerCityWithNames(city: any) {
-    try {
-      const [insurer, generalCity] = await Promise.all([
-        this.grpcValidator
-          .verify(
-            "masters",
-            "GetInsurer",
-            { id: city.gInsurerId },
-            "insurer master",
-            { returnData: true }
-          )
-          .catch(() => null),
-        this.grpcValidator
-          .verify(
-            "masters",
-            "GetGeneralCity",
-            { id: city.gCityId },
-            "general city",
-            { returnData: true }
-          )
-          .catch(() => null),
-      ]);
+ private async enrichInsurerCityWithNames(city: any) {
+  try {
+    const [insurer, generalCity] = await Promise.all([
+      this.grpcValidator
+        .verify(
+          "masters",
+          "GetInsurer",
+          { id: city.gInsurerId },
+          "insurer master",
+          { returnData: true }
+        )
+        .catch(() => null),
 
-      return {
-        ...city,
-        gInsurerName: insurer?.companyName || null,
-        gCityName: generalCity?.name || null,
-      };
-    } catch (error) {
-      console.error("Error enriching district data:", error);
-      return {
-        ...city,
-        gInsurerName: null,
-        gCityName: null,
-      };
-    }
+      this.grpcValidator
+        .verify(
+          "masters",
+          "GetGeneralCity",
+          { id: city.gCityId },
+          "general city",
+          { returnData: true }
+        )
+        .catch(() => null),
+    ]);
+
+    return {
+      ...city,
+      gInsurerName: insurer?.companyName || null,
+      gCityName: generalCity?.name || null,
+    };
+  } catch (error) {
+    return {
+      ...city,
+      gInsurerName: null,
+      gCityName: null,
+    };
   }
+}
+
 
   async createCity(dto: CreateInsurerCityDto, meta?: any) {
     try {
@@ -157,7 +158,7 @@ export class InsurerCityService {
 
   async getCity(id: string, meta?: any) {
     try {
-      const city = await this.repo.findUnique<CityValue>("insurerCity", {
+      const city = await this.repo.findUnique<any>("insurerCity", {
         where: { id },
         include: {
           district: {
@@ -178,8 +179,29 @@ export class InsurerCityService {
           `City with ID ${id} not found`
         );
 
-        throw ResponseFactory.notFound(`City with ID ${id} not found`);
+        return ResponseFactory.notFound(`City with ID ${id} not found`);
       }
+      const enriched = await this.enrichInsurerCityWithNames(city);
+
+      if (city.gInsurerId && !enriched.gInsurerName) {
+        return ResponseFactory.notFound(`City with ID ${id} not found`);
+
+      }
+
+      if (city.gCityId && !enriched.gCityName) {
+        return ResponseFactory.notFound(`City with ID ${id} not found`);
+
+      }
+
+      if (
+      city.iDistrictId &&
+      (
+        !city.district ||
+        city.district.isDeleted
+      )
+    ) {
+      return ResponseFactory.notFound(`City with ID ${id} not found`);
+    }
       this.logger.info(
         { action: "GET_INSURER_CITY_SUCCESS", cityId: id },
         `Fetched insurer city details successfully`
@@ -224,70 +246,65 @@ export class InsurerCityService {
     }
   }
 
-  async listCity(
-    page = 1,
-    limit = 10,
-    filters: {
-      gInsurerId?: string;
-      iDistrictId?: string;
-      active?: boolean;
-    } = {},
-    sortBy: string = "createdAt",
-    sortOrder: "asc" | "desc" = "desc",
-    searchTerm?: string,
-    dropdown: boolean = false
-  ) {
-    const skip = (page - 1) * limit;
+ async listCity(
+  page = 1,
+  limit = 10,
+  filters: {
+    gInsurerId?: string;
+    iDistrictId?: string;
+    active?: boolean;
+  } = {},
+  sortBy: string = "createdAt",
+  sortOrder: "asc" | "desc" = "desc",
+  searchTerm?: string,
+  dropdown: boolean = false
+) {
+  const skip = (page - 1) * limit;
 
-    const where: any = {
-      isDeleted: false,
-      ...(filters.gInsurerId && { gInsurerId: filters.gInsurerId }),
-      ...(filters.iDistrictId && { iDistrictId: filters.iDistrictId }),
-      ...(filters.active !== undefined && { isActive: filters.active }),
-    };
+  const where: any = {
+    isDeleted: false,
+    ...(filters.gInsurerId && { gInsurerId: filters.gInsurerId }),
+    ...(filters.iDistrictId && { iDistrictId: filters.iDistrictId }),
+    ...(filters.active !== undefined && { isActive: filters.active }),
+  };
 
-    if (searchTerm) {
-      where.OR = [
-        { name: { contains: searchTerm, mode: "insensitive" } },
-        { code: { contains: searchTerm, mode: "insensitive" } },
-      ];
-    }
+  if (searchTerm) {
+    where.OR = [
+      { name: { contains: searchTerm, mode: "insensitive" } },
+      { code: { contains: searchTerm, mode: "insensitive" } },
+    ];
+  }
 
-    const include = {
-      district: {
-        select: {
-          id: true,
-          name: true,
-          state: {
-            select: {
-              id: true,
-              name: true,
-              country: { select: { id: true, name: true } },
-            },
+  const include = {
+    district: {
+      select: {
+        id: true,
+        name: true,
+        state: {
+          select: {
+            id: true,
+            name: true,
+            country: { select: { id: true, name: true } },
           },
         },
       },
-    };
+    },
+  };
 
-    if (dropdown) {
-      const items = await this.repo.findAll("insurerCity", {
-        where,
-        orderBy: { [sortBy]: sortOrder },
-        include,
-      });
+  let items: any[];
+  let totalItems: number;
 
-      const enrichedItems = await Promise.all(
-        items.map((item) => this.enrichInsurerCityWithNames(item))
-      );
-      return {
-        items: enrichedItems,
-        totalItems: items.length,
-        currentPage: 1,
-        totalPages: 1,
-      };
-    }
-
-    const [items, totalItems] = await Promise.all([
+  if (dropdown) {
+    // For dropdown, get all items without pagination
+    items = await this.repo.findAll("insurerCity", {
+      where,
+      orderBy: { [sortBy]: sortOrder },
+      include,
+    });
+    totalItems = items.length;
+  } else {
+    // For non-dropdown, get paginated items
+    [items, totalItems] = await Promise.all([
       this.repo.findAll("insurerCity", {
         skip,
         take: limit,
@@ -297,14 +314,103 @@ export class InsurerCityService {
       }),
       this.repo.count("insurerCity", where),
     ]);
+  }
+
+  // Enrich items with external names
+  const enrichedItems = await Promise.all(
+    items.map((item) => this.enrichInsurerCityWithNames(item))
+  );
+
+  // Filter out items where external names are missing (insurer or city not found)
+  const validItems = enrichedItems.filter(
+    (item) => item.gInsurerName && item.gCityName
+  );
+
+  // Build response based on dropdown flag
+  const responseItems = validItems.map((item) => {
+    if (dropdown) {
+      return {
+        id: item.id,
+        name: item.name,
+        code: item.code,
+        iDistrictId: item.iDistrictId,
+        gInsurerName: item.gInsurerName,
+        gCityName: item.gCityName,
+        district: item.district
+          ? {
+              id: item.district.id,
+              name: item.district.name,
+              state: item.district.state
+                ? {
+                    id: item.district.state.id,
+                    name: item.district.state.name,
+                    country: item.district.state.country
+                      ? {
+                          id: item.district.state.country.id,
+                          name: item.district.state.country.name,
+                        }
+                      : null,
+                  }
+                : null,
+            }
+          : null,
+      };
+    }
 
     return {
-      items,
-      totalItems,
-      currentPage: page,
-      totalPages: Math.ceil(totalItems / limit),
+      id: item.id,
+      gInsurerId: item.gInsurerId,
+      gCityId: item.gCityId,
+      iDistrictId: item.iDistrictId,
+      name: item.name,
+      code: item.code,
+      isActive: item.isActive,
+      isDeleted: item.isDeleted,
+      createdBy: item.createdBy,
+      updatedBy: item.updatedBy,
+      deletedBy: item.deletedBy,
+      createdAt: item.createdAt,
+      updatedAt: item.updatedAt,
+      deletedAt: item.deletedAt,
+      gInsurerName: item.gInsurerName,
+      gCityName: item.gCityName,
+      district: item.district
+        ? {
+            id: item.district.id,
+            name: item.district.name,
+            state: item.district.state
+              ? {
+                  id: item.district.state.id,
+                  name: item.district.state.name,
+                  country: item.district.state.country
+                    ? {
+                        id: item.district.state.country.id,
+                        name: item.district.state.country.name,
+                      }
+                    : null,
+                }
+              : null,
+          }
+        : null,
+    };
+  });
+
+  if (dropdown) {
+    return {
+      items: responseItems,
+      totalItems: responseItems.length, // Use filtered count for dropdown
+      currentPage: 1,
+      totalPages: 1,
     };
   }
+
+  return {
+    items: responseItems,
+    totalItems, // Keep original total for pagination info
+    currentPage: page,
+    totalPages: Math.ceil(totalItems / limit),
+  };
+}
 
   async updateCity(id: string, dto: UpdateInsurerCityDto, meta?: any) {
     try {
