@@ -122,10 +122,9 @@ export class DistrictService {
 
   async getDistrict(id: string, meta?: any) {
     try {
-      const district = await this.repo.findFirst<GeneralDistrict>('generalDistrict', {
+      const district = await this.repo.findActiveById<GeneralDistrict>('generalDistrict', 
         id,
-        isDeleted: false,
-      });
+      );
 
       if (!district) {
         this.logger.warn({ action: 'GET_DISTRICT_NOT_FOUND', id }, 'District not found');

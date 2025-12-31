@@ -50,7 +50,7 @@ export class InsurerDistrictService {
         // Fetch state data from database
         this.prisma.insurerState
           .findUnique({
-            where: { id: district.iStateId },
+            where: { id: district.iStateId, isDeleted: false },
             select: {
               id: true,
               name: true,
@@ -103,10 +103,9 @@ export class InsurerDistrictService {
       );
 
       const isInsurerStateExists = await this.repo.findFirst("insurerState", {
-        where: {
-          id: dto.iStateId,
-          isDeleted: false,
-        },
+
+        id: dto.iStateId,
+        isDeleted: false,
       });
 
       if (!isInsurerStateExists) {
@@ -115,20 +114,28 @@ export class InsurerDistrictService {
           name: dto.name,
           stateId: dto.iStateId,
         });
-        ResponseFactory.notFound(`Insurer state does not exist`);
+        return ResponseFactory.notFound(`Insurer state does not exist`);
       }
 
       const existingDistrict = await this.repo.findFirst("insurerDistrict", {
-        where: {
-          iStateId: dto.iStateId,
-          isDeleted: false,
-          name: dto.name,
-        },
+        iStateId: dto.iStateId,
+        isDeleted: false,
+        name: dto.name,
       });
 
       if (existingDistrict) {
-        ResponseFactory.badRequest(
+        return ResponseFactory.badRequest(
           `District "${dto.name}" already exists in this state`
+        );
+      }
+      const duplicateByMaster = await this.repo.findFirst("insurerDistrict", {
+        gInsurerId: dto.gInsurerId,
+        gDistrictId: dto.gDistrictId,
+        isDeleted: false,
+      });
+      if (duplicateByMaster) {
+        return ResponseFactory.conflict(
+          "District mapping already exists for this insurer"
         );
       }
 
@@ -174,7 +181,7 @@ export class InsurerDistrictService {
         gDistrictName: district?.name || district?.districtName || null,
         insurerState: isInsurerStateExists, // Return full state object
       };
-    } catch (err: any) {
+    } catch (err) {
       await this.auditHelper
         .log({
           actionDesc: "CREATE",
@@ -190,25 +197,23 @@ export class InsurerDistrictService {
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
         );
 
-      if (err instanceof ResponseFactory) throw err;
+      if (err) throw err;
       this.logger.error({
         action: "CREATE_DISTRICT_ERROR",
         error: err.message,
         stack: err.stack,
       });
 
-      ResponseFactory.internalError(err.message || "Internal server error");
+      return ResponseFactory.internalError(err.message || "Internal server error");
     }
   }
 
   async getDistrict(id: string, meta?: any) {
     try {
-      const district: any = await this.repo.findFirst("insurerDistrict", {
-        where: {
-          id,
-          isDeleted: false,
-        },
-      });
+      const district: any = await this.repo.findActiveById<any>("insurerDistrict",
+        id,
+
+      );
 
       if (!district) {
         this.logger.warn(
@@ -219,7 +224,7 @@ export class InsurerDistrictService {
           "Insurer District not found"
         );
 
-        throw ResponseFactory.notFound(
+        return ResponseFactory.notFound(
           `Insurer District with ID ${id} not found`
         );
       }
@@ -249,8 +254,25 @@ export class InsurerDistrictService {
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
         );
+      const enriched = await this.enrichDistrictWithNames(district);
 
-      // Enrich with gRPC names and state info
+      if (district.gInsurerId && !enriched.gInsurerName) {
+        return ResponseFactory.notFound(
+          `Insurer District with ID ${id} not found`
+        );
+      }
+
+      if (district.gDistrictId && !enriched.gDistrictName) {
+        return ResponseFactory.notFound(
+          `Insurer District with ID ${id} not found`
+        );
+      }
+
+      if (district.iStateId && !enriched.insurerState) {
+        return ResponseFactory.notFound(
+          `Insurer District with ID ${id} not found`
+        );
+      }
       return await this.enrichDistrictWithNames(district);
     } catch (error) {
       this.logger.error(
@@ -284,64 +306,71 @@ export class InsurerDistrictService {
     }
   }
 
-  async listDistricts(
-    page = 1,
-    limit = 10,
-    iStateId?: string,
-    gInsurerId?: string,
-    filters: Record<string, any> = {},
-    sortBy = "name",
-    sortOrder: "asc" | "desc" = "asc",
-    searchTerm?: string,
-    dropdown = false
-  ) {
-    const parsedPage = Number(page);
-    const parsedLimit = Number(limit);
+ async listDistricts(
+  page = 1,
+  limit = 10,
+  iStateId?: string,
+  gInsurerId?: string,
+  filters: Record<string, any> = {},
+  sortBy = "name",
+  sortOrder: "asc" | "desc" = "asc",
+  searchTerm?: string,
+  dropdown = false
+) {
+  const parsedPage = Number(page);
+  const parsedLimit = Number(limit);
 
-    const allFilters = { ...filters, iStateId, gInsurerId };
+  const allFilters = { ...filters, iStateId, gInsurerId };
+  const { where, orderBy, take, skip } = buildQueryOptions({
+    entityName: "insurerDistrict",
+    filters: allFilters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    page: parsedPage,
+    limit: parsedLimit,
+    dropdown,
+  });
 
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: "insurerDistrict",
-      filters: allFilters,
-      sortBy,
-      sortOrder,
-      searchTerm,
-      page: parsedPage,
-      limit: dropdown ? 50 : parsedLimit,
-      dropdown,
-    });
+  const finalWhere = {
+    ...where,
+    isDeleted: false,
+  };
 
-    const finalWhere = {
-      ...where,
-      isDeleted: false,
-    };
+  const [items, total] = await this.prisma.$transaction([
+    this.prisma.insurerDistrict.findMany({
+      where: finalWhere,
+      orderBy,
+      take: dropdown ? undefined : take,
+      skip: dropdown ? 0 : skip,
+      select: dropdown ? {
+        id: true,
+        name: true,
+        code: true,
+        iStateId: true,
+        gInsurerId: true,
+        gDistrictId: true,
+      } : undefined,
+    }),
+    this.prisma.insurerDistrict.count({ where: finalWhere }),
+  ]);
 
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.insurerDistrict.findMany({
-        where: finalWhere,
-        orderBy,
-        take,
-        skip,
-        select: dropdown ? select : undefined,
-      }),
-      this.prisma.insurerDistrict.count({ where: finalWhere }),
-    ]);
+  const enrichedItems = await Promise.all(
+    items.map((item) => this.enrichDistrictWithNames(item))
+  );
 
-    // Enrich all items with gRPC names and state info
-    const enrichedItems = dropdown
-      ? items
-      : await Promise.all(
-          items.map((item) => this.enrichDistrictWithNames(item))
-        );
+  const validItems = enrichedItems.filter((item) => 
+    item.gInsurerName && item.gDistrictName && (!dropdown || item.insurerState)
+  );
 
-    return {
-      items: enrichedItems,
-      total,
-      currentPage: dropdown ? 0 : parsedPage,
-      totalPages: dropdown ? 0 : Math.ceil(total / parsedLimit),
-      limit: dropdown ? 50 : parsedLimit,
-    };
-  }
+  return {
+    items: validItems, 
+    total,
+    currentPage: dropdown ? 1 : parsedPage,
+    totalPages: dropdown ? 1 : Math.ceil(total / parsedLimit),
+    limit: parsedLimit,
+  };
+}
 
   async updateDistrict(id: string, dto: UpdateInsurerDistrictDto, meta?: any) {
     try {

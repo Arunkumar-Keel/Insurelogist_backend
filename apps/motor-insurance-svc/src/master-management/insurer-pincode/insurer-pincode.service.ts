@@ -40,25 +40,24 @@ export class InsurerPincodeService {
           .verify(
             "masters",
             "GetGeneralPincode",
-            { id: pincode.gDistrictId },
-            "general picode",
+            { id: pincode.gPincodeId },
+            "general pincode",
             { returnData: true }
           )
           .catch(() => null),
       ]);
-
       return {
         ...pincode,
         gInsurerName: insurer?.companyName || insurer?.insurerName || null,
         gPincode:
-          generalPincode?.pinCode || generalPincode?.districtName || null,
+          generalPincode?.pincode
       };
     } catch (error) {
       console.error("Error enriching district data:", error);
       return {
         ...pincode,
         gInsurerName: null,
-        gDistrictName: null,
+        gPincode: null,
       };
     }
   }
@@ -145,13 +144,38 @@ export class InsurerPincodeService {
 
   async getPincode(id: string, meta?: any) {
     try {
-      const pincode: any = await this.repo.findUnique("insurerPinCode", {
-        where: { id },
-        include: { city: true },
-      });
+      const pincode: any = await this.repo.findActiveById<any>("insurerPinCode",
+        id,
+        undefined,
+        {
+          city: true,
+        }
+      );
 
       if (!pincode || pincode.isDeleted) {
-        throw ResponseFactory.notFound(`Pincode with ID ${id} not found`);
+        return ResponseFactory.notFound(`Pincode with ID ${id} not found`);
+      }
+
+      const enriched = await this.enrichPincodeWithNames(pincode);
+
+      if (pincode.gInsurerId && !enriched.gInsurerName) {
+        return ResponseFactory.notFound(`Pincode with ID ${id} not found`);
+
+      }
+
+      if (pincode.gPincodeId && !enriched.gPincode) {
+        return ResponseFactory.notFound(`Pincode with ID ${id} not found`);
+
+      }
+
+      if (
+        pincode.iCityId &&
+        (
+          !pincode.city ||
+          pincode.city.isDeleted
+        )
+      ) {
+        return ResponseFactory.notFound(`Pincode with ID ${id} not found`);
       }
       this.logger.info(
         { action: "GET_PINCODE_SUCCESS", pincodeId: id },
@@ -197,61 +221,75 @@ export class InsurerPincodeService {
     }
   }
 
-  async listPincode(
-    page: number = 1,
-    limit: number = 10,
-    filters: Record<string, any> = {},
-    sortBy: string = "code",
-    sortOrder: "asc" | "desc" = "asc",
-    searchTerm?: string,
-    dropdown = false
-  ) {
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: "insurerPinCode",
-      filters,
-      sortBy,
-      sortOrder,
-      searchTerm,
-      page,
-      limit,
-      dropdown,
-    });
+ async listPincode(
+  page: number = 1,
+  limit: number = 10,
+  filters: Record<string, any> = {},
+  sortBy: string = "code",
+  sortOrder: "asc" | "desc" = "asc",
+  searchTerm?: string,
+  dropdown = false
+) {
+  const parsedPage = Number(page);
+  const parsedLimit = Number(limit);
 
-    let items: any[];
-    let total: number;
+  const enhancedFilters = {
+    ...filters,
+    city: { isDeleted: false }, 
+  };
 
-    if (dropdown) {
-      items = await this.repo.findAll("insurerPinCode", {
-        where,
-        orderBy,
-        take,
-        skip,
-        select,
-      });
-      total = items.length;
-    } else {
-      [items, total] = await this.prisma.$transaction([
-        this.prisma.insurerPinCode.findMany({
-          where,
-          orderBy,
-          take,
-          skip,
-          include: { city: true },
-        }),
-        this.prisma.insurerPinCode.count({ where }),
-      ]);
-    }
-    const enrichedItems = await Promise.all(
-      items.map((item) => this.enrichPincodeWithNames(item))
-    );
-    return {
-      items: enrichedItems,
-      total,
-      currentPage: page,
-      totalPages: Math.ceil(total / limit),
-      limit,
-    };
-  }
+  const { where, orderBy, take, skip } = buildQueryOptions({
+    entityName: "insurerPinCode",
+    filters: enhancedFilters,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    page: parsedPage,
+    limit: parsedLimit,
+    dropdown,
+  });
+
+  const finalWhere = {
+    ...where,
+    isDeleted: false,
+  };
+
+  const [items, total] = await Promise.all([
+    this.repo.findAll("insurerPinCode", {
+      where: finalWhere,
+      orderBy,
+      take: dropdown ? undefined : take,
+      skip: dropdown ? 0 : skip,
+      select: dropdown ? {
+        id: true,
+        code: true,
+        iCityId: true,
+        gInsurerId: true,
+        gPincodeId: true,
+      } : undefined,
+      include: dropdown ? undefined : { 
+        city: true, 
+      },
+    }),
+    this.repo.count("insurerPinCode", finalWhere),
+  ]);
+
+  const enrichedItems = await Promise.all(
+    items.map((item) => this.enrichPincodeWithNames(item))
+  );
+
+  const validItems = enrichedItems.filter((item) => 
+    item.gInsurerName && item.gPincode
+  );
+
+  return {
+    items: validItems,
+    total,
+    currentPage: dropdown ? 1 : parsedPage,
+    totalPages: dropdown ? 1 : Math.ceil(total / parsedLimit),
+    limit: parsedLimit,
+  };
+}
 
   async updatePincode(id: string, dto: UpdateInsurerPincodeDto, meta?: any) {
     try {

@@ -2,12 +2,13 @@ import { generateOtp } from '@app/shared/utils/otp.util';
 import { Injectable } from '@nestjs/common';
 import { CreateVerificationDto, OtpVerificationDto } from './dto/verification.dto';
 import { ResponseFactory } from '@app/shared';
-import { RedisService } from '@app/shared/redis/redis.service';
+// import { RedisService } from '@app/shared/redis/redis.service';
 import { EmailService } from '@app/shared/email/email.service';
 
 @Injectable()
 export class VerificationService {
-  constructor(private readonly redisService: RedisService,
+  constructor(
+    // private readonly redisService: RedisService,
     private readonly emailService: EmailService,
   ) {}
 
@@ -17,7 +18,7 @@ export class VerificationService {
     const otp = generateOtp(otpLength);
     const key = mobile ? `otp:${mobile}` : `otp:${email}`;
 
-    await this.redisService.set(key, otp, 300);
+    // await this.redisService.set(key, otp, 600);
 
     let result;
 
@@ -53,17 +54,17 @@ export class VerificationService {
     const { otp, mobile, email } = data;
     const key = mobile ? `otp:${mobile}` : `otp:${email}`;
 
-    const storedOtp = await this.redisService.get(key);
+    // const storedOtp = await this.redisService.get(key);
 
-    if (!storedOtp) {
-      return ResponseFactory.notFound('OTP expired or not found');
-    }
+    // if (!storedOtp) {
+    //   return ResponseFactory.notFound('OTP expired or not found');
+    // }
 
-    if (storedOtp !== otp) {
-     return  ResponseFactory.notFound('Invalid OTP');
-    }
+    // if (storedOtp !== otp) {
+    //  return  ResponseFactory.notFound('Invalid OTP');
+    // }
 
-    await this.redisService.del(key);
+    // await this.redisService.del(key);
 
     return {
       verified: true,

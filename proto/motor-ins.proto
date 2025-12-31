@@ -453,15 +453,15 @@ message GetInsurerStateRequest { string id = 1;  RequestMetadata meta =2;
  }
 message ListInsurerStateRequest {
   int32 page = 1;
-  int32 limit = 2;
-  string name = 3;
-  string code = 4;
-  string iCountryId = 5;
-  string gInsurerId = 6;
-  bool isActive = 7;
-  bool isDeleted = 8;
-  string searchTerm = 9;
-  bool dropdown = 10;
+  optional int32 limit = 2;
+  optional string name = 3;
+  optional string code = 4;
+  optional string iCountryId = 5;
+  optional string gInsurerId = 6;
+  optional bool isActive = 7;
+  optional bool isDeleted = 8;
+  optional string searchTerm = 9;
+  optional bool dropdown = 10;
 }
 message InsurerState {
   string id = 1;
@@ -512,14 +512,14 @@ message DeleteInsurerDistrictRequest { repeated string ids = 1;   RequestMetadat
 message GetInsurerDistrictRequest { string id = 1;  RequestMetadata meta =2;
  }
 message ListInsurerDistrictRequest {
-  int32 page = 1;
-  int32 limit = 2;
-  string iStateId = 3;
-  string name = 4;
-  bool isActive = 5;
-  bool isDeleted = 6;
-  string searchTerm = 7;
-  bool dropdown = 8;
+ optional int32 page = 1;
+  optional int32 limit = 2;
+ optional string iStateId = 3;
+  optional string name = 4;
+ optional bool isActive = 5;
+ optional bool isDeleted = 6;
+ optional string searchTerm = 7;
+ optional bool dropdown = 8;
 }
 message InsurerDistrict {
   string id = 1;
@@ -578,6 +578,7 @@ message ListInsurerCityRequest {
   string districtId = 7;
   bool isActive = 8;
   bool isDeleted = 9;
+  string gInsurerId=10;
 }
 message InsurerCity {
   string id = 1;
@@ -626,14 +627,15 @@ message DeleteInsurerPinCodeRequest { string ids = 1;  RequestMetadata meta =7;
 message GetInsurerPinCodeRequest {  string id = 1;  RequestMetadata meta =7;
  }
 message ListInsurerPinCodeRequest {
-  int32 page = 1;
-  int32 limit = 2;
-  string pinCode = 3;
-  string iCityId = 4;
-  bool isActive = 5;
-  bool isDeleted = 6;
-  string searchTerm = 7;
-  bool dropdown = 8;
+ optional int32 page = 1;
+ optional int32 limit = 2;
+ optional string pinCode = 3;
+ optional string iCityId = 4;
+ optional bool isActive = 5;
+optional  bool isDeleted = 6;
+optional  string searchTerm = 7;
+ optional bool dropdown = 8;
+ optional string gInsurerId=9;
 }
 message InsurerPinCode {
   string id = 1;

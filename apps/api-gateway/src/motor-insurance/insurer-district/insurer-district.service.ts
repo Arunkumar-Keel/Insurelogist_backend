@@ -19,7 +19,7 @@ interface IMotorInsuranceServiceGrpc {
     searchTerm?: string;
     dropdown?: boolean;
     countryId?: string;
-    stateId?: string;
+    iStateId?: string;
   }): Observable<{
     items: InsurerDistrictValue[];
     total: number;
@@ -54,7 +54,7 @@ export class InsurerDistrictService implements OnModuleInit {
       page: number;
       limit: number;
       countryId?: string;
-      stateId?: string;
+      iStateId?: string;
     },
     sortBy: string = 'createdAt',
     sortOrder: 'asc' | 'desc' = 'desc',
@@ -81,7 +81,6 @@ export class InsurerDistrictService implements OnModuleInit {
       dropdown,
     };
     
-
     const res = await firstValueFrom(this.grpcService.ListInsurerDistricts(payload));
     const total = res?.total ?? res?.items?.length ?? 0;
     const effectiveLimit = parsedLimit === 0 ? total : parsedLimit;
