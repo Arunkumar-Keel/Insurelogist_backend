@@ -62,7 +62,7 @@ export class InsurerDistrictController {
         {
           page: Number(page),
           limit: Number(limit),
-          stateId : iStateId,
+          iStateId : iStateId,
         },
         sortBy,
         sortOrder,

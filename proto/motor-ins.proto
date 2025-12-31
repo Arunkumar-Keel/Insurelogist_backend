@@ -578,6 +578,7 @@ message ListInsurerCityRequest {
   string districtId = 7;
   bool isActive = 8;
   bool isDeleted = 9;
+  string gInsurerId=10;
 }
 message InsurerCity {
   string id = 1;
@@ -626,14 +627,15 @@ message DeleteInsurerPinCodeRequest { string ids = 1;  RequestMetadata meta =7;
 message GetInsurerPinCodeRequest {  string id = 1;  RequestMetadata meta =7;
  }
 message ListInsurerPinCodeRequest {
-  int32 page = 1;
-  int32 limit = 2;
-  string pinCode = 3;
-  string iCityId = 4;
-  bool isActive = 5;
-  bool isDeleted = 6;
-  string searchTerm = 7;
-  bool dropdown = 8;
+ optional int32 page = 1;
+ optional int32 limit = 2;
+ optional string pinCode = 3;
+ optional string iCityId = 4;
+ optional bool isActive = 5;
+optional  bool isDeleted = 6;
+optional  string searchTerm = 7;
+ optional bool dropdown = 8;
+ optional string gInsurerId=9;
 }
 message InsurerPinCode {
   string id = 1;

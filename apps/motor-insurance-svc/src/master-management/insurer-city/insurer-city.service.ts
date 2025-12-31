@@ -158,20 +158,18 @@ export class InsurerCityService {
 
   async getCity(id: string, meta?: any) {
     try {
-      const city = await this.repo.findUnique<any>("insurerCity", {
-        where: { id },
+      const city = await this.repo.findActiveById<any>("insurerCity", id, undefined, {
+      district: {
         include: {
-          district: {
+          state: {
             include: {
-              state: {
-                include: {
-                  country: true,
-                },
-              },
+              country: true,
             },
           },
         },
-      });
+      },
+    });
+
 
       if (!city || city.isDeleted) {
         this.logger.warn(
@@ -246,7 +244,7 @@ export class InsurerCityService {
     }
   }
 
- async listCity(
+async listCity(
   page = 1,
   limit = 10,
   filters: {
@@ -254,26 +252,24 @@ export class InsurerCityService {
     iDistrictId?: string;
     active?: boolean;
   } = {},
-  sortBy: string = "createdAt",
+  sortBy = "createdAt",
   sortOrder: "asc" | "desc" = "desc",
   searchTerm?: string,
-  dropdown: boolean = false
+  dropdown = false
 ) {
-  const skip = (page - 1) * limit;
-
+  const skip = dropdown ? undefined : (page - 1) * limit;
   const where: any = {
     isDeleted: false,
     ...(filters.gInsurerId && { gInsurerId: filters.gInsurerId }),
     ...(filters.iDistrictId && { iDistrictId: filters.iDistrictId }),
     ...(filters.active !== undefined && { isActive: filters.active }),
+    ...(searchTerm && {
+      OR: [
+        { name: { contains: searchTerm, mode: "insensitive" } },
+        { code: { contains: searchTerm, mode: "insensitive" } },
+      ],
+    }),
   };
-
-  if (searchTerm) {
-    where.OR = [
-      { name: { contains: searchTerm, mode: "insensitive" } },
-      { code: { contains: searchTerm, mode: "insensitive" } },
-    ];
-  }
 
   const include = {
     district: {
@@ -291,126 +287,52 @@ export class InsurerCityService {
     },
   };
 
-  let items: any[];
-  let totalItems: number;
-
-  if (dropdown) {
-    // For dropdown, get all items without pagination
-    items = await this.repo.findAll("insurerCity", {
+  const [items, totalItems] = await Promise.all([
+    this.repo.findAll("insurerCity", {
       where,
-      orderBy: { [sortBy]: sortOrder },
       include,
-    });
-    totalItems = items.length;
-  } else {
-    // For non-dropdown, get paginated items
-    [items, totalItems] = await Promise.all([
-      this.repo.findAll("insurerCity", {
-        skip,
-        take: limit,
-        where,
-        orderBy: { [sortBy]: sortOrder },
-        include,
-      }),
-      this.repo.count("insurerCity", where),
-    ]);
-  }
+      skip,
+      take: dropdown ? undefined : limit,
+      orderBy: { [sortBy]: sortOrder },
+    }),
+    dropdown ? Promise.resolve(0) : this.repo.count("insurerCity", where),
+  ]);
 
-  // Enrich items with external names
-  const enrichedItems = await Promise.all(
+  const enriched = await Promise.all(
     items.map((item) => this.enrichInsurerCityWithNames(item))
   );
 
-  // Filter out items where external names are missing (insurer or city not found)
-  const validItems = enrichedItems.filter(
-    (item) => item.gInsurerName && item.gCityName
+  const validItems = enriched.filter(
+    (i) => i.gInsurerName && i.gCityName
   );
 
-  // Build response based on dropdown flag
-  const responseItems = validItems.map((item) => {
-    if (dropdown) {
-      return {
-        id: item.id,
-        name: item.name,
-        code: item.code,
-        iDistrictId: item.iDistrictId,
-        gInsurerName: item.gInsurerName,
-        gCityName: item.gCityName,
-        district: item.district
-          ? {
-              id: item.district.id,
-              name: item.district.name,
-              state: item.district.state
-                ? {
-                    id: item.district.state.id,
-                    name: item.district.state.name,
-                    country: item.district.state.country
-                      ? {
-                          id: item.district.state.country.id,
-                          name: item.district.state.country.name,
-                        }
-                      : null,
-                  }
-                : null,
-            }
-          : null,
+  const responseItems = validItems.map((item) =>
+    dropdown
+      ? {
+          id: item.id,
+          name: item.name,
+          code: item.code,
+          gInsurerName: item.gInsurerName,
+          gCityName: item.gCityName,
+        }
+      : item
+  );
+
+  return dropdown
+    ? {
+        items: responseItems,
+        totalItems: responseItems.length,
+        currentPage: 1,
+        totalPages: 1,
+      }
+    : {
+        items: responseItems,
+        totalItems:responseItems.length,
+        currentPage: page,
+        totalPages: Math.ceil(totalItems / limit),
       };
-    }
-
-    return {
-      id: item.id,
-      gInsurerId: item.gInsurerId,
-      gCityId: item.gCityId,
-      iDistrictId: item.iDistrictId,
-      name: item.name,
-      code: item.code,
-      isActive: item.isActive,
-      isDeleted: item.isDeleted,
-      createdBy: item.createdBy,
-      updatedBy: item.updatedBy,
-      deletedBy: item.deletedBy,
-      createdAt: item.createdAt,
-      updatedAt: item.updatedAt,
-      deletedAt: item.deletedAt,
-      gInsurerName: item.gInsurerName,
-      gCityName: item.gCityName,
-      district: item.district
-        ? {
-            id: item.district.id,
-            name: item.district.name,
-            state: item.district.state
-              ? {
-                  id: item.district.state.id,
-                  name: item.district.state.name,
-                  country: item.district.state.country
-                    ? {
-                        id: item.district.state.country.id,
-                        name: item.district.state.country.name,
-                      }
-                    : null,
-                }
-              : null,
-          }
-        : null,
-    };
-  });
-
-  if (dropdown) {
-    return {
-      items: responseItems,
-      totalItems: responseItems.length, // Use filtered count for dropdown
-      currentPage: 1,
-      totalPages: 1,
-    };
-  }
-
-  return {
-    items: responseItems,
-    totalItems, // Keep original total for pagination info
-    currentPage: page,
-    totalPages: Math.ceil(totalItems / limit),
-  };
 }
+
 
   async updateCity(id: string, dto: UpdateInsurerCityDto, meta?: any) {
     try {
