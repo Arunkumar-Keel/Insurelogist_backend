@@ -116,7 +116,7 @@ export const DROPDOWN_FIELDS: Record<string, string[]> = {
   motorbodystyle: ["id", "name"],
   motorvariant: ["id", "name"],
   generalbankbranch: ["id", "name"],
-  insurerAddon: ["id", "name", "gInsurerId"],
+  insurerAddon: ["id", "name", "gInsurerId","gAddonId"],
   generalinsurer: ["id", "companyName"],
   fielddictionary: ["id", "name", "label"],
   fieldmapping: ["id", "fieldId", "iRegistryId", "apiCategoryId",],
