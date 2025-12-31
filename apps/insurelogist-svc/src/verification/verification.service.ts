@@ -17,7 +17,7 @@ export class VerificationService {
     const otp = generateOtp(otpLength);
     const key = mobile ? `otp:${mobile}` : `otp:${email}`;
 
-    await this.redisService.set(key, otp, 300);
+    await this.redisService.set(key, otp, 600);
 
     let result;
 

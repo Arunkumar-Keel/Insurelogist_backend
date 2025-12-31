@@ -97,10 +97,9 @@ export class GeneralInsurerService {
 
   async getInsurerMaster(id: string, meta?: any) {
     try {
-      const insurer = await this.repo.findFirst('generalInsurer', {
-        id,
-        isDeleted: false,
-      });
+      const insurer = await this.repo.findActiveById('generalInsurer',
+        id
+      ) as any;
 
       if (!insurer) {
         this.logger.warn(
@@ -316,7 +315,7 @@ export class GeneralInsurerService {
           this.repo.update<GeneralInsurer, Partial<GeneralInsurer>>(
             'generalInsurer',
             { id },
-            { isDeleted: true, deletedAt: new Date(),deletedBy: meta?.createdBy, }
+            { isDeleted: true, deletedAt: new Date(), deletedBy: meta?.createdBy, }
           )
         )
       );

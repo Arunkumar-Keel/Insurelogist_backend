@@ -50,7 +50,7 @@ export class InsurerDistrictService {
         // Fetch state data from database
         this.prisma.insurerState
           .findUnique({
-            where: { id: district.iStateId },
+            where: { id: district.iStateId, isDeleted: false },
             select: {
               id: true,
               name: true,
@@ -103,10 +103,9 @@ export class InsurerDistrictService {
       );
 
       const isInsurerStateExists = await this.repo.findFirst("insurerState", {
-        where: {
-          id: dto.iStateId,
-          isDeleted: false,
-        },
+
+        id: dto.iStateId,
+        isDeleted: false,
       });
 
       if (!isInsurerStateExists) {
@@ -115,20 +114,28 @@ export class InsurerDistrictService {
           name: dto.name,
           stateId: dto.iStateId,
         });
-        ResponseFactory.notFound(`Insurer state does not exist`);
+        return ResponseFactory.notFound(`Insurer state does not exist`);
       }
 
       const existingDistrict = await this.repo.findFirst("insurerDistrict", {
-        where: {
-          iStateId: dto.iStateId,
-          isDeleted: false,
-          name: dto.name,
-        },
+        iStateId: dto.iStateId,
+        isDeleted: false,
+        name: dto.name,
       });
 
       if (existingDistrict) {
-        ResponseFactory.badRequest(
+        return ResponseFactory.badRequest(
           `District "${dto.name}" already exists in this state`
+        );
+      }
+      const duplicateByMaster = await this.repo.findFirst("insurerDistrict", {
+        gInsurerId: dto.gInsurerId,
+        gDistrictId: dto.gDistrictId,
+        isDeleted: false,
+      });
+      if (duplicateByMaster) {
+        return ResponseFactory.conflict(
+          "District mapping already exists for this insurer"
         );
       }
 
@@ -174,7 +181,7 @@ export class InsurerDistrictService {
         gDistrictName: district?.name || district?.districtName || null,
         insurerState: isInsurerStateExists, // Return full state object
       };
-    } catch (err: any) {
+    } catch (err) {
       await this.auditHelper
         .log({
           actionDesc: "CREATE",
@@ -190,25 +197,23 @@ export class InsurerDistrictService {
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
         );
 
-      if (err instanceof ResponseFactory) throw err;
+      if (err) throw err;
       this.logger.error({
         action: "CREATE_DISTRICT_ERROR",
         error: err.message,
         stack: err.stack,
       });
 
-      ResponseFactory.internalError(err.message || "Internal server error");
+      return ResponseFactory.internalError(err.message || "Internal server error");
     }
   }
 
   async getDistrict(id: string, meta?: any) {
     try {
-      const district: any = await this.repo.findFirst("insurerDistrict", {
-        where: {
-          id,
-          isDeleted: false,
-        },
-      });
+      const district: any = await this.repo.findActiveById<any>("insurerDistrict",
+        id,
+
+      );
 
       if (!district) {
         this.logger.warn(
@@ -219,7 +224,7 @@ export class InsurerDistrictService {
           "Insurer District not found"
         );
 
-        throw ResponseFactory.notFound(
+        return ResponseFactory.notFound(
           `Insurer District with ID ${id} not found`
         );
       }
@@ -249,8 +254,25 @@ export class InsurerDistrictService {
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
         );
+      const enriched = await this.enrichDistrictWithNames(district);
 
-      // Enrich with gRPC names and state info
+      if (district.gInsurerId && !enriched.gInsurerName) {
+        return ResponseFactory.notFound(
+          `Insurer District with ID ${id} not found`
+        );
+      }
+
+      if (district.gDistrictId && !enriched.gDistrictName) {
+        return ResponseFactory.notFound(
+          `Insurer District with ID ${id} not found`
+        );
+      }
+
+      if (district.iStateId && !enriched.insurerState) {
+        return ResponseFactory.notFound(
+          `Insurer District with ID ${id} not found`
+        );
+      }
       return await this.enrichDistrictWithNames(district);
     } catch (error) {
       this.logger.error(
@@ -307,7 +329,7 @@ export class InsurerDistrictService {
       sortOrder,
       searchTerm,
       page: parsedPage,
-      limit: dropdown ? 50 : parsedLimit,
+      limit: parsedLimit,
       dropdown,
     });
 
@@ -331,8 +353,8 @@ export class InsurerDistrictService {
     const enrichedItems = dropdown
       ? items
       : await Promise.all(
-          items.map((item) => this.enrichDistrictWithNames(item))
-        );
+        items.map((item) => this.enrichDistrictWithNames(item))
+      );
 
     return {
       items: enrichedItems,

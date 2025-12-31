@@ -22,31 +22,48 @@ export class InsurerStateService implements OnModuleInit {
     this.repo = new RepositoryService(prisma);
   }
 
-  onModuleInit() {}
+  onModuleInit() { }
 
   private async fetchExternalNames(gInsurerId: string, gStateId: string) {
-    const [insurer, state] = await Promise.all([
-      this.grpcValidator.verify(
+    let insurer: any = null;
+    let state: any = null;
+
+    try {
+      insurer = await this.grpcValidator.verify(
         "masters",
         "GetInsurer",
         { id: gInsurerId },
         "insurer master",
         { returnData: true }
-      ),
-      this.grpcValidator.verify(
+      );
+    } catch (err) {
+      this.logger.warn(
+        { gInsurerId, error: err.message },
+        "Insurer not found in master service"
+      );
+    }
+
+    try {
+      state = await this.grpcValidator.verify(
         "masters",
         "GetGeneralState",
         { id: gStateId },
         "general state",
         { returnData: true }
-      ),
-    ]);
+      );
+    } catch (err) {
+      this.logger.warn(
+        { gStateId, error: err.message },
+        "State not found in master service"
+      );
+    }
 
     return {
       gInsurerName: insurer?.companyName || null,
       gStateName: state?.name || null,
     };
   }
+
 
   async createState(dto: CreateInsurerStateDto, meta?: any) {
     try {
@@ -66,9 +83,9 @@ export class InsurerStateService implements OnModuleInit {
         { returnData: true }
       );
 
-      const countryExists = await this.repo.findUnique("insurerCountry", {
-        where: { id: dto.iCountryId },
-      });
+      const countryExists = await this.repo.findActiveById("insurerCountry",
+        dto.iCountryId,
+      );
 
       if (!countryExists) {
         throw ResponseFactory.notFound(
@@ -77,10 +94,8 @@ export class InsurerStateService implements OnModuleInit {
       }
 
       const existingState: any = await this.repo.findFirst("insurerState", {
-        where: {
-          isDeleted: false,
-          OR: [{ name: dto.name }, { code: dto.code }],
-        },
+        isDeleted: false,
+        OR: [{ name: dto.name }, { code: dto.code }],
       });
 
       if (existingState) {
@@ -99,7 +114,6 @@ export class InsurerStateService implements OnModuleInit {
         stateCode: dto.stateCode,
         isActive: dto.isActive ?? true,
         createdBy: "user001",
-        include: { country: true },
       });
       this.auditHelper
         .log({
@@ -157,13 +171,12 @@ export class InsurerStateService implements OnModuleInit {
 
   async getState(id: string, meta?: any) {
     try {
-      const state: any = await this.repo.findUnique("insurerState", {
-        where: { id },
-        include: {
-          country: true,
-        },
-      });
-
+      const state: any = await this.repo.findActiveById(
+        "insurerState",
+        id,
+        undefined,
+        { country: true }
+      );
       if (!state) {
         this.logger.warn({ action: "VIEW", stateId: id }, "State not found");
         throw ResponseFactory.notFound(`State with ID ${id} not found`);
@@ -172,6 +185,13 @@ export class InsurerStateService implements OnModuleInit {
         state.gInsurerId,
         state.gStateId
       );
+      if (
+        (state.gInsurerId && !gInsurerName) ||
+        (state.gStateId && !gStateName)
+      ) {
+        return ResponseFactory.notFound(`State with ID ${id} not found`);
+
+      }
       this.logger.info(
         { action: "CREATE_STATE_SUCCESS", stateId: id },
         "State fetched successfully"
@@ -233,7 +253,7 @@ export class InsurerStateService implements OnModuleInit {
     const parsedPage = page && page > 0 ? Number(page) : 1;
     const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
 
-    // Map 'active' to 'isActive' if it exists in filters
+    // Normalize filters
     const normalizedFilters = { ...filters };
     if ("active" in normalizedFilters) {
       normalizedFilters.isActive = normalizedFilters.active;
@@ -245,7 +265,7 @@ export class InsurerStateService implements OnModuleInit {
       iCountryId,
     };
 
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
+    const { where, orderBy, take, skip } = buildQueryOptions({
       entityName: "insurerState",
       filters: allFilters,
       sortBy,
@@ -257,7 +277,6 @@ export class InsurerStateService implements OnModuleInit {
     });
 
     let items: any[];
-    let total: number;
 
     if (dropdown) {
       items = await this.repo.findAll("insurerState", {
@@ -267,88 +286,95 @@ export class InsurerStateService implements OnModuleInit {
         skip,
         include: {
           country: {
-            select: {
-              id: true,
-              name: true,
-            },
+            select: { id: true, name: true },
           },
         },
       });
-      total = items.length;
     } else {
-      [items, total] = await this.prisma.$transaction([
-        this.prisma.insurerState.findMany({
-          where,
-          orderBy,
-          take,
-          skip,
-          include: {
-            country: true,
-          },
-        }),
-        this.prisma.insurerState.count({ where }),
-      ]);
+      items = await this.prisma.insurerState.findMany({
+        where,
+        orderBy,
+        take,
+        skip,
+        include: {
+          country: true,
+        },
+      });
     }
 
-    // Fetch external names for all items in parallel
-    const externalNamesPromises = items.map((state) =>
-      this.fetchExternalNames(state.gInsurerId, state.gStateId)
+   
+    const externalNames = await Promise.all(
+      items.map((state) =>
+        this.fetchExternalNames(state.gInsurerId, state.gStateId)
+      )
     );
-    const externalNames = await Promise.all(externalNamesPromises);
 
-    const responseItems = items.map((state, index) => {
+   
+    const validData = items
+      .map((state, index) => ({
+        state,
+        external: externalNames[index],
+      }))
+      .filter(
+        ({ external }) =>
+          external.gInsurerName && external.gStateName
+      );
+    const responseItems = validData.map(({ state, external }) => {
       if (dropdown) {
         return {
           id: state.id,
           name: state.name,
           code: state.code,
           iCountryId: state.iCountryId,
-          gInsurerName: externalNames[index].gInsurerName,
-          gStateName: externalNames[index].gStateName,
+          gInsurerName: external.gInsurerName,
+          gStateName: external.gStateName,
           country: state.country
             ? {
-                id: state.country.id,
-                name: state.country.name,
-              }
-            : null,
-        };
-      } else {
-        return {
-          id: state.id,
-          gInsurerId: state.gInsurerId,
-          gStateId: state.gStateId,
-          iCountryId: state.iCountryId,
-          code: state.code,
-          name: state.name,
-          stateCode: state.stateCode,
-          isActive: state.isActive,
-          isDeleted: state.isDeleted,
-          createdBy: state.createdBy,
-          updatedBy: state.updatedBy,
-          deletedBy: state.deletedBy,
-          createdAt: state.createdAt,
-          updatedAt: state.updatedAt,
-          deletedAt: state.deletedAt,
-          gInsurerName: externalNames[index].gInsurerName,
-          gStateName: externalNames[index].gStateName,
-          country: state.country
-            ? {
-                id: state.country.id,
-                name: state.country.name,
-              }
+              id: state.country.id,
+              name: state.country.name,
+            }
             : null,
         };
       }
+
+      return {
+        id: state.id,
+        gInsurerId: state.gInsurerId,
+        gStateId: state.gStateId,
+        iCountryId: state.iCountryId,
+        name: state.name,
+        code: state.code,
+        stateCode: state.stateCode,
+        isActive: state.isActive,
+        isDeleted: state.isDeleted,
+        createdBy: state.createdBy,
+        updatedBy: state.updatedBy,
+        deletedBy: state.deletedBy,
+        createdAt: state.createdAt,
+        updatedAt: state.updatedAt,
+        deletedAt: state.deletedAt,
+        gInsurerName: external.gInsurerName,
+        gStateName: external.gStateName,
+        country: state.country
+          ? {
+            id: state.country.id,
+            name: state.country.name,
+          }
+          : null,
+      };
     });
+
+    const finalTotal = responseItems.length;
 
     return {
       items: responseItems,
-      total,
+      total: finalTotal,
       currentPage: parsedPage,
-      totalPages: Math.ceil(total / parsedLimit),
+      totalPages: Math.ceil(finalTotal / parsedLimit),
       limit: parsedLimit,
     };
   }
+
 
   async updateState(id: string, dto: UpdateInsurerStateDto, meta?: any) {
     try {
