@@ -21,13 +21,11 @@ protected normalizeRow(row: any) {
   for (const key of Object.keys(newRow)) {
     let val = newRow[key];
 
-    // null / undefined
     if (val === null || val === undefined) {
       newRow[key] = null;
       continue;
     }
 
-    // only process strings
     if (typeof val !== 'string') {
       newRow[key] = val;
       continue;
@@ -35,13 +33,12 @@ protected normalizeRow(row: any) {
 
     val = val.trim();
 
-    // empty string -> null
     if (val === '') {
       newRow[key] = null;
       continue;
     }
 
-    // remove wrapping quotes ( "..." or '...' )
+    // remove wrapping quotes
     if (
       (val.startsWith('"') && val.endsWith('"')) ||
       (val.startsWith("'") && val.endsWith("'"))
@@ -61,9 +58,14 @@ protected normalizeRow(row: any) {
       continue;
     }
 
-    // 🔥 NUMBER FIRST (CRITICAL)
-    // prevents 15000 -> year 15000 date bug
-    if (/^-?\d+(\.\d+)?$/.test(val)) {
+    // 🚫 VERSION MUST STAY STRING
+    if (key === 'version') {
+      newRow[key] = val;
+      continue;
+    }
+
+    // number (ONLY pure numbers)
+    if (/^-?\d+$/.test(val)) {
       newRow[key] = Number(val);
       continue;
     }
@@ -75,7 +77,6 @@ protected normalizeRow(row: any) {
     const match = val.match(dateTimeRegex);
     if (match) {
       const [, dd, mm, yyyy, hh = '0', min = '0', ss = '0'] = match;
-
       const date = new Date(
         Number(yyyy),
         Number(mm) - 1,
@@ -84,15 +85,14 @@ protected normalizeRow(row: any) {
         Number(min),
         Number(ss)
       );
-
       if (!isNaN(date.getTime())) {
         newRow[key] = date;
         continue;
       }
     }
 
-    // ISO date (ONLY if clearly a date)
-    if (val.includes('T') || val.includes('-')) {
+    // ISO date
+    if (val.includes('T')) {
       const iso = new Date(val);
       if (!isNaN(iso.getTime())) {
         newRow[key] = iso;
@@ -100,7 +100,7 @@ protected normalizeRow(row: any) {
       }
     }
 
-    // JSON object / array
+    // JSON
     if (
       (val.startsWith('{') && val.endsWith('}')) ||
       (val.startsWith('[') && val.endsWith(']'))
@@ -108,17 +108,15 @@ protected normalizeRow(row: any) {
       try {
         newRow[key] = JSON.parse(val);
         continue;
-      } catch {
-        // fall through
-      }
+      } catch {}
     }
 
-    // default: cleaned string
     newRow[key] = val;
   }
 
   return newRow;
 }
+
 
 
 
