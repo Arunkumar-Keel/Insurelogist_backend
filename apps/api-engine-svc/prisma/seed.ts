@@ -44,7 +44,7 @@ async function main() {
     // 'workflowStepInstance',
   ];
 
-  const excelDir = path.join(__dirname, '..', '..', '..', 'excels', 'apiengine');  
+  const excelDir = path.join(__dirname, '..', '..', '..', 'seeders', 'api-engine');  
     console.log(`DEBUG: Excel directory: ${excelDir}`);
     console.log(`DEBUG: Directory exists: ${fs.existsSync(excelDir)}`);
     
