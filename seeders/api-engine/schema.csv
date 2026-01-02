@@ -1,5 +1,5 @@
 id,name,gProductId,gSubProductId,apiCategoryId,schemaTypeId,version,jsonSchema,compatibilityModeId,effectiveFrom,effectiveTo,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
-6bd4be51-236a-4e2d-ae8d-00476ffaebab,ICIC_QUOTE_REQ,683ce302-7eae-404c-ae21-21059d07a283,,d283fa5d-2809-498a-8f13-d92085ff8288,0f06904f-307c-4acf-bc0f-28c094be30c3,1,"{
+6bd4be51-236a-4e2d-ae8d-00476ffaebab,ICIC_QUOTE_REQ,683ce302-7eae-404c-ae21-21059d07a283,,d283fa5d-2809-498a-8f13-d92085ff8288,0f06904f-307c-4acf-bc0f-28c094be30c3,"""1.0""","{
   ""title"": ""ICIC_QUOTE_REQ"",
   ""type"": ""object"",
   ""properties"": {
@@ -60,7 +60,7 @@ id,name,gProductId,gSubProductId,apiCategoryId,schemaTypeId,version,jsonSchema,c
   ],
   ""additionalProperties"": false
 }",,,,TRUE,FALSE,,,,"""2025-12-04T15:03:05.709Z""","""2025-12-04T15:03:05.709Z""",
-00b398d1-abd4-498b-aed8-a4250ec8888c,ICIC_QUOTE_RES,683ce302-7eae-404c-ae21-21059d07a283,,d283fa5d-2809-498a-8f13-d92085ff8288,871436f3-2fc6-4fa1-a265-26b2b91f4540,1,"{
+00b398d1-abd4-498b-aed8-a4250ec8888c,ICIC_QUOTE_RES,683ce302-7eae-404c-ae21-21059d07a283,,d283fa5d-2809-498a-8f13-d92085ff8288,871436f3-2fc6-4fa1-a265-26b2b91f4540,"""1.0""","{
   ""title"": ""ICIC_QUOTE_RES"",
   ""type"": ""object"",
   ""properties"": {
