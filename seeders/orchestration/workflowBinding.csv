@@ -1,0 +1,2 @@
+id,workflowStepId,bindingTypeId,bindingId,bindingConfig,environmentId,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
+e5e2db89-4c6b-40a7-a7ef-d254bdbaa411,e2ebbef8-77b8-4ade-bd42-b063ea745907,a1c9b001-1f55-4f12-9a21-5aef10204041,43780a5c-b466-4130-ae41-6b538ae26a13,,18bbb0bb-828f-4bed-9d3e-cf9d1fb4d8bd,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",

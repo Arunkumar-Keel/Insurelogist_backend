@@ -1,0 +1,4 @@
+id,insurerProductRegistryId,environmentId,integrationStatusId,onboardedAt,notes,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
+9e3a0c41-832f-4c09-9a19-96281257586f,a19c187a-2ae4-476f-b213-752459d1b25f,18bbb0bb-828f-4bed-9d3e-cf9d1fb4d8bd,e4ed1beb-2baf-4ce1-9d63-0610f063281c,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+96ef2242-7858-4eb5-9834-d60e86f7e065,b62a876d-4670-44a9-9a04-9331e13db1f1,18bbb0bb-828f-4bed-9d3e-cf9d1fb4d8bd,e4ed1beb-2baf-4ce1-9d63-0610f063281c,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+d9b72ff3-b3cf-4281-adad-88b638d8c582,1d1760cc-8a3f-49d7-a0f4-7940583ab7aa,18bbb0bb-828f-4bed-9d3e-cf9d1fb4d8bd,e4ed1beb-2baf-4ce1-9d63-0610f063281c,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
