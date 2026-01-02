@@ -128,60 +128,46 @@ export class WorkflowExecutorService {
   /**
    * Check if step dependencies are satisfied
    */
-  private async checkStepDependencies(
-    step: any,
-    workflowInstanceId: string
-  ): Promise<boolean> {
-    if (!step.dependencies || step.dependencies.length === 0) {
-      return true; // No dependencies, can execute
-    }
- 
-    for (const dependency of step.dependencies) {
-      const dependentStepInstance = await this.prisma.workflowStepInstance.findFirst({
+ private async checkStepDependencies(
+  step: any,
+  workflowInstanceId: string
+): Promise<boolean> {
+  if (!step.dependencies || step.dependencies.length === 0) {
+    return true;
+  }
+
+  for (const dependency of step.dependencies) {
+    const dependentStepInstance =
+      await this.prisma.workflowStepInstance.findFirst({
         where: {
           workflowInstanceId,
           workflowStepId: dependency.dependsOnStepId,
           isDeleted: false
-        },
-        include: {
-          status: true
         }
       });
- 
-      if (!dependentStepInstance) {
-        this.logger.warn('Dependent step not found', {
-          dependsOnStepId: dependency.dependsOnStepId
-        });
-        return false;
-      }
- 
-      // Check dependency type
-      const dependencyTypeName = dependency.dependencyType?.keyName;
- 
-      switch (dependencyTypeName) {
-        case 'prerequisite':
-          if (dependentStepInstance.status.keyName !== 'completed') {
-            return false;
-          }
-          break;
-       
-        case 'conditional':
-          if (dependentStepInstance.status.keyName !== 'completed') {
-            return false;
-          }
-          // TODO: Evaluate condition expression
-          break;
-       
-        default:
-          // For other dependency types, just check if completed
-          if (dependentStepInstance.status.keyName !== 'completed') {
-            return false;
-          }
-      }
+
+    if (!dependentStepInstance) {
+      this.logger.warn('Dependent step not found', {
+        dependsOnStepId: dependency.dependsOnStepId
+      });
+      return false;
     }
- 
-    return true;
+
+    const dependencyTypeName = dependency.dependencyType?.keyName;
+
+    switch (dependencyTypeName) {
+      case 'prerequisite':
+      case 'conditional':
+      default:
+        if (dependentStepInstance.stepStatus !== 'completed') {
+          return false;
+        }
+    }
   }
+
+  return true;
+}
+
  
   /**
    * Create step instance in database
@@ -210,7 +196,7 @@ export class WorkflowExecutorService {
         data: {
           workflowInstanceId,
           workflowStepId,
-          stepStatusId: pendingStatus.id,
+          stepStatus: "pending",
           retryCount: 0,
           startedAt: new Date()
         }
@@ -252,7 +238,7 @@ export class WorkflowExecutorService {
       await this.prisma.workflowStepInstance.update({
         where: { id: stepInstanceId },
         data: {
-          stepStatusId: status.id,
+          stepStatus: result.success ? 'completed' : 'failed',
           outputData: result.outputData || undefined,
           errorMessage: result.error?.message || null,
           completedAt: new Date()
