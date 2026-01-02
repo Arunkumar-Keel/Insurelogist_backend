@@ -118,279 +118,279 @@ export class WorkflowOrchestratorService {
   /**
    * Get workflow execution status
    */
-  async getWorkflowStatus(workflowInstanceId: string): Promise<any> {
-    try {
-      if (!workflowInstanceId) {
-        ResponseFactory.validationError(
-          [{ code: 'WORKFLOW_INSTANCE_ID_REQUIRED', message: 'Workflow instance ID is required' }],
-          'Invalid status request'
-        );
-      }
+  // async getWorkflowStatus(workflowInstanceId: string): Promise<any> {
+  //   try {
+  //     if (!workflowInstanceId) {
+  //       ResponseFactory.validationError(
+  //         [{ code: 'WORKFLOW_INSTANCE_ID_REQUIRED', message: 'Workflow instance ID is required' }],
+  //         'Invalid status request'
+  //       );
+  //     }
 
-      const workflowInstance : any = await this.prisma.workflowInstance.findUnique({
-        where: { id: workflowInstanceId },
-        include: {
-          workflowDefinition: {
-            include: {
-              steps: {
-                where: { isActive: true, isDeleted: false },
-                orderBy: { stepOrder: 'asc' }
-              }
-            }
-          },
-          status: true,
-          stepInstances: {
-            include: {
-              step: true,
-              status: true
-            },
-            orderBy: { createdAt: 'asc' }
-          }
-        }
-      });
+  //     const workflowInstance : any = await this.prisma.workflowInstance.findUnique({
+  //       where: { id: workflowInstanceId },
+  //       include: {
+  //         workflowDefinition: {
+  //           include: {
+  //             steps: {
+  //               where: { isActive: true, isDeleted: false },
+  //               orderBy: { stepOrder: 'asc' }
+  //             }
+  //           }
+  //         },
+  //         status: true,
+  //         stepInstances: {
+  //           include: {
+  //             step: true,
+  //             stepStatus: true
+  //           },
+  //           orderBy: { createdAt: 'asc' }
+  //         }
+  //       }
+  //     });
 
-      if (!workflowInstance) {
-        ResponseFactory.notFound(
-          `Workflow instance not found: ${workflowInstanceId}`
-        );
-      }
+  //     if (!workflowInstance) {
+  //       ResponseFactory.notFound(
+  //         `Workflow instance not found: ${workflowInstanceId}`
+  //       );
+  //     }
 
-      const statusData = {
-        workflowInstanceId: workflowInstance.id,
-        workflowCode: workflowInstance.workflowDefinition.code,
-        workflowName: workflowInstance.workflowDefinition.name,
-        status: workflowInstance.status.keyName,
-        startedAt: workflowInstance.startedAt,
-        completedAt: workflowInstance.completedAt,
-        errorMessage: workflowInstance.errorMessage,
-        contextData: workflowInstance.contextData,
-        steps: workflowInstance.stepInstances.map(stepInstance => ({
-          stepId: stepInstance.id,
-          stepCode: stepInstance.step.stepCode,
-          stepName: stepInstance.step.stepName,
-          stepOrder: stepInstance.step.stepOrder,
-          status: stepInstance.status.keyName,
-          inputData: stepInstance.inputData,
-          outputData: stepInstance.outputData,
-          startedAt: stepInstance.startedAt,
-          completedAt: stepInstance.completedAt,
-          errorMessage: stepInstance.errorMessage,
-          retryCount: stepInstance.retryCount
-        })),
-        totalSteps: workflowInstance.workflowDefinition.steps.length,
-        completedSteps: workflowInstance.stepInstances.filter(
-          si => si.status.keyName === 'completed'
-        ).length,
-        failedSteps: workflowInstance.stepInstances.filter(
-          si => si.status.keyName === 'failed'
-        ).length
-      };
+  //     const statusData = {
+  //       workflowInstanceId: workflowInstance.id,
+  //       workflowCode: workflowInstance.workflowDefinition.code,
+  //       workflowName: workflowInstance.workflowDefinition.name,
+  //       status: workflowInstance.status.keyName,
+  //       startedAt: workflowInstance.startedAt,
+  //       completedAt: workflowInstance.completedAt,
+  //       errorMessage: workflowInstance.errorMessage,
+  //       contextData: workflowInstance.contextData,
+  //       steps: workflowInstance.stepInstances.map(stepInstance => ({
+  //         stepId: stepInstance.id,
+  //         stepCode: stepInstance.step.stepCode,
+  //         stepName: stepInstance.step.stepName,
+  //         stepOrder: stepInstance.step.stepOrder,
+  //         status: stepInstance.status.keyName,
+  //         inputData: stepInstance.inputData,
+  //         outputData: stepInstance.outputData,
+  //         startedAt: stepInstance.startedAt,
+  //         completedAt: stepInstance.completedAt,
+  //         errorMessage: stepInstance.errorMessage,
+  //         retryCount: stepInstance.retryCount
+  //       })),
+  //       totalSteps: workflowInstance.workflowDefinition.steps.length,
+  //       completedSteps: workflowInstance.stepInstances.filter(
+  //         si => si.status.keyName === 'completed'
+  //       ).length,
+  //       failedSteps: workflowInstance.stepInstances.filter(
+  //         si => si.status.keyName === 'failed'
+  //       ).length
+  //     };
 
-      return ResponseFactory.success(
-        statusData,
-        'Workflow status retrieved successfully'
-      );
-    } catch (error) {
-      this.logger.error('Failed to get workflow status', {
-        workflowInstanceId,
-        error: error.message
-      });
+  //     return ResponseFactory.success(
+  //       statusData,
+  //       'Workflow status retrieved successfully'
+  //     );
+  //   } catch (error) {
+  //     this.logger.error('Failed to get workflow status', {
+  //       workflowInstanceId,
+  //       error: error.message
+  //     });
 
-      if (error.name === 'RpcException') {
-        throw error;
-      }
+  //     if (error.name === 'RpcException') {
+  //       throw error;
+  //     }
 
-      ResponseFactory.internalError(
-        `Failed to retrieve workflow status: ${error.message}`
-      );
-    }
-  }
+  //     ResponseFactory.internalError(
+  //       `Failed to retrieve workflow status: ${error.message}`
+  //     );
+  //   }
+  // }
 
-  /**
-   * List workflows for an insurer
-   */
-  async listWorkflows(
-    insurerRegistryId?: string,
-    gProductId?: string
-  ): Promise<any> {
-    try {
-      const where: any = {
-        isActive: true,
-        isDeleted: false
-      };
+  // /**
+  //  * List workflows for an insurer
+  //  */
+  // async listWorkflows(
+  //   insurerRegistryId?: string,
+  //   gProductId?: string
+  // ): Promise<any> {
+  //   try {
+  //     const where: any = {
+  //       isActive: true,
+  //       isDeleted: false
+  //     };
 
-      // If insurerRegistryId is provided, filter by it, otherwise get all base workflows
-      if (insurerRegistryId) {
-        where.iRegistryId = insurerRegistryId;
-      }
+  //     // If insurerRegistryId is provided, filter by it, otherwise get all base workflows
+  //     if (insurerRegistryId) {
+  //       where.iRegistryId = insurerRegistryId;
+  //     }
 
-      if (gProductId) {
-        where.gProductId = gProductId;
-      }
+  //     if (gProductId) {
+  //       where.gProductId = gProductId;
+  //     }
 
-      const workflows = await this.prisma.workflowDictionary.findMany({
-        where,
-        include: {
-          steps: {
-            where: { isActive: true, isDeleted: false },
-            orderBy: { stepOrder: 'asc' },
-            include: { stepType: true }
-          },
-          workflowCategory: true
-        },
-        orderBy: { createdAt: 'desc' }
-      });
+  //     const workflows = await this.prisma.workflowDictionary.findMany({
+  //       where,
+  //       include: {
+  //         steps: {
+  //           where: { isActive: true, isDeleted: false },
+  //           orderBy: { stepOrder: 'asc' },
+  //           include: { stepType: true }
+  //         },
+  //         workflowCategory: true
+  //       },
+  //       orderBy: { createdAt: 'desc' }
+  //     });
 
-      const workflowList = workflows.map(wf => ({
-        id: wf.id,
-        code: wf.code,
-        name: wf.name,
-        description: wf.description,
-        version: wf.version,
-        gProductId: wf.gProductId,
-        category: wf.workflowCategory?.keyName,
-        stepCount: wf.steps.length,
-        steps: wf.steps.map(s => ({
-          stepCode: s.stepCode,
-          stepName: s.stepName,
-          stepType: s.stepType.keyName,
-          stepOrder: s.stepOrder,
-          isOptional: s.isOptional
-        })),
-        effectiveFrom: wf.effectiveFrom,
-        effectiveTo: wf.effectiveTo
-      }));
+  //     const workflowList = workflows.map(wf => ({
+  //       id: wf.id,
+  //       code: wf.code,
+  //       name: wf.name,
+  //       description: wf.description,
+  //       version: wf.version,
+  //       gProductId: wf.gProductId,
+  //       category: wf.workflowCategory?.keyName,
+  //       stepCount: wf.steps.length,
+  //       steps: wf.steps.map(s => ({
+  //         stepCode: s.stepCode,
+  //         stepName: s.stepName,
+  //         stepType: s.stepType.keyName,
+  //         stepOrder: s.stepOrder,
+  //         isOptional: s.isOptional
+  //       })),
+  //       effectiveFrom: wf.effectiveFrom,
+  //       effectiveTo: wf.effectiveTo
+  //     }));
 
-      return ResponseFactory.success(
-        workflowList,
-        `Found ${workflowList.length} workflow(s)`
-      );
-    } catch (error) {
-      this.logger.error('Failed to list workflows', {
-        insurerRegistryId,
-        gProductId,
-        error: error.message
-      });
+  //     return ResponseFactory.success(
+  //       workflowList,
+  //       `Found ${workflowList.length} workflow(s)`
+  //     );
+  //   } catch (error) {
+  //     this.logger.error('Failed to list workflows', {
+  //       insurerRegistryId,
+  //       gProductId,
+  //       error: error.message
+  //     });
 
-      if (error.name === 'RpcException') {
-        throw error;
-      }
+  //     if (error.name === 'RpcException') {
+  //       throw error;
+  //     }
 
-      ResponseFactory.internalError(
-        `Failed to list workflows: ${error.message}`
-      );
-    }
-  }
+  //     ResponseFactory.internalError(
+  //       `Failed to list workflows: ${error.message}`
+  //     );
+  //   }
+  // }
 
   /**
    * Cancel a running workflow
    */
-  async cancelWorkflow(
-    workflowInstanceId: string,
-    reason?: string
-  ): Promise<any> {
-    try {
-      if (!workflowInstanceId) {
-        ResponseFactory.validationError(
-          [{ code: 'WORKFLOW_INSTANCE_ID_REQUIRED', message: 'Workflow instance ID is required' }],
-          'Invalid cancel request'
-        );
-      }
+  // async cancelWorkflow(
+  //   workflowInstanceId: string,
+  //   reason?: string
+  // ): Promise<any> {
+  //   try {
+  //     if (!workflowInstanceId) {
+  //       ResponseFactory.validationError(
+  //         [{ code: 'WORKFLOW_INSTANCE_ID_REQUIRED', message: 'Workflow instance ID is required' }],
+  //         'Invalid cancel request'
+  //       );
+  //     }
 
-      const workflowInstance : any = await this.prisma.workflowInstance.findUnique({
-        where: { id: workflowInstanceId },
-        include: {
-          status: true,
-          stepInstances: { include: { status: true } }
-        }
-      });
+  //     const workflowInstance : any = await this.prisma.workflowInstance.findUnique({
+  //       where: { id: workflowInstanceId },
+  //       include: {
+  //         status: true,
+  //         stepInstances: { include: { status: true } }
+  //       }
+  //     });
 
-      if (!workflowInstance) {
-        ResponseFactory.notFound(
-          `Workflow instance not found: ${workflowInstanceId}`
-        );
-      }
+  //     if (!workflowInstance) {
+  //       ResponseFactory.notFound(
+  //         `Workflow instance not found: ${workflowInstanceId}`
+  //       );
+  //     }
 
-      const currentStatus = workflowInstance.status.keyName;
-      if (!['running', 'pending', 'paused'].includes(currentStatus)) {
-        ResponseFactory.conflict(
-          `Cannot cancel workflow in status: ${currentStatus}`
-        );
-      }
+  //     const currentStatus = workflowInstance.status.keyName;
+  //     if (!['running', 'pending', 'paused'].includes(currentStatus)) {
+  //       ResponseFactory.conflict(
+  //         `Cannot cancel workflow in status: ${currentStatus}`
+  //       );
+  //     }
 
-      const cancelledStatus: any = await this.prisma.orchestKeyValueStore.findFirst({
-        where: {
-          keyName: 'cancelled',
-          category: { categoryName: 'WorkflowStatus' },
-          isActive: true,
-          isDeleted: false
-        }
-      });
+  //     const cancelledStatus: any = await this.prisma.orchestKeyValueStore.findFirst({
+  //       where: {
+  //         keyName: 'cancelled',
+  //         category: { categoryName: 'WorkflowStatus' },
+  //         isActive: true,
+  //         isDeleted: false
+  //       }
+  //     });
 
-      if (!cancelledStatus) {
-        ResponseFactory.internalError(
-          'Workflow status "cancelled" not found in system'
-        );
-      }
+  //     if (!cancelledStatus) {
+  //       ResponseFactory.internalError(
+  //         'Workflow status "cancelled" not found in system'
+  //       );
+  //     }
 
-      await this.prisma.workflowInstance.update({
-        where: { id: workflowInstanceId },
-        data: {
-          workflowStatusId: cancelledStatus.id,
-          errorMessage: reason || 'Workflow cancelled by user',
-          completedAt: new Date()
-        }
-      });
+  //     await this.prisma.workflowInstance.update({
+  //       where: { id: workflowInstanceId },
+  //       data: {
+  //         workflowStatusId: cancelledStatus.id,
+  //         errorMessage: reason || 'Workflow cancelled by user',
+  //         completedAt: new Date()
+  //       }
+  //     });
 
-      const runningStepStatus: any = await this.prisma.orchestKeyValueStore.findFirst({
-        where: {
-          keyName: 'running',
-          category: { categoryName: 'WorkflowStepStatus' }
-        }
-      });
+  //     const runningStepStatus: any = await this.prisma.orchestKeyValueStore.findFirst({
+  //       where: {
+  //         keyName: 'running',
+  //         category: { categoryName: 'WorkflowStepStatus' }
+  //       }
+  //     });
 
-      const cancelledStepStatus: any = await this.prisma.orchestKeyValueStore.findFirst({
-        where: {
-          keyName: 'cancelled',
-          category: { categoryName: 'WorkflowStepStatus' }
-        }
-      });
+  //     const cancelledStepStatus: any = await this.prisma.orchestKeyValueStore.findFirst({
+  //       where: {
+  //         keyName: 'cancelled',
+  //         category: { categoryName: 'WorkflowStepStatus' }
+  //       }
+  //     });
 
-      if (runningStepStatus && cancelledStepStatus) {
-        await this.prisma.workflowStepInstance.updateMany({
-          where: {
-            workflowInstanceId,
-            stepStatusId: runningStepStatus.id
-          },
-          data: {
-            stepStatusId: cancelledStepStatus.id,
-            errorMessage: 'Cancelled due to workflow cancellation',
-            completedAt: new Date()
-          }
-        });
-      }
+  //     if (runningStepStatus && cancelledStepStatus) {
+  //       await this.prisma.workflowStepInstance.updateMany({
+  //         where: {
+  //           workflowInstanceId,
+  //           stepStatusId: runningStepStatus.id
+  //         },
+  //         data: {
+  //           stepStatusId: cancelledStepStatus.id,
+  //           errorMessage: 'Cancelled due to workflow cancellation',
+  //           completedAt: new Date()
+  //         }
+  //       });
+  //     }
 
-      this.logger.log('Workflow cancelled', { workflowInstanceId, reason });
+  //     this.logger.log('Workflow cancelled', { workflowInstanceId, reason });
 
-      return ResponseFactory.success(
-        { workflowInstanceId, status: 'cancelled', reason },
-        'Workflow cancelled successfully'
-      );
-    } catch (error) {
-      this.logger.error('Failed to cancel workflow', {
-        workflowInstanceId,
-        error: error.message
-      });
+  //     return ResponseFactory.success(
+  //       { workflowInstanceId, status: 'cancelled', reason },
+  //       'Workflow cancelled successfully'
+  //     );
+  //   } catch (error) {
+  //     this.logger.error('Failed to cancel workflow', {
+  //       workflowInstanceId,
+  //       error: error.message
+  //     });
 
-      if (error.name === 'RpcException') {
-        throw error;
-      }
+  //     if (error.name === 'RpcException') {
+  //       throw error;
+  //     }
 
-      ResponseFactory.internalError(
-        `Failed to cancel workflow: ${error.message}`
-      );
-    }
-  }
+  //     ResponseFactory.internalError(
+  //       `Failed to cancel workflow: ${error.message}`
+  //     );
+  //   }
+  // }
 
   /**
    * Retry a failed workflow step
@@ -424,7 +424,7 @@ export class WorkflowOrchestratorService {
           },
           stepInstances: {
             where: { step: { stepCode } },
-            include: { step: true, status: true }
+            include: { step: true}
           }
         }
       });
@@ -467,7 +467,7 @@ export class WorkflowOrchestratorService {
       await this.prisma.workflowStepInstance.update({
         where: { id: stepInstance.id },
         data: {
-          stepStatusId: pendingStatus.id,
+          stepStatus: pendingStatus.id,
           errorMessage: null,
           retryCount: stepInstance.retryCount + 1,
           inputData: inputData || stepInstance.inputData
@@ -499,7 +499,7 @@ export class WorkflowOrchestratorService {
       await this.prisma.workflowStepInstance.update({
         where: { id: stepInstance.id },
         data: {
-          stepStatusId: status.id,
+          stepStatus: status.id,
           outputData: result.outputData,
           errorMessage: result.error?.message,
           completedAt: new Date()
@@ -796,7 +796,7 @@ export class WorkflowOrchestratorService {
         data: {
           workflowDictionaryId,
           iRegistryId: insurerRegistryId,
-          workflowStatusId: runningStatus.id,
+          workflowStatus: "running",
           contextData: { ...inputData, metadata },
           entityTypeId: entityTypeIdId,
           entityId: entityId,
@@ -843,7 +843,7 @@ export class WorkflowOrchestratorService {
       await this.prisma.workflowInstance.update({
         where: { id: workflowInstanceId },
         data: {
-          workflowStatusId: status.id,
+          workflowStatus: "completed",
           contextData: executionResult.outputData || undefined,
           errorMessage: executionResult.error?.message || null,
           completedAt: new Date()

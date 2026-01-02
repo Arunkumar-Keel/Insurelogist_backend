@@ -96,7 +96,7 @@ export class WorkflowBindingService {
           ResponseMessages.WORKFLOW_BINDING.BINDING_TYPE_NOT_FOUND
         );
       }
-      const keyName = bindingTypeExists.keyName;
+      const keyName = bindingTypeExists.code;
 
       const validator = BINDING_VALIDATORS[keyName];
 
