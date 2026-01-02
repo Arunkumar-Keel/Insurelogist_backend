@@ -8,6 +8,7 @@ import { BusinessType } from "../../../../../libs/shared/src/enums/business-type
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { ResponseFactory } from "@app/shared";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
+import { safe } from "@app/shared/utils/safe-execute";
 
 @Injectable()
 export class InsurerPreviousInsurerService {
@@ -22,24 +23,20 @@ export class InsurerPreviousInsurerService {
 
   private async enrichPreviousInsurerData(prevInsurer: any) {
     const [insurer, prevInsurerMaster] = await Promise.all([
-      this.grpcValidator
-        .verify(
-          "masters",
-          "GetInsurer",
-          { id: prevInsurer.gInsurerId },
-          "insurer master",
-          { returnData: true }
-        )
-        .catch(() => null),
-      this.grpcValidator
-        .verify(
-          "masters",
-          "GetInsurer",
-          { id: prevInsurer.gPrevInsId },
-          "previous insurer",
-          { returnData: true }
-        )
-        .catch(() => null),
+      safe(this.grpcValidator.verify(
+        "masters",
+        "GetInsurer",
+        { id: prevInsurer.gInsurerId },
+        "insurer master",
+        { returnData: true }
+      )),
+      safe(this.grpcValidator.verify(
+        "masters",
+        "GetInsurer",
+        { id: prevInsurer.gPrevInsId },
+        "previous insurer",
+        { returnData: true }
+      )),
     ]);
 
     return {
@@ -102,7 +99,15 @@ export class InsurerPreviousInsurerService {
       );
     }
 
-    return this.enrichPreviousInsurerData(insurer);
+    const enriched = await this.enrichPreviousInsurerData(insurer);
+
+    if (!enriched.gInsurerName || !enriched.gPrevInsurerName) {
+      throw ResponseFactory.notFound(
+        `Previous Insurer with ID ${id} not found - Insurer or Previous Insurer not found`
+      );
+    }
+
+    return enriched;
   }
 
   async updatePreviousInsurer(
@@ -210,29 +215,29 @@ export class InsurerPreviousInsurerService {
 
     const selectFields = dropdown
       ? {
-          id: true,
-          gInsurerId: true,
-          gPrevInsId: true,
-          code: true,
-          prevInsurerName: true,
-          businessType: true,
-        }
+        id: true,
+        gInsurerId: true,
+        gPrevInsId: true,
+        code: true,
+        prevInsurerName: true,
+        businessType: true,
+      }
       : {
-          id: true,
-          gInsurerId: true,
-          gPrevInsId: true,
-          code: true,
-          prevInsurerName: true,
-          businessType: true,
-          isActive: true,
-          isDeleted: true,
-          createdBy: true,
-          updatedBy: true,
-          deletedBy: true,
-          createdAt: true,
-          updatedAt: true,
-          deletedAt: true,
-        };
+        id: true,
+        gInsurerId: true,
+        gPrevInsId: true,
+        code: true,
+        prevInsurerName: true,
+        businessType: true,
+        isActive: true,
+        isDeleted: true,
+        createdBy: true,
+        updatedBy: true,
+        deletedBy: true,
+        createdAt: true,
+        updatedAt: true,
+        deletedAt: true,
+      };
 
     const [items, totalItems] = await Promise.all([
       this.prisma.insurerPreviousInsurer.findMany({
@@ -246,14 +251,30 @@ export class InsurerPreviousInsurerService {
     ]);
 
     const enrichedItems = await Promise.all(
-      items.map((item) => this.enrichPreviousInsurerData(item))
+      items.map(async (item) => {
+        try {
+          const enriched = await this.enrichPreviousInsurerData(item);
+
+          if (!enriched.gInsurerName || !enriched.gPrevInsurerName) {
+            console.warn(`Previous Insurer ${item.id} skipped - Insurer or Previous Insurer not found`);
+            return null;
+          }
+
+          return enriched;
+        } catch (error) {
+          console.error(`Error enriching previous insurer ${item.id}:`, error.message);
+          return null;
+        }
+      })
     );
+
+    const validItems = enrichedItems.filter(Boolean);
 
     const totalPages = Math.ceil(totalItems / limit);
 
     return {
-      prevInsurers: enrichedItems,
-      totalItems,
+      prevInsurers: validItems,
+      totalItems: validItems.length,
       totalPages,
       currentPage: page,
     };

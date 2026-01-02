@@ -7,6 +7,7 @@ import {
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { ResponseFactory } from "@app/shared";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
+import { safe } from "@app/shared/utils/safe-execute";
 
 @Injectable()
 export class InsurerBankService {
@@ -57,25 +58,30 @@ export class InsurerBankService {
     const bank: any = await this.repo.findUnique("insurerBank", {
       where: { id, isDeleted: false },
     });
-    if (!bank) throw ResponseFactory.notFound(`Bank with ID ${id} not found`);
+    if (!bank) return ResponseFactory.notFound(`Bank with ID ${id} not found`);
 
     const [insurer, generalBank] = await Promise.all([
-      this.grpcValidator.verify(
+      bank.gInsurerId ? safe(this.grpcValidator.verify(
         "masters",
         "GetInsurer",
         { id: bank.gInsurerId },
         "insurer master",
         { returnData: true }
-      ),
-      this.grpcValidator.verify(
+      )) : null,
+      bank.gBankId ? safe(this.grpcValidator.verify(
         "masters",
         "GetGeneralBank",
         { id: bank.gBankId },
         "General Bank",
         { returnData: true }
-      ),
+      )) : null,
     ]);
-
+    if (!insurer?.companyName) {
+      return ResponseFactory.notFound(`Bank with ID ${id} not found`);
+    }
+     if (!generalBank?.name) {
+      return ResponseFactory.notFound(`Bank with ID ${id} not found`);
+    }
     return {
       ...bank,
       gInsurerName: insurer?.companyName || null,
@@ -128,7 +134,7 @@ export class InsurerBankService {
   }
 
   // ------------------- LIST -------------------
-  async listBanks(filters: {
+ async listBanks(filters: {
     page: number;
     limit: number;
     searchTerm?: string;
@@ -142,8 +148,8 @@ export class InsurerBankService {
     gBankId?: string;
   }) {
     const {
-      page,
-      limit,
+      page = 1,
+      limit = 10,
       searchTerm,
       sortBy = "createdAt",
       sortOrder = "desc",
@@ -155,7 +161,12 @@ export class InsurerBankService {
       gBankId,
     } = filters;
 
-    const skip = (page - 1) * limit;
+    // Handle pagination for dropdown
+    const validatedPage = Math.max(1, page);
+    const validatedLimit = Math.max(1, limit);
+    const skip = dropdown ? undefined : (validatedPage - 1) * validatedLimit;
+    const take = dropdown ? undefined : validatedLimit;
+
     const allowedSortFields = ["name", "code", "createdAt", "updatedAt"];
     const orderField = allowedSortFields.includes(sortBy)
       ? sortBy
@@ -197,44 +208,79 @@ export class InsurerBankService {
           updatedAt: true,
         };
 
-    const [items, totalItems]: any = await Promise.all([
+    const [items, totalItems] = await Promise.all([
       this.repo.findAll<any>("insurerBank", {
         skip,
-        take: limit,
+        take,
         where,
         orderBy: { [orderField]: orderDirection },
         select: selectFields,
       }),
-      this.repo.count("insurerBank", where),
+      dropdown ? Promise.resolve(0) : this.repo.count("insurerBank", where),
     ]);
 
     const enhancedItems = await Promise.all(
       items.map(async (item) => {
-        const [insurer, bank] = await Promise.all([
-          this.grpcValidator.verify(
-            "masters",
-            "GetInsurer",
-            { id: item.gInsurerId },
-            "insurer master",
-            { returnData: true }
-          ),
-          this.grpcValidator.verify(
-            "masters",
-            "GetGeneralBank",
-            { id: item.gBankId },
-            "General Bank",
-            { returnData: true }
-          ),
-        ]);
-        return {
-          ...item,
-          gInsurerName: insurer?.companyName || null,
-          gBankName: bank?.name || null,
-        };
+        try {
+          const [insurer, bank] = await Promise.all([
+            safe(this.grpcValidator.verify(
+              "masters",
+              "GetInsurer",
+              { id: item.gInsurerId },
+              "insurer master",
+              { returnData: true }
+            )),
+            safe(this.grpcValidator.verify(
+              "masters",
+              "GetGeneralBank",
+              { id: item.gBankId },
+              "General Bank",
+              { returnData: true }
+            )),
+          ]);
+
+          // Validate that related entities exist
+          if (!insurer?.companyName || !bank?.name) {
+            return null;
+          }
+
+          return {
+            ...item,
+            gInsurerName: insurer?.companyName || null,
+            gBankName: bank?.name || null,
+            ...(!dropdown && {
+              createdAt: item.createdAt?.toISOString() || null,
+              updatedAt: item.updatedAt?.toISOString() || null,
+            }),
+          };
+        } catch (error) {
+          console.error(`Error enhancing bank item ${item.id}:`, error.message);
+          return null;
+        }
       })
     );
 
-    return { items: enhancedItems, totalItems };
+    // Filter out null items
+    const validItems = enhancedItems.filter(Boolean);
+
+    // Return appropriate response based on dropdown mode
+    if (dropdown) {
+      return {
+        items: validItems,
+        totalItems: validItems.length,
+        currentPage: 1,
+        limit: validItems.length,
+        totalPages: 1,
+      };
+    }
+
+    return {
+      items: validItems,
+      totalItems: totalItems as number,
+      currentPage: validatedPage,
+      limit: validatedLimit,
+      totalPages: Math.ceil((totalItems as number) / validatedLimit),
+    };
   }
 
   async deleteBank(ids: string[]) {

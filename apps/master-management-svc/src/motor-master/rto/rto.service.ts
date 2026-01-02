@@ -103,9 +103,9 @@ export class RtoService {
 
   async getRTO(id: string, meta?: any) {
     try {
-      const rto = await this.repo.findOne<any>(
+      const rto = await this.repo.findActiveById<any>(
         'motorRto',
-        { id, isDeleted: false },
+        id, 
         {
           id: true,
           name: true,

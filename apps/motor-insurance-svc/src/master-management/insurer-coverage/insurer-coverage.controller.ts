@@ -32,7 +32,7 @@ async listInsurerCoverage(data: {
   deleted?: boolean; 
   gInsurerId?: string;
   gCoverageTypeId?: string;
-    gProductId?: string;
+  gProductId?: string;
   gPolicyTypeId?: string;
   iCoverageId?: string;
   createdBy?: string;   
@@ -42,9 +42,10 @@ async listInsurerCoverage(data: {
   sortOrder?: 'asc' | 'desc';
   dropdown?: boolean;
 }) {
+  const validatedPage = Math.max(1, Number(data.page) || 1);
+  const validatedLimit = Math.max(1, Number(data.limit) || 10);
+  
   const {
-    page = 1,
-    limit = 10,
     isActive,
     deleted,
     gInsurerId,
@@ -65,10 +66,10 @@ async listInsurerCoverage(data: {
     createdBy,
     updatedBy,
   };
-
+  
   const result = await this.insurerCoverageService.listInsurerCoverage(
-    page,
-    limit,
+    validatedPage,
+    validatedLimit,
     filters,
     sortBy,
     sortOrder,
@@ -79,8 +80,8 @@ async listInsurerCoverage(data: {
   return {
     items: result.items || [],
     total: result.total || 0,
-    currentPage: result.currentPage || page,
-    totalPages: result.totalPages || Math.ceil((result.total || 0) / limit),
+    currentPage: result.currentPage || validatedPage,
+    totalPages: result.totalPages || Math.ceil((result.total || 0) / validatedLimit),
   };
 }
 

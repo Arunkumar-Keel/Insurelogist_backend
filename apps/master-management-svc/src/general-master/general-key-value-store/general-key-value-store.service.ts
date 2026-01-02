@@ -131,9 +131,9 @@ export class GeneralKeyValueStoreService {
 
   async getGeneralKeyValueStore(id: string, meta?: any) {
     try {
-      const store = await this.repo.findFirst<GeneralKeyValueStore>(
+      const store = await this.repo.findActiveById<GeneralKeyValueStore>(
         'generalKeyValueStore',
-        { id, isDeleted: false }
+        id,
       );
 
       if (!store) {

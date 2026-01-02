@@ -125,9 +125,9 @@ export class GeneralFinancerListMasterService {
 
     async getGeneralFinancerListMaster(id: string, meta?: any) {
         try {
-            const financer = await this.repo.findFirst<GeneralFinancerList>(
+            const financer = await this.repo.findActiveById<GeneralFinancerList>(
                 'generalFinancerList',
-                { id, isDeleted: false }
+                 id
             );
 
             if (!financer) {
