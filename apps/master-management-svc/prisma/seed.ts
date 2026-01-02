@@ -19,7 +19,7 @@ async function main() {
      'motorRto'
   ];
 
-const excelDir = path.join(__dirname, '..', '..', '..', 'excels', 'master');  
+const excelDir = path.join(__dirname, "..", "..", "..", "seeders", "master-management");  
 
   if (fs.existsSync(excelDir)) {
     const files = fs.readdirSync(excelDir);

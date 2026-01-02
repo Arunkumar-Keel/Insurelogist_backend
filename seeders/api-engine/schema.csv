@@ -1,0 +1,127 @@
+id,name,gProductId,gSubProductId,apiCategoryId,schemaTypeId,version,jsonSchema,compatibilityModeId,effectiveFrom,effectiveTo,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
+6bd4be51-236a-4e2d-ae8d-00476ffaebab,ICIC_QUOTE_REQ,683ce302-7eae-404c-ae21-21059d07a283,,d283fa5d-2809-498a-8f13-d92085ff8288,0f06904f-307c-4acf-bc0f-28c094be30c3,1,"{
+  ""title"": ""ICIC_QUOTE_REQ"",
+  ""type"": ""object"",
+  ""properties"": {
+    ""CorrelationId"": {
+      ""type"": ""string"",
+      ""description"": ""UUID V4 format (GUID) only. Unique transaction identifier""
+    },
+    ""BusinessType"": {
+      ""type"": ""string"",
+      ""description"": ""Type of Business; accepted values: New Business, Roll Over, Used"",
+      ""enum"": [""New Business"", ""Roll Over"", ""Used""]
+    },
+    ""DealId"": {
+      ""type"": ""string"",
+      ""description"": ""Valid Deal ID for a plan""
+    },
+    ""VehicleMakeCode"": {
+      ""type"": ""integer"",
+      ""description"": ""IL Code of Vehicle Make""
+    },
+    ""VehicleModelCode"": {
+      ""type"": ""integer"",
+      ""description"": ""IL Code of Vehicle Model""
+    },
+    ""RTOLocationCode"": {
+      ""type"": ""integer"",
+      ""description"": ""IL Code of Vehicle RTO Location""
+    },
+    ""ExShowRoomPrice"": {
+      ""type"": ""number"",
+      ""format"": ""double"",
+      ""description"": ""Ex-showroom price; should be between minimum and maximum price of vehicle from IL Master Table""
+    },
+    ""IsNoPrevInsurance"": {
+      ""type"": ""boolean"",
+      ""description"": ""Does customer not have previous insurance?""
+    },
+    ""ManufacturingYear"": {
+      ""type"": ""integer"",
+      ""description"": ""Year of manufacture of vehicle""
+    },
+    ""DeliveryOrRegistrationDate"": {
+      ""type"": ""string"",
+      ""format"": ""date"",
+      ""description"": ""Delivery or registration date""
+    }
+  },
+  ""required"": [
+    ""CorrelationId"",
+    ""BusinessType"",
+    ""DealId"",
+    ""VehicleMakeCode"",
+    ""VehicleModelCode"",
+    ""RTOLocationCode"",
+    ""ExShowRoomPrice"",
+    ""ManufacturingYear"",
+    ""DeliveryOrRegistrationDate""
+  ],
+  ""additionalProperties"": false
+}",,,,TRUE,FALSE,,,,"""2025-12-04T15:03:05.709Z""","""2025-12-04T15:03:05.709Z""",
+00b398d1-abd4-498b-aed8-a4250ec8888c,ICIC_QUOTE_RES,683ce302-7eae-404c-ae21-21059d07a283,,d283fa5d-2809-498a-8f13-d92085ff8288,871436f3-2fc6-4fa1-a265-26b2b91f4540,1,"{
+  ""title"": ""ICIC_QUOTE_RES"",
+  ""type"": ""object"",
+  ""properties"": {
+    ""correlationId"": {
+      ""type"": ""string"",
+      ""description"": ""A unique GUID (UUID V4 format)""
+    },
+    ""generalInformation"": {
+      ""type"": ""object"",
+      ""properties"": {
+        ""vehicleModel"": {
+          ""type"": ""string"",
+          ""description"": ""Model""
+        },
+        ""manufacturerName"": {
+          ""type"": ""string"",
+          ""description"": ""Manufacturer Name""
+        },
+        ""vehicleDescription"": {
+          ""type"": ""string"",
+          ""description"": ""Vehicle Description""
+        },
+        ""rtoLocation"": {
+          ""type"": ""string"",
+          ""description"": ""RTO Location""
+        },
+        ""showRoomPrice"": {
+          ""type"": ""number"",
+          ""description"": ""Show Room Price""
+        },
+        ""policyInceptionDate"": {
+          ""type"": ""string"",
+          ""description"": ""Policy Inception Date""
+        },
+        ""policyEndDate"": {
+          ""type"": ""string"",
+          ""description"": ""Policy end date in dd/mm/yyyy format""
+        },
+        ""manufacturingYear"": {
+          ""type"": ""string"",
+          ""description"": ""Year of manufacture""
+        },
+        ""transactionType"": {
+          ""type"": ""string"",
+          ""description"": ""Transaction Type""
+        }
+      },
+      ""required"": [
+        ""vehicleModel"",
+        ""manufacturerName"",
+        ""vehicleDescription"",
+        ""rtoLocation"",
+        ""showRoomPrice"",
+        ""policyInceptionDate"",
+        ""policyEndDate"",
+        ""manufacturingYear"",
+        ""transactionType""
+      ],
+      ""additionalProperties"": false
+    }
+  },
+  ""required"": [""correlationId"", ""generalInformation""],
+  ""additionalProperties"": false
+}",,,,TRUE,FALSE,,,,"""2025-12-04T15:03:05.709Z""","""2025-12-04T15:03:05.709Z""",

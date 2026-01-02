@@ -67,16 +67,17 @@ async listInsurerCoverage(params: ListInsurerCoverageParams) {
     dropdown,
   } = params;
 
+  // Ensure filters include all the required fields
   const grpcPayload = {
-    page,
-    limit,
-    ...filters,
-    ...(sortBy && { sortBy }),
-    ...(sortOrder && { sortOrder }),
-    ...(searchTerm && { searchTerm }),
-    ...(dropdown !== undefined && { dropdown }),
+     page,
+      limit,
+      sortBy,
+      sortOrder,
+      searchTerm,
+      dropdown,
+      ...filters,
   };
-
+  
   const res: any = await firstValueFrom(
     this.grpcService.ListInsurerCoverage(grpcPayload),
   );

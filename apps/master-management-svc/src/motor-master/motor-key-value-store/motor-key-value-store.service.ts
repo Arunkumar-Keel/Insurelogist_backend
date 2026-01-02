@@ -106,10 +106,9 @@ export class MotorKeyValueStoreService {
 
   async getKeyValueStore(id: string, meta?: any) {
     try {
-      const keyValue = await this.repo.findFirst<MotorKeyValueStore>('motorKeyValueStore', {
+      const keyValue = await this.repo.findActiveById<MotorKeyValueStore>('motorKeyValueStore', 
         id,
-        isDeleted: false,
-      });
+       );
 
       if (!keyValue) {
         this.logger.warn(

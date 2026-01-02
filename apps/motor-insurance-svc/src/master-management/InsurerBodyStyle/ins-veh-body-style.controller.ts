@@ -1,6 +1,5 @@
 import { Controller } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
-import { CreateInsurerVehBodyTypeDto, UpdateInsurerVehBodyTypeDto } from '../model/dtos/insurer-veh-body-type.dto';
 import { InsurerVehicleBodyStyleService } from './ins-veh-body-style.service';
 import { CreateInsurerVehBodyStyleDto, UpdateInsurerVehBodyStyleDto } from '../model/dtos/insurer-bank-style.dto';
 
@@ -56,7 +55,6 @@ export class InsVehBodyStyleController {
 
     const { items, totalItems } = await this.bodyStyleService.listVehicleBodyStyle(servicePayload);
     const totalPages = Math.ceil(totalItems / limit);
-
     return { items, totalItems, totalPages, currentPage: page };
   }
 

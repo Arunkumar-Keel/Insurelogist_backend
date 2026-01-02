@@ -135,19 +135,16 @@ export class InsurerVehicleBodyStyleService {
 
   async getVehicleBodyStyle(id: string, meta?: any) {
     try {
-      const bodyStyle: any = await this.repo.findUnique("insurerBodyStyle", {
-        where: { id, isDeleted: false },
-        include: {
-          insurerBodyType: {
-            select: {
-              id: true,
-              name: true,
-              code: true,
-            },
+      const bodyStyle: any = await this.repo.findActiveById("insurerBodyStyle", id, undefined, {
+        insurerBodyType: {
+          select: {
+            id: true,
+            name: true,
+            code: true,
+            isDeleted: true,
           },
         },
       });
-
       if (!bodyStyle) {
         throw ResponseFactory.notFound(
           `Vehicle body style with ID ${id} not found`
@@ -171,6 +168,18 @@ export class InsurerVehicleBodyStyleService {
           userAgent: meta?.userAgent,
         })
         .catch((err) => console.error("Audit log failed", err));
+      const enriched = await this.enrichBodyStyleData(bodyStyle);
+      if (!enriched.gInsurerName || !enriched.mBodyStleName) {
+        return ResponseFactory.notFound(
+          `Vehicle body style with ID ${id} not found`
+        );
+
+      }
+      if (bodyStyle.iBodyTypeId && (!bodyStyle.insurerBodyType || bodyStyle.insurerBodyType.isDeleted)) {
+        return ResponseFactory.notFound(
+          `Vehicle body style with ID ${id} not found`
+        );
+      }
 
       return this.enrichBodyStyleData(bodyStyle);
     } catch (error) {
@@ -295,98 +304,119 @@ export class InsurerVehicleBodyStyleService {
     }
   }
 
-  async listVehicleBodyStyle(filters: {
-    page: number;
-    limit: number;
-    searchTerm?: string;
-    sortBy?: string;
-    sortOrder?: "asc" | "desc";
-    isActive?: boolean;
-    dropdown?: boolean;
-    createdBy?: string;
-    updatedBy?: string;
-    gInsurerId?: string;
-    mBodyStyleId?: string;
-    iBodyTypeId?: string;
-  }) {
-    const {
-      page,
-      limit,
-      searchTerm,
-      sortBy = "createdAt",
-      sortOrder = "desc",
-      isActive,
-      dropdown = false,
-      createdBy,
-      updatedBy,
-      gInsurerId,
-      mBodyStyleId,
-      iBodyTypeId,
-    } = filters;
-    const skip = (page - 1) * limit;
+ async listVehicleBodyStyle(filters: {
+  page: number;
+  limit: number;
+  searchTerm?: string;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  isActive?: boolean;
+  dropdown?: boolean;
+  createdBy?: string;
+  updatedBy?: string;
+  gInsurerId?: string;
+  mBodyStyleId?: string;
+  iBodyTypeId?: string;
+}) {
+  const {
+    page,
+    limit,
+    searchTerm,
+    sortBy = "createdAt",
+    sortOrder = "desc",
+    isActive,
+    dropdown = false,
+    createdBy,
+    updatedBy,
+    gInsurerId,
+    mBodyStyleId,
+    iBodyTypeId,
+  } = filters;
+  
+  // Handle pagination for dropdown
+  const skip = dropdown ? undefined : (page - 1) * limit;
+  const take = dropdown ? undefined : limit;
 
-    const allowedSortFields = ["name", "code", "createdAt", "updatedAt"];
-    const orderField = allowedSortFields.includes(sortBy)
-      ? sortBy
-      : "createdAt";
-    const orderDirection = sortOrder === "asc" ? "asc" : "desc";
+  const allowedSortFields = ["name", "code", "createdAt", "updatedAt"];
+  const orderField = allowedSortFields.includes(sortBy)
+    ? sortBy
+    : "createdAt";
+  const orderDirection = sortOrder === "asc" ? "asc" : "desc";
 
-    const where: any = { isDeleted: false };
+  const where: any = { isDeleted: false };
 
-    if (createdBy) where.createdBy = createdBy;
-    if (updatedBy) where.updatedBy = updatedBy;
-    if (gInsurerId) where.gInsurerId = gInsurerId;
-    if (mBodyStyleId) where.mBodyStyleId = mBodyStyleId;
-    if (iBodyTypeId) where.iBodyTypeId = iBodyTypeId;
-    if (isActive !== undefined) where.isActive = isActive;
-    if (searchTerm) {
-      where.OR = [
-        { name: { contains: searchTerm, mode: "insensitive" } },
-        { code: { contains: searchTerm, mode: "insensitive" } },
-      ];
-    }
-
-    const selectFields = dropdown
-      ? {
-          id: true,
-          gInsurerId: true,
-          mBodyStyleId: true,
-          code: true,
-          name: true,
-        }
-      : {
-          id: true,
-          gInsurerId: true,
-          mBodyStyleId: true,
-          code: true,
-          name: true,
-          iBodyTypeId: true,
-          isActive: true,
-          isDeleted: true,
-          createdBy: true,
-          updatedBy: true,
-          createdAt: true,
-          updatedAt: true,
-          insurerBodyType: { select: { id: true, name: true, code: true } },
-        };
-
-    const [items, totalItems]: any = await Promise.all([
-      this.repo.findAll("insurerBodyStyle", {
-        skip,
-        take: limit,
-        where,
-        orderBy: { [orderField]: orderDirection },
-        select: selectFields,
-      }),
-      this.repo.count("insurerBodyStyle", where),
-    ]);
-
-    const enrichedItems = await Promise.all(
-      items.map((item) => this.enrichBodyStyleData(item))
-    );
-
-    return { items: enrichedItems, totalItems };
+  if (createdBy) where.createdBy = createdBy;
+  if (updatedBy) where.updatedBy = updatedBy;
+  if (gInsurerId) where.gInsurerId = gInsurerId;
+  if (mBodyStyleId) where.mBodyStyleId = mBodyStyleId;
+  if (iBodyTypeId) where.iBodyTypeId = iBodyTypeId;
+  if (isActive !== undefined) where.isActive = isActive;
+  if (searchTerm) {
+    where.OR = [
+      { name: { contains: searchTerm, mode: "insensitive" } },
+      { code: { contains: searchTerm, mode: "insensitive" } },
+    ];
   }
+
+  const selectFields = dropdown
+    ? {
+        id: true,
+        gInsurerId: true,
+        mBodyStyleId: true,
+        code: true,
+        name: true,
+      }
+    : {
+        id: true,
+        gInsurerId: true,
+        mBodyStyleId: true,
+        code: true,
+        name: true,
+        iBodyTypeId: true,
+        isActive: true,
+        isDeleted: true,
+        createdBy: true,
+        updatedBy: true,
+        createdAt: true,
+        updatedAt: true,
+        insurerBodyType: { 
+          select: { 
+            id: true, 
+            name: true, 
+            code: true,
+            isDeleted: true 
+          } 
+        },
+      };
+
+  // Use proper typing for Promise.all
+  const [items, totalItems] = await Promise.all([
+    this.repo.findAll("insurerBodyStyle", {
+      skip,
+      take,
+      where,
+      orderBy: { [orderField]: orderDirection },
+      select: selectFields,
+    }),
+    dropdown ? Promise.resolve(0) : this.repo.count("insurerBodyStyle", where),
+  ]);
+
+  // Enrich items with additional data
+  const enrichedItems = await Promise.all(
+    items.map((item) => this.enrichBodyStyleData(item))
+  );
+
+  // Filter out invalid items (where enrichment failed)
+  const validItems = enrichedItems.filter((item: any) => 
+    item.gInsurerName && item.mBodyStleName
+  );
+  const totalValidItems = validItems.length;
+
+  return { 
+    items: validItems, 
+    totalItems: totalValidItems
+  };
+}
 
   async deleteVehicleBodyStyle(ids: string[], meta?: any) {
     try {

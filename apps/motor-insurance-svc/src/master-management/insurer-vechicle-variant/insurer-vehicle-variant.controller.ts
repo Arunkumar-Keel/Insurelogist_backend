@@ -5,7 +5,7 @@ import { InsurerVariantService } from './insurer-vechicle-variant-service';
 
 @Controller()
 export class InsurerVariantController {
-  constructor(private readonly variantService: InsurerVariantService) {}
+  constructor(private readonly variantService: InsurerVariantService) { }
 
   @GrpcMethod('MotorInsuranceService', 'CreateInsurerVariant')
   async createVariant(data: CreateInsurerVariantDto) {
@@ -26,12 +26,12 @@ export class InsurerVariantController {
   }
 
   @GrpcMethod('MotorInsuranceService', 'ListInsurerVariants')
-  async listVariants(data: { page: number; limit: number; filters?: Record<string, string> }) {    
+  async listVariants(data: { page: number; limit: number; filters?: Record<string, string>; dropdown?: boolean; }) {
     const page = data.page || 1;
     const limit = data.limit || 10;
-    
+
     const filterMap = data.filters || {};
-    
+    const dropdown = data.dropdown !== undefined ? data.dropdown : false;
     const servicePayload = {
       page,
       limit,
@@ -39,7 +39,7 @@ export class InsurerVariantController {
       sortBy: filterMap.sortBy,
       sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',
       isActive: filterMap.isActive !== undefined ? filterMap.isActive === 'true' : undefined,
-      dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
+      dropdown,
       gInsurerId: filterMap.gInsurerId,
       mVariantId: filterMap.mVariantId,
       iModelId: filterMap.iModelId,
@@ -53,7 +53,6 @@ export class InsurerVariantController {
       createdBy: filterMap.createdBy,
       updatedBy: filterMap.updatedBy,
     };
-
     const { items, totalItems } = await this.variantService.listVariants(servicePayload);
     const totalPages = Math.ceil(totalItems / limit);
 

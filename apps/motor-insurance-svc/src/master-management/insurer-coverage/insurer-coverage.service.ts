@@ -30,10 +30,10 @@ export class InsurerCoverageService {
 
     try {
       const existing = await this.repo.findFirst("insurerCoverage", {
-          isDeleted: false,
-          name: dto.name,
-          gInsurerId: dto.gInsurerId,
-          gCoverageId: dto.gCoverageId,
+        isDeleted: false,
+        name: dto.name,
+        gInsurerId: dto.gInsurerId,
+        gCoverageId: dto.gCoverageId,
       });
 
       if (existing) {
@@ -164,24 +164,46 @@ export class InsurerCoverageService {
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
         );
-        throw error
-      }
+      throw error
+    }
   }
 
   async getInsurerCoverage(id: string, meta?: any) {
     try {
-      const coverage: any = await this.repo.findUnique("insurerCoverage", {
-        where: { id },
-      });
-
+      const coverage: any = await this.repo.findActiveById("insurerCoverage",
+        id,
+        undefined,
+        {
+          mappings: {
+            where: { isDeleted: false },
+            take: 1,
+          },
+        }
+      );
       if (!coverage || coverage.isDeleted) {
-        throw ResponseFactory.notFound(`Coverage with ID ${id} not found`);
+        return ResponseFactory.notFound(`Coverage with ID ${id} not found`);
       }
       this.logger.info(
         { action: "GET_COVERAGE_SUCCESS", coverageId: id },
         "Coverage fetched successfully"
       );
+      const enriched = await this.enrichWithNames(coverage);
 
+      if (!enriched.gInsurerName) {
+        return ResponseFactory.notFound(`Coverage with ID ${id} not found`);
+      }
+
+      if (!enriched.gCoverageName) {
+        return ResponseFactory.notFound(`Coverage with ID ${id} not found`);
+      }
+
+      if (enriched.gProductId && !enriched.gProductName) {
+        return ResponseFactory.notFound(`Coverage with ID ${id} not found`);
+      }
+
+      if (enriched.gPolicyTypeId && !enriched.gPolicyTypeName) {
+        return ResponseFactory.notFound(`Coverage with ID ${id} not found`);
+      }
       await this.auditHelper
         .log({
           entityId: id,
@@ -197,6 +219,7 @@ export class InsurerCoverageService {
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
         );
+
       return this.enrichWithNames(coverage);
     } catch (error) {
       this.logger.error(
@@ -223,6 +246,7 @@ export class InsurerCoverageService {
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
         );
+      throw error
     }
   }
 
@@ -235,13 +259,14 @@ export class InsurerCoverageService {
     searchTerm?: string,
     dropdown = false
   ) {
-    const skip = (page - 1) * limit;
+    const validatedPage = Math.max(1, Number(page) || 1);
+    const validatedLimit = Math.max(1, Number(limit) || 10);
+    const skip = (validatedPage - 1) * validatedLimit;
 
     const where: Record<string, any> = { isDeleted: false };
 
     if (filters.gInsurerId) where.gInsurerId = filters.gInsurerId;
-    if (filters.gCoverageTypeId)
-      where.gCoverageTypeId = filters.gCoverageTypeId;
+    if (filters.gCoverageTypeId) where.gCoverageTypeId = filters.gCoverageTypeId;
     if (filters.isActive !== undefined) where.isActive = filters.isActive;
     if (filters.deleted !== undefined) where.isDeleted = filters.deleted;
     if (filters.createdBy) where.createdBy = filters.createdBy;
@@ -254,40 +279,72 @@ export class InsurerCoverageService {
       ];
     }
 
-    if (dropdown) {
-      const items = await this.repo.findAll("insurerCoverage", {
-        where,
-        orderBy: { [sortBy]: sortOrder },
-        select: { id: true, name: true },
-      });
+    const allItems = await this.repo.findAll<any>("insurerCoverage", {
+      where,
+      orderBy: { [sortBy]: sortOrder },
+    });
 
+
+    const processedItems = (
+      await Promise.all(
+        allItems.map(async (item: any) => {
+          try {
+            if (dropdown) {
+              const [insurer, coverage] = await Promise.all([
+                this.grpcValidator.verify(
+                  "masters",
+                  "GetInsurer",
+                  { id: item.gInsurerId },
+                  "insurer master",
+                  { returnData: true }
+                ).catch(() => null),
+                this.grpcValidator.verify(
+                  "masters",
+                  "GetGeneralCoverage",
+                  { id: item.gCoverageId },
+                  "general coverage",
+                  { returnData: true }
+                ).catch(() => null),
+              ]);
+
+              if (!insurer || !coverage) {
+                return null;
+              }
+              return { id: item.id, name: item.name };
+            } else {
+              const enriched = await this.enrichWithNames(item);
+
+              if (!enriched?.gInsurerName || !enriched?.gCoverageName) {
+                return null;
+              }
+
+              return enriched;
+            }
+          } catch (error: any) {
+            return null;
+          }
+        })
+      )
+    ).filter(Boolean);
+
+    if (!dropdown) {
+      const total = processedItems.length;
+      const startIndex = skip;
+      const endIndex = skip + validatedLimit;
+      const paginatedItems = processedItems.slice(startIndex, endIndex);
       return {
-        items,
-        total: items.length,
-        currentPage: 0,
-        totalPages: 0,
+        items: paginatedItems,
+        total,
+        currentPage: validatedPage,
+        totalPages: Math.ceil(total / validatedLimit),
       };
     }
 
-    const [items, total] = await Promise.all([
-      this.repo.findAll("insurerCoverage", {
-        where,
-        skip,
-        take: limit,
-        orderBy: { [sortBy]: sortOrder },
-      }),
-      this.repo.count("insurerCoverage", where),
-    ]);
-
-    const enrichedItems = await Promise.all(
-      items.map((item) => this.enrichWithNames(item))
-    );
-
     return {
-      items: enrichedItems,
-      total,
-      currentPage: page,
-      totalPages: Math.ceil(total / limit),
+      items: processedItems,
+      total: processedItems.length,
+      currentPage: 0,
+      totalPages: 0,
     };
   }
 
@@ -571,7 +628,6 @@ export class InsurerCoverageService {
 
   private async enrichWithNames(coverage: any) {
     try {
-      // First, fetch the mapping to get gProductId and gPolicyTypeId
       const mapping: any = await this.repo.findAll("insurerCoverageMap", {
         where: {
           iCoverageId: coverage.id,
@@ -601,38 +657,36 @@ export class InsurerCoverageService {
             .catch(() => null),
           coverage.gCoverageTypeId
             ? this.grpcValidator
-                .verify(
-                  "masters",
-                  "GetGeneralKeyValueStore",
-                  { id: coverage.gCoverageTypeId },
-                  "coverage type",
-                  { returnData: true }
-                )
-                .catch(() => null)
+              .verify(
+                "masters",
+                "GetGeneralKeyValueStore",
+                { id: coverage.gCoverageTypeId },
+                "coverage type",
+                { returnData: true }
+              )
+              .catch(() => null)
             : null,
-          // Use mapping.gProductId instead of coverage.gProductId
           mapping?.gProductId
             ? this.grpcValidator
-                .verify(
-                  "masters",
-                  "GetGeneralKeyValueStore",
-                  { id: mapping.gProductId },
-                  "product",
-                  { returnData: true }
-                )
-                .catch(() => null)
+              .verify(
+                "masters",
+                "GetGeneralKeyValueStore",
+                { id: mapping.gProductId },
+                "product",
+                { returnData: true }
+              )
+              .catch(() => null)
             : null,
-          // Use mapping.gPolicyTypeId instead of coverage.gPolicyTypeId
           mapping?.gPolicyTypeId
             ? this.grpcValidator
-                .verify(
-                  "masters",
-                  "GetGeneralKeyValueStore",
-                  { id: mapping.gPolicyTypeId },
-                  "policy type",
-                  { returnData: true }
-                )
-                .catch(() => null)
+              .verify(
+                "masters",
+                "GetGeneralKeyValueStore",
+                { id: mapping.gPolicyTypeId },
+                "policy type",
+                { returnData: true }
+              )
+              .catch(() => null)
             : null,
         ]);
 
@@ -643,7 +697,6 @@ export class InsurerCoverageService {
         gCoverageTypeName: coverageType?.keyName || null,
         gProductName: product?.keyName || null,
         gPolicyTypeName: policyType?.keyName || null,
-        // Optionally include the IDs as well
         gProductId: mapping?.gProductId || null,
         gPolicyTypeId: mapping?.gPolicyTypeId || null,
       };

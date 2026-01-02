@@ -198,11 +198,15 @@ export class InsurerModelService {
   }
 
   async getModel(id: string) {
-    const model = await this.repo.findUnique("insurerModel", { where: { id } });
+    const model = await this.repo.findActiveById("insurerModel", id);
     if (!model)
       ResponseFactory.notFound(`Insurer Model with ID ${id} not found`);
 
     const [enrichedModel] = await this.enrichItemsWithNames([model]);
+     if (!enrichedModel.gInsurerName || !enrichedModel.mModelName) {
+      return ResponseFactory.notFound(`Insurer Model with ID ${id} not found`);
+    }
+    
     return enrichedModel;
   }
 
@@ -229,6 +233,10 @@ export class InsurerModelService {
       gInsurerId,
     } = filters;
 
+    const validatedPage = Math.max(1, page || 1);
+    const validatedLimit = Math.max(1, limit || 10);
+    const skip = (validatedPage - 1) * validatedLimit;
+
     const allowedSortFields = ["name", "createdAt", "updatedAt"];
     const orderField = allowedSortFields.includes(sortBy)
       ? sortBy
@@ -237,13 +245,21 @@ export class InsurerModelService {
 
     const where: any = { isDeleted };
     if (isActive !== undefined) where.isActive = isActive;
-    if (searchTerm) where.name = { contains: searchTerm, mode: "insensitive" };
     if (gInsurerId) where.gInsurerId = gInsurerId;
+    
+    if (searchTerm) {
+      where.OR = [
+        { name: { contains: searchTerm, mode: "insensitive" } },
+        { code: { contains: searchTerm, mode: "insensitive" } },
+      ];
+    }
 
+    // ========== DROPDOWN MODE ==========
     if (dropdown) {
       const items = await this.repo.findAll("insurerModel", {
         where,
         orderBy: { [orderField]: orderDirection },
+        take: 50,
         select: {
           id: true,
           name: true,
@@ -252,23 +268,113 @@ export class InsurerModelService {
           iMakeId: true,
         },
       });
-      return { items, totalItems: items.length };
+
+      // Validate and filter dropdown items
+      const processedItems = (
+        await Promise.all(
+          items.map(async (item: any) => {
+            try {
+              const [insurer, model, make] = await Promise.all([
+                this.grpcValidator.verify(
+                  "masters",
+                  "GetInsurer",
+                  { id: item.gInsurerId },
+                  "insurer master",
+                  { returnData: true }
+                ).catch(() => null),
+                this.grpcValidator.verify(
+                  "masters",
+                  "GetModel",
+                  { id: item.mModelId },
+                  "motor model",
+                  { returnData: true }
+                ).catch(() => null),
+                item.iMakeId
+                  ? this.repo.findFirst("insurerMake", {
+                      id: item.iMakeId,
+                      isDeleted: false,
+                    })
+                  : null,
+              ]);
+
+              // Check essential dependencies
+              if (!insurer || !model) {
+                this.logger.debug(
+                  {
+                    action: "SKIP_MODEL_DROPDOWN",
+                    modelId: item.id,
+                    hasInsurer: !!insurer,
+                    hasModel: !!model,
+                  },
+                  "Skipping model with missing essential dependencies"
+                );
+                return null;
+              }
+
+              // Check make if exists
+              if (item.iMakeId && !make) {
+                this.logger.debug(
+                  {
+                    action: "SKIP_MODEL_DROPDOWN",
+                    modelId: item.id,
+                    reason: "missing_make",
+                  },
+                  "Skipping model with missing make"
+                );
+                return null;
+              }
+
+              return { id: item.id, name: item.name };
+            } catch (error: any) {
+              this.logger.debug(
+                {
+                  action: "SKIP_MODEL_DROPDOWN_ERROR",
+                  modelId: item.id,
+                  error: error.message,
+                },
+                "Skipping model due to validation error"
+              );
+              return null;
+            }
+          })
+        )
+      ).filter(Boolean);
+
+      return {
+        items: processedItems,
+        totalItems: processedItems.length,
+        totalPages: 0,
+        currentPage: 0,
+      };
     }
 
-    const skip = (page - 1) * limit;
-    const [items, totalItems] = await Promise.all([
-      this.repo.findAll("insurerModel", {
-        skip,
-        take: limit,
-        where,
-        orderBy: { [orderField]: orderDirection },
-      }),
-      this.repo.count("insurerModel", where),
-    ]);
+    // ========== NON-DROPDOWN MODE ==========
+    // Fetch all items first
+    const allItems = await this.repo.findAll("insurerModel", {
+      where,
+      orderBy: { [orderField]: orderDirection },
+    });
 
-    const enrichedItems = await this.enrichItemsWithNames(items);
+    // Enrich and filter ALL items
+    const allEnrichedItems = await this.enrichItemsWithNames(allItems);
+    
+    // Filter out items with missing essential data
+    const filteredItems = allEnrichedItems.filter(item => 
+      item.gInsurerName && item.mModelName
+    );
 
-    return { items: enrichedItems, totalItems };
+    // Apply pagination on filtered items
+    const totalItems = filteredItems.length;
+    const startIndex = skip;
+    const endIndex = skip + validatedLimit;
+    const paginatedItems = filteredItems.slice(startIndex, endIndex);
+
+    return {
+      items: paginatedItems,
+      totalItems,
+      totalPages: Math.ceil(totalItems / validatedLimit),
+      currentPage: validatedPage,
+    };
   }
 
   async updateModel(id: string, dto: UpdateInsurerModelDto) {

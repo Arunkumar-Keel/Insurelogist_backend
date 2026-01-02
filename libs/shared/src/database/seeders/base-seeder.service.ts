@@ -38,7 +38,7 @@ export abstract class BaseSeederService {
   }
 
   async run(group: string, module: string) {
-    const baseDir = path.join(process.cwd(), 'excels', group);
+    const baseDir = path.join(process.cwd(), "seeders", group);
 
     const xlsxPath = path.join(baseDir, `${module}.xlsx`);
     const csvPath = path.join(baseDir, `${module}.csv`);

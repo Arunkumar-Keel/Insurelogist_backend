@@ -91,10 +91,8 @@ export class BodyTypeService {
 
   async getBodyType(id: string, meta?: any) {
     try {
-      const bodyType = await this.repo.findFirst<MotorBodyType>('motorBodyType', {
-        id,
-        isDeleted: false,
-      });
+      const bodyType = await this.repo.findActiveById<MotorBodyType>('motorBodyType', 
+        id);
 
       if (!bodyType) {
         this.logger.warn({

@@ -1,0 +1,2 @@
+id,code,name,gProductId,gSubProductId,iRegistryId,workflowCategoryId,description,version,effectiveFrom,effectiveTo,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
+f192f2e9-ce3c-40ff-b9b5-8136b00c06b1,MTOR_QUOTE_WF,Motor Quote Base Workflow,683ce302-7eae-404c-ae21-21059d07a283,,,,,1,,,TRUE,FALSE,,,,"""2025-12-15 08:14:00.964""","""2025-12-15 08:14:00.964""",
