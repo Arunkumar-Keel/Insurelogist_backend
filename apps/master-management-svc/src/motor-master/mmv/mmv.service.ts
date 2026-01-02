@@ -75,7 +75,7 @@ export class MmvService {
 
   async getMake(id: string, meta?: any) {
     try {
-      const make = await this.repo.findFirst<MotorMake>('motorMake', { id, isDeleted: false });
+      const make = await this.repo.findActiveById<MotorMake>('motorMake', id);
 
       if (!make) {
         this.logger.warn({

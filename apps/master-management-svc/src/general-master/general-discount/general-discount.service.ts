@@ -144,10 +144,9 @@ export class GeneralDiscountService {
 
   async getGeneralDiscount(id: string, meta?: any) {
     try {
-      const discount = await this.repo.findFirst<GeneralDiscount>('generalDiscount', {
+      const discount = await this.repo.findActiveById<GeneralDiscount>('generalDiscount', 
         id,
-        isDeleted: false,
-      });
+       );
 
       if (!discount) {
         return ResponseFactory.notFound(ResponseMessages.GENERAL_DISCOUNT.NOT_FOUND);

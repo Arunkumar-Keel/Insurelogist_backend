@@ -7,6 +7,7 @@ import {
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { ResponseFactory } from "@app/shared";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
+import { safe } from "@app/shared/utils/safe-execute";
 
 @Injectable()
 export class InsurerRtoMasterService {
@@ -19,22 +20,22 @@ export class InsurerRtoMasterService {
     this.repo = new RepositoryService(prisma);
   }
 
-  private async fetchExternalNames(gInsurerId: string, mRtoId: string) {
+ private async fetchExternalNames(gInsurerId: string, mRtoId: string) {
     const [insurer, rto] = await Promise.all([
-      this.grpcValidator.verify(
+      safe(this.grpcValidator.verify(
         "masters",
         "GetInsurer",
         { id: gInsurerId },
         "insurer master",
         { returnData: true }
-      ),
-      this.grpcValidator.verify(
+      )),
+      safe(this.grpcValidator.verify(
         "masters",
         "GetRTO",
         { id: mRtoId },
         "motor rto",
         { returnData: true }
-      ),
+      )),
     ]);
     return {
       gInsurerName: insurer?.companyName || null,
@@ -49,22 +50,22 @@ export class InsurerRtoMasterService {
   ) {
     const [region, zone, city]: any = await Promise.all([
       iRtoRegionId
-        ? this.repo.findUnique("insurerKeyValueStore", {
-            where: { id: iRtoRegionId },
+        ? safe(this.repo.findUnique("insurerKeyValueStore", {
+            where: { id: iRtoRegionId, isDeleted: false },
             select: { keyName: true },
-          })
+          }))
         : null,
       iRtoZoneId
-        ? this.repo.findUnique("insurerKeyValueStore", {
-            where: { id: iRtoZoneId },
+        ? safe(this.repo.findUnique("insurerKeyValueStore", {
+            where: { id: iRtoZoneId, isDeleted: false },
             select: { keyName: true },
-          })
+          }))
         : null,
       iCityId
-        ? this.repo.findUnique("insurerCity", {
-            where: { id: iCityId },
+        ? safe(this.repo.findUnique("insurerCity", {
+            where: { id: iCityId, isDeleted: false },
             select: { name: true },
-          })
+          }))
         : null,
     ]);
     return {
@@ -75,11 +76,16 @@ export class InsurerRtoMasterService {
   }
 
   private async enrichRto(item: any) {
-    const [external, internal] = await Promise.all([
-      this.fetchExternalNames(item.gInsurerId, item.mRtoId),
-      this.fetchInternalNames(item.iRtoRegionId, item.iRtoZoneId, item.iCityId),
-    ]);
-    return { ...item, ...external, ...internal };
+    try {
+      const [external, internal] = await Promise.all([
+        this.fetchExternalNames(item.gInsurerId, item.mRtoId),
+        this.fetchInternalNames(item.iRtoRegionId, item.iRtoZoneId, item.iCityId),
+      ]);
+      return { ...item, ...external, ...internal };
+    } catch (error) {
+      console.error(`Error enriching RTO ${item.id}:`, error.message);
+      return null;
+    }
   }
 
   private async validateForeignKeys(
@@ -87,7 +93,7 @@ export class InsurerRtoMasterService {
   ) {
     const validations: Promise<any>[] = [];
 
-    if ("gInsurerId" in dto) {
+    if ("gInsurerId" in dto && dto.gInsurerId) {
       validations.push(
         this.grpcValidator.verify(
           "masters",
@@ -97,7 +103,7 @@ export class InsurerRtoMasterService {
         )
       );
     }
-    if ("mRtoId" in dto) {
+    if ("mRtoId" in dto && dto.mRtoId) {
       validations.push(
         this.grpcValidator.verify(
           "masters",
@@ -152,11 +158,12 @@ export class InsurerRtoMasterService {
     await Promise.all(validations);
   }
 
+
   async createRto(dto: CreateInsurerRtoDto) {
     await this.validateForeignKeys(dto);
 
     const existing = await this.repo.findFirst("insurerRto", {
-      where: { rtoCode: dto.rtoCode, iCityId: dto.iCityId, isDeleted: false },
+       rtoCode: dto.rtoCode, iCityId: dto.iCityId, isDeleted: false ,
     });
 
     if (existing) {
@@ -177,73 +184,144 @@ export class InsurerRtoMasterService {
   }
 
   async getRto(id: string) {
-    const rto = await this.repo.findUnique("insurerRto", {
-      where: { id, isDeleted: false },
-    });
+    const rto = await this.repo.findActiveById("insurerRto", 
+       id
+    );
     if (!rto) {
       throw ResponseFactory.notFound(`RTO with ID ${id} not found`);
     }
-    return await this.enrichRto(rto);
+     const enriched = await this.enrichRto(rto);
+    if (!enriched) {
+      throw ResponseFactory.notFound(`RTO with ID ${id} not found - Enrichment failed`);
+    }
+    if (!enriched.gInsurerName || !enriched.gRtoName || 
+        !enriched.iRtoRegionName || !enriched.iRtoZoneName) {
+      throw ResponseFactory.notFound(
+        `RTO with ID ${id} not found - Missing related data`
+      );
+    }
+    return enriched;
   }
 
-  async listRto(filters: any) {
-    const {
-      page = 1,
-      limit = 10,
-      sortBy = "createdAt",
-      sortOrder = "desc",
-      searchTerm,
-      iCityId,
-      iRtoRegionId,
-      iRtoZoneId,
-      isActive,
-      dropdown = false,
-    } = filters;
+ async listRto(filters: any) {
+  const {
+    page = 1,
+    limit = 10,
+    sortBy = "createdAt",
+    sortOrder = "desc",
+    searchTerm,
+    iCityId,
+    iRtoRegionId,
+    iRtoZoneId,
+    isActive,
+    dropdown = false,
+    gInsurerId,
+    mRtoId,
+  } = filters;
 
-    const where: any = { isDeleted: false };
-    if (isActive !== undefined) where.isActive = isActive;
-    if (iCityId) where.iCityId = iCityId;
-    if (iRtoRegionId) where.iRtoRegionId = iRtoRegionId;
-    if (iRtoZoneId) where.iRtoZoneId = iRtoZoneId;
+  const skip = dropdown ? undefined : (page - 1) * limit;
+  const take = dropdown ? undefined : limit;
 
-    if (searchTerm) {
-      where.OR = [
-        { rtoName: { contains: searchTerm, mode: "insensitive" } },
-        { rtoCode: { contains: searchTerm, mode: "insensitive" } },
-      ];
-    }
+  const allowedSortFields = ["rtoName", "rtoCode", "createdAt", "updatedAt"];
+  const orderField = allowedSortFields.includes(sortBy) ? sortBy : "createdAt";
+  const orderDirection = sortOrder === "asc" ? "asc" : "desc";
 
-    if (dropdown) {
-      const items = await this.repo.findAll("insurerRto", {
-        where,
-        orderBy: { [sortBy]: sortOrder },
-        select: { id: true, rtoName: true, rtoCode: true },
-      });
-      return { items, totalItems: items.length };
-    }
+  const where: any = { isDeleted: false };
+  if (isActive !== undefined) where.isActive = isActive;
+  if (iCityId) where.iCityId = iCityId;
+  if (iRtoRegionId) where.iRtoRegionId = iRtoRegionId;
+  if (iRtoZoneId) where.iRtoZoneId = iRtoZoneId;
+  if (gInsurerId) where.gInsurerId = gInsurerId;
+  if (mRtoId) where.mRtoId = mRtoId;
 
-    const skip = (page - 1) * limit;
-    const [items, totalItems] = await Promise.all([
-      this.repo.findAll("insurerRto", {
-        skip,
-        take: limit,
-        where,
-        orderBy: { [sortBy]: sortOrder },
-      }),
-      this.repo.count("insurerRto", where),
-    ]);
+  if (searchTerm) {
+    where.OR = [
+      { rtoName: { contains: searchTerm, mode: "insensitive" } },
+      { rtoCode: { contains: searchTerm, mode: "insensitive" } },
+    ];
+  }
 
-    const enrichedItems = await Promise.all(
-      items.map((item) => this.enrichRto(item))
-    );
+  const selectFields = dropdown
+    ? {
+        id: true,
+        rtoName: true,
+        rtoCode: true,
+        gInsurerId: true,
+        mRtoId: true,
+        iRtoRegionId: true, 
+        iRtoZoneId: true,    
+        iCityId: true,       
+      }
+    : {
+        id: true,
+        gInsurerId: true,
+        mRtoId: true,
+        iRtoRegionId: true,
+        iRtoZoneId: true,
+        iCityId: true,
+        rtoName: true,
+        rtoCode: true,
+        isActive: true,
+        isDeleted: true,
+        createdBy: true,
+        updatedBy: true,
+        createdAt: true,
+        updatedAt: true,
+      };
+
+  const [items, totalItems] = await Promise.all([
+    this.repo.findAll("insurerRto", {
+      skip,
+      take,
+      where,
+      orderBy: { [sortBy]: sortOrder },
+      select: selectFields,
+    }),
+    dropdown ? Promise.resolve(0) : this.repo.count("insurerRto", where),
+  ]);
+
+  const enrichedItems = await Promise.all(
+    (items as any[]).map(async (item: any) => {
+      const enriched = await this.enrichRto(item);
+      if (!enriched || !enriched.gInsurerName || !enriched.gRtoName || 
+          !enriched.iRtoRegionName || !enriched.iRtoZoneName) {
+        return null;
+      }
+      return enriched;
+    })
+  );
+
+  const validItems = enrichedItems.filter(Boolean);
+
+  if (dropdown) {
+    const dropdownItems = validItems.map(item => ({
+      id: item.id,
+      rtoName: item.rtoName,
+      rtoCode: item.rtoCode,
+      gInsurerName: item.gInsurerName,
+      gRtoName: item.gRtoName,
+      iRtoRegionName: item.iRtoRegionName, 
+      iRtoZoneName: item.iRtoZoneName,    
+    }));
 
     return {
-      items: enrichedItems,
-      totalItems,
-      totalPages: Math.ceil(totalItems / limit),
-      currentPage: page,
+      items: dropdownItems,
+      totalItems: validItems.length,
+      currentPage: 1,
+      limit: validItems.length,
+      totalPages: 1,
     };
   }
+
+  return {
+    items: validItems,
+    totalItems: validItems.length,
+    totalPages: Math.ceil((totalItems as number) / limit),
+    currentPage: page,
+    limit,
+  };
+}
+
 
   async updateRto(id: string, dto: UpdateInsurerRtoDto) {
     const existing: any = await this.repo.findUnique("insurerRto", {

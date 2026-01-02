@@ -163,9 +163,9 @@ export class GeneralKeyValueCategoryService {
 
   async getGeneralKeyValueCategory(id: string, meta?: any) {
     try {
-      const category = await this.repo.findFirst<GeneralKeyValueCategory>(
+      const category = await this.repo.findActiveById<GeneralKeyValueCategory>(
         'generalKeyValueCategory',
-        { id, isDeleted: false }
+        id
       );
 
       if (!category) {

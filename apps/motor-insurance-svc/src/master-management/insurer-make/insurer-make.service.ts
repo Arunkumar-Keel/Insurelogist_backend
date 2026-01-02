@@ -9,6 +9,7 @@ import type { Logger } from "pino";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { ResponseFactory } from "@app/shared";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
+import { safe } from "@app/shared/utils/safe-execute";
 @Injectable()
 export class InsurerMakeService {
   private readonly repo: RepositoryService;
@@ -23,20 +24,20 @@ export class InsurerMakeService {
 
   private async fetchGrpcNames(gInsurerId: string, mMakeId: string) {
     const [insurer, make] = await Promise.all([
-      this.grpcValidator.verify(
+      gInsurerId ? safe(this.grpcValidator.verify(
         "masters",
         "GetInsurer",
         { id: gInsurerId },
         "insurer master",
         { returnData: true }
-      ),
-      this.grpcValidator.verify(
+      )) : null,
+      mMakeId ? safe(this.grpcValidator.verify(
         "masters",
         "GetMake",
         { id: mMakeId },
         "vehicle make",
         { returnData: true }
-      ),
+      )) : null,
     ]);
 
     return {
@@ -92,9 +93,15 @@ export class InsurerMakeService {
 
   // 🔸 GET SINGLE
   async getMake(id: string) {
-    const make = await this.repo.findUnique("insurerMake", { where: { id } });
+    const make = await this.repo.findActiveById("insurerMake", id);
     if (!make) ResponseFactory.notFound(`Insurer Make with ID ${id} not found`);
-    return await this.enrichMake(make);
+    const enriched = await this.enrichMake(make);
+
+    if (!enriched.gInsurerName || !enriched.gVehicleMake) {
+      return ResponseFactory.notFound(`Insurer Make with ID ${id} not found`);
+    }
+
+    return enriched;
   }
 
   async listMakes(filters: {
@@ -118,38 +125,154 @@ export class InsurerMakeService {
       dropdown = false,
     } = filters;
 
-    const skip = (page - 1) * limit;
+    const validatedPage = Math.max(1, page || 1);
+    const validatedLimit = Math.max(1, limit || 10);
+    const skip = (validatedPage - 1) * validatedLimit;
 
     const where: any = { isDeleted: false };
     if (active !== undefined) where.isActive = active;
-    if (searchTerm) where.name = { contains: searchTerm, mode: "insensitive" };
 
-    const selectFields = dropdown
-      ? { id: true, gInsurerId: true, mMakeId: true, name: true }
-      : undefined;
+    if (searchTerm) {
+      where.OR = [
+        { name: { contains: searchTerm, mode: "insensitive" } },
+        { code: { contains: searchTerm, mode: "insensitive" } },
+      ];
+    }
 
-    const [items, totalItems] = await Promise.all([
-      this.repo.findAll("insurerMake", {
-        skip,
-        take: limit,
+    // ========== DROPDOWN MODE ==========
+    if (dropdown) {
+      const items = await this.repo.findAll("insurerMake", {
+        skip: 0,
+        take: 50, // Fixed limit for dropdown
         where,
         orderBy: { [sortBy]: sortOrder },
-        select: selectFields,
-      }),
-      this.repo.count("insurerMake", where),
-    ]);
+        select: {
+          id: true,
+          name: true,
+          gInsurerId: true,
+          mMakeId: true,
+        },
+      });
 
-    const enrichedItems = await Promise.all(
-      items.map((item) => this.enrichMake(item))
-    );
+      // Validate and filter dropdown items
+      const processedItems = (
+        await Promise.all(
+          items.map(async (item: any) => {
+            try {
+              const [insurer, make] = await Promise.all([
+                this.grpcValidator.verify(
+                  "masters",
+                  "GetInsurer",
+                  { id: item.gInsurerId },
+                  "insurer master",
+                  { returnData: true }
+                ).catch(() => null),
+                this.grpcValidator.verify(
+                  "masters",
+                  "GetMake",
+                  { id: item.mMakeId },
+                  "vehicle make",
+                  { returnData: true }
+                ).catch(() => null),
+              ]);
+
+              if (!insurer || !make) {
+                this.logger.debug(
+                  {
+                    action: "SKIP_MAKE_DROPDOWN",
+                    makeId: item.id,
+                    hasInsurer: !!insurer,
+                    hasMake: !!make,
+                  },
+                  "Skipping make with missing dependencies in dropdown"
+                );
+                return null;
+              }
+
+              return { id: item.id, name: item.name };
+            } catch (error: any) {
+              this.logger.debug(
+                {
+                  action: "SKIP_MAKE_DROPDOWN_ERROR",
+                  makeId: item.id,
+                  error: error.message,
+                },
+                "Skipping make due to validation error"
+              );
+              return null;
+            }
+          })
+        )
+      ).filter(Boolean);
+
+      return {
+        items: processedItems,
+        totalItems: processedItems.length,
+        totalPages: 0,
+        currentPage: 0,
+      };
+    }
+
+    // ========== NON-DROPDOWN MODE ==========
+    // Fetch all items first
+    const allItems = await this.repo.findAll("insurerMake", {
+      skip: 0,
+      take: undefined, // Get all
+      where,
+      orderBy: { [sortBy]: sortOrder },
+    });
+
+    // Enrich and filter ALL items
+    const allEnrichedItems = (
+      await Promise.all(
+        allItems.map(async (item: any) => {
+          try {
+            const enriched = await this.enrichMake(item);
+
+            // Check if essential related data exists
+            if (!enriched.gInsurerName || !enriched.gVehicleMake) {
+              this.logger.debug(
+                {
+                  action: "SKIP_MAKE_LIST",
+                  makeId: item.id,
+                  hasInsurerName: !!enriched.gInsurerName,
+                  hasVehicleMake: !!enriched.gVehicleMake,
+                },
+                "Skipping make with missing essential data"
+              );
+              return null;
+            }
+
+            return enriched;
+          } catch (error: any) {
+            this.logger.debug(
+              {
+                action: "SKIP_MAKE_LIST_ERROR",
+                makeId: item.id,
+                error: error.message,
+              },
+              "Skipping make due to enrichment error"
+            );
+            return null;
+          }
+        })
+      )
+    ).filter(Boolean);
+
+    // Apply pagination on filtered items
+    const totalItems = allEnrichedItems.length;
+    const startIndex = skip;
+    const endIndex = skip + validatedLimit;
+    const paginatedItems = allEnrichedItems.slice(startIndex, endIndex);
 
     return {
-      items: enrichedItems,
+      items: paginatedItems,
       totalItems,
-      totalPages: Math.ceil(totalItems / limit),
-      currentPage: page,
+      totalPages: Math.ceil(totalItems / validatedLimit),
+      currentPage: validatedPage,
     };
   }
+
 
   async updateMake(id: string, dto: UpdateInsurerMakeDto) {
     const existing = await this.repo.findUnique("insurerMake", {

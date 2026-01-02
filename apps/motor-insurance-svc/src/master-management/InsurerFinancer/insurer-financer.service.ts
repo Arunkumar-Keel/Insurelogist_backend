@@ -9,6 +9,7 @@ import type { Logger } from "pino";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { ResponseFactory } from "@app/shared";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
+import { safe } from "@app/shared/utils/safe-execute";
 @Injectable()
 export class InsurerFinancerService {
   private readonly repo: RepositoryService;
@@ -23,24 +24,20 @@ export class InsurerFinancerService {
 
   private async enrichFinancerData(financer: any) {
     const [insurer, generalFinancer] = await Promise.all([
-      this.grpcValidator
-        .verify(
-          "masters",
-          "GetInsurer",
-          { id: financer.gInsurerId },
-          "insurer master",
-          { returnData: true }
-        )
-        .catch(() => null),
-      this.grpcValidator
-        .verify(
-          "masters",
-          "GetGeneralFinancerListMaster",
-          { id: financer.gFinancerId },
-          "general financer",
-          { returnData: true }
-        )
-        .catch(() => null),
+      safe(this.grpcValidator.verify(
+        "masters",
+        "GetInsurer",
+        { id: financer.gInsurerId },
+        "insurer master",
+        { returnData: true }
+      )),
+      safe(this.grpcValidator.verify(
+        "masters",
+        "GetGeneralFinancerListMaster",
+        { id: financer.gFinancerId },
+        "general financer",
+        { returnData: true }
+      )),
     ]);
 
     return {
@@ -49,6 +46,7 @@ export class InsurerFinancerService {
       gFinancerName: generalFinancer?.financer?.name || null,
     };
   }
+
 
   async createFinancer(payload: { meta?: any } & CreateInsurerFinancerDto) {
     const { meta, ...dto } = payload;
@@ -141,7 +139,11 @@ export class InsurerFinancerService {
       if (!financer) {
         throw ResponseFactory.notFound(`Financer with ID ${id} not found`);
       }
+      const enriched = await this.enrichFinancerData(financer);
 
+      if (!enriched.gInsurerName || !enriched.gFinancerName) {
+        throw ResponseFactory.notFound(`Financer with ID ${id} not found - Insurer or Financer not found`);
+      }
       return this.enrichFinancerData(financer);
     } catch (error) {
       this.logger.error(
@@ -277,101 +279,132 @@ export class InsurerFinancerService {
   }
 
   async listFinancers(filters: {
-    page: number;
-    limit: number;
-    searchTerm?: string;
-    sortBy?: string;
-    sortOrder?: "asc" | "desc";
-    active?: boolean;
-    dropdown?: boolean;
-    createdBy?: string;
-    updatedBy?: string;
-    gInsurerId?: string;
-    gFinancerId?: string;
-  }) {
-    try {
-      const {
-        page,
-        limit,
-        searchTerm,
-        sortBy = "createdAt",
-        sortOrder = "desc",
-        active,
-        dropdown = false,
-        createdBy,
-        updatedBy,
-        gInsurerId,
-        gFinancerId,
-      } = filters;
-      const skip = (page - 1) * limit;
+  page: number;
+  limit: number;
+  searchTerm?: string;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  active?: boolean;
+  dropdown?: boolean;
+  createdBy?: string;
+  updatedBy?: string;
+  gInsurerId?: string;
+  gFinancerId?: string;
+}) {
+  try {
+    const {
+      page ,
+      limit ,
+      searchTerm,
+      sortBy = "createdAt",
+      sortOrder = "desc",
+      active,
+      dropdown = false,
+      createdBy,
+      updatedBy,
+      gInsurerId,
+      gFinancerId,
+    } = filters;
+    
+         const skip = (page - 1) * limit;
 
-      const allowedSortFields = ["name", "code", "createdAt", "updatedAt"];
-      const orderField = allowedSortFields.includes(sortBy)
-        ? sortBy
-        : "createdAt";
-      const orderDirection = sortOrder === "asc" ? "asc" : "desc";
+    const allowedSortFields = ["name", "code", "createdAt", "updatedAt"];
+    const orderField = allowedSortFields.includes(sortBy)
+      ? sortBy
+      : "createdAt";
+    const orderDirection = sortOrder === "asc" ? "asc" : "desc";
 
-      const where: any = { isDeleted: false };
+    const where: any = { isDeleted: false };
 
-      if (active !== undefined) where.isActive = active;
-      if (createdBy) where.createdBy = createdBy;
-      if (updatedBy) where.updatedBy = updatedBy;
-      if (gInsurerId) where.gInsurerId = gInsurerId;
-      if (gFinancerId) where.gFinancerId = gFinancerId;
+    if (active !== undefined) where.isActive = active;
+    if (createdBy) where.createdBy = createdBy;
+    if (updatedBy) where.updatedBy = updatedBy;
+    if (gInsurerId) where.gInsurerId = gInsurerId;
+    if (gFinancerId) where.gFinancerId = gFinancerId;
 
-      if (searchTerm) {
-        where.OR = [
-          { name: { contains: searchTerm, mode: "insensitive" } },
-          { code: { contains: searchTerm, mode: "insensitive" } },
-        ];
-      }
-
-      const selectFields = dropdown
-        ? {
-            id: true,
-            gInsurerId: true,
-            gFinancerId: true,
-            code: true,
-            name: true,
-          }
-        : {
-            id: true,
-            gInsurerId: true,
-            gFinancerId: true,
-            code: true,
-            name: true,
-            isActive: true,
-            isDeleted: true,
-            createdBy: true,
-            updatedBy: true,
-            createdAt: true,
-            updatedAt: true,
-          };
-
-      const [items, totalItems] = await Promise.all([
-        this.repo.findAll("insurerFinancer", {
-          skip,
-          take: limit,
-          where,
-          orderBy: { [orderField]: orderDirection },
-          select: selectFields,
-        }),
-        this.repo.count("insurerFinancer", where),
-      ]);
-
-      // Enrich all items with additional data
-      const enrichedItems = await Promise.all(
-        items.map((item) => this.enrichFinancerData(item))
-      );
-
-      return { items: enrichedItems, totalItems };
-    } catch (error) {
-      ResponseFactory.internalError(
-        `Failed to list financers: ${error.message}`
-      );
+    if (searchTerm) {
+      where.OR = [
+        { name: { contains: searchTerm, mode: "insensitive" } },
+        { code: { contains: searchTerm, mode: "insensitive" } },
+      ];
     }
-  }
 
+    const selectFields = dropdown
+      ? {
+          id: true,
+          gInsurerId: true,
+          gFinancerId: true,
+          code: true,
+          name: true,
+        }
+      : {
+          id: true,
+          gInsurerId: true,
+          gFinancerId: true,
+          code: true,
+          name: true,
+          isActive: true,
+          isDeleted: true,
+          createdBy: true,
+          updatedBy: true,
+          createdAt: true,
+          updatedAt: true,
+        };
+
+    const [items, totalItems] = await Promise.all([
+      this.repo.findAll("insurerFinancer", {
+        skip,
+        take:limit,
+        where,
+        orderBy: { [orderField]: orderDirection },
+        select: selectFields,
+      }),
+      dropdown ? Promise.resolve(0) : this.repo.count("insurerFinancer", where),
+    ]);
+
+    const enrichedItems = await Promise.all(
+      (items as any[]).map(async (item: any) => { 
+        try {
+          const enriched = await this.enrichFinancerData(item);
+          if (!enriched.gInsurerName || !enriched.gFinancerName) {
+            return null;
+          }
+          return enriched;
+        } catch (error: any) {
+          this.logger.error(
+            { action: "ENRICH_FINANCER_ERROR", itemId: item.id, error: error.message },
+            "Error enriching financer data"
+          );
+          return null;
+        }
+      })
+    );
+
+    const validItems = enrichedItems.filter(Boolean);
+
+    if (dropdown) {
+      return {
+        items: validItems,
+        totalItems: validItems.length,
+        currentPage: 1,
+        limit: validItems.length,
+        totalPages: 1,
+      };
+    }
+
+    return {
+      items: validItems,
+      totalItems:  validItems.length,
+      currentPage:page,
+      limit,
+      totalPages: Math.ceil((totalItems as number) / limit),
+    };
+  } catch (error: any) {
+    throw ResponseFactory.internalError(
+      `Failed to list financers: ${error.message}`
+    );
+  }
+}
   async deleteFinancer(ids: string[], meta?: any) {
     try {
       const existing: any = await this.repo.findAll("insurerFinancer", {

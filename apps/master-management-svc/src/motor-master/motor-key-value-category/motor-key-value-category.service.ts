@@ -166,9 +166,9 @@ export class MotorKeyValueCategoryService {
 
   async getCategoryKeyValue(id: string, meta?: any) {
     try {
-      const category = await this.repo.findFirst<MotorKeyValueCategory>(
+      const category = await this.repo.findActiveById<MotorKeyValueCategory>(
         'motorKeyValueCategory',
-        { id, isDeleted: false }
+         id
       );
 
       if (!category) {

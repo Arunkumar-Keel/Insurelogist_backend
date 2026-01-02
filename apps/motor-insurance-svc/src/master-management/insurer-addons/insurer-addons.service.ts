@@ -10,7 +10,6 @@ import {
 } from "./interface/insurer-addon.interface";
 import {
   buildQueryOptions,
-  DROPDOWN_FIELDS,
 } from "@app/shared/utils/query-utils";
 import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 import type { Logger } from "pino";
@@ -174,9 +173,9 @@ export class InsurerAddonsService {
 
   async getInsurerAddon(id: string, meta?: any) {
     try {
-      const addon = await this.repo.findOne<InsurerAddon>("insurerAddon", {
+      const addon = await this.repo.findActiveById<InsurerAddon>("insurerAddon", 
         id,
-      });
+      );
 
       if (!addon) {
         this.logger.warn(
@@ -237,12 +236,10 @@ export class InsurerAddonsService {
         throw ResponseFactory.notFound(`Addon with ID ${id} not found: General addon not found`);
       }
 
-      // Check product only if mapping exists with productId
       if (mapping?.gProductId && !product?.keyName) {
         throw ResponseFactory.notFound(`Addon with ID ${id} not found: Product not found`);
       }
 
-      // Check policy type only if mapping exists with policyTypeId
       if (mapping?.gPolicyTypeId && !policyType?.keyName) {
         throw ResponseFactory.notFound(`Addon with ID ${id} not found: Policy type not found`);
       }

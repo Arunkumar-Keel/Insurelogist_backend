@@ -135,9 +135,9 @@ export class GeneralCoverageService {
 
   async getGeneralCoverage(id: string, meta?: any) {
     try {
-      const coverage = await this.repo.findFirst<GeneralCoverage>(
+      const coverage = await this.repo.findActiveById<GeneralCoverage>(
         'generalCoverage',
-        { id, isDeleted: false }
+        id,
       );
       if (!coverage) {
         this.logger.warn(
