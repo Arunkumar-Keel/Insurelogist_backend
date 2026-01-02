@@ -30,7 +30,6 @@ const excelDir = path.join(__dirname, "..", "..", "..", "seeders", "master-manag
       console.log(`\nRunning seeder for ${moduleName}...`);
 
       const filePath = path.join(excelDir, moduleName);
-
       const rows = readFileWithoutExt(filePath); 
 
       const result = await seeder.seedModule(moduleName, rows);

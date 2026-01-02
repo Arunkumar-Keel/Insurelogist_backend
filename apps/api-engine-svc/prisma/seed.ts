@@ -35,13 +35,7 @@ async function main() {
     'apiRegistry',
     'apiEndpoint',
     'apiOperation',
-    // 'workflowDictionary',
-    // 'workflowStep',
-    // 'workflowStepDependency',
-    // 'workflowBinding',
-    // 'workflowStepFieldMapping',
-    // 'workflowInstance',
-    // 'workflowStepInstance',
+   
   ];
 
   const excelDir = path.join(__dirname, '..', '..', '..', 'seeders', 'api-engine');  

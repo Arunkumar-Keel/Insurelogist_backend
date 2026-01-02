@@ -8,6 +8,7 @@ import { WorkflowBindingModule } from "./workflow-binding/workflow-binding.modul
 import { WorkFlowStepsModule } from "./workFlow-steps/workFlow-steps.module";
 import { WorkFlowStepDependencyModule } from "./workFlow-stepDependency/workflow-step-dependency.module";
 import { StatusModule } from "./status/status.module";
+import { WorkFlowOrchestratorModule } from "./orchestrator/workFlowOrchestrator.module";
 
 @Module({
   imports: [    
@@ -20,6 +21,7 @@ import { StatusModule } from "./status/status.module";
     WorkFlowStepsModule,
     WorkFlowStepDependencyModule,
     StatusModule,
+    WorkFlowOrchestratorModule,
   ],
 })
 export class OrchestrationModule {}
