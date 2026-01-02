@@ -638,7 +638,6 @@ export class InsurerRegistryService {
         },
       },
     });
-console.log(registry,"rnjnjnjnjjn")
     const mappedRegistry = await this.mapRegistryToResponse(registry);
 
     const companyName = await this.getInsurerCompanyName(registry.gInsurerId);

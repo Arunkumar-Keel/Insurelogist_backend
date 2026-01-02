@@ -16,7 +16,6 @@ export class MasterSeederService extends BaseSeederService {
 
     for (const rawRow of rows) {
       const row = this.normalizeRow(rawRow);
-
       try {
         const success = await this.genericInsert(moduleName, row);
         success ? inserted++ : skipped++;
