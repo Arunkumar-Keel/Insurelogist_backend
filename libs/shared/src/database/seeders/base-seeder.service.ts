@@ -16,34 +16,38 @@ export abstract class BaseSeederService {
   getSeederConfig?(): Record<string, any>;
 
 protected normalizeRow(row: any) {
+  
   const newRow: any = { ...row };
-
   for (const key of Object.keys(newRow)) {
     let val = newRow[key];
 
+    // null / undefined
     if (val === null || val === undefined) {
       newRow[key] = null;
       continue;
     }
 
+    // non-string (already parsed by csv/xlsx)
     if (typeof val !== 'string') {
       newRow[key] = val;
       continue;
     }
 
+    // trim
     val = val.trim();
 
-    if (val === '') {
-      newRow[key] = null;
-      continue;
-    }
-
-    // remove wrapping quotes
+    // remove wrapping quotes FIRST ✅
     if (
       (val.startsWith('"') && val.endsWith('"')) ||
       (val.startsWith("'") && val.endsWith("'"))
     ) {
       val = val.slice(1, -1).trim();
+    }
+
+    // empty string → null
+    if (val === '') {
+      newRow[key] = null;
+      continue;
     }
 
     const lower = val.toLowerCase();
@@ -58,32 +62,33 @@ protected normalizeRow(row: any) {
       continue;
     }
 
-    // 🚫 VERSION MUST STAY STRING
+    // version must stay string
     if (key === 'version') {
       newRow[key] = val;
       continue;
     }
 
-    // number (ONLY pure numbers)
+    // number (pure integer)
     if (/^-?\d+$/.test(val)) {
       newRow[key] = Number(val);
       continue;
     }
 
-    // dd-mm-yyyy or dd-mm-yyyy HH:mm[:ss]
-    const dateTimeRegex =
-      /^(\d{2})-(\d{2})-(\d{4})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?$/;
+    // ✅ yyyy-mm-dd HH:mm:ss(.SSS)
+    const sqlDateRegex =
+      /^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?$/;
 
-    const match = val.match(dateTimeRegex);
-    if (match) {
-      const [, dd, mm, yyyy, hh = '0', min = '0', ss = '0'] = match;
+    const sqlMatch = val.match(sqlDateRegex);
+    if (sqlMatch) {
+      const [, yyyy, mm, dd, hh, min, ss, ms = '0'] = sqlMatch;
       const date = new Date(
         Number(yyyy),
         Number(mm) - 1,
         Number(dd),
         Number(hh),
         Number(min),
-        Number(ss)
+        Number(ss),
+        Number(ms)
       );
       if (!isNaN(date.getTime())) {
         newRow[key] = date;
@@ -92,12 +97,10 @@ protected normalizeRow(row: any) {
     }
 
     // ISO date
-    if (val.includes('T')) {
-      const iso = new Date(val);
-      if (!isNaN(iso.getTime())) {
-        newRow[key] = iso;
-        continue;
-      }
+    const iso = new Date(val);
+    if (!isNaN(iso.getTime())) {
+      newRow[key] = iso;
+      continue;
     }
 
     // JSON
@@ -116,6 +119,7 @@ protected normalizeRow(row: any) {
 
   return newRow;
 }
+
 
 
 
@@ -169,9 +173,9 @@ protected normalizeRow(row: any) {
   }
 
   const existing =
-    Object.keys(where).length > 1
-      ? await this.repo.findFirst(table, where)
-      : null;
+  Object.keys(where).length > 1  
+    ? await this.repo.findFirst(table, where)
+    : null;
 
   if (existing) {
     return false;
