@@ -726,9 +726,7 @@ export class FieldDictionaryService {
 
   const query: any = { where, orderBy, include: { dataType: true, widgetType: true, fieldCategory: true } };
 
-  if (!dropdown && take) query.take = take;
-  if (!dropdown && skip) query.skip = skip;
-
+ 
   const [items] = await Promise.all([
     this.repo.findAll<any>("fieldDictionary", query),
     this.repo.count<any>("fieldDictionary", where),

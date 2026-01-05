@@ -6,7 +6,6 @@ import type { Logger } from 'pino';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import { resolveNextAction } from '@app/shared/utils/resolve-next-action';
 import { WorkflowCancel, WorkflowComplete, WorkflowPause, WorkflowResume } from './dto/workflow-pause.dto';
-import { RpcException } from '@nestjs/microservices';
 
 @Injectable()
 export class StatusService {
@@ -52,9 +51,10 @@ export class StatusService {
         { id: instance.workflowDictionaryId, isDeleted: false },
         { code: true },
       );
+      console.log(instance,"instance");
       const workflowStatus = await this.repo.findFirst<any>(
         'orchestKeyValueStore',
-        { id: instance.workflowStatusId, isDeleted: false },
+        { id: instance.workflowStatus, isDeleted: false },
         { keyName: true, code: true },
       );
 
