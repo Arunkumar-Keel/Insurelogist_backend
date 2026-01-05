@@ -55,9 +55,8 @@ async function main() {
         console.log(`\nRunning seeder for ${moduleName}...`);
   
         const filePath = path.join(excelDir, moduleName);
-        console.log('Looking for file base path:', filePath);
   
-        const rows = readFileWithoutExt(filePath); // this function automatically picks .xlsx, .xls, or .csv
+        const rows = readFileWithoutExt(filePath); 
   
         const result = await seeder.seedModule(moduleName, rows);
         console.log(`${moduleName} → inserted: ${result.inserted}, skipped: ${result.skipped}\n`);

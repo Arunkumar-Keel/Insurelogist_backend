@@ -59,7 +59,7 @@ id,name,gProductId,gSubProductId,apiCategoryId,schemaTypeId,version,jsonSchema,c
     ""DeliveryOrRegistrationDate""
   ],
   ""additionalProperties"": false
-}",,,,TRUE,FALSE,,,,"""2025-12-04T15:03:05.709Z""","""2025-12-04T15:03:05.709Z""",
+}",,"""2025-12-04T15:03:05.709Z""",,TRUE,FALSE,,,,"""2025-12-04T15:03:05.709Z""","""2025-12-04T15:03:05.709Z""",
 00b398d1-abd4-498b-aed8-a4250ec8888c,ICIC_QUOTE_RES,683ce302-7eae-404c-ae21-21059d07a283,,d283fa5d-2809-498a-8f13-d92085ff8288,871436f3-2fc6-4fa1-a265-26b2b91f4540,"""1.0""","{
   ""title"": ""ICIC_QUOTE_RES"",
   ""type"": ""object"",
@@ -124,4 +124,4 @@ id,name,gProductId,gSubProductId,apiCategoryId,schemaTypeId,version,jsonSchema,c
   },
   ""required"": [""correlationId"", ""generalInformation""],
   ""additionalProperties"": false
-}",,,,TRUE,FALSE,,,,"""2025-12-04T15:03:05.709Z""","""2025-12-04T15:03:05.709Z""",
+}",,"""2025-12-04T15:03:05.709Z""",,TRUE,FALSE,,,,2025-12-04T15:03:05.709Z,2025-12-04T15:03:05.709Z,
