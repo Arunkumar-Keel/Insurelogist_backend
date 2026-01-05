@@ -633,8 +633,8 @@ message CreateWorkflowDictionaryRequest {
   optional string workflowCategoryId = 5;
   optional string description = 6;
   string version = 7;
-  optional string effective_from = 8;
-  optional string effective_to = 9;
+  optional string effectiveFrom = 8;
+  optional string effectiveTo = 9;
   optional bool isActive = 10;
   optional string gSubProductId=11;
 }
