@@ -7,6 +7,7 @@ import {
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { ResponseFactory } from "@app/shared";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
+import { safe } from "@app/shared/utils/safe-execute";
 
 @Injectable()
 export class InsurerVariantService {
@@ -110,35 +111,51 @@ export class InsurerVariantService {
   }
 
   async getVariant(id: string) {
-    const variant: any = await this.repo.findUnique("insurerVariant", {
-      where: { id, isDeleted: false },
-      include: {
-        model: { select: { name: true } },
-        fuelType: { select: { keyName: true } },
-        bodyType: { select: { name: true } },
-        bodyStyle: { select: { name: true } },
-      },
+   const variant: any = await this.repo.findActiveById("insurerVariant", id, undefined, {
+      model: { select: { name: true,isDeleted:true } },
+      fuelType: { select: { keyName: true,isDeleted:true } },
+      bodyType: { select: { name: true,isDeleted:true } },
+      bodyStyle: { select: { name: true,isDeleted:true } },
     });
-
     if (!variant)
       throw ResponseFactory.notFound(`Variant with ID ${id} not found`);
 
     const [insurer, masterVariant] = await Promise.all([
-      this.grpcValidator.verify(
+      variant.gInsurerId?safe (this.grpcValidator.verify(
         "masters",
         "GetInsurer",
         { id: variant.gInsurerId },
         "insurer master",
         { returnData: true }
-      ),
-      this.grpcValidator.verify(
+      )):null,
+     variant.mVariantId?safe(this.grpcValidator.verify(
         "masters",
         "GetVariant",
         { id: variant.mVariantId },
         "motor variant",
         { returnData: true }
-      ),
+      )):null,
     ]);
+
+    // Validate essential related data exists
+    if (!insurer?.companyName || !masterVariant?.name) {
+      return ResponseFactory.notFound(`Variant with ID ${id} not found`);
+    }
+    if (variant.model && variant.model.isDeleted) {
+    return ResponseFactory.notFound(`Variant with ID ${id} not found - Model is deleted`);
+  }
+  
+  if (variant.fuelType && variant.fuelType.isDeleted) {
+    return ResponseFactory.notFound(`Variant with ID ${id} not found - Fuel Type is deleted`);
+  }
+  
+  if (variant.bodyType && variant.bodyType.isDeleted) {
+    return ResponseFactory.notFound(`Variant with ID ${id} not found - Body Type is deleted`);
+  }
+  
+  if (variant.bodyStyle && variant.bodyStyle.isDeleted) {
+    return ResponseFactory.notFound(`Variant with ID ${id} not found - Body Style is deleted`);
+  }
 
     return {
       ...variant,
@@ -258,7 +275,7 @@ export class InsurerVariantService {
     };
   }
 
-  async listVariants(filters: {
+ async listVariants(filters: {
     page: number;
     limit: number;
     searchTerm?: string;
@@ -280,8 +297,8 @@ export class InsurerVariantService {
     updatedBy?: string;
   }) {
     const {
-      page,
-      limit,
+      page = 1,
+      limit = 10,
       searchTerm,
       sortBy = "createdAt",
       sortOrder = "desc",
@@ -300,8 +317,11 @@ export class InsurerVariantService {
       createdBy,
       updatedBy,
     } = filters;
+    const validatedPage = Math.max(1, page);
+    const validatedLimit = Math.max(1, limit);
+    const skip = dropdown ? undefined : (validatedPage - 1) * validatedLimit;
+    const take = dropdown ? undefined : validatedLimit;
 
-    const skip = (page - 1) * limit;
     const allowedSortFields = [
       "name",
       "code",
@@ -338,67 +358,133 @@ export class InsurerVariantService {
       ];
     }
 
+    const selectInclude: any = dropdown 
+      ? {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            iModelId: true,
+            model: { select: { name: true ,isDeleted:true} },
+            gInsurerId: true,
+            mVariantId: true,
+          }
+        }
+      : {
+          include: {
+            model: { select: { name: true,isDeleted:true } },
+            fuelType: { select: { keyName: true,isDeleted:true  } },
+            bodyType: { select: { name: true,isDeleted:true  } },
+            bodyStyle: { select: { name: true,isDeleted:true  } },
+          }
+        };
+
     const [items, totalItems] = await Promise.all([
       this.repo.findAll("insurerVariant", {
-        skip,
-        take: limit,
         where,
+        skip,
+        take,
         orderBy: { [orderField]: orderDirection },
-        include: dropdown
-          ? { model: { select: { name: true } } }
-          : {
-              model: { select: { name: true } },
-              fuelType: { select: { keyName: true } },
-              bodyType: { select: { name: true } },
-              bodyStyle: { select: { name: true } },
-            },
+        ...selectInclude,
       }),
-      this.repo.count("insurerVariant", where),
+      dropdown ? Promise.resolve(0) : this.repo.count("insurerVariant", where),
     ]);
 
-    if (dropdown) {
-      const enhancedItems = items.map((item: any) => ({
-        id: item.id,
-        code: item.code,
-        name: item.name,
-        iModelId: item.iModelId,
-        iModelName: item.model?.name || null,
-      }));
-      return { items: enhancedItems, totalItems };
-    }
-
-    const enhancedItems = await Promise.all(
+    const enrichedItems = await Promise.all(
       items.map(async (item: any) => {
-        const [insurer, masterVariant] = await Promise.all([
-          this.grpcValidator.verify(
-            "masters",
-            "GetInsurer",
-            { id: item.gInsurerId },
-            "insurer master",
-            { returnData: true }
-          ),
-          this.grpcValidator.verify(
-            "masters",
-            "GetVariant",
-            { id: item.mVariantId },
-            "motor variant",
-            { returnData: true }
-          ),
-        ]);
+        try {
+          if (item.model?.isDeleted) {
+            return null;
+          }
+          
+          if (item.fuelType?.isDeleted) {
+            return null;
+          }
+          
+          if (item.bodyType?.isDeleted) {
+            return null;
+          }
+          
+          if (item.bodyStyle?.isDeleted) {
+            return null;
+          }
+          const [insurer, masterVariant] = await Promise.all([
+            safe(this.grpcValidator.verify(
+              "masters",
+              "GetInsurer",
+              { id: item.gInsurerId },
+              "insurer master",
+              { returnData: true }
+            )),
+            safe(this.grpcValidator.verify(
+              "masters",
+              "GetVariant",
+              { id: item.mVariantId },
+              "motor variant",
+              { returnData: true }
+            )),
+          ]);
 
-        return {
-          ...item,
-          iModelName: item.model?.name || null,
-          iFuelTypeName: item.fuelType?.keyName || null,
-          iBodyTypeName: item.bodyType?.name || null,
-          iBodyStyleName: item.bodyStyle?.name || null,
-          gInsurerName: insurer?.companyName || null,
-          mVariantName: masterVariant?.name || null,
-        };
+          if (!insurer?.companyName || !masterVariant?.name) {
+            return null;
+          }
+
+          const baseData: any = {
+            id: item.id,
+            code: item.code,
+            name: item.name,
+            gInsurerId: item.gInsurerId,
+            gInsurerName: insurer?.companyName || null,
+            mVariantId: item.mVariantId,
+            mVariantName: masterVariant?.name || null,
+            iModelId: item.iModelId,
+            iModelName: item.model?.name || null,
+            isActive: item.isActive,
+            isDeleted: item.isDeleted,
+            createdAt: item.createdAt,
+            updatedAt: item.updatedAt,
+          };
+
+          if (!dropdown) {
+            baseData.iFuelTypeId = item.iFuelTypeId;
+            baseData.iFuelTypeName = item.fuelType?.keyName || null;
+            baseData.iBodyTypeId = item.iBodyTypeId;
+            baseData.iBodyTypeName = item.bodyType?.name || null;
+            baseData.iBodyStyleId = item.iBodyStyleId;
+            baseData.iBodyStyleName = item.bodyStyle?.name || null;
+            baseData.engineCapacity = item.engineCapacity;
+            baseData.seatCapacity = item.seatCapacity;
+            baseData.carryingCapacity = item.carryingCapacity;
+            baseData.wheels = item.wheels;
+            baseData.launchYear = item.launchYear;
+          }
+
+          return baseData;
+        } catch {
+          return null;
+        }
       })
     );
 
-    return { items: enhancedItems, totalItems };
+    const validItems = enrichedItems.filter(Boolean);
+
+    if (dropdown) {
+      return {
+        items: validItems,
+        totalItems: validItems.length,
+        currentPage: 1,
+        limit: validItems.length,
+        totalPages: 1,
+      };
+    }
+
+    return {
+      items: validItems,
+      totalItems: validItems.length,
+      currentPage: validatedPage,
+      limit: validatedLimit,
+      totalPages: Math.ceil((totalItems as number) / validatedLimit),
+    };
   }
 
   async deleteVariant(ids: string[]) {

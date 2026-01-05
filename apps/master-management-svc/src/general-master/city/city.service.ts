@@ -59,7 +59,7 @@ export class CityService {
         name: dto.name,
         displayName: `${dto.name} (${district.name})`,
         isActive: dto.isActive ?? true,
-        createdBy:meta?.createdBy,
+        createdBy: meta?.createdBy,
       };
       const newCity = await this.repo.create<GeneralCity, Partial<GeneralCity>>(
         'generalCity',
@@ -109,18 +109,16 @@ export class CityService {
 
   async getCity(id: string, meta?: any) {
     try {
-      const city = await this.repo.findFirst<GeneralCity>('generalCity', {
+      const city = await this.repo.findActiveById<GeneralCity>('generalCity',
         id,
-        isDeleted: false,
-      });
-
+      );
       if (!city) {
         this.logger.warn(
           { action: 'GET_CITY_NOT_FOUND', cityId: id },
           `City with ID ${id} not found`
         );
 
-       
+
         return ResponseFactory.notFound(`City with ID ${id} not found`);
       }
       const district = city.districtId
@@ -368,7 +366,7 @@ export class CityService {
 
         if (duplicate && duplicate.id !== id) {
           this.logger.warn({ action: 'UPDATE_CITY_DUPLICATE', name: finalName });
-         
+
           return ResponseFactory.conflict(ResponseMessages.GENERAL_CITY.ALREADY_EXISTS);
         }
       }
@@ -379,7 +377,7 @@ export class CityService {
 
       if (!district) {
         this.logger.warn({ action: 'UPDATE_CITY_DISTRICT_NOT_FOUND', districtId: finalDistrictId });
-      
+
         return ResponseFactory.notFound(ResponseMessages.GENERAL_DISTRICT.NOT_FOUND);
       }
       const displayName = `${finalName} (${district.name})`;
@@ -391,8 +389,8 @@ export class CityService {
           name: finalName,
           displayName,
           isActive: dto.isActive ?? existing.isActive,
-          updatedAt:new Date(),
-          updatedBy:meta?.updatedBy
+          updatedAt: new Date(),
+          updatedBy: meta?.updatedBy
         }
       );
       this.logger.info(
@@ -465,7 +463,7 @@ export class CityService {
           `Cities with IDs ${notFoundIds.join(', ')} not found or already deleted`
         );
       }
-       await this.repo.updateMany(
+      await this.repo.updateMany(
         'generalCity',
         { id: { in: foundIds } },
         {

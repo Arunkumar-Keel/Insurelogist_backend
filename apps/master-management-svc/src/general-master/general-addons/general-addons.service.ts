@@ -145,10 +145,9 @@ export class GeneralAddonsService {
 
   async getGeneralAddons(id: string, meta?: any) {
     try {
-      const addon = await this.repo.findFirst<GeneralAddon>('generalAddon', {
+      const addon = await this.repo.findActiveById<GeneralAddon>('generalAddon',
         id,
-        isDeleted: false,
-      });
+      );
 
       if (!addon) {
         this.logger.warn(

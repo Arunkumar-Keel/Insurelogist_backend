@@ -160,37 +160,38 @@ service MotorInsuranceService {
 message Empty {}
 
 message ListPaginationRequest {
-  int32 page = 1;
-  int32 limit = 2;
+  optional int32 page = 1;
+  optional int32 limit = 2;
   map<string, string> filters = 3;
-  bool parent = 4;
+  optional bool parent = 4;
+  optional bool dropdown=5;
 }
 
 // ---------------- Key value category & store ----------------
 message CreateInsKeyValCatRequest {
-  string gInsurerId = 1;
+ optional string gInsurerId = 1;
   string categoryName = 2;
-  string description = 3;
+ optional string description = 3;
   bool isActive = 4;
   bool isDeleted = 5;
   string createdBy = 6;
   string code=7;
-  string parentCategoryId=8;
+ optional string parentCategoryId=8;
   RequestMetadata meta =9;
 
 }
 message GetInsKeyValCatRequest { string id = 1;   RequestMetadata meta =2;
 }
 message UpdateInsKeyValCatRequest {
-  string id = 1;
-  string gInsurerId = 2;
-  string categoryName = 3;
-  string description = 4;
-  bool isActive = 5;
-  bool isDeleted = 6;
-  string updatedBy = 7;
-  string parentCategoryId=8;
-  RequestMetadata meta =9;
+ optional string id = 1;
+optional  string gInsurerId = 2;
+ optional string categoryName = 3;
+ optional string description = 4;
+ optional bool isActive = 5;
+optional  bool isDeleted = 6;
+optional  string updatedBy = 7;
+optional  string parentCategoryId=8;
+ optional RequestMetadata meta =9;
 
 
 }
@@ -221,22 +222,22 @@ message InsKeyValCatListResponse {
   int32 currentPage = 4;
 }
 message ListKeyValueStoreRequest {
-  int32 page = 1;
-  int32 limit = 2;
-  string categoryId = 3;
-  string keyName = 4;
-  bool isActive = 5;
-  string createdBy = 6;
-  string updatedBy = 7;
-  bool isDeleted = 8;
-  bool dropdown = 9;                  
-  string sortBy = 10;                  
-  string sortOrder = 11;               
-  string searchTerm = 12;  
-  bool parent =13;  
-  string parentKeyId=14;
-  string code=15;
-  string gInsurerId=16;          
+ optional int32 page = 1;
+ optional int32 limit = 2;
+ optional string categoryId = 3;
+ optional string keyName = 4;
+ optional bool isActive = 5;
+ optional string createdBy = 6;
+ optional string updatedBy = 7;
+ optional bool isDeleted = 8;
+ optional bool dropdown = 9;                  
+ optional string sortBy = 10;                  
+ optional string sortOrder = 11;               
+ optional string searchTerm = 12;  
+ optional bool parent =13;  
+ optional string parentKeyId=14;
+ optional string code=15;
+ optional string gInsurerId=16;          
 }
 
 // Key value store
@@ -246,7 +247,7 @@ message CreateInsKeyValStoreRequest {
   string baseKvsId = 3;
   string code = 4;
   string keyName = 5;
-  string parentKeyId = 6;
+ optional string parentKeyId = 6;
   bool isActive = 7;
   bool isDeleted = 8;
   string createdBy = 9;
@@ -255,17 +256,17 @@ message CreateInsKeyValStoreRequest {
 }
 message GetInsKeyValStoreRequest { string id = 1;  RequestMetadata meta =2; }
 message UpdateInsKeyValStoreRequest {
-  string id = 1;
-  string gInsurerId = 2;
-  string categoryId = 3;
-  string baseKvsId = 4;
-  string code = 5;
-  string keyName = 6;
-  string parentKeyId = 7;
-  bool isActive = 8;
-  bool isDeleted = 9;
-  string updatedBy = 10;
-  RequestMetadata meta =11;
+ optional string id = 1;
+ optional string gInsurerId = 2;
+ optional string categoryId = 3;
+ optional string baseKvsId = 4;
+ optional string code = 5;
+ optional string keyName = 6;
+ optional string parentKeyId = 7;
+ optional bool isActive = 8;
+ optional bool isDeleted = 9;
+ optional string updatedBy = 10;
+ optional RequestMetadata meta =11;
 
 }
 message DeleteInsKeyValStoreRequest {repeated string ids = 1;  RequestMetadata meta =2;
@@ -379,12 +380,12 @@ message CreateInsurerCountryRequest {
 
 }
 message UpdateInsurerCountryRequest {
-  string id = 1;
-  string code = 2;
-  string name = 3;
-  string countryCode = 4;
-  bool isActive = 5;
-  RequestMetadata meta =6;
+ optional string id = 1;
+ optional string code = 2;
+ optional string name = 3;
+ optional string countryCode = 4;
+ optional bool isActive = 5;
+ optional RequestMetadata meta =6;
 
 }
 message DeleteInsurerCountryRequest {repeated string ids = 1;  RequestMetadata meta =2;
@@ -392,16 +393,16 @@ message DeleteInsurerCountryRequest {repeated string ids = 1;  RequestMetadata m
 message GetInsurerCountryRequest { string id = 1;   RequestMetadata meta =2;
 }
 message ListInsurerCountryRequest {
-  int32 page = 1;
-  int32 limit = 2;
-  string name = 3;
-  string code = 4;
-  string gCountryId = 5;
-  string gInsurerId = 6;
-  bool isActive = 7;
-  bool isDeleted = 8;
-  string searchTerm = 9;
-  bool dropdown = 10;
+ optional int32 page = 1;
+ optional int32 limit = 2;
+ optional string name = 3;
+ optional string code = 4;
+ optional string gCountryId = 5;
+ optional string gInsurerId = 6;
+ optional bool isActive = 7;
+ optional bool isDeleted = 8;
+ optional string searchTerm = 9;
+ optional bool dropdown = 10;
 }
 message InsurerCountry {
   string id = 1;
@@ -438,13 +439,13 @@ message CreateInsurerStateRequest {
 
 }
 message UpdateInsurerStateRequest {
-  string id = 1;
-  string code = 2;
-  string name = 3;
-  string stateCode = 4;
-  string iCountryId = 5;
-  bool isActive = 6;
-  RequestMetadata meta =7;
+  optional string id = 1;
+ optional string code = 2;
+ optional string name = 3;
+ optional string stateCode = 4;
+ optional string iCountryId = 5;
+ optional bool isActive = 6;
+ optional RequestMetadata meta =7;
 
 }
 message DeleteInsurerStateRequest { repeated string ids = 1;  RequestMetadata meta =2;
@@ -452,16 +453,16 @@ message DeleteInsurerStateRequest { repeated string ids = 1;  RequestMetadata me
 message GetInsurerStateRequest { string id = 1;  RequestMetadata meta =2;
  }
 message ListInsurerStateRequest {
-  int32 page = 1;
-  int32 limit = 2;
-  string name = 3;
-  string code = 4;
-  string iCountryId = 5;
-  string gInsurerId = 6;
-  bool isActive = 7;
-  bool isDeleted = 8;
-  string searchTerm = 9;
-  bool dropdown = 10;
+ optional int32 page = 1;
+  optional int32 limit = 2;
+  optional string name = 3;
+  optional string code = 4;
+  optional string iCountryId = 5;
+  optional string gInsurerId = 6;
+  optional bool isActive = 7;
+  optional bool isDeleted = 8;
+  optional string searchTerm = 9;
+  optional bool dropdown = 10;
 }
 message InsurerState {
   string id = 1;
@@ -499,12 +500,12 @@ message CreateInsurerDistrictRequest {
 
 }
 message UpdateInsurerDistrictRequest {
-  string id = 1;
-  string code = 2;
-  string name = 3;
-  string iStateId = 4;
-  bool isActive = 5;
-  RequestMetadata meta =6;
+ optional string id = 1;
+ optional string code = 2;
+ optional string name = 3;
+ optional string iStateId = 4;
+ optional bool isActive = 5;
+ optional RequestMetadata meta =6;
 
 }
 message DeleteInsurerDistrictRequest { repeated string ids = 1;   RequestMetadata meta =2;
@@ -512,14 +513,14 @@ message DeleteInsurerDistrictRequest { repeated string ids = 1;   RequestMetadat
 message GetInsurerDistrictRequest { string id = 1;  RequestMetadata meta =2;
  }
 message ListInsurerDistrictRequest {
-  int32 page = 1;
-  int32 limit = 2;
-  string iStateId = 3;
-  string name = 4;
-  bool isActive = 5;
-  bool isDeleted = 6;
-  string searchTerm = 7;
-  bool dropdown = 8;
+ optional int32 page = 1;
+  optional int32 limit = 2;
+ optional string iStateId = 3;
+  optional string name = 4;
+ optional bool isActive = 5;
+ optional bool isDeleted = 6;
+ optional string searchTerm = 7;
+ optional bool dropdown = 8;
 }
 message InsurerDistrict {
   string id = 1;
@@ -556,12 +557,12 @@ message CreateInsurerCityRequest {
 
 }
 message UpdateInsurerCityRequest {
-  string id = 1;
-  string code = 2;
-  string name = 3;
-  string iDistrictId = 4;
-  bool isActive = 5;
-  RequestMetadata meta =6;
+ optional string id = 1;
+ optional string code = 2;
+ optional string name = 3;
+ optional string iDistrictId = 4;
+ optional bool isActive = 5;
+ optional RequestMetadata meta =6;
 
 }
 message DeleteInsurerCityRequest { repeated string ids = 1;  RequestMetadata meta =2;
@@ -569,15 +570,16 @@ message DeleteInsurerCityRequest { repeated string ids = 1;  RequestMetadata met
 message GetInsurerCityRequest { string id = 1; RequestMetadata meta =2;
 }
 message ListInsurerCityRequest {
-  int32 page = 1;
-  int32 limit = 2;
-  string searchTerm = 3;
-  bool dropdown = 4;
-  string countryId = 5;
-  string stateId = 6;
-  string districtId = 7;
-  bool isActive = 8;
-  bool isDeleted = 9;
+ optional int32 page = 1;
+ optional int32 limit = 2;
+ optional string searchTerm = 3;
+ optional bool dropdown = 4;
+ optional string countryId = 5;
+ optional string stateId = 6;
+ optional string districtId = 7;
+ optional bool isActive = 8;
+ optional bool isDeleted = 9;
+ optional string gInsurerId=10;
 }
 message InsurerCity {
   string id = 1;
@@ -613,12 +615,12 @@ message CreateInsurerPinCodeRequest {
   RequestMetadata meta =7;
 }
 message UpdateInsurerPinCodeRequest {
-  string id = 1;
-  string code = 2;
-  string pinCode = 3;
-  string iCityId = 4;
-  bool isActive = 5;
-  RequestMetadata meta =6;
+ optional string id = 1;
+optional  string code = 2;
+ optional string pinCode = 3;
+optional  string iCityId = 4;
+optional  bool isActive = 5;
+optional  RequestMetadata meta =6;
 
 }
 message DeleteInsurerPinCodeRequest { string ids = 1;  RequestMetadata meta =7;
@@ -626,14 +628,15 @@ message DeleteInsurerPinCodeRequest { string ids = 1;  RequestMetadata meta =7;
 message GetInsurerPinCodeRequest {  string id = 1;  RequestMetadata meta =7;
  }
 message ListInsurerPinCodeRequest {
-  int32 page = 1;
-  int32 limit = 2;
-  string pinCode = 3;
-  string iCityId = 4;
-  bool isActive = 5;
-  bool isDeleted = 6;
-  string searchTerm = 7;
-  bool dropdown = 8;
+ optional int32 page = 1;
+ optional int32 limit = 2;
+ optional string pinCode = 3;
+ optional string iCityId = 4;
+ optional bool isActive = 5;
+optional  bool isDeleted = 6;
+optional  string searchTerm = 7;
+ optional bool dropdown = 8;
+ optional string gInsurerId=9;
 }
 message InsurerPinCode {
   string id = 1;
@@ -664,30 +667,30 @@ message CreateInsurerRtoRequest {
   string code = 3;
   string rtoCode = 4;
   string rtoName = 5;
-  string iRtoRegionId = 6;
-  string iRtoZoneId = 7;
+ optional string iRtoRegionId = 6;
+ optional string iRtoZoneId = 7;
   string iCityId = 8;
   bool isActive = 9;
 }
 message UpdateInsurerRtoRequest {
-  string id = 1;
-  string code = 2;
-  string rtoCode = 3;
-  string rtoName = 4;
-  string iRtoRegionId = 5;
-  string iRtoZoneId = 6;
-  string iCityId = 7;
-  bool isActive = 8;
+optional  string id = 1;
+ optional string code = 2;
+ optional string rtoCode = 3;
+ optional string rtoName = 4;
+ optional string iRtoRegionId = 5;
+ optional string iRtoZoneId = 6;
+ optional string iCityId = 7;
+ optional bool isActive = 8;
 }
 message DeleteInsurerRtoRequest {repeated  string ids = 1; }
 message GetInsurerRtoRequest { string id = 1; }
 message ListInsurerRtoRequest {
-  int32 page = 1;
-  int32 limit = 2;
-  string iCityId = 3;
-  string iRtoRegionId = 4;
-  string iRtoZoneId = 5;
-  bool isActive = 6;
+ optional int32 page = 1;
+ optional int32 limit = 2;
+optional  string iCityId = 3;
+optional  string iRtoRegionId = 4;
+ optional string iRtoZoneId = 5;
+optional  bool isActive = 6;
 }
 message InsurerRto {
   string id = 1;
@@ -730,10 +733,10 @@ message CreateInsBankRequest {
   bool isActive = 5;
 }
 message UpdateInsBankRequest {
-  string id = 1;
-  string code = 2;
-  string name = 3;
-  bool isActive = 4;
+ optional string id = 1;
+ optional string code = 2;
+ optional string name = 3;
+ optional bool isActive = 4;
 }
 message DeleteInsBankRequest {repeated string ids = 1; }
 message GetInsBankRequest { string id = 1; }
@@ -765,17 +768,17 @@ message CreateBankBranchRequest {
   string gBankBranchId = 2;
   string code = 3;
   string name = 4;
-  string branchCode = 5;
+ optional string branchCode = 5;
   string iBankId = 6;
   bool isActive = 7;
 }
 message UpdateInsBankBranchRequest {
-  string id = 1;
-  string code = 2;
-  string name = 3;
-  string branchCode = 4;
-  string iBankId = 5;
-  bool isActive = 6;
+ optional string id = 1;
+ optional string code = 2;
+ optional string name = 3;
+ optional string branchCode = 4;
+ optional string iBankId = 5;
+ optional bool isActive = 6;
 }
 message DeleteBankBranchRequest {repeated string ids = 1; }
 message GetInsBankBranchRequest { string id = 1; }
@@ -816,11 +819,11 @@ message CreateInsFinancerRequest {
 
 }
 message UpdateInsFinancerRequest {
-  string id = 1;
-  string code = 2;
-  string name = 3;
-  bool isActive = 4;
-  RequestMetadata meta =5;
+ optional string id = 1;
+ optional string code = 2;
+ optional string name = 3;
+ optional bool isActive = 4;
+ optional RequestMetadata meta =5;
 
 }
 message DeleteInsFinancerRequest { repeated string ids = 1;  RequestMetadata meta =2;
@@ -857,11 +860,11 @@ message CreateInsMakeRequest {
   bool isActive = 5;
 }
 message UpdateInsMakeRequest {
-  string id = 1;
-  string mMakeId = 2;
-  string code = 3;
-  string name = 4;
-  bool isActive = 5;
+ optional string id = 1;
+ optional string mMakeId = 2;
+ optional string code = 3;
+ optional string name = 4;
+ optional bool isActive = 5;
 }
 message DeleteInsMakeRequest {repeated string ids = 1; }
 message GetInsMakeRequest { string id = 1; }
@@ -896,12 +899,12 @@ message CreateInsModelRequest {
   bool isActive = 6;
 }
 message UpdateInsModelRequest {
-  string id = 1;
-  string mModelId = 2;
-  string code = 3;
-  string name = 4;
-  string iMakeId = 5;
-  bool isActive = 6;
+optional  string id = 1;
+ optional string mModelId = 2;
+ optional string code = 3;
+ optional string name = 4;
+ optional string iMakeId = 5;
+ optional bool isActive = 6;
 }
 message DeleteInsModelRequest { repeated string ids = 1; }
 message GetInsModelRequest { string id = 1; }
@@ -937,30 +940,30 @@ message CreateInsVariantRequest {
   string name = 4;
   string iModelId = 5;
   string iFuelTypeId = 6;
-  string iBodyTypeId = 7;
-  string iBodyStyleId = 8;
-  int32 engineCapacity = 9;
-  int32 seatCapacity = 10;
-  int32 carryingCapacity = 11;
-  int32 wheels = 12;
-  int32 launchYear = 13;
+ optional string iBodyTypeId = 7;
+ optional string iBodyStyleId = 8;
+ optional int32 engineCapacity = 9;
+ optional int32 seatCapacity = 10;
+ optional int32 carryingCapacity = 11;
+optional  int32 wheels = 12;
+optional  int32 launchYear = 13;
   bool isActive = 14;
 }
 message UpdateInsVariantRequest {
-  string id = 1;
-  string mVariantId = 2;
-  string code = 3;
-  string name = 4;
-  string iModelId = 5;
-  string iFuelTypeId = 6;
-  string iBodyTypeId = 7;
-  string iBodyStyleId = 8;
-  int32 engineCapacity = 9;
-  int32 seatCapacity = 10;
-  int32 carryingCapacity = 11;
-  int32 wheels = 12;
-  int32 launchYear = 13;
-  bool isActive = 14;
+optional  string id = 1;
+ optional string mVariantId = 2;
+ optional string code = 3;
+optional  string name = 4;
+ optional string iModelId = 5;
+ optional string iFuelTypeId = 6;
+ optional string iBodyTypeId = 7;
+ optional string iBodyStyleId = 8;
+ optional int32 engineCapacity = 9;
+ optional int32 seatCapacity = 10;
+ optional int32 carryingCapacity = 11;
+ optional int32 wheels = 12;
+ optional int32 launchYear = 13;
+ optional bool isActive = 14;
 }
 message DeleteInsVariantRequest { repeated string ids = 1; }
 message GetInsVariantRequest { string id = 1; }
@@ -1011,12 +1014,12 @@ message CreateInsVehBodyTypeRequest {
 
 }
 message UpdateInsvechBodyTypeRequest {
-  string id = 1;
-  string mBodyTypeId = 2;
-  string code = 3;
-  string name = 4;
-  bool isActive = 5;
-  RequestMetadata meta =6;
+ optional string id = 1;
+ optional  string mBodyTypeId = 2;
+ optional string code = 3;
+ optional string name = 4;
+ optional bool isActive = 5;
+ optional RequestMetadata meta =6;
 
 }
 message DeleteInsvehBodyTypeRequest { repeated string ids = 1;  RequestMetadata meta =2;
@@ -1055,13 +1058,13 @@ message CreateInsVehBodyStyleRequest {
    RequestMetadata meta =7;
 }
 message UpdateInsvechBodyStyleRequest {
-  string id = 1;
-  string mBodyStyleId = 2;
-  string code = 3;
-  string name = 4;
-  string iBodyTypeId = 5;
-  bool isActive = 6;
-   RequestMetadata meta =7;
+ optional string id = 1;
+ optional string mBodyStyleId = 2;
+ optional string code = 3;
+ optional string name = 4;
+ optional string iBodyTypeId = 5;
+ optional bool isActive = 6;
+ optional  RequestMetadata meta =7;
 }
 message DeleteInsvehBodyStyleRequest { repeated string ids = 1; RequestMetadata meta =2; }
 message GetInsVechBodyStyleRequest { string id = 1; RequestMetadata meta =2; }
@@ -1102,14 +1105,14 @@ message CreateInsurerAddonRequest {
 
 }
 message UpdateInsurerAddonRequest {
-  string id = 1;
-  string gAddonId = 2;
-  string code = 3;
-  string name = 4;
-  bool isActive = 5;
-  string gPolicyTypeId=6;
-  string gProductId=7;
-    RequestMetadata meta =8;
+optional  string id = 1;
+optional  string gAddonId = 2;
+ optional string code = 3;
+ optional string name = 4;
+ optional bool isActive = 5;
+ optional string gPolicyTypeId=6;
+ optional string gProductId=7;
+ optional   RequestMetadata meta =8;
 
 }
 message GetInsurerAddonRequest { string id = 1;  RequestMetadata meta =2;
@@ -1168,15 +1171,15 @@ message CreateInsurerCoverageRequest {
 
 }
 message UpdateInsurerCoverageRequest {
-  string id = 1;
-  string gCoverageId = 2;
-  string code = 3;
-  string name = 4;
-  string gCoverageTypeId = 5;
-  bool isActive = 6;
-  RequestMetadata meta =7;
-  string gProductId = 8;
-  string gPolicyTypeId = 9;
+ optional string id = 1;
+ optional string gCoverageId = 2;
+ optional string code = 3;
+ optional string name = 4;
+ optional string gCoverageTypeId = 5;
+ optional bool isActive = 6;
+ optional RequestMetadata meta =7;
+ optional string gProductId = 8;
+ optional string gPolicyTypeId = 9;
 
 }
 message GetInsurerCoverageRequest { string id = 1;  RequestMetadata meta =2;
@@ -1184,11 +1187,14 @@ message GetInsurerCoverageRequest { string id = 1;  RequestMetadata meta =2;
 message DeleteInsurerCoverageRequest { repeated string ids = 1;  RequestMetadata meta =2;
  }
 message ListInsurerCoverageRequest {
-  int32 page = 1;
-  int32 limit = 2;
-  bool isActive = 3;
-  string searchTerm = 4;
-  bool dropdown = 5;
+ optional int32 page = 1;
+ optional int32 limit = 2;
+ optional bool isActive = 3;
+ optional string searchTerm = 4;
+ optional bool dropdown = 5;
+ optional string gInsurerId=6;
+ optional string gProductId=7;
+ optional string gPolicyTypeId=8;
 }
 message Coverage {
   string id = 1;
@@ -1237,27 +1243,28 @@ message CreateInsurerDiscountRequest {
 
 }
 message UpdateInsurerDiscountRequest {
-  string id = 1;
-  string gInsurerId = 2;
-  string gDiscountId = 3;
-  string code = 4;
-  string name = 5;
-  bool isActive = 6;
-  RequestMetadata meta = 7;
-  string gProductId = 8;
-  string gPolicyTypeId = 9;
+ optional string id = 1;
+ optional string gInsurerId = 2;
+ optional string gDiscountId = 3;
+ optional string code = 4;
+ optional string name = 5;
+ optional bool isActive = 6;
+ optional RequestMetadata meta = 7;
+ optional string gProductId = 8;
+ optional string gPolicyTypeId = 9;
 }
 message GetInsurerDiscountRequest { string id = 1;   RequestMetadata meta =2;
 }
 message DeleteInsurerDiscountRequest { repeated string ids = 1;  RequestMetadata meta =2;
  }
 message ListInsurerDiscountsRequest {
-  int32 page = 1;
-  int32 limit = 2;
-  string searchTerm = 3;
-  string gInsurerId = 4;
-  bool isActive = 5;
-  bool dropdown = 6;
+ optional int32 page = 1;
+ optional int32 limit = 2;
+ optional string searchTerm = 3;
+optional  string gInsurerId = 4;
+ optional bool isActive = 5;
+ optional bool dropdown = 6;
+ optional string gDiscountId=7;
 }
 message InsurerDiscount {
   string id = 1;
@@ -1384,11 +1391,11 @@ message CreateInsurerPreviousInsurerRequest {
   bool isActive = 6;
 }
 message UpdateInsurerPreviousInsurerRequest {
-  string id = 1;
-  string code = 2;
-  string prevInsurerName = 3;
-  string businessType = 4;
-  bool isActive = 5;
+ optional string id = 1;
+ optional string code = 2;
+ optional string prevInsurerName = 3;
+ optional string businessType = 4;
+ optional bool isActive = 5;
 }
 message GetInsurerPreviousInsurerRequest { string id = 1; }
 message DeleteInsurerPreviousInsurerRequest { repeated string ids = 1; }

@@ -56,41 +56,41 @@ export class InsurerCoverageController {
 async listInsurerCoverage(
   @Query() query: ListInsurerCoverageDto,
 ): Promise<BaseResponse<any>> {
-  const {
-    page = 1,
-    limit = 10,
+  let {
+    page,
+    limit,
     sortBy,
     sortOrder,
     dropdown = false,
-    searchTerm,
-    gInsurerId,
-    gProductId,
-    gPolicyTypeId,
+    isActive = true,
     ...filters
   } = query;
 
+  // Validate and sanitize pagination
+  const validatedPage = Math.max(1, Number(page) || 1);
+  const validatedLimit = Math.max(1, Number(limit) || 10);
+
   const result = await this.insurerCoverageService.listInsurerCoverage({
-    page: Number(page),
-    limit: Number(limit),
-    filters,
+    page: validatedPage,
+    limit: validatedLimit,
+    filters: {
+      ...filters,
+      ...(isActive !== undefined && { isActive }),
+    },
     sortBy,
     sortOrder,
-    searchTerm,
     dropdown,
-    gInsurerId,
-    gProductId,
-    gPolicyTypeId,
   });
 
   const {
     items = [],
     total = 0,
-    currentPage = page,
-    totalPages = Math.ceil(total / Number(limit)),
+    currentPage = validatedPage,
+    totalPages = Math.ceil(total / validatedLimit),
   } = result;
 
   return ResponseFactory.success(
-    { items, total, page: currentPage, limit, totalPages },
+    { items, total, page: currentPage, limit: validatedLimit, totalPages },
     'Coverages list retrieved successfully',
   );
 }

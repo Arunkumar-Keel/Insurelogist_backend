@@ -9,6 +9,7 @@ import type { Logger } from "pino";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { ResponseFactory } from "@app/shared";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
+import { safe } from "@app/shared/utils/safe-execute";
 @Injectable()
 export class InsurerKeyValueCategoryService {
   private readonly repo: RepositoryService;
@@ -195,15 +196,19 @@ export class InsurerKeyValueCategoryService {
         throw ResponseFactory.notFound(`Category with ID ${id} not found`);
       }
       this.logger.debug({ categoryId: id }, " Category record found");
-      const insurer = await this.grpcValidator
+      const [insurer]= await Promise.all([category.gInsurerId? safe(  this.grpcValidator
         .verify(
           "masters",
           "GetInsurer",
           { id: category.gInsurerId },
           "insurer master",
           { returnData: true }
-        )
-        .catch(() => null);
+        )):null,
+      ]);
+        if (!insurer?.companyName) {
+        throw ResponseFactory.notFound(`Category with ID ${id} not found`);
+      }
+
       this.logger.info({ id, category }, " Successfully fetched category");
       await this.auditHelper
         .log({
@@ -428,59 +433,68 @@ export class InsurerKeyValueCategoryService {
     }
   }
 
-  async listCategories(filters: {
-    page: number;
-    limit: number;
-    searchTerm?: string;
-    sortBy?: string;
-    sortOrder?: "asc" | "desc";
-    isActive?: boolean;
-    dropdown?: boolean;
-  }) {
-    try {
-      const {
-        page,
-        limit,
-        searchTerm,
-        sortBy = "createdAt",
-        sortOrder = "desc",
-        isActive,
-        dropdown = false,
-      } = filters;
+ async listCategories(filters: {
+  page: number;
+  limit: number;
+  searchTerm?: string;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  isActive?: boolean;
+  dropdown?: boolean;
+}) {
+  try {
+    const {
+      page = 1,
+      limit = 10,
+      searchTerm,
+      sortBy = "createdAt",
+      sortOrder = "desc",
+      isActive,
+      dropdown = false,
+    } = filters;
 
-      const skip = (page - 1) * limit;
-      const allowedSortFields = ["categoryName", "createdAt", "updatedAt"];
-      const orderField = allowedSortFields.includes(sortBy)
-        ? sortBy
-        : "createdAt";
-      const orderDirection = sortOrder === "asc" ? "asc" : "desc";
+    const skip = dropdown ? undefined : (page - 1) * limit;
+    const take = dropdown ? undefined : limit;
 
-      const where: any = { isDeleted: false };
-      if (isActive !== undefined) where.isActive = isActive;
-      if (searchTerm) {
-        where.OR = [
-          { categoryName: { contains: searchTerm, mode: "insensitive" } },
-          { description: { contains: searchTerm, mode: "insensitive" } },
-        ];
-      }
+    const allowedSortFields = ["categoryName", "createdAt", "updatedAt"];
+    const orderField = allowedSortFields.includes(sortBy)
+      ? sortBy
+      : "createdAt";
+    const orderDirection = sortOrder === "asc" ? "asc" : "desc";
 
-      const selectFields = dropdown
-        ? { id: true, categoryName: true, description: true, gInsurerId: true }
-        : undefined;
+    const where: any = { isDeleted: false };
+    if (isActive !== undefined) where.isActive = isActive;
+    if (searchTerm) {
+      where.OR = [
+        { categoryName: { contains: searchTerm, mode: "insensitive" } },
+        { description: { contains: searchTerm, mode: "insensitive" } },
+      ];
+    }
 
-      const [items, totalItems]: any = await Promise.all([
-        this.repo.findAll("insurerKeyValueCategory", {
-          skip,
-          take: limit,
-          where,
-          orderBy: { [orderField]: orderDirection },
-          select: selectFields,
-        }),
-        this.repo.count("insurerKeyValueCategory", where),
-      ]);
+    const selectFields = dropdown
+      ? { 
+          id: true, 
+          categoryName: true, 
+          description: true, 
+          gInsurerId: true,
+          code: true, 
+        }
+      : undefined;
 
-      const enrichedItems = await Promise.all(
-        items.map(async (item: any) => {
+    const [items, totalItems] = await Promise.all([
+      this.repo.findAll("insurerKeyValueCategory", {
+        skip,
+        take,
+        where,
+        orderBy: { [orderField]: orderDirection },
+        select: selectFields,
+      }),
+      dropdown ? Promise.resolve(0) : this.repo.count("insurerKeyValueCategory", where),
+    ]);
+
+    const enrichedItems = await Promise.all(
+      items.map(async (item: any) => {
+        try {
           const insurer = await this.grpcValidator
             .verify(
               "masters",
@@ -490,25 +504,53 @@ export class InsurerKeyValueCategoryService {
               { returnData: true }
             )
             .catch(() => null);
+          
           return {
             ...item,
             gInsurerName: insurer?.companyName ?? null,
           };
-        })
-      );
+        } catch (error: any) {
+          console.error(`Error enriching category ${item.id}:`, error.message);
+          return {
+            ...item,
+            gInsurerName: null,
+          };
+        }
+      })
+    );
+
+    const validItems = enrichedItems.filter(item => item.gInsurerName !== null);
+    if (dropdown) {
+      const dropdownItems = validItems.map(item => ({
+        id: item.id,
+        categoryName: item.categoryName,
+        description: item.description,
+        code: item.code,
+        gInsurerName: item.gInsurerName,
+      }));
 
       return {
-        items: enrichedItems,
-        totalItems,
-        totalPages: Math.ceil(totalItems / limit),
-        currentPage: page,
+        items: dropdownItems,
+        totalItems: validItems.length,
+        currentPage: 1,
+        limit: validItems.length,
+        totalPages: 1,
       };
-    } catch (error: any) {
-      ResponseFactory.internalError(
-        `Failed to list categories: ${error.message}`
-      );
     }
+
+    return {
+      items: validItems,
+      totalItems: validItems.length,
+      totalPages: Math.ceil((totalItems as number) / limit),
+      currentPage: page,
+      limit,
+    };
+  } catch (error: any) {
+    throw ResponseFactory.internalError(
+      `Failed to list categories: ${error.message}`
+    );
   }
+}
 
   async deleteCategory(ids: string[], meta?: any) {
     try {

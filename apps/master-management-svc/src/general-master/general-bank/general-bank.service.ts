@@ -91,9 +91,9 @@ export class GeneralBankService {
   }
   async getGeneralBank(id: string, meta?: any) {
     try {
-      const generalBank = await this.repo.findFirst<GeneralBank>(
+      const generalBank = await this.repo.findActiveById<GeneralBank>(
         'generalBank',
-        { id, isDeleted: false }
+        id
       );
 
       if (!generalBank) {

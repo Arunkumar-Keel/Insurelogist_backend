@@ -10,11 +10,11 @@ import {
 } from "./interface/insurer-addon.interface";
 import {
   buildQueryOptions,
-  DROPDOWN_FIELDS,
 } from "@app/shared/utils/query-utils";
 import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 import type { Logger } from "pino";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
+import { safe } from "@app/shared/utils/safe-execute";
 @Injectable()
 export class InsurerAddonsService {
   private readonly repo: RepositoryService;
@@ -173,9 +173,9 @@ export class InsurerAddonsService {
 
   async getInsurerAddon(id: string, meta?: any) {
     try {
-      const addon = await this.repo.findOne<InsurerAddon>("insurerAddon", {
+      const addon = await this.repo.findActiveById<InsurerAddon>("insurerAddon", 
         id,
-      });
+      );
 
       if (!addon) {
         this.logger.warn(
@@ -191,43 +191,59 @@ export class InsurerAddonsService {
       );
 
       const [insurer, generalAddon, product, policyType] = await Promise.all([
-        this.grpcValidator.verify(
+        addon.gInsurerId ? safe(this.grpcValidator.verify(
           "masters",
           "GetInsurer",
           { id: addon.gInsurerId },
           "insurer master",
           { returnData: true }
-        ),
-        this.grpcValidator.verify(
+        )) : null,
+        addon.gAddonId ? safe(this.grpcValidator.verify(
           "masters",
           "GetGeneralAddons",
           { id: addon.gAddonId },
           "general addons",
           { returnData: true }
-        ),
+        )) : null,
         mapping?.gProductId
-          ? this.grpcValidator.verify(
-              "masters",
-              "GetGeneralKeyValueStore",
-              { id: mapping.gProductId },
-              "general product",
-              { returnData: true }
-            )
+          ? safe(this.grpcValidator.verify(
+            "masters",
+            "GetGeneralKeyValueStore",
+            { id: mapping.gProductId },
+            "general product",
+            { returnData: true }
+          ))
           : null,
         mapping?.gPolicyTypeId
-          ? this.grpcValidator.verify(
-              "masters",
-              "GetGeneralKeyValueStore",
-              { id: mapping.gPolicyTypeId },
-              "general policy type",
-              { returnData: true }
-            )
+          ? safe(this.grpcValidator.verify(
+            "masters",
+            "GetGeneralKeyValueStore",
+            { id: mapping.gPolicyTypeId },
+            "general policy type",
+            { returnData: true }
+          ))
           : null,
       ]);
       this.logger.info(
         { action: "GET_ADDON_SUCCESS", addonId: addon.id },
         `Fetched addon successfully`
       );
+      if (!insurer?.companyName) {
+        throw ResponseFactory.notFound(`Addon with ID ${id} not found: Insurer not found`);
+      }
+
+      if (!generalAddon?.addon?.name) {
+        throw ResponseFactory.notFound(`Addon with ID ${id} not found: General addon not found`);
+      }
+
+      if (mapping?.gProductId && !product?.keyName) {
+        throw ResponseFactory.notFound(`Addon with ID ${id} not found: Product not found`);
+      }
+
+      if (mapping?.gPolicyTypeId && !policyType?.keyName) {
+        throw ResponseFactory.notFound(`Addon with ID ${id} not found: Policy type not found`);
+      }
+
       await this.auditHelper
         .log({
           // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
@@ -403,22 +419,22 @@ export class InsurerAddonsService {
       const [resolvedInsurer, resolvedAddon] = await Promise.all([
         dto.gInsurerId
           ? this.grpcValidator.verify(
-              "masters",
-              "GetInsurer",
-              { id: dto.gInsurerId },
-              "insurer master",
-              { returnData: true }
-            )
+            "masters",
+            "GetInsurer",
+            { id: dto.gInsurerId },
+            "insurer master",
+            { returnData: true }
+          )
           : insurer || null,
 
         dto.gAddonId
           ? this.grpcValidator.verify(
-              "masters",
-              "GetGeneralAddons",
-              { id: dto.gAddonId },
-              "general addons",
-              { returnData: true }
-            )
+            "masters",
+            "GetGeneralAddons",
+            { id: dto.gAddonId },
+            "general addons",
+            { returnData: true }
+          )
           : generalAddon || null,
       ]);
       this.logger.info(
@@ -488,220 +504,252 @@ export class InsurerAddonsService {
     }
   }
 
-  async listInsurerAddons({
-    page = 1,
-    limit = 10,
-    filters = {},
-    sortBy = "createdAt",
-    sortOrder = "desc",
-    searchTerm,
-    dropdown = false,
-  }: {
-    page?: number;
-    limit?: number;
-    filters?: Record<string, any>;
-    sortBy?: string;
-    sortOrder?: "asc" | "desc";
-    searchTerm?: string;
-    dropdown?: boolean;
-  }) {
-    try {
-      // --- Build base query ---
-      const queryOptions = buildQueryOptions({
-        entityName: "insurerAddon",
-        filters,
-        searchTerm,
-        sortBy,
-        sortOrder,
-        page,
-        limit,
-        dropdown,
-        deletedField: "isDeleted",
+async listInsurerAddons({
+  page = 1,
+  limit = 10,
+  filters = {},
+  sortBy = "createdAt",
+  sortOrder = "desc",
+  searchTerm,
+  dropdown = false,
+}: {
+  page?: number;
+  limit?: number;
+  filters?: Record<string, any>;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  searchTerm?: string;
+  dropdown?: boolean;
+}) {
+  try {
+    const queryOptions = buildQueryOptions({
+      entityName: "insurerAddon",
+      filters,
+      searchTerm,
+      sortBy,
+      sortOrder,
+      page,
+      limit,
+      dropdown,
+      deletedField: "isDeleted",
+    });
+
+    const { dropdown: _unused, ...repoQuery } = queryOptions;
+
+    let items: any[];
+    let total: number;
+
+    if (dropdown) {
+      items = await this.repo.findAll<any>("insurerAddon", {
+        where: repoQuery.where,
+        orderBy: repoQuery.orderBy,
+        select: {
+          id: true,
+          name: true,
+          code: true,
+          gInsurerId: true,
+          gAddonId: true,
+        },
       });
-
-      const { dropdown: _unused, ...repoQuery } = queryOptions;
-
-      const selectFields = dropdown
-        ? Object.fromEntries(
-            (DROPDOWN_FIELDS["insurerAddon"] || []).map((f) => [f, true])
-          )
-        : (repoQuery.select ?? {
-            id: true,
-            name: true,
-            code: true,
-            gInsurerId: true,
-            gAddonId: true,
-            isActive: true,
-            isDeleted: true,
-            createdAt: true,
-            updatedAt: true,
-          });
-
-      // --- Dropdown mode ---
-      if (dropdown) {
-        const items = await this.repo.findAll<any>("insurerAddon", {
-          where: repoQuery.where,
-          orderBy: repoQuery.orderBy,
-          select: selectFields,
-        });
-
-        return {
-          items,
-          totalItems: items.length,
-          currentPage: 1,
-          totalPages: 1,
-          limit: items.length,
-        };
-      }
-      // --- Fetch paginated insurer addons ---
-      const [addons, total] = await this.repo.runInTransaction(async () => [
+      total = items.length;
+    } else {
+      [items, total] = await this.repo.runInTransaction(async () => [
         await this.repo.findAll<any>("insurerAddon", {
           where: repoQuery.where,
           skip: repoQuery.skip,
           take: repoQuery.take,
           orderBy: repoQuery.orderBy,
-          select: selectFields,
         }),
         await this.repo.count("insurerAddon", repoQuery.where),
       ]);
+    }
 
-      if (!addons.length) {
-        return {
-          items: [],
-          totalItems: 0,
-          currentPage: page,
-          totalPages: 0,
-          limit,
-        };
+    if (!items.length) {
+      return {
+        items: [],
+        totalItems: 0,
+        currentPage: dropdown ? 1 : page,
+        totalPages: dropdown ? 1 : Math.ceil(total / limit),
+        limit: dropdown ? items.length : limit,
+      };
+    }
+
+    const addonIds = items.map((a) => a.id);
+    const addonMaps = await this.repo.findAll<InsurerProductAddonMap>(
+      "insurerAddonMap",
+      {
+        where: { iAddonId: { in: addonIds }, isDeleted: false },
+        select: { iAddonId: true, gProductId: true, gPolicyTypeId: true },
       }
+    );
 
-      // --- Fetch addon-product-policy mappings ---
-      const addonIds = addons.map((a) => a.id);
-      const addonMaps = await this.repo.findAll<InsurerProductAddonMap>(
-        "insurerAddonMap",
-        {
-          where: { iAddonId: { in: addonIds }, isDeleted: false },
-          select: { iAddonId: true, gProductId: true, gPolicyTypeId: true },
-        }
+    const gInsurerIds = [
+      ...new Set(items.map((a) => a.gInsurerId).filter(Boolean)),
+    ];
+    const gAddonIds = [
+      ...new Set(items.map((a) => a.gAddonId).filter(Boolean)),
+    ];
+    const gProductIds = [
+      ...new Set(addonMaps.map((m) => m.gProductId).filter(Boolean)),
+    ];
+    const gPolicyTypeIds = [
+      ...new Set(addonMaps.map((m) => m.gPolicyTypeId).filter(Boolean)),
+    ];
+
+    const [insurers, addonsMaster, products, policyTypes] = await Promise.all(
+      [
+        Promise.all(
+          gInsurerIds.map((id) =>
+            this.grpcValidator
+              .verify("masters", "GetInsurer", { id }, "insurer master", {
+                returnData: true,
+              })
+              .catch(() => null)
+          )
+        ),
+        Promise.all(
+          gAddonIds.map((id) =>
+            this.grpcValidator
+              .verify(
+                "masters",
+                "GetGeneralAddons",
+                { id },
+                "general addons",
+                { returnData: true }
+              )
+              .catch(() => null)
+          )
+        ),
+        Promise.all(
+          gProductIds.map((id) =>
+            this.grpcValidator
+              .verify(
+                "masters",
+                "getGeneralKeyValueStore",
+                { id },
+                "general product",
+                { returnData: true }
+              )
+              .catch(() => null)
+          )
+        ),
+        Promise.all(
+          gPolicyTypeIds.map((id) =>
+            this.grpcValidator
+              .verify(
+                "masters",
+                "getGeneralKeyValueStore",
+                { id },
+                "general policy type",
+                { returnData: true }
+              )
+              .catch(() => null)
+          )
+        ),
+      ]
+    );
+
+    const mappedItems = items.map((addon) => {
+      const mapEntry = addonMaps.find((m) => m.iAddonId === addon.id);
+      const insurer = insurers.find((i) => i && i.id === addon.gInsurerId);
+      const addonMaster = addonsMaster.find(
+        (a) => a && a.addon?.id === addon.gAddonId
+      );
+      const product = products.find(
+        (p) => p && p.id === mapEntry?.gProductId
+      );
+      const policyType = policyTypes.find(
+        (pt) => pt && pt.id === mapEntry?.gPolicyTypeId
       );
 
-      // --- Collect unique related IDs ---
-      const gInsurerIds = [
-        ...new Set(addons.map((a) => a.gInsurerId).filter(Boolean)),
-      ];
-      const gAddonIds = [
-        ...new Set(addons.map((a) => a.gAddonId).filter(Boolean)),
-      ];
-      const gProductIds = [
-        ...new Set(addonMaps.map((m) => m.gProductId).filter(Boolean)),
-      ];
-      const gPolicyTypeIds = [
-        ...new Set(addonMaps.map((m) => m.gPolicyTypeId).filter(Boolean)),
-      ];
+      const productId = mapEntry?.gProductId || null;
+      const policyTypeId = mapEntry?.gPolicyTypeId || null;
 
-      // --- Fetch related masters via GRPC in parallel ---
-      const [insurers, addonsMaster, products, policyTypes] = await Promise.all(
-        [
-          Promise.all(
-            gInsurerIds.map((id) =>
-              this.grpcValidator
-                .verify("masters", "GetInsurer", { id }, "insurer master", {
-                  returnData: true,
-                })
-                .catch(() => null)
-            )
-          ),
-          Promise.all(
-            gAddonIds.map((id) =>
-              this.grpcValidator
-                .verify(
-                  "masters",
-                  "GetGeneralAddons",
-                  { id },
-                  "general addons",
-                  { returnData: true }
-                )
-                .catch(() => null)
-            )
-          ),
-          Promise.all(
-            gProductIds.map((id) =>
-              this.grpcValidator
-                .verify(
-                  "masters",
-                  "getGeneralKeyValueStore",
-                  { id },
-                  "general product",
-                  { returnData: true }
-                )
-                .catch(() => null)
-            )
-          ),
-          Promise.all(
-            gPolicyTypeIds.map((id) =>
-              this.grpcValidator
-                .verify(
-                  "masters",
-                  "getGeneralKeyValueStore",
-                  { id },
-                  "general policy type",
-                  { returnData: true }
-                )
-                .catch(() => null)
-            )
-          ),
-        ]
-      );
-
-      // --- Map data with master info ---
-
-      const mappedItems = addons.map((addon) => {
-        const mapEntry = addonMaps.find((m) => m.iAddonId === addon.id);
-        const insurer = insurers.find((i) => i && i.id === addon.gInsurerId);
-        const addonMaster = addonsMaster.find(
-          (a) => a && a.addon?.id === addon.gAddonId
-        );
-        const product = products.find(
-          (p) => p && p.id === mapEntry?.gProductId
-        );
-        const policyType = policyTypes.find(
-          (pt) => pt && pt.id === mapEntry?.gPolicyTypeId
-        );
-
+      if (dropdown) {
         return {
           id: addon.id,
           name: addon.name,
           code: addon.code,
-          gInsurerId: addon.gInsurerId,
           gInsurerName: insurer?.companyName ?? null,
-          gAddonId: addon.gAddonId,
           gAddonName: addonMaster?.addon?.name ?? null,
-          gProductId: mapEntry?.gProductId ?? null,
+          gProductId: productId,
           gProductName: product?.keyName ?? null,
-          gPolicyTypeId: mapEntry?.gPolicyTypeId ?? null,
+          gPolicyTypeId: policyTypeId,
           gPolicyTypeName: policyType?.keyName ?? null,
-          isActive: addon.isActive,
-          isDeleted: addon.isDeleted,
-          createdAt: addon.createdAt?.toISOString() ?? null,
-          updatedAt: addon.updatedAt?.toISOString() ?? null,
         };
-      });
-
-      const totalPages = repoQuery.take ? Math.ceil(total / repoQuery.take) : 1;
+      }
 
       return {
-        items: mappedItems,
-        totalItems: total,
-        currentPage: page,
-        totalPages,
-        limit,
+        id: addon.id,
+        name: addon.name,
+        code: addon.code,
+        gInsurerId: addon.gInsurerId,
+        gInsurerName: insurer?.companyName ?? null,
+        gAddonId: addon.gAddonId,
+        gAddonName: addonMaster?.addon?.name ?? null,
+        gProductId: productId,
+        gProductName: product?.keyName ?? null,
+        gPolicyTypeId: policyTypeId,
+        gPolicyTypeName: policyType?.keyName ?? null,
+        isActive: addon.isActive,
+        isDeleted: addon.isDeleted,
+        createdAt: addon.createdAt?.toISOString() ?? null,
+        updatedAt: addon.updatedAt?.toISOString() ?? null,
       };
-    } catch (error) {
-      throw ResponseFactory.internalError(
-        error.message || "Failed to list insurer addons."
-      );
+    });
+
+    const validItems = mappedItems.filter((item) => {
+      if (!item.gInsurerName || !item.gAddonName) {
+        return false;
+      }
+      
+      if (item.gProductId && !item.gProductName) {
+        return false;
+      }
+      
+      if (item.gPolicyTypeId && !item.gPolicyTypeName) {
+        return false;
+      }
+      
+      return true;
+    });
+
+    if (dropdown) {
+      const dropdownItems = validItems.map(item => ({
+        id: item.id,
+        name: item.name,
+        code: item.code,
+        gInsurerName: item.gInsurerName,
+        gAddonName: item.gAddonName,
+        gProductName: item.gProductName,
+        gPolicyTypeName: item.gPolicyTypeName,
+      }));
+
+      return {
+        items: dropdownItems,
+        totalItems: validItems.length, 
+        currentPage: 1,
+        totalPages: 1,
+        limit: validItems.length,
+      };
     }
+
+    const validItemsCount = validItems.length;
+    const totalPages = Math.ceil(total / limit);
+
+    return {
+      items: validItems,
+      totalItems: validItemsCount, 
+      currentPage: page,
+      totalPages,
+      limit,
+    };
+  } catch (error) {
+    throw ResponseFactory.internalError(
+      error.message || "Failed to list insurer addons."
+    );
   }
+}
 
   async deleteInsurerAddons(ids: string[] | string, meta?: any) {
     try {

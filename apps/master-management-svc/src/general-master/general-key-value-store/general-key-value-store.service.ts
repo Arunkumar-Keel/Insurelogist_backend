@@ -131,9 +131,9 @@ export class GeneralKeyValueStoreService {
 
   async getGeneralKeyValueStore(id: string, meta?: any) {
     try {
-      const store = await this.repo.findFirst<GeneralKeyValueStore>(
+      const store = await this.repo.findActiveById<GeneralKeyValueStore>(
         'generalKeyValueStore',
-        { id, isDeleted: false }
+        id,
       );
 
       if (!store) {
@@ -235,7 +235,6 @@ export class GeneralKeyValueStoreService {
   ) {
     const parsedPage = page && page > 0 ? Number(page) : 1;
     const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
-
     const {
       parentKeyId,
       categoryId,

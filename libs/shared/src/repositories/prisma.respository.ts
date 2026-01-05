@@ -217,4 +217,20 @@ export class RepositoryService {
 
     return this.getModel(modelName).findMany({ where });
   }
+  async findActiveById<T>(
+  modelName: string,
+  id: string,
+  select?: any,
+  include?: any
+): Promise<T | null> {
+  return this.getModel(modelName).findFirst({
+    where: {
+      id,
+      isDeleted: false,
+    },
+    select,
+    include,
+  });
+}
+
 }

@@ -21,19 +21,18 @@ export class InsurerCountryService {
     private readonly auditHelper: AuditPublisher,
     @Inject("LOGGER") private readonly logger: Logger
   ) {
-        this.repo = new RepositoryService(prisma);
+    this.repo = new RepositoryService(prisma);
 
   }
 
-  onModuleInit() {}
+  onModuleInit() { }
 
   /**
    * Helper method to enrich a single country item with insurer and country names
    */
   private async enrichCountryItem(country: any) {
-    let gInsurerName = "";
-    let gCountryName = "";
-
+    let gInsurerName;
+    let gCountryName;
     try {
       const insurer = await this.grpcValidator.verify(
         "masters",
@@ -42,7 +41,7 @@ export class InsurerCountryService {
         "insurer master",
         { returnData: true }
       );
-      gInsurerName = insurer?.companyName || "";
+      gInsurerName = insurer?.companyName;
     } catch (error) {
       this.logger.warn(
         { gInsurerId: country.gInsurerId, error: error.message },
@@ -58,7 +57,7 @@ export class InsurerCountryService {
         "general country",
         { returnData: true }
       );
-      gCountryName = generalCountry?.name || "";
+      gCountryName = generalCountry?.name;
     } catch (error) {
       this.logger.warn(
         { gCountryId: country.gCountryId, error: error.message },
@@ -139,12 +138,12 @@ export class InsurerCountryService {
         })
         .catch((err) => console.error("Audit log failed", err));
 
-      let result= await this.enrichCountryItem({
+      let result = await this.enrichCountryItem({
         ...created,
         gInsurerName: insurer.companyName,
         gCountryName: country.name,
       });
-      console.log(result,"result")
+      console.log(result, "result")
       return result
     } catch (err: any) {
       this.auditHelper
@@ -173,14 +172,23 @@ export class InsurerCountryService {
 
   async getCountry(id: string, meta?: any) {
     try {
-      const country = await this.repo.findUnique("insurerCountry", {
-        where: { id },
-      });
+      const country = await this.repo.findActiveById("insurerCountry",
+        id,
+      ) as any;
 
       if (!country) {
         throw ResponseFactory.notFound(`Country with ID ${id} not found`);
       }
 
+
+      const enrichedCountry = await this.enrichCountryItem(country);
+
+      // Check for missing names
+      if ((enrichedCountry.gInsurerId && !enrichedCountry.gInsurerName) ||
+        (enrichedCountry.gCountryId && !enrichedCountry.gCountryName)) {
+        throw ResponseFactory.notFound(`Country with ID ${id} not found`);
+
+      }
       this.auditHelper
         .log({
           entityId: country.id,
@@ -194,8 +202,8 @@ export class InsurerCountryService {
           userAgent: meta?.userAgent,
         })
         .catch((err) => console.error("Audit log failed", err));
-
       return await this.enrichCountryItem(country);
+
     } catch (error) {
       this.logger.error(
         { action: "GET_COUNTRY_ERROR", id, error: error.message },
@@ -265,10 +273,21 @@ export class InsurerCountryService {
       ]);
     }
 
-    // Enrich all items with insurer and country names
-    const enrichedItems = await Promise.all(
+    const enrichmentResults = await Promise.allSettled(
       items.map((country) => this.enrichCountryItem(country))
     );
+
+    const enrichedItems = enrichmentResults
+      .filter(
+        (result): result is PromiseFulfilledResult<any> =>
+          result.status === "fulfilled"
+      )
+      .map((result) => result.value)
+      .filter(
+        (item) =>
+          !(item.gInsurerId && !item.gInsurerName) &&
+          !(item.gCountryId && !item.gCountryName)
+      );
 
     return {
       items: enrichedItems,
@@ -278,6 +297,8 @@ export class InsurerCountryService {
       limit: parsedLimit,
     };
   }
+
+
 
   async updateCountry(id: string, dto: UpdateInsurerCountryDto, meta?: any) {
     try {

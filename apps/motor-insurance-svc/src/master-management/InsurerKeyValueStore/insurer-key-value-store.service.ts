@@ -1,4 +1,4 @@
-import { Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 import {
   CreateInsurerKeyValueStoreDto,
@@ -9,7 +9,6 @@ import { InsurerKeyValueStore } from "./interface/insurer-key-value-store.interf
 import { buildQueryOptions } from "@app/shared/utils/query-utils";
 import {
   InsurerCategoryRelation,
-  InsurerKeyValueCategory,
 } from "../InsurerKeyValueCategory/interface/insurer-key-value-category.interface";
 import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 import type { Logger } from "pino";
@@ -42,20 +41,20 @@ export class InsuranceKeyValueStoreService {
         .catch(() => null),
       this.prisma.insurerKeyValueCategory
         .findUnique({
-          where: { id: store.categoryId },
-          select: { categoryName: true },
+          where: { id: store.categoryId,isDeleted: false },
+          select: { categoryName: true},
         })
         .catch(() => null),
       store.parentKeyId
         ? this.prisma.insurerKeyValueStore
-            .findUnique({
-              where: { id: store.parentKeyId },
-              select: { keyName: true },
-            })
-            .catch(() => null)
+          .findUnique({
+            where: { id: store.parentKeyId },
+            select: { keyName: true },
+          })
+          .catch(() => null)
         : Promise.resolve(null),
     ]);
-
+console.log(categoryData,"categoryyy")
     return {
       ...store,
       gInsurerName: gInsurerExists?.companyName || null,
@@ -198,7 +197,18 @@ export class InsuranceKeyValueStoreService {
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
         );
-      return this.enrichStoreData(store);
+      const enriched = await this.enrichStoreData(store);
+    
+      if (enriched.gInsurerId && !enriched.gInsurerName) {
+        return ResponseFactory.notFound(`Pincode with ID ${id} not found`);
+
+      }
+    
+        if (enriched.iKeyValueCategory === null) {
+      throw ResponseFactory.notFound(`Category with ID ${id} not found or deleted`);
+    }
+    
+      return enriched;
     } catch (error) {
       this.logger.error(
         {
@@ -453,10 +463,10 @@ export class InsuranceKeyValueStoreService {
         updatedAt: store.updatedAt,
         category: store.category
           ? {
-              id: store.category.id,
-              categoryName: store.category.categoryName,
-              code: store.category.code,
-            }
+            id: store.category.id,
+            categoryName: store.category.categoryName,
+            code: store.category.code,
+          }
           : null,
         parent: store.parent
           ? { id: store.parent.id, keyName: store.parent.keyName }
@@ -564,10 +574,10 @@ export class InsuranceKeyValueStoreService {
       updatedAt: store.updatedAt,
       category: store.category
         ? {
-            id: store.category.id,
-            categoryName: store.category.categoryName,
-            code: store.category.code,
-          }
+          id: store.category.id,
+          categoryName: store.category.categoryName,
+          code: store.category.code,
+        }
         : null,
       parent: store.parent
         ? { id: store.parent.id, keyName: store.parent.keyName }

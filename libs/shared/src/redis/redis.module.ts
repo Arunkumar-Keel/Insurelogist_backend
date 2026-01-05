@@ -4,21 +4,34 @@ import Redis from 'ioredis';
 import { RedisService } from './redis.service';
 
 @Module({
-  imports: [ConfigModule], 
+  imports: [ConfigModule],
   providers: [
-    RedisService,
+    
     {
       provide: 'REDIS_CLIENT',
       inject: [ConfigService],
-      useFactory: (configService: ConfigService) => {
-        return new Redis({
-          host: configService.get<string>('REDIS_HOST'),
-          port: configService.get<number>('REDIS_PORT'),
-          password: configService.get<string>('REDIS_PASSWORD') || undefined,
+      useFactory: async (config: ConfigService) => {
+        const redis = new Redis({
+          host: config.get('REDIS_HOST', '127.0.0.1'),
+          port: config.get<number>('REDIS_PORT', 6379),
+          password: config.get<string>('REDIS_PASSWORD') || undefined,
         });
+
+        redis.on('error', () => {});
+
+        try {
+          await redis.connect();
+          console.log('[Redis] connected');
+        } catch {
+          console.warn('[Redis] not available, running without Redis');
+          return null;
+        }
+
+        return redis;
       },
     },
+    RedisService,
   ],
-  exports: ['REDIS_CLIENT',RedisService],
+  exports: ['REDIS_CLIENT', RedisService],
 })
 export class RedisModule {}

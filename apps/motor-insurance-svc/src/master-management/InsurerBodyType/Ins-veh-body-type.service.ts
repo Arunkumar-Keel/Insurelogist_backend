@@ -1,16 +1,16 @@
-import { Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 import {
   CreateInsurerVehBodyTypeDto,
   UpdateInsurerVehBodyTypeDto,
 } from "../model/dtos/insurer-veh-body-type.dto";
-import { RpcException } from "@nestjs/microservices";
 import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 import type { Logger } from "pino";
 import { ResponseFactory } from "@app/shared";
 import { ResponseMessages } from "@app/shared/utils/response-messages";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
+import { safe } from "@app/shared/utils/safe-execute";
 @Injectable()
 export class InsurerVehicleBodyTypeService {
   private readonly repo: RepositoryService;
@@ -110,36 +110,39 @@ export class InsurerVehicleBodyTypeService {
       });
 
       if (!bodyType) {
-        throw ResponseFactory.notFound(
+        return ResponseFactory.notFound(
           `Vehicle body type with ID ${id} not found`
         );
       }
 
-      let insurer: any = null;
-      let motorBodyType: any = null;
-
-      try {
-        insurer = await this.grpcValidator.verify(
+      const [insurer, motorBodyType] = await Promise.all([
+        bodyType.gInsurerId ? safe(this.grpcValidator.verify(
           "masters",
           "GetInsurer",
           { id: bodyType.gInsurerId },
           "insurer master",
           { returnData: true }
-        );
-      } catch (err) {
-        insurer = { companyName: "UNDEFINED" };
-      }
+        )) : null,
 
-      try {
-        motorBodyType = await this.grpcValidator.verify(
+
+
+        bodyType.mBodyTypeId ? safe(this.grpcValidator.verify(
           "masters",
           "GetBodyType",
           { id: bodyType.mBodyTypeId },
           "base motor body style",
           { returnData: true }
+        )) : null,
+      ]);
+      if (!insurer?.companyName) {
+        return ResponseFactory.notFound(
+          `Vehicle body type with ID ${id} not found`
         );
-      } catch (err) {
-        motorBodyType = { name: "UNDEFINED" };
+      }
+      if (!motorBodyType?.name) {
+        return ResponseFactory.notFound(
+          `Vehicle body type with ID ${id} not found`
+        );
       }
       this.logger.info({
         action: "GET_BODY_TYPE_SUCCESS",
@@ -294,111 +297,119 @@ export class InsurerVehicleBodyTypeService {
   }
 
   async listVehicleBodyType(filters: {
-    page: number;
-    limit: number;
-    searchTerm?: string;
-    sortBy?: string;
-    sortOrder?: "asc" | "desc";
-    isActive?: boolean;
-    dropdown?: boolean;
-  }) {
-    const {
-      page,
-      limit,
-      searchTerm,
-      sortBy = "createdAt",
-      sortOrder = "desc",
-      isActive,
-      dropdown = false,
-    } = filters;
+  page: number;
+  limit: number;
+  searchTerm?: string;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  isActive?: boolean;
+  dropdown?: boolean;
+}) {
+  const {
+    page,
+    limit,
+    searchTerm,
+    sortBy = "createdAt",
+    sortOrder = "desc",
+    isActive,
+    dropdown = false,
+  } = filters;
 
-    const skip = (page - 1) * limit;
-    const allowedSortFields = ["name", "code", "createdAt", "updatedAt"];
-    const orderField = allowedSortFields.includes(sortBy)
-      ? sortBy
-      : "createdAt";
-    const orderDirection = sortOrder === "asc" ? "asc" : "desc";
+  const skip = dropdown ? undefined : (page - 1) * limit;
+  const take = dropdown ? undefined : limit;
 
-    const where: any = { isDeleted: false };
-    if (isActive !== undefined) where.isActive = isActive;
-    if (searchTerm) {
-      where.OR = [
-        { name: { contains: searchTerm, mode: "insensitive" } },
-        { code: { contains: searchTerm, mode: "insensitive" } },
-      ];
-    }
+  const allowedSortFields = ["name", "code", "createdAt", "updatedAt"];
+  const orderField = allowedSortFields.includes(sortBy)
+    ? sortBy
+    : "createdAt";
+  const orderDirection = sortOrder === "asc" ? "asc" : "desc";
 
-    const selectFields = dropdown
-      ? {
-          id: true,
-          gInsurerId: true,
-          mBodyTypeId: true,
-          code: true,
-          name: true,
-        }
-      : {
-          id: true,
-          gInsurerId: true,
-          mBodyTypeId: true,
-          code: true,
-          name: true,
-          isActive: true,
-          createdBy: true,
-          updatedBy: true,
-          createdAt: true,
-          updatedAt: true,
-        };
-
-    const [items, totalItems]: any = await Promise.all([
-      this.repo.findAll("insurerBodyType", {
-        skip,
-        take: limit,
-        where,
-        orderBy: { [orderField]: orderDirection },
-        select: selectFields,
-      }),
-      this.repo.count("insurerBodyType", where),
-    ]);
-
-    const enhancedItems = await Promise.all(
-      items.map(async (item) => {
-        let insurer: any = null;
-        let motorBodyType: any = null;
-
-        try {
-          insurer = await this.grpcValidator.verify(
-            "masters",
-            "GetInsurer",
-            { id: item.gInsurerId },
-            "insurer master",
-            { returnData: true }
-          );
-        } catch (err) {
-          insurer = { companyName: "UNDEFINED" };
-        }
-
-        try {
-          motorBodyType = await this.grpcValidator.verify(
-            "masters",
-            "GetBodyType",
-            { id: item.mBodyTypeId },
-            "base motor body style",
-            { returnData: true }
-          );
-        } catch (err) {
-          motorBodyType = { name: "UNDEFINED" };
-        }
-
-        return {
-          ...item,
-          generalInsurerName: insurer?.companyName || "UNDEFINED",
-          motorBodyTypeName: motorBodyType?.name || "UNDEFINED",
-        };
-      })
-    );
-
-    return { items: enhancedItems, totalItems };
+  const where: any = { isDeleted: false };
+  if (isActive !== undefined) where.isActive = isActive;
+  if (searchTerm) {
+    where.OR = [
+      { name: { contains: searchTerm, mode: "insensitive" } },
+      { code: { contains: searchTerm, mode: "insensitive" } },
+    ];
   }
+
+  const [items, totalItems]: any = await Promise.all([
+    this.repo.findAll("insurerBodyType", {
+      skip,
+      take,
+      where,
+      orderBy: { [orderField]: orderDirection },
+    }),
+    dropdown ? Promise.resolve(0) : this.repo.count("insurerBodyType", where),
+  ]);
+
+  const gInsurerIds = [...new Set(items.map((item) => item.gInsurerId).filter(Boolean))];
+  const mBodyTypeIds = [...new Set(items.map((item) => item.mBodyTypeId).filter(Boolean))];
+
+  const [insurers, motorBodyTypes] = await Promise.all([
+    Promise.all(
+      gInsurerIds.map((id) =>
+        this.grpcValidator
+          .verify("masters", "GetInsurer", { id }, "insurer master", {
+            returnData: true,
+          })
+          .catch(() => null)
+      )
+    ),
+    Promise.all(
+      mBodyTypeIds.map((id) =>
+        this.grpcValidator
+          .verify("masters", "GetBodyType", { id }, "base motor body style", {
+            returnData: true,
+          })
+          .catch(() => null)
+      )
+    ),
+  ]);
+
+  const enhancedItems = items.map((item) => {
+    const insurer = insurers.find((i) => i && i.id === item.gInsurerId);
+    const motorBodyType = motorBodyTypes.find((m) => m && m.id === item.mBodyTypeId);
+
+    return {
+      ...item,
+      generalInsurerName: insurer?.companyName || null,
+      motorBodyTypeName: motorBodyType?.name || null,
+    };
+  });
+
+  const validItems = enhancedItems.filter((item) => {
+    return item.generalInsurerName && item.motorBodyTypeName;
+  });
+
+  const responseItems = validItems.map((item) =>
+    dropdown
+      ? {
+        id: item.id,
+        name: item.name,
+        code: item.code,
+        generalInsurerName: item.generalInsurerName,
+        motorBodyTypeName: item.motorBodyTypeName,
+      }
+      : item
+  );
+
+  return dropdown
+    ? {
+      items: responseItems,
+      totalItems: responseItems.length,
+      currentPage: 1,
+      totalPages: 1,
+      limit: responseItems.length,
+    }
+    : {
+      items: responseItems,
+      totalItems: responseItems.length, 
+      currentPage: page,
+      totalPages: Math.ceil(totalItems / limit),
+      limit,
+    };
+}
 
   async deleteVehicleBodyType(ids: string[], meta?: any) {
     try {

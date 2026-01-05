@@ -73,10 +73,10 @@ export class CountryService {
   }
 
   async getCountry(id: string) {
-    const country = await this.repo.findFirst<GeneralCountry>('generalCountry', {
+    const country = await this.repo.findActiveById<GeneralCountry>('generalCountry', 
       id,
-      isDeleted: false,
-    });
+     
+    );
 
     if (!country) {
       throw new RpcException({

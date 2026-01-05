@@ -106,11 +106,9 @@ export class BodyStyleService {
 
   async getBodyStyle(id: string, meta?: any) {
     try {
-      const bodyStyle = await this.repo.findFirst<MotorBodyStyle>('motorBodyStyle', {
+      const bodyStyle = await this.repo.findActiveById<MotorBodyStyle>('motorBodyStyle', 
         id,
-        isActive: true,
-        isDeleted: false,
-      });
+       );
 
       if (!bodyStyle) {
         this.logger.warn({
