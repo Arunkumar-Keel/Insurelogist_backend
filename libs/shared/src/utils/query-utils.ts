@@ -157,7 +157,8 @@ export const DROPDOWN_FIELDS: Record<string, string[]> = {
     'dependencyTypeId',
   ],
   transformfndictionary: ['id', 'name', 'code'],
-  schemaoverlay: ['id', 'baseSchemaId', 'overlayName', 'overlaySchema']
+  schemaoverlay: ['id', 'baseSchemaId', 'overlayName', 'overlaySchema'],
+  orchestkeyvaluestore:["id", "keyName", "code", "parentKeyId"],
 };
 
 //  Sortable fields configuration
@@ -242,7 +243,9 @@ export const SORTABLE_FIELDS: Record<string, string[]> = {
     'updatedAt',
     'overlayName',
     'apiVersion',
-    'isActive',]
+    'isActive',],
+  orchestkeyvaluestore: ["createdAt", "updatedAt", "keyName",],
+
 };
 
 // Searchable fields configuration
@@ -312,5 +315,7 @@ export const SEARCHABLE_FIELDS: Record<string, string[]> = {
   schemaoverlay: [
     'overlayName',
     'apiVersion',
-  ]
+  ],
+  orchestkeyvaluestore: ["keyName",],
+
 };

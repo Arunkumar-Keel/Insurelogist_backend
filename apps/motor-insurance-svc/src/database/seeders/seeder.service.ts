@@ -20,7 +20,7 @@ export class SeederService {
   const config = SEEDER_MAP.master[module];
   if (!config) throw new Error(`No config found for ${module}`);
 
-  const rows = readExcel(path.resolve(__dirname, '../excels', config.file));
+  const rows = readExcel(path.resolve(__dirname, "../seeders", config.file));
 
   let inserted = 0, skipped = 0;
 

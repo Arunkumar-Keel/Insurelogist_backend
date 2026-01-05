@@ -26,7 +26,14 @@ async function main() {
 
     ];
 
-    const excelDir = path.join(__dirname, '..', '..', '..', 'excels', 'orchestration');
+    const excelDir = path.join(
+      __dirname,
+      "..",
+      "..",
+      "..",
+      "seeders",
+      "orchestration"
+    );
 
     if (fs.existsSync(excelDir)) {
         const files = fs.readdirSync(excelDir);

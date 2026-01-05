@@ -331,16 +331,16 @@ message KeyValue {
 }
 message VariantListResponse { repeated VariantResponse items = 1; }
 message ListMakesRequest {
-  int32 page = 1;
-  int32 limit = 2;
-  bool isActive = 3;
-  bool isDeleted = 4;
-  string createdBy = 5;
-  string updatedBy = 6;
-  string sortBy = 7;
-  string sortOrder = 8;
-  string searchTerm = 9;
-  bool dropdown = 10;
+ optional int32 page = 1;
+ optional int32 limit = 2;
+ optional bool isActive = 3;
+optional  bool isDeleted = 4;
+optional  string createdBy = 5;
+optional  string updatedBy = 6;
+optional  string sortBy = 7;
+optional  string sortOrder = 8;
+optional  string searchTerm = 9;
+optional  bool dropdown = 10;
 }
 
 message ListMakesResponse {

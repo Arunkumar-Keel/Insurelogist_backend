@@ -19,7 +19,7 @@ async function main() {
      'motorRto'
   ];
 
-const excelDir = path.join(__dirname, '..', '..', '..', 'excels', 'master');  
+const excelDir = path.join(__dirname, "..", "..", "..", "seeders", "master-management");  
 
   if (fs.existsSync(excelDir)) {
     const files = fs.readdirSync(excelDir);
@@ -30,7 +30,6 @@ const excelDir = path.join(__dirname, '..', '..', '..', 'excels', 'master');
       console.log(`\nRunning seeder for ${moduleName}...`);
 
       const filePath = path.join(excelDir, moduleName);
-
       const rows = readFileWithoutExt(filePath); 
 
       const result = await seeder.seedModule(moduleName, rows);
