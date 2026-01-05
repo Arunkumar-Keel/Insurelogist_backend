@@ -105,7 +105,6 @@ model ApiEngineKeyValueStore {
   operationProtocolRefs       ApiOperation[]              @relation("OperationProtocolRef")
   operationHttpMethodRefs     ApiOperation[]              @relation("OperationHttpMethodRef")
   operationGraphqlOpRefs      ApiOperation[]              @relation("OperationGraphqlOpRef")
-  fieldDictionaries           FieldDictionary[]           @relation("DataSourceTypeRef")
 
   //@@unique([categoryId, keyName, parentKeyId, isDeleted])
   @@index([code])
@@ -261,7 +260,7 @@ model FieldDictionary {
   gProductId       String    @map("g_product_id")
   gSubProductId    String?   @map("g_sub_product_id") // Sub-Product  - TW, FW..etc
   description      String?
-  dataSourceTypeId String?   @map("data_source_type_id") // where data comes from
+  dataSourceType   String?   @map("data_source_type") // where data comes from
   dataSourceConfig Json?     @map("data_source_config") // how to get data
   isActive         Boolean   @default(true) @map("is_active")
   isDeleted        Boolean   @default(false) @map("is_deleted")
@@ -272,11 +271,10 @@ model FieldDictionary {
   updatedAt        DateTime  @updatedAt @map("updated_at")
   deletedAt        DateTime? @map("deleted_at")
 
-  fieldMappings  FieldMapping[]          @relation("FieldMappingsRef")
-  dataType       ApiEngineKeyValueStore? @relation("DataTypeRef", fields: [dataTypeId], references: [id])
-  widgetType     ApiEngineKeyValueStore? @relation("WidgetTypeRef", fields: [widgetTypeId], references: [id])
-  fieldCategory  ApiEngineKeyValueStore? @relation("FieldCategoryRef", fields: [fieldCategoryId], references: [id])
-  dataSourceType ApiEngineKeyValueStore? @relation("DataSourceTypeRef", fields: [dataSourceTypeId], references: [id])
+  fieldMappings FieldMapping[]          @relation("FieldMappingsRef")
+  dataType      ApiEngineKeyValueStore? @relation("DataTypeRef", fields: [dataTypeId], references: [id])
+  widgetType    ApiEngineKeyValueStore? @relation("WidgetTypeRef", fields: [widgetTypeId], references: [id])
+  fieldCategory ApiEngineKeyValueStore? @relation("FieldCategoryRef", fields: [fieldCategoryId], references: [id])
 
   //@@unique([gProductId, name, fieldCategoryId, isDeleted])
   @@index([gProductId])
@@ -318,7 +316,7 @@ model FieldMapping {
   apiCategory     ApiEngineKeyValueStore? @relation("FieldApiOperationRef", fields: [apiCategoryId], references: [id])
   transformFns    TransformFnDictionary?  @relation(fields: [transformFnId], references: [id])
   dataDirection   ApiEngineKeyValueStore  @relation("DataDirectionRef", fields: [dataDirectionId], references: [id])
-  
+
   @@index([fieldId])
   @@index([iRegistryId])
   @@index([apiCategoryId])
