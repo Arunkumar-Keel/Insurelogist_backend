@@ -1,7 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { StatusService } from './status.service';
 import { GrpcMethod } from '@nestjs/microservices';
-import { WorkflowCancel, WorkflowComplete, WorkflowPause, WorkflowResume } from './dto/workflow-pause.dto';
+import { WorkflowCancel, WorkflowPause, WorkflowResume } from './dto/workflow-pause.dto';
 @Controller('status')
 export class StatusController {
   constructor(private readonly statusService: StatusService) {}
@@ -18,7 +18,7 @@ export class StatusController {
    const result = await this.statusService.getCurrentStep(data.id,data.meta);
    return {
     ...result,
-    Step: result.Step
+    Step: result?.Step
       ? {
           ...result.Step,
           inputData: result.Step.inputData

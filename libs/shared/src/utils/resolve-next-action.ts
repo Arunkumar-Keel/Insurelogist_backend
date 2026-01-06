@@ -4,7 +4,7 @@ export function resolveNextAction(
   nextStep: any | null,
 ) {
   // COMPLETED
-  if (workflowStatusCode === 'COMPLETED') {
+  if (workflowStatusCode === 'completed') {
     return {
       type: 'workflow completed',
       nextWorkflowCode: null,
@@ -13,7 +13,7 @@ export function resolveNextAction(
   }
 
   // FAILED
-  if (workflowStatusCode === 'FAILED') {
+  if (workflowStatusCode === 'failed') {
     return {
       type: 'error',
       message: 'Workflow execution failed',
@@ -36,7 +36,14 @@ export function resolveNextAction(
   // DEFAULT → CONTINUE
   return {
     type: 'continue',
-    nextStep: nextStep?.stepCode ?? null,
+    nextStep: nextStep
+    ? {
+        id:nextStep.id,
+        stepCode: nextStep.stepCode,
+        stepName: nextStep.stepName,
+        stepOrder: nextStep.stepOrder,
+      }
+    : null,
     message: 'Workflow in progress',
   };
 }
