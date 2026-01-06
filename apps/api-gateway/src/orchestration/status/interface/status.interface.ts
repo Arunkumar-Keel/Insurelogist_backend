@@ -16,14 +16,12 @@ export interface Status{
 
 export interface PauseWorkflowRequest {
   id: string;
-  pausedBy: string;
   pausedReason?: string;
   meta?: Record<string, any>;
 }
 
 export interface WorkflowCompleteGrpcPayload {
   id: string;
-  completedBy: string;
   workflowInput: string; 
   completionReason?: string;
   meta?: Record<string, any>;
