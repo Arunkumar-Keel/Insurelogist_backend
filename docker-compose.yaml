@@ -23,8 +23,6 @@ services:
       - SERVICE=api-gateway
       - NODE_ENV=development
       - LOCAL=false
-    depends_on:
-      - master-management-svc
     networks:
       - ipl-net
 
