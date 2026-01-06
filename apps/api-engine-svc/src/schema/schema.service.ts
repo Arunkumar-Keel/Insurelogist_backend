@@ -339,8 +339,7 @@ export class SchemaService {
     searchTerm,
     dropdown = false,
   } = pagination;
-
-  const { where, orderBy, take, skip, select } = buildQueryOptions({
+  const { where, orderBy, take, skip } = buildQueryOptions({
     entityName: "schema",
     filters,
     searchTerm,

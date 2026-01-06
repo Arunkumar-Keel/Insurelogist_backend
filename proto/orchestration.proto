@@ -152,7 +152,9 @@ message StepStatus {
   string type=15;
   bool retryable=16;
   string config=17;
-
+ int32 elapsedTime=18;
+  int32 estimatedTime=19;
+  
 }
 
 
@@ -633,8 +635,8 @@ message CreateWorkflowDictionaryRequest {
   optional string workflowCategoryId = 5;
   optional string description = 6;
   string version = 7;
-  optional string effective_from = 8;
-  optional string effective_to = 9;
+  optional string effectiveFrom = 8;
+  optional string effectiveTo = 9;
   optional bool isActive = 10;
   optional string gSubProductId=11;
 }
@@ -905,21 +907,32 @@ message UpdateKeyValueStoreRequest {
  optional string code=7;
 
 }
+message NextStep {
+  string id = 1;
+  string stepCode = 2;
+  string stepName = 3;
+  int32 stepOrder = 4;
+}
 
+message NextAction {
+  string type = 1;
+  NextStep nextStep = 2;
+  string message = 3;
+}
 
 message GetStatusResponse{
   string workflowInstanceId=1;
   string workflowCode=2;
   string workflowStatus=3;
   string currentStepCode=4;
-  string currentStepOrder=5;
+  int32 currentStepOrder=5;
   string currentStepStatus=6;
   int32 totalSteps=7;
   repeated StepStatus steps=8;
-  StepStatus nextAction=9;
-  string completionPercentage=10;
-  string elapsedTime=11;
-  string estimatedTime=12;
+  NextAction  nextAction=9;
+  int32 completionPercentage=10;
+  int32 elapsedTime=11;
+  int32 estimatedTime=12;
   string errors=13;
   string currentStepName=14;
 }
@@ -933,23 +946,31 @@ message WorkflowPauseRequest{
   string id=1;
   string pausedBy=2;
   optional string pausedReason=3;
+  RequestMetadata meta = 4;
+
 }
 
 message WorkflowResumeRequest{
   string id=1;
   string resumedBy=2;
   optional string resumeReason=3;
+ RequestMetadata meta = 4;
+
 }
 
 message WorkflowCancelRequest{
   string id=1;
   string cancelledBy=2;
   optional string cancelReason=3;
+  RequestMetadata meta = 4;
+
 }
 
 message WorkflowCompleteRequest{
   string id=1;
   string stepStatus=2;
   optional string workflowInput=3;
+  RequestMetadata meta = 4;
+
 }
 

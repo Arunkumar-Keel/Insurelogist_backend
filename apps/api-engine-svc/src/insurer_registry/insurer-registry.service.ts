@@ -19,7 +19,7 @@ export class InsurerRegistryService {
         "insurer master",
         { returnData: true }
       );
-      return insurerData?.companyName || "";
+      return insurerData?.companyName;
     } catch (error) {
       console.error(
         `Failed to fetch company name for insurer ${gInsurerId}:`,
@@ -233,13 +233,10 @@ export class InsurerRegistryService {
   /** GET BY ID */
   async getInsurerRegistry(id: string) {
     try {
-      if (!id || !id.trim()) {
-        throw ResponseFactory.badRequest("Invalid ID provided");
-      }
-
+     
       const registry = await this.prisma.insurerRegistry.findFirst({
         where: {
-          id: id.trim(),
+          id: id,
           isDeleted: false,
         },
       });
@@ -251,6 +248,57 @@ export class InsurerRegistryService {
       }
 
       const completeRegistry = await this.getCompleteRegistry(registry.id);
+      console.log(completeRegistry,"completeRegistry")
+      if (completeRegistry?.gInsurerId &&!completeRegistry?. gInsurerName){
+         return ResponseFactory.notFound(
+          `InsurerRegistry with ID ${id} not found.`
+        );
+      }
+      if (completeRegistry.products && Array.isArray(completeRegistry.products)) {
+      for (const product of completeRegistry.products) {
+        if (product.gLobId && !product.gLobName) {
+          throw ResponseFactory.badRequest(
+            `Related LOB data not found for LOB ID: ${product.gLobId}`
+          );
+        }
+        
+        if (product.gProductId && !product.gProductName) {
+          throw ResponseFactory.badRequest(
+            `Related product data not found for product ID: ${product.gProductId}`
+          );
+        }
+        
+        if (product.gSubProductId && !product.gSubProductName) {
+          throw ResponseFactory.badRequest(
+            `Related sub-product data not found for sub-product ID: ${product.gSubProductId}`
+          );
+        }
+        
+        if (product.gVehicleCategoryId && !product.gVehicleCategoryName) {
+          throw ResponseFactory.badRequest(
+            `Related vehicle category data not found for category ID: ${product.gVehicleCategoryId}`
+          );
+        }
+
+        // Check environment related data
+        if (product.environments && Array.isArray(product.environments)) {
+          for (const env of product.environments) {
+            if (env.environmentId && !env.environmentName) {
+              throw ResponseFactory.badRequest(
+                `Related environment data not found for environment ID: ${env.environmentId}`
+              );
+            }
+            
+            if (env.integrationStatusId && !env.integrationStatusName) {
+              throw ResponseFactory.badRequest(
+                `Related integration status data not found for status ID: ${env.integrationStatusId}`
+              );
+            }
+          }
+        }
+      }
+    }
+
       return { insurer_registry: completeRegistry };
     } catch (error) {
       console.error("Service - Get Error:", error);
@@ -414,126 +462,184 @@ export class InsurerRegistryService {
   }
 
   /** LIST */
-  async listInsurerRegistry(filters: {
-    page: number;
-    limit: number;
-    isActive?: boolean;
-    isDeleted?: boolean;
-    dropdown?: boolean;
-    gInsurerId?: string;
-    gLobId?: string;
-    gProductId?: string;
-    [key: string]: any;
-  }) {
-    try {
-      const {
-        page,
-        limit,
-        isActive,
-        isDeleted = false,
-        dropdown,
-        gInsurerId,
-        gLobId,
-        gProductId,
-        ...otherFilters
-      } = filters;
+async listInsurerRegistry(filters: {
+  page: number;
+  limit: number;
+  isActive?: boolean;
+  isDeleted?: boolean;
+  dropdown?: boolean;
+  gInsurerId?: string;
+  gLobId?: string;
+  gProductId?: string;
+  [key: string]: any;
+}) {
+  try {
+    const {
+      page,
+      limit,
+      isActive,
+      isDeleted = false,
+      dropdown,
+      gInsurerId,
+      gLobId,
+      gProductId,
+      ...otherFilters
+    } = filters;
 
-      const where: any = { isDeleted };
+    const where: any = { isDeleted };
 
-      if (isActive !== undefined) {
-        where.isActive = isActive;
-      }
+    if (isActive !== undefined) {
+      where.isActive = isActive;
+    }
 
-      if (gInsurerId) {
-        where.gInsurerId = gInsurerId;
-      }
+    if (gInsurerId) {
+      where.gInsurerId = gInsurerId;
+    }
 
-      // For dropdown format
-      if (dropdown === true) {
-        const registries = await this.prisma.insurerRegistry.findMany({
-          where,
-          orderBy: { createdAt: "desc" },
-          select: {
-            id: true,
-            gInsurerId: true,
-            isActive: true,
-          },
-        });
+    // For dropdown format
+    if (dropdown === true) {
+      const registries = await this.prisma.insurerRegistry.findMany({
+        where,
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          gInsurerId: true,
+          isActive: true,
+        },
+      });
 
-        const items = await Promise.all(
-          registries.map(async (reg) => {
-            const companyName = await this.getInsurerCompanyName(
-              reg.gInsurerId
-            );
+      // Skip items where insurer company name cannot be fetched
+      const items = await Promise.all(
+        registries.map(async (reg) => {
+          try {
+            const companyName = await this.getInsurerCompanyName(reg.gInsurerId);
             return {
               id: reg.id,
               gInsurerId: reg.gInsurerId,
               gInsurerName: companyName,
               isActive: reg.isActive,
             };
-          })
-        );
+          } catch (error) {
+            console.error(`Skipping registry ${reg.id} in dropdown: Insurer data missing for ID ${reg.gInsurerId}`);
+            return null;
+          }
+        })
+      );
 
-        return {
-          insurer_registries: items,
-          total_count: items.length,
-          page: 1,
-          page_size: items.length,
-        };
-      }
+      const validItems = items.filter(item => item !== null);
 
-      const skip = (page - 1) * limit;
+      return {
+        insurer_registries: validItems,
+        total_count: validItems.length,
+        page: 1,
+        page_size: validItems.length,
+      };
+    }
 
-      // Build product filter
-      const productWhere: any = { isDeleted: false };
-      if (gLobId) productWhere.gLobId = gLobId;
-      if (gProductId) productWhere.gProductId = gProductId;
+    const skip = (page - 1) * limit;
 
-      const [registries, totalItems] = await Promise.all([
-        this.prisma.insurerRegistry.findMany({
-          skip,
-          take: limit,
-          where,
-          orderBy: { createdAt: "desc" },
-          include: {
-            InsurerProductRegistry: {
-              where: productWhere,
-              orderBy: { createdAt: "desc" },
-              include: {
-                insurerProductRegistryEnvs: {
-                  where: { isDeleted: false },
-                  orderBy: { createdAt: "desc" },
-                },
+    // Build product filter
+    const productWhere: any = { isDeleted: false };
+    if (gLobId) productWhere.gLobId = gLobId;
+    if (gProductId) productWhere.gProductId = gProductId;
+
+    const [registries, totalItems] = await Promise.all([
+      this.prisma.insurerRegistry.findMany({
+        skip,
+        take: limit,
+        where,
+        orderBy: { createdAt: "desc" },
+        include: {
+          InsurerProductRegistry: {
+            where: productWhere,
+            orderBy: { createdAt: "desc" },
+            include: {
+              insurerProductRegistryEnvs: {
+                where: { isDeleted: false },
+                orderBy: { createdAt: "desc" },
+                include: {
+                  environment: {
+                    select: { keyName: true }
+                  },
+                  integrationStatus: {
+                    select: { keyName: true }
+                  }
+                }
               },
             },
           },
-        }),
-        this.prisma.insurerRegistry.count({ where }),
-      ]);
+        },
+      }),
+      this.prisma.insurerRegistry.count({ where }),
+    ]);
 
-      const items = await Promise.all(
-        registries.map(async (reg) => {
+    // Process items and skip those with missing related data
+    const items = await Promise.all(
+      registries.map(async (reg) => {
+        try {
           const mappedRegistry = await this.mapRegistryToResponse(reg);
           const companyName = await this.getInsurerCompanyName(reg.gInsurerId);
+          
+          if (!companyName) {
+            throw new Error(`Insurer data missing for ID ${reg.gInsurerId}`);
+          }
+          
+          // Validate product data
+          if (mappedRegistry.products && Array.isArray(mappedRegistry.products)) {
+            for (const product of mappedRegistry.products) {
+              if (product.gLobId && !product.gLobName) {
+                throw new Error(`LOB data missing for ID ${product.gLobId}`);
+              }
+              if (product.gProductId && !product.gProductName) {
+                throw new Error(`Product data missing for ID ${product.gProductId}`);
+              }
+              if (product.gSubProductId && !product.gSubProductName) {
+                throw new Error(`Sub-product data missing for ID ${product.gSubProductId}`);
+              }
+              if (product.gVehicleCategoryId && !product.gVehicleCategoryName) {
+                throw new Error(`Vehicle category data missing for ID ${product.gVehicleCategoryId}`);
+              }
+              
+              // Validate environment data
+              if (product.environments && Array.isArray(product.environments)) {
+                for (const env of product.environments) {
+                  if (env.environmentId && !env.environmentName) {
+                    throw new Error(`Environment data missing for ID ${env.environmentId}`);
+                  }
+                  if (env.integrationStatusId && !env.integrationStatusName) {
+                    throw new Error(`Integration status data missing for ID ${env.integrationStatusId}`);
+                  }
+                }
+              }
+            }
+          }
+          
           return {
             ...mappedRegistry,
             gInsurerName: companyName,
           };
-        })
-      );
-      return {
-        insurer_registries: items,
-        total_count: totalItems,
-        page,
-        page_size: Math.ceil(totalItems / limit),
-      };
-    } catch (error) {
-      console.error("Service - List Error:", error);
-      throw ResponseFactory.internalError(
-        error.message || "List operation failed."
-      );
-    }
+        } catch (error) {
+          console.error(`Skipping registry ${reg.id} in list:`, error.message);
+          return null;
+        }
+      })
+    );
+
+    const validItems = items.filter(item => item !== null);
+
+    return {
+      insurer_registries: validItems,
+      total_count: validItems.length,
+      page,
+      page_size: Math.ceil(totalItems / limit),
+    };
+  } catch (error) {
+    console.error("Service - List Error:", error);
+    throw ResponseFactory.internalError(
+      error.message || "List operation failed."
+    );
   }
+}
 
   /** DELETE */
   async deleteInsurerRegistries(ids: string[], deletedBy?: string) {
@@ -657,8 +763,8 @@ export class InsurerRegistryService {
           productId: product.id,
           gLobId: product.gLobId,
           gProductId: product.gProductId,
-          gSubProductId: product.gSubProductId || "",
-          gVehicleCategoryId: product.gVehicleCategoryId || "",
+          gSubProductId: product.gSubProductId ,
+          gVehicleCategoryId: product.gVehicleCategoryId ,
           isActive: product.isActive,
           createdAt: product.createdAt ? product.createdAt.toISOString() : "",
           updatedAt: product.updatedAt ? product.updatedAt.toISOString() : "",

@@ -24,9 +24,8 @@ export class ApiEngineKeyValueCategoryController {
   async listApiEngineKeyValueCategory(payload: ListApiEngineKeyValueCategoryDto): Promise<{
     items: any[];
     total: number;
-    page: number;
-    limit: number;
-    totalPages?: number;
+    currentPage: number;
+    totalPages: number;
   }> {
     const {
       page = 0,
@@ -55,12 +54,10 @@ export class ApiEngineKeyValueCategoryController {
       searchTerm,
       dropdown,
     });
-
     return {
       items: result.items,
-      total: result.total,
-      page: result.page,
-      limit: result.limit,
+     total: result.total,
+      currentPage: result.page, 
       totalPages: result.totalPages,
     };
   }
