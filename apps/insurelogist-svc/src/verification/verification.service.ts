@@ -1,7 +1,6 @@
 import { generateOtp } from '@app/shared/utils/otp.util';
 import { Injectable } from '@nestjs/common';
 import { CreateVerificationDto, OtpVerificationDto } from './dto/verification.dto';
-import { ResponseFactory } from '@app/shared';
 // import { RedisService } from '@app/shared/redis/redis.service';
 import { EmailService } from '@app/shared/email/email.service';
 
