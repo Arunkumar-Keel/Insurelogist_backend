@@ -81,10 +81,11 @@ export function createGrpcRegistrations(): ClientsProviderAsyncOptions[] {
             protoPath: join(process.cwd(), `proto/${config.protoFileName}`),
             url,
             channelOptions: GRPC_CHANNEL_OPTIONS,
+            connectTimeout: 10_000
           },
         };
       },
-    })
+    })  
   );
 }
 
