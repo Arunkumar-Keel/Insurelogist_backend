@@ -1,104 +1,55 @@
-import { Inject, Injectable, OnModuleInit, Logger } from '@nestjs/common';
-import { status } from '@grpc/grpc-js/build/src';
+import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
+import { status } from '@grpc/grpc-js';
 import { RpcException } from '@nestjs/microservices';
 import type { ClientGrpc } from '@nestjs/microservices';
+import { GRPC_REGISTRATIONS } from '../client/grpc-registrations';
 
 interface VerifyOptions {
   returnData?: boolean;
   customErrorMessage?: string;
 }
 
+interface GrpcServiceConfig {
+  token: string;
+  client: ClientGrpc;
+  serviceName: string;
+  key: string;
+}
+
 @Injectable()
 export class DynamicGrpcValidationService implements OnModuleInit {
-  private readonly logger = new Logger(DynamicGrpcValidationService.name);
   private grpcServices: Map<string, any> = new Map();
+  private serviceConfigs: GrpcServiceConfig[] = [];
 
   constructor(
     @Inject("MASTER_MANAGEMENT") private readonly masterClient: ClientGrpc,
     @Inject("API_ENGINE") private readonly apiEngineClient: ClientGrpc,
-    @Inject("MOTOR_INSURANCE")
-    private readonly motorInsurerClient: ClientGrpc
+    @Inject("MOTOR_INSURANCE") private readonly motorInsurerClient: ClientGrpc,
+    @Inject("ORCHESTRATION_SVC") private readonly orchestrationClient: ClientGrpc,
+    @Inject("INSURELOGIST") private readonly insurelogistClient: ClientGrpc
   ) {
-    this.logger.log("DynamicGrpcValidationService constructor initialized");
+    this.serviceConfigs = [
+      { token: "MASTER_MANAGEMENT", client: this.masterClient, serviceName: "MasterManagementService", key: "masters" },
+      { token: "API_ENGINE", client: this.apiEngineClient, serviceName: "ApiEngineService", key: "api_engine" },
+      { token: "MOTOR_INSURANCE", client: this.motorInsurerClient, serviceName: "MotorInsuranceService", key: "motor_insurer" },
+      { token: "ORCHESTRATION_SVC", client: this.orchestrationClient, serviceName: "OrchestrationService", key: "orchestration" },
+      { token: "INSURELOGIST", client: this.insurelogistClient, serviceName: "InsurelogistService", key: "insurelogist" },
+    ];
   }
 
   onModuleInit() {
-    this.logger.log("Starting gRPC service registration...");
-
-    // Wrap in setTimeout to make it non-blocking
-    setTimeout(() => {
-      // Register Master Management Service
+    this.serviceConfigs.forEach(({ key, client, serviceName }) => {
       try {
-        this.registerService(
-          "masters",
-          this.masterClient,
-          "MasterManagementService"
-        );
-        this.logger.log("✓ MasterManagementService registered successfully");
-      } catch (error) {
-        this.logger.warn(
-          `⚠ Failed to register MasterManagementService: ${error.message}`
-        );
-        this.logger.warn("  Master Management Service is unavailable");
-      }
-
-      // Register API Engine Service
-      try {
-        this.registerService(
-          "api_engine",
-          this.apiEngineClient,
-          "ApiEngineService"
-        );
-        this.logger.log("✓ ApiEngineService registered successfully");
-      } catch (error) {
-        this.logger.warn(
-          `⚠ Failed to register ApiEngineService: ${error.message}`
-        );
-        this.logger.warn("  API Engine Service is unavailable");
-      }
-
-      // Register Motor Insurer Service
-      try {
-        this.registerService(
-          "motor_insurer",
-          this.motorInsurerClient,
-          "MotorInsuranceService"
-        ); // Update service name to match your proto
-        this.logger.log("✓ MotorInsurerService registered successfully");
-      } catch (error) {
-        this.logger.warn(
-          `⚠ Failed to register MotorInsurerService: ${error.message}`
-        );
-        this.logger.warn("  Motor Insurer Service is unavailable");
-      }
-
-      // Summary
-      const availableServices = Array.from(this.grpcServices.keys());
-      if (availableServices.length > 0) {
-        this.logger.log(
-          `Available gRPC services: ${availableServices.join(", ")}`
-        );
-      } else {
-        this.logger.warn("No gRPC services are currently available");
-      }
-    }, 0);
+        this.registerService(key, client, serviceName);
+      } catch {}
+    });
   }
 
-  /**
-   * Register a gRPC service for use
-   */
-  private registerService(
-    key: string,
-    client: ClientGrpc,
-    serviceName: string
-  ) {
+  private registerService(key: string, client: ClientGrpc, serviceName: string) {
     const service = client.getService<any>(serviceName);
     this.grpcServices.set(key, service);
   }
 
-  /**
-   * Ultra-dynamic verification method
-   */
   async verify<T = any>(
     serviceName: string,
     methodName: string,
@@ -144,9 +95,6 @@ export class DynamicGrpcValidationService implements OnModuleInit {
     }
   }
 
-  /**
-   * Verify multiple entities in parallel
-   */
   async verifyBatch(
     verifications: Array<{
       serviceName: string;
@@ -161,26 +109,12 @@ export class DynamicGrpcValidationService implements OnModuleInit {
 
     await Promise.all(
       verifications.map(async (verification) => {
-        const {
-          serviceName,
-          methodName,
-          params,
-          entityDisplayName,
-          options,
-          key,
-        } = verification;
+        const { serviceName, methodName, params, entityDisplayName, options, key } = verification;
 
-        const result = await this.verify(
-          serviceName,
-          methodName,
-          params,
-          entityDisplayName,
-          options
-        );
+        const result = await this.verify(serviceName, methodName, params, entityDisplayName, options);
 
         if (options?.returnData && result) {
-          const resultKey = key || methodName;
-          results[resultKey] = result;
+          results[key || methodName] = result;
         }
       })
     );
@@ -188,9 +122,6 @@ export class DynamicGrpcValidationService implements OnModuleInit {
     return results;
   }
 
-  /**
-   * Execute any gRPC method without validation
-   */
   async execute<T = any>(
     serviceName: string,
     methodName: string,
@@ -224,27 +155,19 @@ export class DynamicGrpcValidationService implements OnModuleInit {
     }
   }
 
-  /**
-   * Check if entity exists (returns boolean instead of throwing)
-   */
   async exists(
     serviceName: string,
     methodName: string,
     params: Record<string, any>
   ): Promise<boolean> {
     try {
-      await this.verify(serviceName, methodName, params, "Entity", {
-        returnData: false,
-      });
+      await this.verify(serviceName, methodName, params, "Entity", { returnData: false });
       return true;
     } catch {
       return false;
     }
   }
 
-  /**
-   * Get gRPC service directly for custom operations
-   */
   getService(serviceName: string): any {
     const service = this.grpcServices.get(serviceName);
 
@@ -253,5 +176,13 @@ export class DynamicGrpcValidationService implements OnModuleInit {
     }
 
     return service;
+  }
+
+  getAvailableServices(): string[] {
+    return Array.from(this.grpcServices.keys());
+  }
+
+  isServiceAvailable(serviceName: string): boolean {
+    return this.grpcServices.has(serviceName);
   }
 }
