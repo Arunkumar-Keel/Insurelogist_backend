@@ -321,7 +321,7 @@ export class SchemaService {
     );
   }
 
-  async listSchema(pagination: {
+async listSchema(pagination: {
   page?: number;
   limit?: number;
   filters?: Record<string, any>;
@@ -339,7 +339,8 @@ export class SchemaService {
     searchTerm,
     dropdown = false,
   } = pagination;
-  const { where, orderBy, take, skip } = buildQueryOptions({
+
+  const { where, orderBy, take, skip, select } = buildQueryOptions({
     entityName: "schema",
     filters,
     searchTerm,
@@ -356,17 +357,21 @@ export class SchemaService {
   const query: any = {
     where,
     orderBy,
-    include: {
+    ...(take !== undefined && { take }),
+    ...(skip !== undefined && { skip }),
+  };
+
+  
+  if (dropdown) {
+    if (select && Object.keys(select).length > 0) {
+      query.select = select;
+    }
+  } else {
+    query.include = {
       apiCategory: true,
       compatibilityMode: true,
       schemaType: true,
-    },
-  };
-
-  const disablePagination = !page || !limit || limit <= 0;
-  if (!dropdown && !disablePagination) {
-    query.take = take;
-    query.skip = skip;
+    };
   }
 
   const [items, total] = await Promise.all([
@@ -374,6 +379,7 @@ export class SchemaService {
     this.repo.count<any>("schema", where),
   ]);
 
+  
   const validatedItems = (
     await Promise.all(
       items.map(async (item: any) => {
@@ -404,7 +410,11 @@ export class SchemaService {
           return null;
         }
 
-        if ((item.gProductId && !product) || (item.gSubProductId && !subproduct)) {
+        if (
+          (item.gProductId && !product) ||
+          (item.gSubProductId && !subproduct)
+          
+        ) {
           return null;
         }
 
@@ -417,13 +427,26 @@ export class SchemaService {
     )
   ).filter(Boolean);
 
+  
+  if (dropdown) {
+    return {
+      items: validatedItems,
+      total: validatedItems.length,
+      page: 1,
+      totalPages: 1,
+      limit: validatedItems.length,
+    };
+  }
+
+ 
   return {
     items: validatedItems,
-    total,
+    total:validatedItems.length,
     page,
     totalPages: Math.ceil(total / limit),
     limit,
   };
 }
+
 
 }

@@ -64,10 +64,24 @@ export class FieldDictionaryDto {
   @IsString()
   description?: string;
 
+  @ApiProperty({ example: "This field is for Motor Insurance form" })
+  @IsOptional()
+  @IsString()
+  dataSourceType?: string;
+
+  @ApiProperty({ example: {} })
+  @IsOptional()
+  @IsObject()
+  @Type(() => Object) 
+  dataSourceConfig?: string;
+
+
   @ApiProperty({ example: true })
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+ 
 }
 
 
@@ -126,15 +140,28 @@ export class UpdateFieldDictionaryDto {
   @IsOptional()
   @IsString()
   gProductId?: string;
+
   @ApiProperty({ example: "uuid-of-subproduct" })
   @IsOptional()
   @IsString()
   gSubProductId?: string;
+
   @ApiProperty({ example: "This field is for Motor Insurance form" })
   @IsOptional()
   @IsString()
   description?: string;
 
+  @ApiProperty({ example: "This field is for Motor Insurance form" })
+  @IsOptional()
+  @IsString()
+  dataSourceType?: string;
+
+  @ApiProperty({ example: "This field is for Motor Insurance form" })
+  @IsOptional()
+  @IsObject()
+  @Type(() => Object) 
+  dataSourceConfig?: string;
+  
   @ApiProperty({ example: true })
   @IsOptional()
   @IsBoolean()

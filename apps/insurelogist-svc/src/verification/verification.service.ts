@@ -94,33 +94,47 @@ export class VerificationService {
     }
   }
 
-  async resendOtp(data: ResendOtpDto & { meta?: any }) {
-  const { mobile, retryType } = data;
+async resendOtp(data: ResendOtpDto & { meta?: any }) {
+  const { mobile } = data;
 
   if (!mobile) {
-    return ResponseFactory.notFound('mobile number not found')
+    return ResponseFactory.notFound('mobile number not found');
   }
 
   const formattedMobile = mobile.startsWith('+') ? mobile : `+${mobile}`;
 
-  const msg91Response = await this.msg91Service.resendOtp({
+    const retryResponse = await this.msg91Service.resendOtp({
+      mobile: formattedMobile,
+      retryType: 'text',
+    });
+
+    if (retryResponse.type === 'success') {
+      return {
+        type: 'Mobile',
+        mobile,
+        digit: Number(process.env.MSG91_OTP_LENGTH),
+        expiry: Number(process.env.MSG91_EXPIRY),
+      };
+    }
+  
+
+  const newOtp = await this.msg91Service.sendOtp({
     mobile: formattedMobile,
-    retryType,
+    otpLength: Number(process.env.MSG91_OTP_LENGTH),
+    expiry: Number(process.env.MSG91_EXPIRY),
   });
 
-  if (msg91Response.type !== 'success') {
-    return ResponseFactory.badRequest(
-      msg91Response.message || 'Failed to resend OTP',
-    );
+  if (newOtp.type !== 'success') {
+    return ResponseFactory.badRequest(newOtp.message);
   }
 
   return {
-    type: 'MOBILE',
-    mobile: formattedMobile,
-    provider: 'MSG91',
-    status: 'OTP_RESENT',
-    retryType: retryType ?? 'text',
+    type: 'Mobile',
+    mobile,
+    digit: Number(process.env.MSG91_OTP_LENGTH),
+    expiry: Number(process.env.MSG91_EXPIRY),
   };
 }
+
 
 }

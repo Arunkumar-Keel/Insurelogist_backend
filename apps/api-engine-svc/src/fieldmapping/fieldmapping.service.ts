@@ -26,10 +26,12 @@ export class FieldmappingService {
 
       const [fieldExists, registryExists, apiCategoryExists, transformFnExists] =
         await Promise.all([
-          this.repo.findFirst('fieldDictionary', {
+         dto.fieldId
+        ? this.repo.findFirst('fieldDictionary', {
             id: dto.fieldId,
             isDeleted: false,
-          }),
+          })
+        : Promise.resolve(true),
           this.repo.findFirst('insurerRegistry', {
             id: dto.iRegistryId,
             isDeleted: false,
@@ -104,7 +106,7 @@ export class FieldmappingService {
       }
       const existing = await this.prisma.fieldMapping.findFirst({
         where: {
-          fieldId: dto.fieldId,
+          fieldId: dto.fieldId ?? null,
           iRegistryId: dto.iRegistryId,
           apiCategoryId: dto.apiCategoryId,
           version: dto.version,
@@ -138,6 +140,8 @@ export class FieldmappingService {
           mappingConfig: dto.mappingConfig,
           version: dto.version,
           isActive: dto.isActive ?? true,
+          isExternalOnlyField:dto.isExternalOnlyField??false
+
         },
       );
       this.logger.info(
@@ -435,6 +439,8 @@ export class FieldmappingService {
           mappingConfig: dto.mappingConfig ?? existing.mappingConfig,
           version: dto.version ?? existing.version,
           isActive: dto.isActive ?? existing.isActive,
+          isExternalOnlyField:dto.isExternalOnlyField??existing.isExternalOnlyField,
+
 
         },
       );

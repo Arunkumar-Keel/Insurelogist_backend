@@ -12,6 +12,8 @@ export interface FieldMapping {
   isActive?: boolean;
   createdBy?:string;
   createdAt:Date;
-  isDeleted?:boolean
+  isDeleted?:boolean;
+  isExternalOnlyField?:boolean;
+
   
 }
