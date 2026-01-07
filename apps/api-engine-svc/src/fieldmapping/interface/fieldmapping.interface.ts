@@ -1,7 +1,7 @@
 
 export interface FieldMapping {
   id:string;  
-  fieldId: string;
+  fieldId?: string | null;
   iRegistryId: string;
   apiCategoryId: string;
   mappingConfig?: Record<string, any>;
