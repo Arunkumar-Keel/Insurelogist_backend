@@ -1,7 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { VerificationService } from './verification.service';
 import { GrpcMethod } from '@nestjs/microservices';
-import { CreateVerificationDto, OtpVerificationDto } from './dto/verification.dto';
+import { CreateVerificationDto, OtpVerificationDto,ResendOtpDto } from './dto/verification.dto';
 
 @Controller('verification')
 export class VerificationController {
@@ -15,5 +15,10 @@ export class VerificationController {
   @GrpcMethod('InsurelogistService', 'OtpVerification')
   async otpverification(data: OtpVerificationDto & { meta?: any }) {
     return this.verificationService.otpVerification(data);
+  }
+
+   @GrpcMethod('InsurelogistService', 'ResendOtp')
+  async resendOtp(data: ResendOtpDto & { meta?: any }) {
+    return this.verificationService.resendOtp(data);
   }
 }
