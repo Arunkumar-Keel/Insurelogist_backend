@@ -15,6 +15,8 @@ export class FieldDictionaryDto {
     gSubProductId?:string;
     description?: string;
     isActive?: boolean;
+    dataSourceType?:string;
+    dataSourceConfig?:Record<string, any>;
 }
 
 export class UpdateFieldDictionaryDto extends PartialType(FieldDictionaryDto) { }

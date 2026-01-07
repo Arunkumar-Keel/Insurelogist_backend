@@ -122,7 +122,7 @@ export const DROPDOWN_FIELDS: Record<string, string[]> = {
   fieldmapping: ["id", "fieldId", "iRegistryId", "apiCategoryId",],
   generalkeyvaluecategory: ["id", "categoryName", "code"],
   generalkeyvaluestore: ["id", "keyName", "parentKeyId"],
-  schema: ["id", "name"],
+  schema: ["id", "name","gProductId","gSubProductId","apiCategoryId",],
   insurerkeyvaluecategory: ["id", "categoryName",],
   insurerkeyvaluestore: ["id", "keyName", "parentKeyId"],
   schemabinding: ["id", "schemaId", "bindingTargetType", "bindingContext"],

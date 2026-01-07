@@ -30,8 +30,6 @@ export class ResendOtpDto {
   @IsOptional()
   @IsEmail({}, { message: 'Email must be valid' })
   email?: string;
-  @IsOptional()
-  @IsIn(['text', 'voice'])
-  retryType?: 'text' | 'voice';
+ 
 
 }

@@ -11,4 +11,6 @@ export class FieldDictionary {
   gProductId?: string;
   description?: string;
   isActive?: boolean;
+  dataSourceType?:string;
+  dataSourceConfig?:Record<string, any>;
 }

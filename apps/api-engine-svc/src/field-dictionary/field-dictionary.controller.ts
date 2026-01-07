@@ -14,6 +14,8 @@ export class FieldDictionaryController {
     ...data,
     constraints: data.constraints ? JSON.parse(data.constraints) : {},
     widgetOptions: data.widgetOptions ? JSON.parse(data.widgetOptions) : {},
+    dataSourceConfig: data.dataSourceConfig ? JSON.parse(data.dataSourceConfig) : {},
+
   };
 
   const newField = await this.fieldDictionaryService.createFieldDictionary(parsedData);
@@ -22,6 +24,8 @@ export class FieldDictionaryController {
     ...newField,
     constraints: JSON.stringify(newField.constraints),
     widgetOptions: JSON.stringify(newField.widgetOptions),
+    dataSourceConfig: JSON.stringify(newField.dataSourceConfig),
+
   };
 }
 
@@ -34,6 +38,8 @@ export class FieldDictionaryController {
       ...dictionary,
       constraints: JSON.stringify(dictionary.constraints || {}),
       widgetOptions: JSON.stringify(dictionary.widgetOptions || {}),
+      dataSourceConfig: JSON.stringify(dictionary.dataSourceConfig || {}),
+
     };
     return result;
   }
@@ -47,13 +53,14 @@ export class FieldDictionaryController {
       ...dto,
       constraints: typeof dto.constraints === 'string' ? JSON.parse(dto.constraints) : dto.constraints,
       widgetOptions: typeof dto.widgetOptions === 'string' ? JSON.parse(dto.widgetOptions) : dto.widgetOptions,
-
+      dataSourceConfig: typeof dto.dataSourceConfig === 'string' ? JSON.parse(dto.dataSourceConfig) : dto.widgetOptions,
     };
     const field = await this.fieldDictionaryService.updateFieldDictionary(id, parsedDto, meta);
     return {
       ...field,
       constraints: JSON.stringify(field.constraints || {}),
       widgetOptions: JSON.stringify(field.widgetOptions || {}),
+      dataSourceConfig: JSON.stringify(field.dataSourceConfig || {}),
     };
   }
 
@@ -111,6 +118,7 @@ export class FieldDictionaryController {
       ...item,
       constraints: JSON.stringify(item.constraints ),
       widgetOptions: JSON.stringify(item.widgetOptions),
+      dataSourceConfig:JSON.stringify(item.dataSourceConfig),
     }));
     return {
       items: items,

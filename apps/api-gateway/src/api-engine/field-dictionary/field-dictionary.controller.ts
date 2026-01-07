@@ -22,8 +22,8 @@ export class FieldDictionaryController {
     @Body() dto: FieldDictionaryDto,
     @Req() req: ExpressRequest,
   ): Promise<BaseResponse<FieldDictionary>> {
-      const meta = extractMeta(req);
-    const field = await this.fieldDictionaryService.createFieldDictionary(dto,meta);
+    const meta = extractMeta(req);
+    const field = await this.fieldDictionaryService.createFieldDictionary(dto, meta);
     const parsedResponse = {
       ...field,
       constraints:
@@ -32,6 +32,10 @@ export class FieldDictionaryController {
         typeof field.widgetOptions === "string"
           ? JSON.parse(field.widgetOptions)
           : field.widgetOptions,
+      dataSourceConfig:
+        typeof field.dataSourceConfig === "string"
+          ? JSON.parse(field.dataSourceConfig)
+          : field.dataSourceConfig,
     };
     return ResponseFactory.created(parsedResponse, ResponseMessages.FIELD_DICTIONARY.CREATE_SUCCESS);
   }
@@ -49,12 +53,14 @@ export class FieldDictionaryController {
     @Req() req: ExpressRequest
 
   ): Promise<BaseResponse<FieldDictionary>> {
-      const meta = extractMeta(req);
-    const keyValue = await this.fieldDictionaryService.getFieldDictionary(id,meta) as any;
+    const meta = extractMeta(req);
+    const keyValue = await this.fieldDictionaryService.getFieldDictionary(id, meta) as any;
     return ResponseFactory.success({
       ...keyValue,
       constraints: keyValue.constraints ? JSON.parse(keyValue.constraints) : {},
       widgetOptions: keyValue.widgetOptions ? JSON.parse(keyValue.widgetOptions) : {},
+      dataSourceConfig: keyValue.dataSourceConfig ? JSON.parse(keyValue.dataSourceConfig) : {},
+
     }, ResponseMessages.FIELD_DICTIONARY.FETCH_SUCCESS);
   }
   @Put("api-engine/field-dictionary/:id")
@@ -82,10 +88,14 @@ export class FieldDictionaryController {
         typeof dto.widgetOptions === "string"
           ? JSON.parse(dto.widgetOptions)
           : dto.widgetOptions,
+      dataSourceConfig:
+        typeof dto.dataSourceConfig === "string"
+          ? JSON.parse(dto.dataSourceConfig)
+          : dto.dataSourceConfig,
 
     };
 
-    const field = await this.fieldDictionaryService.updateFieldDictionary({ ...parsedDto, id },meta);
+    const field = await this.fieldDictionaryService.updateFieldDictionary({ ...parsedDto, id }, meta);
 
     const parsedResponse = {
       ...field,
@@ -95,6 +105,10 @@ export class FieldDictionaryController {
         typeof field.widgetOptions === "string"
           ? JSON.parse(field.widgetOptions)
           : field.widgetOptions,
+      dataSourceConfig:
+        typeof field.dataSourceConfig === "string"
+          ? JSON.parse(field.dataSourceConfig)
+          : field.dataSourceConfig,
     };
     return ResponseFactory.success(parsedResponse, ResponseMessages.FIELD_DICTIONARY.UPDATE_SUCCESS);
   }
@@ -106,10 +120,10 @@ export class FieldDictionaryController {
     description: ResponseMessages.FIELD_DICTIONARY.DELETE_SUCCESS,
     type: BaseResponse<null>,
   })
-  async deleteFieldDictionary(@Body() dto: DeleteDto,@Req() req: ExpressRequest
+  async deleteFieldDictionary(@Body() dto: DeleteDto, @Req() req: ExpressRequest
   ): Promise<BaseResponse<null>> {
-      const meta = extractMeta(req);
-    await this.fieldDictionaryService.deleteFieldDictionary(dto,meta);
+    const meta = extractMeta(req);
+    await this.fieldDictionaryService.deleteFieldDictionary(dto, meta);
 
     return ResponseFactory.success(null, ResponseMessages.FIELD_DICTIONARY.DELETE_SUCCESS);
   }
@@ -130,12 +144,12 @@ export class FieldDictionaryController {
       sortBy,
       sortOrder,
       dropdown = false,
-      isActive=true,
+      isActive = true,
       ...filters
     } = query;
-    
 
-    
+
+
     (filters as any).isActive = isActive;
     const result = await this.fieldDictionaryService.listFieldDictionary({
       page: Number(page),
@@ -155,6 +169,10 @@ export class FieldDictionaryController {
         typeof item.widgetOptions === 'string'
           ? JSON.parse(item.widgetOptions)
           : item.widgetOptions,
+      dataSourceConfig:
+        typeof item.dataSourceConfig === 'string'
+          ? JSON.parse(item.dataSourceConfig)
+          : item.dataSourceConfig,
     }));
     const { items = [], total = 0, currentPage = page, limit: responseLimit = limit, totalPages = 0 } = result;
     return ResponseFactory.success(

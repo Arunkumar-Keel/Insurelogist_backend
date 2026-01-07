@@ -24,7 +24,7 @@ service InsurelogistService  {
   rpc DeleteLead(DeleteRequest) returns (Empty);
   rpc SendVerification (SendVerificationRequest) returns (SendVerificationResponse);
   rpc OtpVerification  (OtpVerificationRequest)  returns (Empty);
-  rpc ResendOtp (ResendOtp) returns (Empty);
+  rpc ResendOtp (ResendOtp) returns (SendVerificationResponse);
 }
 
 

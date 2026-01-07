@@ -62,7 +62,7 @@ model ApiEngineKeyValueStore {
   id          String    @id @default(uuid())
   categoryId  String    @map("category_id")
   keyName     String    @map("key_name")
-  code        String?    @map("code")
+  code        String?   @map("code")
   parentKeyId String?   @map("parent_key_id")
   metadata    Json?
   isActive    Boolean   @default(true) @map("is_active")
@@ -86,10 +86,10 @@ model ApiEngineKeyValueStore {
   apiRegistries               ApiOperation[]              @relation("ApiOperationApiCatRef")
   schemaTypes                 Schema[]                    @relation("SchemaTypeRef")
   insurerRegistryEnvRefs      InsurerProductRegistryEnv[] @relation("EnvRef")
-  apiEndpointEnvRefs          ApiEndpoint[]               @relation("ApiEndpointEnvRef")  
+  apiEndpointEnvRefs          ApiEndpoint[]               @relation("ApiEndpointEnvRef")
   schemaBindingEnvRefs        SchemaBinding[]             @relation("SchemaBindingEnvRef")
   integrationStatusRefs       InsurerProductRegistryEnv[] @relation("IntegrationStatusRef")
-  fieldMappingDirectionRefs   FieldMapping[]              @relation("DataDirectionRef")  
+  fieldMappingDirectionRefs   FieldMapping[]              @relation("DataDirectionRef")
   formOverlayTypeRefs         FormOverlay[]               @relation("FormOverlayTypeRef")
   schemaOverlayTypeRefs       SchemaOverlay[]             @relation("SchemaOverlayTypeRef")
   schemaCompatibilityModeRefs Schema[]                    @relation("SchemaCompatibilityModeRef")
@@ -145,7 +145,7 @@ model InsurerRegistry {
   formOverlays           FormOverlay[]            @relation("InsurerRegistryFormOverlay")
   formBindings           FormBinding[]            @relation("InsurerRegistryFormBinding")
   schemaOverlays         SchemaOverlay[]          @relation("InsurerRegistrySchemaOverlay")
-  apiRegistries          ApiRegistry[]            @relation("InsurerRegistryForApiReg")  
+  apiRegistries          ApiRegistry[]            @relation("InsurerRegistryForApiReg")
   InsurerProductRegistry InsurerProductRegistry[]
 
   //@@unique([gInsurerId, isDeleted])
@@ -248,31 +248,33 @@ model TransformFnDictionary {
 }
 
 model FieldDictionary {
-  id              String    @id @default(uuid())
-  name            String // canonical key (customer.first_name)
-  label           String // UI label
-  dataTypeId      String    @map("data_type_id") //  kvtable - for metadatas
-  constraints     Json? // validation rules: pattern, min/max, enum values
-  widgetTypeId    String?   @map("widget_type_id") // text, select, date, checkbox
-  widgetOptions   Json?     @map("widget_options") // dropdown options, placeholders
-  fieldCategoryId String    @map("field_category_id") // personal, vehicle, policy
-  isRequired      Boolean   @default(false) @map("is_required")
-  gProductId      String    @map("g_product_id")
-  gSubProductId   String?   @map("g_sub_product_id") // Sub-Product  - TW, FW..etc
-  description     String?
-  isActive        Boolean   @default(true) @map("is_active")
-  isDeleted       Boolean   @default(false) @map("is_deleted")
-  createdBy       String?   @map("created_by")
-  updatedBy       String?   @map("updated_by")
-  deletedBy       String?   @map("deleted_by")
-  createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
-  deletedAt       DateTime? @map("deleted_at")
+  id               String    @id @default(uuid())
+  name             String // canonical key (customer.first_name)
+  label            String // UI label
+  dataTypeId       String    @map("data_type_id") //  kvtable - for metadatas
+  constraints      Json? // validation rules: pattern, min/max, enum values
+  widgetTypeId     String?   @map("widget_type_id") // text, select, date, checkbox
+  widgetOptions    Json?     @map("widget_options") // dropdown options, placeholders
+  fieldCategoryId  String    @map("field_category_id") // personal, vehicle, policy
+  isRequired       Boolean   @default(false) @map("is_required")
+  gProductId       String    @map("g_product_id")
+  gSubProductId    String?   @map("g_sub_product_id") // Sub-Product  - TW, FW..etc
+  description      String?
+  dataSourceType   String?   @map("data_source_type") // where data comes from
+  dataSourceConfig Json?     @map("data_source_config") // how to get data
+  isActive         Boolean   @default(true) @map("is_active")
+  isDeleted        Boolean   @default(false) @map("is_deleted")
+  createdBy        String?   @map("created_by")
+  updatedBy        String?   @map("updated_by")
+  deletedBy        String?   @map("deleted_by")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  deletedAt        DateTime? @map("deleted_at")
 
-  fieldMappings            FieldMapping[]             @relation("FieldMappingsRef")
-  dataType                 ApiEngineKeyValueStore?    @relation("DataTypeRef", fields: [dataTypeId], references: [id])
-  widgetType               ApiEngineKeyValueStore?    @relation("WidgetTypeRef", fields: [widgetTypeId], references: [id])
-  fieldCategory            ApiEngineKeyValueStore?    @relation("FieldCategoryRef", fields: [fieldCategoryId], references: [id])  
+  fieldMappings FieldMapping[]          @relation("FieldMappingsRef")
+  dataType      ApiEngineKeyValueStore? @relation("DataTypeRef", fields: [dataTypeId], references: [id])
+  widgetType    ApiEngineKeyValueStore? @relation("WidgetTypeRef", fields: [widgetTypeId], references: [id])
+  fieldCategory ApiEngineKeyValueStore? @relation("FieldCategoryRef", fields: [fieldCategoryId], references: [id])
 
   //@@unique([gProductId, name, fieldCategoryId, isDeleted])
   @@index([gProductId])
@@ -290,31 +292,31 @@ enum DataDirection {
 }
 
 model FieldMapping {
-  id                String    @id @default(uuid())
-  fieldId           String    @map("field_id")
-  iRegistryId       String    @map("i_registry_id")
-  apiCategoryId     String    @map("api_category_id") //quote_req, proposal_resp
-  externalFieldPath String    @map("external_field_path") // dot notation path
-  dataDirectionId   String    @map("data_direction_id")
-  transformFnId     String?   @map("transform_fn_id") // date_fmt, to_upper, custom
-  mappingConfig     Json?     @map("mapping_config") // enum maps, transforms
-  version           String    @default("0.1")
-  isActive          Boolean   @default(true) @map("is_active")
-  isDeleted         Boolean   @default(false) @map("is_deleted")
-  createdBy         String?   @map("created_by")
-  updatedBy         String?   @map("updated_by")
-  deletedBy         String?   @map("deleted_by")
-  createdAt         DateTime  @default(now()) @map("created_at")
-  updatedAt         DateTime  @updatedAt @map("updated_at")
-  deletedAt         DateTime? @map("deleted_at")
+  id                  String    @id @default(uuid())
+  fieldId             String?   @map("field_id")
+  iRegistryId         String    @map("i_registry_id")
+  apiCategoryId       String    @map("api_category_id") //quote_req, proposal_resp
+  externalFieldPath   String    @map("external_field_path") // dot notation path
+  dataDirectionId     String    @map("data_direction_id")
+  transformFnId       String?   @map("transform_fn_id") // date_fmt, to_upper, custom
+  isExternalOnlyField Boolean   @default(false) @map("is_external_only_field")
+  mappingConfig       Json?     @map("mapping_config") // enum maps, transforms
+  version             String    @default("0.1")
+  isActive            Boolean   @default(true) @map("is_active")
+  isDeleted           Boolean   @default(false) @map("is_deleted")
+  createdBy           String?   @map("created_by")
+  updatedBy           String?   @map("updated_by")
+  deletedBy           String?   @map("deleted_by")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+  deletedAt           DateTime? @map("deleted_at")
 
-  fieldDictionary FieldDictionary         @relation("FieldMappingsRef", fields: [fieldId], references: [id])
+  fieldDictionary FieldDictionary?        @relation("FieldMappingsRef", fields: [fieldId], references: [id])
   insurerRegistry InsurerRegistry         @relation("InsurerRegistryFieldMappings", fields: [iRegistryId], references: [id])
   apiCategory     ApiEngineKeyValueStore? @relation("FieldApiOperationRef", fields: [apiCategoryId], references: [id])
   transformFns    TransformFnDictionary?  @relation(fields: [transformFnId], references: [id])
   dataDirection   ApiEngineKeyValueStore  @relation("DataDirectionRef", fields: [dataDirectionId], references: [id])
 
-  //@@unique([fieldId, iRegistryId, apiCategoryId, version, dataDirection, isDeleted])
   @@index([fieldId])
   @@index([iRegistryId])
   @@index([apiCategoryId])

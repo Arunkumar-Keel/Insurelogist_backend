@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEmail, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Matches, Min, Validate, ValidationArguments, ValidatorConstraint, ValidatorConstraintInterface } from 'class-validator';
+import { IsEmail,IsNotEmpty, IsOptional, IsString, Matches, Validate, ValidationArguments, ValidatorConstraint, ValidatorConstraintInterface } from 'class-validator';
 
 
 @ValidatorConstraint({ name: 'exactlyOne', async: false })
@@ -17,7 +17,7 @@ class ExactlyOneConstraint implements ValidatorConstraintInterface {
 
 export class CreateVerificationDto {
   @ApiPropertyOptional({
-    example: '9876543210',
+    example: '+919876543210',
     description: '10-digit mobile number (without country code)',
   })
   @IsOptional()
@@ -34,14 +34,7 @@ export class CreateVerificationDto {
   email?: string;
 
  
-  @ApiPropertyOptional({
-    example: 5,
-    description: 'OTP expiry in minutes (MSG91 param: otp_expiry)',
-  })
-  @IsOptional()
-  @IsInt({ message: 'expiry must be an integer' })
-  @Min(1, { message: 'expiry minimum is 1 minute' })
-  expiry?: number;
+ 
 
   @Validate(ExactlyOneConstraint)
   _exactlyOneCheck?: any;
@@ -66,14 +59,7 @@ export class ResendOtpDto {
   @IsEmail({}, { message: 'Email must be valid' })
   email?: string;
 
-  @ApiPropertyOptional({
-    example: 'text',
-    description: 'Retry type for mobile OTP',
-    enum: ['text', 'voice'],
-  })
-  @IsOptional()
-  @IsIn(['text', 'voice'])
-  retryType?: 'text' | 'voice';
+ 
 
   @Validate(ExactlyOneConstraint)
   _exactlyOneCheck?: any;
