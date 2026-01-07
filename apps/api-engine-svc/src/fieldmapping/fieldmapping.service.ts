@@ -336,7 +336,6 @@ export class FieldmappingService {
       'Field mappings fetched successfully'
     );
 
-   
 
     return result;
   } catch (error) {
