@@ -105,7 +105,6 @@ export class FieldDictionaryService {
         "general product",
         { returnData: true }
       );
-      console.log(product,"product")
       if (!product) {
         this.logger.warn(
           {

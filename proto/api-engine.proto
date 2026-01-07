@@ -526,7 +526,7 @@ message FieldMappingList {
   int32 limit = 4;
 }
 message CreateFieldMappingRequest {
-  string fieldId = 1;
+  optional string fieldId = 1;
   string iRegistryId = 2;
   string apiCategoryId = 3;
   string externalFieldPath = 4;
@@ -1573,6 +1573,7 @@ message Endpoint{
  string apiRegistryId=2;
  apiRegistry apiRegistry=3;
  string environment=4;
+ string endpointUrl=5;
 }
 
 message ApiOperationListResponse{
@@ -1643,7 +1644,7 @@ int32 total = 2;int32 page = 3;int32 limit = 4;
 
 message createWorkflowStepFieldMappingRequest{
   string workflowStepId=1;
-  string fieldId=2;
+  optional string fieldId=2;
   optional string externalField=3;
   string dataDirectionId=4;
  optional string  mappingConfig=5;
