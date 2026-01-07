@@ -311,6 +311,7 @@ message SendVerificationResponse {
   string email  = 5;
   int32 otp =6;
   int32 digit=7;
+  int32 expiry=8;
 }
 
 
