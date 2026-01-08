@@ -354,7 +354,7 @@ export const ResponseMessages = {
     NO_IDS: 'No valid Workflow Step Field Mapping IDs provided for deletion.',
   },
 LEAD: {
-    CREATE_SUCCESS: 'Lead created successfully.',
+    CREATE_SUCCESS: 'Thank you for contacting us. Our representative will reach out to you shortly..',
     UPDATE_SUCCESS: 'Lead updated successfully.',
     DELETE_SUCCESS: 'Lead deleted successfully.',
     NOT_FOUND: 'Lead not found.',

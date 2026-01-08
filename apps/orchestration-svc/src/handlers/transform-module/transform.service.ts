@@ -8,6 +8,7 @@ import { getValue, normalizeFieldPath } from "../transform/path-utils";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 import { validateDataType } from "../transform/datatype.handler";
 import { DataTransformerService } from "@app/shared/data-transformers/data-tranformer.service";
+import { ResponseFactory } from "@app/shared";
 
 @Injectable()
 export class TransformService {
@@ -193,37 +194,33 @@ export class TransformService {
 
     //  fetch dataDirection info
     const keyName = await this.getApiEngineKeyValueStoreKeyName(
-      mappings.dataDirection
+      "Inbound"
     );
     const categoryIds = keyName.items.map((i) => i.categoryId);
     const categories = await Promise.all(
       categoryIds.map((id) => this.getApiEngineKeyValueCategory(id))
     );
-    console.log(categories,"categories")
-    // const dataDirectionCategory = categories.find(
-    //   (c) => c.categoryName === "DataDirection"
-    // );
-//     if (!dataDirectionCategory) {
-//   throw new Error('DataDirection category not found');
-// }
-
+    
+   const dataDirectionCategory = categories.find(
+  (c) => c.categoryName.replace(/\s+/g, '').toLowerCase() === 'datadirection'
+);
+    if (!dataDirectionCategory) {
+  return ResponseFactory.notFound('DataDirection category not found');
+}
 
 const dataDirectionItem = keyName.items.find(
   (item) =>
-    item.keyName?.toLowerCase() === mappings.dataDirection.toLowerCase() ||
-    item.code?.toLowerCase() === mappings.dataDirection.toLowerCase()
+    
+    item.keyName?.toLowerCase() === 'INBOUND'.toLowerCase() 
 );
 
 if (!dataDirectionItem) {
-  throw new Error(
+ return ResponseFactory.notFound(
     `DataDirection item not found for value: ${mappings.dataDirection}`
   );
 }
 
 const dataDirectionId = dataDirectionItem.id;
-
-
-
 
     //  fetch field mappings and field dictionaries
     const mappingRes = await this.getFieldMapping(
@@ -234,13 +231,14 @@ const dataDirectionId = dataDirectionItem.id;
     const fieldDicts = await Promise.all(
       mappingRes.items.map((i) => this.getFieldDictionary(i.fieldId))
     );
-
     //  apply mappings via MappingHandler
     const output = await this.mappingHandler.applyMappings(
-      internalData,
-      mappingRes.items,
-      fieldDicts
-    );
+    internalData,
+    mappingRes.items,
+    fieldDicts,
+    schema
+  );
+
 
     //  validate data types for all fields (optional extra)
     for (const fd of fieldDicts) {
