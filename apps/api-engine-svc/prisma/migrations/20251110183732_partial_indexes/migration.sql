@@ -47,7 +47,7 @@ WHERE is_deleted = false;
 
 DROP INDEX IF EXISTS field_mappings_fieldid_iregistryid_apicategoryid_version_datadirection_isdeleted_key;
 CREATE UNIQUE INDEX field_mappings_unique
-ON field_mappings (field_id, i_registry_id, api_category_id, version, data_direction)
+ON field_mappings (field_id, i_registry_id, api_category_id, version, data_direction, external_field_path)
 WHERE is_deleted = false;
 
 DROP INDEX IF EXISTS form_blueprints_gproductid_apicategoryid_version_isdeleted_key;
