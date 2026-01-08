@@ -249,9 +249,9 @@ export class FieldDictionaryService {
 
  async getFieldDictionary(id: string, meta?: any) {
   try {
-    const field = await this.repo.findFirst<FieldDictionary>(
+    const field = await this.repo.findActiveById<FieldDictionary>(
       "fieldDictionary",
-      { id, isDeleted: false }
+      id
     );
 
     if (!field) {
@@ -288,15 +288,13 @@ export class FieldDictionaryService {
         : null,
     ]);
 
-    if (!dataType || !widgetType || !fieldCategory) {
-      this.logger.warn(
-        { action: "GET_FIELD_DICTIONARY_KV_MISSING", fieldId: id },
-        "Required key-value dependencies missing"
-      );
-      return ResponseFactory.notFound(
-        ResponseMessages.FIELD_DICTIONARY.NOT_FOUND
-      );
-    }
+     if (
+  (field?.dataTypeId && !dataType) ||
+  (field?.widgetTypeId && !widgetType) ||
+  (field?.fieldCategoryId && !fieldCategory)
+) {
+  return ResponseFactory.notFound(`KeyValue dependency missing for FieldDictionary: ${id}`);
+}
 
     const [product, subproduct] = await Promise.all([
       field.gProductId
@@ -322,7 +320,6 @@ export class FieldDictionaryService {
           )
         : null,
     ]);
-
     if ((field.gProductId && !product) || (field.gSubProductId && !subproduct)) {
       return ResponseFactory.notFound(
         ResponseMessages.FIELD_DICTIONARY.NOT_FOUND
