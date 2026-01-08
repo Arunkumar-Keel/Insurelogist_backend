@@ -40,7 +40,9 @@ export class VerificationService {
         otpLength,
         expiry,
       });
-
+      if (msg91Response.type !== 'success') {
+        return ResponseFactory.badRequest(msg91Response.message)
+      }
       result = {
         type: 'MOBILE',
         mobile: formattedMobile,
@@ -78,7 +80,6 @@ export class VerificationService {
   async otpVerification(data: OtpVerificationDto & { meta?: any }) {
     try {
       const { otp, mobile } = data;
-
       if (!mobile) {
         throw new Error('Mobile number is required for OTP verification');
       }
@@ -116,6 +117,9 @@ export class VerificationService {
       mobile: formattedMobile,
       retryType: 'text',
     });
+    if (retryResponse.type !== 'success') {
+      return ResponseFactory.badRequest(retryResponse.message)
+    }
     const otpLength = this.configService.get<number>(
       'MSG91_OTP_LENGTH',
       6,
