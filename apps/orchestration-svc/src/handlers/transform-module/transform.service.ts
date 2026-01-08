@@ -88,7 +88,7 @@ export class TransformService {
     );
   }
 
-  async getApiSchemaRequest(requestSchemaId: string, apiCategoryId: string) {
+  async getSchemaResponse(requestSchemaId: string, apiCategoryId: string) {
     return this.grpc.verify(
       "api_engine",
       "getApiSchema",
@@ -127,20 +127,21 @@ export class TransformService {
   ======================== */
 
   async transformData(internalData: any, mappings: any) {
-    // internalData = {
-    //   "id_type": "kmm",
-    //   "id_num": "123",
-    //   "dob": "1997/08/09",
-    //   "full_name": "kk",
-    //   "gender": "FEMALE",
-    //   "url_type": "kk",
-    //   "system_name": "kk",
-    //   "customer": {
-    //     "req_id": "hhhhv"
-    //   },
-    //   "customer_type": "arul"
+    internalData = {
+  "CorrelationId": "CORR-123456",
+  "BusinessType": "New Business",
+  "DealId": "DEAL-001",
 
-    // }
+  "VehicleMakeCode": 101,
+  "VehicleModelCode": 202,
+  "RTOLocationCode": 9009,
+
+  "ExShowRoomPrice": 1000000,
+  "ManufacturingYear": 2023,
+  "DeliveryOrRegistrationDate": "2025-01-01"
+}
+
+
 
     //     internalData=`<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
     //   <soap:Body>
@@ -171,13 +172,13 @@ export class TransformService {
     //  get schema id based on request/response
     let schemaId: string;
     if (mappings.dataDirection === "request") {
-      const schemaRes = await this.getApiSchemaRequest(
+      const schemaRes = await this.getSchemaResponse(
         mappings.requestSchemaId,
         mappings.apiCategoryId
       );
       schemaId = schemaRes?.requestSchemaId || mappings.requestSchemaId;
     } else {
-      const schemaRes = await this.getApiSchemaResponse(
+      const schemaRes = await this.getSchemaResponse(
         mappings.responseSchemaId,
         mappings.apiCategoryId
       );
@@ -198,13 +199,31 @@ export class TransformService {
     const categories = await Promise.all(
       categoryIds.map((id) => this.getApiEngineKeyValueCategory(id))
     );
-    const dataDirectionCategory = categories.find(
-      (c) => c.categoryName === "DataDirection"
-    );
-    const dataDirectionItem = keyName.items.find(
-      (item) => item.categoryId === dataDirectionCategory.id
-    );
-    const dataDirectionId = dataDirectionItem?.id;
+    console.log(categories,"categories")
+    // const dataDirectionCategory = categories.find(
+    //   (c) => c.categoryName === "DataDirection"
+    // );
+//     if (!dataDirectionCategory) {
+//   throw new Error('DataDirection category not found');
+// }
+
+
+const dataDirectionItem = keyName.items.find(
+  (item) =>
+    item.keyName?.toLowerCase() === mappings.dataDirection.toLowerCase() ||
+    item.code?.toLowerCase() === mappings.dataDirection.toLowerCase()
+);
+
+if (!dataDirectionItem) {
+  throw new Error(
+    `DataDirection item not found for value: ${mappings.dataDirection}`
+  );
+}
+
+const dataDirectionId = dataDirectionItem.id;
+
+
+
 
     //  fetch field mappings and field dictionaries
     const mappingRes = await this.getFieldMapping(

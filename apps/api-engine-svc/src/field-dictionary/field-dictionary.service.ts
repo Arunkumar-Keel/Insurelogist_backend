@@ -105,7 +105,6 @@ export class FieldDictionaryService {
         "general product",
         { returnData: true }
       );
-
       if (!product) {
         this.logger.warn(
           {
@@ -119,27 +118,29 @@ export class FieldDictionaryService {
         );
       }
 
-      const subproduct = await this.grpcValidator.verify(
-        "masters",
-        "getGeneralKeyValueStore",
-        { id: dto.gSubProductId },
-        "general product",
-        { returnData: true }
-      );
+     if (dto.gSubProductId) {
+  const subproduct = await this.grpcValidator.verify(
+    "masters",
+    "getGeneralKeyValueStore",
+    { id: dto.gSubProductId },
+    "general sub product",
+    { returnData: true }
+  );
 
-      if (!subproduct) {
-        this.logger.warn(
-          {
-            action: "CREATE_FIELD_DICTIONARY_PRODUCT_NOT_FOUND",
-            gProductId: dto.gSubProductId,
-          },
-          "sub Product not found for Field Dictionary creation"
-        );
-        return ResponseFactory.notFound(
-          ResponseMessages.FIELD_DICTIONARY.PRODUCT_NOT_FOUND
-        );
-      }
+  if (!subproduct) {
+    this.logger.warn(
+      {
+        action: "CREATE_FIELD_DICTIONARY_SUB_PRODUCT_NOT_FOUND",
+        gSubProductId: dto.gSubProductId,
+      },
+      "Sub Product not found for Field Dictionary creation"
+    );
 
+    return ResponseFactory.notFound(
+      ResponseMessages.FIELD_DICTIONARY.PRODUCT_NOT_FOUND
+    );
+  }
+}
       // Check duplicate
       const existingField = await this.repo.findFirst("fieldDictionary", {
         gProductId: dto.gProductId,
@@ -176,6 +177,8 @@ export class FieldDictionaryService {
         isRequired: dto.isRequired,
         gProductId: dto.gProductId,
         gSubProductId: dto.gSubProductId,
+        dataSourceType:dto.dataSourceType,
+        dataSourceConfig:dto.dataSourceConfig,
         description: dto.description,
         isActive: dto.isActive ?? true,
       });
@@ -569,6 +572,8 @@ export class FieldDictionaryService {
           isRequired: dto.isRequired ?? existing.isRequired,
           gProductId: dto.gProductId ?? existing.gProductId,
           gSubProductId: dto.gSubProductId ?? existing.gSubProductId,
+          dataSourceType:dto.dataSourceType?? existing.dataSourceType,
+          dataSourceConfig:dto.dataSourceConfig?? existing.dataSourceConfig,
           description: dto.description ?? existing.description,
           isActive: dto.isActive ?? existing.isActive,
         }

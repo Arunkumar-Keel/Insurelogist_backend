@@ -1,7 +1,7 @@
 
 export interface FieldMapping {
   id:string;  
-  fieldId: string;
+  fieldId?: string | null;
   iRegistryId: string;
   apiCategoryId: string;
   mappingConfig?: Record<string, any>;
@@ -12,6 +12,8 @@ export interface FieldMapping {
   isActive?: boolean;
   createdBy?:string;
   createdAt:Date;
-  isDeleted?:boolean
+  isDeleted?:boolean;
+  isExternalOnlyField?:boolean;
+
   
 }

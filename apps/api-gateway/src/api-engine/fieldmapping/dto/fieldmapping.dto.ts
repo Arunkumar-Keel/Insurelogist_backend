@@ -9,6 +9,7 @@ export class CreateFieldMappingDto {
         example: "3d4e9b0a-8d71-44a9-9a0c-12f6f3f9087c",
         description: "Reference ID of the field from FieldDictionary",
     })
+    @IsOptional()
     @IsString()
     fieldId: string;
 
@@ -91,6 +92,11 @@ export class CreateFieldMappingDto {
     @IsOptional()
     @IsBoolean()
     isActive?: boolean;
+
+  @ApiProperty({ example: true })
+  @IsOptional()
+  @IsBoolean()
+  isExternalOnlyField?: boolean;
 }
 
 
@@ -184,6 +190,11 @@ export class UpdateFieldMappingDto {
     @IsOptional()
     @IsBoolean()
     isActive?: boolean;
+
+ @ApiProperty({ example: true })
+  @IsOptional()
+  @IsBoolean()
+  isExternalOnlyField?: boolean;
 }
 
 

@@ -2,7 +2,7 @@ import { PaginationDto } from "@app/shared/dtos/pagination.dto";
 import { PartialType } from "@nestjs/mapped-types";
 
 export class CreateFieldMappingDto {
-    fieldId: string;
+    fieldId?: string;
     iRegistryId: string;
     apiCategoryId: string;
     mappingConfig?: Record<string, any>;
@@ -11,6 +11,7 @@ export class CreateFieldMappingDto {
     transformFnId?: string;
     version: string;
     isActive?: boolean;
+    isExternalOnlyField?:boolean;
 }
 
 
