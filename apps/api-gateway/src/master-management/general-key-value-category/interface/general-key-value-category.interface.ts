@@ -11,10 +11,17 @@ export interface KeyValueNode {
   id: string;
   keyName: string;
   parentKeyId: string | null;
-  sortOrder: number;
+  code?: string;        // optional, if you want to include it
+  categoryId?: string;  // optional, if you want to include it
+  sortOrder?: number;   // optional
+  children?: KeyValueNode[]; 
 }
 
 export interface GeneralKeyValueCategoryProduct {
   category: GeneralkeyValueCategory;
-  parentChains: KeyValueNode[][];
+  parentChains: ParentChain[]; 
+}
+
+export interface ParentChain {
+  children: KeyValueNode[]; // matches proto repeated KeyValueNode
 }
