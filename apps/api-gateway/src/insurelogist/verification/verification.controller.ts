@@ -4,7 +4,7 @@ import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
 import type { Request as ExpressRequest } from 'express';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateVerificationDto, OtpVerificationDto } from './dto/verification.dto';
+import { CreateVerificationDto, OtpVerificationDto, ResendOtpDto } from './dto/verification.dto';
 
 @Controller('verification')
 export class VerificationController {
@@ -48,6 +48,27 @@ export class VerificationController {
 
     const result = await this.verificationService.otpVerification(dto, meta);
     return ResponseFactory.created(result, 'otp verified successfully');
+  }
+
+   @Post('resend-otp')
+  @ApiOperation({ summary: 'Send verification code to mobile or email' })
+  @ApiResponse({
+    status: 201,
+    description: 'Verification sent  successfully',
+    type: BaseResponse<any>,
+  })
+  async resendOtp(
+    @Body() dto: ResendOtpDto,
+    @Req() req: ExpressRequest,
+  ): Promise<BaseResponse<any>> {
+    const meta = extractMeta(req);
+
+    if (!dto.mobile && !dto.email) {
+      return ResponseFactory.badRequest('Either mobile or email must be provided');
+    }
+
+    const result = await this.verificationService.resendOtp(dto, meta);
+    return ResponseFactory.created(result, 'resend otp successfully');
   }
    
 }

@@ -1,47 +1,64 @@
 import { generateOtp } from '@app/shared/utils/otp.util';
 import { Injectable } from '@nestjs/common';
-import { CreateVerificationDto, OtpVerificationDto } from './dto/verification.dto';
+import { CreateVerificationDto, OtpVerificationDto, ResendOtpDto } from './dto/verification.dto';
 // import { RedisService } from '@app/shared/redis/redis.service';
 import { EmailService } from '@app/shared/email/email.service';
+import { Msg91Service } from '@app/shared/msg91';
+import { ResponseFactory } from '@app/shared';
 
 @Injectable()
 export class VerificationService {
   constructor(
     // private readonly redisService: RedisService,
     private readonly emailService: EmailService,
-  ) {}
+    private readonly msg91Service: Msg91Service,
+  ) { }
 
   async sendverification(data: CreateVerificationDto & { meta?: any }) {
     const { mobile, email } = data;
-    const otpLength = 6;
-    const otp = generateOtp(otpLength);
-    const key = mobile ? `otp:${mobile}` : `otp:${email}`;
 
-    // await this.redisService.set(key, otp, 600);
+    const otpLength = Number(process.env.MSG91_OTP_LENGTH) || 6;
+    const expiry = data.expiry ?? 5;
 
     let result;
 
     if (mobile) {
+      const formattedMobile = mobile.startsWith('+') ? mobile : `+${mobile}`;
+
+
+      const msg91Response = await this.msg91Service.sendOtp({
+        mobile: formattedMobile,
+        otpLength,
+        expiry,
+      });
+
       result = {
         type: 'MOBILE',
-        mobile,
-        otp, 
+        mobile: formattedMobile,
         digit: otpLength,
+        expiry,
+        provider: 'MSG91',
+        status: msg91Response?.type || 'SUCCESS',
       };
     }
 
     if (email) {
+      const otp = generateOtp(otpLength);
+      const key = `otp:${email}`;
+
+      // await this.redisService.set(key, otp, expiry * 60);
+
       await this.emailService.sendMail(
         email,
         'Your OTP Code',
-        `Your OTP code is ${otp}. It is valid for 5 minutes.`,
+        `Your OTP code is ${otp}. It is valid for ${expiry} minutes.`,
       );
 
       result = {
         type: 'EMAIL',
         email,
-        otp, 
         digit: otpLength,
+        expiry,
       };
     }
 
@@ -49,26 +66,61 @@ export class VerificationService {
   }
 
 
- async otpVerification(data: OtpVerificationDto & { meta?: any }) {
-    const { otp, mobile, email } = data;
-    const key = mobile ? `otp:${mobile}` : `otp:${email}`;
+  async otpVerification(data: OtpVerificationDto & { meta?: any }) {
+    try {
+      const { otp, mobile } = data;
 
-    // const storedOtp = await this.redisService.get(key);
+      if (!mobile) {
+        throw new Error('Mobile number is required for OTP verification');
+      }
 
-    // if (!storedOtp) {
-    //   return ResponseFactory.notFound('OTP expired or not found');
-    // }
+      const formattedMobile = mobile.startsWith('+') ? mobile : `+${mobile}`;
 
-    // if (storedOtp !== otp) {
-    //  return  ResponseFactory.notFound('Invalid OTP');
-    // }
+      const msg91Response = await this.msg91Service.verifyOtp({
+        mobile: formattedMobile,
+        otp,
+      });
+      if (msg91Response.type !== 'success') {
+        return ResponseFactory.badRequest(msg91Response.message)
+      }
 
-    // await this.redisService.del(key);
-
-    return {
-      verified: true,
-      mobile,
-      email,
-    };
+      return {
+        verified: true,
+        mobile: formattedMobile,
+      };
+    } catch (error) {
+      console.error(error, 'error verifying OTP');
+      throw error
+    }
   }
+
+  async resendOtp(data: ResendOtpDto & { meta?: any }) {
+  const { mobile, retryType } = data;
+
+  if (!mobile) {
+    return ResponseFactory.notFound('mobile number not found')
+  }
+
+  const formattedMobile = mobile.startsWith('+') ? mobile : `+${mobile}`;
+
+  const msg91Response = await this.msg91Service.resendOtp({
+    mobile: formattedMobile,
+    retryType,
+  });
+
+  if (msg91Response.type !== 'success') {
+    return ResponseFactory.badRequest(
+      msg91Response.message || 'Failed to resend OTP',
+    );
+  }
+
+  return {
+    type: 'MOBILE',
+    mobile: formattedMobile,
+    provider: 'MSG91',
+    status: 'OTP_RESENT',
+    retryType: retryType ?? 'text',
+  };
+}
+
 }
