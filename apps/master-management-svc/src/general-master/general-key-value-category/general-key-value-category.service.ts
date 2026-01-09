@@ -680,24 +680,28 @@ async getGeneralKeyValueCategoryProduct(code: string, meta?: any) {
       },
     }
   );
+console.log(baseStores,"bsestore")
+  const childrenPromises = baseStores.map(row => this.getHierarchicalItem(row.id));
+  const childrenNested = await Promise.all(childrenPromises);
 
-  // Build parentChains
-  const parentChains = await Promise.all(
-    baseStores.map(async (row) => {
-      const nodes = await this.getHierarchicalItem(row.id);
-      return { children: nodes }; // must wrap in object for proto
-    })
-  );
+  const mergedChildren: any[] = [];
+  childrenNested.forEach(tree => {
+    if (tree.length) {
+      tree.forEach(node => {
+        if (!mergedChildren.find(n => n.id === node.id)) {
+          mergedChildren.push(node);
+        }
+      });
+    }
+  });
 
   const result = {
-    category,      // object
-    parentChains,  // array of objects { children: [...] }
+    ...category,
+    children: mergedChildren
   };
-
-  console.log(JSON.stringify(result, null, 2), 'result');
-
-  return result; 
+  return result;
 }
+
 
 
 private async getHierarchicalItem(startId: string): Promise<KeyValueNode[]> {
@@ -708,6 +712,7 @@ private async getHierarchicalItem(startId: string): Promise<KeyValueNode[]> {
     id: true,
     keyName: true,
     parentKeyId: true,
+    categoryId:true,
   }) as any;
 
   if (!record) return [];
@@ -715,6 +720,7 @@ private async getHierarchicalItem(startId: string): Promise<KeyValueNode[]> {
   // Base node
   const node: KeyValueNode = {
     id: record.id,
+    categoryId:record.categoryId,
     keyName: record.keyName,
     parentKeyId: record.parentKeyId,
     children: []

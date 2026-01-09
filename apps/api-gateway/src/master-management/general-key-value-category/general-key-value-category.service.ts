@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { firstValueFrom, Observable } from 'rxjs';
 import { CreateGeneralKeyValueCategoryDto, UpdateGeneralKeyValueCategoryDto } from './dto/general-key-value-category.dto';
-import { GeneralkeyValueCategory, GeneralKeyValueCategoryProduct } from './interface/general-key-value-category.interface';
+import { GeneralkeyValueCategory } from './interface/general-key-value-category.interface';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { ListGeneralCoverageParams } from '../coverage/interface/general-coverage.interface';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
@@ -16,7 +16,7 @@ interface IMasterManagementServiceGrpc {
     currentPage: number;
     page: number;
   }>;
-  getGeneralKeyValueCategoryProduct(data: { code: string, meta?: Record<string, any> }): Observable<GeneralKeyValueCategoryProduct>;
+  getGeneralKeyValueCategoryProduct(data: { code: string, meta?: Record<string, any> }): Observable<GeneralkeyValueCategory>;
   updateGeneralKeyValueCategory(data: { id: string, meta?: Record<string, any> } & UpdateGeneralKeyValueCategoryDto): Observable<GeneralkeyValueCategory>;
   deleteGeneralKeyValueCategory(data: { ids: string[], meta?: Record<string, any> }): Observable<{}>;
 }
