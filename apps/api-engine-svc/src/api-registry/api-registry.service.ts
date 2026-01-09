@@ -148,9 +148,8 @@ export class ApiRegistryService {
 
   async getApiRegistry(id: string, meta?: any) {
     try {
-      const registry = await this.repo.findFirst<any>("apiRegistry", 
-       { id,
-        isDeleted: false},
+      const registry = await this.repo.findActiveById<any>("apiRegistry", 
+        id,
        undefined,
         { insurerRegistry: true ,apiStatus:true}
       );

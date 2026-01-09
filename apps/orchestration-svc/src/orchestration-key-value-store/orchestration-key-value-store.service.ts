@@ -155,9 +155,9 @@ export class OrchestrationKeyValueStoreService {
   async getOrchestrationKeyValueStore(id: string, meta?: any) {
     try {
 
-      const store = await this.repo.findFirst<OrchestrationKeyValueStore>(
+      const store = await this.repo.findActiveById<OrchestrationKeyValueStore>(
         'orchestKeyValueStore',
-        { id, isDeleted: false }
+        id, 
       );
 
       if (!store) {

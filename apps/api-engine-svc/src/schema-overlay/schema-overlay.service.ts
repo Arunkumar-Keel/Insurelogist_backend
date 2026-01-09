@@ -58,9 +58,9 @@ export class SchemaOverlayService {
     return overlay;
   }
   async getSchemaOverlay(id: string): Promise<any> {
-    const overlay = await this.repo.findFirst<any>(
+    const overlay = await this.repo.findActiveById<any>(
       'schemaOverlay',
-      { id, isDeleted: false },
+       id,
       undefined,
       { baseSchema: true, insurerRegistry: true, overlayType: true }
     );

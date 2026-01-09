@@ -4,11 +4,11 @@ import {
   parseInput,
   validateRequiredFields,
 } from "../transform/schema.handler";
-import { getValue, normalizeFieldPath } from "../transform/path-utils";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
-import { validateDataType } from "../transform/datatype.handler";
 import { DataTransformerService } from "@app/shared/data-transformers/data-tranformer.service";
 import { ResponseFactory } from "@app/shared";
+import { getValue } from "../transform/utils/path-utils";
+import { validateDataType } from "../transform/utils/datatype.handler";
 
 @Injectable()
 export class TransformService {
@@ -128,43 +128,45 @@ export class TransformService {
   ======================== */
 
   async transformData(internalData: any, mappings: any) {
-    internalData = {
-  "CorrelationId": "CORR-123456",
-  "BusinessType": "New Business",
-  "DealId": "DEAL-001",
+    //     internalData = {
+    //   "CorrelationId": "CORR-123456",
+    //   "BusinessType": "New Business",
+    //   "DealId": "DEAL-001",
 
-  "VehicleMakeCode": 101,
-  "VehicleModelCode": 202,
-  "RTOLocationCode": 9009,
+    //   "MakeId": "01726330-4527-429e-a8d6-77f78f36ba2a",
+    //   "ModelId": "4c6748f0-cac3-4352-a9c7-931420a41afc",
+    //   "VariantId":"06bf9bfb-f0dd-4d45-835f-b3a836f58969",
+    //   "RTOLocationId": "001a6957-0dbd-4a93-a7fd-497efc2de10f",
 
-  "ExShowRoomPrice": 1000000,
-  "ManufacturingYear": 2023,
-  "DeliveryOrRegistrationDate": "2025-01-01"
-}
+    //   "ExShowRoomPrice": 1000000,
+    //   "ManufacturingYear": 2023,
+    //   "DeliveryOrRegistrationDate": "2025-01-01"
+    // }
 
 
 
-    //     internalData=`<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
-    //   <soap:Body>
-    //     <ns2:CustomerResponse xmlns:ns2="http://example.com">
-    //       <internalData>
-    //         <id_type>kmm</id_type>
-    //         <id_num>123</id_num>
-    //         <dob>30-08-1997</dob>
-    //         <full_name>kk</full_name>
-    //         <gender>FEMALE</gender>
-    //         <url_type>kk</url_type>
-    //         <system_name>kk</system_name>
-    //         <user_id>ll</user_id>
-    //         <customer>
-    //           <req_id>hhhhv</req_id>
-    //         </customer>
-    //         <customer_type>arul</customer_type>
-    //       </internalData>
-    //     </ns2:CustomerResponse>
-    //   </soap:Body>
-    // </soap:Envelope>
-    // `
+//     internalData = `<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+//   <soap:Body>
+//     <CustomerResponse>
+//       <internalData>
+//         <CorrelationId>CORR-123456</CorrelationId>
+//         <BusinessType>New Business</BusinessType>
+//         <DealId>DEAL-001</DealId>
+
+//         <MakeId>01726330-4527-429e-a8d6-77f78f36ba2a</MakeId>
+//         <ModelId>4c6748f0-cac3-4352-a9c7-931420a41afc</ModelId>
+//         <VariantId>06bf9bfb-f0dd-4d45-835f-b3a836f58969</VariantId>
+//         <RTOLocationId>001a6957-0dbd-4a93-a7fd-497efc2de10f</RTOLocationId>
+
+//         <ExShowRoomPrice>1000000</ExShowRoomPrice>
+//         <ManufacturingYear>2023</ManufacturingYear>
+//         <DeliveryOrRegistrationDate>2025-01-01</DeliveryOrRegistrationDate>
+//       </internalData>
+//     </CustomerResponse>
+//   </soap:Body>
+// </soap:Envelope>
+
+//     `
     // Use real incoming internalData in prod; here we assume it's passed in
     // Parse SOAP if required and validate required fields
 
@@ -192,35 +194,36 @@ export class TransformService {
     //  validate required fields
     validateRequiredFields(schema, internalData);
 
-    //  fetch dataDirection info
-    const keyName = await this.getApiEngineKeyValueStoreKeyName(
-      "Inbound"
-    );
+    const directionKey =
+      mappings.dataDirection === "request" ? "Inbound" : "Outbound";
+
+    const keyName = await this.getApiEngineKeyValueStoreKeyName(directionKey);
+
     const categoryIds = keyName.items.map((i) => i.categoryId);
     const categories = await Promise.all(
       categoryIds.map((id) => this.getApiEngineKeyValueCategory(id))
     );
-    
-   const dataDirectionCategory = categories.find(
-  (c) => c.categoryName.replace(/\s+/g, '').toLowerCase() === 'datadirection'
-);
+
+    const dataDirectionCategory = categories.find(
+      (c) => c.categoryName.replace(/\s+/g, '').toLowerCase() === 'datadirection'
+    );
     if (!dataDirectionCategory) {
-  return ResponseFactory.notFound('DataDirection category not found');
-}
+      return ResponseFactory.notFound('DataDirection category not found');
+    }
 
-const dataDirectionItem = keyName.items.find(
-  (item) =>
-    
-    item.keyName?.toLowerCase() === 'INBOUND'.toLowerCase() 
-);
+    const dataDirectionItem = keyName.items.find(
+      (item) =>
 
-if (!dataDirectionItem) {
- return ResponseFactory.notFound(
-    `DataDirection item not found for value: ${mappings.dataDirection}`
-  );
-}
+        item.keyName?.toLowerCase() === 'INBOUND'.toLowerCase()
+    );
 
-const dataDirectionId = dataDirectionItem.id;
+    if (!dataDirectionItem) {
+      return ResponseFactory.notFound(
+        `DataDirection item not found for value: ${mappings.dataDirection}`
+      );
+    }
+
+    const dataDirectionId = dataDirectionItem.id;
 
     //  fetch field mappings and field dictionaries
     const mappingRes = await this.getFieldMapping(
@@ -228,17 +231,26 @@ const dataDirectionId = dataDirectionItem.id;
       mappings.apiCategoryId,
       dataDirectionId
     );
+    const mappingsWithFieldId = mappingRes.items.filter(item => item.fieldId);
+    const mappingsWithoutFieldId = mappingRes.items.filter(item => !item.fieldId);
+
+    // Fetch field dictionaries only for mappings WITH fieldId
     const fieldDicts = await Promise.all(
-      mappingRes.items.map((i) => this.getFieldDictionary(i.fieldId))
+      mappingsWithFieldId.map(item => {
+        if (item.fieldId) {
+          return this.getFieldDictionary(item.fieldId);
+        }
+        return null;
+      }).filter(Boolean) // Remove null entries
     );
+
     //  apply mappings via MappingHandler
     const output = await this.mappingHandler.applyMappings(
-    internalData,
-    mappingRes.items,
-    fieldDicts,
-    schema
-  );
-
+      internalData,
+      mappingRes.items,
+      fieldDicts,
+      schema
+    );
 
     //  validate data types for all fields (optional extra)
     for (const fd of fieldDicts) {

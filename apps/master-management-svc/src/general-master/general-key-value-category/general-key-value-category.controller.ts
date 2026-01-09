@@ -79,5 +79,9 @@ async listGeneralKeyValueCategory(payload: ListGeneralKeyValueCategoryDto): Prom
      await this.generalKeyValueCategoryService.deleteGeneralkeyValueCategory(data.ids,data.meta); return {};
    }
  
- 
+  @GrpcMethod('MasterManagementService', 'GetGeneralKeyValueCategoryProduct')
+   async getGeneralKeyValueCategoryProduct(data: { code: string ;meta?: any}) {
+     const category = await this.generalKeyValueCategoryService.getGeneralKeyValueCategoryProduct(data.code,data.meta);
+     return category;
+   }
 }

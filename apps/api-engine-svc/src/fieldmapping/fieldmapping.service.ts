@@ -106,12 +106,12 @@ export class FieldmappingService {
       );
     }
 
-    const existing = await this.prisma.fieldMapping.findFirst({
+     const existing = await this.prisma.fieldMapping.findFirst({
       where: {
-        fieldId: dto.fieldId ?? null,
         iRegistryId: dto.iRegistryId,
         apiCategoryId: dto.apiCategoryId,
         dataDirectionId: dto.dataDirectionId,
+        externalFieldPath: dto.externalFieldPath,
         version: dto.version,
         isDeleted: false,
       },
@@ -213,9 +213,9 @@ export class FieldmappingService {
   async getFieldMapping(id: string, meta?: any) {
     try {
 
-      const field = await this.repo.findFirst<any>('fieldMapping', {
+      const field = await this.repo.findActiveById<any>('fieldMapping', 
         id,
-        isDeleted: false},
+       
         undefined,
         {
          fieldDictionary:true,
@@ -428,7 +428,23 @@ export class FieldmappingService {
           ResponseMessages.FIELD_MAPPING.TRANSFORM_FN_NOT_FOUND,
         );
       }
+    const duplicate = await this.repo.findFirst('fieldMapping', {
+    where: {
+      id: { not: id },
+      iRegistryId: dto.iRegistryId ?? existing.iRegistryId,
+      apiCategoryId: dto.apiCategoryId ?? existing.apiCategoryId,
+      dataDirectionId: dto.dataDirectionId ?? existing.dataDirectionId,
+      externalFieldPath:dto.externalFieldPath ?? existing.externalFieldPath,
+      version: dto.version ?? existing.version,
+      isDeleted: false,
+    },
+  });
 
+  if (duplicate) {
+    return ResponseFactory.conflict(
+      'Another field mapping already exists with the same externalFieldPath'
+    );
+  }
       const updated = await this.repo.update<any, Partial<UpdateFieldMappingDto>>(
         'fieldMapping',
         { id },

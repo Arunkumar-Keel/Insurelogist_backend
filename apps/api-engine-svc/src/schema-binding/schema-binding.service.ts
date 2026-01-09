@@ -139,10 +139,8 @@ export class SchemaBindingService {
   async getSchemaBinding(id: string, meta?: any) {
     try {
 
-      const field = await this.repo.findFirst<any>('schemaBinding', {
+      const field = await this.repo.findActiveById<any>('schemaBinding', 
         id,
-        isDeleted: false
-      },
         undefined,
         {
           schema: true,

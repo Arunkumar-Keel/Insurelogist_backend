@@ -140,9 +140,9 @@ export class ApiOperationService {
 
   async getApiOperation(id: string, meta?: any) {
     try {
-      const apiOperation = await this.repo.findFirst<ApiOperationRelation>(
+      const apiOperation = await this.repo.findActiveById<ApiOperationRelation>(
         'apiOperation',
-        { id, isDeleted: false },
+         id,
         undefined,
         {
           apiRegistry: true,

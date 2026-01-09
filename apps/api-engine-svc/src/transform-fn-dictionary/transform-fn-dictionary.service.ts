@@ -14,10 +14,9 @@ export class TransformFnDictionaryService {
 
   async getTransformFnDictionary(id: string) {
     try {
-      const record = await this.repo.findFirst<any>('transformFnDictionary', {
+      const record = await this.repo.findActiveById<any>('transformFnDictionary', 
         id,
-        isDeleted: false,
-      });
+    );
       return record;
 
     } catch (error) {
