@@ -6,7 +6,7 @@ export function validateDataType(value: any, type: string): boolean {
     case 'number':
     case 'integer': return !Number.isNaN(Number(value));
     case 'boolean': return typeof value === 'boolean';
-    case 'date': return !isNaN(Date.parse(value));
+    case 'date': return !Number.isNaN(Date.parse(value));
     case 'array': return Array.isArray(value);
     case 'object': return typeof value === 'object' && !Array.isArray(value);
     default: return true;

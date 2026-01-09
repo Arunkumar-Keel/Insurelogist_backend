@@ -4,11 +4,11 @@ import {
   parseInput,
   validateRequiredFields,
 } from "../transform/schema.handler";
-import { getValue } from "../transform/path-utils";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
-import { validateDataType } from "../transform/datatype.handler";
 import { DataTransformerService } from "@app/shared/data-transformers/data-tranformer.service";
 import { ResponseFactory } from "@app/shared";
+import { getValue } from "../transform/utils/path-utils";
+import { validateDataType } from "../transform/utils/datatype.handler";
 
 @Injectable()
 export class TransformService {

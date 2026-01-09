@@ -1,6 +1,6 @@
 import { XMLParser } from 'fast-xml-parser';
-import { isEmpty, validateDataType } from './datatype.handler';
-import { getValue } from './path-utils';
+import { isEmpty, validateDataType } from './utils/datatype.handler';
+import { getValue } from './utils/path-utils';
 import { ResponseFactory } from '@app/shared';
 
 export function parseInput(input: any): any {

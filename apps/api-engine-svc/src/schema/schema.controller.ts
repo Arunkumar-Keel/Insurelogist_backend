@@ -1,7 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { SchemaService } from './schema.service';
 import { GrpcMethod } from '@nestjs/microservices';
-import { CreateSchemaDto, ListSchemaDto, UpdateSchemaDto } from './dto/schema.dto';
+import { ListSchemaDto, UpdateSchemaDto } from './dto/schema.dto';
 
 @Controller('schema')
 export class SchemaController {
@@ -26,7 +26,7 @@ export class SchemaController {
 
   @GrpcMethod('ApiEngineService', 'GetSchema')
   async getSchema({ id }: { id: string }) {    
-    const mapping = await this.schemaService.getSchema(id) as any;
+    const mapping = await this.schemaService.getSchema(id);
     
     return {
       ...mapping,
