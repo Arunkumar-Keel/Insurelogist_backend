@@ -680,7 +680,6 @@ async getGeneralKeyValueCategoryProduct(code: string, meta?: any) {
       },
     }
   );
-console.log(baseStores,"bsestore")
   const childrenPromises = baseStores.map(row => this.getHierarchicalItem(row.id));
   const childrenNested = await Promise.all(childrenPromises);
 
