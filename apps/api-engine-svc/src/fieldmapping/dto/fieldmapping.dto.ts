@@ -5,7 +5,7 @@ export class CreateFieldMappingDto {
     fieldId?: string;
     iRegistryId: string;
     apiCategoryId: string;
-    mappingConfig?: Record<string, any>;
+    mappingConfig: Record<string, any>;
     externalFieldPath?: string;
     dataDirectionId: string ;
     transformFnId?: string;

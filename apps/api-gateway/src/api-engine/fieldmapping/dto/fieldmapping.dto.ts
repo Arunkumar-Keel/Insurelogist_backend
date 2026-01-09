@@ -1,6 +1,6 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
 import { Transform } from "class-transformer";
-import { IsOptional, IsBoolean, IsString } from "class-validator";
+import { IsOptional, IsBoolean, IsString, IsObject } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger/dist";
 import { DataDirection } from "@app/shared/enums/api-engine-svc.enums";
 
@@ -27,28 +27,27 @@ export class CreateFieldMappingDto {
     @IsString()
     apiCategoryId: string;
 
-    @ApiProperty({
-        example: {
-            mappingRules: {
-                source: "customer.name",
-                transform: "to_upper",
-            },
-        },
-        required: false,
-        description: "Custom mapping configuration (as JSON)",
-    })
-    @IsOptional()
-    @Transform(({ value }) => {
-        if (typeof value === "string") {
-            try {
-                return JSON.parse(value);
-            } catch {
-                return value;
-            }
-        }
-        return value;
-    })
-    mappingConfig?:string;
+  @ApiProperty({
+    example: {
+      sourceType: "INTERNAL",
+      generationType: "DIRECT"
+    },
+    description: "Custom mapping configuration (JSON)",
+    required: true,
+  })
+  @Transform(({ value }) => {
+    if (typeof value === "string") {
+      try {
+        return JSON.parse(value);
+      } catch {
+        throw new Error("mappingConfig must be valid JSON");
+      }
+    }
+    return value;
+  })
+  @IsObject() 
+  mappingConfig: string;
+
  @ApiProperty({
     description: 'Data direction',
     example: "request_001"
