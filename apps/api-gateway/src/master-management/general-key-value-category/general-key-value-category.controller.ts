@@ -142,10 +142,8 @@ async getGeneralKeyValueCategoryProduct(
       meta
     );
 
-  return ResponseFactory.success(
-    { items: result || [] },
-    "General key Values Category retrieved successfully"
-  );
+     return ResponseFactory.success(result, "General Key Value Category  retrieved successfully");
+
 }
 
 

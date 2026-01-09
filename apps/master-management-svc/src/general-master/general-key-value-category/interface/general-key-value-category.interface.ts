@@ -28,17 +28,9 @@ export interface KeyValueNode {
   id: string;
   keyName: string;
   parentKeyId: string | null;
-  code?: string;        // optional, if you want to include it
-  categoryId?: string;  // optional, if you want to include it
-  sortOrder?: number;   // optional
+  code?: string;        
+  categoryId?: string;  
+  sortOrder?: number;   
   children?: KeyValueNode[]; 
 }
 
-export interface GeneralKeyValueCategoryProduct {
-  category: GeneralKeyValueCategory;
-  parentChains: ParentChain[]; 
-}
-
-export interface ParentChain {
-  children: KeyValueNode[]; // matches proto repeated KeyValueNode
-}

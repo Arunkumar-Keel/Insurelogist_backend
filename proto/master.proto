@@ -1401,7 +1401,7 @@ optional  bool isActive = 5;
   
 }
 
-message GetCategoryKeyValueProductRequest{
+message GetCategoryKeyValueProductRequest {
   string code = 1;
 }
 
@@ -1411,20 +1411,12 @@ message KeyValueNode {
   string parentKeyId = 3;
   string code = 4;
   string categoryId = 5;
-  repeated KeyValueNode children = 6; // ✅ recursive array for hierarchy
-}
-
-message ParentChain {
-  repeated KeyValueNode children = 1; 
-}
-
-message Categories {
-  string id = 1;
-  string code = 2;
-  string categoryName = 3;
+  repeated KeyValueNode children = 6;
 }
 
 message GetGeneralKeyValueCategoryProductResponse {
-  Categories category = 1;
-  repeated ParentChain parentChains = 2;
+ string id = 1;
+  string code = 2;
+  string categoryName = 3;
+  repeated KeyValueNode children = 4;
 }

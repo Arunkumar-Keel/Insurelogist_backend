@@ -82,6 +82,7 @@ async listGeneralKeyValueCategory(payload: ListGeneralKeyValueCategoryDto): Prom
   @GrpcMethod('MasterManagementService', 'GetGeneralKeyValueCategoryProduct')
    async getGeneralKeyValueCategoryProduct(data: { code: string ;meta?: any}) {
      const category = await this.generalKeyValueCategoryService.getGeneralKeyValueCategoryProduct(data.code,data.meta);
+      console.log(category,"caj")
      return category;
    }
 }
