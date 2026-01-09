@@ -646,5 +646,88 @@ export class GeneralKeyValueCategoryService {
     }
   }
 
+async getGeneralKeyValueCategoryProduct(code: string, meta?: any) {
+  const category = await this.repo.findFirst<GeneralKeyValueCategory>(
+    'generalKeyValueCategory',
+    { code, isDeleted: false },
+    {
+      id: true,
+      code: true,
+      categoryName: true,
+    }
+  );
+
+  if (!category) return null;
+
+  const baseStores = await this.repo.findAll<any>(
+    'generalKeyValueStore',
+    {
+      where: {
+        isActive: true,
+        isDeleted: false,
+        categoryId: category.id,
+      },
+      select: {
+        id: true,
+        keyName: true,
+        parentKeyId: true,
+        categoryId:true,
+      },
+    }
+  );
+console.log(baseStores,"hbbhhbhb")
+ const parentChains = await Promise.all(
+    baseStores.map(async (row) => {
+      const nodes = await this.resolveParentChain(row.id);
+      return {children: nodes }; 
+    })
+  );
+
+
+const result = {
+  category,
+  parentChains,
+};
+
+console.log(JSON.stringify(result, null, 2), 'result');
+  return result
+}
+private async resolveParentChain(
+  startId: string
+): Promise<any[]> {
+  const chain: any[] = [];
+
+  let currentId: string | null = startId;
+
+  while (currentId) {
+ const record = await this.repo.findFirst(
+  'generalKeyValueStore',
+  {
+    id: currentId,
+    isDeleted: false,
+  },
+  {
+    id: true,
+    keyName: true,
+    parentKeyId: true,
+    categoryId: true,
+  }
+) as any;
+
+
+    if (!record) break;
+
+    chain.push({
+      id: record.id,
+      keyName: record.keyName,
+      parentKeyId: record.parentKeyId,
+      sortOrder: record.sortOrder,
+    });
+
+    currentId = record.parentKeyId;
+  }
+
+  return chain;
+}
 
 }

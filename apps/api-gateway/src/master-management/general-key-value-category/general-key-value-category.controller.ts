@@ -2,7 +2,7 @@ import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/com
 import { GeneralKeyValueCategoryService } from './general-key-value-category.service';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { ListGeneralKeyValueCategoryFilterDto, CreateGeneralKeyValueCategoryDto, UpdateGeneralKeyValueCategoryDto } from './dto/general-key-value-category.dto';
+import { ListGeneralKeyValueCategoryFilterDto, CreateGeneralKeyValueCategoryDto, UpdateGeneralKeyValueCategoryDto, ListGeneralKeyValueCategoryProductDto } from './dto/general-key-value-category.dto';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
@@ -127,6 +127,26 @@ export class GeneralKeyValueCategoryController {
     await this.generalKeyValueCategoryService.deleteGeneralKeyValueCategory(dto,meta);
     return ResponseFactory.success(null, "General Key Value deleted successfully");
   }
+
+ @Get("general/key-value-category/product-list/:code")
+@ApiOperation({ summary: "List General key Values Category by code" })
+async getGeneralKeyValueCategoryProduct(
+  @Param("code") code: string,
+  @Req() req: ExpressRequest
+): Promise<BaseResponse<any>> {
+  const meta = extractMeta(req);
+
+  const result =
+    await this.generalKeyValueCategoryService.getGeneralKeyValueCategoryProduct(
+      code,
+      meta
+    );
+
+  return ResponseFactory.success(
+    { items: result || [] },
+    "General key Values Category retrieved successfully"
+  );
+}
 
 
 

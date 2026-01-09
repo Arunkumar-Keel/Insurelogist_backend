@@ -1,8 +1,8 @@
-import { getValue, normalizeFieldPath } from "./path-utils";
-import { validateDataType } from "./datatype.handler";
+import { getValue, normalizeFieldPath } from "./utils/path-utils";
+import { validateDataType } from "./utils/datatype.handler";
 import { DataTransformerService } from "@app/shared/data-transformers/data-tranformer.service";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
-import { resolveByGenerationType } from "./generation-type.resolver";
+import { resolveByGenerationType } from "./utils/generation-type.resolver";
 
 export class MappingHandler {
   constructor(
