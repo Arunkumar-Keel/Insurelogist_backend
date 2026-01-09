@@ -3,7 +3,7 @@ import { UpdateGeneralKeyValueCategoryDto, CreateGeneralKeyValueCategoryDto } fr
 import { PrismaService } from '../../prisma/prisma.service';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { GeneralCategoryRelation, GeneralKeyValueCategory } from './interface/general-key-value-category.interface';
+import { GeneralCategoryRelation, GeneralKeyValueCategory, KeyValueNode } from './interface/general-key-value-category.interface';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { ResponseFactory } from '@app/shared';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
@@ -646,18 +646,23 @@ export class GeneralKeyValueCategoryService {
     }
   }
 
+
 async getGeneralKeyValueCategoryProduct(code: string, meta?: any) {
   const category = await this.repo.findFirst<GeneralKeyValueCategory>(
     'generalKeyValueCategory',
     { code, isDeleted: false },
-    {
-      id: true,
-      code: true,
-      categoryName: true,
-    }
+    { id: true, code: true, categoryName: true }
   );
 
-  if (!category) return null;
+  if (!category) {
+    return {
+      success: false,
+      message: 'Category not found',
+      data: null,
+      meta: meta || {},
+      statusCode: 404
+    };
+  }
 
   const baseStores = await this.repo.findAll<any>(
     'generalKeyValueStore',
@@ -671,63 +676,58 @@ async getGeneralKeyValueCategoryProduct(code: string, meta?: any) {
         id: true,
         keyName: true,
         parentKeyId: true,
-        categoryId:true,
+        categoryId: true,
       },
     }
   );
-console.log(baseStores,"hbbhhbhb")
- const parentChains = await Promise.all(
+
+  // Build parentChains
+  const parentChains = await Promise.all(
     baseStores.map(async (row) => {
-      const nodes = await this.resolveParentChain(row.id);
-      return {children: nodes }; 
+      const nodes = await this.getHierarchicalItem(row.id);
+      return { children: nodes }; // must wrap in object for proto
     })
   );
 
+  const result = {
+    category,      // object
+    parentChains,  // array of objects { children: [...] }
+  };
 
-const result = {
-  category,
-  parentChains,
-};
+  console.log(JSON.stringify(result, null, 2), 'result');
 
-console.log(JSON.stringify(result, null, 2), 'result');
-  return result
+  return result; 
 }
-private async resolveParentChain(
-  startId: string
-): Promise<any[]> {
-  const chain: any[] = [];
 
-  let currentId: string | null = startId;
 
-  while (currentId) {
- const record = await this.repo.findFirst(
-  'generalKeyValueStore',
-  {
-    id: currentId,
+private async getHierarchicalItem(startId: string): Promise<KeyValueNode[]> {
+  const record = await this.repo.findFirst('generalKeyValueStore', {
+    id: startId,
     isDeleted: false,
-  },
-  {
+  }, {
     id: true,
     keyName: true,
     parentKeyId: true,
-    categoryId: true,
+  }) as any;
+
+  if (!record) return [];
+
+  // Base node
+  const node: KeyValueNode = {
+    id: record.id,
+    keyName: record.keyName,
+    parentKeyId: record.parentKeyId,
+    children: []
+  };
+
+  if (record.parentKeyId) {
+    const parentNodes = await this.getHierarchicalItem(record.parentKeyId);
+    node.children = parentNodes;
   }
-) as any;
 
-
-    if (!record) break;
-
-    chain.push({
-      id: record.id,
-      keyName: record.keyName,
-      parentKeyId: record.parentKeyId,
-      sortOrder: record.sortOrder,
-    });
-
-    currentId = record.parentKeyId;
-  }
-
-  return chain;
+  return [node]; 
 }
+
+
 
 }

@@ -1409,13 +1409,22 @@ message KeyValueNode {
   string id = 1;
   string keyName = 2;
   string parentKeyId = 3;
-  string code=4;
-  string categoryId=5;
+  string code = 4;
+  string categoryId = 5;
+  repeated KeyValueNode children = 6; // ✅ recursive array for hierarchy
 }
+
 message ParentChain {
-   repeated KeyValueNode children = 1; 
+  repeated KeyValueNode children = 1; 
 }
+
+message Categories {
+  string id = 1;
+  string code = 2;
+  string categoryName = 3;
+}
+
 message GetGeneralKeyValueCategoryProductResponse {
-  Category category = 1;
+  Categories category = 1;
   repeated ParentChain parentChains = 2;
 }
