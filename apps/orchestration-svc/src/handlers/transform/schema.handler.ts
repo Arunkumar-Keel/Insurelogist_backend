@@ -35,11 +35,7 @@ export function parseInput(input: any): any {
   return input;
 }
 
-// export function validateRequiredFields(schema: any, data: any) {
-//   const required = schema?.jsonSchema?.required || [];
-//   const missing = required.filter(field => isEmpty(getValue(data, field)));
-//   if (missing.length) return ResponseFactory.notFound(`Missing required fields: ${missing.join(', ')}`);
-// }
+
 export function validateRequiredFields(schema: any, data: any) {
   const jsonSchema = schema?.jsonSchema || {};
   const required = jsonSchema.required || [];

@@ -11,8 +11,10 @@ export function validateDataType(value: any, type: string): boolean {
     case 'object': return typeof value === 'object' && !Array.isArray(value);
     default: return true;
   }
+  
 }
 
 export function isEmpty(value: any): boolean {
   return value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0);
 }
+

@@ -34,21 +34,7 @@ export function getValue(obj: any, path: string): any {
   return current;
 }
 
-// export function normalizeFieldPath(path: string, internalData: any): string {
-//   if (!path) return path;
 
-//   const normalized = path.replace(/\[(\d+)\]/g, '.$1');
-//   const parts = normalized.split('.');
-
-//   for (let i = 0; i < parts.length; i++) {
-//     const sub = parts.slice(i).join('.');
-//     if (getValue(internalData, sub) !== undefined) return sub;
-//   }
-
-//   const leaf = parts[parts.length - 1];
-//   const allPaths = flattenPaths(internalData);
-//   return allPaths.find(p => p.endsWith(`.${leaf}`) || p === leaf) || path;
-// }
 export function normalizeFieldPath(path: string, internalData: any): string {
   if (!path) return path;
 
