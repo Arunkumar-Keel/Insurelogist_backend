@@ -641,10 +641,9 @@ export class LeadService {
 
   async getLead(id: string, meta?: any) {
     try {
-      const lead = await this.repo.findFirst<any>("lead", {
+      const lead = await this.repo.findActiveById<any>("lead", 
         id,
-        isDeleted: false,
-      });
+      );
 
       if (!lead) {
         return ResponseFactory.notFound("Lead not found");

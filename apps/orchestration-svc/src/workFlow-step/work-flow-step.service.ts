@@ -90,12 +90,9 @@ export class WorkflowStepService {
   }
 
  async getWorkflowStep(id: string) {
-  const workflowStep = await this.repo.findFirst<any>(
+  const workflowStep = await this.repo.findActiveById<any>(
     'workflowStep',
-    {
       id,
-      isDeleted: false,
-    },
     undefined,
     {
       workflowDefinition: true,

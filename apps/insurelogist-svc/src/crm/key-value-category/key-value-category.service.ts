@@ -160,9 +160,9 @@ export class KeyValueCategoryService {
  
    async getKeyValueCategory(id: string, meta?: any) {
      try {
-       const category = await this.repo.findFirst<KeyValueCategory>(
+       const category = await this.repo.findActiveById<KeyValueCategory>(
          'keyValueCategory',
-         { id, isDeleted: false }
+          id,
        );
  
        if (!category) {

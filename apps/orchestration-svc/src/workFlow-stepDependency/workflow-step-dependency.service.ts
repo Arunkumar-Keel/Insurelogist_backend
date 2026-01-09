@@ -75,9 +75,9 @@ export class WorkflowStepDependencyService {
 
   async getWorkflowStepDependency(id: string) {
     const workflowStepDependency =
-      await this.repo.findFirst<WorkflowStepDependencyWithRelations>(
+      await this.repo.findActiveById<WorkflowStepDependencyWithRelations>(
         'workflowStepDependency',
-        { id, isDeleted: false },
+        id,
         undefined,
         {
           step: true,

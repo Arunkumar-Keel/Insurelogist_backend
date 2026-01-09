@@ -157,9 +157,9 @@ export class ApiEngineKeyValueCategoryService {
   async getApiEngineKeyValueCategory(id: string,meta?: any) {
        try {
  
-    const category = await this.repo.findFirst<ApiEngineKeyValueCategory>(
+    const category = await this.repo.findActiveById<ApiEngineKeyValueCategory>(
       'apiEngineKeyValueCategory',
-      { id, isDeleted: false }
+      id,
     );
 
     if (!category) {

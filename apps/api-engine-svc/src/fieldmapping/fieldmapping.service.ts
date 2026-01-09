@@ -213,9 +213,9 @@ export class FieldmappingService {
   async getFieldMapping(id: string, meta?: any) {
     try {
 
-      const field = await this.repo.findFirst<any>('fieldMapping', {
+      const field = await this.repo.findActiveById<any>('fieldMapping', 
         id,
-        isDeleted: false},
+       
         undefined,
         {
          fieldDictionary:true,

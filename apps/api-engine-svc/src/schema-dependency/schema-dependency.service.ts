@@ -75,9 +75,9 @@ export class SchemaDependencyService {
 
 
   async getSchemaDependency(id: string) {
-    const dependency = await this.repo.findFirst<any>(
+    const dependency = await this.repo.findActiveById<any>(
       'schemaDependency',
-      { id, isDeleted: false },
+       id,
       undefined,
       { schema: true, dependsOnSchema: true, dependencyType: true }
     );
