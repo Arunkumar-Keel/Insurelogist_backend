@@ -139,9 +139,9 @@ export class ApiEndpointsService {
 
   async getApiEndPoint(id: string, meta?: any) {
     try {
-      const apipoint = await this.repo.findFirst<ApiEndPointRelation>(
+      const apipoint = await this.repo.findActiveById<ApiEndPointRelation>(
         'apiEndpoint',
-        { id, isDeleted: false },
+        id, 
         undefined,
         {
           apiRegistry: true,

@@ -113,12 +113,11 @@ export class WorkflowDictionaryService {
   }
 
   async getWorkflowDictionary(id: string) {
-    const workflow = await this.repo.findFirst<WorkflowDictionary>(
+    const workflow = await this.repo.findActiveById<WorkflowDictionary>(
       'workflowDictionary',
-      {
+     
         id,
-        isDeleted: false,
-      }
+        
     );
 
     if (!workflow) {

@@ -159,9 +159,9 @@ export class OrchestrationKeyValueCategoryService {
   async getOrchestrationKeyValueCategory(id: string,meta?: any) {
        try {
  
-    const category = await this.repo.findFirst<OrchestrationKeyValueCategory>(
+    const category = await this.repo.findActiveById<OrchestrationKeyValueCategory>(
       'orchestKeyValueCategory',
-      { id, isDeleted: false }
+       id, 
     );
 
     if (!category) {

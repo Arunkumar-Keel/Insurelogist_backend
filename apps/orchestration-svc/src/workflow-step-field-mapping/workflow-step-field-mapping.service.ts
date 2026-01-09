@@ -160,9 +160,9 @@ export class WorkflowStepFieldMappingService {
 
   async getWorkflowStepFieldMapping(id: string, meta?: any) {
     try {
-      const workflow = await this.repo.findFirst<any>(
+      const workflow = await this.repo.findActiveById<any>(
         'workflowStepFieldMapping',
-        { id, isDeleted: false },
+         id,
         undefined,
         { workflowStep: true }
       );

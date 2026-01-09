@@ -111,10 +111,10 @@ export class SchemaService {
 
   async getSchema(id: string, meta?: any) {
     try {
-      const field = await this.repo.findFirst<any>("schema", {
+      const field = await this.repo.findActiveById<any>("schema",
         id,
-        isDeleted: false,
-      },
+      
+  
         undefined,
         { apiCategory: true, compatibilityMode: true, schemaType: true }
       );
