@@ -145,28 +145,28 @@ export class TransformService {
 
 
 
-    internalData = `<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
-  <soap:Body>
-    <CustomerResponse>
-      <internalData>
-        <CorrelationId>CORR-123456</CorrelationId>
-        <BusinessType>New Business</BusinessType>
-        <DealId>DEAL-001</DealId>
+//     internalData = `<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+//   <soap:Body>
+//     <CustomerResponse>
+//       <internalData>
+//         <CorrelationId>CORR-123456</CorrelationId>
+//         <BusinessType>New Business</BusinessType>
+//         <DealId>DEAL-001</DealId>
 
-        <MakeId>01726330-4527-429e-a8d6-77f78f36ba2a</MakeId>
-        <ModelId>4c6748f0-cac3-4352-a9c7-931420a41afc</ModelId>
-        <VariantId>06bf9bfb-f0dd-4d45-835f-b3a836f58969</VariantId>
-        <RTOLocationId>001a6957-0dbd-4a93-a7fd-497efc2de10f</RTOLocationId>
+//         <MakeId>01726330-4527-429e-a8d6-77f78f36ba2a</MakeId>
+//         <ModelId>4c6748f0-cac3-4352-a9c7-931420a41afc</ModelId>
+//         <VariantId>06bf9bfb-f0dd-4d45-835f-b3a836f58969</VariantId>
+//         <RTOLocationId>001a6957-0dbd-4a93-a7fd-497efc2de10f</RTOLocationId>
 
-        <ExShowRoomPrice>1000000</ExShowRoomPrice>
-        <ManufacturingYear>2023</ManufacturingYear>
-        <DeliveryOrRegistrationDate>2025-01-01</DeliveryOrRegistrationDate>
-      </internalData>
-    </CustomerResponse>
-  </soap:Body>
-</soap:Envelope>
+//         <ExShowRoomPrice>1000000</ExShowRoomPrice>
+//         <ManufacturingYear>2023</ManufacturingYear>
+//         <DeliveryOrRegistrationDate>2025-01-01</DeliveryOrRegistrationDate>
+//       </internalData>
+//     </CustomerResponse>
+//   </soap:Body>
+// </soap:Envelope>
 
-    `
+//     `
     // Use real incoming internalData in prod; here we assume it's passed in
     // Parse SOAP if required and validate required fields
 
