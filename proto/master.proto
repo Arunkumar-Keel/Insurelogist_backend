@@ -1401,21 +1401,23 @@ optional  bool isActive = 5;
   
 }
 
-message GetCategoryKeyValueProductRequest{
+message GetCategoryKeyValueProductRequest {
   string code = 1;
+  optional int32 maxDepth = 2;
 }
 
 message KeyValueNode {
   string id = 1;
   string keyName = 2;
   string parentKeyId = 3;
-  string code=4;
-  string categoryId=5;
+  string code = 4;
+  string categoryId = 5;
+  repeated KeyValueNode children = 6;
 }
-message ParentChain {
-   repeated KeyValueNode children = 1; 
-}
+
 message GetGeneralKeyValueCategoryProductResponse {
-  Category category = 1;
-  repeated ParentChain parentChains = 2;
+ string id = 1;
+  string code = 2;
+  string categoryName = 3;
+  repeated KeyValueNode children = 4;
 }

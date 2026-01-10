@@ -7,14 +7,16 @@ export interface GeneralkeyValueCategory {
   active: boolean;
 }
 
-export interface KeyValueNode {
-  id: string;
-  keyName: string;
-  parentKeyId: string | null;
-  sortOrder: number;
-}
 
-export interface GeneralKeyValueCategoryProduct {
-  category: GeneralkeyValueCategory;
-  parentChains: KeyValueNode[][];
+
+export interface GeneralCategoryRelation {
+  parentCategoryId: string;
+  childCategoryId: string;
+  isActive: boolean;
+   isDeleted?: boolean;
+  createdAt?: Date;
+  updatedAt?: Date;
+  createdBy:string;
+  updatedBy:string;
+  deletedAt?:Date;
 }
