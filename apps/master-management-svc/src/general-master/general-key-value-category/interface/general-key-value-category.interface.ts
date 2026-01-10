@@ -34,3 +34,10 @@ export interface KeyValueNode {
   children?: KeyValueNode[]; 
 }
 
+export interface GeneralKeyValueStoreRecord {
+  id: string;
+  keyName: string;
+  parentKeyId: string | null;
+  categoryId: string;
+  sortOrder?: number;
+}

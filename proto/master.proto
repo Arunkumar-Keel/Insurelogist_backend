@@ -1403,6 +1403,7 @@ optional  bool isActive = 5;
 
 message GetCategoryKeyValueProductRequest {
   string code = 1;
+  optional int32 maxDepth = 2;
 }
 
 message KeyValueNode {

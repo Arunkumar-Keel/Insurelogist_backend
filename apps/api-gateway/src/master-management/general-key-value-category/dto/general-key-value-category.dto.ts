@@ -69,13 +69,7 @@ export class UpdateGeneralKeyValueCategoryDto {
 }
 
 export class ListGeneralKeyValueCategoryProductDto {
- 
-  @ApiProperty({  description: 'code', required: false })
+  @ApiProperty({ description: "code", required: true })
   @IsString()
-  @IsOptional()
-  code?: string;
-
-  
- 
-
+  code: string;
 }
