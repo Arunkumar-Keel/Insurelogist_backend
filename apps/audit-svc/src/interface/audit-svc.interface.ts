@@ -12,6 +12,7 @@ export interface AuditLog {
   eventTypeId: bigint;
   entityId?: string;
   entityTypeId?: string;
+  eventCategory?:string;
   actionDesc?: string;
   sourceService?: string;
   severity?: string;

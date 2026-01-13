@@ -102,16 +102,19 @@ export class GeneralDiscountService {
       );
 
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityTypeId: 'generalDiscount',
         entityId: discount.id,
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: discount,
+        deltaData: discount,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       return discount;
@@ -123,30 +126,29 @@ export class GeneralDiscountService {
       );
 
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityTypeId: 'generalDiscount',
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
     }
   }
 
-
-
-
-
   async getGeneralDiscount(id: string, meta?: any) {
     try {
-      const discount = await this.repo.findActiveById<GeneralDiscount>('generalDiscount', 
+      const discount = await this.repo.findActiveById<GeneralDiscount>('generalDiscount',
         id,
-       );
+      );
 
       if (!discount) {
         return ResponseFactory.notFound(ResponseMessages.GENERAL_DISCOUNT.NOT_FOUND);
@@ -178,16 +180,19 @@ export class GeneralDiscountService {
       this.logger.info({ action: 'GET_DISCOUNT_SUCCESS', discountId: id });
 
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityTypeId: 'generalDiscount',
         entityId: discount.id,
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: discount,
+        deltaData: discount,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       return {
@@ -214,22 +219,24 @@ export class GeneralDiscountService {
         error: error.message,
       });
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityTypeId: 'generalDiscount',
+        entityId: id,
         actionDesc: 'VIEW',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedBy: meta?.createdBy,
+        performedByName: meta?.username,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
     }
   }
-
-
 
   async listGeneralDiscounts({
     page,
@@ -362,199 +369,211 @@ export class GeneralDiscountService {
     };
   }
 
-
-
-  async updateGeneralDiscount(id: string, dto: UpdateGeneralDiscountDto,meta?:any) {
-    try{
-    const existing = await this.repo.findFirst<GeneralDiscount>('generalDiscount', {
-      id,
-      isDeleted: false,
-    });
-
-    if (!existing) {
-      this.logger.warn({ action: 'UPDATE_DISCOUNT_NOT_FOUND', id }, 'Discount not found');
-      return ResponseFactory.notFound(ResponseMessages.GENERAL_DISCOUNT.NOT_FOUND);
-    }
-
-    if (dto.name && dto.name !== existing.name) {
-      const allWithName = await this.repo.findAll<GeneralDiscount>('generalDiscount', {
-        where: { name: dto.name, isDeleted: false },
+  async updateGeneralDiscount(id: string, dto: UpdateGeneralDiscountDto, meta?: any) {
+    try {
+      const existing = await this.repo.findFirst<GeneralDiscount>('generalDiscount', {
+        id,
+        isDeleted: false,
       });
-      const duplicate = allWithName.find(d => d.id !== id);
-      if (duplicate) {
-        this.logger.warn(
-          { action: 'UPDATE_DISCOUNT_DUPLICATE_NAME', name: dto.name },
-          'Duplicate discount name found'
-        );
-        return ResponseFactory.conflict(ResponseMessages.GENERAL_DISCOUNT.ALREADY_EXISTS);
-      }
-    }
 
-    const updatedDiscount = await this.repo.update<GeneralDiscount, Partial<GeneralDiscount>>(
-      'generalDiscount',
-      { id },
-      {
-        name: dto.name ?? existing.name,
-        description: dto.description ?? existing.description,
-        maxLimit: dto.maxLimit ?? existing.maxLimit,
-        autoApply: dto.autoApply ?? existing.autoApply,
-        mandatory: dto.mandatory ?? existing.mandatory,
-        isActive: dto.isActive ?? existing.isActive,
-        updatedAt: new Date(),
-        updatedBy: meta?.createdBy,
-
-      }
-    );
-
-    if (dto.productId || dto.policyTypeId) {
-      const mapping = await this.repo.findFirst<GeneralProductDiscountMap>(
-        'generalProductDiscountMap',
-        { discountId: id }
-      );
-
-      if (!mapping) {
-        this.logger.warn({ action: 'UPDATE_DISCOUNT_MAPPING_NOT_FOUND', id });
+      if (!existing) {
+        this.logger.warn({ action: 'UPDATE_DISCOUNT_NOT_FOUND', id }, 'Discount not found');
         return ResponseFactory.notFound(ResponseMessages.GENERAL_DISCOUNT.NOT_FOUND);
       }
 
-      const dataToUpdate: Partial<GeneralProductDiscountMap> = {};
+      if (dto.name && dto.name !== existing.name) {
+        const allWithName = await this.repo.findAll<GeneralDiscount>('generalDiscount', {
+          where: { name: dto.name, isDeleted: false },
+        });
+        const duplicate = allWithName.find(d => d.id !== id);
+        if (duplicate) {
+          this.logger.warn(
+            { action: 'UPDATE_DISCOUNT_DUPLICATE_NAME', name: dto.name },
+            'Duplicate discount name found'
+          );
+          return ResponseFactory.conflict(ResponseMessages.GENERAL_DISCOUNT.ALREADY_EXISTS);
+        }
+      }
 
-      if (dto.productId) {
+      const updatedDiscount = await this.repo.update<GeneralDiscount, Partial<GeneralDiscount>>(
+        'generalDiscount',
+        { id },
+        {
+          name: dto.name ?? existing.name,
+          description: dto.description ?? existing.description,
+          maxLimit: dto.maxLimit ?? existing.maxLimit,
+          autoApply: dto.autoApply ?? existing.autoApply,
+          mandatory: dto.mandatory ?? existing.mandatory,
+          isActive: dto.isActive ?? existing.isActive,
+          updatedAt: new Date(),
+          updatedBy: meta?.createdBy,
+
+        }
+      );
+
+      if (dto.productId || dto.policyTypeId) {
+        const mapping = await this.repo.findFirst<GeneralProductDiscountMap>(
+          'generalProductDiscountMap',
+          { discountId: id }
+        );
+
+        if (!mapping) {
+          this.logger.warn({ action: 'UPDATE_DISCOUNT_MAPPING_NOT_FOUND', id });
+          return ResponseFactory.notFound(ResponseMessages.GENERAL_DISCOUNT.NOT_FOUND);
+        }
+
+        const dataToUpdate: Partial<GeneralProductDiscountMap> = {};
+
+        if (dto.productId) {
           this.logger.warn({ action: 'UPDATE_DISCOUNT_PRODUCT_NOT_FOUND', id, productId: dto.productId });
-        const product = await this.repo.findFirst<GeneralKeyValueStore>(
-          'generalKeyValueStore',
-          { id: dto.productId, isDeleted: false }
+          const product = await this.repo.findFirst<GeneralKeyValueStore>(
+            'generalKeyValueStore',
+            { id: dto.productId, isDeleted: false }
+          );
+          if (!product) return ResponseFactory.notFound(ResponseMessages.GENERAL_DISCOUNT.PRODUCT_NOT_FOUND);
+          dataToUpdate.productId = product.id;
+        }
+
+        if (dto.policyTypeId) {
+          this.logger.warn({ action: 'UPDATE_DISCOUNT_POLICY_NOT_FOUND', id, policyTypeId: dto.policyTypeId });
+          const policyType = await this.repo.findFirst<GeneralKeyValueStore>(
+            'generalKeyValueStore',
+            { id: dto.policyTypeId, isDeleted: false }
+          );
+          if (!policyType) return ResponseFactory.notFound(ResponseMessages.GENERAL_DISCOUNT.POLICY_NOTFOUND);
+          dataToUpdate.policyTypeId = policyType.id;
+        }
+
+        await this.repo.update<GeneralProductDiscountMap, Partial<GeneralProductDiscountMap>>(
+          'generalProductDiscountMap',
+          { id: mapping.id },
+          dataToUpdate
         );
-        if (!product) return ResponseFactory.notFound(ResponseMessages.GENERAL_DISCOUNT.PRODUCT_NOT_FOUND);
-        dataToUpdate.productId = product.id;
+      }
+      this.logger.info(
+        { action: 'UPDATE_DISCOUNT_SUCCESS', id },
+        'Discount updated successfully'
+      );
+
+      await this.auditHelper.log({
+        entityTypeId: 'generalDiscount',
+        entityId: id,
+        actionDesc: 'UPDATE',
+        sourceService: 'master-management-svc',
+        severity: 'INFO',
+        fullBeforeData: existing,
+        fullAfterData: updatedDiscount,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      return updatedDiscount;
+    } catch (error) {
+      this.logger.error(
+        { action: 'UPDATE_DISCOUNT_ERROR', id, error: error.message, stack: error.stack },
+        'Error occurred while updating discount'
+      );
+
+      await this.auditHelper.log({
+        entityTypeId: 'generalDiscount',
+        entityId: id,
+        actionDesc: 'UPDATE',
+        sourceService: 'master-management-svc',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
+      throw error;
+    }
+  }
+
+  async deleteGeneralDiscount(ids: string[] | string, meta?: any) {
+    try {
+      const idArray = Array.isArray(ids) ? ids.filter(Boolean) : [ids].filter(Boolean);
+
+      const existingDiscounts = await this.repo.findAll<GeneralDiscount>(
+        'generalDiscount',
+        { where: { id: { in: idArray }, isDeleted: false } }
+      );
+
+      if (!existingDiscounts.length) {
+        return ResponseFactory.notFound('No active discounts found for the given IDs.');
       }
 
-      if (dto.policyTypeId) {
-         this.logger.warn({ action: 'UPDATE_DISCOUNT_POLICY_NOT_FOUND', id, policyTypeId: dto.policyTypeId });
-        const policyType = await this.repo.findFirst<GeneralKeyValueStore>(
-          'generalKeyValueStore',
-          { id: dto.policyTypeId, isDeleted: false }
+      const foundIds = existingDiscounts.map(d => d.id);
+      const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+
+      if (notFoundIds.length > 0) {
+        return ResponseFactory.notFound(
+          `Discounts with IDs ${notFoundIds.join(', ')} not found or already deleted.`
         );
-        if (!policyType) return ResponseFactory.notFound(ResponseMessages.GENERAL_DISCOUNT.POLICY_NOTFOUND);
-        dataToUpdate.policyTypeId = policyType.id;
       }
 
-      await this.repo.update<GeneralProductDiscountMap, Partial<GeneralProductDiscountMap>>(
+      await this.repo.updateMany(
         'generalProductDiscountMap',
-        { id: mapping.id },
-        dataToUpdate
+        { discountId: { in: foundIds } },
+        { isDeleted: true, updatedAt: new Date() }
       );
-    }
-  this.logger.info(
-      { action: 'UPDATE_DISCOUNT_SUCCESS', id },
-      'Discount updated successfully'
-    );
 
-    await this.auditHelper.log({
-      // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
-      entityId: id,
-      actionDesc: 'UPDATE',
-      sourceService: 'master-service',
-      severity: 'INFO',
-      fullBeforeData: existing,
-      fullAfterData: updatedDiscount,
-      requestId: meta?.requestId,
-      correlationId: meta?.correlationId,
-      ipAddress: meta?.ipAddress,
-      userAgent: meta?.userAgent,
-    }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-    return updatedDiscount;
-  }catch(error){
-    this.logger.error(
-      { action: 'UPDATE_DISCOUNT_ERROR', id, error: error.message, stack: error.stack },
-      'Error occurred while updating discount'
-    );
-
-    await this.auditHelper.log({
-      // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
-      entityId: id,
-      actionDesc: 'UPDATE',
-      sourceService: 'master-service',
-      severity: 'ERROR',
-      metadata: { error: error.message, stack: error.stack },
-      requestId: meta?.requestId,
-      correlationId: meta?.correlationId,
-      ipAddress: meta?.ipAddress,
-      userAgent: meta?.userAgent,
-    }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-
-    throw error;
-  }
-  }
-
-  async deleteGeneralDiscount(ids: string[] | string,meta?: any) {
-    try{
-    const idArray = Array.isArray(ids) ? ids.filter(Boolean) : [ids].filter(Boolean);
-
-    const existingDiscounts = await this.repo.findAll<GeneralDiscount>(
-      'generalDiscount',
-      { where: { id: { in: idArray }, isDeleted: false } }
-    );
-
-    if (!existingDiscounts.length) {
-      return ResponseFactory.notFound('No active discounts found for the given IDs.');
-    }
-
-    const foundIds = existingDiscounts.map(d => d.id);
-    const notFoundIds = idArray.filter(id => !foundIds.includes(id));
-
-    if (notFoundIds.length > 0) {
-      return ResponseFactory.notFound(
-        `Discounts with IDs ${notFoundIds.join(', ')} not found or already deleted.`
+      await this.repo.updateMany(
+        'generalDiscount',
+        { id: { in: foundIds } },
+        { isDeleted: true, isActive: false, deletedAt: new Date(), deletedBy: meta?.createdBy, }
       );
+      this.logger.info(
+        { action: 'DELETE_DISCOUNT_SUCCESS', deletedCount: foundIds.length, ids: foundIds },
+        'Discount(s) deleted successfully'
+      );
+
+      await this.auditHelper.log({
+        entityTypeId: 'generalDiscount',
+        entityId: foundIds.join(','),
+        actionDesc: 'DELETE',
+        sourceService: 'master-management-svc',
+        severity: 'INFO',
+        deltaData: { deletedIds: foundIds },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
     }
-
-    await this.repo.updateMany(
-      'generalProductDiscountMap',
-      { discountId: { in: foundIds } },
-      { isDeleted: true, updatedAt: new Date() }
-    );
-
-    await this.repo.updateMany(
-      'generalDiscount',
-      { id: { in: foundIds } },
-      { isDeleted: true, isActive: false, deletedAt: new Date(),deletedBy: meta?.createdBy, }
-    );
-     this.logger.info(
-      { action: 'DELETE_DISCOUNT_SUCCESS', deletedCount: foundIds.length, ids: foundIds },
-      'Discount(s) deleted successfully'
-    );
-
-    await this.auditHelper.log({
-      // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
-      entityId: foundIds.join(','),
-      actionDesc: 'DELETE',
-      sourceService: 'master-service',
-      severity: 'INFO',
-      metadata: { deletedIds: foundIds },
-      requestId: meta?.requestId,
-      correlationId: meta?.correlationId,
-      ipAddress: meta?.ipAddress,
-      userAgent: meta?.userAgent,
-    }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-  }
-catch (error) {
+    catch (error) {
       this.logger.error(
         { action: 'DELETE_COVERAGE_ERROR', error: error.message, stack: error.stack },
         'Error occurred while deleting coverages'
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'generalDiscount',
+        entityId: Array.isArray(ids) ? ids.join(',') : ids,
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
-        metadata: { error: error.message},
+        metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-   throw error;
+      throw error;
     }
   }
 

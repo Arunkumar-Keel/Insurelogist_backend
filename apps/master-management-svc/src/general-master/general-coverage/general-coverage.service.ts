@@ -35,7 +35,7 @@ export class GeneralCoverageService {
           { action: 'CREATE_COVERAGE_ALREADY_EXISTS', coverageName: dto.name },
           `Coverage with name "${dto.name}" already exists`
         );
-       
+
         return ResponseFactory.conflict(ResponseMessages.GENERAL_COVERAGE.ALREADY_EXISTS);
       }
 
@@ -97,16 +97,19 @@ export class GeneralCoverageService {
         'Coverage created successfully'
       );
       await this.auditHelper.log({
+        entityTypeId: 'generalCoverage',
         entityId: newCoverage.id,
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: newCoverage,
-        metadata: { mappingId: mapping.id },
+        deltaData: newCoverage,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       return newCoverage
@@ -114,19 +117,23 @@ export class GeneralCoverageService {
 
     } catch (error) {
       this.logger.error(
-        { action: 'CREATE_COVERAGE_ERROR', coverageName: dto.name, error: error.message},
+        { action: 'CREATE_COVERAGE_ERROR', coverageName: dto.name, error: error.message },
         'Error occurred while creating coverage'
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'generalCoverage',
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
-        metadata: { error: error.message },
+        metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
@@ -145,7 +152,7 @@ export class GeneralCoverageService {
           `Coverage with ID ${id} not found`
         );
 
-        
+
         return ResponseFactory.notFound(ResponseMessages.GENERAL_COVERAGE.NOT_FOUND);
       }
 
@@ -238,15 +245,19 @@ export class GeneralCoverageService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'generalCoverage',
         entityId: id,
         actionDesc: 'VIEW',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: response,
+        deltaData: response,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       return response;
     }
@@ -257,14 +268,19 @@ export class GeneralCoverageService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'generalCoverage',
+        entityId: id,
         actionDesc: 'VIEW',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedBy: meta?.createdBy,
+        performedByName: meta?.username,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
     }
   }
@@ -464,7 +480,7 @@ export class GeneralCoverageService {
           { action: 'UPDATE_COVERAGE_NOT_FOUND', coverageId: id },
           `Coverage with ID ${id} not found`
         );
-       
+
         return ResponseFactory.notFound(`Coverage with ID ${id} not found`);
       }
 
@@ -568,9 +584,10 @@ export class GeneralCoverageService {
         'Coverage updated successfully'
       );
       await this.auditHelper.log({
+        entityTypeId: 'generalCoverage',
         entityId: id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
         fullBeforeData: existing,
         fullAfterData: response,
@@ -578,6 +595,9 @@ export class GeneralCoverageService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       return response;
@@ -588,14 +608,19 @@ export class GeneralCoverageService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'generalCoverage',
+        entityId: id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
@@ -619,7 +644,7 @@ export class GeneralCoverageService {
           'No active coverages found for the given IDs'
         );
 
-        
+
         return ResponseFactory.notFound('No active coverages found for the given IDs.');
       }
 
@@ -632,7 +657,7 @@ export class GeneralCoverageService {
           'Some coverages not found or already deleted'
         );
 
-       
+
 
         return ResponseFactory.notFound(
           `Coverages with IDs ${notFoundIds.join(', ')} not found or already deleted.`
@@ -643,8 +668,9 @@ export class GeneralCoverageService {
       await this.repo.updateMany(
         'generalProductCoverageMap',
         { coverageId: { in: foundIds } },
-        { isDeleted: true, deletedAt: new Date() ,deletedBy: meta?.createdBy,
-}
+        {
+          isDeleted: true, deletedAt: new Date(), deletedBy: meta?.createdBy,
+        }
       );
 
       // Soft delete the coverages
@@ -659,14 +685,19 @@ export class GeneralCoverageService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'generalCoverage',
+        entityId: foundIds.join(','),
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        metadata: { deletedIds: foundIds },
+        deltaData: { deletedIds: foundIds },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       return ResponseFactory.success(
         { deletedCoverages: foundIds.length },
@@ -679,14 +710,19 @@ export class GeneralCoverageService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'generalCoverage',
+        entityId: Array.isArray(ids) ? ids.join(',') : ids,
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
-        metadata: { error: error.message},
+        metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+         performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;

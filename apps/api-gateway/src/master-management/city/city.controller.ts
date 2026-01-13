@@ -1,14 +1,17 @@
-import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { CityService } from './city.service';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { CreateGeneralCityDto, DeleteCityDto, ListGeneralCityDto, SearchGeneralCityDto,UpdateGeneralCityDto } from './dto/city.dto';
 import { CityValue } from './interface/general-city.interface';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 
 @Controller("reference")
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class CityController {
   constructor(private readonly cityService: CityService) {}
 

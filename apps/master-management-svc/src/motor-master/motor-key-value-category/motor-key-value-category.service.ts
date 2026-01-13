@@ -131,16 +131,19 @@ export class MotorKeyValueCategoryService {
         );
       }
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+        entityTypeId: 'motorKeyValueCategory',
         entityId: newCategory.id,
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: newCategory,
+        deltaData: newCategory,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+         performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
       return newCategory
     }
@@ -150,15 +153,18 @@ export class MotorKeyValueCategoryService {
         'Failed to create category',
       );
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+        entityTypeId: 'motorKeyValueCategory',
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
       throw error;
     }
@@ -222,16 +228,19 @@ export class MotorKeyValueCategoryService {
         categoryId: id,
       }, 'Successfully fetched motor key value category details');
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalKeyValueCategory'),
+        entityTypeId: 'motorKeyValueCategory',
         entityId: id,
         actionDesc: 'VIEW',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: result,
+        deltaData: result,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+         performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
       return result;
     } catch (error) {
@@ -242,15 +251,19 @@ export class MotorKeyValueCategoryService {
         stack: error.stack,
       }, 'Error fetching motor key value category details');
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+        entityTypeId: 'motorKeyValueCategory',
+        entityId:id,
         actionDesc: 'VIEW',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+         performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
       throw error;
     }
@@ -380,9 +393,6 @@ export class MotorKeyValueCategoryService {
       limit,
     };
   }
-
-
-
 
   async updateCategoryKeyValue(id: string, dto: UpdateKeyValueCategoryDto, meta?: any) {
     try {
@@ -518,9 +528,10 @@ export class MotorKeyValueCategoryService {
         `Category "${updatedCategory.categoryName}" updated successfully`
       );
       await this.auditHelper.log({
+        entityTypeId:'motorKeyValueCategory',
         entityId: updatedCategory.id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
         fullBeforeData: existingCategory,
         fullAfterData: {
@@ -530,6 +541,9 @@ export class MotorKeyValueCategoryService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+         performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
       return updatedCategory;
     } catch (error) {
@@ -538,14 +552,19 @@ export class MotorKeyValueCategoryService {
         'Failed to update category'
       );
       await this.auditHelper.log({
+        entityTypeId:'motorKeyValueCategory',
+        entityId:id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
       throw error;
     }
@@ -637,34 +656,40 @@ export class MotorKeyValueCategoryService {
         deletedIds: foundIds,
       }, 'Motor key value category(s) soft deleted successfully');
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityTypeId: 'motorKeyValueCategory',
         entityId: foundIds.join(','),
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        metadata: { deletedIds: foundIds },
+        deltaData: { deletedIds: foundIds },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+         performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
     } catch (error) {
       await this.auditHelper.log({
+        entityTypeId: 'motorKeyValueCategory',
+        entityId: Array.isArray(ids) ? ids.join(',') : ids,
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
-        metadata: { error: error.message },
+        metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+         performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
       throw error;
     }
 
   }
-
-
 
 
 }

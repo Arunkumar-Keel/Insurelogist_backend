@@ -24,8 +24,9 @@ export class DistrictService {
 
 
   async createGeneralDistrict(payload: { meta?: any } & CreateGeneralDistrictDto) {
+    const { meta, ...dto } = payload;
+
     try {
-      const { meta, ...dto } = payload;
       const state = await this.repo.findFirst<GeneralState>('generalState', {
         id: dto.stateId,
         isDeleted: false,
@@ -38,13 +39,6 @@ export class DistrictService {
           ResponseMessages.GENERAL_STATE.NOT_FOUND,
         );
       }
-
-      const existingDistrict = await this.repo.findFirst<GeneralDistrict>('generalDistrict', {
-        name: dto.name,
-        stateId: dto.stateId,
-        isDeleted: false,
-      });
-
       const duplicate = await this.repo.findFirst<GeneralDistrict>(
         'generalDistrict',
         {
@@ -62,18 +56,6 @@ export class DistrictService {
           duplicateId: duplicate.id,
         });
 
-        await this.auditHelper.log({
-          entityTypeId: 'generalDistrict',
-          actionDesc: 'CREATE',
-          sourceService: 'master-service',
-          severity: 'WARN',
-          metadata: { message: 'Duplicate district name for this state', duplicate },
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-        }).catch(err => console.error('Audit log failed', err));
-
         return ResponseFactory.conflict(ResponseMessages.GENERAL_DISTRICT.ALREADY_EXISTS);
       }
       const displayName = `${dto.name} (${state.code})`;
@@ -90,16 +72,19 @@ export class DistrictService {
       this.logger.info({ action: 'CREATE_DISTRICT_SUCCESS', id: newDistrict.id }, 'District created');
 
       await this.auditHelper.log({
+        entityTypeId: 'generalDistrict',
         entityId: newDistrict.id,
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullBeforeData: null,
-        fullAfterData: newDistrict,
+        deltaData: newDistrict,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        eventCategory: 'DOMAIN',
+        performedBy: meta?.createdBy,
       }).catch(err => console.error('Audit log failed', err));
 
       return newDistrict;
@@ -109,9 +94,16 @@ export class DistrictService {
       await this.auditHelper.log({
         entityTypeId: 'generalDistrict',
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        performedBy: meta?.createdBy,
+        performedByName: meta?.username,
+        eventCategory: 'DOMAIN',
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
@@ -122,25 +114,12 @@ export class DistrictService {
 
   async getDistrict(id: string, meta?: any) {
     try {
-      const district = await this.repo.findActiveById<GeneralDistrict>('generalDistrict', 
+      const district = await this.repo.findActiveById<GeneralDistrict>('generalDistrict',
         id,
       );
 
       if (!district) {
         this.logger.warn({ action: 'GET_DISTRICT_NOT_FOUND', id }, 'District not found');
-
-        await this.auditHelper.log({
-          entityId: id,
-          actionDesc: 'VIEW',
-          sourceService: 'master-service',
-          severity: 'WARN',
-          fullBeforeData: null,
-          fullAfterData: null,
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-        });
 
         return ResponseFactory.notFound(ResponseMessages.GENERAL_DISTRICT.NOT_FOUND);
       }
@@ -197,14 +176,16 @@ export class DistrictService {
         entityTypeId: 'generalDistrict',
         entityId: id,
         actionDesc: 'VIEW',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullBeforeData: null,
-        fullAfterData: result,
+        deltaData: district,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       return result;
@@ -215,15 +196,19 @@ export class DistrictService {
       );
 
       await this.auditHelper.log({
-        actionDesc: 'GET',
-        sourceService: 'master-service',
+        entityTypeId: 'generalDistrict',
+        entityId: id,
+        actionDesc: 'VIEW',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
-        fullBeforeData: null,
-        fullAfterData: null,
         requestId: meta?.requestId,
+        metadata: { error: error.message },
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedBy: meta?.createdBy,
+        performedByName: meta?.username,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
@@ -406,7 +391,7 @@ export class DistrictService {
             name: finalName,
           });
 
-         
+
           return ResponseFactory.conflict(ResponseMessages.GENERAL_DISTRICT.ALREADY_EXISTS);
         }
       }
@@ -431,8 +416,8 @@ export class DistrictService {
           name: finalName,
           displayName,
           isActive: dto.isActive ?? existing.isActive,
-          updatedAt:new Date(),
-          updatedBy:meta?.createdBy
+          updatedAt: new Date(),
+          updatedBy: meta?.createdBy
         },
       );
 
@@ -442,7 +427,7 @@ export class DistrictService {
         entityTypeId: 'generalDistrict',
         entityId: updated.id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
         fullBeforeData: existing,
         fullAfterData: updated,
@@ -450,6 +435,9 @@ export class DistrictService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       return updated;
     } catch (error) {
@@ -459,9 +447,17 @@ export class DistrictService {
         entityTypeId: 'generalDistrict',
         entityId: id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
@@ -495,8 +491,8 @@ export class DistrictService {
           `Districts with IDs ${notFoundIds.join(', ')} not found or already deleted`
         );
       }
-      
-      
+
+
       await this.repo.updateMany(
         'generalDistrict',
         { id: { in: foundIds } },
@@ -507,28 +503,40 @@ export class DistrictService {
         }
       );
       this.logger.info({ action: 'DELETE_DISTRICT_SUCCESS', deletedIds: foundIds });
-    
-          this.auditHelper.log({
-            entityTypeId: 'generalDistrict',
-            entityId: foundIds.join(','),
-            actionDesc: 'DELETE',
-            sourceService: 'master-service',
-            severity: 'INFO',
-            requestId: meta?.requestId,
-            correlationId: meta?.correlationId,
-            ipAddress: meta?.ipAddress,
-            userAgent: meta?.userAgent,
-          }).catch(err => console.error('Audit log failed', err));
-        
+
+      this.auditHelper.log({
+        entityTypeId: 'generalDistrict',
+        entityId: foundIds.join(','),
+        actionDesc: 'DELETE',
+        sourceService: 'master-management-svc',
+        severity: 'INFO',
+        requestId: meta?.requestId,
+        deltaData: { deletedIds: foundIds },
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch(err => console.error('Audit log failed', err));
+
     } catch (error) {
       this.logger.error({ action: 'DELETE_DISTRICT_ERROR', error: error.message, stack: error.stack });
 
       await this.auditHelper.log({
         entityTypeId: 'generalDistrict',
+        entityId: Array.isArray(ids) ? ids.join(',') : ids,
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;

@@ -1,15 +1,18 @@
 
-import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Post, Body, Param, Put, Query, Req, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { MotorBodyStyleService } from './motor-body-style.service';
 import { BodyStyleListDto, CreateBodyStyleDto, UpdateBodyStyleDto } from '../dtos/motor-body-style.dto';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @ApiTags("Vehicle Body Style")
 @Controller("reference")
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class MotorBodyStyleController {
   constructor(private readonly vehicleService: MotorBodyStyleService) { }
 

@@ -8,6 +8,7 @@ async function bootstrap() {
   const configService = appContext.get(ConfigService);
 
   const rmqUser = configService.get<string>("RMQ_USER");
+  console.log(rmqUser,"rmqUserrmqUser")
   const rmqPass = configService.get<string>("RMQ_PASS");
   const rmqHost = configService.get<string>("RMQ_HOST");
   const rmqPort = configService.get<string>("RMQ_PORT");

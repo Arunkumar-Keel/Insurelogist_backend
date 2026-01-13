@@ -104,16 +104,19 @@ export class ApiEndpointsService {
 
       this.logger.info(`Api EndPoints created successfully: ${newApiEndPoint.id}`);
       await this.auditHelper.log({
+        entityTypeId: 'apiEndpoint',
         entityId: newApiEndPoint.id,
         actionDesc: 'CREATE',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'INFO',
-        fullBeforeData: null,
-        fullAfterData: newApiEndPoint,
+        deltaData: newApiEndPoint,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       return newApiEndPoint;
@@ -121,15 +124,20 @@ export class ApiEndpointsService {
       this.logger.error({ action: 'CREATE_API_ENDPOINT_ERROR', error: error.message, stack: error.stack });
 
       await this.auditHelper.log({
+        entityTypeId: 'apiEndpoint',
         actionDesc: 'CREATE',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'ERROR',
         fullBeforeData: null,
         fullAfterData: null,
         requestId: meta?.requestId,
+        metadata: { error: error.message, stack: error.stack },
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
 
@@ -141,7 +149,7 @@ export class ApiEndpointsService {
     try {
       const apipoint = await this.repo.findActiveById<ApiEndPointRelation>(
         'apiEndpoint',
-        id, 
+        id,
         undefined,
         {
           apiRegistry: true,
@@ -168,16 +176,20 @@ export class ApiEndpointsService {
 
       }
       await this.auditHelper.log({
+        entityTypeId: 'apiEndpoint',
         entityId: apipoint.id,
         actionDesc: 'VIEW',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'INFO',
         fullBeforeData: null,
-        fullAfterData: apipoint,
+        deltaData: apipoint,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       this.logger.info(`ApiEndpoint fetched successfully: ${apipoint.id}`);
       return apipoint;
@@ -185,21 +197,25 @@ export class ApiEndpointsService {
       this.logger.error({ action: 'GET_API_ENDPOINT_ERROR', error: error.message, stack: error.stack });
 
       await this.auditHelper.log({
+        entityTypeId: 'apiEndpoint',
         actionDesc: 'VIEW',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'ERROR',
         fullBeforeData: null,
         fullAfterData: null,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
+        metadata: { error: error.message, stack: error.stack },
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
     }
   }
-
 
   async updateApiEndpoint(id: string, dto: UpdateApiEndPointDto, meta?: any) {
     try {
@@ -283,9 +299,10 @@ export class ApiEndpointsService {
       this.logger.info(`ApiEndpoint updated successfully: ${id}`);
 
       await this.auditHelper.log({
+        entityTypeId: 'apiEndpoint',
         entityId: id,
         actionDesc: 'UPDATE',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'INFO',
         fullBeforeData: existing,
         fullAfterData: updated,
@@ -293,6 +310,9 @@ export class ApiEndpointsService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error('Audit log failed', err));
 
       return updated;
@@ -303,13 +323,18 @@ export class ApiEndpointsService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'apiEndpoint',
         actionDesc: 'UPDATE',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'ERROR',
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        metadata: { error: error.message, stack: error.stack },
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error('Audit log failed', err));
 
       throw error;
@@ -352,15 +377,19 @@ export class ApiEndpointsService {
         });
 
         await this.auditHelper.log({
+          entityTypeId: 'apiEndpoint',
           entityId: foundIds.join(','),
           actionDesc: 'DELETE',
-          sourceService: 'api-engine-service',
+          sourceService: 'api-engine-svc',
           severity: 'INFO',
-          fullAfterData: { deletedIds: foundIds },
+          deltaData: { deletedIds: foundIds },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         });
       });
 
@@ -376,15 +405,19 @@ export class ApiEndpointsService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'apiEndpoint',
         entityId: Array.isArray(ids) ? ids.join(',') : ids,
         actionDesc: 'DELETE',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err =>
         this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
       );

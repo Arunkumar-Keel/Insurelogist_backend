@@ -84,7 +84,7 @@ export class GeneralKeyValueStoreService {
           parentKeyId: dto.parentKeyId ?? null,
           sortOrder: dto.sortOrder ?? 0,
           isActive: dto.isActive ?? true,
-          createdBy:meta?.createdBy,
+          createdBy: meta?.createdBy,
         }
       );
       this.logger.info({
@@ -93,16 +93,19 @@ export class GeneralKeyValueStoreService {
         categoryId: dto.categoryId,
       }, 'General key value store created successfully');
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalKeyValueStore'),
+        entityTypeId: 'generalKeyValueStore',
         entityId: newStore.id,
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: newStore,
+        deltaData: newStore,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       return newStore;
     } catch (error) {
@@ -113,21 +116,23 @@ export class GeneralKeyValueStoreService {
         stack: error.stack,
       }, 'Error occurred while creating general key value store');
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalKeyValueStore'),
+        entityTypeId: 'generalKeyValueStore',
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
     }
   }
-
 
   async getGeneralKeyValueStore(id: string, meta?: any) {
     try {
@@ -189,16 +194,19 @@ export class GeneralKeyValueStoreService {
         keyValues: [],
       };
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityTypeId: 'generalKeyValueStore',
         entityId: result.id,
         actionDesc: 'VIEW',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: result,
+        deltaData: result,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       return result
     } catch (error) {
@@ -207,20 +215,22 @@ export class GeneralKeyValueStoreService {
         'Failed to fetch key value store',
       );
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityTypeId: 'generalKeyValueStore',
         actionDesc: 'VIEW',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       throw error;
     }
   }
-
 
   async listGeneralKeyValueStoreAll(
 
@@ -448,8 +458,6 @@ export class GeneralKeyValueStoreService {
     };
   }
 
-
-
   async updateGeneralKeyValueStore(id: string, dto: UpdateGeneralKeyValueStoreDto, meta?: any) {
     try {
       const existing = await this.repo.findFirst<GeneralKeyValueStore>('generalKeyValueStore', {
@@ -529,7 +537,7 @@ export class GeneralKeyValueStoreService {
           sortOrder: dto.sortOrder ?? existing.sortOrder,
           isActive: dto.isActive ?? existing.isActive,
           updatedAt: new Date(),
-          updatedBy:meta?.createdBy
+          updatedBy: meta?.createdBy
         }
       );
       this.logger.info(
@@ -537,10 +545,10 @@ export class GeneralKeyValueStoreService {
         'Key value store updated successfully'
       );
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalKeyValueStore'),
+        entityTypeId: 'generalKeyValueStore',
         entityId: updated.id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
         fullBeforeData: existing,
         fullAfterData: updated,
@@ -548,6 +556,9 @@ export class GeneralKeyValueStoreService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       return updated;
@@ -557,136 +568,147 @@ export class GeneralKeyValueStoreService {
         'Error updating key value store'
       );
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalKeyValueStore'),
+        entityTypeId: 'generalKeyValueStore',
+        entityId: id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
     }
   }
 
+  async deleteGeneralKeyValueStore(ids: string[] | string, meta?: any) {
+    try {
+      const idArray = Array.isArray(ids)
+        ? ids.filter(Boolean)
+        : ids.split(',').map((id) => id.trim()).filter(Boolean);
 
- async deleteGeneralKeyValueStore(ids: string[] | string, meta?: any) {
-  try {
-    
-    const idArray = Array.isArray(ids)
-      ? ids.filter(Boolean)
-      : ids.split(',').map((id) => id.trim()).filter(Boolean);
-
-    if (idArray.length === 0) {
-      return ResponseFactory.badRequest("No valid IDs provided");
-    }
-
-    
-    const existing = await this.repo.findAll<GeneralKeyValueStore>(
-      'generalKeyValueStore',
-      {
-        where: { id: { in: idArray }, isDeleted: false },
+      if (idArray.length === 0) {
+        return ResponseFactory.badRequest("No valid IDs provided");
       }
-    );
 
-    const existingIds = existing.map((e) => e.id);
 
-    // Not-found IDs
-    const notFoundIds = idArray.filter((id) => !existingIds.includes(id));
-    if (notFoundIds.length > 0) {
-      return ResponseFactory.notFound(
-        `General Key Value Store with IDs ${notFoundIds.join(', ')} not found or already deleted`
+      const existing = await this.repo.findAll<GeneralKeyValueStore>(
+        'generalKeyValueStore',
+        {
+          where: { id: { in: idArray }, isDeleted: false },
+        }
       );
-    }
 
-  
-    const children = await this.repo.findAll<GeneralKeyValueStore>(
-      'generalKeyValueStore',
-      {
-        where: {
-          parentKeyId: { in: existingIds },
-          isDeleted: false,
+      const existingIds = existing.map((e) => e.id);
+
+      // Not-found IDs
+      const notFoundIds = idArray.filter((id) => !existingIds.includes(id));
+      if (notFoundIds.length > 0) {
+        return ResponseFactory.notFound(
+          `General Key Value Store with IDs ${notFoundIds.join(', ')} not found or already deleted`
+        );
+      }
+
+
+      const children = await this.repo.findAll<GeneralKeyValueStore>(
+        'generalKeyValueStore',
+        {
+          where: {
+            parentKeyId: { in: existingIds },
+            isDeleted: false,
+          },
+        }
+      );
+
+      if (children.length > 0) {
+        const blockedParents = [...new Set(children.map((c) => c.parentKeyId))];
+        return ResponseFactory.conflict(
+          `Cannot delete General Key Value Store(s) because they are parent of other keys: ${blockedParents.join(', ')}`
+        );
+      }
+
+
+      await this.prisma.generalKeyValueStore.updateMany({
+        where: { id: { in: existingIds } },
+        data: {
+          isDeleted: true,
+          deletedAt: new Date(),
+          deletedBy: meta?.createdBy,
         },
-      }
-    );
+      });
 
-    if (children.length > 0) {
-      const blockedParents = [...new Set(children.map((c) => c.parentKeyId))];
-      return ResponseFactory.conflict(
-        `Cannot delete General Key Value Store(s) because they are parent of other keys: ${blockedParents.join(', ')}`
+      this.logger.info(
+        { action: 'DELETE_GENERAL_KEY_VALUE_STORE_SUCCESS', ids: existingIds },
+        'General Key Value Store(s) deleted successfully'
       );
-    }
 
-   
-    await this.prisma.generalKeyValueStore.updateMany({
-      where: { id: { in: existingIds } },
-      data: {
-        isDeleted: true,
-        deletedAt: new Date(),
-        deletedBy: meta?.createdBy,
-      },
-    });
 
-    this.logger.info(
-      { action: 'DELETE_GENERAL_KEY_VALUE_STORE_SUCCESS', ids: existingIds },
-      'General Key Value Store(s) deleted successfully'
-    );
-
-   
-    await this.auditHelper
-      .log({
-        entityId: existingIds.join(','),
-        actionDesc: 'DELETE',
-        sourceService: 'master-service',
-        severity: 'INFO',
-        metadata: { deletedIds: existingIds },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      })
-      .catch((err) =>
-        this.logger.error({
-          action: 'AUDIT_LOG_FAILED',
-          error: err.message,
+      await this.auditHelper
+        .log({
+          entityTypeId: 'generalKeyValueStore',
+          entityId: existingIds.join(','),
+          actionDesc: 'DELETE',
+          sourceService: 'master-management-svc',
+          severity: 'INFO',
+          deltaData: { deletedIds: existingIds },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
+        .catch((err) =>
+          this.logger.error({
+            action: 'AUDIT_LOG_FAILED',
+            error: err.message,
+          })
+        );
+
+      return ResponseFactory.success(
+        existingIds,
+        'General Key Value Store(s) deleted successfully'
+      );
+    } catch (error) {
+      this.logger.error(
+        {
+          action: 'DELETE_GENERAL_KEY_VALUE_STORE_ERROR',
+          error: error.message,
+          stack: error.stack,
+        },
+        'Error occurred while deleting General Key Value Store'
       );
 
-    return ResponseFactory.success(
-      existingIds,
-      'General Key Value Store(s) deleted successfully'
-    );
-  } catch (error) {
-    this.logger.error(
-      {
-        action: 'DELETE_GENERAL_KEY_VALUE_STORE_ERROR',
-        error: error.message,
-        stack: error.stack,
-      },
-      'Error occurred while deleting General Key Value Store'
-    );
+      await this.auditHelper
+        .log({
+          entityTypeId: 'generalKeyValueStore',
+          entityId: Array.isArray(ids) ? ids.join(',') : ids,
+          actionDesc: 'DELETE',
+          sourceService: 'master-management-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) =>
+          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
+        );
 
-    await this.auditHelper
-      .log({
-        actionDesc: 'DELETE',
-        sourceService: 'master-service',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      })
-      .catch((err) =>
-        this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
-      );
-
-    throw error;
+      throw error;
+    }
   }
-}
 
 
 

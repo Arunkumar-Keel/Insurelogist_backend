@@ -204,24 +204,36 @@ export class TransformService {
       categoryIds.map((id) => this.getApiEngineKeyValueCategory(id))
     );
 
-    const dataDirectionCategory = categories.find(
-      (c) => c.categoryName.replace(/\s+/g, '').toLowerCase() === 'datadirection'
-    );
-    if (!dataDirectionCategory) {
-      return ResponseFactory.notFound('DataDirection category not found');
-    }
+    // const dataDirectionCategory = categories.find(
+    //   (c) => c.categoryName.replace(/\s+/g, '').toLowerCase() === 'datadirection'
+    // );
+    // if (!dataDirectionCategory) {
+    //   return ResponseFactory.notFound('DataDirection category not found');
+    // }
+const dataDirectionCategory = categories.find(
+  (c) => c.code === 'DA_DI_007'
+);
 
-    const dataDirectionItem = keyName.items.find(
-      (item) =>
+if (!dataDirectionCategory) {
+  return ResponseFactory.notFound('DataDirection category not found');
+}
+const DIRECTION_CODE_MAP = {
+  request: 'INBOUND',
+  response: 'OUTBOUND',
+};
 
-        item.keyName?.toLowerCase() === 'INBOUND'.toLowerCase()
-    );
+   const dataDirectionItem = keyName.items.find(
+  (item) =>
+    item.categoryId === dataDirectionCategory.id &&
+    item.code === DIRECTION_CODE_MAP[mappings.dataDirection]
+);
 
-    if (!dataDirectionItem) {
-      return ResponseFactory.notFound(
-        `DataDirection item not found for value: ${mappings.dataDirection}`
-      );
-    }
+if (!dataDirectionItem) {
+  return ResponseFactory.notFound(
+    `DataDirection item not found for ${mappings.dataDirection}`
+  );
+}
+
 
     const dataDirectionId = dataDirectionItem.id;
 

@@ -23,97 +23,101 @@ export class PincodeService {
   ) {
     this.repo = new RepositoryService(prisma);
   }
-async createGeneralPincode(dto: CreateGeneralPincodeDto,meta?: any) {
-  try{
-  const city = await this.repo.findFirst<GeneralCity>('generalCity', {
-    id: dto.cityId,
-    isDeleted: false,
-  });
 
-  if (!city) {
-     this.logger.warn(
-        { action: 'CREATE_PINCODE_CITY_NOT_FOUND', cityId: dto.cityId },
-        'City not found while creating pincode'
+  async createGeneralPincode(dto: CreateGeneralPincodeDto, meta?: any) {
+    try {
+      const city = await this.repo.findFirst<GeneralCity>('generalCity', {
+        id: dto.cityId,
+        isDeleted: false,
+      });
+
+      if (!city) {
+        this.logger.warn(
+          { action: 'CREATE_PINCODE_CITY_NOT_FOUND', cityId: dto.cityId },
+          'City not found while creating pincode'
+        );
+
+        return ResponseFactory.notFound(
+          ResponseMessages.GENERAL_CITY.NOT_FOUND);
+      }
+
+      const existingPincode = await this.repo.findFirst<GeneralPincode>('generalPincode', {
+        cityId: dto.cityId,
+        pincode: dto.pincode,
+        isDeleted: false,
+      });
+
+      if (existingPincode) {
+        this.logger.warn(
+          { action: 'CREATE_PINCODE_DUPLICATE', cityId: dto.cityId, pincode: dto.pincode },
+          'Pincode already exists for this city'
+        );
+
+
+        return ResponseFactory.conflict(
+          ResponseMessages.GENERAL_PINCODE.ALREADY_EXISTS);
+      }
+
+      const data: Partial<GeneralPincode> = {
+        cityId: dto.cityId,
+        pincode: dto.pincode,
+        isActive: dto.isActive ?? true,
+        createdBy: meta?.createdBy,
+      };
+
+      const newPincode = await this.repo.create<GeneralPincode, Partial<GeneralPincode>>(
+        'generalPincode',
+        data
+      );
+      this.logger.info(
+        { action: 'CREATE_PINCODE_SUCCESS', pincodeId: newPincode.id, pincode: newPincode.pincode },
+        'Pincode created successfully'
       );
 
-    return ResponseFactory.notFound(
-ResponseMessages.GENERAL_CITY.NOT_FOUND    );
-  }
-
-  const existingPincode = await this.repo.findFirst<GeneralPincode>('generalPincode', {
-    cityId: dto.cityId,
-    pincode: dto.pincode,
-    isDeleted: false,
-  });
-
-  if (existingPincode) {
-    this.logger.warn(
-        { action: 'CREATE_PINCODE_DUPLICATE', cityId: dto.cityId, pincode: dto.pincode },
-        'Pincode already exists for this city'
+      // Audit log success
+      await this.auditHelper.log({
+        entityTypeId: 'generalPincode',
+        entityId: newPincode.id,
+        actionDesc: 'CREATE',
+        sourceService: 'master-management-svc',
+        severity: 'INFO',
+        deltaData: newPincode,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch(err => this.logger.error('Audit log failed', err));
+      return newPincode
+    } catch (error) {
+      this.logger.error(
+        { action: 'CREATE_PINCODE_ERROR', error: error.message, stack: error.stack },
+        'Error while creating pincode'
       );
 
-    
-    return ResponseFactory.conflict(
-ResponseMessages.GENERAL_PINCODE.ALREADY_EXISTS    );
+      await this.auditHelper.log({
+        entityTypeId: 'generalPincode',
+        actionDesc: 'CREATE',
+        sourceService: 'master-management-svc',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch(err => this.logger.error('Audit log failed', err));
+      throw error;
+    }
   }
-
-  const data: Partial<GeneralPincode> = {
-    cityId: dto.cityId,
-    pincode: dto.pincode,
-    isActive: dto.isActive ?? true,
-    createdBy:meta?.createdBy,
-  };
-
-  const newPincode = await this.repo.create<GeneralPincode, Partial<GeneralPincode>>(
-    'generalPincode',
-    data
-  );
-   this.logger.info(
-      { action: 'CREATE_PINCODE_SUCCESS', pincodeId: newPincode.id, pincode: newPincode.pincode },
-      'Pincode created successfully'
-    );
-
-    // Audit log success
-    await this.auditHelper.log({
-      entityId: newPincode.id,
-      actionDesc: 'CREATE',
-      sourceService: 'master-service',
-      severity: 'INFO',
-      fullAfterData: {
-        id: newPincode.id,
-        cityId: newPincode.cityId,
-        pincode: newPincode.pincode,
-        isActive: newPincode.isActive,
-      },
-      requestId: meta?.requestId,
-      correlationId: meta?.correlationId,
-      ipAddress: meta?.ipAddress,
-      userAgent: meta?.userAgent,
-    }).catch(err => this.logger.error('Audit log failed', err));
-return newPincode
-}catch(error){
-  this.logger.error(
-      { action: 'CREATE_PINCODE_ERROR', error: error.message, stack: error.stack },
-      'Error while creating pincode'
-    );
-
-    await this.auditHelper.log({
-      actionDesc: 'CREATE',
-      sourceService: 'master-service',
-      severity: 'ERROR',
-      metadata: { error: error.message },
-      ...meta,
-    }).catch(err => this.logger.error('Audit log failed', err));
-    throw error;
-}
-}
-
-
-
 
   async getPincode(id: string, meta?: any) {
     try {
-      const pincode = await this.repo.findActiveById<GeneralPincode>('generalPincode', 
+      const pincode = await this.repo.findActiveById<GeneralPincode>('generalPincode',
         id,
       );
 
@@ -123,20 +127,7 @@ return newPincode
           `Pincode with ID ${id} not found`
         );
 
-        await this.auditHelper
-          .log({
-            entityTypeId: 'generalPincode',
-            entityId: id,
-            actionDesc: 'VIEW',
-            sourceService: 'master-service',
-            severity: 'WARN',
-            metadata: { reason: `Pincode with ID ${id} not found` },
-            requestId: meta?.requestId,
-            correlationId: meta?.correlationId,
-            ipAddress: meta?.ipAddress,
-            userAgent: meta?.userAgent,
-          })
-          .catch(err => console.error('Audit log failed', err));
+
         return ResponseFactory.notFound(`Pincode with ID ${id} not found`);
       }
       const city = pincode.cityId
@@ -213,13 +204,16 @@ return newPincode
           entityTypeId: 'generalPincode',
           entityId: id,
           actionDesc: 'VIEW',
-          sourceService: 'master-service',
+          sourceService: 'master-management-svc',
           severity: 'INFO',
-          fullAfterData: result,
+          deltaData: result,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch(err => console.error('Audit log failed', err));
 
@@ -232,15 +226,19 @@ return newPincode
 
       await this.auditHelper
         .log({
+          entityTypeId: 'generalPincode',
           entityId: id,
           actionDesc: 'VIEW',
-          sourceService: 'master-service',
+          sourceService: 'master-management-svc',
           severity: 'ERROR',
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch(err => console.error('Audit log failed', err));
 
@@ -362,8 +360,6 @@ return newPincode
   }
 
 
-
-
   async updatePincode(id: string, dto: UpdateGeneralPincodeDto, meta?: any) {
     try {
       const existing = await this.repo.findFirst<GeneralPincode>('generalPincode', {
@@ -404,8 +400,8 @@ return newPincode
           pincode: finalPincode,
           cityId: finalCityId,
           isActive: dto.isActive ?? existing.isActive,
-          updatedAt:new Date(),
-          updatedBy:meta?.updatedBy
+          updatedAt: new Date(),
+          updatedBy: meta?.updatedBy
         }
       );
       this.logger.info({ action: 'UPDATE_PINCODE_SUCCESS', pincodeId: id }, 'Pincode updated successfully');
@@ -413,7 +409,7 @@ return newPincode
         entityTypeId: 'generalPincode',
         entityId: id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
         fullBeforeData: existing,
         fullAfterData: updated,
@@ -421,6 +417,9 @@ return newPincode
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       return updated;
     } catch (error) {
@@ -429,12 +428,16 @@ return newPincode
         entityTypeId: 'generalPincode',
         entityId: id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
@@ -469,7 +472,7 @@ return newPincode
       }
 
       // Soft delete all found pincodes
-      
+
       await this.repo.updateMany(
         'generalPincode',
         { id: { in: foundIds } },
@@ -479,18 +482,37 @@ return newPincode
           deletedBy: meta?.createdBy,
         }
       );
+      await this.auditHelper.log({
+        entityTypeId: 'generalPincode',
+        entityId: foundIds.join(','),
+        actionDesc: 'DELETE',
+        sourceService: 'master-management-svc',
+        severity: 'INFO',
+        deltaData: { deletedIds: foundIds },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
     }
     catch (error) {
       this.logger.error({ action: 'DELETE_PINCODE_ERROR', error: error.message, ids });
       await this.auditHelper.log({
+        entityTypeId: 'generalPincode',
         entityId: Array.isArray(ids) ? ids.join(',') : ids,
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;

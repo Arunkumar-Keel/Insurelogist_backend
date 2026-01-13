@@ -71,11 +71,15 @@ export class CityService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'generalCity',
         entityId: newCity.id,
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        performedByName: meta?.username,
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: newCity,
+        eventCategory: 'DOMAIN',
+        performedBy: meta?.createdBy,
+        deltaData: newCity,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
@@ -90,12 +94,16 @@ export class CityService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'generalCity',
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
-        metadata: { error: error.message },
+        metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
+        performedBy: meta?.createdBy,
+        performedByName: meta?.username,
+        eventCategory: 'DOMAIN',
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
       }).catch(err => console.error('Audit log failed', err));
@@ -103,9 +111,6 @@ export class CityService {
       throw error;
     }
   }
-
-
-
 
   async getCity(id: string, meta?: any) {
     try {
@@ -181,11 +186,15 @@ export class CityService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'generalCity',
         entityId: id,
         actionDesc: 'VIEW',
-        sourceService: 'master-service',
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: result,
+        deltaData: result,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
@@ -203,9 +212,12 @@ export class CityService {
         entityTypeId: 'generalCity',
         entityId: id,
         actionDesc: 'VIEW',
-        sourceService: 'master-service',
+        performedBy: meta?.createdBy,
+        performedByName: meta?.username,
+        eventCategory: 'DOMAIN',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
-        metadata: { error: error.message },
+        metadata: { error: error.message,stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
@@ -341,9 +353,6 @@ export class CityService {
   }
 
 
-
-
-
   async updateCity(id: string, dto: UpdateGeneralCityDto, meta?: any) {
     try {
       const existing = await this.repo.findFirst<GeneralCity>('generalCity', {
@@ -399,16 +408,21 @@ export class CityService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'generalCity',
         entityId: id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
         fullBeforeData: existing,
         fullAfterData: updated,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
         userAgent: meta?.userAgent,
+        eventCategory: 'DOMAIN',
+
       }).catch(err => console.error('Audit log failed', err));
       return updated
     } catch (error) {
@@ -422,13 +436,16 @@ export class CityService {
         entityTypeId: 'generalCity',
         entityId: id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedBy: meta?.createdBy,
+        performedByName: meta?.username,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
@@ -481,15 +498,20 @@ export class CityService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'generalCity',
           entityId: foundIds.join(','),
           actionDesc: 'DELETE',
-          sourceService: 'master-service',
+          sourceService: 'master-management-svc',
           severity: 'INFO',
-          fullAfterData: { deletedIds: foundIds },
+          deltaData: { deletedIds: foundIds },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+
         })
         .catch(err => console.error('Audit log failed', err));
 
@@ -512,15 +534,20 @@ export class CityService {
         'Error while deleting cities'
       ); await this.auditHelper
         .log({
+          entityTypeId: 'generalCity',
           entityId: Array.isArray(ids) ? ids.join(',') : ids,
           actionDesc: 'DELETE',
-          sourceService: 'master-service',
+          sourceService: 'master-management-svc',
           severity: 'ERROR',
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+
         })
         .catch(err => console.error('Audit log failed', err));
 

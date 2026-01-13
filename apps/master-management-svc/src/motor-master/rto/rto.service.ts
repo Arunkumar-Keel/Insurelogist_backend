@@ -19,6 +19,7 @@ export class RtoService {
   ) {
     this.repo = new RepositoryService(prisma);
   }
+
   async createRTO(payload: { meta?: any } & CreateRTODto) {
     const { meta, ...dto } = payload;
     try {
@@ -50,62 +51,65 @@ export class RtoService {
         return ResponseFactory.conflict(ResponseMessages.MOTOR_RTO.ALREADY_EXISTS
         );
       }
-     
+
 
       const rto = await this.repo.create<MOTORRTO, Partial<MOTORRTO>>(
         'motorRto',
         {
           name: dto.name,
-        rtoCode: dto.rtoCode,
-        cityId: dto.cityId,
-        displayName: `${dto.name} - ${city.name}`,
-        rtoRegionId: dto.rtoRegionId,
-        rtoZoneId: dto.rtoZoneId,
-        isActive: dto.isActive ?? true,
-        createdBy:meta?.createdBy,
+          rtoCode: dto.rtoCode,
+          cityId: dto.cityId,
+          displayName: `${dto.name} - ${city.name}`,
+          rtoRegionId: dto.rtoRegionId,
+          rtoZoneId: dto.rtoZoneId,
+          isActive: dto.isActive ?? true,
+          createdBy: meta?.createdBy,
         }
       );
 
       this.logger.info({ action: 'CREATE_RTO_SUCCESS', rtoId: rto.id }, 'RTO created successfully');
       await this.auditHelper.log({
+        entityTypeId: 'motorRto',
         entityId: rto.id,
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: rto,
+        deltaData: rto,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
       return rto;
     } catch (error) {
       this.logger.error({ action: 'CREATE_RTO_ERROR', error: error.message }, 'Error creating RTO');
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityTypeId: 'motorRto',
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
     }
   }
 
-
-
-
-
   async getRTO(id: string, meta?: any) {
     try {
       const rto = await this.repo.findActiveById<any>(
         'motorRto',
-        id, 
+        id,
         {
           id: true,
           name: true,
@@ -215,16 +219,19 @@ export class RtoService {
       };
       this.logger.info({ action: 'GET_RTO_SUCCESS', id });
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityTypeId: 'motorRto',
         entityId: result.id,
         actionDesc: 'VIEW',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: result,
+        deltaData: result,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       return result
     } catch (error) {
@@ -233,23 +240,23 @@ export class RtoService {
         'Failed to create rto',
       );
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityTypeId: 'motorRto',
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
     }
   }
-
-
-
 
   async listRTO(pagination: {
     page?: number;
@@ -402,11 +409,6 @@ export class RtoService {
     };
   }
 
-
-
-
-
-
   async updateRTO(id: string, dto: UpdateRTODto, meta?: any) {
     try {
 
@@ -434,10 +436,10 @@ export class RtoService {
         displayName: updatedDisplayName,
         cityId: cityIdToUse,
         isActive: dto.isActive ?? existing.isActive,
-         rtoRegionId: dto.rtoRegionId??existing.rtoRegionId,
-        rtoZoneId: dto.rtoZoneId??existing.rtoZoneId,
+        rtoRegionId: dto.rtoRegionId ?? existing.rtoRegionId,
+        rtoZoneId: dto.rtoZoneId ?? existing.rtoZoneId,
         updatedAt: new Date(),
-        updatedBy:meta?.createdBy,
+        updatedBy: meta?.createdBy,
       };
 
       const updatedRTO = await this.repo.update<any, Partial<any>>(
@@ -447,9 +449,10 @@ export class RtoService {
       );
       this.logger.info({ action: 'UPDATE_RTO_SUCCESS', id });
       await this.auditHelper.log({
+        entityTypeId: 'motorRto',
         entityId: updatedRTO.id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
         fullBeforeData: existing,
         fullAfterData: updatedRTO,
@@ -457,6 +460,9 @@ export class RtoService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
 
 
@@ -468,23 +474,23 @@ export class RtoService {
         'Failed to update rto',
       );
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityTypeId: 'motorRto',
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
     }
   }
-
-
-
 
   async deleteRTO(ids: string[] | string, meta?: any) {
     try {
@@ -514,7 +520,7 @@ export class RtoService {
           `RTOs with IDs ${notFoundIds.join(', ')} not found or already deleted`
         );
       }
-     
+
       await this.repo.updateMany(
         'motorRto',
         { id: { in: foundIds } },
@@ -530,16 +536,19 @@ export class RtoService {
         'RTO(s) marked as deleted successfully',
       );
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityTypeId: 'motorRto',
         entityId: foundIds.join(','),
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        metadata: { deletedIds: foundIds },
+        deltaData: { deletedIds: foundIds },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
     } catch (error) {
       this.logger.error(
@@ -547,22 +556,23 @@ export class RtoService {
         'Error occurred while deleting insurer'
       );
       await this.auditHelper.log({
+        entityTypeId: 'motorRto',
+        entityId: Array.isArray(ids) ? ids.join(',') : ids,
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       throw error;
     }
   }
-
-
-
-
 
   //   async RTOSearch(dto: SearchGeneralRTODto) {
   //    const { page = 1, limit = 10, search } = dto;

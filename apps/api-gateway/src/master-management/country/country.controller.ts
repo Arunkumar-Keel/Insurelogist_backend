@@ -1,6 +1,6 @@
-import { Controller, Get, Post, Body, Param, Put, Query, UseInterceptors, UploadedFile, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, UseInterceptors, UploadedFile, Req, UseGuards } from '@nestjs/common';
 import { CountryService } from './country.service';
-import { ApiConsumes, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { CreateGeneralCountryDto, UpdateGeneralCountryDto, SearchGeneralCountryDto } from '../../master-management/country/dto/country.dto';
 import { CountryValue } from '../../master-management/country/interfaces/general-country.interface';
@@ -12,10 +12,12 @@ import { RpcException } from '@nestjs/microservices';
 
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 @Controller("reference")
+ @ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class CountryController {
   constructor(private readonly countryService: CountryService) { }
-
   @Post("general/country")
   @ApiOperation({ summary: "Create a new Country" })
   @ApiConsumes('multipart/form-data')
@@ -28,12 +30,12 @@ export class CountryController {
   async createGeneralCountry(
     @UploadedFile() file: Express.Multer.File,
     @Body() dto: CreateGeneralCountryDto,
-        @Req() req: ExpressRequest,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<CountryValue>> {
-        const meta = extractMeta(req);
+    const meta = extractMeta(req);
 
     const country = await this.countryService.createGeneralCountry(dto, file, meta);
-    
+
     if (!country) {
       throw new Error('Failed to create country: response is undefined');
     }
@@ -50,10 +52,10 @@ export class CountryController {
   })
   async getCountry(
     @Param("id") id: string,
-     @Req() req: ExpressRequest,
+    @Req() req: ExpressRequest,
 
   ): Promise<BaseResponse<CountryValue>> {
-            const meta = extractMeta(req);
+    const meta = extractMeta(req);
 
     const country = await this.countryService.getCountry(id, meta);
     return ResponseFactory.success(country, ResponseMessages.GENERAL_COUNTRY.FETCH_SUCCESS);
@@ -116,11 +118,11 @@ export class CountryController {
     @Param("id") id: string,
     @UploadedFile() file: Express.Multer.File,
     @Body() dto: UpdateGeneralCountryDto,
-         @Req() req: ExpressRequest,
+    @Req() req: ExpressRequest,
 
   ): Promise<BaseResponse<CountryValue>> {
     try {
-                  const meta = extractMeta(req);
+      const meta = extractMeta(req);
       const updated = await this.countryService.updateCountry(id, dto, file, meta);
       return ResponseFactory.success(updated, ResponseMessages.GENERAL_COUNTRY.UPDATE_SUCCESS);
     } catch (error) {
@@ -144,10 +146,10 @@ export class CountryController {
   })
   async deleteCountry(
     @Body() dto: DeleteDto,
-        @Req() req: ExpressRequest
+    @Req() req: ExpressRequest
 
   ): Promise<BaseResponse<null>> {
-                      const meta = extractMeta(req);
+    const meta = extractMeta(req);
     await this.countryService.deleteCountry(dto, meta);
     return ResponseFactory.success(null, ResponseMessages.GENERAL_COUNTRY.DELETE_SUCCESS);
   }
