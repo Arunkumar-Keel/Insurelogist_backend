@@ -5,7 +5,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { Logger } from 'pino';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import { resolveNextAction } from '@app/shared/utils/resolve-next-action';
-import { WorkflowCancel, WorkflowComplete, WorkflowPause, WorkflowResume } from './dto/workflow-pause.dto';
+import { GetWorkflowResultResponse, WorkflowCancel, WorkflowComplete, WorkflowError, WorkflowMetadata, WorkflowPause, WorkflowResume, WorkflowStepResult } from './dto/workflow-pause.dto';
+import { WorkflowErrorMapper } from './mappers/workflow-error.mapper';
 
 @Injectable()
 export class StatusService {
@@ -13,6 +14,7 @@ export class StatusService {
   constructor(private readonly prisma: PrismaService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
+     private readonly errorMapper: WorkflowErrorMapper,
   ) {
     this.repo = new RepositoryService(prisma);
   }
@@ -637,6 +639,641 @@ export class StatusService {
 }
 
 
+async getWorkflowResult(payload: {
+    id: string;
+    includeStepDetails?: boolean;
+    includeContextData?: boolean;
+    meta?: any;
+  }): Promise<GetWorkflowResultResponse> {
+    const { id, includeStepDetails, includeContextData, meta } = payload;
+
+    try {
+      // Step 1: Fetch workflow instance
+      const workflowInstance = await this.repo.findFirst<any>(
+        'workflowInstance',
+        { id, isDeleted: false },
+        undefined,
+        {
+          workflowDefinition: true,
+          entityType: true,
+        },
+      );
+
+      if (!workflowInstance) {
+        this.logger.warn({ instanceId: id, meta }, 'Workflow instance not found');
+
+        await this.auditHelper
+          .log({
+            actionDesc: 'VIEW',
+            sourceService: 'orchestration-service',
+            severity: 'ERROR',
+            metadata: { error: 'Workflow instance not found', instanceId: id },
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+          })
+          .catch((err) =>
+            this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+          );
+
+        return ResponseFactory.notFound(`Workflow instance ${id} not found`);
+      }
+
+      // Step 2: Validate workflow status
+      const statusValidation = this.validateWorkflowStatus(workflowInstance.workflowStatus);
+      if (statusValidation) {
+        await this.auditHelper
+          .log({
+            actionDesc: 'VIEW',
+            sourceService: 'orchestration-service',
+            severity: 'WARN',
+            metadata: { 
+              error: 'Workflow is still in progress', 
+              instanceId: id,
+              currentStatus: workflowInstance.workflowStatus 
+            },
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+          })
+          .catch((err) =>
+            this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+          );
+
+        return ResponseFactory.badRequest(
+          `Workflow is still in progress. Current status: ${workflowInstance.workflowStatus}`,
+        );
+      }
+
+      // Step 3: Fetch all workflow step instances
+      const stepInstances = await this.fetchAllStepInstances(
+        id,
+        includeStepDetails || false,
+      );
+
+      // Step 4: Build response based on workflow status
+      let result: GetWorkflowResultResponse;
+
+      if (workflowInstance.workflowStatus === "completed") {
+        result = this.buildSuccessResponse(
+          workflowInstance,
+          stepInstances,
+          includeStepDetails || false,
+          includeContextData || false,
+        );
+      } else {
+        result = this.buildErrorResponse(
+          workflowInstance,
+          stepInstances,
+          includeStepDetails || false,
+        );
+      }
+
+      this.logger.info({ instanceId: id, result }, 'Workflow result retrieved successfully');
+
+      await this.auditHelper
+        .log({
+          entityId: id,
+          actionDesc: 'VIEW_RESULT',
+          sourceService: 'orchestration-service',
+          severity: 'INFO',
+          fullAfterData: result,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) =>
+          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+        );
+
+      return result;
+    } catch (error) {
+      this.logger.error({ instanceId: id, err: error }, 'getWorkflowResult failed');
+
+      await this.auditHelper
+        .log({
+          actionDesc: 'VIEW_RESULT',
+          sourceService: 'orchestration-service',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack, instanceId: id },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) =>
+          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+        );
+
+      // Re-throw if it's already a ResponseFactory error
+      if (error.error) {
+        throw error;
+      }
+
+      // Otherwise, wrap in internal error
+      return ResponseFactory.internalError('Failed to retrieve workflow result');
+    }
+  }
+
+  /**
+   * Validates if workflow is in a terminal state
+   * Returns true if invalid (still in progress), false if valid
+   */
+  private validateWorkflowStatus(status: any): boolean {
+    return status === "running" || status === "paused";
+  }
+
+  /**
+   * Fetches all step instances with optimized query
+   */
+  private async fetchAllStepInstances(
+    workflowInstanceId: string,
+    includeDetails: boolean,
+  ) {
+    try {
+      if (includeDetails) {
+        return await this.repo.findAll<any>('workflowStepInstance', {
+          where: { workflowInstanceId, isDeleted: false },
+          include: {
+            step: {
+              select: {
+                stepCode: true,
+                stepName: true,
+                stepOrder: true,
+                stepType: { select: { keyName: true, code: true } },
+              },
+            },
+          },
+          orderBy: { step: { stepOrder: 'asc' } },
+        });
+      }
+
+      return await this.repo.findAll<any>('workflowStepInstance', {
+        where: { workflowInstanceId, isDeleted: false },
+        include: {
+          step: { select: { stepCode: true, stepName: true, stepOrder: true } },
+        },
+        orderBy: { step: { stepOrder: 'asc' } },
+      });
+    } catch (error) {
+      this.logger.error(
+        { workflowInstanceId, error: error.message },
+        'Failed to fetch step instances',
+      );
+      return ResponseFactory.internalError('Failed to fetch workflow step instances');
+    }
+  }
+
+  /**
+   * Builds success response with extracted business data
+   */
+  private buildSuccessResponse(
+    workflowInstance: any,
+    stepInstances: any[],
+    includeStepDetails: boolean,
+    includeContextData: boolean,
+  ): GetWorkflowResultResponse {
+    try {
+      const businessData = this.extractBusinessData(workflowInstance.contextData);
+
+      const response: GetWorkflowResultResponse = {
+        workflowInstanceId: workflowInstance.id,
+        workflowStatus: workflowInstance.workflowStatus,
+        resultData: {
+          businessData: includeContextData
+            ? businessData
+            : this.sanitizeBusinessData(businessData),
+          entityType: workflowInstance.entityType?.name,
+          entityId: workflowInstance.entityId,
+        },
+        metadata: this.buildMetadata(workflowInstance),
+      };
+
+      if (includeStepDetails) {
+        response.stepResults = this.mapStepResults(stepInstances);
+      }
+
+      return response;
+    } catch (error) {
+      this.logger.error(
+        { workflowInstanceId: workflowInstance.id, error: error.message },
+        'Failed to build success response',
+      );
+      return ResponseFactory.internalError('Failed to build workflow result');
+    }
+  }
+
+  /**
+   * Builds error response with failure details
+   */
+  private buildErrorResponse(
+    workflowInstance: any,
+    stepInstances: any[],
+    includeStepDetails: boolean,
+  ): GetWorkflowResultResponse {
+    try {
+      const failedStep = stepInstances.find(
+        (step) => step.stepStatus === "failed",
+      );
+
+      const errorDetails = this.buildErrorDetails(workflowInstance, failedStep);
+
+      const response: GetWorkflowResultResponse = {
+        workflowInstanceId: workflowInstance.id,
+        workflowStatus: workflowInstance.workflowStatus,
+        error: errorDetails,
+        metadata: this.buildMetadata(workflowInstance),
+      };
+
+      if (includeStepDetails) {
+        response.stepResults = this.mapStepResults(stepInstances);
+      }
+
+      return response;
+    } catch (error) {
+      this.logger.error(
+        { workflowInstanceId: workflowInstance.id, error: error.message },
+        'Failed to build error response',
+      );
+      return ResponseFactory.internalError('Failed to build workflow error details');
+    }
+  }
+
+  /**
+   * Extracts business data from contextData
+   */
+  private extractBusinessData(contextData: any): Record<string, any> {
+    if (!contextData) return {};
+
+    const businessFields = [
+      'quoteId',
+      'proposalId',
+      'policyId',
+      'policyNumber',
+      'premiumAmount',
+      'coverageDetails',
+      'customerId',
+      'customerName',
+      'vehicleDetails',
+      'insurerResponse',
+      'effectiveDate',
+      'expiryDate',
+    ];
+
+    const extracted: Record<string, any> = {};
+
+    for (const field of businessFields) {
+      if (contextData[field] !== undefined) {
+        extracted[field] = contextData[field];
+      }
+    }
+
+    // Handle nested data
+    if (contextData.quote) extracted.quote = contextData.quote;
+    if (contextData.policy) extracted.policy = contextData.policy;
+    if (contextData.proposal) extracted.proposal = contextData.proposal;
+
+    return extracted;
+  }
+
+  /**
+   * Sanitizes business data for response (removes sensitive info)
+   */
+  private sanitizeBusinessData(businessData: Record<string, any>): Record<string, any> {
+    const sanitized = { ...businessData };
+    const sensitiveFields = [
+      'apiKey',
+      'authToken',
+      'password',
+      'internalNotes',
+      'debugInfo',
+    ];
+
+    for (const field of sensitiveFields) {
+      delete sanitized[field];
+    }
+
+    return sanitized;
+  }
+
+  /**
+   * Builds error details with user-friendly messages
+   */
+  private buildErrorDetails(workflowInstance: any, failedStep: any): WorkflowError {
+    const errorMessage =
+      failedStep?.errorMessage || workflowInstance.errorMessage || 'Unknown error';
+    const errorCode = this.errorMapper.extractErrorCode(errorMessage);
+    const userFriendlyMessage = this.errorMapper.getUserFriendlyMessage(errorCode);
+
+    return {
+      errorCode,
+      errorMessage,
+      userFriendlyMessage,
+      failedStepCode: failedStep?.step?.stepCode,
+      failedAt: failedStep?.updatedAt?.toISOString(),
+      errorDetails: {
+        retryCount: failedStep?.retryCount?.toString(),
+        stepName: failedStep?.step?.stepName,
+        workflowStatus: workflowInstance.workflowStatus,
+      },
+    };
+  }
+
+  /**
+   * Maps step instances to step results
+   */
+  private mapStepResults(stepInstances: any[]): WorkflowStepResult[] {
+    return stepInstances.map((step) => ({
+      workflowStepId: step.id,
+      stepCode: step.step.stepCode,
+      stepName: step.step.stepName,
+      stepStatus: step.stepStatus,
+      startedAt: step.startedAt?.toISOString(),
+      completedAt: step.completedAt?.toISOString(),
+      inputData: step.inputData,
+      outputData: step.outputData,
+      errorMessage: step.errorMessage,
+      retryCount: step.retryCount,
+    }));
+  }
+
+  /**
+   * Builds workflow metadata
+   */
+  private buildMetadata(workflowInstance: any): WorkflowMetadata {
+    return {
+      workflowCode: workflowInstance.workflowDefinition.code,
+      workflowName: workflowInstance.workflowDefinition.name,
+      version: workflowInstance.workflowDefinition.version,
+      startedBy: workflowInstance.startedBy,
+      startedAt: workflowInstance.startedAt.toISOString(),
+      completedAt: workflowInstance.completedAt?.toISOString(),
+      iRegistryId: workflowInstance.iRegistryId,
+      gProductId: workflowInstance.workflowDefinition.gProductId,
+    };
+  }
+
+
+
+/**
+ * Get detailed result for a specific workflow step
+ */
+async getWorkflowStepResult(payload: {
+  workflowInstanceId: string;
+  stepCode: string;
+  meta?: any;
+}) {
+  const { workflowInstanceId, stepCode, meta } = payload;
+console.log('payloadddddddd', payload);
+
+  try {
+    // Step 1: Verify workflow instance exists
+    const workflowInstance = await this.repo.findFirst<any>(
+      'workflowInstance',
+      { id: workflowInstanceId, isDeleted: false },
+    );
+
+    if (!workflowInstance) {
+      this.logger.warn(
+        { workflowInstanceId, stepCode, meta },
+        'Workflow instance not found',
+      );
+
+      await this.auditHelper
+        .log({
+          actionDesc: 'VIEW_STEP_RESULT',
+          sourceService: 'orchestration-service',
+          severity: 'ERROR',
+          metadata: {
+            error: 'Workflow instance not found',
+            workflowInstanceId,
+            stepCode,
+          },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) =>
+          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+        );
+
+      return ResponseFactory.notFound('Workflow instance not found');
+    }
+    
+    // Step 2: Find the specific step definition
+    const stepDefinition = await this.repo.findFirst<any>(
+      'workflowStep',
+      {
+        workflowDictionaryId: workflowInstance.workflowDictionaryId,
+        stepCode: stepCode,
+        isDeleted: false,
+      },
+    );
+
+    if (!stepDefinition) {
+      this.logger.warn(
+        { workflowInstanceId, stepCode },
+        'Step definition not found',
+      );
+
+      await this.auditHelper
+        .log({
+          actionDesc: 'VIEW_STEP_RESULT',
+          sourceService: 'orchestration-service',
+          severity: 'ERROR',
+          metadata: {
+            error: 'Step not found in workflow definition',
+            workflowInstanceId,
+            stepCode,
+          },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) =>
+          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+        );
+
+      return ResponseFactory.notFound(
+        `Step '${stepCode}' not found in workflow definition`,
+      );
+    }
+       console.log('it went towards step 3');
+
+    // Step 3: Find the step instance (execution record)
+    const stepInstance = await this.repo.findFirst<any>(
+      'workflowStepInstance',
+      {
+        workflowInstanceId: workflowInstanceId,
+        workflowStepId: stepDefinition.id,
+        isDeleted: false,
+      },
+      undefined,
+      {
+        step: {
+          select: {
+            stepCode: true,
+            stepName: true,
+            stepOrder: true,
+            stepType: { select: { keyName: true, code: true } },
+            config: true,
+          },
+        },
+        stepStatus: { select: { keyName: true, code: true } },
+      },
+    );
+    console.log('stepInstancestepInstance', stepInstance);
+    
+    if (!stepInstance) {
+      this.logger.warn(
+        { workflowInstanceId, stepCode },
+        'Step instance not found - step may not have been executed yet',
+      );
+
+      await this.auditHelper
+        .log({
+          actionDesc: 'VIEW_STEP_RESULT',
+          sourceService: 'orchestration-service',
+          severity: 'WARN',
+          metadata: {
+            error: 'Step not yet executed',
+            workflowInstanceId,
+            stepCode,
+          },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) =>
+          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+        );
+
+      return ResponseFactory.notFound(
+        `Step '${stepCode}' has not been executed yet`,
+      );
+    }
+
+    // Step 4: Calculate execution duration
+    const executionDuration = this.calculateStepDuration(
+      stepInstance.startedAt,
+      stepInstance.completedAt,
+    );
+
+    // Step 5: Build comprehensive step result
+    const result = {
+      workflowInstanceId: workflowInstanceId,
+      workflowStatus: workflowInstance.workflowStatus,
+      step: {
+        workflowStepId: stepInstance.id,
+        stepCode: stepInstance.step.stepCode,
+        stepName: stepInstance.step.stepName,
+        stepOrder: stepInstance.step.stepOrder,
+        stepType: stepInstance.step.stepType?.keyName ?? null,
+        stepTypeCode: stepInstance.step.stepType?.code ?? null,
+        config: stepInstance.step.config,
+      },
+      execution: {
+        status: stepInstance.status?.code ?? null,
+        statusName: stepInstance.status?.keyName ?? null,
+        startedAt: stepInstance.startedAt?.toISOString() ?? null,
+        completedAt: stepInstance.completedAt?.toISOString() ?? null,
+        executionDuration: executionDuration,
+        retryCount: stepInstance.retryCount ?? 0,
+      },
+      data: {
+        inputData: stepInstance.inputData ?? null,
+        outputData: stepInstance.outputData ?? null,
+      },
+      error: stepInstance.errorMessage
+        ? {
+            errorMessage: stepInstance.errorMessage,
+            errorCode: this.errorMapper.extractErrorCode(
+              stepInstance.errorMessage,
+            ),
+            userFriendlyMessage: this.errorMapper.getUserFriendlyMessage(
+              this.errorMapper.extractErrorCode(stepInstance.errorMessage),
+            ),
+          }
+        : null,
+      metadata: {
+        createdAt: stepInstance.createdAt?.toISOString() ?? null,
+        updatedAt: stepInstance.updatedAt?.toISOString() ?? null,
+      },
+    };
+
+    this.logger.info(
+      { workflowInstanceId, stepCode, result },
+      'Step result retrieved successfully',
+    );
+
+    await this.auditHelper
+      .log({
+        entityId: stepInstance.id,
+        actionDesc: 'VIEW_STEP_RESULT',
+        sourceService: 'orchestration-service',
+        severity: 'INFO',
+        fullAfterData: result,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      })
+      .catch((err) =>
+        this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+      );
+
+    return result;
+  } catch (error) {
+    this.logger.error(
+      { workflowInstanceId, stepCode, err: error },
+      'getWorkflowStepResult failed',
+    );
+
+    await this.auditHelper
+      .log({
+        actionDesc: 'VIEW_STEP_RESULT',
+        sourceService: 'orchestration-service',
+        severity: 'ERROR',
+        metadata: {
+          error: error.message,
+          stack: error.stack,
+          workflowInstanceId,
+          stepCode,
+        },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      })
+      .catch((err) =>
+        this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+      );
+
+    // Return error response instead of throwing for gRPC compatibility
+    return ResponseFactory.internalError('Failed to retrieve workflow step result');
+  }
+}
+
+/**
+ * Helper method to calculate step execution duration
+ */
+private calculateStepDuration(
+  startedAt: Date | null,
+  completedAt: Date | null,
+): number | null {
+  if (!startedAt) return null;
+
+  const endTime = completedAt ? new Date(completedAt) : new Date();
+  const startTime = new Date(startedAt);
+
+  return endTime.getTime() - startTime.getTime();
+}
 
 }
 

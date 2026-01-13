@@ -23,20 +23,28 @@ export class FieldMappingService {
   ) {}
 
   async transformRequest(
-    inputData: Record<string, any>,
+    workFlowInPut: Record<string, any>,
     insurerRegistryId: string,
     apiCategoryId: string,
     requestSchemaId: string
   ): Promise<Record<string, any>> {
+
+    this.logger.error("Transform input debug", {
+  dataType: typeof workFlowInPut,
+  insurerRegistryId,
+  apiCategoryId,
+  requestSchemaId
+});
+
     // Validate inputs
     this.validateTransformInputs(
-      inputData,
+      workFlowInPut,
       insurerRegistryId,
       apiCategoryId,
       "request"
     );
 
-    return this.transform(inputData, {
+    return this.transform(workFlowInPut, {
       insurerRegistryId,
       apiCategoryId,
       requestSchemaId,
@@ -96,7 +104,7 @@ export class FieldMappingService {
     }
 
     if (errors.length > 0) {
-      throw ResponseFactory.validationError(
+       ResponseFactory.validationError(
         errors,
         `Invalid ${direction} transformation parameters`
       );

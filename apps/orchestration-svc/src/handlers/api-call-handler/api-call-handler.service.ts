@@ -16,6 +16,7 @@ import { ResponseFactory } from "@app/shared";
 import { FieldMappingService } from "./field-mapping.service";
 import { HttpClientService } from "./http-client.service";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
+import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 
 @Injectable()
 export class ApiCallHandler implements IApiCallHandler {
@@ -26,7 +27,9 @@ export class ApiCallHandler implements IApiCallHandler {
     private readonly prisma: PrismaService,
     private readonly fieldMappingService: FieldMappingService,
     private readonly httpClient: HttpClientService,
-    private readonly grpcValidation: DynamicGrpcValidationService
+    private readonly grpcValidation: DynamicGrpcValidationService,
+    private readonly auditHelper: AuditPublisher,
+    
   ) {
     this.repo = new RepositoryService(prisma);
   }
@@ -34,7 +37,13 @@ export class ApiCallHandler implements IApiCallHandler {
   async execute(
     workflowStepInstance: WorkflowStepInstance,
     workflowStep: WorkflowStep,
-    inputData: Record<string, any>
+    workFlowInPut: Record<string, any>,
+     metadata?: {
+      requestId?: string;
+      correlationId?: string;
+      ipAddress?: string;
+      userAgent?: string;
+    }
   ): Promise<ApiCallExecutionResult> {
     const startTime = Date.now();
     let retryCount = 0;
@@ -42,7 +51,7 @@ export class ApiCallHandler implements IApiCallHandler {
 
     try {
       // Validate inputs
-      this.validateExecuteInputs(workflowStepInstance, workflowStep, inputData);
+      this.validateExecuteInputs(workflowStepInstance, workflowStep, workFlowInPut);
 
       this.logger.log(`Executing API call for step: ${workflowStep.stepCode}`, {
         stepInstanceId: workflowStepInstance.id,
@@ -69,17 +78,20 @@ export class ApiCallHandler implements IApiCallHandler {
         ? await this.resolveKeyValueName(apiEndpoint.authTypeId)
         : undefined;
 
+        console.log('workFlowInPutworkFlowInPut', workFlowInPut);
+        
+       
       // Step 5: Transform Request
       const transformedRequest =
         await this.fieldMappingService.transformRequest(
-          inputData,
+          workFlowInPut,
           workflowStep?.config?.executionContext?.insurerRegistryId,
           apiOperation.apiCategoryId,
           apiOperation.requestSchemaId ?? ""
         );
 
       this.logger.debug(`Transformed request`, {
-        inputKeys: Object.keys(inputData),
+        inputKeys: Object.keys(workFlowInPut),
         transformedKeys: Object.keys(transformedRequest),
       });
 
@@ -131,18 +143,30 @@ export class ApiCallHandler implements IApiCallHandler {
         transformedKeys: Object.keys(transformedResponse),
       });
 
-      // Step 10: Store Audit Log
-      await this.storeAuditLog({
-        workflowStepInstanceId: workflowStepInstance.id,
-        apiOperationId: apiOperation.id,
-        insurerRegistryId: apiOperation.apiRegistryId,
-        requestData: transformedRequest,
-        responseData: response.body,
-        statusCode: response.statusCode,
-        duration: Date.now() - startTime,
-        retryCount,
-        success: response.statusCode >= 200 && response.statusCode < 300,
-      });
+   await this.auditHelper
+        .log({
+          actionDesc: 'API_CALL_SUCCESS',
+          sourceService: 'orchestration-service',
+          severity: 'INFO',
+          metadata: {
+            stepInstanceId: workflowStepInstance.id,
+            stepCode: workflowStep.stepCode,
+            apiOperationId: apiOperation.id,
+            apiOperationCode: apiOperation.operationCode,
+            insurerRegistryId: apiOperation.apiRegistryId,
+            statusCode: response.statusCode,
+            duration: Date.now() - startTime,
+            retryCount,
+            success: true,
+          },
+          requestId: metadata?.requestId,
+          correlationId: metadata?.correlationId,
+          ipAddress: metadata?.ipAddress,
+          userAgent: metadata?.userAgent,
+        })
+        .catch((err) =>
+          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+        );
 
       return {
         success: true,
@@ -162,18 +186,31 @@ export class ApiCallHandler implements IApiCallHandler {
       });
 
       // Store error audit log
-      await this.storeAuditLog({
-        workflowStepInstanceId: workflowStepInstance.id,
-        apiOperationId: apiOperation?.id,
-        insurerRegistryId: apiOperation?.apiRegistryId,
-        requestData: inputData,
-        responseData: null,
-        statusCode: error.response?.status,
-        duration: Date.now() - startTime,
-        retryCount,
-        success: false,
-        errorMessage: error.message,
-      });
+         await this.auditHelper
+        .log({
+          actionDesc: 'API_CALL_FAILED',
+          sourceService: 'orchestration-service',
+          severity: 'ERROR',
+          metadata: {
+            stepInstanceId: workflowStepInstance.id,
+            stepCode: workflowStep.stepCode,
+            apiOperationId: apiOperation?.id,
+            apiOperationCode: apiOperation?.operationCode,
+            insurerRegistryId: apiOperation?.apiRegistryId,
+            statusCode: error.response?.status,
+            duration: Date.now() - startTime,
+            retryCount,
+            success: false,
+            error: error.message,
+          },
+          requestId: metadata?.requestId,
+          correlationId: metadata?.correlationId,
+          ipAddress: metadata?.ipAddress,
+          userAgent: metadata?.userAgent,
+        })
+        .catch((err) =>
+          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+        );
 
       // Re-throw if it's already a formatted error
       if (error.name === "RpcException") {
@@ -204,7 +241,7 @@ export class ApiCallHandler implements IApiCallHandler {
   private validateExecuteInputs(
     workflowStepInstance: any,
     workflowStep: any,
-    inputData: Record<string, any>
+    workFlowInPut: Record<string, any>
   ): void {
     const errors: any = [];
 
@@ -222,7 +259,7 @@ export class ApiCallHandler implements IApiCallHandler {
       });
     }
 
-    if (!inputData || typeof inputData !== "object") {
+    if (!workFlowInPut || typeof workFlowInPut !== "object") {
       errors.push({
         code: "INVALID_INPUT_DATA",
         message: "Input data must be a valid object",
@@ -242,7 +279,7 @@ export class ApiCallHandler implements IApiCallHandler {
         "orchestKeyValueStore",
         {
           code: "API_OPERATION",
-          category: { code: "BIND_TYPE" },
+          category: { code: "WO_BI_TY_004" },
           isActive: true,
           isDeleted: false,
         }
@@ -265,21 +302,66 @@ export class ApiCallHandler implements IApiCallHandler {
         undefined,
         {
           bindingType: true,
-          environment: true,
         }
       );
-
-      if (!binding) {
+       if (!binding) {
+        this.logger.error('Workflow binding not found', {
+          workflowStepId,
+          bindingTypeId: apiOperationBindingType.id
+        });
         ResponseFactory.notFound(
           `No API operation binding found for workflow step: ${workflowStepId}`
         );
       }
 
-      this.logger.debug(`Workflow binding loaded`, {
+       if (!binding.environmentId) {
+        this.logger.error('Environment ID missing in binding', {
+          workflowStepId,
+          bindingId: binding.id
+        });
+        ResponseFactory.internalError(
+          `Environment ID is missing in workflow binding for step: ${workflowStepId}`
+        );
+      }
+      const environment = await this.grpcValidation.verify(
+          "api_engine",
+          "GetApiEngineKeyValueStore",
+          { id: binding.environmentId},
+          "environment",
+          { returnData: true }
+        );
+
+        if (!environment) {
+        this.logger.error('Environment not found', {
+          environmentId: binding.environmentId,
+          workflowStepId
+        });
+        ResponseFactory.notFound(
+          `Environment not found for ID: ${binding.environmentId}`
+        );
+      }
+      
+      if (!environment.keyName) {
+        this.logger.error('Environment keyName missing', {
+          environmentId: binding.environmentId,
+          environment
+        });
+        ResponseFactory.internalError(
+          `Environment keyName is missing for environment ID: ${binding.environmentId}`
+        );
+      }
+
+     // Attach environment to binding object
+      binding.environment = environment;
+
+      this.logger.debug(`Workflow binding loaded successfully`, {
         bindingId: binding.bindingId,
         bindingType: binding.bindingType.keyName,
-        environment: binding.environment.keyName,
+        environmentId: environment.id,
+        environmentKeyName: environment.keyName,
+        environmentCode: environment.code
       });
+
 
       return binding;
     } catch (error) {

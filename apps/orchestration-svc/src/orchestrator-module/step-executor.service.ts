@@ -9,50 +9,57 @@ export class StepExecutorService {
     private readonly apiCallHandler: ApiCallHandler
   ) {}
 
-  /**
-   * Execute a single workflow step
-   */
+  
+   // Execute a single workflow step
   async executeStep(
     stepInstance: any,
     step: any,
-    inputData: Record<string, any>,
+    workFlowInPut: Record<string, any>,
     executionContext: Record<string, any>
   ) {
+
+    console.log('stepstepstepstep:', step , 'stepInstance:', stepInstance ,'executionContextexecutionContext:', executionContext);
+    
     try {
       this.logger.log(`Executing step: ${step.stepCode}`, {
         stepInstanceId: stepInstance.id,
-        stepType: step.stepType?.keyName
-      });
-
+        stepType: step.stepType?.code
+      });      
+         console.log('stepstep in stepstep', step);
+         
       // Parse step config (stored as JSON in database)
       const config = typeof step.config === 'string' 
         ? JSON.parse(step.config) 
         : step.config || {};
+
+        console.log('configconfig',config);
+        
       
       // Route to appropriate handler based on step type
-      const stepType = step.stepType?.keyName;
+      const stepType = step.stepType?.code;
+      console.log('stepTypestepTypestepType', stepType);
 
       switch (stepType) {
-        case 'api_call':
+        case 'API_CALL':
           return await this.executeApiCallStep(
             stepInstance,
             step,
-            inputData,
+            workFlowInPut,
             config,
             executionContext
           );
 
-        case 'form':
-          return await this.executeFormStep(inputData, config);
+        case 'FORM':
+          return await this.executeFormStep(workFlowInPut, config);
 
-        case 'decision':
-          return await this.executeDecisionStep(inputData, config, executionContext);
+        case 'DECISION':
+          return await this.executeDecisionStep(workFlowInPut, config, executionContext);
 
         case 'approval':
-          return await this.executeApprovalStep(inputData, config);
+          return await this.executeApprovalStep(workFlowInPut, config);
 
         case 'webhook':
-          return await this.executeWebhookStep(inputData, config);
+          return await this.executeWebhookStep(workFlowInPut, config);
 
         default:
           throw new Error(`Unsupported step type: ${stepType}`);
@@ -82,10 +89,11 @@ export class StepExecutorService {
   private async executeApiCallStep(
     stepInstance: any,
     step: any,
-    inputData: Record<string, any>,
+    workFlowInPut: Record<string, any>,
     config: any,
     executionContext: Record<string, any>
   ) {
+    console.log('stepInstancestepInstance', stepInstance);
     
     try {
       this.logger.debug('Executing API call step', {
@@ -103,7 +111,7 @@ export class StepExecutorService {
             executionContext // Pass execution context for advanced use cases
           }
         },
-        inputData
+        workFlowInPut
       );
 
       return result;
@@ -124,7 +132,7 @@ export class StepExecutorService {
    * Execute form/validation step
    */
   private async executeFormStep(
-    inputData: Record<string, any>,
+    workFlowInPut: Record<string, any>,
     config: any
   ) {
     this.logger.debug('Executing form validation step');
@@ -133,7 +141,7 @@ export class StepExecutorService {
     const missingFields: string[] = [];
     
     for (const field of requiredFields) {
-      if (!inputData[field]) {
+      if (!workFlowInPut[field]) {
         missingFields.push(field);
       }
     }
@@ -151,7 +159,7 @@ export class StepExecutorService {
 
     return {
       success: true,
-      outputData: inputData,
+      outputData: workFlowInPut,
       error: null
     };
   }
@@ -160,7 +168,7 @@ export class StepExecutorService {
    * Execute decision step (conditional logic)
    */
   private async executeDecisionStep(
-    inputData: Record<string, any>,
+    workFlowInPut: Record<string, any>,
     config: any,
     executionContext: Record<string, any>
   ) {
@@ -172,14 +180,14 @@ export class StepExecutorService {
     try {
       // Evaluate condition (you can use a safer evaluation library in production)
       const result = this.evaluateCondition(condition, {
-        ...inputData,
+        ...workFlowInPut,
         ...executionContext
       });
 
       return {
         success: true,
         outputData: {
-          ...inputData,
+          ...workFlowInPut,
           decisionResult: result
         },
         error: null
@@ -200,7 +208,7 @@ export class StepExecutorService {
    * Execute approval step
    */
   private async executeApprovalStep(
-    inputData: Record<string, any>,
+    workFlowInPut: Record<string, any>,
     config: any
   ) {
     this.logger.debug('Executing approval step');
@@ -213,7 +221,7 @@ export class StepExecutorService {
       return {
         success: true,
         outputData: {
-          ...inputData,
+          ...workFlowInPut,
           approvalStatus: 'approved'
         },
         error: null
@@ -235,7 +243,7 @@ export class StepExecutorService {
    * Execute webhook step
    */
   private async executeWebhookStep(
-    inputData: Record<string, any>,
+    workFlowInPut: Record<string, any>,
     config: any
   ) {
     this.logger.debug('Executing webhook step');
@@ -245,7 +253,7 @@ export class StepExecutorService {
     return {
       success: true,
       outputData: {
-        ...inputData,
+        ...workFlowInPut,
         webhookSent: true
       },
       error: null

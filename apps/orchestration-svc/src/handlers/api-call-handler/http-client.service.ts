@@ -7,11 +7,42 @@ import {
 } from "./interfaces/types";
 import { ResponseFactory } from "@app/shared";
 import { CircuitBreaker } from '@app/shared';
+import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 
 @Injectable()
 export class HttpClientService {
   private readonly logger = new Logger(HttpClientService.name);
   private circuitBreakers = new Map<string, CircuitBreaker>();
+
+  constructor (
+        private readonly grpcValidation: DynamicGrpcValidationService,
+
+  ) {}
+
+  private normalizeAuthConfig(authConfig: any): Record<string, any> | null {
+  if (!authConfig) return null;
+
+  // If stored as JSON string (very common with Prisma Json)
+  if (typeof authConfig === 'string') {
+    try {
+      return JSON.parse(authConfig);
+    } catch {
+      ResponseFactory.validationError(
+        [{ code: 'INVALID_AUTH_CONFIG', message: 'Auth config is not valid JSON' }],
+        'Invalid authentication configuration'
+      );
+    }
+  }
+
+  // Prisma JsonValue / plain object
+  if (typeof authConfig === 'object') {
+    return authConfig as Record<string, any>;
+  }
+
+  return null;
+}
+
+
 
   async executeRequest(
     endpoint: ApiEndpointConfig,
@@ -21,6 +52,8 @@ export class HttpClientService {
     protocolName?: string,
     authTypeName?: string
   ): Promise<HttpResponse> {
+    console.log('transformedDatatransformedData', transformedData);
+    
     // Validate inputs
     this.validateRequestInputs(endpoint, operation, transformedData);
 
@@ -83,7 +116,10 @@ export class HttpClientService {
     protocolName?: string,
     authTypeName?: string
   ): Promise<HttpResponse> {
+    console.log('dataaaaaaaaaaaaaaaaaaaa', data);
+    
     const protocol = (protocolName || 'rest').toLowerCase();
+    console.log('protocolprotocol', protocol);
     
     switch (protocol) {
       case 'rest':
@@ -104,12 +140,18 @@ export class HttpClientService {
     retryPolicy?: RetryPolicyConfig,
     authTypeName?: string
   ): Promise<HttpResponse> {
+
+  console.log('dataaaaaaaaaa', data);
+  
+
     const axios = require('axios');
     const startTime = Date.now();
 
     const url = this.buildUrl(endpoint.endpointUrl, operation.pathTemplate, data);
     const headers = this.buildHeaders(endpoint, operation, authTypeName);
-    const method = (operation.httpMethodId || 'POST').toUpperCase();
+    const method = (await this.resolveKeyValueName(operation.httpMethodId || 'POST')).toUpperCase();;
+    console.log('methodmethod', method);
+    
 
     // Validate HTTP method
     const validMethods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
@@ -144,7 +186,8 @@ export class HttpClientService {
           hasData: !!config.data,
           hasParams: !!config.params
         });
-
+        console.log('req body', config.data);
+        
         const response = await axios(config);
 
         this.logger.debug(`REST request completed`, {
@@ -349,64 +392,84 @@ export class HttpClientService {
     return url;
   }
 
-  private buildHeaders(
-    endpoint: ApiEndpointConfig,
-    operation: ApiOperationConfig,
-    authTypeName?: string
-  ): Record<string, string> {
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-      'User-Agent': 'WorkflowEngine/1.0',
-      ...operation.headersConfig
-    };
+private buildHeaders(
+  endpoint: ApiEndpointConfig,
+  operation: ApiOperationConfig,
+  authTypeName?: string
+): Record<string, string> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    'User-Agent': 'WorkflowEngine/1.0',
+    ...operation.headersConfig
+  };
 
-    // Add authentication
-    if (endpoint.authConfig && authTypeName) {
-      const authType = authTypeName.toLowerCase();
+  const authConfig = this.normalizeAuthConfig(endpoint.authConfig);
 
-      switch (authType) {
-        
-        case 'bearer':
-          if (!endpoint.authConfig.token) {
-            ResponseFactory.validationError(
-              [{ code: 'AUTH_TOKEN_MISSING', message: 'Bearer token is required' }],
-              'Invalid authentication configuration'
-            );
-          }
-          headers['Authorization'] = `Bearer ${endpoint.authConfig.token}`;
-          break;
+  this.logger.debug('Resolved auth config', {
+    authTypeName,
+    authConfig
+  });
 
-        case 'basic':
-          if (!endpoint.authConfig.username || !endpoint.authConfig.password) {
-            ResponseFactory.validationError(
-              [{ code: 'AUTH_CREDENTIALS_MISSING', message: 'Username and password are required' }],
-              'Invalid authentication configuration'
-            );
-          }
-          const credentials = Buffer.from(
-            `${endpoint.authConfig.username}:${endpoint.authConfig.password}`
-          ).toString('base64');
-          headers['Authorization'] = `Basic ${credentials}`;
-          break;
-
-        case 'api_key':
-          if (!endpoint.authConfig.apiKey) {
-            ResponseFactory.validationError(
-              [{ code: 'API_KEY_MISSING', message: 'API key is required' }],
-              'Invalid authentication configuration'
-            );
-          }
-          const headerName = endpoint.authConfig.headerName || 'X-API-Key';
-          headers[headerName] = endpoint.authConfig.apiKey;
-          break;
-
-        default:
-          this.logger.warn(`Unknown authentication type: ${authType}`);
-      }
-    }
-
+  if (!authConfig || !authTypeName) {
     return headers;
   }
+
+  const authType = authTypeName.toLowerCase();
+
+  switch (authType) {
+    case 'bearer': {
+      if (!authConfig.token) {
+        ResponseFactory.validationError(
+          [{ code: 'AUTH_TOKEN_MISSING', message: 'Bearer token is required' }],
+          'Invalid authentication configuration'
+        );
+      }
+
+      headers['Authorization'] = `Bearer ${authConfig.token}`;
+      break;
+    }
+
+    case 'basic': {
+      if (!authConfig.username || !authConfig.password) {
+        this.logger.error('Basic auth missing credentials', {
+          username: authConfig.username,
+          password: authConfig.password
+        });
+
+        ResponseFactory.validationError(
+          [{ code: 'AUTH_CREDENTIALS_MISSING', message: 'Username and password are required' }],
+          'Invalid authentication configuration for basic auth'
+        );
+      }
+
+      const credentials = Buffer.from(
+        `${authConfig.username}:${authConfig.password}`
+      ).toString('base64');
+
+      headers['Authorization'] = `Basic ${credentials}`;
+      break;
+    }
+
+    case 'api_key': {
+      if (!authConfig.apiKey) {
+        ResponseFactory.validationError(
+          [{ code: 'API_KEY_MISSING', message: 'API key is required' }],
+          'Invalid authentication configuration'
+        );
+      }
+
+      const headerName = authConfig.headerName || 'X-API-Key';
+      headers[headerName] = authConfig.apiKey;
+      break;
+    }
+
+    default:
+      this.logger.warn(`Unknown authentication type: ${authType}`);
+  }
+
+  return headers;
+}
+
 
   private buildSoapEnvelope(soapAction: string, data: Record<string, any>): string {
     return `<?xml version="1.0" encoding="UTF-8"?>
@@ -481,5 +544,30 @@ export class HttpClientService {
       }));
     }
     return this.circuitBreakers.get(endpointId)!;
+  }
+
+    private async resolveKeyValueName(kvId: string): Promise<string> {
+    try {
+      const result = await this.grpcValidation.execute<any>(
+        "api_engine",
+        "GetApiEngineKeyValueStore",
+        { id: kvId }
+      );
+
+      if (!result || !result.keyName) {
+        ResponseFactory.internalError(`Key-value entry not found: ${kvId}`);
+      }
+
+      return result.keyName.toLowerCase();
+    } catch (error) {
+      this.logger.error(`Failed to resolve key-value name`, {
+        kvId,
+        error: error.message,
+      });
+
+      ResponseFactory.internalError(
+        `Failed to resolve configuration: ${error.message}`
+      );
+    }
   }
 }

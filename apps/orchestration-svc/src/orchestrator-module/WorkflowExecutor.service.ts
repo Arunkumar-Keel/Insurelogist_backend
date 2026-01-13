@@ -17,27 +17,49 @@ export class WorkflowExecutorService {
   async executeWorkflow(
     workflowInstance: any,
     workflowDefinition: any,
-    inputData: Record<string, any>
+    workFlowInPut: Record<string, any>
   ) {
     try {
       this.logger.log('Starting workflow execution', {
         workflowInstanceId: workflowInstance.id,
         stepCount: workflowDefinition.steps?.length || 0
       });
- 
-      let currentStepInput = inputData;
-      let lastStepOutput : any = null;
+
+      console.log('workflowInstanceworkflowInstance', workflowInstance);
+      console.log('workflowDefinitionworkflowDefinition', workflowDefinition);
+
+      let currentStepInput = workFlowInPut;
+      let lastStepOutput: any = null;
       const executionContext: Record<string, any> = {
         workflowInstanceId: workflowInstance.id,
         insurerRegistryId: workflowInstance.iRegistryId
       };
+
+      console.log('executionContextexecutionContext', executionContext);
+      
+      
+      // CRITICAL FIX: Sort steps by stepOrder to ensure correct execution sequence
+      const orderedSteps = (workflowDefinition.steps || []).sort((a, b) => {
+        const orderA = a.stepOrder ?? Number.MAX_SAFE_INTEGER;
+        const orderB = b.stepOrder ?? Number.MAX_SAFE_INTEGER;
+        return orderA - orderB;
+      });
+
+      this.logger.debug('Steps ordered for execution', {
+        stepCount: orderedSteps.length,
+        stepSequence: orderedSteps.map(s => ({
+          code: s.stepCode,
+          order: s.stepOrder,
+          type: s.stepType?.code
+        }))
+      });
        
       // Execute steps in order
-      for (const step of workflowDefinition.steps || []) {
+      for (const step of orderedSteps) {
         this.logger.debug('Executing step', {
           stepCode: step.stepCode,
           stepOrder: step.stepOrder,
-          stepType: step.stepType?.keyName
+          stepType: step.stepType?.code
         });
  
         // Check dependencies before executing
@@ -74,6 +96,7 @@ export class WorkflowExecutorService {
         if (!stepResult.success && !step.isOptional) {
           this.logger.error('Step execution failed, stopping workflow', {
             stepCode: step.stepCode,
+            stepOrder: step.stepOrder,
             error: stepResult.error
           });
  
@@ -95,10 +118,17 @@ export class WorkflowExecutorService {
           // Update execution context
           executionContext[step.stepCode] = stepResult.outputData;
         }
+        
+        this.logger.debug('Step completed successfully', {
+          stepCode: step.stepCode,
+          stepOrder: step.stepOrder,
+          hasOutput: !!stepResult.outputData
+        });
       }
  
       this.logger.log('Workflow execution completed successfully', {
-        workflowInstanceId: workflowInstance.id
+        workflowInstanceId: workflowInstance.id,
+        totalSteps: orderedSteps.length
       });
  
       return {
@@ -128,46 +158,51 @@ export class WorkflowExecutorService {
   /**
    * Check if step dependencies are satisfied
    */
- private async checkStepDependencies(
-  step: any,
-  workflowInstanceId: string
-): Promise<boolean> {
-  if (!step.dependencies || step.dependencies.length === 0) {
+  private async checkStepDependencies(
+    step: any,
+    workflowInstanceId: string
+  ): Promise<boolean> {
+    if (!step.dependencies || step.dependencies.length === 0) {
+      return true;
+    }
+
+    for (const dependency of step.dependencies) {
+      const dependentStepInstance =
+        await this.prisma.workflowStepInstance.findFirst({
+          where: {
+            workflowInstanceId,
+            workflowStepId: dependency.dependsOnStepId,
+            isDeleted: false
+          }
+        });
+
+      if (!dependentStepInstance) {
+        this.logger.warn('Dependent step not found', {
+          dependsOnStepId: dependency.dependsOnStepId
+        });
+        return false;
+      }
+
+      const dependencyTypeName = dependency.dependencyType?.keyName;
+
+      switch (dependencyTypeName) {
+        case 'prerequisite':
+        case 'conditional':
+        default:
+          if (dependentStepInstance.stepStatus !== 'completed') {
+            this.logger.debug('Dependency not satisfied', {
+              stepCode: step.stepCode,
+              dependsOnStepId: dependency.dependsOnStepId,
+              currentStatus: dependentStepInstance.stepStatus,
+              requiredStatus: 'completed'
+            });
+            return false;
+          }
+      }
+    }
+
     return true;
   }
-
-  for (const dependency of step.dependencies) {
-    const dependentStepInstance =
-      await this.prisma.workflowStepInstance.findFirst({
-        where: {
-          workflowInstanceId,
-          workflowStepId: dependency.dependsOnStepId,
-          isDeleted: false
-        }
-      });
-
-    if (!dependentStepInstance) {
-      this.logger.warn('Dependent step not found', {
-        dependsOnStepId: dependency.dependsOnStepId
-      });
-      return false;
-    }
-
-    const dependencyTypeName = dependency.dependencyType?.keyName;
-
-    switch (dependencyTypeName) {
-      case 'prerequisite':
-      case 'conditional':
-      default:
-        if (dependentStepInstance.stepStatus !== 'completed') {
-          return false;
-        }
-    }
-  }
-
-  return true;
-}
-
  
   /**
    * Create step instance in database
@@ -177,21 +212,6 @@ export class WorkflowExecutorService {
     workflowStepId: string
   ) {
     try {
-      const pendingStatus = await this.prisma.orchestKeyValueStore.findFirst({
-        where: {
-          keyName: 'pending',
-          category: {
-            categoryName: 'WorkflowStepStatus'
-          },
-          isActive: true,
-          isDeleted: false
-        }
-      });
- 
-      if (!pendingStatus) {
-        throw new Error('Step status "pending" not found in key-value store');
-      }
- 
       const stepInstance = await this.prisma.workflowStepInstance.create({
         data: {
           workflowInstanceId,
