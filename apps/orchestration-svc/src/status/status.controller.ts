@@ -57,4 +57,69 @@ export class StatusController {
     };
     return this.statusService.workflowComplete(parsedData);
   }
+
+   @GrpcMethod('OrchestrationService', 'GetWorkflowResult')
+  async getWorkflowResult(data: {
+    workflowInstanceId: string;
+    includeStepDetails?: boolean;
+    includeContextData?: boolean;
+    meta?: string;
+  }) {
+    const parsedMeta = data.meta ? JSON.parse(data.meta) : undefined;
+
+    const result = await this.statusService.getWorkflowResult({
+      id: data.workflowInstanceId,
+      includeStepDetails: data.includeStepDetails,
+      includeContextData: data.includeContextData,
+      meta: parsedMeta,
+    });
+
+    // Serialize complex objects to JSON strings for gRPC
+    return {
+      workflowInstanceId: result.workflowInstanceId,
+      workflowStatus: result.workflowStatus,
+      resultData: result.resultData ? JSON.stringify(result.resultData) : null,
+      stepResults: result.stepResults ? JSON.stringify(result.stepResults) : null,
+      error: result.error ? JSON.stringify(result.error) : null,
+      metadata: JSON.stringify(result.metadata),
+    };
+  }
+
+
+  @GrpcMethod('OrchestrationService', 'GetWorkflowStepResult')
+async getWorkflowStepResult(data: {
+  workflowInstanceId: string;
+  stepCode: string;
+  meta?: string;
+}) {
+  const parsedMeta = data.meta ? JSON.parse(data.meta) : undefined;
+
+  const result = await this.statusService.getWorkflowStepResult({
+    workflowInstanceId: data.workflowInstanceId,
+    stepCode: data.stepCode,
+    meta: parsedMeta,
+  });
+
+  // Handle error responses (ResponseFactory returns with statusCode property)
+  if ('statusCode' in result || 'message' in result) {
+    return {
+      workflowInstanceId: data.workflowInstanceId,
+      workflowStatus: null,
+      step: null,
+      execution: null,
+      data: null,
+      error: JSON.stringify(result),
+      metadata: null,
+    };
+  }
+  return {
+    workflowInstanceId: result.workflowInstanceId,
+    workflowStatus: result.workflowStatus,
+    step: JSON.stringify(result.step),
+    execution: JSON.stringify(result.execution),
+    data: JSON.stringify(result.data),
+    error: result.error ? JSON.stringify(result.error) : null,
+    metadata: JSON.stringify(result.metadata),
+  };
+}
 }

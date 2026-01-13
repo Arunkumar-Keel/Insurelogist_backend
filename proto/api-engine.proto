@@ -10,6 +10,8 @@ service ApiEngineService {
   rpc UpdateInsurerRegistry(UpdateInsurerRegistryRequest) returns (UpdateInsurerRegistryResponse);
   rpc DeleteInsurerRegistry(DeleteInsurerRegistryRequest) returns (DeleteInsurerRegistryResponse);
   rpc ListInsurerRegistries(ListPaginationRequest) returns (ListInsurerRegistriesResponse);
+  rpc GetIRegistryByInsurerId(GetInsurerRegistryByInsurerIdRequest) returns (GetInsurerRegistryByInsurerIdResponse);
+
 
   rpc CreateApiEngineKeyValueCategory(CreateKeyValueCategoryRequest) returns (CreateKeyValueCategoryResponse);
   rpc GetApiEngineKeyValueCategory (GetRequest) returns (CreateKeyValueCategoryResponse);
@@ -223,7 +225,6 @@ message CreateInsurerRegistryRequest {
   string createdBy = 5;
 }
 
-
 message CreateInsurerRegistryResponse {
   InsurerRegistryResponse insurer_registry = 1;
 }
@@ -236,6 +237,16 @@ message GetInsurerRegistryRequest {
 message GetInsurerRegistryResponse {
   InsurerRegistryResponse insurer_registry = 1;
 }
+
+message GetInsurerRegistryByInsurerIdRequest{
+string gInsurerId = 1;
+}
+
+message  GetInsurerRegistryByInsurerIdResponse {
+  InsurerRegistryResponse insurer_registry = 1;
+}
+
+
 
 message UpdateInsurerRegistryRequest {
   string id = 1;

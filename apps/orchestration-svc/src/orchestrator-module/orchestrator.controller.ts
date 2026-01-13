@@ -18,17 +18,17 @@ export class WorkflowOrchestratorGrpcController {
     try {
       this.logger.log('gRPC: Received workflow execution request', {
         workflowCode: data.workflowCode,
-        insurerRegistryId: data.insurerRegistryId,
+        insurerId: data.insurerId,
         entityTypeId: data.entityTypeId,
         entityId: data.entityId
       });
 
       const request = {
         workflowCode: data.workflowCode,
-        insurerRegistryId: data.insurerRegistryId,
+        insurerId: data.insurerId,
         entityTypeId: data.entityTypeId,
         entityId: data.entityId,
-        inputData: data.inputData ? JSON.parse(data.inputData) : {},
+        workFlowInPut: data.workFlowInPut ? JSON.parse(data.workFlowInPut) : {},
         metadata: data.metadata ? JSON.parse(data.metadata) : undefined
       };
 
@@ -190,7 +190,7 @@ export class WorkflowOrchestratorGrpcController {
   async retryWorkflowStep(data: { 
     workflowInstanceId: string; 
     stepCode: string;
-    inputData?: string;
+    workFlowInPut?: string;
   }) {
     try {
       this.logger.log('gRPC: Retrying workflow step', {
@@ -198,7 +198,7 @@ export class WorkflowOrchestratorGrpcController {
         stepCode: data.stepCode
       });
 
-      const parsedInputData = data.inputData ? JSON.parse(data.inputData) : undefined;
+      const parsedInputData = data.workFlowInPut ? JSON.parse(data.workFlowInPut) : undefined;
 
       const result = await this.workflowOrchestratorService.retryWorkflowStep(
         data.workflowInstanceId,

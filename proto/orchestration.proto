@@ -61,17 +61,17 @@ rpc CreateWorkflowStepDependency(CreateWorkflowStepDependencyRequest) returns (W
   rpc WorkflowResume(WorkflowResumeRequest) returns (GetStatusResponse);
   rpc WorkflowCancel(WorkflowCancelRequest) returns (GetStatusResponse);
   rpc WorkflowComplete(WorkflowCompleteRequest) returns (GetStatusResponse);
+  rpc GetWorkflowResult(GetWorkflowResultRequest) returns (GetWorkflowResultResponse);
+  rpc GetWorkflowStepResult(GetWorkflowStepResultRequest) returns (GetWorkflowStepResultResponse);
 
-
-  
 }
 
 message ExecuteApiCallRequest {
  string workflowCode = 1;
-  optional string insurerRegistryId = 2;
+  optional string insurerId = 2;
  optional string entityType = 3; 
   optional string entityId = 4;
-   string inputData = 5;  
+   string workFlowInPut = 5;  
 optional string metadata = 6;
 }
 message TransformRequest {
@@ -135,7 +135,7 @@ message WorkflowStatus {
 
  
 message StepStatus {
-   string stepId = 1;
+  string stepId = 1;
   string stepCode = 2;
   string stepName = 3;
   int32 stepOrder = 4;
@@ -974,3 +974,122 @@ message WorkflowCompleteRequest{
 
 }
 
+// workflow get results
+
+message GetWorkflowResultRequest {
+  string workflowInstanceId = 1;
+  bool includeStepDetails = 2;
+  bool includeContextData = 3;
+  string meta = 4; // JSON stringified meta object
+}
+
+message GetWorkflowResultResponse {
+  string workflowInstanceId = 1;
+  string workflowStatus = 2;
+  string resultData = 3; // JSON stringified WorkflowResultData
+  string stepResults = 4; // JSON stringified array of WorkflowStepResult
+  string error = 5; // JSON stringified WorkflowError
+  string metadata = 6; // JSON stringified WorkflowMetadata
+}
+
+// Note: These message types are for reference only
+// Actual data will be JSON stringified in the response
+
+message WorkflowResultData {
+  map<string, string> businessData = 1;
+  string entityType = 2;
+  string entityId = 3;
+}
+
+message WorkflowStepResult {
+  string stepId = 1;
+  string stepCode = 2;
+  string stepName = 3;
+  string stepStatus = 4;
+  string startedAt = 5;
+  string completedAt = 6;
+  string inputData = 7;
+  string outputData = 8;
+  string errorMessage = 9;
+  int32 retryCount = 10;
+}
+
+message WorkflowError {
+  string errorCode = 1;
+  string errorMessage = 2;
+  string userFriendlyMessage = 3;
+  string failedStepCode = 4;
+  string failedAt = 5;
+  map<string, string> errorDetails = 6;
+}
+
+message WorkflowMetadata {
+  string workflowCode = 1;
+  string workflowName = 2;
+  string version = 3;
+  string startedBy = 4;
+  string startedAt = 5;
+  string completedAt = 6;
+  string iRegistryId = 7;
+  string gProductId = 8;
+}
+
+
+// ============================================================================
+// GetWorkflowStepResult Messages
+// ============================================================================
+
+message GetWorkflowStepResultRequest {
+  string workflowInstanceId = 1;
+  string stepCode = 2;
+  string meta = 3; 
+}
+
+message GetWorkflowStepResultResponse {
+  string workflowInstanceId = 1;
+  string workflowStatus = 2;
+  string step = 3; 
+  string execution = 4;
+  string data = 5; 
+  string error = 6; 
+  string metadata = 7; 
+
+}
+
+// Note: These message types are for reference only
+// Actual data will be JSON stringified in the response
+
+message StepInfo {
+  string stepId = 1;
+  string stepCode = 2;
+  string stepName = 3;
+  int32 stepOrder = 4;
+  string stepType = 5;
+  string stepTypeCode = 6;
+  string config = 7;
+}
+
+message ExecutionInfo {
+  string status = 1;
+  string statusName = 2;
+  string startedAt = 3;
+  string completedAt = 4;
+  int64 executionDuration = 5; 
+  int32 retryCount = 6;
+}
+
+message StepData {
+  string inputData = 1;
+  string outputData = 2; 
+}
+
+message StepError {
+  string errorMessage = 1;
+  string errorCode = 2;
+  string userFriendlyMessage = 3;
+}
+
+message StepMetadata {
+  string createdAt = 1;
+  string updatedAt = 2; 
+}

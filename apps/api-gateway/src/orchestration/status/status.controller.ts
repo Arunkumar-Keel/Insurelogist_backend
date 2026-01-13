@@ -1,6 +1,6 @@
-import { Body, Controller, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { StatusService } from './status.service';
-import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger/dist';
+import { ApiBearerAuth, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger/dist';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import type { Request as ExpressRequest } from 'express';
@@ -8,6 +8,7 @@ import { extractMeta } from '@app/shared/utils/request-meta.util';
 import { WorkflowCancel, WorkflowCompleteDto, WorkflowPauseDto, WorkflowResumeDto } from './dto/workflow-pause.dto';
 import { status } from '@grpc/grpc-js/build/src';
 import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
+import { ParsedWorkflowStepResult } from './interface/status.interface';
 @ApiBearerAuth('access-token')
 @UseGuards(JwtTokenGuard)
 @Controller('orchestration')
@@ -151,4 +152,131 @@ export class StatusController {
 
     return ResponseFactory.created(parsedResponse, ResponseMessages.CURRENTSTEP.WORKFLOW_COMPLETE);
   }
+
+
+
+   @Get('workflows/:instanceId/result')
+  @ApiOperation({ summary: 'Get workflow result by instance ID' })
+  @ApiQuery({ name: 'includeStepDetails', required: false, type: Boolean })
+  @ApiQuery({ name: 'includeContextData', required: false, type: Boolean })
+  @ApiResponse({
+    status: 200,
+    description: ResponseMessages.WORKFLOW_RESULT.FETCH_SUCCESS,
+    type: BaseResponse<any>,
+  })
+  async getWorkflowResult(
+    @Param('instanceId') instanceId: string,
+    @Query('includeStepDetails') includeStepDetails?: string,
+    @Query('includeContextData') includeContextData?: string,
+    @Req() req?: ExpressRequest,
+  ): Promise<BaseResponse<any>> {
+    const meta = extractMeta(req);
+
+    const result = await this.statusService.getWorkflowResult(
+      instanceId,
+      includeStepDetails === 'true',
+      includeContextData === 'true',
+      meta,
+    );
+
+    return ResponseFactory.success(
+      result,
+      ResponseMessages.WORKFLOW_RESULT.FETCH_SUCCESS,
+    );
+  }
+
+
+  @Get(':instanceId/steps/:stepCode/result')
+  @ApiOperation({ summary: 'Get detailed result for a specific workflow step' })
+  @ApiParam({
+    name: 'instanceId',
+    description: 'Workflow instance ID',
+    example: 'wf-instance-123',
+  })
+  @ApiParam({
+    name: 'stepCode',
+    description: 'Step code to get result for',
+    example: 'VALIDATE_CUSTOMER',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Step result retrieved successfully',
+    schema: {
+      example: {
+        success: true,
+        message: 'Step result retrieved successfully',
+        data: {
+          workflowInstanceId: 'wf-instance-123',
+          workflowStatus: 'running',
+          step: {
+            stepId: 'step-456',
+            stepCode: 'VALIDATE_CUSTOMER',
+            stepName: 'Validate Customer',
+            stepOrder: 2,
+            stepType: 'service-task',
+            stepTypeCode: 'SERVICE_TASK',
+            config: {
+              serviceUrl: 'https://api.example.com/validate',
+              timeout: 30000,
+            },
+          },
+          execution: {
+            status: 'COMPLETED',
+            statusName: 'Completed',
+            startedAt: '2025-01-08T10:00:00Z',
+            completedAt: '2025-01-08T10:00:05Z',
+            executionDuration: 5000,
+            retryCount: 0,
+          },
+          data: {
+            inputData: {
+              customerId: '12345',
+              documentType: 'passport',
+            },
+            outputData: {
+              isValid: true,
+              validationScore: 95,
+            },
+          },
+          error: null,
+          metadata: {
+            createdAt: '2025-01-08T09:59:58Z',
+            updatedAt: '2025-01-08T10:00:05Z',
+          },
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Workflow instance or step not found',
+    schema: {
+      example: {
+        success: false,
+        message: 'Workflow instance not found',
+        error: {
+          statusCode: 404,
+          message: 'Workflow instance not found',
+        },
+      },
+    },
+  })
+  async getWorkflowStepResult(
+    @Param('instanceId') instanceId: string,
+    @Param('stepCode') stepCode: string,
+    @Req() req?: ExpressRequest,
+  ): Promise<BaseResponse<ParsedWorkflowStepResult>> {
+    const meta = extractMeta(req);
+
+    const result = await this.statusService.getWorkflowStepResult(
+      instanceId,
+      stepCode,
+      meta,
+    );
+
+    return ResponseFactory.success(
+      result,
+      'Step result retrieved successfully',
+    );
+  }  
 }

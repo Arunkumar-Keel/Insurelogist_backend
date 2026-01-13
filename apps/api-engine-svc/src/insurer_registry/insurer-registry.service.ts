@@ -308,6 +308,31 @@ export class InsurerRegistryService {
     }
   }
 
+   async getInsurerRegistryByInsurer(gInsurerId: string) {
+    try {
+      if (!gInsurerId || !gInsurerId.trim()) {  
+        throw ResponseFactory.badRequest("Invalid gInsurerId provided");
+      }
+      const registry = await this.prisma.insurerRegistry.findFirst({
+        where: {
+          gInsurerId: gInsurerId.trim(),
+          isDeleted: false,
+        },
+      });
+      if (!registry) {
+        throw ResponseFactory.notFound(
+          `InsurerRegistry with gInsurerId ${gInsurerId} not found.`
+        );
+      }
+      const completeRegistry = await this.getCompleteRegistry(registry.id);
+      return { insurer_registry: completeRegistry };
+    } catch (error) {
+      console.error("Service - Get By Insurer Error:", error);
+      throw ResponseFactory.internalError(
+        error.message || "Get By Insurer operation failed."
+      );
+    }
+  }
   /** UPDATE */
   async updateInsurerRegistry(dto: any) {
     try {
