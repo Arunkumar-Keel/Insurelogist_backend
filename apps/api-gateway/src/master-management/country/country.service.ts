@@ -61,7 +61,6 @@ export class CountryService {
     meta?: Record<string, any>
   ): Promise<CountryValue> {
     let uploadedFilename: string | undefined = undefined;
-
     try {
       if (file) {
 
@@ -124,7 +123,7 @@ export class CountryService {
   async getCountry(id: string,  meta?: Record<string, any>): Promise<CountryValue> {
     const country = await firstValueFrom(
       this.grpcService.getGeneralCountry({ id , meta })
-    ) as CountryValue;
+    );
 
     if (!country) {
       throw new RpcException('Country not found');
@@ -233,7 +232,7 @@ export class CountryService {
 
     const existingCountry = await firstValueFrom(
       this.grpcService.getGeneralCountry({ id })
-    ) as CountryValue;
+    );
 
     if (!existingCountry) {
       ResponseFactory.notFound('Country not found'); 
@@ -268,7 +267,7 @@ export class CountryService {
 
     const updatedCountry = await firstValueFrom(
       this.grpcService.updateGeneralCountry(payload)
-    ) as CountryValue;
+    );
 
     if (!updatedCountry) {
       throw new RpcException('GRPC service returned undefined');
@@ -329,7 +328,7 @@ export class CountryService {
       try {
         const country = await firstValueFrom(
           this.grpcService.getGeneralCountry({ id , meta})
-        ) as CountryValue;
+        ) ;
 
         if (country?.logo) {
           this.logger.log(`Deleting logo for country ${id}: ${country.logo}`);

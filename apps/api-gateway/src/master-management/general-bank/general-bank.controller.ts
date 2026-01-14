@@ -1,5 +1,5 @@
-import { Controller, Get, Post, Body, Param, Put, Query, UseInterceptors, UploadedFile, Req } from '@nestjs/common';
-import { ApiConsumes, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Post, Body, Param, Put, Query, UseInterceptors, UploadedFile, Req, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { bankResponseDto, CreateGeneralBankDto, UpdateGeneralBankDto } from '../dtos/general-bank.dto';
 import { GeneralBankService } from './general-bank.service';
@@ -10,9 +10,12 @@ import { FileUploadError } from '@app/shared/interfaces/file-upload.interface';
 import { RpcException } from '@nestjs/microservices';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @ApiTags("General Bank")
 @Controller("reference")
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class GeneralBankController {
   constructor(private readonly vehicleService: GeneralBankService) { }
 

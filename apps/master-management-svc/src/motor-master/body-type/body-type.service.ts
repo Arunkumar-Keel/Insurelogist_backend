@@ -17,6 +17,7 @@ export class BodyTypeService {
   ) {
     this.repo = new RepositoryService(prisma);
   }
+
   async createBodyType(payload: { meta?: any } & CreateBodyTypeDto) {
     const { meta, ...dto } = payload;
     try {
@@ -40,7 +41,7 @@ export class BodyTypeService {
         {
           name: dto.name,
           isActive: dto.isActive ?? true,
-          createdBy:meta?.createdBy,
+          createdBy: meta?.createdBy,
         }
       );
 
@@ -51,16 +52,19 @@ export class BodyTypeService {
         user: meta?.userId,
       });
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityTypeId: 'motorBodyType',
         entityId: newBodyType.id,
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: newBodyType,
+        deltaData: newBodyType,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       return newBodyType;
 
@@ -72,26 +76,27 @@ export class BodyTypeService {
         user: meta?.userId,
       });
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityTypeId: 'motorBodyType',
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
     }
   }
 
-
-
   async getBodyType(id: string, meta?: any) {
     try {
-      const bodyType = await this.repo.findActiveById<MotorBodyType>('motorBodyType', 
+      const bodyType = await this.repo.findActiveById<MotorBodyType>('motorBodyType',
         id);
 
       if (!bodyType) {
@@ -109,15 +114,19 @@ export class BodyTypeService {
         user: meta?.userId,
       });
       await this.auditHelper.log({
+        entityTypeId: 'motorBodyType',
         actionDesc: 'VIEW',
         entityId: bodyType.id,
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: bodyType,
+        deltaData: bodyType,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       return bodyType
     } catch (error) {
@@ -128,15 +137,19 @@ export class BodyTypeService {
         id,
       });
       await this.auditHelper.log({
+        entityTypeId: 'motorBodyType',
         actionDesc: 'VIEW',
         entityId: id,
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
@@ -181,8 +194,8 @@ export class BodyTypeService {
         {
           name: dto.name ?? existing.name,
           isActive: dto.isActive ?? existing.isActive,
-          updatedAt:new Date(),
-          updatedBy:meta?.updatedBy
+          updatedAt: new Date(),
+          updatedBy: meta?.updatedBy
         }
       );
       this.logger.info({
@@ -192,9 +205,10 @@ export class BodyTypeService {
       });
 
       await this.auditHelper.log({
+        entityTypeId: 'motorBodyType',
         actionDesc: 'UPDATE',
         entityId: updated.id,
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
         fullBeforeData: existing,
         fullAfterData: updated,
@@ -202,6 +216,9 @@ export class BodyTypeService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       return updated
@@ -214,15 +231,19 @@ export class BodyTypeService {
         user: meta?.userId,
       });
       await this.auditHelper.log({
+        entityTypeId: 'motorBodyType',
         actionDesc: 'UPDATE',
         entityId: id,
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
@@ -290,8 +311,6 @@ export class BodyTypeService {
     };
   }
 
-
-
   async deleteBodyType(ids: string[] | string, meta?: any) {
     try {
       const idArray = Array.isArray(ids)
@@ -315,8 +334,8 @@ export class BodyTypeService {
         );
       }
 
-    
-        await this.repo.updateMany(
+
+      await this.repo.updateMany(
         'motorBodyType',
         { id: { in: foundIds } },
         {
@@ -330,16 +349,19 @@ export class BodyTypeService {
         'body type(s) marked as deleted successfully',
       );
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityTypeId: 'motorBodyType',
         entityId: foundIds.join(','),
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        metadata: { deletedIds: foundIds },
+        deltaData: { deletedIds: foundIds },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       return ResponseFactory.success(
         { deletedCount: foundIds.length },
@@ -351,14 +373,19 @@ export class BodyTypeService {
         'Error occurred while deleting insurer'
       );
       await this.auditHelper.log({
+        entityTypeId: 'motorBodyType',
+        entityId: Array.isArray(ids) ? ids.join(',') : ids,
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
-        metadata: { error: error.message },
+        metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       throw error;
 

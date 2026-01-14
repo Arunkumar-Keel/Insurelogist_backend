@@ -153,11 +153,13 @@ export class CreateBranchWithAddressDto {
    @ValidateNested({ each: true })
   @Type(() => CreateContactDto)
   contacts?: CreateContactDto[];
+  
 }
 export class CreateBranchRequestDto {
   @ValidateNested()
   @Type(() => CreateBranchWithAddressDto)
   branchWithAddress: CreateBranchWithAddressDto;
+  meta?: Record<string, any>;
 }
 
 

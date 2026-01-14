@@ -578,7 +578,8 @@ message RequestMetadata {
   string userAgent = 4;
    string createdBy=5;
   string updatedBy=6;
-  map<string, string> additional = 7; 
+  string username=7;
+  map<string, string> additional = 8; 
 }
 message CreateGeneralCountryRequest {string name = 2;string code = 3;string displayName = 4;bool isActive = 5;RequestMetadata meta = 6;optional string logo = 7;}
 message ListGeneralCountryRequest{optional int32 page = 1;optional int32 limit = 2;optional  string name = 3;optional string code = 4;optional string displayName = 5;optional bool isActive = 6;optional string createdBy = 7;optional string updatedBy = 8;optional bool isDeleted = 9;optional string sortBy = 10;optional string sortOrder = 11;
@@ -909,46 +910,46 @@ message DeleteGeneralBankRequest { string ids = 1;  RequestMetadata meta =2;
 
 // ---------------- Branch & Address Messages ----------------
 message Branch {
-  string id = 1;
-  string bankId = 2;
-  string name = 3;
-  string code = 4;
-  bool isActive = 5;
-  bool isDeleted = 6;
-  string createdBy = 7;
-  string updatedBy = 8;
-  string createdAt=9;
-  string updatedAt=10;
-  Bank bank=11;
+ optional string id = 1;
+ optional string bankId = 2;
+ optional string name = 3;
+ optional string code = 4;
+ optional bool isActive = 5;
+ optional bool isDeleted = 6;
+ optional string createdBy = 7;
+ optional string updatedBy = 8;
+ optional string createdAt=9;
+ optional string updatedAt=10;
+ optional Bank bank=11;
 }
 message Bank {
-  string id = 1;
-  string name = 2;
-  string code = 3;
-  bool isActive = 4;
-  bool isDeleted = 5;
+ optional string id = 1;
+ optional string name = 2;
+ optional string code = 3;
+ optional bool isActive = 4;
+ optional bool isDeleted = 5;
 }
 message Address {
-  string id=1;
-  string addressLine1 = 2;
-  string addressLine2 = 3;
-  string landmark = 4;
-  string pinCodeId = 5;
-  string cityId = 6;
-  string districtId = 7;
-  string stateId = 8;
-  string countryId = 9;
-  double latitude = 10;
-  double longitude = 11;
-  string createdBy = 12;
-  string updatedBy = 13;
-  PinCode pinCode = 14;
-  City city = 15;
-  EntityType entityType = 16;
+ optional string id=1;
+ optional string addressLine1 = 2;
+ optional string addressLine2 = 3;
+ optional string landmark = 4;
+ optional string pinCodeId = 5;
+ optional string cityId = 6;
+ optional string districtId = 7;
+ optional string stateId = 8;
+ optional string countryId = 9;
+ optional double latitude = 10;
+ optional double longitude = 11;
+ optional string createdBy = 12;
+ optional string updatedBy = 13;
+ optional PinCode pinCode = 14;
+ optional City city = 15;
+ optional EntityType entityType = 16;
 }
 message PinCode {
-  string id = 1;
-  string code = 2;
+optional  string id = 1;
+ optional string code = 2;
 }
 
 message City {
@@ -970,18 +971,26 @@ message BranchWithAddress {
 // ---------------- Requests ----------------
 message CreateBranchRequest {
   BranchWithAddress branchWithAddress = 1;
+  RequestMetadata meta =2;
+
 }
 
 message UpdateBranchRequest {
-  BranchWithAddress branchWithAddress = 2;
+  optional BranchWithAddress branchWithAddress = 2;
+  RequestMetadata meta =3;
+
 }
 
 message GetBranchRequest {
   string id = 1;
+  RequestMetadata meta =2;
+
 }
 
 message DeleteBranchRequest {
   string ids = 1;
+  RequestMetadata meta =2;
+
 }
 
 // ---------------- Responses ----------------
@@ -1377,11 +1386,11 @@ message ListGeneralDiscountResponse {
 
 
 message Contact {
-  string id=1;
-  string value = 2;
-  string contactType = 3; 
-  bool primary = 4;            
-  bool isActive = 5;          
+ optional string id=1;
+ optional string value = 2;
+ optional string contactType = 3; 
+ optional bool primary = 4;            
+ optional bool isActive = 5;          
 }
 
 

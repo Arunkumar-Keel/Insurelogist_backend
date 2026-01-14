@@ -46,28 +46,36 @@ export class MmvService {
       });
       this.logger.info({ action: 'CREATE_MAKE_SUCCESS', id: make.id });
       await this.auditHelper.log({
+        entityTypeId: 'motorMake',
         actionDesc: 'CREATE',
         entityId: make.id,
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: make,
+        deltaData: make,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       return make;
     } catch (error) {
       this.logger.error({ action: 'CREATE_MAKE_ERROR', error });
       await this.auditHelper.log({
+        entityTypeId: 'motorMake',
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack, name: dto.name },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       throw error;
     }
@@ -91,15 +99,19 @@ export class MmvService {
         name: make.name,
       });
       await this.auditHelper.log({
+        entityTypeId: 'motorMake',
         actionDesc: 'VIEW',
         entityId: make.id,
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: make,
+        deltaData: make,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       return make
@@ -111,23 +123,24 @@ export class MmvService {
         stack: error.stack,
       });
       await this.auditHelper.log({
+        entityTypeId: 'motorMake',
         actionDesc: 'VIEW',
         entityId: id,
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
     }
   }
-
-
-
 
   async updateMake(dto: { id: string } & UpdateMakeDto, meta?: any) {
     const { id, ...updateData } = dto;
@@ -183,9 +196,10 @@ export class MmvService {
       });
       await this.auditHelper
         .log({
+          entityTypeId: 'motorMake',
           actionDesc: 'UPDATE',
           entityId: updatedMake.id,
-          sourceService: 'master-service',
+          sourceService: 'master-management-svc',
           severity: 'INFO',
           fullBeforeData: existingMake,
           fullAfterData: updatedMake,
@@ -193,6 +207,9 @@ export class MmvService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch(err => console.error('Audit log failed', err));
       return updatedMake;
@@ -206,23 +223,24 @@ export class MmvService {
       });
       await this.auditHelper
         .log({
+          entityTypeId: 'motorMake',
           actionDesc: 'UPDATE',
           entityId: id,
-          sourceService: 'master-service',
+          sourceService: 'master-management-svc',
           severity: 'ERROR',
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch(err => console.error('Audit log failed', err));
       throw error;
     }
   }
-
-
-
 
   async listMakes(payload: {
     page?: number;
@@ -340,16 +358,19 @@ export class MmvService {
             'Make(s) marked as deleted successfully',
           );
           await this.auditHelper.log({
-            // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+            entityTypeId: 'motorMake',
             entityId: foundIds.join(','),
             actionDesc: 'DELETE',
-            sourceService: 'master-service',
+            sourceService: 'master-management-svc',
             severity: 'INFO',
-            metadata: { deletedIds: foundIds },
+            deltaData: { deletedIds: foundIds },
             requestId: meta?.requestId,
             correlationId: meta?.correlationId,
             ipAddress: meta?.ipAddress,
             userAgent: meta?.userAgent,
+            performedByName: meta?.username,
+            performedBy: meta?.createdBy,
+            eventCategory: 'DOMAIN',
           }).catch(err => console.error('Audit log failed', err));
         } catch (error) {
           this.logger.error(
@@ -369,20 +390,24 @@ export class MmvService {
         'Error occurred while deleting insurer'
       );
       await this.auditHelper.log({
+        entityTypeId: 'motorMake',
+        entityId: Array.isArray(ids) ? ids.join(',') : ids,
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
-        metadata: { error: error.message },
+        metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       throw error;
 
     }
   }
-
 
 
   async createModel(payload: { meta?: any } & CreateModelDto) {
@@ -439,15 +464,19 @@ export class MmvService {
       });
 
       await this.auditHelper.log({
+        entityTypeId: 'motorModel',
         actionDesc: 'CREATE',
         entityId: model.id,
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: model,
+        deltaData: model,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       return model;
 
@@ -457,14 +486,18 @@ export class MmvService {
         'Error occurred while deleting insurer'
       );
       await this.auditHelper.log({
+        entityTypeId: 'motorModel',
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
-        metadata: { error: error.message },
+        metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       throw error;
     }
@@ -492,15 +525,19 @@ export class MmvService {
         name: model.name,
       });
       await this.auditHelper.log({
+        entityTypeId: 'motorModel',
         actionDesc: 'VIEW',
         entityId: model.id,
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: model,
+        deltaData: model,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       return {
@@ -531,15 +568,19 @@ export class MmvService {
         user: meta?.userId,
       });
       await this.auditHelper.log({
+        entityTypeId: 'motormodel',
         actionDesc: 'VIEW',
         entityId: id,
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
@@ -613,9 +654,10 @@ export class MmvService {
       const updatedModel = await this.repo.update("motorModel", { id: dto.id }, updateData);
       this.logger.info({ action: 'UPDATE_MODEL_SUCCESS', id });
       await this.auditHelper.log({
+        entityTypeId: 'motorModel',
         actionDesc: 'UPDATE',
         entityId: updatedModel.id,
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
         fullBeforeData: existingModel,
         fullAfterData: updatedModel,
@@ -623,6 +665,9 @@ export class MmvService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       return updatedModel;
 
@@ -635,15 +680,19 @@ export class MmvService {
       });
 
       await this.auditHelper.log({
+        entityTypeId: 'motorModel',
         actionDesc: 'UPDATE',
         entityId: id,
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
@@ -741,10 +790,6 @@ export class MmvService {
   }
 
 
-
-
-
-
   async deleteModel(ids: string[] | string, meta?: any) {
     try {
 
@@ -791,16 +836,19 @@ export class MmvService {
         'Model(s) marked as deleted successfully',
       );
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityTypeId: 'motorModel',
         entityId: foundIds.join(','),
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        metadata: { deletedIds: foundIds },
+        deltaData: { deletedIds: foundIds },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
     } catch (error) {
       this.logger.error(
@@ -808,14 +856,18 @@ export class MmvService {
         'Error occurred while deleting insurer'
       );
       await this.auditHelper.log({
+        entityTypeId: 'motorModel',
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
-        metadata: { error: error.message },
+        metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       throw error;
 
@@ -918,29 +970,37 @@ export class MmvService {
       const createdVariant = await this.repo.create<VehicleVariant, typeof variantData>("motorVariant", variantData);
       this.logger.info({ action: 'CREATE_VARIANT_SUCCESS', id: createdVariant.id });
       await this.auditHelper.log({
+        entityTypeId: 'motorVariant',
         actionDesc: 'CREATE',
         entityId: createdVariant.id,
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: createdVariant,
+        deltaData: createdVariant,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       return createdVariant;
     }
     catch (error) {
       this.logger.error({ action: 'CREATE_VARIANT_ERROR', error: error.message, stack: error.stack });
       await this.auditHelper.log({
+        entityTypeId: 'motorVariant',
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack, name: dto.name },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       throw error;
     }
@@ -1004,15 +1064,19 @@ export class MmvService {
       };
       this.logger.info({ action: 'GET_VARIANT_SUCCESS', id });
       await this.auditHelper.log({
+        entityTypeId: 'motorVariant',
         actionDesc: 'VIEW',
         entityId: variant.id,
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: response,
+        deltaData: response,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       return response;
@@ -1020,14 +1084,18 @@ export class MmvService {
     } catch (error) {
       this.logger.error({ action: 'GET_VARIANT_ERROR', error: error.message, stack: error.stack });
       await this.auditHelper.log({
+        entityTypeId: 'motorVariant',
         actionDesc: 'VIEW',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       throw error;
 
@@ -1163,9 +1231,10 @@ export class MmvService {
       );
       this.logger.info({ action: 'UPDATE_VARIANT_SUCCESS', id: dto.id });
       await this.auditHelper.log({
+        entityTypeId: 'motorVariant',
         actionDesc: 'UPDATE',
         entityId: dto.id,
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
         fullBeforeData: existing,
         fullAfterData: updatedVariant,
@@ -1173,20 +1242,27 @@ export class MmvService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       return updatedVariant;
 
     } catch (error) {
       this.logger.error({ action: 'UPDATE_VARIANT_ERROR', error: error.message, stack: error.stack });
       await this.auditHelper.log({
+        entityTypeId: 'motorVariant',
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack, id: dto.id },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
@@ -1363,16 +1439,19 @@ export class MmvService {
         'Variant(s) marked as deleted successfully',
       );
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityTypeId: 'motorVariant',
         entityId: foundIds.join(','),
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        metadata: { deletedIds: foundIds },
+        deltaData: { deletedIds: foundIds },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
     } catch (error) {
       this.logger.error(
@@ -1380,14 +1459,18 @@ export class MmvService {
         'Error occurred while deleting insurer'
       );
       await this.auditHelper.log({
+        entityTypeId: 'motorVariant',
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
-        metadata: { error: error.message },
+        metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       throw error;
 

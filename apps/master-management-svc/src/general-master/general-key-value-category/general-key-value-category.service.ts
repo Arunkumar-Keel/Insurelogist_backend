@@ -143,16 +143,19 @@ export class GeneralKeyValueCategoryService {
       }
       await this.auditHelper
         .log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+          entityTypeId: 'generalKeyValueCategory',
           entityId: newCategory.id,
           actionDesc: "CREATE",
-          sourceService: "master-service",
+          sourceService: 'master-management-svc',
           severity: "INFO",
-          fullAfterData: newCategory,
+          deltaData: newCategory,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -165,15 +168,18 @@ export class GeneralKeyValueCategoryService {
       );
       await this.auditHelper
         .log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+          entityTypeId: 'generalKeyValueCategory',
           actionDesc: "CREATE",
-          sourceService: "master-service",
+          sourceService: 'master-management-svc',
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -232,9 +238,9 @@ export class GeneralKeyValueCategoryService {
         parentCategoryId: parentCategory?.id || null,
         parent: parentCategory
           ? {
-              id: parentCategory.id,
-              categoryName: parentCategory.categoryName,
-            }
+            id: parentCategory.id,
+            categoryName: parentCategory.categoryName,
+          }
           : null,
         children: children.map((c) => ({
           id: c?.id,
@@ -250,16 +256,19 @@ export class GeneralKeyValueCategoryService {
       );
       await this.auditHelper
         .log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalKeyValueCategory'),
+          entityTypeId: 'generalKeyValueCategory',
           entityId: id,
           actionDesc: "VIEW",
-          sourceService: "master-service",
+          sourceService: 'master-management-svc',
           severity: "INFO",
-          fullAfterData: result,
+          deltaData: result,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -277,15 +286,18 @@ export class GeneralKeyValueCategoryService {
       );
       await this.auditHelper
         .log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+          entityTypeId: 'generalKeyValueCategory',
           actionDesc: "VIEW",
-          sourceService: "master-service",
+          sourceService: 'master-management-svc',
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -393,11 +405,11 @@ export class GeneralKeyValueCategoryService {
     const parentIds = parentRelations.map((r) => r.parentCategoryId);
     const parentCategories = parentIds.length
       ? await this.repo.findAll<GeneralKeyValueCategory>(
-          "generalKeyValueCategory",
-          {
-            where: { id: { in: parentIds }, isDeleted: false },
-          }
-        )
+        "generalKeyValueCategory",
+        {
+          where: { id: { in: parentIds }, isDeleted: false },
+        }
+      )
       : [];
 
     const parentMap = Object.fromEntries(
@@ -608,9 +620,10 @@ export class GeneralKeyValueCategoryService {
       );
       await this.auditHelper
         .log({
+          entityTypeId: 'generalKeyValueCategory',
           entityId: updated.id,
           actionDesc: "UPDATE",
-          sourceService: "master-service",
+          sourceService: 'master-management-svc',
           severity: "INFO",
           fullBeforeData: existing,
           fullAfterData: {
@@ -620,6 +633,9 @@ export class GeneralKeyValueCategoryService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedBy: meta?.createdBy,
+          performedByName: meta?.username,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -632,14 +648,18 @@ export class GeneralKeyValueCategoryService {
       );
       await this.auditHelper
         .log({
+          entityTypeId: 'generalKeyValueCategory',
           actionDesc: "UPDATE",
-          sourceService: "master-service",
+          sourceService: 'master-management-svc',
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedBy: meta?.createdBy,
+          performedByName: meta?.username,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -742,16 +762,19 @@ export class GeneralKeyValueCategoryService {
       );
       await this.auditHelper
         .log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+          entityTypeId: 'generalKeyValueCategory',
           entityId: foundIds.join(","),
           actionDesc: "DELETE",
-          sourceService: "master-service",
+          sourceService: 'master-management-svc',
           severity: "INFO",
-          metadata: { deletedIds: foundIds },
+          deltaData: { deletedIds: foundIds },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedBy: meta?.createdBy,
+          performedByName: meta?.username,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -759,14 +782,19 @@ export class GeneralKeyValueCategoryService {
     } catch (error) {
       await this.auditHelper
         .log({
+          entityTypeId: 'generalKeyValueCategory',
+          entityId: Array.isArray(ids) ? ids.join(',') : ids,
           actionDesc: "DELETE",
-          sourceService: "master-service",
+          sourceService: 'master-management-svc',
           severity: "ERROR",
-          metadata: { error: error.message },
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedBy: meta?.createdBy,
+          performedByName: meta?.username,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -848,7 +876,7 @@ export class GeneralKeyValueCategoryService {
         categoryId: true,
         sortOrder: true,
       }
-    )) as GeneralKeyValueStoreRecord | null;
+    ));
 
     if (!record) {
       this.nodeCache.set(itemId, []);

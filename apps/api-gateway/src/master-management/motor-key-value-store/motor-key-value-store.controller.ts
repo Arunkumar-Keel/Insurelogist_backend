@@ -1,6 +1,6 @@
-import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { MotorKeyValueStoreService } from './motor-key-value-store.service';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import {  SearchCategoryDto, CreateMotorKeyValueStoreDto, ListMotorKeyValueStoreDto, UpdateMotorKeyValueStoreDto } from './dto/motor-key-value-store.dto';
 import { KeyValueStore } from './interface/key-value-store.interface';
@@ -8,8 +8,11 @@ import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @Controller("reference")
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class MotorKeyValueStoreController {
   constructor(private readonly motorKeyValueStoreService: MotorKeyValueStoreService) { }
 

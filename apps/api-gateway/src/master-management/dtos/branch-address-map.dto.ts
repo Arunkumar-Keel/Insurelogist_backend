@@ -87,6 +87,7 @@ export class CreateBranchRequestDto {
   @ValidateNested()
   @Type(() => CreateBranchWithAddressDto)
   branchWithAddress: CreateBranchWithAddressDto;
+   meta?: Record<string, any>;
 }
 
 

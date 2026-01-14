@@ -7,21 +7,24 @@ import {
   Put,
   Query,
   Req,
+  UseGuards,
 } from "@nestjs/common";
 import { GeneralKeyValueCategoryService } from "./general-key-value-category.service";
-import { ApiOperation, ApiQuery, ApiResponse } from "@nestjs/swagger";
+import { ApiBearerAuth, ApiOperation, ApiQuery, ApiResponse } from "@nestjs/swagger";
 import { BaseResponse, ResponseFactory } from "@app/shared";
 import {
   ListGeneralKeyValueCategoryFilterDto,
   CreateGeneralKeyValueCategoryDto,
   UpdateGeneralKeyValueCategoryDto,
-  ListGeneralKeyValueCategoryProductDto,
 } from "./dto/general-key-value-category.dto";
 import { DeleteDto } from "@app/shared/dtos/pagination.dto";
 import type { Request as ExpressRequest } from "express";
 import { extractMeta } from "@app/shared/utils/request-meta.util";
+import { JwtTokenGuard } from "../../auth/guards/jwt-auth.guard";
 
 @Controller("reference")
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class GeneralKeyValueCategoryController {
   constructor(
     private readonly generalKeyValueCategoryService: GeneralKeyValueCategoryService

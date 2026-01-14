@@ -59,7 +59,7 @@ export class MotorKeyValueStoreService {
           parentKeyId: dto.parentKeyId ?? null,
           sortOrder: dto.sortOrder ?? 0,
           isActive: dto.isActive ?? true,
-          createdBy:meta?.createdBy,
+          createdBy: meta?.createdBy,
         }
       );
       this.logger.info({
@@ -68,16 +68,19 @@ export class MotorKeyValueStoreService {
         categoryId: dto.categoryId,
       }, 'Motor key value store created successfully');
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalKeyValueStore'),
+        entityTypeId: 'motorKeyValueStore',
         entityId: newStore.id,
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: newStore,
+        deltaData: newStore,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
       return newStore;
     } catch (error) {
@@ -88,27 +91,29 @@ export class MotorKeyValueStoreService {
         stack: error.stack,
       }, 'Error occurred while creating motor key value store');
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalKeyValueStore'),
+        entityTypeId: 'motorKeyValueStore',
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
 
       throw error;
     }
   }
 
-
   async getKeyValueStore(id: string, meta?: any) {
     try {
-      const keyValue = await this.repo.findActiveById<MotorKeyValueStore>('motorKeyValueStore', 
+      const keyValue = await this.repo.findActiveById<MotorKeyValueStore>('motorKeyValueStore',
         id,
-       );
+      );
 
       if (!keyValue) {
         this.logger.warn(
@@ -157,16 +162,19 @@ export class MotorKeyValueStoreService {
         keyValues: [],
       };
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalKeyValueStore'),
+        entityTypeId: 'motorKeyValueStore',
         entityId: result.id,
         actionDesc: 'VIEW',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: result,
+        deltaData: result,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
       return result;
     } catch (error) {
@@ -175,22 +183,22 @@ export class MotorKeyValueStoreService {
         'Failed to fetch key value store',
       );
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityTypeId: 'motorKeyValueStore',
         actionDesc: 'VIEW',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
       throw error;
     }
   }
-
-
-
 
   async listKeyValueStorePaginated(
     page: number,
@@ -334,10 +342,6 @@ export class MotorKeyValueStoreService {
     return { items: responseItems, total, currentPage: parsedPage, totalPages: Math.ceil(total / parsedLimit), limit: parsedLimit };
   }
 
-
-
-
-
   async updateKeyValueStore(id: string, dto: UpdateKeyValueStoreDto, meta?: any) {
     try {
       const existing = await this.repo.findFirst<MotorKeyValueStore>('motorKeyValueStore', {
@@ -414,8 +418,8 @@ export class MotorKeyValueStoreService {
             parentKeyId: dto.parentKeyId ?? existing.parentKeyId,
             sortOrder: dto.sortOrder ?? existing.sortOrder,
             isActive: dto.isActive ?? existing.isActive,
-            updatedAt:new Date(),
-            updatedBy:meta?.createdBy,
+            updatedAt: new Date(),
+            updatedBy: meta?.createdBy,
           }
         );
         this.logger.info(
@@ -423,10 +427,10 @@ export class MotorKeyValueStoreService {
           'Key value store updated successfully'
         );
         await this.auditHelper.log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalKeyValueStore'),
+          entityTypeId: 'motorKeyValueStore',
           entityId: updated.id,
           actionDesc: 'UPDATE',
-          sourceService: 'master-service',
+          sourceService: 'master-management-svc',
           severity: 'INFO',
           fullBeforeData: existing,
           fullAfterData: updated,
@@ -434,6 +438,9 @@ export class MotorKeyValueStoreService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         });
         return updated;
 
@@ -444,15 +451,19 @@ export class MotorKeyValueStoreService {
         'Error updating key value store'
       );
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalKeyValueStore'),
+        entityTypeId: 'motorKeyValueStore',
+        entityId: id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
 
       throw error;
@@ -483,7 +494,7 @@ export class MotorKeyValueStoreService {
         );
       }
 
-     
+
       await this.repo.updateMany(
         'motorKeyValueStore',
         { id: { in: foundIds } },
@@ -498,16 +509,19 @@ export class MotorKeyValueStoreService {
         'Motor Key Value Store(s) marked as deleted successfully',
       );
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityTypeId: 'motorKeyValueStore',
         entityId: foundIds.join(','),
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
         metadata: { deletedIds: foundIds },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
       return ResponseFactory.success(
         { deletedCount: foundIds.length },
@@ -519,21 +533,24 @@ export class MotorKeyValueStoreService {
         'Error occurred while deleting insurer'
       );
       await this.auditHelper.log({
+        entityTypeId: 'motorKeyValueStore',
+        entityId: Array.isArray(ids) ? ids.join(',') : ids,
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
-        metadata: { error: error.message },
+        metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
       throw error;
     }
 
   }
-
-
 
   async keyValueStoreSearch(dto: SearchKeyValueStoreDto) {
     const { page = 1, limit = 10, search } = dto;

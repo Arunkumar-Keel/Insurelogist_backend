@@ -1,6 +1,6 @@
-import { Controller, Get, Post, Put, Param, Body, Query, Req, UseInterceptors, UploadedFile } from '@nestjs/common';
+import { Controller, Get, Post, Put, Param, Body, Query, Req, UseInterceptors, UploadedFile, UseGuards } from '@nestjs/common';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import {  ApiConsumes, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {  ApiBearerAuth, ApiConsumes, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { insurerMaster } from '../interfaces/insurer-master.interface';
 import { CreateInsurerDto, InsurerMasterList, UpdateInsurerDto } from '../dtos/insurer-master.dto';
 import { InsurerMasterService } from './general-insurer.service';
@@ -10,9 +10,12 @@ import { extractMeta } from '@app/shared/utils/request-meta.util';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { FileUploadError } from '@app/shared/interfaces/file-upload.interface';
 import { RpcException } from '@nestjs/microservices';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 
 @ApiTags("General insurer master")
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 @Controller("reference")
 export class insurerMastserController {
   constructor(private readonly vehicleService: InsurerMasterService) {}

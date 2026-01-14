@@ -69,13 +69,16 @@ export class StateService {
         entityTypeId: 'generalState',
         entityId: newState.id,
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: newState,
+        deltaData: newState,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       this.logger.info(
         { action: 'CREATE_STATE_SUCCESS', stateId: newState.id, name: newState.name },
@@ -89,19 +92,23 @@ export class StateService {
       }
       this.logger.error({ action: 'CREATE_STATE_ERROR', error: error.message }, 'Error creating state');
       this.auditHelper.log({
-        actionDesc: 'CREATE_ERROR',
-        sourceService: 'master-service',
+        entityTypeId: 'generalState',
+        actionDesc: 'CREATE',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
-        metadata: { error: error.message },
+        metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
     }
   }
-
-
-
 
   async getState(id: string, meta?: any) {
     try {
@@ -113,17 +120,6 @@ export class StateService {
           { action: 'VIEW', stateId: id },
           'State not found'
         );
-
-        this.auditHelper.log({
-          entityId: id,
-          actionDesc: 'VIEW',
-          sourceService: 'master-service',
-          severity: 'WARN',
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-        }).catch(err => console.error('Audit log failed', err));
         return ResponseFactory.notFound(ResponseMessages.GENERAL_STATE.NOT_FOUND);
       }
       const country = state.countryId
@@ -159,15 +155,19 @@ export class StateService {
       );
 
       this.auditHelper.log({
+        entityTypeId: 'generalState',
         entityId: id,
         actionDesc: 'VIEW',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: response,
+        deltaData: response,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       return response;
@@ -179,22 +179,24 @@ export class StateService {
       );
 
       this.auditHelper.log({
+        entityTypeId: 'generalState',
         entityId: id,
         actionDesc: 'VIEW',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
     }
   }
-
-
 
   async listState(
     page: number,
@@ -295,8 +297,6 @@ export class StateService {
     };
   }
 
-
-
   async updateState(id: string, dto: UpdateGeneralStateDto, meta?: any) {
     try {
       const existing = await this.repo.findFirst<GeneralState>('generalState', {
@@ -352,7 +352,7 @@ export class StateService {
         entityTypeId: 'generalState',
         entityId: updated.id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
         fullBeforeData: existing,
         fullAfterData: updated,
@@ -360,6 +360,9 @@ export class StateService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       return updated;
     }
@@ -372,14 +375,17 @@ export class StateService {
       await this.auditHelper.log({
         entityTypeId: 'generalState',
         entityId: id,
-        actionDesc: 'UPDATE_ERROR',
-        sourceService: 'master-service',
+        actionDesc: 'UPDATE',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
-        metadata: { error: error.message },
+        metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
@@ -439,15 +445,19 @@ export class StateService {
       );
       await this.auditHelper
         .log({
+          entityTypeId: 'generalState',
           entityId: foundIds.join(','),
           actionDesc: 'DELETE',
-          sourceService: 'master-service',
+          sourceService: 'master-management-svc',
           severity: 'INFO',
-          fullAfterData: { deletedIds: foundIds },
+          deltaData: { deletedIds: foundIds },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch(err => console.error('Audit log failed', err));
     } catch (error) {
@@ -462,17 +472,20 @@ export class StateService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'generalState',
           entityId: Array.isArray(ids) ? ids.join(',') : ids,
           actionDesc: 'DELETE',
-          sourceService: 'master-service',
+          sourceService: 'master-management-svc',
           severity: 'ERROR',
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
-          fullBeforeData: null,
-          fullAfterData: null,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+
         })
         .catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
     }

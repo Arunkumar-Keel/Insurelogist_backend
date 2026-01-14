@@ -21,7 +21,6 @@ export class AuditSvcService {
     try {
       const action = dto.actionDesc?.toUpperCase() || 'UNKNOWN';
       let eventTypeId = dto.eventTypeId;
-
       if (!eventTypeId) {
         const eventTypeName = action;
 
@@ -55,6 +54,7 @@ export class AuditSvcService {
         eventTypeId: BigInt(eventTypeId),
         entityId: dto.entityId,
         entityTypeId: dto.entityTypeId,
+        eventCategory:dto.eventCategory,
         actionDesc: dto.actionDesc,
         sourceService: dto.sourceService,
         severity: dto.severity,

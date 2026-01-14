@@ -9,8 +9,10 @@ import {
   UseInterceptors,
   UploadedFile,
   Req,
+  UseGuards,
 } from "@nestjs/common";
 import {
+  ApiBearerAuth,
   ApiConsumes,
   ApiOperation,
   ApiProperty,
@@ -31,6 +33,7 @@ import { FileUploadError } from '@app/shared/interfaces/file-upload.interface';
 import { RpcException } from "@nestjs/microservices";
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from "../../auth/guards/jwt-auth.guard";
 
 
 export class BaseMakeResponse extends BaseResponse<MakeResponseDto> {
@@ -39,6 +42,8 @@ export class BaseMakeResponse extends BaseResponse<MakeResponseDto> {
 }
 
 @Controller("reference/motor/mmv")
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class MmvController {
   constructor(private readonly mmvService: MmvService) {}
  @Post('/make')

@@ -1,6 +1,6 @@
-import { Controller, Get, Post, Body, Param, Put, Query, Req, UseInterceptors, UploadedFile } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, Req, UseInterceptors, UploadedFile, UseGuards } from '@nestjs/common';
 import { GeneralFinancerListMasterService } from './general-financer-list-master.service';
-import { ApiConsumes, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { GeneralFinancerList } from './interface/general-financer-list-master.interface';
 import { CreateGeneralFinancerListDto, ListGeneralFinancerListDto, SearchGeneralFinancerListDto, UpdateGeneralFinancerListDto } from './dto/general-financer-list-master.dto';
@@ -9,8 +9,11 @@ import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @Controller("reference")
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class GeneralFinancerListMasterController {
   constructor(private readonly generalFinancerListMasterService: GeneralFinancerListMasterService) { }
 

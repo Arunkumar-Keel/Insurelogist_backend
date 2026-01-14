@@ -57,7 +57,7 @@ export class BodyStyleService {
           name: dto.name,
           motorBodyTypeId: dto.motorBodyTypeId,
           isActive: dto.isActive ?? true,
-          createdBy:meta?.createdBy,
+          createdBy: meta?.createdBy,
         }
       );
 
@@ -69,15 +69,19 @@ export class BodyStyleService {
         user: meta?.userId,
       });
       await this.auditHelper.log({
+        entityTypeId: 'motorBodyStyle',
         actionDesc: 'CREATE',
         entityId: newBodyStyle.id,
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: newBodyStyle,
+        deltaData: newBodyStyle,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       return newBodyStyle;
     } catch (error) {
@@ -89,26 +93,29 @@ export class BodyStyleService {
         motorBodyTypeId: dto.motorBodyTypeId,
       });
       await this.auditHelper.log({
+        entityTypeId: 'motorBodyStyle',
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack, name: dto.name },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       throw error;
     }
 
   }
 
-
   async getBodyStyle(id: string, meta?: any) {
     try {
-      const bodyStyle = await this.repo.findActiveById<MotorBodyStyle>('motorBodyStyle', 
+      const bodyStyle = await this.repo.findActiveById<MotorBodyStyle>('motorBodyStyle',
         id,
-       );
+      );
 
       if (!bodyStyle) {
         this.logger.warn({
@@ -130,15 +137,19 @@ export class BodyStyleService {
         motorBodyTypeId: bodyStyle.motorBodyTypeId,
       });
       await this.auditHelper.log({
+        entityTypeId: 'motorBodyStyle',
         actionDesc: 'VIEW',
         entityId: bodyStyle.id,
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: bodyType,
+        deltaData: bodyType,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       return {
@@ -154,20 +165,25 @@ export class BodyStyleService {
       });
 
       await this.auditHelper.log({
+        entityTypeId: 'motorBodyStyle',
         actionDesc: 'VIEW',
         entityId: id,
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
     }
   }
+
   async updateBodyStyle(dto: { id: string } & UpdateBodyStyleDto, meta?: any) {
     const { id, ...updateData } = dto;
     try {
@@ -225,8 +241,8 @@ export class BodyStyleService {
           motorBodyTypeId: updateData.motorBodyTypeId ?? existing.motorBodyTypeId,
           name: updateData.name ?? existing.name,
           isActive: updateData.isActive ?? existing.isActive,
-          updatedAt:new Date(),
-          updatedBy:meta?.updatedBy
+          updatedAt: new Date(),
+          updatedBy: meta?.updatedBy
         }
       );
       this.logger.info({
@@ -236,9 +252,10 @@ export class BodyStyleService {
         motorBodyTypeId: updated.motorBodyTypeId,
       });
       await this.auditHelper.log({
+        entityTypeId: 'motorBodyStyle',
         actionDesc: 'UPDATE',
         entityId: updated.id,
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
         fullBeforeData: existing,
         fullAfterData: updated,
@@ -246,6 +263,9 @@ export class BodyStyleService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       return updated;
     }
@@ -258,22 +278,24 @@ export class BodyStyleService {
       });
 
       await this.auditHelper.log({
+        entityTypeId: 'motorBodyStyle',
         actionDesc: 'UPDATE',
         entityId: id,
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
     }
   }
-
-
 
   async listBodyStyle(payload: {
     page?: number;
@@ -356,9 +378,6 @@ export class BodyStyleService {
     };
   }
 
-
-
-
   async deleteBodyStyle(ids: string[] | string, meta?: any) {
     try {
       const idArray = Array.isArray(ids)
@@ -381,10 +400,7 @@ export class BodyStyleService {
           `Body Style(s) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`
         );
       }
-
-    
-
-       await this.repo.updateMany(
+      await this.repo.updateMany(
         'motorBodyStyle',
         { id: { in: foundIds } },
         {
@@ -398,16 +414,19 @@ export class BodyStyleService {
         'body type(s) marked as deleted successfully',
       );
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityTypeId: 'motorBodyStyle',
         entityId: foundIds.join(','),
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        metadata: { deletedIds: foundIds },
+        deltaData: { deletedIds: foundIds },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
     } catch (error) {
       this.logger.error(
@@ -415,14 +434,19 @@ export class BodyStyleService {
         'Error occurred while deleting insurer'
       );
       await this.auditHelper.log({
+        entityTypeId: 'motorBodyStyle',
+        entityId: Array.isArray(ids) ? ids.join(',') : ids,
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       throw error;
 

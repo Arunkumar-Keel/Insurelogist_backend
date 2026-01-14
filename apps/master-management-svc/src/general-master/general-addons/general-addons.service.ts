@@ -20,6 +20,7 @@ export class GeneralAddonsService {
   ) {
     this.repo = new RepositoryService(prisma);
   }
+
   async createGeneralAddons(payload: { meta?: any } & CreateAddonsDto) {
     const { meta, ...dto } = payload;
     try {
@@ -35,18 +36,7 @@ export class GeneralAddonsService {
           'Addon already exists'
         );
 
-        await this.auditHelper.log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
-          entityId: existingAddon.id,
-          actionDesc: 'CREATE',
-          sourceService: 'master-service',
-          severity: 'WARN',
-          metadata: { name: dto.name },
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
         return ResponseFactory.conflict(
           ResponseMessages.GENERAL_ADDON.ALREADY_EXISTS
         );
@@ -107,16 +97,19 @@ export class GeneralAddonsService {
       );
 
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
+        entityTypeId: 'generalAddon',
         entityId: addon.id,
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: addon,
+        deltaData: addon,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       return addon
@@ -128,15 +121,18 @@ export class GeneralAddonsService {
       );
 
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
-        actionDesc: 'CREATE_ERROR',
-        sourceService: 'master-service',
+        entityTypeId: 'generalAddon',
+        actionDesc: 'CREATE',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
@@ -155,18 +151,7 @@ export class GeneralAddonsService {
           `Addon with ID ${id} not found`
         );
 
-        await this.auditHelper.log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
-          entityId: id,
-          actionDesc: 'VIEW',
-          sourceService: 'master-service',
-          severity: 'WARN',
-          metadata: { message: `Addon with ID ${id} not found` },
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-        });
+
 
         return ResponseFactory.notFound(`Addon with ID ${id} not found`);
       }
@@ -240,18 +225,20 @@ export class GeneralAddonsService {
       );
 
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
-        entityId: addon.id,
+        entityTypeId: 'generalAddon',
+        entityId: id,
         actionDesc: 'VIEW',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: response,
         requestId: meta?.requestId,
+        deltaData: response,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      });
       return response;
     } catch (error) {
       this.logger.error(
@@ -259,22 +246,24 @@ export class GeneralAddonsService {
       );
 
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
+        entityTypeId: 'generalAddon',
+        entityId: id,
         actionDesc: 'VIEW',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
-        metadata: { error: error.message, },
+        metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedBy: meta?.createdBy,
+        performedByName: meta?.username,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
     }
   }
-
-
 
   async listGeneralAddons(
     page?: number,
@@ -379,7 +368,6 @@ export class GeneralAddonsService {
     };
   }
 
-
   async updateGeneralAddons(id: string, dto: UpdateAddonsDto, meta?: any) {
     try {
       const existing = await this.repo.findFirst<GeneralAddon>('generalAddon', {
@@ -393,7 +381,7 @@ export class GeneralAddonsService {
           `Addon with ID ${id} not found`
         );
 
-       
+
         return ResponseFactory.notFound(ResponseMessages.GENERAL_ADDON.NOT_FOUND);
       }
       if (dto.name && dto.name !== existing.name) {
@@ -408,7 +396,7 @@ export class GeneralAddonsService {
             `Addon name '${dto.name}' already exists`
           );
 
-         
+
 
           return ResponseFactory.conflict(
             `Addon name '${dto.name}' already exists. Please choose a different name.`
@@ -425,7 +413,7 @@ export class GeneralAddonsService {
           mandatory: dto.mandatory ?? existing.mandatory,
           isActive: dto.isActive ?? existing.isActive,
           updatedAt: new Date(),
-          updatedBy:meta.createdBy
+          updatedBy: meta.createdBy
         }
       );
       if (dto.productId || dto.policyTypeId) {
@@ -478,17 +466,20 @@ export class GeneralAddonsService {
       );
 
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
+        entityTypeId: 'generalAddon',
         entityId: id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullBeforeData: existing,
         fullAfterData: updatedAddon,
+        fullBeforeData: existing,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       return updatedAddon;
     } catch (error) {
@@ -498,24 +489,24 @@ export class GeneralAddonsService {
       );
 
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
+        entityTypeId: 'generalAddon',
         entityId: id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
     }
   }
-
-
-
 
   async deleteGeneralAddons(ids: string[] | string, meta?: any) {
     try {
@@ -539,7 +530,7 @@ export class GeneralAddonsService {
           'Some addon IDs not found or already deleted'
         );
 
-       
+
         return ResponseFactory.notFound(
           `Addons with IDs ${notFoundIds.join(', ')} not found or already deleted.`
         );
@@ -548,7 +539,7 @@ export class GeneralAddonsService {
       await this.repo.updateMany(
         'generalProductAddonMap',
         { addonId: { in: foundIds } },
-        { isDeleted: true, isActive: false, deletedAt: new Date(),deletedBy: meta?.createdBy, }
+        { isDeleted: true, isActive: false, deletedAt: new Date(), deletedBy: meta?.createdBy, }
       );
 
 
@@ -563,16 +554,19 @@ export class GeneralAddonsService {
       );
 
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
+        entityTypeId: 'generalAddon',
         entityId: foundIds.join(','),
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: { deletedIds: foundIds },
+        deltaData: { deletedIds: foundIds },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       return ResponseFactory.success(
         { deletedAddons: foundIds.length },
@@ -586,16 +580,19 @@ export class GeneralAddonsService {
       );
 
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
+        entityTypeId: 'generalAddon',
         entityId: Array.isArray(ids) ? ids.join(',') : ids,
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
