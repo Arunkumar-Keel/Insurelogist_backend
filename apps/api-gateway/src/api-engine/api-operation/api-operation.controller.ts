@@ -1,6 +1,6 @@
-import { Controller, Get, Post, Body, Param, Req, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Req, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiOperationService } from './api-operation.service';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { ApiOperationValue } from './interface/api-operation.interface';
@@ -8,8 +8,11 @@ import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
 import { CreateApiOperationDto, ListApiOperationDto, UpdateApiOperationDto } from './dto/api-operation.dto';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @Controller()
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class ApiOperationController {
   constructor(private readonly apiOperationService: ApiOperationService) { }
 

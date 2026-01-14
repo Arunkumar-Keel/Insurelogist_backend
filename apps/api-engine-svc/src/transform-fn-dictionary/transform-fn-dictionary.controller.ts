@@ -8,9 +8,9 @@ export class TransformFnDictionaryController {
   constructor(private readonly transformFnDictionaryService: TransformFnDictionaryService) { }
 
   @GrpcMethod('ApiEngineService', 'GetTransformFnDictionary')
-  async getTransformFnDictionary(payload: { id: string }) {
-    const { id } = payload;
-    const mapping = await this.transformFnDictionaryService.getTransformFnDictionary(id);
+  async getTransformFnDictionary(payload: { id: string;meta?:any }) {
+    const { id,meta} = payload;
+    const mapping = await this.transformFnDictionaryService.getTransformFnDictionary(id,meta);
     let result = {
       ...mapping,
       sampleInput:  mapping.sampleOutput?JSON.stringify(mapping.sampleInput):null,

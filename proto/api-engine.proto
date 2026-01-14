@@ -1083,7 +1083,8 @@ message RequestMetadata {
   string userAgent = 4;
   string createdBy=5;
   string updatedBy=6;
-  map<string, string> additional = 7; 
+ string username=7;
+  map<string, string> additional = 8;  
 }
 message SchemaBindingListResponse {
   repeated SchemaBindingResponse items = 1;

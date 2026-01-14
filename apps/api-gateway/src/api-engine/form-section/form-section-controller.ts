@@ -1,5 +1,5 @@
-import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Post, Body, Param, Delete, Put, Query, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { 
   CreateFormSectionDto, 
@@ -9,9 +9,12 @@ import {
   DeleteFormSectionDto
 } from '../dtos/form-section.dto';
 import { FormSectionService } from './form-section-service';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @ApiTags('Form Section')
 @Controller('masters')
+ @ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class FormSectionController {
   constructor(private readonly formSectionService: FormSectionService) {}
 

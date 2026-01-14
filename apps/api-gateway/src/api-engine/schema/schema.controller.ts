@@ -1,13 +1,17 @@
-import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { SchemaService } from './schema.service';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { SchemaBase } from './interface/schema.interface';
 import { CreateSchemaDto, ListSchemaDto, UpdateSchemaDto } from './dto/schema.dto';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
-
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 @Controller()
+ @ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class SchemaController {
   constructor(private readonly schemaService: SchemaService) { }
   @Post("api-engine/schema")
@@ -18,9 +22,11 @@ export class SchemaController {
     type: BaseResponse<SchemaBase>,
   })
   async createSchema(
-    @Body() dto: CreateSchemaDto
+    @Body() dto: CreateSchemaDto,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<SchemaBase>> {
-    const field = await this.schemaService.createSchema(dto);
+    const meta = extractMeta(req);
+    const field = await this.schemaService.createSchema(dto,meta);
      const parsedResponse = {
       ...field,
      jsonSchema:
@@ -41,9 +47,11 @@ export class SchemaController {
     type: BaseResponse<SchemaBase>,
   })
   async getSchema(
-    @Param("id") id: string
+    @Param("id") id: string,
+    @Req() req: ExpressRequest
   ): Promise<BaseResponse<SchemaBase>> {
-    const keyValue = await this.schemaService.getSchema(id) as any;
+    const meta = extractMeta(req);
+    const keyValue = await this.schemaService.getSchema(id,meta) as any;
     return ResponseFactory.success({
       ...keyValue,
       jsonSchema:  typeof keyValue.jsonSchema === 'string'
@@ -60,9 +68,10 @@ export class SchemaController {
   })
   async updateSchema(
     @Param("id") id: string,
-    @Body() dto: UpdateSchemaDto
+    @Body() dto: UpdateSchemaDto,
+    @Req() req: ExpressRequest
   ): Promise<BaseResponse<SchemaBase>> {
-    
+    const meta = extractMeta(req);
     const parsedDto = {
       ...dto,
       jsonSchema:
@@ -72,7 +81,7 @@ export class SchemaController {
     
 
     };
-    const field = await this.schemaService.updateSchema({ ...parsedDto, id });
+    const field = await this.schemaService.updateSchema({ ...parsedDto, id },meta);
 
     const parsedResponse = {
       ...field,
@@ -90,9 +99,10 @@ export class SchemaController {
     description: ResponseMessages.SCHEMA.DELETE_SUCCESS,
     type: BaseResponse<null>,
   })
-  async deleteFieldDictionary(@Body() dto: DeleteDto
+  async deleteFieldDictionary(@Body() dto: DeleteDto,@Req() req: ExpressRequest
   ): Promise<BaseResponse<null>> {
-    await this.schemaService.deleteSchema(dto);
+        const meta = extractMeta(req);
+    await this.schemaService.deleteSchema(dto,meta);
 
     return ResponseFactory.success(null, ResponseMessages.SCHEMA.DELETE_SUCCESS);
   }

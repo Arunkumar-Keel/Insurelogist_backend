@@ -1,13 +1,20 @@
-import { Controller, Get, Post, Body, Param, Query, Put } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, Put, Req, UseGuards } from '@nestjs/common';
 import { SchemaDependencyService } from './schema-dependency.service';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { CreateSchemaDependencyDto, ListSchemaDependencyDto, UpdateSchemaDependencyDto } from './dto/schema-dependency.dto';
 import { SchemaDependency } from './interface/schema-dependency.interface';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
+
 
 @Controller()
+ @ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
+
 export class SchemaDependencyController {
   constructor(private readonly schemaDependencyService: SchemaDependencyService) { }
 
@@ -19,9 +26,11 @@ export class SchemaDependencyController {
     type: BaseResponse<CreateSchemaDependencyDto>,
   })
   async createSchemaDependency(
-    @Body() dto: CreateSchemaDependencyDto
+    @Body() dto: CreateSchemaDependencyDto,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<CreateSchemaDependencyDto>> {
-    const category = await this.schemaDependencyService.createSchemaDependency(dto);
+    const meta = extractMeta(req);
+    const category = await this.schemaDependencyService.createSchemaDependency(dto,meta);
     return ResponseFactory.created(category, ResponseMessages.SCHEMA_DEPENDENCY.CREATE_SUCCESS);
   }
 
@@ -33,9 +42,11 @@ export class SchemaDependencyController {
     type: BaseResponse<SchemaDependency>,
   })
   async getSchemaDependency(
-    @Param("id") id: string
+    @Param("id") id: string,
+    @Req() req: ExpressRequest
   ): Promise<BaseResponse<SchemaDependency>> {
-    const category = await this.schemaDependencyService.getSchemaDependency(id);
+    const meta = extractMeta(req);
+    const category = await this.schemaDependencyService.getSchemaDependency(id,meta);
     return ResponseFactory.success(category, ResponseMessages.SCHEMA_DEPENDENCY.FETCH_SUCCESS);
   }
 
@@ -87,12 +98,14 @@ export class SchemaDependencyController {
   })
   async updateSchemaDependency(
     @Param("id") id: string,
-    @Body() dto: UpdateSchemaDependencyDto
+    @Body() dto: UpdateSchemaDependencyDto,
+    @Req() req: ExpressRequest
   ): Promise<BaseResponse<UpdateSchemaDependencyDto>> {
+     const meta = extractMeta(req);
     const updatedSchemaDependency = await this.schemaDependencyService.updateSchemaDependency({
       ...dto,
       id: id,
-    });
+    },meta);
 
     return ResponseFactory.success<UpdateSchemaDependencyDto>(
       updatedSchemaDependency,
@@ -107,9 +120,10 @@ export class SchemaDependencyController {
     description: ResponseMessages.SCHEMA_DEPENDENCY.DELETE_SUCCESS,
     type: BaseResponse<null>,
   })
-  async deleteSchemaDependency(@Body() dto: DeleteDto
+  async deleteSchemaDependency(@Body() dto: DeleteDto,@Req() req: ExpressRequest
   ): Promise<BaseResponse<null>> {
-    await this.schemaDependencyService.deleteSchemaDependency(dto);
+    const meta = extractMeta(req);
+    await this.schemaDependencyService.deleteSchemaDependency(dto,meta);
 
     return ResponseFactory.success(null, ResponseMessages.SCHEMA_DEPENDENCY.DELETE_SUCCESS);
   }

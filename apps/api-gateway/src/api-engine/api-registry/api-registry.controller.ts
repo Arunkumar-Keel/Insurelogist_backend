@@ -1,6 +1,6 @@
-import { Controller, Get, Post, Body, Param, Req, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Req, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiRegistryService } from './api-registry.service';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { ApiRegistry } from './interface/api-registry.interface';
@@ -8,8 +8,11 @@ import { CreateApiRegistryDto, ListApiRegistryDto, UpdateApiRegistryDto } from '
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @Controller()
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class ApiRegistryController {
   constructor(private readonly apiRegistryService: ApiRegistryService) {}
 

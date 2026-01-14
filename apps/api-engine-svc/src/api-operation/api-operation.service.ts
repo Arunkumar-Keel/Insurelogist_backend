@@ -105,12 +105,13 @@ export class ApiOperationService {
 
       this.logger.info(`Api EndPoints created successfully: ${newApiOperation.id}`);
       await this.auditHelper.log({
+        entityTypeId: 'apiOperation',
         entityId: newApiOperation.id,
         actionDesc: 'CREATE',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'INFO',
         fullBeforeData: null,
-        fullAfterData: newApiOperation,
+        deltaData: newApiOperation,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
@@ -122,8 +123,9 @@ export class ApiOperationService {
       this.logger.error({ action: 'CREATE_API_ENDPOINT_ERROR', error: error.message, stack: error.stack });
 
       await this.auditHelper.log({
+        entityTypeId: 'apiOperation',
         actionDesc: 'CREATE',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'ERROR',
         fullBeforeData: null,
         fullAfterData: null,
@@ -131,6 +133,10 @@ export class ApiOperationService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        metadata: { error: error.message, stack: error.stack },
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
 
@@ -142,7 +148,7 @@ export class ApiOperationService {
     try {
       const apiOperation = await this.repo.findActiveById<ApiOperationRelation>(
         'apiOperation',
-         id,
+        id,
         undefined,
         {
           apiRegistry: true,
@@ -181,16 +187,21 @@ export class ApiOperationService {
 
       }
       await this.auditHelper.log({
+        entityTypeId: 'apiOperation',
         entityId: apiOperation.id,
         actionDesc: 'VIEW',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'INFO',
         fullBeforeData: null,
-        fullAfterData: apiOperation,
+        deltaData: apiOperation,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+
       }).catch(err => console.error('Audit log failed', err));
       this.logger.info(`ApiOperation fetched successfully: ${apiOperation.id}`);
       return apiOperation;
@@ -198,8 +209,9 @@ export class ApiOperationService {
       this.logger.error({ action: 'GET_API_OPERATION_ERROR', error: error.message, stack: error.stack });
 
       await this.auditHelper.log({
+        entityTypeId: 'apiOperation',
         actionDesc: 'VIEW',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'ERROR',
         fullBeforeData: null,
         fullAfterData: null,
@@ -207,12 +219,15 @@ export class ApiOperationService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        metadata: { error: error.message, stack: error.stack },
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
     }
   }
-
 
   async getApiOperationSchema(requestSchemaId: string, apiCategoryId: string) {
     try {
@@ -249,7 +264,6 @@ export class ApiOperationService {
     }
   }
 
-
   async getApiOperationResponseSchema(responseSchemaId: string, apiCategoryId: string) {
     try {
       const apiOperation = await this.repo.findFirst<ApiOperationValue>(
@@ -282,6 +296,7 @@ export class ApiOperationService {
       throw error;
     }
   }
+
   async updateApiOperation(
     id: string,
     dto: UpdateApiOperationDto,
@@ -404,9 +419,10 @@ export class ApiOperationService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'apiOperation',
           entityId: updated.id,
           actionDesc: 'UPDATE',
-          sourceService: 'api-engine-service',
+          sourceService: 'api-engine-svc',
           severity: 'INFO',
           fullBeforeData: existing,
           fullAfterData: updated,
@@ -414,6 +430,9 @@ export class ApiOperationService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error('Audit log failed', err));
 
@@ -429,8 +448,9 @@ export class ApiOperationService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'apiOperation',
           actionDesc: 'UPDATE',
-          sourceService: 'api-engine-service',
+          sourceService: 'api-engine-svc',
           severity: 'ERROR',
           fullBeforeData: null,
           fullAfterData: null,
@@ -438,6 +458,10 @@ export class ApiOperationService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          metadata: { error: error.message, stack: error.stack },
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error('Audit log failed', err));
 
@@ -446,102 +470,100 @@ export class ApiOperationService {
   }
 
   async listApiOperation(pagination: {
-  page?: number;
-  limit?: number;
-  filters?: Record<string, any>;
-  sortBy?: string;
-  sortOrder?: 'asc' | 'desc';
-  searchTerm?: string;
-  dropdown?: boolean;
-}) {
-  const {
-    page = 1,
-    limit = 10,
-    filters = {},
-    sortBy = 'createdAt',
-    sortOrder = 'desc',
-    searchTerm,
-    dropdown = false,
-  } = pagination;
+    page?: number;
+    limit?: number;
+    filters?: Record<string, any>;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    searchTerm?: string;
+    dropdown?: boolean;
+  }) {
+    const {
+      page = 1,
+      limit = 10,
+      filters = {},
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      searchTerm,
+      dropdown = false,
+    } = pagination;
 
-  const { where, orderBy, take, skip, select } = buildQueryOptions({
-    entityName: 'apiOperation',
-    filters,
-    searchTerm,
-    sortBy,
-    sortOrder,
-    page,
-    limit,
-    dropdown,
-    deletedField: 'isDeleted',
-  });
+    const { where, orderBy, take, skip, select } = buildQueryOptions({
+      entityName: 'apiOperation',
+      filters,
+      searchTerm,
+      sortBy,
+      sortOrder,
+      page,
+      limit,
+      dropdown,
+      deletedField: 'isDeleted',
+    });
 
-  const finalWhere = {
-    ...where,
-    isDeleted: false,
+    const finalWhere = {
+      ...where,
+      isDeleted: false,
 
-    apiRegistry: { isDeleted: false },
-    endpoint: { isDeleted: false },
-    apiCategory: { isDeleted: false },
-    protocol: { isDeleted: false },
+      apiRegistry: { isDeleted: false },
+      endpoint: { isDeleted: false },
+      apiCategory: { isDeleted: false },
+      protocol: { isDeleted: false },
 
-    AND: [
-      { OR: [{ httpMethod: null }, { httpMethod: { isDeleted: false } }] },
-      {
-        OR: [
-          { graphqlOperationType: null },
-          { graphqlOperationType: { isDeleted: false } },
-        ],
-      },
-      { OR: [{ requestSchema: null }, { requestSchema: { isDeleted: false } }] },
-      { OR: [{ responseSchema: null }, { responseSchema: { isDeleted: false } }] },
-      {
-        OR: [
-          { notificationSchema: null },
-          { notificationSchema: { isDeleted: false } },
-        ],
-      },
-    ],
-  };
-
-  const query: any = {
-    where: finalWhere,
-    orderBy,
-  };
-
-  if (dropdown) {
-    if (select && Object.keys(select).length > 0) {
-      query.select = select;
-    }
-  } else {
-    query.include = {
-      apiRegistry: true,
-      endpoint: { include: { apiRegistry: true } },
-      apiCategory: true,
-      httpMethod: true,
-      protocol: true,
-      graphqlOperationType: true,
+      AND: [
+        { OR: [{ httpMethod: null }, { httpMethod: { isDeleted: false } }] },
+        {
+          OR: [
+            { graphqlOperationType: null },
+            { graphqlOperationType: { isDeleted: false } },
+          ],
+        },
+        { OR: [{ requestSchema: null }, { requestSchema: { isDeleted: false } }] },
+        { OR: [{ responseSchema: null }, { responseSchema: { isDeleted: false } }] },
+        {
+          OR: [
+            { notificationSchema: null },
+            { notificationSchema: { isDeleted: false } },
+          ],
+        },
+      ],
     };
 
-    query.take = take;
-    query.skip = skip;
+    const query: any = {
+      where: finalWhere,
+      orderBy,
+    };
+
+    if (dropdown) {
+      if (select && Object.keys(select).length > 0) {
+        query.select = select;
+      }
+    } else {
+      query.include = {
+        apiRegistry: true,
+        endpoint: { include: { apiRegistry: true } },
+        apiCategory: true,
+        httpMethod: true,
+        protocol: true,
+        graphqlOperationType: true,
+      };
+
+      query.take = take;
+      query.skip = skip;
+    }
+
+    const [items, total] = await Promise.all([
+      this.repo.findAll<any>('apiOperation', query),
+      this.repo.count<any>('apiOperation', finalWhere),
+    ]);
+
+    return {
+      items,
+      total,
+      page,
+      totalPages: Math.ceil(total / (limit || 1)),
+      limit,
+    };
   }
-
-  const [items, total] = await Promise.all([
-    this.repo.findAll<any>('apiOperation', query),
-    this.repo.count<any>('apiOperation', finalWhere),
-  ]);
-
-  return {
-    items,
-    total,
-    page,
-    totalPages: Math.ceil(total / (limit || 1)),
-    limit,
-  };
-}
-
-
 
   async deleteApiOperation(ids: string[] | string, meta?: any) {
     try {
@@ -587,15 +609,19 @@ export class ApiOperationService {
 
 
       await this.auditHelper.log({
+        entityTypeId: 'apiOperation',
         entityId: foundIds.join(','),
         actionDesc: 'DELETE',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'INFO',
-        fullAfterData: { deletedIds: foundIds },
+        deltaData: { deletedIds: foundIds },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
 
       this.logger.info(
@@ -610,15 +636,19 @@ export class ApiOperationService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'apiOperation',
         entityId: Array.isArray(ids) ? ids.join(',') : ids,
         actionDesc: 'DELETE',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err =>
         this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
       );

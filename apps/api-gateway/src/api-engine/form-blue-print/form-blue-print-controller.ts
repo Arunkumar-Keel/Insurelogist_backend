@@ -1,5 +1,5 @@
-import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Post, Body, Param, Delete, Put, Query, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import {
   CreateFormBlueprintDto,
@@ -8,9 +8,12 @@ import {
   formbluePrintListDto,
 } from '../dtos/form-blue-print.dto';
 import { FormBlueprintService } from './form-blue-print.service';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @ApiTags('Form Blueprint')
 @Controller('reference/api-engine')
+ @ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class FormBlueprintController {
   constructor(private readonly formBlueprintService: FormBlueprintService) {}
 

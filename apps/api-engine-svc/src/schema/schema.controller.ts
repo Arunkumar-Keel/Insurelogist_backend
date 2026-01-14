@@ -8,7 +8,7 @@ export class SchemaController {
   constructor(private readonly schemaService: SchemaService) { }
 
   @GrpcMethod('ApiEngineService', 'CreateSchema')
-  async createSchema(data: any) {
+  async createSchema(data: any & { meta?: any }) {
      const parsedData = {
        ...data,
        jsonSchema: data.jsonSchema ? JSON.parse(data.jsonSchema) : {},
@@ -25,8 +25,9 @@ export class SchemaController {
   }
 
   @GrpcMethod('ApiEngineService', 'GetSchema')
-  async getSchema({ id }: { id: string }) {    
-    const mapping = await this.schemaService.getSchema(id);
+  async getSchema(payload: { id: string; meta?: any }) {  
+    const { id, meta } = payload;
+    const mapping = await this.schemaService.getSchema(id,meta);
     
     return {
       ...mapping,
@@ -44,14 +45,14 @@ export class SchemaController {
   }
 
   @GrpcMethod('ApiEngineService', 'UpdateSchema')
-  async updateSchema(data: { id: string } & UpdateSchemaDto) {
-    const { id, ...dto } = data;
+  async updateSchema(data: { id: string; meta?: any } & UpdateSchemaDto) {
+    const { id,meta, ...dto } = data;
     const parsedDto = {
      ...dto,
      jsonSchema: typeof dto.jsonSchema === 'string' ? JSON.parse(dto.jsonSchema) : dto.jsonSchema ,
 
    };
-    const field = await this.schemaService.updateSchema(id, parsedDto);
+    const field = await this.schemaService.updateSchema(id, parsedDto,meta);
     return {
       ...field,
       jsonSchema: typeof field.jsonSchema === 'object' ? JSON.stringify(field.jsonSchema) : field.headersConfig,
@@ -59,8 +60,8 @@ export class SchemaController {
   }
 
   @GrpcMethod('ApiEngineService', 'DeleteSchema')
-  async deleteSchema(data: { ids: string[] }) {
-    await this.schemaService.deleteSchema(data.ids); return {};
+  async deleteSchema(data: { ids: string[],meta?:any }) {
+    await this.schemaService.deleteSchema(data.ids,data.meta); return {};
   }
 
   @GrpcMethod('ApiEngineService', 'ListSchema')
