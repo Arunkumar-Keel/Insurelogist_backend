@@ -81,7 +81,7 @@ export class ApiEngineKeyValueStoreService {
         Partial<ApiEngineKeyValueStore>
       >('apiEngineKeyValueStore', {
         categoryId: dto.categoryId,
-        code:dto.code,
+        code: dto.code,
         keyName: dto.keyName,
         parentKeyId: parentKeyId,
         metadata: dto.metadata,
@@ -100,15 +100,19 @@ export class ApiEngineKeyValueStoreService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'apiEngineKeyValueStore',
           entityId: newStore.id,
           actionDesc: 'CREATE',
-          sourceService: 'api-engine-service',
+          sourceService: 'api-engine-svc',
           severity: 'INFO',
-          fullAfterData: newStore,
+          deltaData: newStore,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({
@@ -131,14 +135,18 @@ export class ApiEngineKeyValueStoreService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'apiEngineKeyValueStore',
           actionDesc: 'CREATE',
-          sourceService: 'api-engine-service',
+          sourceService: 'api-engine-svc',
           severity: 'ERROR',
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({
@@ -168,12 +176,22 @@ export class ApiEngineKeyValueStoreService {
 
       const category = await this.repo.findActiveById<ApiEngineKeyValueCategory>(
         'apiEngineKeyValueCategory',
-         store.categoryId, 
+        store.categoryId,
       );
       this.logger.info(
         { action: 'GET_KEY_VALUE_STORE_SUCCESS', storeId: id },
         'key value store fetched successfully',
       );
+      if (!category) {
+      this.logger.warn({
+        action: 'KEY_VALUE_CATEGORY_NOT_FOUND',
+        storeId: id,
+        categoryId: store.categoryId,
+      });
+   return ResponseFactory.notFound(
+        ResponseMessages.CATEGORY.NOT_FOUND,
+      );
+    }
       let parent: ApiEngineKeyValueStore | null = null;
       if (store.parentKeyId) {
         parent = await this.repo.findFirst<ApiEngineKeyValueStore>(
@@ -184,7 +202,7 @@ export class ApiEngineKeyValueStoreService {
       const result = {
         id: store.id,
         categoryId: store.categoryId,
-        code:store.code,
+        code: store.code,
         metadata: store.metadata,
         keyName: store.keyName,
         parentKeyId: store.parentKeyId,
@@ -208,16 +226,19 @@ export class ApiEngineKeyValueStoreService {
         keyValues: [],
       };
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityTypeId: 'apiEngineKeyValueStore',
         entityId: result.id,
         actionDesc: 'VIEW',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'INFO',
-        fullAfterData: result,
+        deltaData: result,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       return result
     } catch (error) {
@@ -226,35 +247,38 @@ export class ApiEngineKeyValueStoreService {
         'Failed to fetch key value store',
       );
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityTypeId: 'apiEngineKeyValueStore',
         actionDesc: 'VIEW',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       throw error;
     }
   }
 
- async getApiEngineKeyValueStoreKeyName(keyName: string) {
-  try {
-    const stores = await this.repo.findAll<ApiEngineKeyValueStore>(
-      'apiEngineKeyValueStore',
-      { where: { keyName, isDeleted: false } }
-    );
-    if (!stores.length) {
-      return ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND);
-    }  
+  async getApiEngineKeyValueStoreKeyName(keyName: string) {
+    try {
+      const stores = await this.repo.findAll<ApiEngineKeyValueStore>(
+        'apiEngineKeyValueStore',
+        { where: { keyName, isDeleted: false } }
+      );
+      if (!stores.length) {
+        return ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND);
+      }
 
-    return stores;
-  } catch (error) {
-    throw error;
+      return stores;
+    } catch (error) {
+      throw error;
+    }
   }
-}
 
 
   async listApiEngineKeyValueStore(
@@ -269,7 +293,7 @@ export class ApiEngineKeyValueStoreService {
   ) {
     const parsedPage = page && page > 0 ? Number(page) : 1;
     const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
-    const { parentKeyId, categoryId, code, storeCode,keyName, isActive, isDeleted, createdBy, updatedBy } = filters;
+    const { parentKeyId, categoryId, code, storeCode, keyName, isActive, isDeleted, createdBy, updatedBy } = filters;
     let items: any[] = [];
     let total = 0;
     if (parent) {
@@ -282,6 +306,7 @@ export class ApiEngineKeyValueStoreService {
           limit: parsedLimit,
         };
       }
+      
       //  Find parent category for given categoryId
       const relation = await this.repo.findFirst<ApiEngineCategoryRelation>(
         'apiEngineCategoryRelation',
@@ -308,6 +333,9 @@ export class ApiEngineKeyValueStoreService {
         categoryId: parentCategoryId,
         isActive: true,
         isDeleted: false,
+         category: {
+        isDeleted: false,
+      },
       };
       //  Dropdown mode
       if (dropdown) {
@@ -343,7 +371,7 @@ export class ApiEngineKeyValueStoreService {
           orderBy: { [sortBy]: sortOrder },
           include: {
             category: { select: { id: true, categoryName: true, code: true } },
-            parent: { select: { id: true, keyName: true} },
+            parent: { select: { id: true, keyName: true } },
           },
         },
       );
@@ -377,7 +405,7 @@ export class ApiEngineKeyValueStoreService {
         limit: parsedLimit,
       };
     }
-    
+
     // Normal key-value fetch
     const where: any = {
       ...(isActive === undefined ? {} : { isActive }),
@@ -389,6 +417,10 @@ export class ApiEngineKeyValueStoreService {
       ...(keyName ? { keyName } : {}),
       ...(createdBy ? { createdBy } : {}),
       ...(updatedBy ? { updatedBy } : {}),
+       category: {
+      isDeleted: false,
+      ...(code ? { code } : {}),
+    },
     };
 
     if (searchTerm) {
@@ -430,7 +462,7 @@ export class ApiEngineKeyValueStoreService {
       id: store.id,
       categoryId: store.categoryId,
       keyName: store.keyName,
-      code:store.code,
+      code: store.code,
       metadata: store.metadata,
       parentKeyId: store.parentKeyId,
       isActive: store.isActive,
@@ -451,7 +483,7 @@ export class ApiEngineKeyValueStoreService {
       items: responseItems,
       total,
       currentPage: parsedPage,
-      totalPages:Math.ceil(total / limit),
+      totalPages: Math.ceil(total / limit),
       limit: parsedLimit,
     };
   }
@@ -505,7 +537,7 @@ export class ApiEngineKeyValueStoreService {
         { id },
         {
           categoryId: dto.categoryId ?? existing.categoryId,
-          code:dto.code?? existing.code,
+          code: dto.code ?? existing.code,
           keyName: dto.keyName ?? existing.keyName,
           parentKeyId: dto.parentKeyId ?? existing.parentKeyId,
           metadata: parsedMetadata,
@@ -519,10 +551,10 @@ export class ApiEngineKeyValueStoreService {
         'Key value store updated successfully'
       );
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalKeyValueStore'),
+        entityTypeId: 'apiEngineKeyValueStore',
         entityId: updated.id,
         actionDesc: 'UPDATE',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'INFO',
         fullBeforeData: existing,
         fullAfterData: updated,
@@ -530,6 +562,9 @@ export class ApiEngineKeyValueStoreService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       return updated;
     } catch (error) {
@@ -538,15 +573,18 @@ export class ApiEngineKeyValueStoreService {
         'Error updating key value store'
       );
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalKeyValueStore'),
+        entityTypeId: 'apiEngineKeyValueStore',
         actionDesc: 'UPDATE',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
@@ -619,15 +657,19 @@ export class ApiEngineKeyValueStoreService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'apiEngineKeyValueStore',
           entityId: existingIds.join(','),
           actionDesc: 'DELETE',
-          sourceService: 'api-engine-service',
+          sourceService: 'api-engine-svc',
           severity: 'INFO',
-          metadata: { deletedIds: existingIds },
+          deltaData: { deletedIds: existingIds },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
@@ -646,14 +688,18 @@ export class ApiEngineKeyValueStoreService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'apiEngineKeyValueStore',
           actionDesc: 'DELETE',
-          sourceService: 'api-engine-service',
+          sourceService: 'api-engine-svc',
           severity: 'ERROR',
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })

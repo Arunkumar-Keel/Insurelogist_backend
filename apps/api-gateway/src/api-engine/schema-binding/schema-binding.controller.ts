@@ -1,15 +1,19 @@
-import { Controller, Get, Post, Body, Param, Query, Put, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, Put, Req, UseGuards } from '@nestjs/common';
 import { SchemaBindingService } from './schema-binding.service';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { SchemaBinding } from './interface/schema-binding.interface';
 import { CreateSchemaBindingDto, ListSchemaBindingDto, UpdateSchemaBindingDto } from './dto/schema-binding.dto';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @Controller()
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
+
 export class SchemaBindingController {
   constructor(private readonly schemaBindingService: SchemaBindingService) {}
 

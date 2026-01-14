@@ -103,16 +103,20 @@ export class SchemaBindingService {
 
       this.logger.info(`SchemaBinding created successfully: ${newSchemaBinding.id}`);
       await this.auditHelper.log({
+        entityTypeId: 'schemaBinding',
         entityId: newSchemaBinding.id,
         actionDesc: 'CREATE',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'INFO',
         fullBeforeData: null,
-        fullAfterData: newSchemaBinding,
+        deltaData: newSchemaBinding,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       return newSchemaBinding;
@@ -120,15 +124,20 @@ export class SchemaBindingService {
       this.logger.error({ action: 'CREATE_SCHEMA_BINDING_ERROR', error: error.message, stack: error.stack });
 
       await this.auditHelper.log({
+        entityTypeId: 'schemaBinding',
         actionDesc: 'CREATE',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
         fullBeforeData: null,
         fullAfterData: null,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
 
@@ -139,7 +148,7 @@ export class SchemaBindingService {
   async getSchemaBinding(id: string, meta?: any) {
     try {
 
-      const field = await this.repo.findActiveById<any>('schemaBinding', 
+      const field = await this.repo.findActiveById<any>('schemaBinding',
         id,
         undefined,
         {
@@ -173,16 +182,20 @@ export class SchemaBindingService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'schemaBinding',
         entityId: id,
         actionDesc: 'VIEW',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'INFO',
         fullBeforeData: null,
-        fullAfterData: field,
+        deltaData: field,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       return field;
@@ -193,15 +206,21 @@ export class SchemaBindingService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'schemaBinding',
+        entityId:id,
         actionDesc: 'GET',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'ERROR',
         fullBeforeData: null,
         fullAfterData: null,
         requestId: meta?.requestId,
+        metadata: { error: error.message, stack: error.stack },
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
@@ -321,9 +340,10 @@ export class SchemaBindingService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'schemaBinding',
           entityId: id,
           actionDesc: 'UPDATE',
-          sourceService: 'api-engine-service',
+          sourceService: 'api-engine-svc',
           severity: 'INFO',
           fullBeforeData: existing,
           fullAfterData: updated,
@@ -331,6 +351,9 @@ export class SchemaBindingService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch(err => this.logger.error('Audit log failed', err));
 
@@ -343,13 +366,19 @@ export class SchemaBindingService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'schemaBinding',
+          entityId:id,
           actionDesc: 'UPDATE',
-          sourceService: 'api-engine-service',
+          sourceService: 'api-engine-svc',
           severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch(err => this.logger.error('Audit log failed', err));
 
@@ -395,27 +424,38 @@ export class SchemaBindingService {
       this.logger.info({ action: 'DELETE_SCHEMA_BINDING_SUCCESS', deletedIds: foundIds });
 
       this.auditHelper.log({
+        entityTypeId: 'schemaBinding',
         entityId: foundIds.join(','),
         actionDesc: 'DELETE',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'INFO',
         requestId: meta?.requestId,
+        deltaData: { deletedIds: foundIds },
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+         performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
     } catch (error) {
       this.logger.error({ action: 'DELETE_SCHEMA_BINDING_ERROR', error: error.message, stack: error.stack });
 
       await this.auditHelper.log({
+        entityTypeId: 'schemaBinding',
         actionDesc: 'DELETE',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'ERROR',
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+         performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+        metadata: { error: error.message, stack: error.stack },
+
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;

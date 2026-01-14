@@ -20,209 +20,215 @@ export class FieldmappingService {
   }
 
 
- async createFieldMapping(payload: { meta?: any } & CreateFieldMappingDto) {
-  const { meta, ...dto } = payload;
-  try {
-    const [registryExists, apiCategoryExists, transformFnExists] =
-      await Promise.all([
-        this.repo.findFirst('insurerRegistry', {
-          id: dto.iRegistryId,
-          isDeleted: false,
-        }),
-        this.repo.findFirst('apiEngineKeyValueStore', {
-          id: dto.apiCategoryId,
-        }),
-        dto.transformFnId
-          ? this.repo.findFirst('transformFnDictionary', {
+  async createFieldMapping(payload: { meta?: any } & CreateFieldMappingDto) {
+    const { meta, ...dto } = payload;
+    try {
+      const [registryExists, apiCategoryExists, transformFnExists] =
+        await Promise.all([
+          this.repo.findFirst('insurerRegistry', {
+            id: dto.iRegistryId,
+            isDeleted: false,
+          }),
+          this.repo.findFirst('apiEngineKeyValueStore', {
+            id: dto.apiCategoryId,
+          }),
+          dto.transformFnId
+            ? this.repo.findFirst('transformFnDictionary', {
               id: dto.transformFnId,
             })
-          : Promise.resolve(true),
-      ]);
+            : Promise.resolve(true),
+        ]);
 
-    if (dto.dataDirectionId) {
-      const dataDirection = await this.repo.findFirst(
-        'apiEngineKeyValueStore',
-        {
-          id: dto.dataDirectionId,
+      if (dto.dataDirectionId) {
+        const dataDirection = await this.repo.findFirst(
+          'apiEngineKeyValueStore',
+          {
+            id: dto.dataDirectionId,
+            isDeleted: false,
+          },
+        );
+
+        if (!dataDirection) {
+          this.logger.warn(
+            { dataDirectionId: dto.dataDirectionId },
+            'Invalid dataDirectionId',
+          );
+          return ResponseFactory.notFound(
+            ResponseMessages.API_ENDPOINT.DATA_DIRECTION_NOT_FOUND,
+          );
+        }
+      }
+
+      if (dto.fieldId) {
+        const fieldExists = await this.repo.findFirst('fieldDictionary', {
+          id: dto.fieldId,
+          isDeleted: false,
+        });
+
+        if (!fieldExists) {
+          this.logger.warn(
+            { action: 'FIELD_NOT_FOUND', fieldId: dto.fieldId },
+            'Field does not exist',
+          );
+          return ResponseFactory.notFound(
+            ResponseMessages.FIELD_MAPPING.FIELD_NOT_FOUND,
+          );
+        }
+      }
+
+      if (!registryExists) {
+        this.logger.warn(
+          { registryId: dto.iRegistryId },
+          'Registry does not exist',
+        );
+        return ResponseFactory.notFound(
+          ResponseMessages.FIELD_MAPPING.REGISTRY_NOT_FOUND,
+        );
+      }
+
+      if (!apiCategoryExists) {
+        this.logger.warn(
+          { apiCategoryId: dto.apiCategoryId },
+          'API category does not exist',
+        );
+        return ResponseFactory.notFound(
+          ResponseMessages.FIELD_MAPPING.API_CATEGORY_NOT_FOUND,
+        );
+      }
+
+      if (dto.transformFnId && !transformFnExists) {
+        this.logger.warn(
+          { transformFnId: dto.transformFnId },
+          'Transform function not found',
+        );
+        return ResponseFactory.notFound(
+          ResponseMessages.FIELD_MAPPING.TRANSFORM_FN_NOT_FOUND,
+        );
+      }
+
+      const existing = await this.prisma.fieldMapping.findFirst({
+        where: {
+          iRegistryId: dto.iRegistryId,
+          apiCategoryId: dto.apiCategoryId,
+          dataDirectionId: dto.dataDirectionId,
+          externalFieldPath: dto.externalFieldPath,
+          version: dto.version,
           isDeleted: false,
         },
-      );
-
-      if (!dataDirection) {
-        this.logger.warn(
-          { dataDirectionId: dto.dataDirectionId },
-          'Invalid dataDirectionId',
-        );
-        return ResponseFactory.notFound(
-          ResponseMessages.API_ENDPOINT.DATA_DIRECTION_NOT_FOUND,
-        );
-      }
-    }
-
-    if (dto.fieldId) {
-      const fieldExists = await this.repo.findFirst('fieldDictionary', {
-        id: dto.fieldId,
-        isDeleted: false,
       });
 
-      if (!fieldExists) {
+      if (existing) {
         this.logger.warn(
-          { action: 'FIELD_NOT_FOUND', fieldId: dto.fieldId },
-          'Field does not exist',
+          {
+            action: 'FIELD_MAPPING_DUPLICATE_DETECTED',
+            existingId: existing.id,
+            dto,
+          },
+          'Duplicate field mapping found',
         );
-        return ResponseFactory.notFound(
-          ResponseMessages.FIELD_MAPPING.FIELD_NOT_FOUND,
+        return ResponseFactory.conflict(
+          ResponseMessages.FIELD_MAPPING.DUPLICATE_ENTRY,
         );
       }
-    }
 
-    if (!registryExists) {
-      this.logger.warn(
-        { registryId: dto.iRegistryId },
-        'Registry does not exist',
-      );
-      return ResponseFactory.notFound(
-        ResponseMessages.FIELD_MAPPING.REGISTRY_NOT_FOUND,
-      );
-    }
-
-    if (!apiCategoryExists) {
-      this.logger.warn(
-        { apiCategoryId: dto.apiCategoryId },
-        'API category does not exist',
-      );
-      return ResponseFactory.notFound(
-        ResponseMessages.FIELD_MAPPING.API_CATEGORY_NOT_FOUND,
-      );
-    }
-
-    if (dto.transformFnId && !transformFnExists) {
-      this.logger.warn(
-        { transformFnId: dto.transformFnId },
-        'Transform function not found',
-      );
-      return ResponseFactory.notFound(
-        ResponseMessages.FIELD_MAPPING.TRANSFORM_FN_NOT_FOUND,
-      );
-    }
-
-     const existing = await this.prisma.fieldMapping.findFirst({
-      where: {
+      const newStore = await this.repo.create<
+        FieldMapping,
+        Partial<FieldMapping>
+      >('fieldMapping', {
+        fieldId: dto.fieldId,
         iRegistryId: dto.iRegistryId,
         apiCategoryId: dto.apiCategoryId,
-        dataDirectionId: dto.dataDirectionId,
         externalFieldPath: dto.externalFieldPath,
+        dataDirectionId: dto.dataDirectionId,
+        transformFnId: dto.transformFnId,
+        mappingConfig: dto.mappingConfig,
         version: dto.version,
-        isDeleted: false,
-      },
-    });
+        isActive: dto.isActive ?? true,
+        isExternalOnlyField: dto.isExternalOnlyField ?? false,
+      });
 
-    if (existing) {
-      this.logger.warn(
+      await this.auditHelper
+        .log({
+          entityTypeId: 'fieldMapping',
+          entityId: newStore.id,
+          actionDesc: 'CREATE',
+          sourceService: 'api-engine-svc',
+          severity: 'INFO',
+          deltaData: newStore,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) =>
+          this.logger.error({
+            action: 'AUDIT_LOG_FAILED',
+            error: err.message,
+          }),
+        );
+
+      this.logger.info(
         {
-          action: 'FIELD_MAPPING_DUPLICATE_DETECTED',
-          existingId: existing.id,
+          action: 'FIELD_MAPPING_CREATED_SUCCESSFULLY',
+          id: newStore.id,
+        },
+        'Field mapping created successfully',
+      );
+
+      return newStore;
+    } catch (error) {
+      this.logger.error(
+        {
+          action: 'CREATE_FIELD_MAPPING_ERROR',
+          error: error.message,
+          stack: error.stack,
           dto,
         },
-        'Duplicate field mapping found',
+        'Error occurred while creating Field Mapping',
       );
-      return ResponseFactory.conflict(
-        ResponseMessages.FIELD_MAPPING.DUPLICATE_ENTRY,
-      );
+
+      await this.auditHelper
+        .log({
+          entityTypeId: 'fieldMapping',
+          actionDesc: 'CREATE',
+          sourceService: 'api-engine-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) =>
+          this.logger.error({
+            action: 'AUDIT_LOG_FAILED',
+            error: err.message,
+          }),
+        );
+
+      throw error;
     }
-
-    const newStore = await this.repo.create<
-      FieldMapping,
-      Partial<FieldMapping>
-    >('fieldMapping', {
-      fieldId: dto.fieldId,
-      iRegistryId: dto.iRegistryId,
-      apiCategoryId: dto.apiCategoryId,
-      externalFieldPath: dto.externalFieldPath,
-      dataDirectionId: dto.dataDirectionId,
-      transformFnId: dto.transformFnId,
-      mappingConfig: dto.mappingConfig,
-      version: dto.version,
-      isActive: dto.isActive ?? true,
-      isExternalOnlyField: dto.isExternalOnlyField ?? false,
-    });
-
-    await this.auditHelper
-      .log({
-        entityId: newStore.id,
-        actionDesc: 'CREATE',
-        sourceService: 'api-engine-service',
-        severity: 'INFO',
-        fullAfterData: newStore,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      })
-      .catch((err) =>
-        this.logger.error({
-          action: 'AUDIT_LOG_FAILED',
-          error: err.message,
-        }),
-      );
-
-    this.logger.info(
-      {
-        action: 'FIELD_MAPPING_CREATED_SUCCESSFULLY',
-        id: newStore.id,
-      },
-      'Field mapping created successfully',
-    );
-
-    return newStore;
-  } catch (error) {
-    this.logger.error(
-      {
-        action: 'CREATE_FIELD_MAPPING_ERROR',
-        error: error.message,
-        stack: error.stack,
-        dto,
-      },
-      'Error occurred while creating Field Mapping',
-    );
-
-    await this.auditHelper
-      .log({
-        actionDesc: 'CREATE',
-        sourceService: 'api-engine-service',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      })
-      .catch((err) =>
-        this.logger.error({
-          action: 'AUDIT_LOG_FAILED',
-          error: err.message,
-        }),
-      );
-
-    throw error;
   }
-}
-
-
 
   async getFieldMapping(id: string, meta?: any) {
     try {
 
-      const field = await this.repo.findActiveById<any>('fieldMapping', 
+      const field = await this.repo.findActiveById<any>('fieldMapping',
         id,
-       
+
         undefined,
         {
-         fieldDictionary:true,
-        insurerRegistry:true,
-        apiCategory:true,
-        transformFns:true,
-        dataDirection:true,
+          fieldDictionary: true,
+          insurerRegistry: true,
+          apiCategory: true,
+          transformFns: true,
+          dataDirection: true,
         });
 
       if (!field) {
@@ -237,19 +243,19 @@ export class FieldmappingService {
       }
 
       if (
-      field.fieldDictionary?.isDeleted ||
-      field.insurerRegistry?.isDeleted ||
-      field.apiCategory?.isDeleted||
-      field.transformFns?.isDeleted||
-      field.dataDirection?.isDeleted
+        field.fieldDictionary?.isDeleted ||
+        field.insurerRegistry?.isDeleted ||
+        field.apiCategory?.isDeleted ||
+        field.transformFns?.isDeleted ||
+        field.dataDirection?.isDeleted
 
 
-    ) {
+      ) {
         return ResponseFactory.notFound(ResponseMessages.FIELD_MAPPING.NOT_FOUND);
-    }
+      }
 
 
-     
+
       this.logger.info(
         {
           action: 'GET_FIELD_MAPPING_SUCCESS',
@@ -260,15 +266,19 @@ export class FieldmappingService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'fieldMapping',
           entityId: id,
           actionDesc: 'VIEW',
-          sourceService: 'api-engine-service',
+          sourceService: 'api-engine-svc',
           severity: 'INFO',
-          fullAfterData: field,
+          deltaData: field,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({
@@ -291,14 +301,19 @@ export class FieldmappingService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'fieldMapping',
+          entityId: id,
           actionDesc: 'VIEW',
-          sourceService: 'api-engine-service',
+          sourceService: 'api-engine-svc',
           severity: 'ERROR',
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({
@@ -310,53 +325,53 @@ export class FieldmappingService {
       throw error;
     }
   }
- async getFieldMap(iRegistryId: string, apiCategoryId: string, dataDirectionId?: string) {
-  try {
-    const fields = await this.repo.findAll<any>('fieldMapping', {
-      where: {
-        iRegistryId,
-        apiCategoryId,
-        dataDirectionId,
-        isDeleted: false,
-      },
-      
-    });
-    if (!fields || fields.length === 0) {
-      this.logger.warn(
-        { action: 'GET_FIELD_MAPPING_NOT_FOUND', iRegistryId, apiCategoryId },
-        'Field mappings not found'
+
+  async getFieldMap(iRegistryId: string, apiCategoryId: string, dataDirectionId?: string) {
+    try {
+      const fields = await this.repo.findAll<any>('fieldMapping', {
+        where: {
+          iRegistryId,
+          apiCategoryId,
+          dataDirectionId,
+          isDeleted: false,
+        },
+
+      });
+      if (!fields || fields.length === 0) {
+        this.logger.warn(
+          { action: 'GET_FIELD_MAPPING_NOT_FOUND', iRegistryId, apiCategoryId },
+          'Field mappings not found'
+        );
+        return ResponseFactory.notFound(ResponseMessages.FIELD_MAPPING.NOT_FOUND);
+      }
+
+      const result = fields; // Already an array, no need to spread
+
+      this.logger.info(
+        { action: 'GET_FIELD_MAPPING_SUCCESS', iRegistryId, apiCategoryId },
+        'Field mappings fetched successfully'
       );
-      return ResponseFactory.notFound(ResponseMessages.FIELD_MAPPING.NOT_FOUND);
+
+
+      return result;
+    } catch (error) {
+      this.logger.error(
+        {
+          action: 'GET_FIELD_MAPPING_ERROR',
+          iRegistryId,
+          apiCategoryId,
+          error: error.message,
+          stack: error.stack,
+        },
+        'Error occurred while fetching Field Mappings'
+      );
+
+
+
+
+      throw error;
     }
-
-    const result = fields; // Already an array, no need to spread
-
-    this.logger.info(
-      { action: 'GET_FIELD_MAPPING_SUCCESS', iRegistryId, apiCategoryId },
-      'Field mappings fetched successfully'
-    );
-
-
-    return result;
-  } catch (error) {
-    this.logger.error(
-      {
-        action: 'GET_FIELD_MAPPING_ERROR',
-        iRegistryId,
-        apiCategoryId,
-        error: error.message,
-        stack: error.stack,
-      },
-      'Error occurred while fetching Field Mappings'
-    );
-
-   
-
-
-    throw error;
   }
-}
-
 
   async updateFieldMapping(id: string, dto: UpdateFieldMappingDto, meta?: any,
   ) {
@@ -428,23 +443,23 @@ export class FieldmappingService {
           ResponseMessages.FIELD_MAPPING.TRANSFORM_FN_NOT_FOUND,
         );
       }
-    const duplicate = await this.repo.findFirst('fieldMapping', {
-    where: {
-      id: { not: id },
-      iRegistryId: dto.iRegistryId ?? existing.iRegistryId,
-      apiCategoryId: dto.apiCategoryId ?? existing.apiCategoryId,
-      dataDirectionId: dto.dataDirectionId ?? existing.dataDirectionId,
-      externalFieldPath:dto.externalFieldPath ?? existing.externalFieldPath,
-      version: dto.version ?? existing.version,
-      isDeleted: false,
-    },
-  });
+      const duplicate = await this.repo.findFirst('fieldMapping', {
+        where: {
+          id: { not: id },
+          iRegistryId: dto.iRegistryId ?? existing.iRegistryId,
+          apiCategoryId: dto.apiCategoryId ?? existing.apiCategoryId,
+          dataDirectionId: dto.dataDirectionId ?? existing.dataDirectionId,
+          externalFieldPath: dto.externalFieldPath ?? existing.externalFieldPath,
+          version: dto.version ?? existing.version,
+          isDeleted: false,
+        },
+      });
 
-  if (duplicate) {
-    return ResponseFactory.conflict(
-      'Another field mapping already exists with the same externalFieldPath'
-    );
-  }
+      if (duplicate) {
+        return ResponseFactory.conflict(
+          'Another field mapping already exists with the same externalFieldPath'
+        );
+      }
       const updated = await this.repo.update<any, Partial<UpdateFieldMappingDto>>(
         'fieldMapping',
         { id },
@@ -458,7 +473,7 @@ export class FieldmappingService {
           mappingConfig: dto.mappingConfig ?? existing.mappingConfig,
           version: dto.version ?? existing.version,
           isActive: dto.isActive ?? existing.isActive,
-          isExternalOnlyField:dto.isExternalOnlyField??existing.isExternalOnlyField,
+          isExternalOnlyField: dto.isExternalOnlyField ?? existing.isExternalOnlyField,
 
 
         },
@@ -493,15 +508,20 @@ export class FieldmappingService {
       };
       await this.auditHelper
         .log({
+          entityTypeId: 'fieldMapping',
           entityId: id,
           actionDesc: 'UPDATE',
-          sourceService: 'api-engine-service',
+          sourceService: 'api-engine-svc',
           severity: 'INFO',
           fullAfterData: result,
+          fullBeforeData: existing,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
@@ -525,14 +545,19 @@ export class FieldmappingService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'fieldMapping',
+        entityId: id,
         actionDesc: 'UPDATE',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
 
       throw error;
@@ -585,15 +610,19 @@ export class FieldmappingService {
       // Audit success
       await this.auditHelper
         .log({
+          entityTypeId: 'fieldMapping',
           entityId: foundIds.join(','),
           actionDesc: 'DELETE',
-          sourceService: 'api-engine-service',
+          sourceService: 'api-engine-svc',
           severity: 'INFO',
-          fullAfterData: { deletedIds: foundIds, isDeleted: true },
+          deltaData: { deletedIds: foundIds, isDeleted: true },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch(err =>
           this.logger.error({
@@ -615,14 +644,18 @@ export class FieldmappingService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'fieldMapping',
           actionDesc: 'DELETE',
-          sourceService: 'api-engine-service',
+          sourceService: 'api-engine-svc',
           severity: 'ERROR',
           metadata: { ids: idArray, error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch(err =>
           this.logger.error({
@@ -635,101 +668,97 @@ export class FieldmappingService {
     }
   }
 
- async listFieldMapping(pagination: {
-  page?: number;
-  limit?: number;
-  filters?: Record<string, any>;
-  sortBy?: string;
-  sortOrder?: 'asc' | 'desc';
-  searchTerm?: string;
-  dropdown?: boolean;
-}) {
-  const {
-    page = 1,
-    limit = 10,
-    filters = {},
-    sortBy = 'createdAt',
-    sortOrder = 'desc',
-    searchTerm,
-    dropdown = false,
-  } = pagination;
+  async listFieldMapping(pagination: {
+    page?: number;
+    limit?: number;
+    filters?: Record<string, any>;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    searchTerm?: string;
+    dropdown?: boolean;
+  }) {
+    const {
+      page = 1,
+      limit = 10,
+      filters = {},
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      searchTerm,
+      dropdown = false,
+    } = pagination;
 
-  const { where, orderBy, take, skip, select } = buildQueryOptions({
-    entityName: 'fieldmapping',
-    filters,
-    searchTerm,
-    sortBy,
-    sortOrder,
-    page,
-    limit,
-    dropdown,
-    deletedField: 'isDeleted',
-  });
+    const { where, orderBy, take, skip, select } = buildQueryOptions({
+      entityName: 'fieldmapping',
+      filters,
+      searchTerm,
+      sortBy,
+      sortOrder,
+      page,
+      limit,
+      dropdown,
+      deletedField: 'isDeleted',
+    });
 
-  const finalWhere: any = {
-    ...where,
-    isDeleted: false,
+    const finalWhere: any = {
+      ...where,
+      isDeleted: false,
 
-    apiCategory: { isDeleted: false },
-    dataDirection: { isDeleted: false },
-    insurerRegistry: { isDeleted: false },
+      apiCategory: { isDeleted: false },
+      dataDirection: { isDeleted: false },
+      insurerRegistry: { isDeleted: false },
 
-    OR: [
-      { fieldId: null },
-      {
-        fieldId: { not: null },
-        fieldDictionary: { isDeleted: false },
-      },
-    ],
+      OR: [
+        { fieldId: null },
+        {
+          fieldId: { not: null },
+          fieldDictionary: { isDeleted: false },
+        },
+      ],
 
-    AND: [
-      {
-        OR: [
-          { transformFns: null },
-          { transformFns: { isDeleted: false } },
-        ],
-      },
-    ],
-  };
+      AND: [
+        {
+          OR: [
+            { transformFns: null },
+            { transformFns: { isDeleted: false } },
+          ],
+        },
+      ],
+    };
 
-  const query: any = {
-    where: finalWhere,
-    orderBy,
-    ...(take !== undefined && { take }),
-    ...(skip !== undefined && { skip }),
-  };
+    const query: any = {
+      where: finalWhere,
+      orderBy,
+      ...(take !== undefined && { take }),
+      ...(skip !== undefined && { skip }),
+    };
 
-  if (dropdown) {
-    if (select && Object.keys(select).length > 0) {
-      query.select = select;
+    if (dropdown) {
+      if (select && Object.keys(select).length > 0) {
+        query.select = select;
+      }
+    } else {
+      query.include = {
+        fieldDictionary: true,
+        insurerRegistry: true,
+        apiCategory: true,
+        transformFns: true,
+        dataDirection: true,
+      };
     }
-  } else {
-    query.include = {
-      fieldDictionary: true,
-      insurerRegistry: true,
-      apiCategory: true,
-      transformFns: true,
-      dataDirection: true,
+
+    const [items, total] = await Promise.all([
+      this.repo.findAll<any>('fieldMapping', query),
+      this.repo.count<any>('fieldMapping', finalWhere),
+    ]);
+
+    return {
+      items,
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
+      limit,
     };
   }
-
-  const [items, total] = await Promise.all([
-    this.repo.findAll<any>('fieldMapping', query),
-    this.repo.count<any>('fieldMapping', finalWhere),
-  ]);
-
-  return {
-    items,
-    total,
-    page,
-    totalPages: Math.ceil(total / limit),
-    limit,
-  };
-}
-
-
-
-
 
   async getFieldMappingsForConfig(params: {
     insurerRegistryId: string;
@@ -747,8 +776,8 @@ export class FieldmappingService {
         isDeleted: false,
       },
       include: {
-        fieldDictionary: true,       
-        transformFn: true,            
+        fieldDictionary: true,
+        transformFn: true,
       },
     });
     return { fieldMappings: mappings };

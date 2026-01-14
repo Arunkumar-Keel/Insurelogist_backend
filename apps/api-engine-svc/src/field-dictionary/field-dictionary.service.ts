@@ -118,29 +118,29 @@ export class FieldDictionaryService {
         );
       }
 
-     if (dto.gSubProductId) {
-  const subproduct = await this.grpcValidator.verify(
-    "masters",
-    "getGeneralKeyValueStore",
-    { id: dto.gSubProductId },
-    "general sub product",
-    { returnData: true }
-  );
+      if (dto.gSubProductId) {
+        const subproduct = await this.grpcValidator.verify(
+          "masters",
+          "getGeneralKeyValueStore",
+          { id: dto.gSubProductId },
+          "general sub product",
+          { returnData: true }
+        );
 
-  if (!subproduct) {
-    this.logger.warn(
-      {
-        action: "CREATE_FIELD_DICTIONARY_SUB_PRODUCT_NOT_FOUND",
-        gSubProductId: dto.gSubProductId,
-      },
-      "Sub Product not found for Field Dictionary creation"
-    );
+        if (!subproduct) {
+          this.logger.warn(
+            {
+              action: "CREATE_FIELD_DICTIONARY_SUB_PRODUCT_NOT_FOUND",
+              gSubProductId: dto.gSubProductId,
+            },
+            "Sub Product not found for Field Dictionary creation"
+          );
 
-    return ResponseFactory.notFound(
-      ResponseMessages.FIELD_DICTIONARY.PRODUCT_NOT_FOUND
-    );
-  }
-}
+          return ResponseFactory.notFound(
+            ResponseMessages.FIELD_DICTIONARY.PRODUCT_NOT_FOUND
+          );
+        }
+      }
       // Check duplicate
       const existingField = await this.repo.findFirst("fieldDictionary", {
         gProductId: dto.gProductId,
@@ -177,8 +177,8 @@ export class FieldDictionaryService {
         isRequired: dto.isRequired,
         gProductId: dto.gProductId,
         gSubProductId: dto.gSubProductId,
-        dataSourceType:dto.dataSourceType,
-        dataSourceConfig:dto.dataSourceConfig,
+        dataSourceType: dto.dataSourceType,
+        dataSourceConfig: dto.dataSourceConfig,
         description: dto.description,
         isActive: dto.isActive ?? true,
       });
@@ -195,15 +195,19 @@ export class FieldDictionaryService {
       // AUDIT LOG
       await this.auditHelper
         .log({
+          entityTypeId: 'fieldDictionary',
           entityId: newField.id,
           actionDesc: "CREATE",
-          sourceService: "api-engine-service",
+          sourceService: 'api-engine-svc',
           severity: "INFO",
           fullAfterData: newField,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({
@@ -227,14 +231,18 @@ export class FieldDictionaryService {
       // Error audit log
       await this.auditHelper
         .log({
+          entityTypeId: 'fieldDictionary',
           actionDesc: "CREATE",
-          sourceService: "api-engine-service",
+          sourceService: 'api-engine-svc',
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({
@@ -247,58 +255,58 @@ export class FieldDictionaryService {
     }
   }
 
- async getFieldDictionary(id: string, meta?: any) {
-  try {
-    const field = await this.repo.findActiveById<FieldDictionary>(
-      "fieldDictionary",
-      id
-    );
-
-    if (!field) {
-      this.logger.warn(
-        { action: "GET_FIELD_DICTIONARY_NOT_FOUND", fieldId: id },
-        "Field Dictionary not found"
+  async getFieldDictionary(id: string, meta?: any) {
+    try {
+      const field = await this.repo.findActiveById<FieldDictionary>(
+        "fieldDictionary",
+        id
       );
 
-      return ResponseFactory.notFound(
-        ResponseMessages.FIELD_DICTIONARY.NOT_FOUND
-      );
-    }
+      if (!field) {
+        this.logger.warn(
+          { action: "GET_FIELD_DICTIONARY_NOT_FOUND", fieldId: id },
+          "Field Dictionary not found"
+        );
 
-    const [dataType, widgetType, fieldCategory] = await Promise.all([
-      field.dataTypeId
-        ? this.repo.findFirst("apiEngineKeyValueStore", {
+        return ResponseFactory.notFound(
+          ResponseMessages.FIELD_DICTIONARY.NOT_FOUND
+        );
+      }
+
+      const [dataType, widgetType, fieldCategory] = await Promise.all([
+        field.dataTypeId
+          ? this.repo.findFirst("apiEngineKeyValueStore", {
             id: field.dataTypeId,
             isDeleted: false,
           })
-        : null,
+          : null,
 
-      field.widgetTypeId
-        ? this.repo.findFirst("apiEngineKeyValueStore", {
+        field.widgetTypeId
+          ? this.repo.findFirst("apiEngineKeyValueStore", {
             id: field.widgetTypeId,
             isDeleted: false,
           })
-        : null,
+          : null,
 
-      field.fieldCategoryId
-        ? this.repo.findFirst("apiEngineKeyValueStore", {
+        field.fieldCategoryId
+          ? this.repo.findFirst("apiEngineKeyValueStore", {
             id: field.fieldCategoryId,
             isDeleted: false,
           })
-        : null,
-    ]);
+          : null,
+      ]);
 
-     if (
-  (field?.dataTypeId && !dataType) ||
-  (field?.widgetTypeId && !widgetType) ||
-  (field?.fieldCategoryId && !fieldCategory)
-) {
-  return ResponseFactory.notFound(`KeyValue dependency missing for FieldDictionary: ${id}`);
-}
+      if (
+        (field?.dataTypeId && !dataType) ||
+        (field?.widgetTypeId && !widgetType) ||
+        (field?.fieldCategoryId && !fieldCategory)
+      ) {
+        return ResponseFactory.notFound(`KeyValue dependency missing for FieldDictionary: ${id}`);
+      }
 
-    const [product, subproduct] = await Promise.all([
-      field.gProductId
-        ? safe(
+      const [product, subproduct] = await Promise.all([
+        field.gProductId
+          ? safe(
             this.grpcValidator.verify(
               "masters",
               "GetGeneralKeyValueStore",
@@ -307,9 +315,9 @@ export class FieldDictionaryService {
               { returnData: true }
             )
           )
-        : null,
-      field.gSubProductId
-        ? safe(
+          : null,
+        field.gSubProductId
+          ? safe(
             this.grpcValidator.verify(
               "masters",
               "GetGeneralKeyValueStore",
@@ -318,83 +326,92 @@ export class FieldDictionaryService {
               { returnData: true }
             )
           )
-        : null,
-    ]);
-    if ((field.gProductId && !product) || (field.gSubProductId && !subproduct)) {
-      return ResponseFactory.notFound(
-        ResponseMessages.FIELD_DICTIONARY.NOT_FOUND
+          : null,
+      ]);
+      if ((field.gProductId && !product) || (field.gSubProductId && !subproduct)) {
+        return ResponseFactory.notFound(
+          ResponseMessages.FIELD_DICTIONARY.NOT_FOUND
+        );
+      }
+
+      const responseData = {
+        ...field,
+        product: product ?? null,
+        subproduct: subproduct ?? null,
+        dataType,
+        widgetType,
+        fieldCategory,
+      };
+
+      await this.auditHelper
+        .log({
+          entityTypeId: 'fieldDictionary',
+          entityId: id,
+          actionDesc: "VIEW",
+          sourceService: 'api-engine-svc',
+          severity: "INFO",
+          fullBeforeData: null,
+          deltaData: responseData,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) =>
+          this.logger.error({
+            action: "AUDIT_LOG_FAILED",
+            error: err.message,
+          })
+        );
+
+      this.logger.info(
+        { action: "GET_FIELD_DICTIONARY_SUCCESS", fieldId: id },
+        "Field Dictionary fetched successfully"
       );
+
+      return responseData;
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "GET_FIELD_DICTIONARY_ERROR",
+          fieldId: id,
+          error: error.message,
+          stack: error.stack,
+        },
+        "Error occurred while fetching Field Dictionary"
+      );
+
+      await this.auditHelper
+        .log({
+          entityTypeId: 'fieldDictionary',
+          entityId: id,
+          actionDesc: "VIEW",
+          sourceService: 'api-engine-svc',
+          severity: "ERROR",
+          fullBeforeData: null,
+          fullAfterData: null,
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) =>
+          this.logger.error({
+            action: "AUDIT_LOG_FAILED",
+            error: err.message,
+          })
+        );
+
+      throw error;
     }
-
-    const responseData = {
-      ...field,
-      product: product ?? null,
-      subproduct: subproduct ?? null,
-      dataType,
-      widgetType,
-      fieldCategory,
-    };
-
-    await this.auditHelper
-      .log({
-        entityId: id,
-        actionDesc: "VIEW",
-        sourceService: "api-engine-service",
-        severity: "INFO",
-        fullBeforeData: null,
-        fullAfterData: responseData,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      })
-      .catch((err) =>
-        this.logger.error({
-          action: "AUDIT_LOG_FAILED",
-          error: err.message,
-        })
-      );
-
-    this.logger.info(
-      { action: "GET_FIELD_DICTIONARY_SUCCESS", fieldId: id },
-      "Field Dictionary fetched successfully"
-    );
-
-    return responseData;
-  } catch (error) {
-    this.logger.error(
-      {
-        action: "GET_FIELD_DICTIONARY_ERROR",
-        fieldId: id,
-        error: error.message,
-        stack: error.stack,
-      },
-      "Error occurred while fetching Field Dictionary"
-    );
-
-    await this.auditHelper
-      .log({
-        actionDesc: "VIEW",
-        sourceService: "api-engine-service",
-        severity: "ERROR",
-        fullBeforeData: null,
-        fullAfterData: null,
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      })
-      .catch((err) =>
-        this.logger.error({
-          action: "AUDIT_LOG_FAILED",
-          error: err.message,
-        })
-      );
-
-    throw error;
   }
-}
 
 
   async updateFieldDictionary(
@@ -569,8 +586,8 @@ export class FieldDictionaryService {
           isRequired: dto.isRequired ?? existing.isRequired,
           gProductId: dto.gProductId ?? existing.gProductId,
           gSubProductId: dto.gSubProductId ?? existing.gSubProductId,
-          dataSourceType:dto.dataSourceType?? existing.dataSourceType,
-          dataSourceConfig:dto.dataSourceConfig?? existing.dataSourceConfig,
+          dataSourceType: dto.dataSourceType ?? existing.dataSourceType,
+          dataSourceConfig: dto.dataSourceConfig ?? existing.dataSourceConfig,
           description: dto.description ?? existing.description,
           isActive: dto.isActive ?? existing.isActive,
         }
@@ -579,23 +596,23 @@ export class FieldDictionaryService {
       const [dataType, widgetType, fieldCategory] = await Promise.all([
         updated.dataTypeId
           ? this.repo.findFirst("apiEngineKeyValueStore", {
-              id: updated.dataTypeId,
-              isDeleted: false,
-            })
+            id: updated.dataTypeId,
+            isDeleted: false,
+          })
           : null,
 
         updated.widgetTypeId
           ? this.repo.findFirst("apiEngineKeyValueStore", {
-              id: updated.widgetTypeId,
-              isDeleted: false,
-            })
+            id: updated.widgetTypeId,
+            isDeleted: false,
+          })
           : null,
 
         updated.fieldCategoryId
           ? this.repo.findFirst("apiEngineKeyValueStore", {
-              id: updated.fieldCategoryId,
-              isDeleted: false,
-            })
+            id: updated.fieldCategoryId,
+            isDeleted: false,
+          })
           : null,
       ]);
 
@@ -609,15 +626,20 @@ export class FieldDictionaryService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'fieldDictionary',
           entityId: id,
           actionDesc: "UPDATE",
-          sourceService: "api-engine-service",
+          sourceService: 'api-engine-svc',
           severity: "INFO",
           fullAfterData: result,
+          fullBeforeData: existing,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -641,14 +663,19 @@ export class FieldDictionaryService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'fieldDictionary',
+        entityId: id,
         actionDesc: "UPDATE",
-        sourceService: "api-engine-service",
+        sourceService: 'api-engine-svc',
         severity: "ERROR",
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
 
       throw error;
@@ -656,91 +683,140 @@ export class FieldDictionaryService {
   }
 
   async deleteFieldDictionary(ids: string[] | string, meta?: any) {
-    const idArray = Array.isArray(ids)
-      ? ids.filter(Boolean)
-      : ids
+    try {
+      const idArray = Array.isArray(ids)
+        ? ids.filter(Boolean)
+        : ids
           .split(",")
           .map((id) => id.trim())
           .filter(Boolean);
 
-    const existing = await this.repo.findAll<any>("fieldDictionary", {
-      where: { id: { in: idArray }, isDeleted: false },
-    });
+      const existing = await this.repo.findAll<any>("fieldDictionary", {
+        where: { id: { in: idArray }, isDeleted: false },
+      });
 
-    const foundIds = existing.map((field) => field.id);
-    const notFoundIds = idArray.filter((id) => !foundIds.includes(id));
+      const foundIds = existing.map((field) => field.id);
+      const notFoundIds = idArray.filter((id) => !foundIds.includes(id));
 
-    if (notFoundIds.length > 0) {
-      return ResponseFactory.notFound(
-        `Field Dictionary entries with IDs ${notFoundIds.join(", ")} not found or already deleted.`
-      );
-    }
+      if (notFoundIds.length > 0) {
+        this.logger.warn(
+          { action: 'DELETE_FIELD_DICTIONARY_NOT_FOUND', notFoundIds },
+          'Some Field Dictionary IDs not found or already deleted'
+        );
+        return ResponseFactory.notFound(
+          `Field Dictionary entries with IDs ${notFoundIds.join(", ")} not found or already deleted.`
+        );
+      }
 
-    await Promise.all(
-      foundIds.map((id) =>
-        this.repo.update(
-          "fieldDictionary",
-          { id },
-          { isDeleted: true, updatedAt: new Date() }
+      await Promise.all(
+        foundIds.map((id) =>
+          this.repo.update(
+            "fieldDictionary",
+            { id },
+            { isDeleted: true, updatedAt: new Date() }
+          )
         )
-      )
-    );
-
-    return ResponseFactory.success(
-      { deletedIds: foundIds },
-      ResponseMessages.FIELD_DICTIONARY.DELETE_SUCCESS ||
+      );
+      await this.auditHelper.log({
+        entityTypeId: 'fieldDictionary',
+        entityId: foundIds.join(','),
+        actionDesc: 'DELETE',
+        sourceService: 'api-engine-svc',
+        severity: 'INFO',
+        deltaData: { deletedIds: foundIds },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      });
+      this.logger.info(
+        { action: 'DELETE_FIELD_DICTIONARY_SUCCESS', deletedIds: foundIds },
+        `Deleted ${foundIds.length} Field Dictionary successfully`
+      );
+      return ResponseFactory.success(
+        { deletedIds: foundIds },
+        ResponseMessages.FIELD_DICTIONARY.DELETE_SUCCESS ||
         "Field Dictionary deleted successfully."
-    );
+      );
+    } catch (error) {
+      this.logger.error(
+        { action: 'DELETE_FIELD_DICTIONARY_ERROR', ids, error: error.message, stack: error.stack },
+        'Error occurred while deleting field dictionary'
+      );
+
+      await this.auditHelper.log({
+        entityTypeId: 'fieldDictionary',
+        entityId: Array.isArray(ids) ? ids.join(',') : ids,
+        actionDesc: 'DELETE',
+        sourceService: 'api-engine-svc',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch(err =>
+        this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
+      );
+
+      throw error;
+    }
   }
 
- async listFieldDictionary(pagination: {
-  page?: number;
-  limit?: number;
-  filters?: Record<string, any>;
-  sortBy?: string;
-  sortOrder?: "asc" | "desc";
-  searchTerm?: string;
-  dropdown?: boolean;
-}) {
-  const {
-    page = 1,
-    limit = 10,
-    filters = {},
-    sortBy = "createdAt",
-    sortOrder = "desc",
-    searchTerm,
-    dropdown = false,
-  } = pagination;
+  async listFieldDictionary(pagination: {
+    page?: number;
+    limit?: number;
+    filters?: Record<string, any>;
+    sortBy?: string;
+    sortOrder?: "asc" | "desc";
+    searchTerm?: string;
+    dropdown?: boolean;
+  }) {
+    const {
+      page = 1,
+      limit = 10,
+      filters = {},
+      sortBy = "createdAt",
+      sortOrder = "desc",
+      searchTerm,
+      dropdown = false,
+    } = pagination;
 
-  const { where, orderBy, take, skip } = buildQueryOptions({
-    entityName: "fielddictionary",
-    filters,
-    searchTerm,
-    sortBy,
-    sortOrder,
-    page,
-    limit,
-    dropdown: false, 
-    deletedField: "isDeleted",
-  });
+    const { where, orderBy, take, skip } = buildQueryOptions({
+      entityName: "fielddictionary",
+      filters,
+      searchTerm,
+      sortBy,
+      sortOrder,
+      page,
+      limit,
+      dropdown: false,
+      deletedField: "isDeleted",
+    });
 
-  where.isDeleted = false;
+    where.isDeleted = false;
 
-  const query: any = { where, orderBy, include: { dataType: true, widgetType: true, fieldCategory: true } };
+    const query: any = { where, orderBy, include: { dataType: true, widgetType: true, fieldCategory: true } };
 
- 
-  const [items] = await Promise.all([
-    this.repo.findAll<any>("fieldDictionary", query),
-    this.repo.count<any>("fieldDictionary", where),
-  ]);
 
-  const validatedItems = (
-    await Promise.all(
-      items.map(async (item) => {
-        try {
-          const [product, subproduct] = await Promise.all([
-            item.gProductId
-              ? safe(
+    const [items] = await Promise.all([
+      this.repo.findAll<any>("fieldDictionary", query),
+      this.repo.count<any>("fieldDictionary", where),
+    ]);
+
+    const validatedItems = (
+      await Promise.all(
+        items.map(async (item) => {
+          try {
+            const [product, subproduct] = await Promise.all([
+              item.gProductId
+                ? safe(
                   this.grpcValidator.verify(
                     "masters",
                     "GetGeneralKeyValueStore",
@@ -749,9 +825,9 @@ export class FieldDictionaryService {
                     { returnData: true }
                   )
                 )
-              : null,
-            item.gSubProductId
-              ? safe(
+                : null,
+              item.gSubProductId
+                ? safe(
                   this.grpcValidator.verify(
                     "masters",
                     "GetGeneralKeyValueStore",
@@ -760,75 +836,75 @@ export class FieldDictionaryService {
                     { returnData: true }
                   )
                 )
-              : null,
-          ]);
+                : null,
+            ]);
 
-          const [dataType, widgetType, fieldCategory] = await Promise.all([
-            item.dataTypeId
-              ? this.repo.findFirst("apiEngineKeyValueStore", { id: item.dataTypeId, isDeleted: false })
-              : null,
-            item.widgetTypeId
-              ? this.repo.findFirst("apiEngineKeyValueStore", { id: item.widgetTypeId, isDeleted: false })
-              : null,
-            item.fieldCategoryId
-              ? this.repo.findFirst("apiEngineKeyValueStore", { id: item.fieldCategoryId, isDeleted: false })
-              : null,
-          ]);
+            const [dataType, widgetType, fieldCategory] = await Promise.all([
+              item.dataTypeId
+                ? this.repo.findFirst("apiEngineKeyValueStore", { id: item.dataTypeId, isDeleted: false })
+                : null,
+              item.widgetTypeId
+                ? this.repo.findFirst("apiEngineKeyValueStore", { id: item.widgetTypeId, isDeleted: false })
+                : null,
+              item.fieldCategoryId
+                ? this.repo.findFirst("apiEngineKeyValueStore", { id: item.fieldCategoryId, isDeleted: false })
+                : null,
+            ]);
 
-          if (
-            (item.gProductId && !product) ||
-            (item.gSubProductId && !subproduct) ||
-            (item.dataTypeId && !dataType) ||
-            (item.widgetTypeId && !widgetType) ||
-            (item.fieldCategoryId && !fieldCategory)
-          ) {
+            if (
+              (item.gProductId && !product) ||
+              (item.gSubProductId && !subproduct) ||
+              (item.dataTypeId && !dataType) ||
+              (item.widgetTypeId && !widgetType) ||
+              (item.fieldCategoryId && !fieldCategory)
+            ) {
+              this.logger.warn(
+                {
+                  fieldDictionaryId: item.id,
+                  gProductId: item.gProductId,
+                  gSubProductId: item.gSubProductId,
+                  dataTypeId: item.dataTypeId,
+                  widgetTypeId: item.widgetTypeId,
+                  fieldCategoryId: item.fieldCategoryId,
+                },
+                "Skipping fieldDictionary due to missing dependencies"
+              );
+              return null;
+            }
+
+            return {
+              ...item,
+              product: product ? { id: product.id, keyName: product.keyName } : null,
+              subproduct: subproduct ? { id: subproduct.id, keyName: subproduct.keyName } : null,
+              dataType,
+              widgetType,
+              fieldCategory,
+            };
+          } catch (err) {
             this.logger.warn(
-              {
-                fieldDictionaryId: item.id,
-                gProductId: item.gProductId,
-                gSubProductId: item.gSubProductId,
-                dataTypeId: item.dataTypeId,
-                widgetTypeId: item.widgetTypeId,
-                fieldCategoryId: item.fieldCategoryId,
-              },
-              "Skipping fieldDictionary due to missing dependencies"
+              { fieldDictionaryId: item.id, error: err.message },
+              "Skipping fieldDictionary due to validation error"
             );
             return null;
           }
+        })
+      )
+    ).filter(Boolean);
 
-          return {
-            ...item,
-            product: product ? { id: product.id, keyName: product.keyName } : null,
-            subproduct: subproduct ? { id: subproduct.id, keyName: subproduct.keyName } : null,
-            dataType,
-            widgetType,
-            fieldCategory,
-          };
-        } catch (err) {
-          this.logger.warn(
-            { fieldDictionaryId: item.id, error: err.message },
-            "Skipping fieldDictionary due to validation error"
-          );
-          return null;
-        }
-      })
-    )
-  ).filter(Boolean);
+    const responseItems = dropdown
+      ? validatedItems.map((i) => ({ id: i.id, label: i.label, name: i.name }))
+      : validatedItems;
 
-  const responseItems = dropdown
-    ? validatedItems.map((i) => ({ id: i.id, label: i.label, name: i.name }))
-    : validatedItems;
+    const total = responseItems.length;
 
-  const total = responseItems.length;
-
-  return {
-    items: responseItems,
-    total,
-    page,
-    limit,
-    totalPages: limit > 0 ? Math.ceil(total / limit) : 1,
-  };
-}
+    return {
+      items: responseItems,
+      total,
+      page,
+      limit,
+      totalPages: limit > 0 ? Math.ceil(total / limit) : 1,
+    };
+  }
 
 
 }

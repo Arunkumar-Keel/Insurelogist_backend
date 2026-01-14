@@ -198,6 +198,7 @@ export class ApiEndpointsService {
 
       await this.auditHelper.log({
         entityTypeId: 'apiEndpoint',
+        entityId:id,
         actionDesc: 'VIEW',
         sourceService: 'api-engine-svc',
         severity: 'ERROR',
@@ -340,6 +341,7 @@ export class ApiEndpointsService {
       throw error;
     }
   }
+  
   async deleteApiEndPoint(ids: string[] | string, meta?: any) {
     try {
       const idArray = Array.isArray(ids)
