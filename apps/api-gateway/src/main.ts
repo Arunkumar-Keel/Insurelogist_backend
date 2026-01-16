@@ -15,11 +15,16 @@ import { join } from "path";
 
 async function bootstrap() {
   const app = await NestFactory.create(ApiGatewayModule);
+  const configService = app.get(ConfigService);
+
+  const rawOrigins = configService.get<string>("ALLOWED_ORIGINS");
+  const origins =
+    rawOrigins && rawOrigins.trim().length > 0
+      ? rawOrigins.split(",").map((o) => o.trim())
+      : ["http://localhost:3000"];
 
   app.enableCors({
-    origin: process.env.ALLOWED_ORIGINS?.split(",") || [
-      "http://localhost:3000",
-    ],
+    origin: origins,
     credentials: true,
     maxAge: 3600,
   });
@@ -61,8 +66,7 @@ async function bootstrap() {
       { path: "uploads/(.*)", method: RequestMethod.ALL },
     ],
   });
-
-  const configService = app.get(ConfigService);
+  
   const port = configService.get<number>("PORT") ?? 3000;
 
   SwaggerDocumentationConfig.setupSwagger(app);
