@@ -34,6 +34,7 @@ export class FieldDictionaryService {
   ...dto,
   constraints: JSON.stringify(dto.constraints || {}),
   widgetOptions: JSON.stringify(dto.widgetOptions || {}),
+  dataSourceConfig:JSON.stringify(dto.dataSourceConfig || {}),
  meta
 
 };
@@ -49,6 +50,8 @@ export class FieldDictionaryService {
     ...dto,
       constraints: JSON.stringify(dto.constraints), 
        widgetOptions: JSON.stringify(dto.widgetOptions),
+        dataSourceConfig:JSON.stringify(dto.dataSourceConfig || {}),
+
     meta
   };
       return await firstValueFrom(this.grpcService.updateFieldDictionary(payload));

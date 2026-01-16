@@ -24,3 +24,20 @@ export interface GeneralCategoryRelation {
   updatedBy:string;
   deletedAt?:Date;
 }
+export interface KeyValueNode {
+  id: string;
+  keyName: string;
+  parentKeyId: string | null;
+  code?: string;        
+  categoryId?: string;  
+  sortOrder?: number;   
+  children?: KeyValueNode[]; 
+}
+
+export interface GeneralKeyValueStoreRecord {
+  id: string;
+  keyName: string;
+  parentKeyId: string | null;
+  categoryId: string;
+  sortOrder?: number;
+}

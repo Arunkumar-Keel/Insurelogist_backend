@@ -1,7 +1,7 @@
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import { ClientsProviderAsyncOptions, Transport } from "@nestjs/microservices";
 import { join } from "path";
-import { GRPC_CHANNEL_OPTIONS } from "@app/shared";
+import { GRPC_CHANNEL_OPTIONS, GRPC_CLIENT_OPTIONS } from "@app/shared";
 
 export interface GrpcRegistrationConfig {
   name: string;
@@ -80,8 +80,7 @@ export function createGrpcRegistrations(): ClientsProviderAsyncOptions[] {
             package: config.packageName,
             protoPath: join(process.cwd(), `proto/${config.protoFileName}`),
             url,
-            channelOptions: GRPC_CHANNEL_OPTIONS,
-            connectTimeout: 10_000
+            channelOptions: GRPC_CLIENT_OPTIONS
           },
         };
       },

@@ -34,18 +34,29 @@ export function getValue(obj: any, path: string): any {
   return current;
 }
 
+
 export function normalizeFieldPath(path: string, internalData: any): string {
   if (!path) return path;
 
   const normalized = path.replace(/\[(\d+)\]/g, '.$1');
   const parts = normalized.split('.');
 
+  // First, try exact match
   for (let i = 0; i < parts.length; i++) {
     const sub = parts.slice(i).join('.');
     if (getValue(internalData, sub) !== undefined) return sub;
   }
 
-  const leaf = parts[parts.length - 1];
+  // If exact match fails, try case-insensitive search
   const allPaths = flattenPaths(internalData);
-  return allPaths.find(p => p.endsWith(`.${leaf}`) || p === leaf) || path;
+  
+  // Try to match the leaf (last part) case-insensitively
+  const leaf = parts[parts.length - 1];
+  const matchedPath = allPaths.find(p => {
+    const pathLeaf = p.split('.').pop();
+    // Check both pathLeaf and leaf exist before comparing
+    return pathLeaf && leaf && pathLeaf.toLowerCase() === leaf.toLowerCase();
+  });
+
+  return matchedPath || path;
 }

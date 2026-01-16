@@ -14,4 +14,6 @@ export class FieldDictionary {
     description?: string;
     isActive?: boolean;
     isDeleted?:boolean;
+    dataSourceType?:string;
+    dataSourceConfig?:Record<string, any>;
 }

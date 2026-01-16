@@ -9,7 +9,8 @@ export class Msg91Service {
   private readonly authKey = process.env.MSG91_AUTH_KEY;
   private readonly templateId = process.env.MSG91_TEMPLATE_ID;
  private readonly otpLength = Number(process.env.MSG91_OTP_LENGTH) || 6;
- 
+  private readonly expiry = Number(process.env.MSG91_EXPIRY) || 6;
+
   async sendOtp(params: {
     mobile: string;
     otpLength: number;
@@ -20,18 +21,19 @@ export class Msg91Service {
         params: {
           mobile: params.mobile,
           otp_length: this.otpLength,
-          otp_expiry: params.expiry,
+          otp_expiry: this.expiry,
           template_id: this.templateId,
           authkey: this.authKey,
           realTimeResponse: 1, 
         },
          data: {
          
-          expiry: params.expiry,
+          expiry: this.expiry,
          
         },
       });
-
+      console.log(response.data,"responseeee")
+console.log(response,"bhbbhhbbhhb")
       return response.data;
     } catch (error) {
      
@@ -75,6 +77,7 @@ async resendOtp(params: {
   retryType?: 'text' | 'voice';
 }) {
   try {
+    console.log(params.retryType,"retryType")
     const formattedMobile = params.mobile.startsWith('+')
       ? params.mobile.slice(1)
       : params.mobile;

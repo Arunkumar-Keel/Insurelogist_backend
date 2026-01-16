@@ -136,9 +136,9 @@ export class WorkflowBindingService {
 
  async getWorkflowBinding(id: string, meta?: any) {
     try {
-      const workflowBinding = await this.repo.findFirst<WorkflowBinding>(
+      const workflowBinding = await this.repo.findActiveById<WorkflowBinding>(
         "workflowBinding",
-        { id, isDeleted: false },
+        id, 
         undefined,
         { workflowStep: true, bindingType: true }
       );

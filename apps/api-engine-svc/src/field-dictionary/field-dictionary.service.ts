@@ -105,7 +105,6 @@ export class FieldDictionaryService {
         "general product",
         { returnData: true }
       );
-
       if (!product) {
         this.logger.warn(
           {
@@ -119,27 +118,29 @@ export class FieldDictionaryService {
         );
       }
 
-      const subproduct = await this.grpcValidator.verify(
-        "masters",
-        "getGeneralKeyValueStore",
-        { id: dto.gSubProductId },
-        "general product",
-        { returnData: true }
-      );
+     if (dto.gSubProductId) {
+  const subproduct = await this.grpcValidator.verify(
+    "masters",
+    "getGeneralKeyValueStore",
+    { id: dto.gSubProductId },
+    "general sub product",
+    { returnData: true }
+  );
 
-      if (!subproduct) {
-        this.logger.warn(
-          {
-            action: "CREATE_FIELD_DICTIONARY_PRODUCT_NOT_FOUND",
-            gProductId: dto.gSubProductId,
-          },
-          "sub Product not found for Field Dictionary creation"
-        );
-        return ResponseFactory.notFound(
-          ResponseMessages.FIELD_DICTIONARY.PRODUCT_NOT_FOUND
-        );
-      }
+  if (!subproduct) {
+    this.logger.warn(
+      {
+        action: "CREATE_FIELD_DICTIONARY_SUB_PRODUCT_NOT_FOUND",
+        gSubProductId: dto.gSubProductId,
+      },
+      "Sub Product not found for Field Dictionary creation"
+    );
 
+    return ResponseFactory.notFound(
+      ResponseMessages.FIELD_DICTIONARY.PRODUCT_NOT_FOUND
+    );
+  }
+}
       // Check duplicate
       const existingField = await this.repo.findFirst("fieldDictionary", {
         gProductId: dto.gProductId,
@@ -176,6 +177,8 @@ export class FieldDictionaryService {
         isRequired: dto.isRequired,
         gProductId: dto.gProductId,
         gSubProductId: dto.gSubProductId,
+        dataSourceType:dto.dataSourceType,
+        dataSourceConfig:dto.dataSourceConfig,
         description: dto.description,
         isActive: dto.isActive ?? true,
       });
@@ -246,9 +249,9 @@ export class FieldDictionaryService {
 
  async getFieldDictionary(id: string, meta?: any) {
   try {
-    const field = await this.repo.findFirst<FieldDictionary>(
+    const field = await this.repo.findActiveById<FieldDictionary>(
       "fieldDictionary",
-      { id, isDeleted: false }
+      id
     );
 
     if (!field) {
@@ -285,15 +288,13 @@ export class FieldDictionaryService {
         : null,
     ]);
 
-    if (!dataType || !widgetType || !fieldCategory) {
-      this.logger.warn(
-        { action: "GET_FIELD_DICTIONARY_KV_MISSING", fieldId: id },
-        "Required key-value dependencies missing"
-      );
-      return ResponseFactory.notFound(
-        ResponseMessages.FIELD_DICTIONARY.NOT_FOUND
-      );
-    }
+     if (
+  (field?.dataTypeId && !dataType) ||
+  (field?.widgetTypeId && !widgetType) ||
+  (field?.fieldCategoryId && !fieldCategory)
+) {
+  return ResponseFactory.notFound(`KeyValue dependency missing for FieldDictionary: ${id}`);
+}
 
     const [product, subproduct] = await Promise.all([
       field.gProductId
@@ -319,7 +320,6 @@ export class FieldDictionaryService {
           )
         : null,
     ]);
-
     if ((field.gProductId && !product) || (field.gSubProductId && !subproduct)) {
       return ResponseFactory.notFound(
         ResponseMessages.FIELD_DICTIONARY.NOT_FOUND
@@ -569,6 +569,8 @@ export class FieldDictionaryService {
           isRequired: dto.isRequired ?? existing.isRequired,
           gProductId: dto.gProductId ?? existing.gProductId,
           gSubProductId: dto.gSubProductId ?? existing.gSubProductId,
+          dataSourceType:dto.dataSourceType?? existing.dataSourceType,
+          dataSourceConfig:dto.dataSourceConfig?? existing.dataSourceConfig,
           description: dto.description ?? existing.description,
           isActive: dto.isActive ?? existing.isActive,
         }

@@ -52,6 +52,7 @@ service MasterManagementService  {
   rpc ListCategoryValue(ListCategoryKeyValueRequest) returns (CategoryKeyList);
   rpc UpdateCategoryKeyValue(UpdateCategoryKeyValueRequest) returns (CreateKeyValueCategoryResponse);
   rpc DeleteCategoryKeyValue(DeleteCategoryKeyValueRequest) returns (Empty);
+  rpc GetGeneralKeyValueCategoryProduct(GetCategoryKeyValueProductRequest) returns (GetGeneralKeyValueCategoryProductResponse);
 
   rpc CreateKeyValueStore(CreateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
   rpc UpdateKeyValueStore(UpdateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
@@ -1400,3 +1401,23 @@ optional  bool isActive = 5;
   
 }
 
+message GetCategoryKeyValueProductRequest {
+  string code = 1;
+  optional int32 maxDepth = 2;
+}
+
+message KeyValueNode {
+  string id = 1;
+  string keyName = 2;
+  string parentKeyId = 3;
+  string code = 4;
+  string categoryId = 5;
+  repeated KeyValueNode children = 6;
+}
+
+message GetGeneralKeyValueCategoryProductResponse {
+ string id = 1;
+  string code = 2;
+  string categoryName = 3;
+  repeated KeyValueNode children = 4;
+}

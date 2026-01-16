@@ -68,3 +68,8 @@ export class UpdateGeneralKeyValueCategoryDto {
   isActive?: boolean;
 }
 
+export class ListGeneralKeyValueCategoryProductDto {
+  @ApiProperty({ description: "code", required: true })
+  @IsString()
+  code: string;
+}

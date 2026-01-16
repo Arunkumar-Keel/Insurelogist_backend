@@ -155,9 +155,9 @@ export class ApiEngineKeyValueStoreService {
   async getApiEngineKeyValueStore(id: string, meta?: any) {
     try {
 
-      const store = await this.repo.findFirst<ApiEngineKeyValueStore>(
+      const store = await this.repo.findActiveById<ApiEngineKeyValueStore>(
         'apiEngineKeyValueStore',
-        { id, isDeleted: false }
+        id,
       );
 
       if (!store) {
@@ -166,9 +166,9 @@ export class ApiEngineKeyValueStoreService {
 
       }
 
-      const category = await this.repo.findFirst<ApiEngineKeyValueCategory>(
+      const category = await this.repo.findActiveById<ApiEngineKeyValueCategory>(
         'apiEngineKeyValueCategory',
-        { id: store.categoryId, isDeleted: false }
+         store.categoryId, 
       );
       this.logger.info(
         { action: 'GET_KEY_VALUE_STORE_SUCCESS', storeId: id },
