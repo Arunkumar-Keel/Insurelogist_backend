@@ -113,7 +113,7 @@ export class BodyTypeService {
         name: bodyType.name,
         user: meta?.userId,
       });
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'motorBodyType',
         actionDesc: 'VIEW',
         entityId: bodyType.id,
@@ -136,7 +136,7 @@ export class BodyTypeService {
         stack: error.stack,
         id,
       });
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'motorBodyType',
         actionDesc: 'VIEW',
         entityId: id,
@@ -392,6 +392,10 @@ export class BodyTypeService {
     }
   }
 
+private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
 
 
 }

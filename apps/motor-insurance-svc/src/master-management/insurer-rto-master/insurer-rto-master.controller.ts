@@ -8,14 +8,15 @@ export class InsurerRtoMasterController {
   constructor(private readonly insurerRtoMasterService: InsurerRtoMasterService) {}
 
   @GrpcMethod('MotorInsuranceService', 'CreateInsurerRto')
-  async createInsurerRto(data: CreateInsurerRtoDto) {
+  async createInsurerRto(data: CreateInsurerRtoDto& { meta?: any }) {
     const created = await this.insurerRtoMasterService.createRto(data);
     return { rto: created };
   }
 
   @GrpcMethod('MotorInsuranceService', 'GetInsurerRto')
-  async getRto({ id }: { id: string }) {
-    const rto = await this.insurerRtoMasterService.getRto(id);
+  async getRto(payload: { id: string,meta?: any }) {
+        const { id, meta } = payload;
+    const rto = await this.insurerRtoMasterService.getRto(id,meta);
     return { rto };
   }
 
@@ -59,15 +60,15 @@ export class InsurerRtoMasterController {
    }
 
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerRto')
-  async updateRto(data: { id: string } & UpdateInsurerRtoDto) {
+  async updateRto(data: { id: string,meta?:any } & UpdateInsurerRtoDto) {
     const { id, ...dto } = data;
     const updated = await this.insurerRtoMasterService.updateRto(id, dto);
     return { rto: updated };
   }
 
   @GrpcMethod('MotorInsuranceService', 'DeleteInsurerRto')
-  async deleteRto(data: { ids: string[]; deletedBy?: string }) {
-    const result = await this.insurerRtoMasterService.deleteRtos(data.ids, data.deletedBy);
-    return { deletedCount: result.count };
+  async deleteRto(data: { ids: string[]; deletedBy?: string,meta?:any }) {
+    const result = await this.insurerRtoMasterService.deleteRtos(data.ids, data.meta);
+    return {};
   }
 }

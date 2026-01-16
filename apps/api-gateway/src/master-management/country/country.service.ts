@@ -9,7 +9,7 @@ import { FileUploadService } from '@app/shared/uploads/file-upload/file-upload.s
 import { ResponseFactory } from '@app/shared';
 
 interface IMasterManagementServiceGrpc {
-  createGeneralCountry(data: CreateGeneralCountryDto): Observable<CountryValue>;
+  createGeneralCountry(data: CreateGeneralCountryDto,meta?: Record<string, any>): Observable<CountryValue>;
   listGeneralCountries(data: {
     page: number;
     limit: number;

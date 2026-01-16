@@ -61,16 +61,19 @@ export class InsurerVehicleBodyTypeService {
       });
       await this.auditHelper
         .log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+          entityTypeId: 'insurerBodyType',
           entityId: bodyType.id,
           actionDesc: "CREATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
-          fullAfterData: bodyType,
+          deltaData: bodyType,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
       return {
@@ -87,15 +90,18 @@ export class InsurerVehicleBodyTypeService {
       });
       await this.auditHelper
         .log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+          entityTypeId: 'insurerBodyType',
           actionDesc: "CREATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
@@ -150,17 +156,20 @@ export class InsurerVehicleBodyTypeService {
         name: bodyType.name,
         user: meta?.userId,
       });
-      await this.auditHelper
-        .log({
+      await this.logAudit({
+          entityTypeId: 'insurerBodyType',
           actionDesc: "VIEW",
           entityId: bodyType.id,
-          sourceService: "master-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
-          fullAfterData: bodyType,
+          deltaData: bodyType,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
       return {
@@ -175,17 +184,20 @@ export class InsurerVehicleBodyTypeService {
         stack: error.stack,
         id,
       });
-      await this.auditHelper
-        .log({
+      await this.logAudit({
+          entityTypeId: 'insurerBodyType',
           actionDesc: "VIEW",
           entityId: id,
-          sourceService: "master-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
@@ -254,9 +266,10 @@ export class InsurerVehicleBodyTypeService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerBodyType',
           actionDesc: "UPDATE",
           entityId: updated.id,
-          sourceService: "master-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
           fullBeforeData: existing,
           fullAfterData: updated,
@@ -264,6 +277,9 @@ export class InsurerVehicleBodyTypeService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
@@ -281,14 +297,18 @@ export class InsurerVehicleBodyTypeService {
       });
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerBodyType',
           actionDesc: "UPDATE",
-          sourceService: "master-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
@@ -297,119 +317,119 @@ export class InsurerVehicleBodyTypeService {
   }
 
   async listVehicleBodyType(filters: {
-  page: number;
-  limit: number;
-  searchTerm?: string;
-  sortBy?: string;
-  sortOrder?: "asc" | "desc";
-  isActive?: boolean;
-  dropdown?: boolean;
-}) {
-  const {
-    page,
-    limit,
-    searchTerm,
-    sortBy = "createdAt",
-    sortOrder = "desc",
-    isActive,
-    dropdown = false,
-  } = filters;
-
-  const skip = dropdown ? undefined : (page - 1) * limit;
-  const take = dropdown ? undefined : limit;
-
-  const allowedSortFields = ["name", "code", "createdAt", "updatedAt"];
-  const orderField = allowedSortFields.includes(sortBy)
-    ? sortBy
-    : "createdAt";
-  const orderDirection = sortOrder === "asc" ? "asc" : "desc";
-
-  const where: any = { isDeleted: false };
-  if (isActive !== undefined) where.isActive = isActive;
-  if (searchTerm) {
-    where.OR = [
-      { name: { contains: searchTerm, mode: "insensitive" } },
-      { code: { contains: searchTerm, mode: "insensitive" } },
-    ];
-  }
-
-  const [items, totalItems]: any = await Promise.all([
-    this.repo.findAll("insurerBodyType", {
-      skip,
-      take,
-      where,
-      orderBy: { [orderField]: orderDirection },
-    }),
-    dropdown ? Promise.resolve(0) : this.repo.count("insurerBodyType", where),
-  ]);
-
-  const gInsurerIds = [...new Set(items.map((item) => item.gInsurerId).filter(Boolean))];
-  const mBodyTypeIds = [...new Set(items.map((item) => item.mBodyTypeId).filter(Boolean))];
-
-  const [insurers, motorBodyTypes] = await Promise.all([
-    Promise.all(
-      gInsurerIds.map((id) =>
-        this.grpcValidator
-          .verify("masters", "GetInsurer", { id }, "insurer master", {
-            returnData: true,
-          })
-          .catch(() => null)
-      )
-    ),
-    Promise.all(
-      mBodyTypeIds.map((id) =>
-        this.grpcValidator
-          .verify("masters", "GetBodyType", { id }, "base motor body style", {
-            returnData: true,
-          })
-          .catch(() => null)
-      )
-    ),
-  ]);
-
-  const enhancedItems = items.map((item) => {
-    const insurer = insurers.find((i) => i && i.id === item.gInsurerId);
-    const motorBodyType = motorBodyTypes.find((m) => m && m.id === item.mBodyTypeId);
-
-    return {
-      ...item,
-      generalInsurerName: insurer?.companyName || null,
-      motorBodyTypeName: motorBodyType?.name || null,
-    };
-  });
-
-  const validItems = enhancedItems.filter((item) => {
-    return item.generalInsurerName && item.motorBodyTypeName;
-  });
-
-  const responseItems = validItems.map((item) =>
-    dropdown
-      ? {
-        id: item.id,
-        name: item.name,
-        code: item.code,
-        generalInsurerName: item.generalInsurerName,
-        motorBodyTypeName: item.motorBodyTypeName,
-      }
-      : item
-  );
-
-  return dropdown
-    ? {
-      items: responseItems,
-      totalItems: responseItems.length,
-      currentPage: 1,
-      totalPages: 1,
-      limit: responseItems.length,
-    }
-    : {
-      items: responseItems,
-      totalItems: responseItems.length, 
-      currentPage: page,
-      totalPages: Math.ceil(totalItems / limit),
+    page: number;
+    limit: number;
+    searchTerm?: string;
+    sortBy?: string;
+    sortOrder?: "asc" | "desc";
+    isActive?: boolean;
+    dropdown?: boolean;
+  }) {
+    const {
+      page,
       limit,
-    };
-}
+      searchTerm,
+      sortBy = "createdAt",
+      sortOrder = "desc",
+      isActive,
+      dropdown = false,
+    } = filters;
+
+    const skip = dropdown ? undefined : (page - 1) * limit;
+    const take = dropdown ? undefined : limit;
+
+    const allowedSortFields = ["name", "code", "createdAt", "updatedAt"];
+    const orderField = allowedSortFields.includes(sortBy)
+      ? sortBy
+      : "createdAt";
+    const orderDirection = sortOrder === "asc" ? "asc" : "desc";
+
+    const where: any = { isDeleted: false };
+    if (isActive !== undefined) where.isActive = isActive;
+    if (searchTerm) {
+      where.OR = [
+        { name: { contains: searchTerm, mode: "insensitive" } },
+        { code: { contains: searchTerm, mode: "insensitive" } },
+      ];
+    }
+
+    const [items, totalItems]: any = await Promise.all([
+      this.repo.findAll("insurerBodyType", {
+        skip,
+        take,
+        where,
+        orderBy: { [orderField]: orderDirection },
+      }),
+      dropdown ? Promise.resolve(0) : this.repo.count("insurerBodyType", where),
+    ]);
+
+    const gInsurerIds = [...new Set(items.map((item) => item.gInsurerId).filter(Boolean))];
+    const mBodyTypeIds = [...new Set(items.map((item) => item.mBodyTypeId).filter(Boolean))];
+
+    const [insurers, motorBodyTypes] = await Promise.all([
+      Promise.all(
+        gInsurerIds.map((id) =>
+          this.grpcValidator
+            .verify("masters", "GetInsurer", { id }, "insurer master", {
+              returnData: true,
+            })
+            .catch(() => null)
+        )
+      ),
+      Promise.all(
+        mBodyTypeIds.map((id) =>
+          this.grpcValidator
+            .verify("masters", "GetBodyType", { id }, "base motor body style", {
+              returnData: true,
+            })
+            .catch(() => null)
+        )
+      ),
+    ]);
+
+    const enhancedItems = items.map((item) => {
+      const insurer = insurers.find((i) => i && i.id === item.gInsurerId);
+      const motorBodyType = motorBodyTypes.find((m) => m && m.id === item.mBodyTypeId);
+
+      return {
+        ...item,
+        generalInsurerName: insurer?.companyName || null,
+        motorBodyTypeName: motorBodyType?.name || null,
+      };
+    });
+
+    const validItems = enhancedItems.filter((item) => {
+      return item.generalInsurerName && item.motorBodyTypeName;
+    });
+
+    const responseItems = validItems.map((item) =>
+      dropdown
+        ? {
+          id: item.id,
+          name: item.name,
+          code: item.code,
+          generalInsurerName: item.generalInsurerName,
+          motorBodyTypeName: item.motorBodyTypeName,
+        }
+        : item
+    );
+
+    return dropdown
+      ? {
+        items: responseItems,
+        totalItems: responseItems.length,
+        currentPage: 1,
+        totalPages: 1,
+        limit: responseItems.length,
+      }
+      : {
+        items: responseItems,
+        totalItems: responseItems.length,
+        currentPage: page,
+        totalPages: Math.ceil(totalItems / limit),
+        limit,
+      };
+  }
 
   async deleteVehicleBodyType(ids: string[], meta?: any) {
     try {
@@ -438,16 +458,19 @@ export class InsurerVehicleBodyTypeService {
 
       await this.auditHelper
         .log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+          entityTypeId: 'insurerBodyType',
           entityId: foundIds.join(","),
           actionDesc: "DELETE",
-          sourceService: "master-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
           metadata: { deletedIds: foundIds },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -474,14 +497,19 @@ export class InsurerVehicleBodyTypeService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerBodyType',
+          entityId: Array.isArray(ids) ? ids.join(",") : ids,
           actionDesc: "DELETE",
-          sourceService: "master-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
-          metadata: { error: error.message },
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -490,4 +518,10 @@ export class InsurerVehicleBodyTypeService {
       throw error;
     }
   }
+
+  private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
+
 }

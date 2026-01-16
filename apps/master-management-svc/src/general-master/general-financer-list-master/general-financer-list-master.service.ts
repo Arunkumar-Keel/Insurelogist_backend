@@ -48,7 +48,10 @@ export class GeneralFinancerListMasterService {
         return items.map(item => this.transformToResponse(item));
     }
 
-
+ private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
     async createGeneralFinancerListMaster(payload: { meta?: any } & CreateGeneralFinancerListDto) {
         const { meta, ...dto } = payload;
         try {
@@ -145,7 +148,7 @@ export class GeneralFinancerListMasterService {
                 financerId: financer.id,
                 financerName: financer.name,
             }, 'Fetched financer successfully');
-            await this.auditHelper.log({
+            await this.logAudit({
                 entityTypeId: 'generalFinancerList',
                 entityId: financer.id,
                 actionDesc: 'VIEW',
@@ -169,7 +172,7 @@ export class GeneralFinancerListMasterService {
                 error: error.message,
                 stack: error.stack,
             }, 'Error fetching financer details');
-            await this.auditHelper.log({
+            await this.logAudit({
                 entityTypeId: 'generalFinancerList',
                 actionDesc: 'VIEW',
                 sourceService: 'master-management-svc',

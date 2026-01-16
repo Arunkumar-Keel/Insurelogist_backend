@@ -172,7 +172,7 @@ export class DistrictService {
         'District details fetched successfully'
       );
 
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'generalDistrict',
         entityId: id,
         actionDesc: 'VIEW',
@@ -195,7 +195,7 @@ export class DistrictService {
         'Error while fetching district'
       );
 
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'generalDistrict',
         entityId: id,
         actionDesc: 'VIEW',
@@ -599,4 +599,9 @@ export class DistrictService {
   //       totalPages: Math.ceil(total / limit),
   //     };
   //   }
+
+   private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
 }

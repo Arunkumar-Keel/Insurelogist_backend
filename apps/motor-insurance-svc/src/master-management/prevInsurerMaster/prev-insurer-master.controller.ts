@@ -9,19 +9,19 @@ export class InsurerPreviousInsurerController {
   constructor(private readonly previousInsurerService: InsurerPreviousInsurerService) {}
 
   @GrpcMethod('MotorInsuranceService', 'CreateInsurerPreviousInsurer')
-  async createPreviousInsurer(data: CreatePreviousInsurerMasterDto) {
+  async createPreviousInsurer(data: CreatePreviousInsurerMasterDto& { meta?: any }) {
     const result = await this.previousInsurerService.createPreviousInsurer(data);
     return { prevInsurer: result };
   }
 
   @GrpcMethod('MotorInsuranceService', 'GetInsurerPreviousInsurer')
-  async getPreviousInsurer(data: { id: string }) {
-    const result = await this.previousInsurerService.getPreviousInsurer(data.id);
+  async getPreviousInsurer(data: { id: string ,meta?:any}) {
+    const result = await this.previousInsurerService.getPreviousInsurer(data.id,data.meta);
     return { prevInsurer: result };
   }
 
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerPreviousInsurer')
-  async updatePreviousInsurer(data: { id: string } & UpdatePreviousInsurerMasterDto) {
+  async updatePreviousInsurer(data: { id: string,meta?:any } & UpdatePreviousInsurerMasterDto) {
     const result = await this.previousInsurerService.updatePreviousInsurer(data);
     return { prevInsurer: result };
   }
@@ -54,8 +54,8 @@ export class InsurerPreviousInsurerController {
   }
 
   @GrpcMethod('MotorInsuranceService', 'DeleteInsurerPreviousInsurer')
-  async deletePreviousInsurer(data: { ids: string[] }) {
-    await this.previousInsurerService.deletePreviousInsurer(data.ids);
+  async deletePreviousInsurer(data: { ids: string[],meta?:any }) {
+    await this.previousInsurerService.deletePreviousInsurer(data.ids,data.meta);
     return { success: true };
   }
 }

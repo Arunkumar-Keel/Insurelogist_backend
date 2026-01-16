@@ -115,7 +115,7 @@ export class CountryService {
         );
         return ResponseFactory.notFound(ResponseMessages.GENERAL_COUNTRY.NOT_FOUND)
       }
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'generalCountry',
         entityId: id,
         actionDesc: 'VIEW',
@@ -144,7 +144,7 @@ export class CountryService {
         'Error occurred while fetching country'
       );
 
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'generalCountry',
         entityId: id,
         actionDesc: 'VIEW',
@@ -423,4 +423,10 @@ export class CountryService {
 
     }
   }
+  
+  private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
+
 }

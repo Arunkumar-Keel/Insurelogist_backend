@@ -89,15 +89,19 @@ export class InsurerDiscountService {
 
         await this.auditHelper
           .log({
+            entityTypeId: 'insurerDiscount',
             entityId: create.id,
             actionDesc: "CREATE",
-            sourceService: "master-service",
+            sourceService: "motor-insurance-svc",
             severity: "INFO",
-            fullAfterData: { ...create, mapping: discountMap },
+            deltaData: { ...create, mapping: discountMap },
             requestId: meta?.requestId,
             correlationId: meta?.correlationId,
             ipAddress: meta?.ipAddress,
             userAgent: meta?.userAgent,
+            performedByName: meta?.username,
+            performedBy: meta?.createdBy,
+            eventCategory: 'DOMAIN',
           })
           .catch((err) =>
             this.logger.error({
@@ -130,14 +134,18 @@ export class InsurerDiscountService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerDiscount',
           actionDesc: "CREATE",
-          sourceService: "master-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -187,17 +195,20 @@ export class InsurerDiscountService {
       if (enriched.gDiscountId && !enriched.gDiscountName) {
         return ResponseFactory.notFound(`Discount with ID ${id} not found`);
       }
-      await this.auditHelper
-        .log({
+      await this.logAudit({
+          entityTypeId: 'insurerDiscount',
           entityId: discount.id,
           actionDesc: "VIEW",
-          sourceService: "master-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
-          fullAfterData: discount,
+          deltaData: discount,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -212,16 +223,20 @@ export class InsurerDiscountService {
         error: error.message,
       });
 
-      await this.auditHelper
-        .log({
+      await this.logAudit({
+          entityTypeId: 'insurerDiscount',
+          entityId: id,
           actionDesc: "VIEW",
-          sourceService: "master-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -372,7 +387,7 @@ export class InsurerDiscountService {
       };
     }
 
-   
+
     const queryOptions = {
       where: finalWhere,
       orderBy,
@@ -570,9 +585,10 @@ export class InsurerDiscountService {
 
         await this.auditHelper
           .log({
+            entityTypeId: 'insurerDiscount',
             entityId: id,
             actionDesc: "UPDATE",
-            sourceService: "master-service",
+            sourceService: "motor-insurance-svc",
             severity: "INFO",
             fullBeforeData: existing,
             fullAfterData: { ...updated, mapping: updatedMapping },
@@ -580,6 +596,9 @@ export class InsurerDiscountService {
             correlationId: meta?.correlationId,
             ipAddress: meta?.ipAddress,
             userAgent: meta?.userAgent,
+            performedByName: meta?.username,
+            performedBy: meta?.createdBy,
+            eventCategory: 'DOMAIN',
           })
           .catch((err) =>
             this.logger.error({
@@ -608,15 +627,19 @@ export class InsurerDiscountService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerDiscount',
           entityId: id,
           actionDesc: "UPDATE",
-          sourceService: "master-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -688,15 +711,19 @@ export class InsurerDiscountService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerDiscount',
           entityId: foundIds.join(","),
           actionDesc: "DELETE",
-          sourceService: "master-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
-          metadata: { deletedIds: foundIds },
+          deltaData: { deletedIds: foundIds },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -715,14 +742,19 @@ export class InsurerDiscountService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerDiscount',
+          entityId: Array.isArray(ids) ? ids.join(",") : ids,
           actionDesc: "DELETE",
-          sourceService: "master-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
-          metadata: { error: error.message },
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -831,4 +863,10 @@ export class InsurerDiscountService {
       };
     }
   }
+
+  private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
+
 }

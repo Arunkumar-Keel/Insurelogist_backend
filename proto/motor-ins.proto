@@ -1449,7 +1449,10 @@ message RequestMetadata {
   string correlationId = 2;
   string ipAddress = 3;
   string userAgent = 4;
-  map<string, string> additional = 5; 
+   string createdBy=5;
+  string updatedBy=6;
+  string username=7;
+  map<string, string> additional = 8; 
 }
 
 

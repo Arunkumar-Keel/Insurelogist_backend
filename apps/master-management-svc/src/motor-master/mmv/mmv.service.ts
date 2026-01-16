@@ -98,7 +98,7 @@ export class MmvService {
         id: make.id,
         name: make.name,
       });
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'motorMake',
         actionDesc: 'VIEW',
         entityId: make.id,
@@ -122,7 +122,7 @@ export class MmvService {
         message: error.message,
         stack: error.stack,
       });
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'motorMake',
         actionDesc: 'VIEW',
         entityId: id,
@@ -524,7 +524,7 @@ export class MmvService {
         id: model.id,
         name: model.name,
       });
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'motorModel',
         actionDesc: 'VIEW',
         entityId: model.id,
@@ -567,7 +567,7 @@ export class MmvService {
         id,
         user: meta?.userId,
       });
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'motormodel',
         actionDesc: 'VIEW',
         entityId: id,
@@ -1063,7 +1063,7 @@ export class MmvService {
           : null,
       };
       this.logger.info({ action: 'GET_VARIANT_SUCCESS', id });
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'motorVariant',
         actionDesc: 'VIEW',
         entityId: variant.id,
@@ -1083,7 +1083,7 @@ export class MmvService {
 
     } catch (error) {
       this.logger.error({ action: 'GET_VARIANT_ERROR', error: error.message, stack: error.stack });
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'motorVariant',
         actionDesc: 'VIEW',
         sourceService: 'master-management-svc',
@@ -1519,4 +1519,10 @@ export class MmvService {
 
     return { mmvs: mmvs };
   }
+
+  private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
+
 }

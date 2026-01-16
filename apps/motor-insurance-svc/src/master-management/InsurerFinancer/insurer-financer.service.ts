@@ -82,16 +82,19 @@ export class InsurerFinancerService {
       );
       await this.auditHelper
         .log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+          entityTypeId: 'insurerFinancer',
           entityId: create.id,
           actionDesc: "CREATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
           fullAfterData: create,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -113,15 +116,18 @@ export class InsurerFinancerService {
       );
       await this.auditHelper
         .log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+          entityTypeId: 'insurerFinancer',
           actionDesc: "CREATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -144,6 +150,24 @@ export class InsurerFinancerService {
       if (!enriched.gInsurerName || !enriched.gFinancerName) {
         throw ResponseFactory.notFound(`Financer with ID ${id} not found - Insurer or Financer not found`);
       }
+      await this.logAudit({
+          entityTypeId: 'insurerFinancer',
+          entityId: id,
+          actionDesc: "VIEW",
+          sourceService: "motor-insurance-svc",
+          severity: "INFO",
+          deltaData: enriched,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) =>
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+        );
       return this.enrichFinancerData(financer);
     } catch (error) {
       this.logger.error(
@@ -155,17 +179,20 @@ export class InsurerFinancerService {
         },
         "Error fetching financer details"
       );
-      await this.auditHelper
-        .log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+      await this.logAudit({
+          entityTypeId: 'insurerFinancer',
+          entityId: id,
           actionDesc: "VIEW",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -231,10 +258,10 @@ export class InsurerFinancerService {
       );
       await this.auditHelper
         .log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+          entityTypeId: 'insurerFinancer',
           entityId: updated.id,
           actionDesc: "UPDATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
           fullBeforeData: existing,
           fullAfterData: updated,
@@ -242,6 +269,9 @@ export class InsurerFinancerService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -260,15 +290,19 @@ export class InsurerFinancerService {
 
       await this.auditHelper
         .log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+          entityTypeId: 'insurerFinancer',
+          entityId: dto.id,
           actionDesc: "UPDATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -279,65 +313,65 @@ export class InsurerFinancerService {
   }
 
   async listFinancers(filters: {
-  page: number;
-  limit: number;
-  searchTerm?: string;
-  sortBy?: string;
-  sortOrder?: "asc" | "desc";
-  active?: boolean;
-  dropdown?: boolean;
-  createdBy?: string;
-  updatedBy?: string;
-  gInsurerId?: string;
-  gFinancerId?: string;
-}) {
-  try {
-    const {
-      page ,
-      limit ,
-      searchTerm,
-      sortBy = "createdAt",
-      sortOrder = "desc",
-      active,
-      dropdown = false,
-      createdBy,
-      updatedBy,
-      gInsurerId,
-      gFinancerId,
-    } = filters;
-    
-         const skip = (page - 1) * limit;
+    page: number;
+    limit: number;
+    searchTerm?: string;
+    sortBy?: string;
+    sortOrder?: "asc" | "desc";
+    active?: boolean;
+    dropdown?: boolean;
+    createdBy?: string;
+    updatedBy?: string;
+    gInsurerId?: string;
+    gFinancerId?: string;
+  }) {
+    try {
+      const {
+        page,
+        limit,
+        searchTerm,
+        sortBy = "createdAt",
+        sortOrder = "desc",
+        active,
+        dropdown = false,
+        createdBy,
+        updatedBy,
+        gInsurerId,
+        gFinancerId,
+      } = filters;
 
-    const allowedSortFields = ["name", "code", "createdAt", "updatedAt"];
-    const orderField = allowedSortFields.includes(sortBy)
-      ? sortBy
-      : "createdAt";
-    const orderDirection = sortOrder === "asc" ? "asc" : "desc";
+      const skip = (page - 1) * limit;
 
-    const where: any = { isDeleted: false };
+      const allowedSortFields = ["name", "code", "createdAt", "updatedAt"];
+      const orderField = allowedSortFields.includes(sortBy)
+        ? sortBy
+        : "createdAt";
+      const orderDirection = sortOrder === "asc" ? "asc" : "desc";
 
-    if (active !== undefined) where.isActive = active;
-    if (createdBy) where.createdBy = createdBy;
-    if (updatedBy) where.updatedBy = updatedBy;
-    if (gInsurerId) where.gInsurerId = gInsurerId;
-    if (gFinancerId) where.gFinancerId = gFinancerId;
+      const where: any = { isDeleted: false };
 
-    if (searchTerm) {
-      where.OR = [
-        { name: { contains: searchTerm, mode: "insensitive" } },
-        { code: { contains: searchTerm, mode: "insensitive" } },
-      ];
-    }
+      if (active !== undefined) where.isActive = active;
+      if (createdBy) where.createdBy = createdBy;
+      if (updatedBy) where.updatedBy = updatedBy;
+      if (gInsurerId) where.gInsurerId = gInsurerId;
+      if (gFinancerId) where.gFinancerId = gFinancerId;
 
-    const selectFields = dropdown
-      ? {
+      if (searchTerm) {
+        where.OR = [
+          { name: { contains: searchTerm, mode: "insensitive" } },
+          { code: { contains: searchTerm, mode: "insensitive" } },
+        ];
+      }
+
+      const selectFields = dropdown
+        ? {
           id: true,
           gInsurerId: true,
           gFinancerId: true,
           code: true,
           name: true,
         }
-      : {
+        : {
           id: true,
           gInsurerId: true,
           gFinancerId: true,
@@ -351,60 +385,60 @@ export class InsurerFinancerService {
           updatedAt: true,
         };
 
-    const [items, totalItems] = await Promise.all([
-      this.repo.findAll("insurerFinancer", {
-        skip,
-        take:limit,
-        where,
-        orderBy: { [orderField]: orderDirection },
-        select: selectFields,
-      }),
-      dropdown ? Promise.resolve(0) : this.repo.count("insurerFinancer", where),
-    ]);
+      const [items, totalItems] = await Promise.all([
+        this.repo.findAll("insurerFinancer", {
+          skip,
+          take: limit,
+          where,
+          orderBy: { [orderField]: orderDirection },
+          select: selectFields,
+        }),
+        dropdown ? Promise.resolve(0) : this.repo.count("insurerFinancer", where),
+      ]);
 
-    const enrichedItems = await Promise.all(
-      (items as any[]).map(async (item: any) => { 
-        try {
-          const enriched = await this.enrichFinancerData(item);
-          if (!enriched.gInsurerName || !enriched.gFinancerName) {
+      const enrichedItems = await Promise.all(
+        (items as any[]).map(async (item: any) => {
+          try {
+            const enriched = await this.enrichFinancerData(item);
+            if (!enriched.gInsurerName || !enriched.gFinancerName) {
+              return null;
+            }
+            return enriched;
+          } catch (error: any) {
+            this.logger.error(
+              { action: "ENRICH_FINANCER_ERROR", itemId: item.id, error: error.message },
+              "Error enriching financer data"
+            );
             return null;
           }
-          return enriched;
-        } catch (error: any) {
-          this.logger.error(
-            { action: "ENRICH_FINANCER_ERROR", itemId: item.id, error: error.message },
-            "Error enriching financer data"
-          );
-          return null;
-        }
-      })
-    );
+        })
+      );
 
-    const validItems = enrichedItems.filter(Boolean);
+      const validItems = enrichedItems.filter(Boolean);
 
-    if (dropdown) {
+      if (dropdown) {
+        return {
+          items: validItems,
+          totalItems: validItems.length,
+          currentPage: 1,
+          limit: validItems.length,
+          totalPages: 1,
+        };
+      }
+
       return {
         items: validItems,
         totalItems: validItems.length,
-        currentPage: 1,
-        limit: validItems.length,
-        totalPages: 1,
+        currentPage: page,
+        limit,
+        totalPages: Math.ceil((totalItems as number) / limit),
       };
+    } catch (error: any) {
+      throw ResponseFactory.internalError(
+        `Failed to list financers: ${error.message}`
+      );
     }
-
-    return {
-      items: validItems,
-      totalItems:  validItems.length,
-      currentPage:page,
-      limit,
-      totalPages: Math.ceil((totalItems as number) / limit),
-    };
-  } catch (error: any) {
-    throw ResponseFactory.internalError(
-      `Failed to list financers: ${error.message}`
-    );
   }
-}
   async deleteFinancer(ids: string[], meta?: any) {
     try {
       const existing: any = await this.repo.findAll("insurerFinancer", {
@@ -442,16 +476,19 @@ export class InsurerFinancerService {
 
       await this.auditHelper
         .log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+          entityTypeId: 'insurerFinancer',
           entityId: foundIds.join(","),
           actionDesc: "DELETE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
-          metadata: { deletedIds: foundIds },
+          deltaData: { deletedIds: foundIds },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -460,14 +497,19 @@ export class InsurerFinancerService {
     } catch (error) {
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerFinancer',
+          entityId: Array.isArray(ids) ? ids.join(",") : ids,
           actionDesc: "DELETE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
-          metadata: { error: error.message },
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -475,4 +517,10 @@ export class InsurerFinancerService {
       throw error;
     }
   }
+
+  private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
+
 }

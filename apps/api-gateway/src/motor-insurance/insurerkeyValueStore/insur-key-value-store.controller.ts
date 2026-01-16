@@ -4,9 +4,11 @@ import {
 } from '@app/shared';
 import {
   Controller, Get, Post, Put, Param, Body, Query,
-  Req
+  Req,
+  UseGuards
 } from '@nestjs/common';
 import {
+  ApiBearerAuth,
   ApiOperation, ApiResponse, ApiTags
 } from '@nestjs/swagger';
 import {
@@ -18,9 +20,12 @@ import { InsuranceKeyValueStoreService } from './insur-key-value-store.service';
 import { BulkDeleteDto, InsurerkeyvaluestoreList } from './insur-key-store.dto';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @ApiTags('Insurer Key Value Store')
 @Controller('reference/insurer/key_value_store')
+ @ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class InsuranceKeyValueStoreController {
   constructor(
     private readonly keyValueStoreService: InsuranceKeyValueStoreService,

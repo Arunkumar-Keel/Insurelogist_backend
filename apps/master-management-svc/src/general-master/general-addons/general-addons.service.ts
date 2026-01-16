@@ -224,7 +224,7 @@ export class GeneralAddonsService {
         `Fetched addon successfully`
       );
 
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'generalAddon',
         entityId: id,
         actionDesc: 'VIEW',
@@ -245,7 +245,7 @@ export class GeneralAddonsService {
         { action: 'VIEW', addonId: id, error: error.message, },
       );
 
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'generalAddon',
         entityId: id,
         actionDesc: 'VIEW',
@@ -626,4 +626,9 @@ export class GeneralAddonsService {
 
   //   return { items, total, page, limit };
   // }
+
+   private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
 }

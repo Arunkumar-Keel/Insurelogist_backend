@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 import {
   CreateInsurerBankDto,
@@ -8,6 +8,8 @@ import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { ResponseFactory } from "@app/shared";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 import { safe } from "@app/shared/utils/safe-execute";
+import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
+import type { Logger } from "pino";
 
 @Injectable()
 export class InsurerBankService {
@@ -15,126 +17,242 @@ export class InsurerBankService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly grpcValidator: DynamicGrpcValidationService
+    private readonly grpcValidator: DynamicGrpcValidationService,
+    private readonly auditHelper: AuditPublisher,
+    @Inject("LOGGER") private readonly logger: Logger
   ) {
     this.repo = new RepositoryService(prisma);
   }
 
-  async createBank(dto: CreateInsurerBankDto) {
-    const [insurer, bank] = await Promise.all([
-      this.grpcValidator.verify(
-        "masters",
-        "GetInsurer",
-        { id: dto.gInsurerId },
-        "insurer master",
-        { returnData: true }
-      ),
-      this.grpcValidator.verify(
-        "masters",
-        "GetGeneralBank",
-        { id: dto.gBankId },
-        "General Bank",
-        { returnData: true }
-      ),
-    ]);
+  async createBank(dto: CreateInsurerBankDto, meta?: any) {
+    try {
+      const [insurer, bank] = await Promise.all([
+        this.grpcValidator.verify(
+          "masters",
+          "GetInsurer",
+          { id: dto.gInsurerId },
+          "insurer master",
+          { returnData: true }
+        ),
+        this.grpcValidator.verify(
+          "masters",
+          "GetGeneralBank",
+          { id: dto.gBankId },
+          "General Bank",
+          { returnData: true }
+        ),
+      ]);
 
-    const create: any = await this.repo.create("insurerBank", {
-      gInsurerId: dto.gInsurerId,
-      gBankId: dto.gBankId,
-      code: dto.code,
-      name: dto.name,
-      isActive: dto.isActive ?? true,
-      createdBy: dto.createdBy,
-    });
-
-    return {
-      ...create,
-      gInsurerName: insurer?.companyName || null,
-      gBankName: bank?.name || null,
-    };
-  }
-
-  async getBank(id: string) {
-    const bank: any = await this.repo.findUnique("insurerBank", {
-      where: { id, isDeleted: false },
-    });
-    if (!bank) return ResponseFactory.notFound(`Bank with ID ${id} not found`);
-
-    const [insurer, generalBank] = await Promise.all([
-      bank.gInsurerId ? safe(this.grpcValidator.verify(
-        "masters",
-        "GetInsurer",
-        { id: bank.gInsurerId },
-        "insurer master",
-        { returnData: true }
-      )) : null,
-      bank.gBankId ? safe(this.grpcValidator.verify(
-        "masters",
-        "GetGeneralBank",
-        { id: bank.gBankId },
-        "General Bank",
-        { returnData: true }
-      )) : null,
-    ]);
-    if (!insurer?.companyName) {
-      return ResponseFactory.notFound(`Bank with ID ${id} not found`);
-    }
-     if (!generalBank?.name) {
-      return ResponseFactory.notFound(`Bank with ID ${id} not found`);
-    }
-    return {
-      ...bank,
-      gInsurerName: insurer?.companyName || null,
-      gBankName: generalBank?.name || null,
-    };
-  }
-
-  async updateBank(dto: { id: string } & UpdateInsurerBankDto) {
-    const existing = await this.repo.findUnique("insurerBank", {
-      where: { id: dto.id, isDeleted: false },
-    });
-    if (!existing)
-      throw ResponseFactory.notFound(`Bank with ID ${dto.id} not found`);
-
-    const [insurer, bank] = await Promise.all([
-      this.grpcValidator.verify(
-        "masters",
-        "GetInsurer",
-        { id: dto.gInsurerId },
-        "insurer master",
-        { returnData: true }
-      ),
-      this.grpcValidator.verify(
-        "masters",
-        "GetGeneralBank",
-        { id: dto.gBankId },
-        "General Bank",
-        { returnData: true }
-      ),
-    ]);
-
-    const updated = await this.repo.update(
-      "insurerBank",
-      { id: dto.id },
-      {
+      const create: any = await this.repo.create("insurerBank", {
         gInsurerId: dto.gInsurerId,
         gBankId: dto.gBankId,
         code: dto.code,
         name: dto.name,
-        isActive: dto.isActive,
-        updatedBy: dto.updatedBy,
-      }
-    );
+        isActive: dto.isActive ?? true,
+        createdBy: dto.createdBy,
+      });
+      await this.auditHelper
+        .log({
+          entityTypeId: 'insurerBank',
+          entityId: create.id,
+          actionDesc: "CREATE",
+          sourceService: "motor-insurance-svc",
+          severity: "INFO",
+          deltaData: create,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) => console.error("Audit log failed", err));
 
-    return {
-      ...updated,
-      gInsurerName: insurer?.companyName || null,
-      gBankName: bank?.name || null,
-    };
+      return {
+        ...create,
+        gInsurerName: insurer?.companyName || null,
+        gBankName: bank?.name || null,
+      };
+    } catch (error) {
+      await this.auditHelper
+        .log({
+          entityTypeId: 'insurerBank',
+          actionDesc: "CREATE",
+          sourceService: "motor-insurance-svc",
+          severity: "ERROR",
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) => console.error("Audit log failed", err));
+
+      throw error
+    }
+  }
+
+  async getBank(id: string, meta?: any) {
+    try {
+      const bank: any = await this.repo.findUnique("insurerBank", {
+        where: { id, isDeleted: false },
+      });
+      if (!bank) return ResponseFactory.notFound(`Bank with ID ${id} not found`);
+
+      const [insurer, generalBank] = await Promise.all([
+        bank.gInsurerId ? safe(this.grpcValidator.verify(
+          "masters",
+          "GetInsurer",
+          { id: bank.gInsurerId },
+          "insurer master",
+          { returnData: true }
+        )) : null,
+        bank.gBankId ? safe(this.grpcValidator.verify(
+          "masters",
+          "GetGeneralBank",
+          { id: bank.gBankId },
+          "General Bank",
+          { returnData: true }
+        )) : null,
+      ]);
+      if (!insurer?.companyName) {
+        return ResponseFactory.notFound(`Bank with ID ${id} not found`);
+      }
+      if (!generalBank?.name) {
+        return ResponseFactory.notFound(`Bank with ID ${id} not found`);
+      }
+      await this.logAudit({
+          entityTypeId: 'insurerBank',
+          actionDesc: "VIEW",
+          sourceService: "motor-insurance-svc",
+          severity: "INFO",
+          deltaData: {
+            ...bank,
+            gInsurerName: insurer?.companyName || null,
+            gBankName: generalBank?.name || null,
+          },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) => console.error("Audit log failed", err));
+      return {
+        ...bank,
+        gInsurerName: insurer?.companyName || null,
+        gBankName: generalBank?.name || null,
+      };
+    } catch (error) {
+      await this.logAudit({
+          entityTypeId: 'insurerBank',
+          entityId: id,
+          actionDesc: "VIEW",
+          sourceService: "motor-insurance-svc",
+          severity: "ERROR",
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) => console.error("Audit log failed", err));
+      throw error
+    }
+  }
+
+  async updateBank(id: string, dto: UpdateInsurerBankDto, meta?: any) {
+    try {
+      const existing = await this.repo.findUnique("insurerBank", {
+        where: { id, isDeleted: false },
+      });
+      if (!existing)
+        throw ResponseFactory.notFound(`Bank with ID ${id} not found`);
+
+      const [insurer, bank] = await Promise.all([
+        this.grpcValidator.verify(
+          "masters",
+          "GetInsurer",
+          { id: dto.gInsurerId },
+          "insurer master",
+          { returnData: true }
+        ),
+        this.grpcValidator.verify(
+          "masters",
+          "GetGeneralBank",
+          { id: dto.gBankId },
+          "General Bank",
+          { returnData: true }
+        ),
+      ]);
+
+      const updated = await this.repo.update(
+        "insurerBank",
+        { id },
+        {
+          gInsurerId: dto.gInsurerId,
+          gBankId: dto.gBankId,
+          code: dto.code,
+          name: dto.name,
+          isActive: dto.isActive,
+          updatedBy: dto.updatedBy,
+        }
+      );
+      await this.auditHelper
+        .log({
+          entityTypeId: 'insurerBank',
+          actionDesc: "UPDATE",
+          sourceService: "motor-insurance-svc",
+          severity: "INFO",
+          fullAfterData: updated,
+          fullBeforeData: existing,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) => console.error("Audit log failed", err));
+      return {
+        ...updated,
+        gInsurerName: insurer?.companyName || null,
+        gBankName: bank?.name || null,
+      };
+    } catch (error) {
+      await this.auditHelper
+        .log({
+          entityTypeId: 'insurerBank',
+          entityId:id,
+          actionDesc: "UPDATE",
+          sourceService: "motor-insurance-svc",
+          severity: "ERROR",
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) => console.error("Audit log failed", err));
+      throw error
+    }
   }
 
   // ------------------- LIST -------------------
- async listBanks(filters: {
+  async listBanks(filters: {
     page: number;
     limit: number;
     searchTerm?: string;
@@ -188,25 +306,25 @@ export class InsurerBankService {
 
     const selectFields = dropdown
       ? {
-          id: true,
-          gInsurerId: true,
-          gBankId: true,
-          code: true,
-          name: true,
-        }
+        id: true,
+        gInsurerId: true,
+        gBankId: true,
+        code: true,
+        name: true,
+      }
       : {
-          id: true,
-          gInsurerId: true,
-          gBankId: true,
-          code: true,
-          name: true,
-          isActive: true,
-          isDeleted: true,
-          createdBy: true,
-          updatedBy: true,
-          createdAt: true,
-          updatedAt: true,
-        };
+        id: true,
+        gInsurerId: true,
+        gBankId: true,
+        code: true,
+        name: true,
+        isActive: true,
+        isDeleted: true,
+        createdBy: true,
+        updatedBy: true,
+        createdAt: true,
+        updatedAt: true,
+      };
 
     const [items, totalItems] = await Promise.all([
       this.repo.findAll<any>("insurerBank", {
@@ -283,31 +401,74 @@ export class InsurerBankService {
     };
   }
 
-  async deleteBank(ids: string[]) {
-    const existing: any = await this.repo.findAll("insurerBank", {
-      where: {
-        id: { in: ids },
-        isDeleted: false,
-      },
-      select: { id: true },
-    });
+  async deleteBank(ids: string[], meta?: any) {
+    try {
+      const existing: any = await this.repo.findAll("insurerBank", {
+        where: {
+          id: { in: ids },
+          isDeleted: false,
+        },
+        select: { id: true },
+      });
+        const foundIds = existing.map((item) => item.id);
 
-    if (existing.length !== ids.length) {
-      const foundIds = existing.map((item) => item.id);
-      const notFoundIds = ids.filter((id) => !foundIds.includes(id));
-      throw ResponseFactory.notFound(
-        `Bank(s) with ID(s) ${notFoundIds.join(", ")} not found or already deleted`
-      );
+      if (existing.length !== ids.length) {
+        const notFoundIds = ids.filter((id) => !foundIds.includes(id));
+        throw ResponseFactory.notFound(
+          `Bank(s) with ID(s) ${notFoundIds.join(", ")} not found or already deleted`
+        );
+      }
+
+      await this.prisma.insurerBank.updateMany({
+        where: { id: { in: ids } },
+        data: {
+          isDeleted: true,
+          deletedAt: new Date(),
+        },
+      });
+ await this.auditHelper
+        .log({
+          entityTypeId: 'insurerBank',
+          entityId: foundIds.join(','),
+          actionDesc: "UPDATE",
+          sourceService: "motor-insurance-svc",
+          severity: "INFO",
+        deltaData: { deletedIds: foundIds },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) => console.error("Audit log failed", err));
+      return { deleted: ids.length, ids };
+    } catch (error) {
+       await this.auditHelper
+        .log({
+          entityTypeId: 'insurerBank',
+          entityId: Array.isArray(ids) ? ids.join(",") : ids,
+          actionDesc: "DELETE",
+          sourceService: "motor-insurance-svc",
+          severity: "ERROR",
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) => console.error("Audit log failed", err));
+      throw error
     }
-
-    await this.prisma.insurerBank.updateMany({
-      where: { id: { in: ids } },
-      data: {
-        isDeleted: true,
-        deletedAt: new Date(),
-      },
-    });
-
-    return { deleted: ids.length, ids };
   }
+
+  private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
+
 }

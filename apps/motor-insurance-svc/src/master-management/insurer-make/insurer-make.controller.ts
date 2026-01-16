@@ -8,14 +8,15 @@ export class InsurerMakeController {
   constructor(private readonly insurerMakeService: InsurerMakeService) {}
 
   @GrpcMethod('MotorInsuranceService', 'CreateInsurerMake')
-  async createInsurerMake(data: CreateInsurerMakeDto) {
+  async createInsurerMake(data: CreateInsurerMakeDto& { meta?: any }) {
     const created = await this.insurerMakeService.createMake(data);
     return { make: created };
   }
 
   @GrpcMethod('MotorInsuranceService', 'GetInsurerMake')
-  async getInsurerMake({ id }: { id: string }) {
-    const insurerMake = await this.insurerMakeService.getMake(id);
+  async getInsurerMake(payload: { id: string ,meta?: any}) {
+    const { id, meta } = payload;
+    const insurerMake = await this.insurerMakeService.getMake(id,meta);
     return { make :insurerMake };
   }
 
@@ -48,15 +49,15 @@ export class InsurerMakeController {
   }
 
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerMake')
-  async updateInsurerMake(data: { id: string } & UpdateInsurerMakeDto) {
-    const { id, ...dto } = data;
-    const update = await this.insurerMakeService.updateMake(id, dto);
+  async updateInsurerMake(data: { id: string,meta?:any } & UpdateInsurerMakeDto) {
+    const { id,meta, ...dto } = data;
+    const update = await this.insurerMakeService.updateMake(id, dto,meta);
     return {make : update }
   }
 
   @GrpcMethod('MotorInsuranceService', 'DeleteInsurerMake')
-  async deleteInsurerMake(data: { ids: string[] }) {
-    await this.insurerMakeService.deleteMake(data.ids);
+  async deleteInsurerMake(data: { ids: string[],meta?:any }) {
+    await this.insurerMakeService.deleteMake(data.ids,data.meta);
     return {};
   }
 }

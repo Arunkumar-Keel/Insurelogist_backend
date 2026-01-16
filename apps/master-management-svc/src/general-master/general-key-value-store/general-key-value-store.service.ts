@@ -193,7 +193,7 @@ export class GeneralKeyValueStoreService {
           : null,
         keyValues: [],
       };
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'generalKeyValueStore',
         entityId: result.id,
         actionDesc: 'VIEW',
@@ -214,7 +214,7 @@ export class GeneralKeyValueStoreService {
         { action: 'GET_KEY_VALUE_STORE_ERROR', storeId: id, error: error.message },
         'Failed to fetch key value store',
       );
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'generalKeyValueStore',
         actionDesc: 'VIEW',
         sourceService: 'master-management-svc',
@@ -759,4 +759,8 @@ export class GeneralKeyValueStoreService {
   //       totalPages: Math.ceil(total / limit)
   //     };
   //   }
+   private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
 }

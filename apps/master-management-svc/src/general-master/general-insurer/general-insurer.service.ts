@@ -122,7 +122,7 @@ export class GeneralInsurerService {
         'Insurer fetched successfully',
       );
 
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'generalInsurer',
         entityId: insurer.id,
         actionDesc: 'VIEW',
@@ -145,7 +145,7 @@ export class GeneralInsurerService {
         'Failed to fetch insurer',
       );
 
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'generalInsurer',
         actionDesc: 'VIEW',
         sourceService: 'master-management-svc',
@@ -389,4 +389,8 @@ export class GeneralInsurerService {
       throw error;
     }
   }
+  private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
 }

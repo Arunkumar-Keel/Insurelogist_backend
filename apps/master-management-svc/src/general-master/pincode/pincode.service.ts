@@ -199,8 +199,7 @@ export class PincodeService {
         'Fetched pincode successfully'
       );
 
-      await this.auditHelper
-        .log({
+      await this.logAudit({
           entityTypeId: 'generalPincode',
           entityId: id,
           actionDesc: 'VIEW',
@@ -224,8 +223,7 @@ export class PincodeService {
         'Error fetching pincode details'
       );
 
-      await this.auditHelper
-        .log({
+      await this.logAudit({
           entityTypeId: 'generalPincode',
           entityId: id,
           actionDesc: 'VIEW',
@@ -577,4 +575,8 @@ export class PincodeService {
   //       totalPages: Math.ceil(total / limit),
   //     };
   //   }
+private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
 }

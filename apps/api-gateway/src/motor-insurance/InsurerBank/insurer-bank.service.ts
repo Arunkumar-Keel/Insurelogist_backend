@@ -5,16 +5,16 @@ import { CreateInsurerBankDto, UpdateInsurerBankDto } from '../dtos/insurer-bank
 import { InsurerBankInterface } from '../interfaces/insurer-bank.interface';
 
 interface MotorInsBankGrpc {
-  CreateInsurerBank(data: CreateInsurerBankDto): Observable<InsurerBankInterface>;
-  getInsurerBank(data: { id: string }): Observable<InsurerBankInterface>;
+  CreateInsurerBank(data: CreateInsurerBankDto,meta?: Record<string, any>): Observable<InsurerBankInterface>;
+  getInsurerBank(data: { id: string,meta?: Record<string, any> }): Observable<InsurerBankInterface>;
   ListInsurerBanks(data: { page: number; limit: number, filters: Record<string, string>; }): Observable<{
     items: InsurerBankInterface[];
     totalItems: number;
     currentPage: number;
     totalPages: number;
   }>;
-  updateInsurerBank(data: { id: string } & UpdateInsurerBankDto): Observable<InsurerBankInterface>;
-  deleteInsurerBank(data: { ids: string[] }): Observable<{ deleted: number; ids: string[] }>;
+  updateInsurerBank(data: { id: string,meta?: Record<string, any> } & UpdateInsurerBankDto): Observable<InsurerBankInterface>;
+  deleteInsurerBank(data: { ids: string[],meta?: Record<string, any> }): Observable<{ deleted: number; ids: string[] }>;
 }
 
 @Injectable()
@@ -27,16 +27,16 @@ export class InsurerBankService implements OnModuleInit {
     this.grpcService = this.client.getService<MotorInsBankGrpc>('MotorInsuranceService');
   }
 
-  async createBank(dto: CreateInsurerBankDto) {
-    return await firstValueFrom(this.grpcService.CreateInsurerBank(dto));
+  async createBank(dto: CreateInsurerBankDto,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.CreateInsurerBank(dto,meta));
   }
 
-  async findById(id: string) {
-    return await firstValueFrom(this.grpcService.getInsurerBank({ id }));
+  async findById(id: string,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.getInsurerBank({ id,meta }));
   }
 
-  async update(dto: UpdateInsurerBankDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.updateInsurerBank(dto));
+  async update(dto: UpdateInsurerBankDto & { id: string },meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.updateInsurerBank({...dto,meta}));
   }
 
   async list(pagination: any) {
@@ -67,7 +67,7 @@ export class InsurerBankService implements OnModuleInit {
     };
   }
 
-  async delete(ids: string[]) {
-    return await firstValueFrom(this.grpcService.deleteInsurerBank({ ids }));
+  async delete(ids: string[],meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.deleteInsurerBank({ ids ,meta}));
   }
 }

@@ -227,7 +227,7 @@ export class MotorKeyValueCategoryService {
         action: 'GET_MOTOR_KEY_VALUE_CATEGORY_SUCCESS',
         categoryId: id,
       }, 'Successfully fetched motor key value category details');
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'motorKeyValueCategory',
         entityId: id,
         actionDesc: 'VIEW',
@@ -250,7 +250,7 @@ export class MotorKeyValueCategoryService {
         error: error.message,
         stack: error.stack,
       }, 'Error fetching motor key value category details');
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'motorKeyValueCategory',
         entityId:id,
         actionDesc: 'VIEW',
@@ -691,5 +691,9 @@ export class MotorKeyValueCategoryService {
 
   }
 
+private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
 
 }

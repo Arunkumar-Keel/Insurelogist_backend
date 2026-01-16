@@ -10,24 +10,28 @@ import {
   Param,
   Body,
   Query,
-  Req
+  Req,
+  UseGuards
 } from '@nestjs/common';
 import {
+  ApiBearerAuth,
   ApiOperation,
   ApiResponse,
   ApiTags
 } from '@nestjs/swagger';
-import { PaginationDto } from '../../master-management/dtos/pagination.dto';
 import { InsVehBodyStyleService } from './ins-veh-body-style.service';
 import { CreateInsVehBodyStyleDto, DeleteInsVehBodyStyleDto, insurerBodyStyleList, UpdateInsVehBodyStyleDto } from '../dtos/insurer-body-style.dto';
 import { VehicleBodyStyleInterface } from '../interfaces/insuer-veh-body-style.interface';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @ApiTags("Insurer-Vehicle-Body-style")
 @Controller('reference/insurer/body-style')
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class InsVehBodyStyleController {
-  constructor(private readonly insVehBodyStyleService: InsVehBodyStyleService) {}
+  constructor(private readonly insVehBodyStyleService: InsVehBodyStyleService) { }
 
   @Post()
   @ApiOperation({ summary: 'Create a new Insurer Vehicle body style entry' })
@@ -40,8 +44,8 @@ export class InsVehBodyStyleController {
     @Body() dto: CreateInsVehBodyStyleDto,
     @Req() req: ExpressRequest
   ): Promise<BaseResponse<VehicleBodyStyleInterface>> {
-     const meta = extractMeta(req);
-    const created = await this.insVehBodyStyleService.createInsVehBodyStyle(dto,meta);
+    const meta = extractMeta(req);
+    const created = await this.insVehBodyStyleService.createInsVehBodyStyle(dto, meta);
     return ResponseFactory.created(created, 'Insurer Vehicle body style created successfully');
   }
 
@@ -57,7 +61,7 @@ export class InsVehBodyStyleController {
     @Req() req: ExpressRequest
   ): Promise<BaseResponse<VehicleBodyStyleInterface>> {
     const meta = extractMeta(req);
-    const BodyType = await this.insVehBodyStyleService.findById(id,meta);
+    const BodyType = await this.insVehBodyStyleService.findById(id, meta);
     return ResponseFactory.success(BodyType, 'Insurer Vehicle body style retrieved successfully');
   }
 
@@ -71,10 +75,10 @@ export class InsVehBodyStyleController {
   async update(
     @Param('id') id: string,
     @Body() dto: UpdateInsVehBodyStyleDto,
-     @Req() req: ExpressRequest
+    @Req() req: ExpressRequest
   ): Promise<BaseResponse<VehicleBodyStyleInterface>> {
     const meta = extractMeta(req);
-    const updated = await this.insVehBodyStyleService.update({ ...dto, id },meta);
+    const updated = await this.insVehBodyStyleService.update({ ...dto, id }, meta);
     return ResponseFactory.success(updated, 'Insurer Vehicle body style updated successfully');
   }
 
@@ -90,7 +94,7 @@ export class InsVehBodyStyleController {
   ): Promise<BaseResponse<any>> {
     const { page = 1, limit = 10, ...filters } = query;
     const { items, total, currentPage, totalPages } =
-      await this.insVehBodyStyleService.list({ page, limit ,  ...filters});
+      await this.insVehBodyStyleService.list({ page, limit, ...filters });
 
     return ResponseFactory.success(
       { items, total, page: currentPage, limit, totalPages },
@@ -110,7 +114,7 @@ export class InsVehBodyStyleController {
     @Req() req: ExpressRequest
   ): Promise<BaseResponse<null>> {
     const meta = extractMeta(req);
-    await this.insVehBodyStyleService.delete(body.ids,meta);
+    await this.insVehBodyStyleService.delete(body.ids, meta);
     return ResponseFactory.success(null, 'Insurer Vehicle body style deleted successfully');
   }
 }

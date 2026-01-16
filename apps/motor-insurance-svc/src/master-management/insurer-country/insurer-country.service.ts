@@ -126,15 +126,19 @@ export class InsurerCountryService {
       // Fire-and-forget audit for success
       this.auditHelper
         .log({
+          entityTypeId: 'insurerCountry',
           entityId: created.id,
           actionDesc: "CREATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
-          fullAfterData: created,
+          deltaData: created,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
@@ -143,19 +147,22 @@ export class InsurerCountryService {
         gInsurerName: insurer.companyName,
         gCountryName: country.name,
       });
-      console.log(result, "result")
       return result
     } catch (err: any) {
       this.auditHelper
         .log({
+          entityTypeId: 'insurerCountry',
           actionDesc: "CREATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: err.message },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
@@ -189,17 +196,20 @@ export class InsurerCountryService {
         throw ResponseFactory.notFound(`Country with ID ${id} not found`);
 
       }
-      this.auditHelper
-        .log({
+      this.logAudit({
+          entityTypeId: 'insurerCountry',
           entityId: country.id,
           actionDesc: "VIEW",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
-          fullAfterData: country,
+          deltaData: country,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
       return await this.enrichCountryItem(country);
@@ -209,16 +219,20 @@ export class InsurerCountryService {
         { action: "GET_COUNTRY_ERROR", id, error: error.message },
         "Error fetching country"
       );
-      this.auditHelper
-        .log({
+      this.logAudit({
+          entityTypeId: 'insurerCountry',
+          entityId: id,
           actionDesc: "VIEW",
-          sourceService: "master-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
-          metadata: { error: error.message },
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+           performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
@@ -297,8 +311,6 @@ export class InsurerCountryService {
       limit: parsedLimit,
     };
   }
-
-
 
   async updateCountry(id: string, dto: UpdateInsurerCountryDto, meta?: any) {
     try {
@@ -395,9 +407,10 @@ export class InsurerCountryService {
       // Fire-and-forget audit for success
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerCountry',
           entityId: id,
           actionDesc: "UPDATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
           fullBeforeData: existing,
           fullAfterData: updatedCountry,
@@ -405,6 +418,9 @@ export class InsurerCountryService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+           performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => this.logger.error({ err }, "Audit log failed"));
 
@@ -418,15 +434,19 @@ export class InsurerCountryService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerCountry',
           entityId: id,
           actionDesc: "UPDATE",
-          sourceService: "master-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
-          metadata: { error: error.message },
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+           performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
@@ -479,15 +499,19 @@ export class InsurerCountryService {
         existingCountries.map((country) =>
           this.auditHelper
             .log({
+              entityTypeId: 'insurerCountry',
               entityId: country.id,
               actionDesc: "DELETE",
-              sourceService: "master-service",
+              sourceService: "motor-insurance-svc",
               severity: "INFO",
-              fullBeforeData: country,
+              deltaData: { deletedIds: foundIds },
               requestId: meta?.requestId,
               correlationId: meta?.correlationId,
               ipAddress: meta?.ipAddress,
               userAgent: meta?.userAgent,
+              performedByName: meta?.username,
+              performedBy: meta?.createdBy,
+              eventCategory: 'DOMAIN',
             })
             .catch((err) => console.error("Audit log failed", err))
         )
@@ -504,15 +528,19 @@ export class InsurerCountryService {
         foundIds.map((id) =>
           this.auditHelper
             .log({
+              entityTypeId: 'insurerCountry',
               entityId: id,
               actionDesc: "DELETE",
-              sourceService: "master-service",
+              sourceService: "motor-insurance-svc",
               severity: "ERROR",
-              metadata: { error: error.message },
+              metadata: { error: error.message, stack: error.stack },
               requestId: meta?.requestId,
               correlationId: meta?.correlationId,
               ipAddress: meta?.ipAddress,
               userAgent: meta?.userAgent,
+              performedByName: meta?.username,
+              performedBy: meta?.createdBy,
+              eventCategory: 'DOMAIN',
             })
             .catch((err) => console.error("Audit log failed", err))
         )
@@ -521,4 +549,10 @@ export class InsurerCountryService {
       throw error;
     }
   }
+
+  private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
+
 }

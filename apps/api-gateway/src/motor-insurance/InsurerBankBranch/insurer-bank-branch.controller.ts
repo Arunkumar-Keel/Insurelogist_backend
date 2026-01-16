@@ -7,12 +7,14 @@ import {
   Get,
   Post,
   Put,
-  Delete,
   Param,
   Body,
-  Query
+  Query,
+  Req,
+  UseGuards
 } from '@nestjs/common';
 import {
+  ApiBearerAuth,
   ApiOperation,
   ApiResponse,
   ApiTags
@@ -21,11 +23,16 @@ import { PaginationDto } from '../../master-management/dtos/pagination.dto';
 import { InsurerBankBranchService } from './insurer-bank-branch.service';
 import { CreateInsurerBankBranchDto, DeleteInsBankBranchDto, UpdateInsurerBankBranchDto } from '../dtos/insurer-bank-branch.dto';
 import { InsBankBranchInterface } from '../interfaces/insurer-bank-branch.interface';
-
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 @ApiTags("Insurer-Vehicle-Bank-Branch")
 @Controller('reference/insurer/bank-branch')
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
+
 export class InsVehBankBranchController {
-  constructor(private readonly insBankBranchService: InsurerBankBranchService) {}
+  constructor(private readonly insBankBranchService: InsurerBankBranchService) { }
 
   @Post()
   @ApiOperation({ summary: 'Create a new Insurer bank branch entry' })
@@ -36,8 +43,10 @@ export class InsVehBankBranchController {
   })
   async create(
     @Body() dto: CreateInsurerBankBranchDto,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<InsBankBranchInterface>> {
-    const created = await this.insBankBranchService.createBankBranch(dto);
+    const meta = extractMeta(req);
+    const created = await this.insBankBranchService.createBankBranch(dto, meta);
     return ResponseFactory.created(created, 'Insurer bank branch created successfully');
   }
 
@@ -50,8 +59,10 @@ export class InsVehBankBranchController {
   })
   async getById(
     @Param('id') id: string,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<InsBankBranchInterface>> {
-    const bankBranch = await this.insBankBranchService.findById(id);
+    const meta = extractMeta(req);
+    const bankBranch = await this.insBankBranchService.findById(id, meta);
     return ResponseFactory.success(bankBranch, 'Insurer bank branch retrieved successfully');
   }
 
@@ -65,8 +76,10 @@ export class InsVehBankBranchController {
   async update(
     @Param('id') id: string,
     @Body() dto: UpdateInsurerBankBranchDto,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<InsBankBranchInterface>> {
-    const updated = await this.insBankBranchService.update({ ...dto, id });
+    const meta = extractMeta(req);
+    const updated = await this.insBankBranchService.update({ ...dto, id }, meta);
     return ResponseFactory.success(updated, 'Insurer bank branch updated successfully');
   }
 
@@ -98,9 +111,11 @@ export class InsVehBankBranchController {
     type: BaseResponse<null>,
   })
   async delete(
-    @Body()body: DeleteInsBankBranchDto,
+    @Body() body: DeleteInsBankBranchDto,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<null>> {
-    await this.insBankBranchService.delete(body.ids);
+    const meta = extractMeta(req);
+    await this.insBankBranchService.delete(body.ids, meta);
     return ResponseFactory.success(null, 'Insurer bank branch deleted successfully');
   }
 }

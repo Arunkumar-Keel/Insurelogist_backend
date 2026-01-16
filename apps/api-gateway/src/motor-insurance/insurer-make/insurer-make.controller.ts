@@ -9,9 +9,12 @@ import {
   Put,
   Param,
   Body,
-  Query
+  Query,
+  UseGuards,
+  Req
 } from '@nestjs/common';
 import {
+  ApiBearerAuth,
   ApiOperation,
   ApiResponse,
   ApiTags
@@ -20,9 +23,14 @@ import { PaginationDto } from '../../master-management/dtos/pagination.dto';
 import { InsurerMakeInterface } from '../interfaces/insurer-make.interface';
 import { CreateInsurerMakeDto, DeleteInsMakeDto, UpdateInsurerMakeDto } from '../dtos/insurer-make.dto';
 import { InsMakeService } from './insurer-make.service';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @ApiTags("Insurer-Vehicle-Make")
 @Controller('reference/insurer/make')
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class InsMakeController {
   constructor(private readonly insMakeService: InsMakeService) {}
 
@@ -35,8 +43,10 @@ export class InsMakeController {
   })
   async create(
     @Body() dto: CreateInsurerMakeDto,
+     @Req() req: ExpressRequest,
   ): Promise<BaseResponse<InsurerMakeInterface>> {
-    const created = await this.insMakeService.createInsMake(dto);
+    const meta = extractMeta(req);
+    const created = await this.insMakeService.createInsMake(dto,meta);
     return ResponseFactory.created(created, 'Insurer vehicle make created successfully');
   }
 
@@ -49,8 +59,10 @@ export class InsMakeController {
   })
   async getById(
     @Param('id') id: string,
+   @Req() req: ExpressRequest,
   ): Promise<BaseResponse<InsurerMakeInterface>> {
-    const bankBranch = await this.insMakeService.findById(id);
+        const meta = extractMeta(req);
+    const bankBranch = await this.insMakeService.findById(id,meta);
     return ResponseFactory.success(bankBranch, 'Insurer vehicle make retrieved successfully');
   }
 
@@ -64,8 +76,10 @@ export class InsMakeController {
   async update(
     @Param('id') id: string,
     @Body() dto: UpdateInsurerMakeDto,
+        @Req() req: ExpressRequest,
   ): Promise<BaseResponse<InsurerMakeInterface>> {
-    const updated = await this.insMakeService.update({ ...dto, id });
+       const meta = extractMeta(req);
+    const updated = await this.insMakeService.update({ ...dto, id }, meta,);
     return ResponseFactory.success(updated, 'Insurer vehicle make updated successfully');
   }
 
@@ -98,8 +112,12 @@ export class InsMakeController {
   })
   async delete(
     @Body() body: DeleteInsMakeDto,
+        @Req() req: ExpressRequest,
+
   ): Promise<BaseResponse<null>> {
-    await this.insMakeService.delete(body.ids);
+        const meta = extractMeta(req);
+
+    await this.insMakeService.delete(body.ids,meta);
     return ResponseFactory.success(null, 'Insurer vehicle make deleted successfully');
   }
 }

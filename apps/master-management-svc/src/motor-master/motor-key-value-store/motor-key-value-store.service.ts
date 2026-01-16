@@ -161,7 +161,7 @@ export class MotorKeyValueStoreService {
           : null,
         keyValues: [],
       };
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'motorKeyValueStore',
         entityId: result.id,
         actionDesc: 'VIEW',
@@ -182,7 +182,7 @@ export class MotorKeyValueStoreService {
         { action: 'GET_KEY_VALUE_STORE_ERROR', storeId: id, error: error.message },
         'Failed to fetch key value store',
       );
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'motorKeyValueStore',
         actionDesc: 'VIEW',
         sourceService: 'master-management-svc',
@@ -579,5 +579,11 @@ export class MotorKeyValueStoreService {
 
     return { items, total, page, limit };
   }
+
+  private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
+
 
 }

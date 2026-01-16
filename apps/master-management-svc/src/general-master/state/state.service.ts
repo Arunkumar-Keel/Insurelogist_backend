@@ -154,7 +154,7 @@ export class StateService {
         'State fetched successfully'
       );
 
-      this.auditHelper.log({
+      this.logAudit({
         entityTypeId: 'generalState',
         entityId: id,
         actionDesc: 'VIEW',
@@ -178,7 +178,7 @@ export class StateService {
         'Error fetching state'
       );
 
-      this.auditHelper.log({
+      this.logAudit({
         entityTypeId: 'generalState',
         entityId: id,
         actionDesc: 'VIEW',
@@ -553,4 +553,10 @@ export class StateService {
   //       totalPages: Math.ceil(total / limit)
   //     };
   //   }
+
+  private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
+
 }
