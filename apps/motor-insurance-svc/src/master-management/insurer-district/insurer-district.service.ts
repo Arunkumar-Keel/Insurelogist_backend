@@ -161,15 +161,19 @@ export class InsurerDistrictService {
       await this.auditHelper
         .log({
           entityId: createdDistrict.id,
+          entityTypeId: 'insurerDistrict',
           actionDesc: "CREATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
           fullBeforeData: null,
-          fullAfterData: createdDistrict,
+          deltaData: createdDistrict,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -184,14 +188,18 @@ export class InsurerDistrictService {
     } catch (err) {
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerDistrict',
           actionDesc: "CREATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
           metadata: { error: err.message, stack: err.stack },
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -238,18 +246,21 @@ export class InsurerDistrictService {
         "Insurer District details fetched successfully"
       );
 
-      await this.auditHelper
-        .log({
+      await this.logAudit({
+          entityTypeId: 'insurerDistrict',
           entityId: id,
           actionDesc: "VIEW",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
           fullBeforeData: null,
-          fullAfterData: district,
+          deltaData: district,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -285,10 +296,11 @@ export class InsurerDistrictService {
         "Error while fetching district"
       );
 
-      await this.auditHelper
-        .log({
+      await this.logAudit({
+          entityTypeId: 'insurerDistrict',
+          entityId: id,
           actionDesc: "VIEW",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           fullBeforeData: null,
           fullAfterData: null,
@@ -297,6 +309,9 @@ export class InsurerDistrictService {
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
           metadata: { error: error.message, stack: error.stack },
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -306,71 +321,71 @@ export class InsurerDistrictService {
     }
   }
 
- async listDistricts(
-  page = 1,
-  limit = 10,
-  iStateId?: string,
-  gInsurerId?: string,
-  filters: Record<string, any> = {},
-  sortBy = "name",
-  sortOrder: "asc" | "desc" = "asc",
-  searchTerm?: string,
-  dropdown = false
-) {
-  const parsedPage = Number(page);
-  const parsedLimit = Number(limit);
+  async listDistricts(
+    page = 1,
+    limit = 10,
+    iStateId?: string,
+    gInsurerId?: string,
+    filters: Record<string, any> = {},
+    sortBy = "name",
+    sortOrder: "asc" | "desc" = "asc",
+    searchTerm?: string,
+    dropdown = false
+  ) {
+    const parsedPage = Number(page);
+    const parsedLimit = Number(limit);
 
-  const allFilters = { ...filters, iStateId, gInsurerId };
-  const { where, orderBy, take, skip } = buildQueryOptions({
-    entityName: "insurerDistrict",
-    filters: allFilters,
-    sortBy,
-    sortOrder,
-    searchTerm,
-    page: parsedPage,
-    limit: parsedLimit,
-    dropdown,
-  });
+    const allFilters = { ...filters, iStateId, gInsurerId };
+    const { where, orderBy, take, skip } = buildQueryOptions({
+      entityName: "insurerDistrict",
+      filters: allFilters,
+      sortBy,
+      sortOrder,
+      searchTerm,
+      page: parsedPage,
+      limit: parsedLimit,
+      dropdown,
+    });
 
-  const finalWhere = {
-    ...where,
-    isDeleted: false,
-  };
+    const finalWhere = {
+      ...where,
+      isDeleted: false,
+    };
 
-  const [items, total] = await this.prisma.$transaction([
-    this.prisma.insurerDistrict.findMany({
-      where: finalWhere,
-      orderBy,
-      take: dropdown ? undefined : take,
-      skip: dropdown ? 0 : skip,
-      select: dropdown ? {
-        id: true,
-        name: true,
-        code: true,
-        iStateId: true,
-        gInsurerId: true,
-        gDistrictId: true,
-      } : undefined,
-    }),
-    this.prisma.insurerDistrict.count({ where: finalWhere }),
-  ]);
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.insurerDistrict.findMany({
+        where: finalWhere,
+        orderBy,
+        take: dropdown ? undefined : take,
+        skip: dropdown ? 0 : skip,
+        select: dropdown ? {
+          id: true,
+          name: true,
+          code: true,
+          iStateId: true,
+          gInsurerId: true,
+          gDistrictId: true,
+        } : undefined,
+      }),
+      this.prisma.insurerDistrict.count({ where: finalWhere }),
+    ]);
 
-  const enrichedItems = await Promise.all(
-    items.map((item) => this.enrichDistrictWithNames(item))
-  );
+    const enrichedItems = await Promise.all(
+      items.map((item) => this.enrichDistrictWithNames(item))
+    );
 
-  const validItems = enrichedItems.filter((item) => 
-    item.gInsurerName && item.gDistrictName && (!dropdown || item.insurerState)
-  );
+    const validItems = enrichedItems.filter((item) =>
+      item.gInsurerName && item.gDistrictName && (!dropdown || item.insurerState)
+    );
 
-  return {
-    items: validItems, 
-    total,
-    currentPage: dropdown ? 1 : parsedPage,
-    totalPages: dropdown ? 1 : Math.ceil(total / parsedLimit),
-    limit: parsedLimit,
-  };
-}
+    return {
+      items: validItems,
+      total,
+      currentPage: dropdown ? 1 : parsedPage,
+      totalPages: dropdown ? 1 : Math.ceil(total / parsedLimit),
+      limit: parsedLimit,
+    };
+  }
 
   async updateDistrict(id: string, dto: UpdateInsurerDistrictDto, meta?: any) {
     try {
@@ -443,9 +458,10 @@ export class InsurerDistrictService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerDistrict',
           entityId: updatedDistrict.id,
           actionDesc: "UPDATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
           fullBeforeData: existing,
           fullAfterData: updatedDistrict,
@@ -453,6 +469,10 @@ export class InsurerDistrictService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -462,15 +482,19 @@ export class InsurerDistrictService {
     } catch (err: any) {
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerDistrict',
           entityId: id,
           actionDesc: "UPDATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: err.message, stack: err.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -525,15 +549,19 @@ export class InsurerDistrictService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerDistrict',
           entityId: validIds.join(","),
           actionDesc: "DELETE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
           metadata: { deletedIds: validIds },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -553,14 +581,19 @@ export class InsurerDistrictService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerDistrict',
+          entityId: Array.isArray(ids) ? ids.join(",") : ids,
           actionDesc: "DELETE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -569,4 +602,10 @@ export class InsurerDistrictService {
       throw error;
     }
   }
+
+  private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
+
 }

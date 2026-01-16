@@ -136,7 +136,7 @@ export class BodyStyleService {
         name: bodyStyle.name,
         motorBodyTypeId: bodyStyle.motorBodyTypeId,
       });
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'motorBodyStyle',
         actionDesc: 'VIEW',
         entityId: bodyStyle.id,
@@ -164,7 +164,7 @@ export class BodyStyleService {
         id,
       });
 
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'motorBodyStyle',
         actionDesc: 'VIEW',
         entityId: id,
@@ -454,6 +454,10 @@ export class BodyStyleService {
   }
 
 
+private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
 
 
 }

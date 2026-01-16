@@ -244,7 +244,7 @@ export class GeneralCoverageService {
         'Coverage fetched successfully'
       );
 
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'generalCoverage',
         entityId: id,
         actionDesc: 'VIEW',
@@ -267,7 +267,7 @@ export class GeneralCoverageService {
         'Error occurred while fetching coverage'
       );
 
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'generalCoverage',
         entityId: id,
         actionDesc: 'VIEW',
@@ -763,4 +763,9 @@ export class GeneralCoverageService {
   //       totalPages: Math.ceil(total / limit)
   //     };
   //   }
+
+   private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
 }

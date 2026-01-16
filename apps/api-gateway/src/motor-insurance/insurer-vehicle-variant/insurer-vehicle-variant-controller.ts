@@ -1,6 +1,6 @@
-import { Controller, Get, Post, Body, Param, Delete, Query, Put } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, Put, UseGuards, Req } from '@nestjs/common';
 import { InsurerVariantService } from './insurer-vehicle-variant.service';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { IInsurerVariantInterface } from '../interfaces/insurer-vehicle-variant.interface';
 import { 
@@ -9,8 +9,12 @@ import {
   InsurerVariantFilterDto, 
   BulkDeleteInsurerVariantDto 
 } from '../dtos/insurer-vehicle-variant.dto';
-
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 @Controller('reference')
+ @ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class InsurerVariantController {
   constructor(private readonly insurerVariantService: InsurerVariantService) {}
   
@@ -23,8 +27,11 @@ export class InsurerVariantController {
   })
   async createInsurerVariant(
     @Body() dto: CreateInsurerVariantDto,
+        @Req() req: ExpressRequest,
   ): Promise<BaseResponse<IInsurerVariantInterface>> {
-    const variant = await this.insurerVariantService.createInsurerVariant(dto);
+        const meta = extractMeta(req);
+    
+    const variant = await this.insurerVariantService.createInsurerVariant(dto,meta);
     return ResponseFactory.created(variant, 'Insurer Variant created successfully');
   }
 
@@ -102,8 +109,10 @@ export class InsurerVariantController {
   })
   async getInsurerVariant(
     @Param('id') id: string,
+        @Req() req: ExpressRequest,
   ): Promise<BaseResponse<IInsurerVariantInterface>> {
-    const variant = await this.insurerVariantService.getInsurerVariant(id);
+        const meta = extractMeta(req);
+    const variant = await this.insurerVariantService.getInsurerVariant(id,meta);
     return ResponseFactory.success(variant, 'Insurer Variant retrieved successfully');
   }
 
@@ -116,9 +125,12 @@ export class InsurerVariantController {
   })
   async updateInsurerVariant(
     @Param('id') id: string,
+        @Req() req: ExpressRequest,
     @Body() dto: UpdateInsurerVariantDto,
   ): Promise<BaseResponse<IInsurerVariantInterface>> {
-    const updated = await this.insurerVariantService.updateInsurerVariant({ ...dto, id });
+        const meta = extractMeta(req);
+    
+    const updated = await this.insurerVariantService.updateInsurerVariant({ ...dto, id },meta);
     return ResponseFactory.success(updated, 'Insurer Variant updated successfully');
   }
 
@@ -130,9 +142,11 @@ export class InsurerVariantController {
     type: BaseResponse<null>,
   })
   async deleteInsurerVariant(
-    @Body() dto: BulkDeleteInsurerVariantDto
+    @Body() dto: BulkDeleteInsurerVariantDto,
+        @Req() req: ExpressRequest,
   ): Promise<BaseResponse<null>> {
-    await this.insurerVariantService.deleteInsurerVariant(dto);
+        const meta = extractMeta(req);
+    await this.insurerVariantService.deleteInsurerVariant(dto,meta);
     return ResponseFactory.success(null, 'Insurer Variants deleted successfully');
   }
 }

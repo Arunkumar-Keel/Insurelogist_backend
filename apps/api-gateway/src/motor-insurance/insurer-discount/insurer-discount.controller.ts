@@ -1,13 +1,16 @@
-import { Controller, Get, Post, Body, Param, Delete, Query, Put, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, Put, Req, UseGuards } from '@nestjs/common';
 import { InsurerDiscountService } from './insurer-discount.service';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { InsurerDiscountValue } from './interface/insurer-dicount.interface';
 import { CreateInsurerDiscountDto, DeleteDiscountDto, ListDiscountDto, UpdateInsurerDiscountDto } from './dto/insurer-discount.dto';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @Controller("reference")
+ @ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class InsurerDiscountController {
   constructor(private readonly insurerDiscountService: InsurerDiscountService) {}
 

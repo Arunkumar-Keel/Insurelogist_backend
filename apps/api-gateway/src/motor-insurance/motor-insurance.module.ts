@@ -42,9 +42,10 @@ import { InsurerBankBranchService } from "./InsurerBankBranch/insurer-bank-branc
 import { InsurerVariantController } from "./insurer-vehicle-variant/insurer-vehicle-variant-controller";
 import { InsurerVariantService } from "./insurer-vehicle-variant/insurer-vehicle-variant.service";
 import { GrpcValidationModule } from "@app/shared";
+import { HttpModule } from "@nestjs/axios";
 
 @Module({
-  imports: [GrpcValidationModule],
+  imports: [GrpcValidationModule,HttpModule],
   controllers: [
     InsurerBankController,
     InsurerFinancerController,

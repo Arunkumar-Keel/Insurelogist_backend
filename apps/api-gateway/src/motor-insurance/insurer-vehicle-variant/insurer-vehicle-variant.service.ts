@@ -5,8 +5,8 @@ import type { ClientGrpc } from '@nestjs/microservices';
 import { IInsurerVariantInterface } from '../interfaces/insurer-vehicle-variant.interface';
 
 interface IMotorInsuranceServiceGrpc {
-  CreateInsurerVariant(data: CreateInsurerVariantDto): Observable<IInsurerVariantInterface>;
-  GetInsurerVariant(data: { id: string }): Observable<IInsurerVariantInterface>;
+  CreateInsurerVariant(data: CreateInsurerVariantDto,meta?: Record<string, any>): Observable<IInsurerVariantInterface>;
+  GetInsurerVariant(data: { id: string ,meta?: Record<string, any>}): Observable<IInsurerVariantInterface>;
   ListInsurerVariants(pagination: {
     page: number;
     limit: number;
@@ -32,8 +32,8 @@ interface IMotorInsuranceServiceGrpc {
     currentPage: number;
     totalPages: number;
   }>;
-  UpdateInsurerVariant(data: { id: string } & UpdateInsurerVariantDto): Observable<IInsurerVariantInterface>;
-  DeleteInsurerVariant(data: { ids: string[] }): Observable<{}>;
+  UpdateInsurerVariant(data: { id: string ,meta?: Record<string, any>} & UpdateInsurerVariantDto): Observable<IInsurerVariantInterface>;
+  DeleteInsurerVariant(data: { ids: string[] ,meta?: Record<string, any>}): Observable<{}>;
 }
 
 @Injectable()
@@ -46,12 +46,12 @@ export class InsurerVariantService {
     this.grpcService = this.client.getService<IMotorInsuranceServiceGrpc>('MotorInsuranceService');
   }
 
-  async createInsurerVariant(dto: CreateInsurerVariantDto) {
-    return await firstValueFrom(this.grpcService.CreateInsurerVariant(dto));
+  async createInsurerVariant(dto: CreateInsurerVariantDto,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.CreateInsurerVariant(dto,meta));
   }
 
-  async getInsurerVariant(id: string) {
-    return await firstValueFrom(this.grpcService.GetInsurerVariant({ id }));
+  async getInsurerVariant(id: string,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.GetInsurerVariant({ id,meta }));
   }
 
   async listInsurerVariant(
@@ -106,13 +106,13 @@ export class InsurerVariantService {
     };
   }
 
-  async updateInsurerVariant(dto: UpdateInsurerVariantDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.UpdateInsurerVariant(dto));
+  async updateInsurerVariant(dto: UpdateInsurerVariantDto & { id: string },meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.UpdateInsurerVariant({...dto,meta}));
   }
 
-  async deleteInsurerVariant(dto: BulkDeleteInsurerVariantDto) {
+  async deleteInsurerVariant(dto: BulkDeleteInsurerVariantDto,meta?: Record<string, any>) {
     return await firstValueFrom(
-      this.grpcService.DeleteInsurerVariant({ ids: dto.ids })
+      this.grpcService.DeleteInsurerVariant({ ids: dto.ids,meta })
     );
   }
 }

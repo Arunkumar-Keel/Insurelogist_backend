@@ -114,16 +114,19 @@ export class InsurerCoverageService {
         );
         await this.auditHelper
           .log({
+            entityTypeId: 'insurerCoverage',
             entityId: create.id,
             actionDesc: "CREATE",
-            sourceService: "insurer-service",
+            sourceService: "motor-insurance-svc",
             severity: "INFO",
-            fullAfterData: create,
-            metadata: { mappingId: create.id },
+            deltaData: create,
             requestId: meta?.requestId,
             correlationId: meta?.correlationId,
             ipAddress: meta?.ipAddress,
             userAgent: meta?.userAgent,
+            performedByName: meta?.username,
+            performedBy: meta?.createdBy,
+            eventCategory: 'DOMAIN',
           })
           .catch((err) =>
             this.logger.error({
@@ -152,14 +155,18 @@ export class InsurerCoverageService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerCoverage',
           actionDesc: "CREATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
-          metadata: { error: error.message },
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -204,17 +211,20 @@ export class InsurerCoverageService {
       if (enriched.gPolicyTypeId && !enriched.gPolicyTypeName) {
         return ResponseFactory.notFound(`Coverage with ID ${id} not found`);
       }
-      await this.auditHelper
-        .log({
+      await this.logAudit({
+          entityTypeId: 'insurerCoverage',
           entityId: id,
           actionDesc: "VIEW",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
-          fullAfterData: coverage,
+          deltaData: coverage,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -232,16 +242,20 @@ export class InsurerCoverageService {
         "Error occurred while fetching coverage"
       );
 
-      await this.auditHelper
-        .log({
+      await this.logAudit({
+          entityTypeId: 'insurerCoverage',
+          entityId: id,
           actionDesc: "VIEW",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -476,9 +490,10 @@ export class InsurerCoverageService {
         );
         await this.auditHelper
           .log({
+            entityTypeId: 'insurerCoverage',
             entityId: id,
             actionDesc: "UPDATE",
-            sourceService: "insurer-service",
+            sourceService: "motor-insurance-svc",
             severity: "INFO",
             fullBeforeData: existing,
             fullAfterData: updated,
@@ -486,6 +501,9 @@ export class InsurerCoverageService {
             correlationId: meta?.correlationId,
             ipAddress: meta?.ipAddress,
             userAgent: meta?.userAgent,
+            performedByName: meta?.username,
+            performedBy: meta?.createdBy,
+            eventCategory: 'DOMAIN',
           })
           .catch((err) =>
             this.logger.error({
@@ -511,14 +529,19 @@ export class InsurerCoverageService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerCoverage',
+          entityId: id,
           actionDesc: "UPDATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -581,14 +604,19 @@ export class InsurerCoverageService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerCoverage',
+          entityId: foundIds.join(','),
           actionDesc: "DELETE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
-          metadata: { deletedIds: foundIds },
+          deltaData: { deletedIds: foundIds },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -609,14 +637,19 @@ export class InsurerCoverageService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerCoverage',
+          entityId: Array.isArray(ids) ? ids.join(",") : ids,
           actionDesc: "DELETE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
-          metadata: { error: error.message },
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -714,4 +747,10 @@ export class InsurerCoverageService {
       };
     }
   }
+
+  private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
+
 }

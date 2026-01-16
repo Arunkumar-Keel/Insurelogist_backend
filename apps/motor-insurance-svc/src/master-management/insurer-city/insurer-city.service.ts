@@ -23,43 +23,43 @@ export class InsurerCityService {
     this.repo = new RepositoryService(prisma);
   }
 
- private async enrichInsurerCityWithNames(city: any) {
-  try {
-    const [insurer, generalCity] = await Promise.all([
-      this.grpcValidator
-        .verify(
-          "masters",
-          "GetInsurer",
-          { id: city.gInsurerId },
-          "insurer master",
-          { returnData: true }
-        )
-        .catch(() => null),
+  private async enrichInsurerCityWithNames(city: any) {
+    try {
+      const [insurer, generalCity] = await Promise.all([
+        this.grpcValidator
+          .verify(
+            "masters",
+            "GetInsurer",
+            { id: city.gInsurerId },
+            "insurer master",
+            { returnData: true }
+          )
+          .catch(() => null),
 
-      this.grpcValidator
-        .verify(
-          "masters",
-          "GetGeneralCity",
-          { id: city.gCityId },
-          "general city",
-          { returnData: true }
-        )
-        .catch(() => null),
-    ]);
+        this.grpcValidator
+          .verify(
+            "masters",
+            "GetGeneralCity",
+            { id: city.gCityId },
+            "general city",
+            { returnData: true }
+          )
+          .catch(() => null),
+      ]);
 
-    return {
-      ...city,
-      gInsurerName: insurer?.companyName || null,
-      gCityName: generalCity?.name || null,
-    };
-  } catch (error) {
-    return {
-      ...city,
-      gInsurerName: null,
-      gCityName: null,
-    };
+      return {
+        ...city,
+        gInsurerName: insurer?.companyName || null,
+        gCityName: generalCity?.name || null,
+      };
+    } catch (error) {
+      return {
+        ...city,
+        gInsurerName: null,
+        gCityName: null,
+      };
+    }
   }
-}
 
 
   async createCity(dto: CreateInsurerCityDto, meta?: any) {
@@ -98,20 +98,24 @@ export class InsurerCityService {
           name: dto.name,
           iDistrictId: dto.iDistrictId,
           isActive: dto.isActive ?? true,
-          createdBy: dto.createdBy,
+          createdBy: meta?.createdBy,
         }
       );
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerCity',
           entityId: created.id,
           actionDesc: "CREATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
-          fullAfterData: created,
+          deltaData: created,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
@@ -127,14 +131,18 @@ export class InsurerCityService {
       );
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerCity',
           actionDesc: "CREATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
-          metadata: { error: error.message },
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
@@ -159,16 +167,16 @@ export class InsurerCityService {
   async getCity(id: string, meta?: any) {
     try {
       const city = await this.repo.findActiveById<any>("insurerCity", id, undefined, {
-      district: {
-        include: {
-          state: {
-            include: {
-              country: true,
+        district: {
+          include: {
+            state: {
+              include: {
+                country: true,
+              },
             },
           },
         },
-      },
-    });
+      });
 
 
       if (!city || city.isDeleted) {
@@ -192,30 +200,33 @@ export class InsurerCityService {
       }
 
       if (
-      city.iDistrictId &&
-      (
-        !city.district ||
-        city.district.isDeleted
-      )
-    ) {
-      return ResponseFactory.notFound(`City with ID ${id} not found`);
-    }
+        city.iDistrictId &&
+        (
+          !city.district ||
+          city.district.isDeleted
+        )
+      ) {
+        return ResponseFactory.notFound(`City with ID ${id} not found`);
+      }
       this.logger.info(
         { action: "GET_INSURER_CITY_SUCCESS", cityId: id },
         `Fetched insurer city details successfully`
       );
 
-      await this.auditHelper
-        .log({
+      await this.logAudit({
+          entityTypeId: 'insurerCity',
           entityId: id,
           actionDesc: "VIEW",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
-          fullAfterData: city,
+          deltaData: city,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
@@ -226,17 +237,20 @@ export class InsurerCityService {
         "Error occurred while fetching city details"
       );
 
-      await this.auditHelper
-        .log({
+      await this.logAudit({
+          entityTypeId: 'insurerCity',
           entityId: id,
           actionDesc: "VIEW",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
-          metadata: { error: error.message },
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
@@ -244,94 +258,94 @@ export class InsurerCityService {
     }
   }
 
-async listCity(
-  page = 1,
-  limit = 10,
-  filters: {
-    gInsurerId?: string;
-    iDistrictId?: string;
-    active?: boolean;
-  } = {},
-  sortBy = "createdAt",
-  sortOrder: "asc" | "desc" = "desc",
-  searchTerm?: string,
-  dropdown = false
-) {
-  const skip = dropdown ? undefined : (page - 1) * limit;
-  const where: any = {
-    isDeleted: false,
-    ...(filters.gInsurerId && { gInsurerId: filters.gInsurerId }),
-    ...(filters.iDistrictId && { iDistrictId: filters.iDistrictId }),
-    ...(filters.active !== undefined && { isActive: filters.active }),
-    ...(searchTerm && {
-      OR: [
-        { name: { contains: searchTerm, mode: "insensitive" } },
-        { code: { contains: searchTerm, mode: "insensitive" } },
-      ],
-    }),
-  };
+  async listCity(
+    page = 1,
+    limit = 10,
+    filters: {
+      gInsurerId?: string;
+      iDistrictId?: string;
+      active?: boolean;
+    } = {},
+    sortBy = "createdAt",
+    sortOrder: "asc" | "desc" = "desc",
+    searchTerm?: string,
+    dropdown = false
+  ) {
+    const skip = dropdown ? undefined : (page - 1) * limit;
+    const where: any = {
+      isDeleted: false,
+      ...(filters.gInsurerId && { gInsurerId: filters.gInsurerId }),
+      ...(filters.iDistrictId && { iDistrictId: filters.iDistrictId }),
+      ...(filters.active !== undefined && { isActive: filters.active }),
+      ...(searchTerm && {
+        OR: [
+          { name: { contains: searchTerm, mode: "insensitive" } },
+          { code: { contains: searchTerm, mode: "insensitive" } },
+        ],
+      }),
+    };
 
-  const include = {
-    district: {
-      select: {
-        id: true,
-        name: true,
-        state: {
-          select: {
-            id: true,
-            name: true,
-            country: { select: { id: true, name: true } },
+    const include = {
+      district: {
+        select: {
+          id: true,
+          name: true,
+          state: {
+            select: {
+              id: true,
+              name: true,
+              country: { select: { id: true, name: true } },
+            },
           },
         },
       },
-    },
-  };
+    };
 
-  const [items, totalItems] = await Promise.all([
-    this.repo.findAll("insurerCity", {
-      where,
-      include,
-      skip,
-      take: dropdown ? undefined : limit,
-      orderBy: { [sortBy]: sortOrder },
-    }),
-    dropdown ? Promise.resolve(0) : this.repo.count("insurerCity", where),
-  ]);
+    const [items, totalItems] = await Promise.all([
+      this.repo.findAll("insurerCity", {
+        where,
+        include,
+        skip,
+        take: dropdown ? undefined : limit,
+        orderBy: { [sortBy]: sortOrder },
+      }),
+      dropdown ? Promise.resolve(0) : this.repo.count("insurerCity", where),
+    ]);
 
-  const enriched = await Promise.all(
-    items.map((item) => this.enrichInsurerCityWithNames(item))
-  );
+    const enriched = await Promise.all(
+      items.map((item) => this.enrichInsurerCityWithNames(item))
+    );
 
-  const validItems = enriched.filter(
-    (i) => i.gInsurerName && i.gCityName
-  );
+    const validItems = enriched.filter(
+      (i) => i.gInsurerName && i.gCityName
+    );
 
-  const responseItems = validItems.map((item) =>
-    dropdown
-      ? {
+    const responseItems = validItems.map((item) =>
+      dropdown
+        ? {
           id: item.id,
           name: item.name,
           code: item.code,
           gInsurerName: item.gInsurerName,
           gCityName: item.gCityName,
         }
-      : item
-  );
+        : item
+    );
 
-  return dropdown
-    ? {
+    return dropdown
+      ? {
         items: responseItems,
         totalItems: responseItems.length,
         currentPage: 1,
         totalPages: 1,
       }
-    : {
+      : {
         items: responseItems,
-        totalItems:responseItems.length,
+        totalItems: responseItems.length,
         currentPage: page,
         totalPages: Math.ceil(totalItems / limit),
       };
-}
+  }
 
 
   async updateCity(id: string, dto: UpdateInsurerCityDto, meta?: any) {
@@ -368,7 +382,7 @@ async listCity(
       const updated = await this.repo.update<CityValue, Partial<CityValue>>(
         "insurerCity",
         { id },
-        { ...dto, updatedBy: "user001" }
+        { ...dto, updatedBy: meta?.createdBy }
       );
 
       this.logger.info(
@@ -378,9 +392,10 @@ async listCity(
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerCity',
           entityId: id,
           actionDesc: "UPDATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
           fullBeforeData: existing,
           fullAfterData: updated,
@@ -388,6 +403,9 @@ async listCity(
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
       return await this.enrichInsurerCityWithNames(updated);
@@ -404,15 +422,19 @@ async listCity(
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerCity',
           entityId: id,
           actionDesc: "UPDATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
@@ -442,23 +464,49 @@ async listCity(
         { id: { in: idArray } },
         { isDeleted: true }
       );
+      await this.auditHelper.log({
+        entityTypeId: 'insurerCity',
+        entityId: foundIds.join(','),
+        actionDesc: 'DELETE',
+        sourceService: 'motor-insurance-svc',
+        severity: 'INFO',
+        deltaData: { deletedIds: foundIds },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
     } catch (error) {
       this.logger.error({ error, ids }, "Error while deleting cities");
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerCity',
           entityId: Array.isArray(ids) ? ids.join(",") : ids,
           actionDesc: "DELETE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
       throw error;
     }
   }
+  
+  private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
+
 }

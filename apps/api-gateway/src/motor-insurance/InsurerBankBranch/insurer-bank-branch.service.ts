@@ -5,38 +5,43 @@ import { CreateInsurerBankBranchDto, UpdateInsurerBankBranchDto } from '../dtos/
 import { InsBankBranchInterface } from '../interfaces/insurer-bank-branch.interface';
 
 interface MotorInsBankBranchGrpc {
-  createInsurerBankBranch(data: CreateInsurerBankBranchDto): Observable<InsBankBranchInterface>;
-  getInsurerBankBranch(data: { id: string }): Observable<InsBankBranchInterface>;
+  createInsurerBankBranch(data: CreateInsurerBankBranchDto, meta?: Record<string, any>
+  ): Observable<InsBankBranchInterface>;
+  getInsurerBankBranch(data: { id: string, meta?: Record<string, any> }): Observable<InsBankBranchInterface>;
   ListInsurerBankBranches(data: { page: number; limit: number, filters: Record<string, string>; }): Observable<{
     items: InsBankBranchInterface[];
     totalItems: number;
     currentPage: number;
     totalPages: number;
   }>;
-  updateInsurerBankBranch(data: { id: string } & UpdateInsurerBankBranchDto): Observable<InsBankBranchInterface>;
-  deleteInsurerBankBranch(data: { ids: string[] }): Observable<{ deleted: number; ids: string[] }>;
+  updateInsurerBankBranch(data: {
+    id: string, meta?: Record<string, any>
+  } & UpdateInsurerBankBranchDto): Observable<InsBankBranchInterface>;
+  deleteInsurerBankBranch(data: {
+    ids: string[], meta?: Record<string, any>
+  }): Observable<{ deleted: number; ids: string[] }>;
 }
 
 @Injectable()
 export class InsurerBankBranchService implements OnModuleInit {
   private grpcService: MotorInsBankBranchGrpc;
 
-  constructor(@Inject('MOTOR_INSURANCE') private readonly client: ClientGrpc) {}
+  constructor(@Inject('MOTOR_INSURANCE') private readonly client: ClientGrpc) { }
 
   onModuleInit() {
     this.grpcService = this.client.getService<MotorInsBankBranchGrpc>('MotorInsuranceService');
   }
 
-  async createBankBranch(dto: CreateInsurerBankBranchDto) {
-    return await firstValueFrom(this.grpcService.createInsurerBankBranch(dto));
+  async createBankBranch(dto: CreateInsurerBankBranchDto, meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.createInsurerBankBranch(dto, meta));
   }
 
-  async findById(id: string) {
-    return await firstValueFrom(this.grpcService.getInsurerBankBranch({ id }));
+  async findById(id: string, meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.getInsurerBankBranch({ id, meta }));
   }
 
-  async update(dto: UpdateInsurerBankBranchDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.updateInsurerBankBranch(dto));
+  async update(dto: UpdateInsurerBankBranchDto & { id: string }, meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.updateInsurerBankBranch({ ...dto, meta }));
   }
 
   async list(pagination: any) {
@@ -54,7 +59,7 @@ export class InsurerBankBranchService implements OnModuleInit {
       limit: pagination.limit || 10,
       filters: filtersMap,
     };
-    
+
     const res = await firstValueFrom(this.grpcService.ListInsurerBankBranches(grpcPayload));
     return {
       items: res.items || [],
@@ -64,7 +69,7 @@ export class InsurerBankBranchService implements OnModuleInit {
     };
   }
 
-  async delete(ids: string[]) {
-    return await firstValueFrom(this.grpcService.deleteInsurerBankBranch({ ids }));
+  async delete(ids: string[], meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.deleteInsurerBankBranch({ ids, meta }));
   }
 }

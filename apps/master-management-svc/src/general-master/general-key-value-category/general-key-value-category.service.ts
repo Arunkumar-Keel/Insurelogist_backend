@@ -254,8 +254,7 @@ export class GeneralKeyValueCategoryService {
         },
         "Successfully fetched general key value category details"
       );
-      await this.auditHelper
-        .log({
+      await this.logAudit({
           entityTypeId: 'generalKeyValueCategory',
           entityId: id,
           actionDesc: "VIEW",
@@ -284,8 +283,7 @@ export class GeneralKeyValueCategoryService {
         },
         "Error fetching general key value category details"
       );
-      await this.auditHelper
-        .log({
+      await this.logAudit({
           entityTypeId: 'generalKeyValueCategory',
           actionDesc: "VIEW",
           sourceService: 'master-management-svc',
@@ -914,4 +912,9 @@ export class GeneralKeyValueCategoryService {
     this.nodeCache.set(cacheKey, [node]);
     return [node];
   }
+
+   private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
 }

@@ -185,7 +185,7 @@ export class CityService {
         `Fetched city details successfully`
       );
 
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'generalCity',
         entityId: id,
         actionDesc: 'VIEW',
@@ -208,7 +208,7 @@ export class CityService {
         'Error occurred while fetching city details'
       );
 
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'generalCity',
         entityId: id,
         actionDesc: 'VIEW',
@@ -614,4 +614,8 @@ export class CityService {
   //       totalPages: Math.ceil(total / limit),
   //     };
   //   }
+   private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
 }

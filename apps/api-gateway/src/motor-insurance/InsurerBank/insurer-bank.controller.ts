@@ -7,12 +7,14 @@ import {
   Get,
   Post,
   Put,
-  Delete,
   Param,
   Body,
-  Query
+  Query,
+  UseGuards,
+  Req
 } from '@nestjs/common';
 import {
+  ApiBearerAuth,
   ApiOperation,
   ApiResponse,
   ApiTags
@@ -20,11 +22,15 @@ import {
 import { InsurerBankService } from './insurer-bank.service';
 import { CreateInsurerBankDto, DeleteInsBankDto, InsurerBankListDto, UpdateInsurerBankDto } from '../dtos/insurer-bank.dto';
 import { InsurerBankInterface } from '../interfaces/insurer-bank.interface';
-
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 @ApiTags("Insurer-Bank")
 @Controller('reference/insurer/bank')
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class InsurerBankController {
-  constructor(private readonly bankService: InsurerBankService) {}
+  constructor(private readonly bankService: InsurerBankService) { }
 
   @Post()
   @ApiOperation({ summary: 'Create a new Insurer Bank entry' })
@@ -35,8 +41,10 @@ export class InsurerBankController {
   })
   async create(
     @Body() dto: CreateInsurerBankDto,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<InsurerBankInterface>> {
-    const created = await this.bankService.createBank(dto);
+    const meta = extractMeta(req);
+    const created = await this.bankService.createBank(dto, meta);
     return ResponseFactory.created(created, 'Insurer Bank created successfully');
   }
 
@@ -49,8 +57,10 @@ export class InsurerBankController {
   })
   async getById(
     @Param('id') id: string,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<InsurerBankInterface>> {
-    const bank = await this.bankService.findById(id);
+    const meta = extractMeta(req);
+    const bank = await this.bankService.findById(id, meta);
     return ResponseFactory.success(bank, 'Insurer Bank retrieved successfully');
   }
 
@@ -64,8 +74,10 @@ export class InsurerBankController {
   async update(
     @Param('id') id: string,
     @Body() dto: UpdateInsurerBankDto,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<InsurerBankInterface>> {
-    const updated = await this.bankService.update({ ...dto, id });
+    const meta = extractMeta(req);
+    const updated = await this.bankService.update({ ...dto, id }, meta);
     return ResponseFactory.success(updated, 'Insurer Bank updated successfully');
   }
 
@@ -81,7 +93,7 @@ export class InsurerBankController {
   ): Promise<BaseResponse<any>> {
     const { page = 1, limit = 10, ...filters } = query;
     const { items, total, currentPage, totalPages } =
-      await this.bankService.list({ page, limit ,  ...filters});
+      await this.bankService.list({ page, limit, ...filters });
 
     return ResponseFactory.success(
       { items, total, page: currentPage, limit, totalPages },
@@ -98,8 +110,10 @@ export class InsurerBankController {
   })
   async delete(
     @Body() body: DeleteInsBankDto,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<null>> {
-    await this.bankService.delete(body.ids);
+    const meta = extractMeta(req);
+    await this.bankService.delete(body.ids, meta);
     return ResponseFactory.success(null, 'Insurer Bank deleted successfully');
   }
 }

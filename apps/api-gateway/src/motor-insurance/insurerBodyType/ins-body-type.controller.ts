@@ -7,13 +7,14 @@ import {
   Get,
   Post,
   Put,
-  Delete,
   Param,
   Body,
   Query,
   Req,
+  UseGuards,
 } from '@nestjs/common';
 import {
+  ApiBearerAuth,
   ApiOperation,
   ApiResponse,
   ApiTags,
@@ -28,9 +29,11 @@ import {
 import { VehicleBodyTypeInterface } from '../interfaces/insurer-vech-body-type.interface';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
-
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 @ApiTags('Insurer-Vehicle-Body-Type')
 @Controller('reference/insurer/body-type')
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class InsVehBodyTypeController {
   constructor(private readonly insVehBodytypeService: InsVehBodyTypeService) {}
 

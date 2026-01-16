@@ -7,12 +7,14 @@ import {
   Get,
   Post,
   Put,
-  Delete,
   Param,
   Body,
-  Query
+  Query,
+  UseGuards,
+  Req
 } from '@nestjs/common';
 import {
+  ApiBearerAuth,
   ApiOperation,
   ApiResponse,
   ApiTags
@@ -20,12 +22,15 @@ import {
 import { InsVehModelService } from './vehicle-model.service';
 import { CreateInsurerModelDto, DeleteInsModelDto, InsurervehicleModelListDto, UpdateInsurerModelDto } from '../dtos/insurer-vehicle-model';
 import { InsurerVehModelInterface } from '../interfaces/insurer-vehicle-model.interface';
-import { PaginationDto } from '../dtos/pagination.dto';
-
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 @ApiTags("Insurer-Vehicle-Model")
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 @Controller('reference/insurer/model')
 export class InsVehModelController {
-  constructor(private readonly insModelService: InsVehModelService) {}
+  constructor(private readonly insModelService: InsVehModelService) { }
 
   @Post()
   @ApiOperation({ summary: 'Create a Insurer vehicle model entry' })
@@ -36,8 +41,10 @@ export class InsVehModelController {
   })
   async create(
     @Body() dto: CreateInsurerModelDto,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<InsurerVehModelInterface>> {
-    const created = await this.insModelService.createInsModel(dto);
+    const meta = extractMeta(req);
+    const created = await this.insModelService.createInsModel(dto, meta);
     return ResponseFactory.created(created, 'Insurer vehicle model created successfully');
   }
 
@@ -50,8 +57,10 @@ export class InsVehModelController {
   })
   async getById(
     @Param('id') id: string,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<InsurerVehModelInterface>> {
-    const bankBranch = await this.insModelService.findById(id);
+    const meta = extractMeta(req);
+    const bankBranch = await this.insModelService.findById(id, meta);
     return ResponseFactory.success(bankBranch, 'Insurer vehicle model retrieved successfully');
   }
 
@@ -65,8 +74,10 @@ export class InsVehModelController {
   async update(
     @Param('id') id: string,
     @Body() dto: UpdateInsurerModelDto,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<InsurerVehModelInterface>> {
-    const updated = await this.insModelService.update({ ...dto, id });
+    const meta = extractMeta(req);
+    const updated = await this.insModelService.update({ ...dto, id }, meta);
     return ResponseFactory.success(updated, 'Insurer vehicle model updated successfully');
   }
 
@@ -82,7 +93,7 @@ export class InsVehModelController {
   ): Promise<BaseResponse<any>> {
     const { page = 1, limit = 10, ...filters } = query;
     const { items, total, currentPage, totalPages } =
-      await this.insModelService.list({ page, limit , ...filters});
+      await this.insModelService.list({ page, limit, ...filters });
 
     return ResponseFactory.success(
       { items, total, page: currentPage, limit, totalPages },
@@ -90,7 +101,7 @@ export class InsVehModelController {
     );
   }
 
- @Post('delete')
+  @Post('delete')
   @ApiOperation({ summary: 'Delete Insurer vehicle model by one or more ids' })
   @ApiResponse({
     status: 200,
@@ -99,8 +110,10 @@ export class InsVehModelController {
   })
   async delete(
     @Body() body: DeleteInsModelDto,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<null>> {
-    await this.insModelService.delete(body.ids);
+    const meta = extractMeta(req);
+    await this.insModelService.delete(body.ids, meta);
     return ResponseFactory.success(null, 'Insurer vehicle model deleted successfully');
   }
 }

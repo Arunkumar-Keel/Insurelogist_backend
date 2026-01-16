@@ -64,6 +64,10 @@ export class InsurerStateService implements OnModuleInit {
     };
   }
 
+private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
 
   async createState(dto: CreateInsurerStateDto, meta?: any) {
     try {
@@ -113,19 +117,23 @@ export class InsurerStateService implements OnModuleInit {
         code: dto.code,
         stateCode: dto.stateCode,
         isActive: dto.isActive ?? true,
-        createdBy: "user001",
+        createdBy: meta?.createdBy,
       });
       this.auditHelper
         .log({
+          entityTypeId: 'insurerState',
           entityId: created.id,
           actionDesc: "CREATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
-          fullAfterData: created,
+          deltaData: created,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
       this.logger.info(
@@ -157,11 +165,18 @@ export class InsurerStateService implements OnModuleInit {
       );
       this.auditHelper
         .log({
+          entityTypeId: 'insurerState',
           actionDesc: "CREATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
-          metadata: { error: error.message },
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
@@ -197,17 +212,20 @@ export class InsurerStateService implements OnModuleInit {
         "State fetched successfully"
       );
 
-      this.auditHelper
-        .log({
+      this.logAudit({
+          entityTypeId: 'insurerState',
           entityId: id,
           actionDesc: "VIEW",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
           fullAfterData: state,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
@@ -222,17 +240,20 @@ export class InsurerStateService implements OnModuleInit {
         "Error fetching state"
       );
 
-      this.auditHelper
-        .log({
+      this.logAudit({
+          entityTypeId: 'insurerState',
           entityId: id,
           actionDesc: "VIEW",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
-          metadata: { error: error.message },
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
@@ -302,14 +323,14 @@ export class InsurerStateService implements OnModuleInit {
       });
     }
 
-   
+
     const externalNames = await Promise.all(
       items.map((state) =>
         this.fetchExternalNames(state.gInsurerId, state.gStateId)
       )
     );
 
-   
+
     const validData = items
       .map((state, index) => ({
         state,
@@ -475,10 +496,10 @@ export class InsurerStateService implements OnModuleInit {
 
       await this.auditHelper
         .log({
-          entityTypeId: "generalState",
+          entityTypeId: 'insurerState',
           entityId: updated.id,
           actionDesc: "UPDATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
           fullBeforeData: existing,
           fullAfterData: updated,
@@ -486,6 +507,9 @@ export class InsurerStateService implements OnModuleInit {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -503,16 +527,19 @@ export class InsurerStateService implements OnModuleInit {
 
       await this.auditHelper
         .log({
-          entityTypeId: "generalState",
+          entityTypeId: 'insurerState',
           entityId: id,
           actionDesc: "UPDATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
-          metadata: { error: error.message },
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -565,16 +592,20 @@ export class InsurerStateService implements OnModuleInit {
       await Promise.all(
         existing.map((state) =>
           this.auditHelper.log({
-            entityId: state.id,
+            entityTypeId: 'insurerState',
+            entityId: foundIds.join(','),
             actionDesc: "DELETE",
-            sourceService: "insurer-service",
+            sourceService: "motor-insurance-svc",
             severity: "INFO",
-            fullBeforeData: state,
+            deltaData: { deletedIds: foundIds },
             fullAfterData: null,
             requestId: meta?.requestId,
             correlationId: meta?.correlationId,
             ipAddress: meta?.ipAddress,
             userAgent: meta?.userAgent,
+            performedByName: meta?.username,
+            performedBy: meta?.createdBy,
+            eventCategory: 'DOMAIN',
           })
         )
       );
@@ -590,9 +621,10 @@ export class InsurerStateService implements OnModuleInit {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerState',
           entityId: Array.isArray(ids) ? ids.join(",") : ids,
           actionDesc: "DELETE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
@@ -601,6 +633,9 @@ export class InsurerStateService implements OnModuleInit {
           userAgent: meta?.userAgent,
           fullBeforeData: null,
           fullAfterData: null,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })

@@ -273,7 +273,7 @@ export class GeneralBankBranchService {
             updatedBy: c.updatedBy,
           })),
         };
-        await this.auditHelper.log({
+        await this.logAudit({
           entityTypeId: 'generalBankBranch',
           entityId: id,
           actionDesc: 'VIEW',
@@ -299,7 +299,7 @@ export class GeneralBankBranchService {
         { id, error: error.message, stack: error.stack },
         'Failed to fetch branch',
       );
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'generalBankBranch',
         actionDesc: 'VIEW',
         sourceService: 'master-management-svc',
@@ -909,5 +909,8 @@ export class GeneralBankBranchService {
       throw error;
     }
   }
-
+ private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
 }

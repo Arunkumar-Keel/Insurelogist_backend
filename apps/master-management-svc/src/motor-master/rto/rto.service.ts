@@ -218,7 +218,7 @@ export class RtoService {
           : null,
       };
       this.logger.info({ action: 'GET_RTO_SUCCESS', id });
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'motorRto',
         entityId: result.id,
         actionDesc: 'VIEW',
@@ -239,7 +239,7 @@ export class RtoService {
         { action: 'VIEW_ERRoR', error: error.message },
         'Failed to create rto',
       );
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'motorRto',
         actionDesc: 'CREATE',
         sourceService: 'master-management-svc',
@@ -642,5 +642,9 @@ export class RtoService {
   //    return { items, total, page, limit };
   //  }
 
+private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
 
 }

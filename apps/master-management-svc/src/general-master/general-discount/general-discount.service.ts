@@ -179,7 +179,7 @@ export class GeneralDiscountService {
       }
       this.logger.info({ action: 'GET_DISCOUNT_SUCCESS', discountId: id });
 
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'generalDiscount',
         entityId: discount.id,
         actionDesc: 'CREATE',
@@ -218,7 +218,7 @@ export class GeneralDiscountService {
         meta,
         error: error.message,
       });
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'generalDiscount',
         entityId: id,
         actionDesc: 'VIEW',
@@ -577,5 +577,8 @@ export class GeneralDiscountService {
     }
   }
 
-
+ private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
 }

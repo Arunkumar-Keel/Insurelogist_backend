@@ -73,35 +73,93 @@ export class InsurerMakeService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerMake',
           entityId: created.id,
           actionDesc: "CREATE",
-          sourceService: "master-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
-          fullAfterData: created,
+          deltaData: created,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
       return await this.enrichMake(created);
     } catch (error) {
+      await this.auditHelper
+        .log({
+          entityTypeId: 'insurerMake',
+          actionDesc: "CREATE",
+          sourceService: "motor-insurance-svc",
+          severity: "ERROR",
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          metadata: { error: error.message, stack: error.stack },
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) => console.error("Audit log failed", err));
+
       ResponseFactory.error(error.message);
+
     }
   }
 
   // 🔸 GET SINGLE
-  async getMake(id: string) {
-    const make = await this.repo.findActiveById("insurerMake", id);
-    if (!make) ResponseFactory.notFound(`Insurer Make with ID ${id} not found`);
-    const enriched = await this.enrichMake(make);
+  async getMake(id: string, meta?: any) {
+    try {
+      const make = await this.repo.findActiveById("insurerMake", id);
+      if (!make) ResponseFactory.notFound(`Insurer Make with ID ${id} not found`);
+      const enriched = await this.enrichMake(make);
 
-    if (!enriched.gInsurerName || !enriched.gVehicleMake) {
-      return ResponseFactory.notFound(`Insurer Make with ID ${id} not found`);
+      if (!enriched.gInsurerName || !enriched.gVehicleMake) {
+        return ResponseFactory.notFound(`Insurer Make with ID ${id} not found`);
+      }
+      await this.logAudit({
+          entityTypeId: 'insurerMake',
+          entityId: id,
+          actionDesc: "VIEW",
+          sourceService: "motor-insurance-svc",
+          severity: "INFO",
+          deltaData: make,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) => console.error("Audit log failed", err));
+
+      return enriched;
+    } catch (error) {
+      await this.logAudit({
+          entityTypeId: 'insurerMake',
+          entityId: id,
+          actionDesc: "VIEW",
+          sourceService: "motor-insurance-svc",
+          severity: "INFO",
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          metadata: { error: error.message, stack: error.stack },
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) => console.error("Audit log failed", err));
+
     }
-
-    return enriched;
   }
 
   async listMakes(filters: {
@@ -274,45 +332,122 @@ export class InsurerMakeService {
   }
 
 
-  async updateMake(id: string, dto: UpdateInsurerMakeDto) {
-    const existing = await this.repo.findUnique("insurerMake", {
-      where: { id },
-    });
-    if (!existing)
-      throw ResponseFactory.notFound(`Insurer Make with ID ${id} not found`);
+  async updateMake(id: string, dto: UpdateInsurerMakeDto, meta?: any) {
+    try {
+      const existing = await this.repo.findUnique("insurerMake", {
+        where: { id },
+      });
+      if (!existing)
+        throw ResponseFactory.notFound(`Insurer Make with ID ${id} not found`);
 
-    const updated = await this.prisma.insurerMake.update({
-      where: { id },
-      data: { ...dto, updatedAt: new Date() },
-    });
-
-    return await this.enrichMake(updated);
+      const updated = await this.prisma.insurerMake.update({
+        where: { id },
+        data: { ...dto, updatedAt: new Date() },
+      });
+      await this.auditHelper
+        .log({
+          entityTypeId: 'insurerMake',
+          entityId: id,
+          actionDesc: "UPDATE",
+          sourceService: "motor-insurance-svc",
+          severity: "INFO",
+          fullBeforeData: existing,
+          fullAfterData: updated,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) => console.error("Audit log failed", err));
+      return await this.enrichMake(updated);
+    } catch (error) {
+      await this.auditHelper
+        .log({
+          entityTypeId: 'insurerMake',
+          entityId: id,
+          actionDesc: "UPDATE",
+          sourceService: "motor-insurance-svc",
+          severity: "ERROR",
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) => console.error("Audit log failed", err));
+      throw error
+    }
   }
 
-  async deleteMake(ids: string[]) {
-    if (!ids || !Array.isArray(ids) || ids.length === 0) {
-      throw ResponseFactory.badRequest("No IDs provided for deletion");
-    }
+  async deleteMake(ids: string[], meta?: any) {
+    try {
 
-    const existing: any = await this.repo.findAll("insurerMake", {
-      where: { id: { in: ids } },
-      select: { id: true },
-    });
+      if (!ids || !Array.isArray(ids) || ids.length === 0) {
+        throw ResponseFactory.badRequest("No IDs provided for deletion");
+      }
 
-    if (existing.length !== ids.length) {
+      const existing: any = await this.repo.findAll("insurerMake", {
+        where: { id: { in: ids } },
+        select: { id: true },
+      });
       const foundIds = existing.map((item) => item.id);
-      const notFound = ids.filter((id) => !foundIds.includes(id));
-      throw ResponseFactory.notFound(
-        `Insurer Make(s) with ID(s) ${notFound.join(", ")} not found`
+
+      if (existing.length !== ids.length) {
+        const notFound = ids.filter((id) => !foundIds.includes(id));
+        throw ResponseFactory.notFound(
+          `Insurer Make(s) with ID(s) ${notFound.join(", ")} not found`
+        );
+      }
+
+      const result = await this.repo.updateMany(
+        "insurerMake",
+        { id: { in: ids } },
+        { isDeleted: true, deletedAt: new Date() }
       );
+      await this.auditHelper.log({
+        entityTypeId: 'insurerMake',
+        entityId: foundIds.join(','),
+        actionDesc: 'DELETE',
+        sourceService: 'motor-insurance-svc',
+        severity: 'INFO',
+        deltaData: { deletedIds: foundIds },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      return { deleted: result.count, ids };
+    } catch (error) {
+      await this.auditHelper.log({
+        entityTypeId: 'insurerMake',
+        entityId: Array.isArray(ids) ? ids.join(",") : ids,
+        actionDesc: 'DELETE',
+        sourceService: 'motor-insurance-svc',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
     }
-
-    const result = await this.repo.updateMany(
-      "insurerMake",
-      { id: { in: ids } },
-      { isDeleted: true, deletedAt: new Date() }
-    );
-
-    return { deleted: result.count, ids };
   }
+
+  private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
+
 }

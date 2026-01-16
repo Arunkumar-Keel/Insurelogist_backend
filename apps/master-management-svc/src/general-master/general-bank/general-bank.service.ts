@@ -115,7 +115,7 @@ export class GeneralBankService {
         'Bank retrieved successfully'
       );
 
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'generalBank',
         entityId: id,
         actionDesc: 'VIEW',
@@ -136,7 +136,7 @@ export class GeneralBankService {
         { action: 'GET_BANK_ERROR', bankId: id, error: error.message, stack: error.stack },
         'Error occurred while fetching bank'
       );
-      await this.auditHelper.log({
+      await this.logAudit({
         entityTypeId: 'generalBank',
         entityId: id,
         actionDesc: 'VIEW',
@@ -352,4 +352,8 @@ export class GeneralBankService {
     }
   }
 
+   private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
 }

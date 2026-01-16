@@ -138,15 +138,19 @@ export class InsurerKeyValueCategoryService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerKeyValueCategory',
           entityId: newCategory.id,
           actionDesc: "CREATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
           fullAfterData: newCategory,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -164,14 +168,18 @@ export class InsurerKeyValueCategoryService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerKeyValueCategory',
           actionDesc: "CREATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -196,32 +204,44 @@ export class InsurerKeyValueCategoryService {
         throw ResponseFactory.notFound(`Category with ID ${id} not found`);
       }
       this.logger.debug({ categoryId: id }, " Category record found");
-      const [insurer]= await Promise.all([category.gInsurerId? safe(  this.grpcValidator
+      const [insurer] = await Promise.all([category.gInsurerId ? safe(this.grpcValidator
         .verify(
           "masters",
           "GetInsurer",
           { id: category.gInsurerId },
           "insurer master",
           { returnData: true }
-        )):null,
+        )) : null,
       ]);
-        if (!insurer?.companyName) {
-        throw ResponseFactory.notFound(`Category with ID ${id} not found`);
-      }
+      if (category.gInsurerId) {
+  if (!insurer) {
+    throw ResponseFactory.notFound(
+      `Insurer not found for category ID ${id}`
+    );
+  }
+
+  if (!insurer.companyName) {
+    throw ResponseFactory.badRequest(
+      `Invalid insurer configuration for category ID ${id}`
+    );
+  }
+}
 
       this.logger.info({ id, category }, " Successfully fetched category");
-      await this.auditHelper
-        .log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalKeyValueCategory'),
+      await this.logAudit({
+          entityTypeId: 'insurerKeyValueCategory',
           entityId: id,
           actionDesc: "VIEW",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
-          fullAfterData: category,
+          deltaData: category,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -240,17 +260,20 @@ export class InsurerKeyValueCategoryService {
         },
         "Error fetching insurer key value category details"
       );
-      await this.auditHelper
-        .log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+      await this.logAudit({
+          entityTypeId: 'insurerKeyValueCategory',
+          entityId: id,
           actionDesc: "VIEW",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -266,14 +289,14 @@ export class InsurerKeyValueCategoryService {
     try {
       const insurer = updateData.gInsurerId
         ? await this.grpcValidator
-            .verify(
-              "masters",
-              "GetInsurer",
-              { id: updateData.gInsurerId },
-              "insurer master",
-              { returnData: true }
-            )
-            .catch(() => null)
+          .verify(
+            "masters",
+            "GetInsurer",
+            { id: updateData.gInsurerId },
+            "insurer master",
+            { returnData: true }
+          )
+          .catch(() => null)
         : null;
 
       if (updateData.gInsurerId && !insurer) {
@@ -388,18 +411,20 @@ export class InsurerKeyValueCategoryService {
       );
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerKeyValueCategory',
           entityId: updatedCategory.id,
           actionDesc: "UPDATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
           fullBeforeData: updateData,
-          fullAfterData: {
-            ...updateData,
-          },
+          fullAfterData: updatedCategory,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -415,14 +440,19 @@ export class InsurerKeyValueCategoryService {
       );
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerKeyValueCategory',
+          entityId: dto.id,
           actionDesc: "UPDATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -433,124 +463,131 @@ export class InsurerKeyValueCategoryService {
     }
   }
 
- async listCategories(filters: {
-  page: number;
-  limit: number;
-  searchTerm?: string;
-  sortBy?: string;
-  sortOrder?: "asc" | "desc";
-  isActive?: boolean;
-  dropdown?: boolean;
-}) {
-  try {
-    const {
-      page = 1,
-      limit = 10,
-      searchTerm,
-      sortBy = "createdAt",
-      sortOrder = "desc",
-      isActive,
-      dropdown = false,
-    } = filters;
+  async listCategories(filters: {
+    page: number;
+    limit: number;
+    searchTerm?: string;
+    sortBy?: string;
+    sortOrder?: "asc" | "desc";
+    isActive?: boolean;
+    dropdown?: boolean;
+  }) {
+    try {
+      const {
+        page = 1,
+        limit = 10,
+        searchTerm,
+        sortBy = "createdAt",
+        sortOrder = "desc",
+        isActive,
+        dropdown = false,
+      } = filters;
 
-    const skip = dropdown ? undefined : (page - 1) * limit;
-    const take = dropdown ? undefined : limit;
+      const skip = dropdown ? undefined : (page - 1) * limit;
+      const take = dropdown ? undefined : limit;
 
-    const allowedSortFields = ["categoryName", "createdAt", "updatedAt"];
-    const orderField = allowedSortFields.includes(sortBy)
-      ? sortBy
-      : "createdAt";
-    const orderDirection = sortOrder === "asc" ? "asc" : "desc";
+      const allowedSortFields = ["categoryName", "createdAt", "updatedAt"];
+      const orderField = allowedSortFields.includes(sortBy)
+        ? sortBy
+        : "createdAt";
+      const orderDirection = sortOrder === "asc" ? "asc" : "desc";
 
-    const where: any = { isDeleted: false };
-    if (isActive !== undefined) where.isActive = isActive;
-    if (searchTerm) {
-      where.OR = [
-        { categoryName: { contains: searchTerm, mode: "insensitive" } },
-        { description: { contains: searchTerm, mode: "insensitive" } },
-      ];
-    }
+      const where: any = { isDeleted: false };
+      if (isActive !== undefined) where.isActive = isActive;
+      if (searchTerm) {
+        where.OR = [
+          { categoryName: { contains: searchTerm, mode: "insensitive" } },
+          { description: { contains: searchTerm, mode: "insensitive" } },
+        ];
+      }
 
-    const selectFields = dropdown
-      ? { 
-          id: true, 
-          categoryName: true, 
-          description: true, 
+      const selectFields = dropdown
+        ? {
+          id: true,
+          categoryName: true,
+          description: true,
           gInsurerId: true,
-          code: true, 
+          code: true,
         }
-      : undefined;
+        : undefined;
 
-    const [items, totalItems] = await Promise.all([
-      this.repo.findAll("insurerKeyValueCategory", {
-        skip,
-        take,
-        where,
-        orderBy: { [orderField]: orderDirection },
-        select: selectFields,
-      }),
-      dropdown ? Promise.resolve(0) : this.repo.count("insurerKeyValueCategory", where),
-    ]);
+      const [items, totalItems] = await Promise.all([
+        this.repo.findAll("insurerKeyValueCategory", {
+          skip,
+          take,
+          where,
+          orderBy: { [orderField]: orderDirection },
+          select: selectFields,
+        }),
+        dropdown ? Promise.resolve(0) : this.repo.count("insurerKeyValueCategory", where),
+      ]);
 
-    const enrichedItems = await Promise.all(
-      items.map(async (item: any) => {
-        try {
-          const insurer = await this.grpcValidator
-            .verify(
-              "masters",
-              "GetInsurer",
-              { id: item.gInsurerId },
-              "insurer master",
-              { returnData: true }
-            )
-            .catch(() => null);
-          
-          return {
-            ...item,
-            gInsurerName: insurer?.companyName ?? null,
-          };
-        } catch (error: any) {
-          console.error(`Error enriching category ${item.id}:`, error.message);
-          return {
-            ...item,
-            gInsurerName: null,
-          };
-        }
-      })
-    );
-
-    const validItems = enrichedItems.filter(item => item.gInsurerName !== null);
-    if (dropdown) {
-      const dropdownItems = validItems.map(item => ({
-        id: item.id,
-        categoryName: item.categoryName,
-        description: item.description,
-        code: item.code,
-        gInsurerName: item.gInsurerName,
-      }));
-
+   const enrichedItems = await Promise.all(
+  items.map(async (item: any) => {
+    if (item.gInsurerId == null) {
       return {
-        items: dropdownItems,
-        totalItems: validItems.length,
-        currentPage: 1,
-        limit: validItems.length,
-        totalPages: 1,
+        ...item,
+        gInsurerName: null,
       };
     }
 
-    return {
-      items: validItems,
-      totalItems: validItems.length,
-      totalPages: Math.ceil((totalItems as number) / limit),
-      currentPage: page,
-      limit,
-    };
-  } catch (error: any) {
-    throw ResponseFactory.internalError(
-      `Failed to list categories: ${error.message}`
-    );
+    try {
+      const insurer = await this.grpcValidator.verify(
+        "masters",
+        "GetInsurer",
+        { id: item.gInsurerId },
+        "insurer master",
+        { returnData: true }
+      );
+
+      if (!insurer?.companyName) {
+        return null;
+      }
+
+      return {
+        ...item,
+        gInsurerName: insurer.companyName,
+      };
+    } catch {
+      return null;
+    }
+  })
+);
+
+
+
+      const validItems = enrichedItems.filter(item => item.gInsurerName !== null);
+      if (dropdown) {
+        const dropdownItems = validItems.map(item => ({
+          id: item.id,
+          categoryName: item.categoryName,
+          description: item.description,
+          code: item.code,
+          gInsurerName: item.gInsurerName,
+        }));
+
+        return {
+          items: dropdownItems,
+          totalItems: validItems.length,
+          currentPage: 1,
+          limit: validItems.length,
+          totalPages: 1,
+        };
+      }
+
+      return {
+        items: validItems,
+        totalItems: validItems.length,
+        totalPages: Math.ceil((totalItems as number) / limit),
+        currentPage: page,
+        limit,
+      };
+    } catch (error: any) {
+      throw ResponseFactory.internalError(
+        `Failed to list categories: ${error.message}`
+      );
+    }
   }
-}
 
   async deleteCategory(ids: string[], meta?: any) {
     try {
@@ -612,16 +649,19 @@ export class InsurerKeyValueCategoryService {
       );
       await this.auditHelper
         .log({
-          // entityTypeId: await thisentityTypeService..getEntityTypeId('generalDiscount'),
+          entityTypeId: 'insurerKeyValueCategory',
           entityId: foundIds.join(","),
           actionDesc: "DELETE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
-          metadata: { deletedIds: foundIds },
+          deltaData: { deletedIds: foundIds },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -629,14 +669,18 @@ export class InsurerKeyValueCategoryService {
     } catch (error) {
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerKeyValueCategory',
           actionDesc: "DELETE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
-          metadata: { error: error.message },
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -644,4 +688,10 @@ export class InsurerKeyValueCategoryService {
       throw error;
     }
   }
+
+  private async logAudit(payload: any, meta?: any) {
+  if (!meta?.authorization) return;
+  await this.auditHelper.log(payload);
+}
+
 }
