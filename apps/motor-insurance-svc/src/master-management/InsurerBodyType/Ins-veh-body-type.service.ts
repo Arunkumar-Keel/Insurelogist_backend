@@ -156,7 +156,8 @@ export class InsurerVehicleBodyTypeService {
         name: bodyType.name,
         user: meta?.userId,
       });
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerBodyType',
           actionDesc: "VIEW",
           entityId: bodyType.id,
@@ -171,8 +172,8 @@ export class InsurerVehicleBodyTypeService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-      return {
+          .catch((err) => console.error("Audit log failed", err));
+      } return {
         ...bodyType,
         generalInsurerName: insurer?.companyName || "UNDEFINED",
         motorBodyTypeName: motorBodyType?.name || "UNDEFINED",
@@ -184,7 +185,8 @@ export class InsurerVehicleBodyTypeService {
         stack: error.stack,
         id,
       });
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerBodyType',
           actionDesc: "VIEW",
           entityId: id,
@@ -199,8 +201,8 @@ export class InsurerVehicleBodyTypeService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-
+          .catch((err) => console.error("Audit log failed", err));
+      }
       throw error;
     }
   }
@@ -519,9 +521,6 @@ export class InsurerVehicleBodyTypeService {
     }
   }
 
-  private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
 
 }

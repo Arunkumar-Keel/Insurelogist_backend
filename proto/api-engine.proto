@@ -223,6 +223,8 @@ message CreateInsurerRegistryRequest {
   bool isActive = 3;
   string lastCheckedAt = 4;
   string createdBy = 5;
+    RequestMetadata meta =6;
+
 }
 
 message CreateInsurerRegistryResponse {
@@ -232,6 +234,8 @@ message Empty {}
 
 message GetInsurerRegistryRequest {
   string id = 1;
+    RequestMetadata meta =2;
+
 }
 
 message GetInsurerRegistryResponse {
@@ -240,6 +244,8 @@ message GetInsurerRegistryResponse {
 
 message GetInsurerRegistryByInsurerIdRequest{
 string gInsurerId = 1;
+  RequestMetadata meta =2;
+
 }
 
 message  GetInsurerRegistryByInsurerIdResponse {
@@ -255,6 +261,8 @@ message UpdateInsurerRegistryRequest {
   bool isActive = 4;
   google.protobuf.Timestamp lastCheckedAt = 5;
   string updatedBy = 6;
+    RequestMetadata meta =7;
+
 }
 message UpdateInsurerRegistryResponse {
   InsurerRegistryResponse insurer_registry = 1;
@@ -262,7 +270,7 @@ message UpdateInsurerRegistryResponse {
 
 message DeleteInsurerRegistryRequest {
   repeated string ids = 1;
-  string deletedBy = 2;
+  RequestMetadata meta =2;
 }
 
 message DeleteInsurerRegistryResponse {
@@ -283,8 +291,11 @@ message CreateKeyValueCategoryRequest {
   optional bool isActive = 3;
   optional string parentCategoryId =4;
   optional string code=5;
+    RequestMetadata meta =6;
+
 }
-message GetApiEngineKeyValueCategoryRequest {string id = 1;}
+message GetApiEngineKeyValueCategoryRequest {string id = 1;  RequestMetadata meta =2;
+}
 
 
 message CreateKeyValueCategoryResponse {
@@ -300,6 +311,8 @@ message CreateKeyValueCategoryResponse {
   string parentCategoryId=10;
   CategoryParent parentCategory = 11;
   string code=12;
+    RequestMetadata meta =13;
+
     
 
 }
@@ -325,6 +338,8 @@ message CategoryKeyList {
 
 message DeleteKeyValueCategoryRequest { 
   string ids = 1; 
+    RequestMetadata meta =2;
+
 }
 
 message ListApiEngineKeyValueCategoryRequest {
@@ -348,6 +363,8 @@ message UpdateApiEngineKeyValueCategoryRequest {
   optional string parentCategoryId = 4;
   optional string code=5;
   optional bool isActive = 6;
+    RequestMetadata meta =7;
+
 }
 
 
@@ -371,6 +388,8 @@ optional string gProductId=11;
 optional string gSubProductId=12;
  optional string apiStatusId=13;
  optional string iRegistryId=14;
+   RequestMetadata meta =15;
+
 }
 
 message CreateKeyValueStoreRequest {
@@ -380,6 +399,8 @@ message CreateKeyValueStoreRequest {
   optional string parentKeyId = 4;
   optional string metadata = 5;
   optional  bool isActive = 6;
+    RequestMetadata meta =7;
+
 }
 
 message CreateKeyValueStoreResponse {
@@ -429,6 +450,8 @@ message UpdateKeyValueStoreRequest {
  optional bool isActive = 5;
  optional string metadata = 6;
  optional string code =7;
+   RequestMetadata meta =8;
+
 
 }
 
@@ -499,6 +522,7 @@ message CreateFieldDictionaryRequest {
  optional string gSubProductId=13;
  optional string dataSourceType=14;
  optional string dataSourceConfig=15;
+
 
 }
 
@@ -800,6 +824,8 @@ message CreateSchemaOverlayRequest {
   string effectiveFrom=9;  
   optional string effectiveTo=10;  
   int32 priority=11;
+    RequestMetadata meta =12;
+
 }
 message ListSchemaOverlayRequest {optional int32 page = 1;optional int32 limit = 2;optional bool isActive = 3;optional string createdBy = 4;optional string updatedBy = 5;optional bool isDeleted = 6;optional string sortBy=7;optional string sortOrder=8;optional bool dropdown=9;optional string searchTerm=10;optional string baseSchemaId=11;optional string iRegistryId=12;optional string overlayTypeId=13;}
 message SchemaOverlayList {
@@ -895,6 +921,8 @@ message UpdateSchemaOverlayRequest {
  optional string effectiveFrom=11;  
  optional string effectiveTo=12; 
  optional int32 priority=13; 
+   RequestMetadata meta =14;
+
 }
 message SchemaOverlayResponse {
   string id = 1;                
@@ -994,6 +1022,8 @@ message createSchemaDependencyRequest {
   bool isRequired=5;
   optional bool isActive=6;
   string createdBy=7;
+    RequestMetadata meta =8;
+
 
 }
 message listSchemaDependencyRequest{
@@ -1007,6 +1037,8 @@ message updateSchemaDependencyRequest{
  optional bool isRequired=6;
  optional bool isActive=7;
  optional string updatedBy=8;
+   RequestMetadata meta =9;
+
 }
 message SchemaDependencyResponse {
   string id=1;
@@ -1084,7 +1116,8 @@ message RequestMetadata {
   string createdBy=5;
   string updatedBy=6;
  string username=7;
-  map<string, string> additional = 8;  
+ string authorization=8;
+  map<string, string> additional = 9;  
 }
 message SchemaBindingListResponse {
   repeated SchemaBindingResponse items = 1;
@@ -2022,7 +2055,7 @@ message ListWorkflowStepDependenciesRequest {
 
 message DeleteWorkflowStepDependenciesRequest {
   repeated string ids = 1;
-  optional string deleted_by = 2;
+  RequestMetadata meta =2;
 }
 
 // Response Messages

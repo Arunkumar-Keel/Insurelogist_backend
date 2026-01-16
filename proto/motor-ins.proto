@@ -671,6 +671,8 @@ message CreateInsurerRtoRequest {
  optional string iRtoZoneId = 7;
   string iCityId = 8;
   bool isActive = 9;
+    RequestMetadata meta =10;
+
 }
 message UpdateInsurerRtoRequest {
 optional  string id = 1;
@@ -681,9 +683,13 @@ optional  string id = 1;
  optional string iRtoZoneId = 6;
  optional string iCityId = 7;
  optional bool isActive = 8;
+   RequestMetadata meta =10;
+
 }
-message DeleteInsurerRtoRequest {repeated  string ids = 1; }
-message GetInsurerRtoRequest { string id = 1; }
+message DeleteInsurerRtoRequest {repeated  string ids = 1;  RequestMetadata meta =2;
+ }
+message GetInsurerRtoRequest { string id = 1;  RequestMetadata meta =2;
+ }
 message ListInsurerRtoRequest {
  optional int32 page = 1;
  optional int32 limit = 2;
@@ -731,15 +737,21 @@ message CreateInsBankRequest {
   string code = 3;
   string name = 4;
   bool isActive = 5;
+    RequestMetadata meta =6;
+
 }
 message UpdateInsBankRequest {
  optional string id = 1;
  optional string code = 2;
  optional string name = 3;
  optional bool isActive = 4;
+   RequestMetadata meta =5;
+
 }
-message DeleteInsBankRequest {repeated string ids = 1; }
-message GetInsBankRequest { string id = 1; }
+message DeleteInsBankRequest {repeated string ids = 1;  RequestMetadata meta =2;
+ }
+message GetInsBankRequest { string id = 1;  RequestMetadata meta =2;
+ }
 message InsBank {
   string id = 1;
   string gInsurerId = 2;
@@ -771,6 +783,8 @@ message CreateBankBranchRequest {
  optional string branchCode = 5;
   string iBankId = 6;
   bool isActive = 7;
+    RequestMetadata meta =8;
+
 }
 message UpdateInsBankBranchRequest {
  optional string id = 1;
@@ -779,9 +793,13 @@ message UpdateInsBankBranchRequest {
  optional string branchCode = 4;
  optional string iBankId = 5;
  optional bool isActive = 6;
+   RequestMetadata meta =7;
+
 }
-message DeleteBankBranchRequest {repeated string ids = 1; }
-message GetInsBankBranchRequest { string id = 1; }
+message DeleteBankBranchRequest {repeated string ids = 1;  RequestMetadata meta =2;
+ }
+message GetInsBankBranchRequest { string id = 1;  RequestMetadata meta =2;
+ }
 message InsBankBranch {
   string id = 1;
   string gInsurerId = 2;
@@ -858,6 +876,8 @@ message CreateInsMakeRequest {
   string code = 3;
   string name = 4;
   bool isActive = 5;
+    RequestMetadata meta =6;
+
 }
 message UpdateInsMakeRequest {
  optional string id = 1;
@@ -865,9 +885,13 @@ message UpdateInsMakeRequest {
  optional string code = 3;
  optional string name = 4;
  optional bool isActive = 5;
+   RequestMetadata meta =6;
+
 }
-message DeleteInsMakeRequest {repeated string ids = 1; }
-message GetInsMakeRequest { string id = 1; }
+message DeleteInsMakeRequest {repeated string ids = 1;   RequestMetadata meta =2;
+}
+message GetInsMakeRequest { string id = 1;  RequestMetadata meta =2;
+ }
 message InsMake {
   string id = 1;
   string gInsurerId = 2;
@@ -897,6 +921,8 @@ message CreateInsModelRequest {
   string name = 4;
   string iMakeId = 5;
   bool isActive = 6;
+    RequestMetadata meta =7;
+
 }
 message UpdateInsModelRequest {
 optional  string id = 1;
@@ -905,9 +931,13 @@ optional  string id = 1;
  optional string name = 4;
  optional string iMakeId = 5;
  optional bool isActive = 6;
+   RequestMetadata meta =7;
+
 }
-message DeleteInsModelRequest { repeated string ids = 1; }
-message GetInsModelRequest { string id = 1; }
+message DeleteInsModelRequest { repeated string ids = 1;  RequestMetadata meta =2;
+ }
+message GetInsModelRequest { string id = 1;   RequestMetadata meta =2;
+}
 message InsModel {
   string id = 1;
   string gInsurerId = 2;
@@ -948,6 +978,8 @@ message CreateInsVariantRequest {
 optional  int32 wheels = 12;
 optional  int32 launchYear = 13;
   bool isActive = 14;
+    RequestMetadata meta =15;
+
 }
 message UpdateInsVariantRequest {
 optional  string id = 1;
@@ -964,9 +996,13 @@ optional  string name = 4;
  optional int32 wheels = 12;
  optional int32 launchYear = 13;
  optional bool isActive = 14;
+   RequestMetadata meta =16;
+
 }
-message DeleteInsVariantRequest { repeated string ids = 1; }
-message GetInsVariantRequest { string id = 1; }
+message DeleteInsVariantRequest { repeated string ids = 1;  RequestMetadata meta =2;
+ }
+message GetInsVariantRequest { string id = 1;  RequestMetadata meta =2;
+ }
 message InsVariant {
   string id = 1;
   string gInsurerId = 2;
@@ -1169,6 +1205,7 @@ message CreateInsurerCoverageRequest {
   string gProductId = 8;
   string gPolicyTypeId = 9;
 
+
 }
 message UpdateInsurerCoverageRequest {
  optional string id = 1;
@@ -1180,6 +1217,7 @@ message UpdateInsurerCoverageRequest {
  optional RequestMetadata meta =7;
  optional string gProductId = 8;
  optional string gPolicyTypeId = 9;
+
 
 }
 message GetInsurerCoverageRequest { string id = 1;  RequestMetadata meta =2;
@@ -1241,6 +1279,7 @@ message CreateInsurerDiscountRequest {
   string gProductId = 7;
   string gPolicyTypeId = 8;
 
+
 }
 message UpdateInsurerDiscountRequest {
  optional string id = 1;
@@ -1252,6 +1291,7 @@ message UpdateInsurerDiscountRequest {
  optional RequestMetadata meta = 7;
  optional string gProductId = 8;
  optional string gPolicyTypeId = 9;
+
 }
 message GetInsurerDiscountRequest { string id = 1;   RequestMetadata meta =2;
 }
@@ -1449,10 +1489,11 @@ message RequestMetadata {
   string correlationId = 2;
   string ipAddress = 3;
   string userAgent = 4;
-   string createdBy=5;
+  string createdBy=5;
   string updatedBy=6;
-  string username=7;
-  map<string, string> additional = 8; 
+ string username=7;
+ string authorization=8;
+  map<string, string> additional = 9;  
 }
 
 

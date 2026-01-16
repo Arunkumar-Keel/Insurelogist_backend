@@ -123,7 +123,8 @@ export class InsurerMakeService {
       if (!enriched.gInsurerName || !enriched.gVehicleMake) {
         return ResponseFactory.notFound(`Insurer Make with ID ${id} not found`);
       }
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerMake',
           entityId: id,
           actionDesc: "VIEW",
@@ -138,11 +139,12 @@ export class InsurerMakeService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-
+          .catch((err) => console.error("Audit log failed", err));
+      }
       return enriched;
     } catch (error) {
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerMake',
           entityId: id,
           actionDesc: "VIEW",
@@ -157,8 +159,8 @@ export class InsurerMakeService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-
+          .catch((err) => console.error("Audit log failed", err));
+      }
     }
   }
 
@@ -445,9 +447,6 @@ export class InsurerMakeService {
     }
   }
 
-  private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
 
 }

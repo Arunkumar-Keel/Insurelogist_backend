@@ -225,6 +225,7 @@ export class ApiEngineKeyValueStoreService {
           : null,
         keyValues: [],
       };
+      if (meta?.authorization) {
       await this.auditHelper.log({
         entityTypeId: 'apiEngineKeyValueStore',
         entityId: result.id,
@@ -240,12 +241,13 @@ export class ApiEngineKeyValueStoreService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      return result
+    }return result
     } catch (error) {
       this.logger.error(
         { action: 'GET_KEY_VALUE_STORE_ERROR', storeId: id, error: error.message },
         'Failed to fetch key value store',
       );
+      if (meta?.authorization) {
       await this.auditHelper.log({
         entityTypeId: 'apiEngineKeyValueStore',
         actionDesc: 'VIEW',
@@ -260,7 +262,7 @@ export class ApiEngineKeyValueStoreService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      throw error;
+    }throw error;
     }
   }
 
@@ -708,5 +710,6 @@ export class ApiEngineKeyValueStoreService {
       throw error;
     }
   }
+
 
 }

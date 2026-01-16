@@ -198,7 +198,8 @@ export class InsurerVariantService {
       if (variant.bodyStyle && variant.bodyStyle.isDeleted) {
         return ResponseFactory.notFound(`Variant with ID ${id} not found - Body Style is deleted`);
       }
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerVariant',
           actionDesc: "VIEW",
           sourceService: "motor-insurance-svc",
@@ -212,8 +213,8 @@ export class InsurerVariantService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-      return {
+          .catch((err) => console.error("Audit log failed", err));
+      } return {
         ...variant,
         iModelName: variant.model?.name || null,
         iFuelTypeName: variant.fuelType?.keyName || null,
@@ -224,7 +225,8 @@ export class InsurerVariantService {
       };
 
     } catch (error) {
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerVariant',
           actionDesc: "VIEW",
           sourceService: "motor-insurance-svc",
@@ -238,8 +240,8 @@ export class InsurerVariantService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-      throw error
+          .catch((err) => console.error("Audit log failed", err));
+      } throw error
     }
   }
 
@@ -659,13 +661,10 @@ export class InsurerVariantService {
           eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
-       throw error
- }
+      throw error
+    }
   }
 
-  private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
 
 }

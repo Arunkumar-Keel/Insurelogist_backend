@@ -245,8 +245,8 @@ export class InsurerDistrictService {
         },
         "Insurer District details fetched successfully"
       );
-
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerDistrict',
           entityId: id,
           actionDesc: "VIEW",
@@ -262,9 +262,10 @@ export class InsurerDistrictService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
-        );
+          .catch((err) =>
+            this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          );
+      }
       const enriched = await this.enrichDistrictWithNames(district);
 
       if (district.gInsurerId && !enriched.gInsurerName) {
@@ -295,8 +296,8 @@ export class InsurerDistrictService {
         },
         "Error while fetching district"
       );
-
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerDistrict',
           entityId: id,
           actionDesc: "VIEW",
@@ -313,10 +314,10 @@ export class InsurerDistrictService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
-        );
-
+          .catch((err) =>
+            this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          );
+      }
       throw error;
     }
   }
@@ -603,9 +604,6 @@ export class InsurerDistrictService {
     }
   }
 
-  private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
 
 }

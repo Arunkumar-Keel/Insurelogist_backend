@@ -171,8 +171,8 @@ export class DistrictService {
         { action: 'GET_DISTRICT_SUCCESS', id, districtName: district.name },
         'District details fetched successfully'
       );
-
-      await this.logAudit({
+if (meta?.authorization) {
+      await this.auditHelper.log({
         entityTypeId: 'generalDistrict',
         entityId: id,
         actionDesc: 'VIEW',
@@ -187,15 +187,15 @@ export class DistrictService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-
+    }
       return result;
     } catch (error) {
       this.logger.error(
         { action: 'GET_DISTRICT_ERROR', id, error: error.message, stack: error.stack },
         'Error while fetching district'
       );
-
-      await this.logAudit({
+if (meta?.authorization) {
+      await this.auditHelper.log({
         entityTypeId: 'generalDistrict',
         entityId: id,
         actionDesc: 'VIEW',
@@ -210,7 +210,7 @@ export class DistrictService {
         performedByName: meta?.username,
         eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
-
+    }
       throw error;
     }
 
@@ -600,8 +600,5 @@ export class DistrictService {
   //     };
   //   }
 
-   private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+  
 }

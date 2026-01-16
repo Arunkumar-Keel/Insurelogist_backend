@@ -178,23 +178,23 @@ export class GeneralDiscountService {
         }
       }
       this.logger.info({ action: 'GET_DISCOUNT_SUCCESS', discountId: id });
-
-      await this.logAudit({
-        entityTypeId: 'generalDiscount',
-        entityId: discount.id,
-        actionDesc: 'CREATE',
-        sourceService: 'master-management-svc',
-        severity: 'INFO',
-        deltaData: discount,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'generalDiscount',
+          entityId: discount.id,
+          actionDesc: 'CREATE',
+          sourceService: 'master-management-svc',
+          severity: 'INFO',
+          deltaData: discount,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      }
       return {
         ...discount,
         product: product
@@ -218,22 +218,23 @@ export class GeneralDiscountService {
         meta,
         error: error.message,
       });
-      await this.logAudit({
-        entityTypeId: 'generalDiscount',
-        entityId: id,
-        actionDesc: 'VIEW',
-        sourceService: 'master-management-svc',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedBy: meta?.createdBy,
-        performedByName: meta?.username,
-        eventCategory: 'DOMAIN',
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'generalDiscount',
+          entityId: id,
+          actionDesc: 'VIEW',
+          sourceService: 'master-management-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedBy: meta?.createdBy,
+          performedByName: meta?.username,
+          eventCategory: 'DOMAIN',
+        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      }
       throw error;
     }
   }
@@ -577,8 +578,5 @@ export class GeneralDiscountService {
     }
   }
 
- private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
 }

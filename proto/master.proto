@@ -576,10 +576,11 @@ message RequestMetadata {
   string correlationId = 2;
   string ipAddress = 3;
   string userAgent = 4;
-   string createdBy=5;
+  string createdBy=5;
   string updatedBy=6;
-  string username=7;
-  map<string, string> additional = 8; 
+ string username=7;
+ string authorization=8;
+  map<string, string> additional = 9;  
 }
 message CreateGeneralCountryRequest {string name = 2;string code = 3;string displayName = 4;bool isActive = 5;RequestMetadata meta = 6;optional string logo = 7;}
 message ListGeneralCountryRequest{optional int32 page = 1;optional int32 limit = 2;optional  string name = 3;optional string code = 4;optional string displayName = 5;optional bool isActive = 6;optional string createdBy = 7;optional string updatedBy = 8;optional bool isDeleted = 9;optional string sortBy = 10;optional string sortOrder = 11;

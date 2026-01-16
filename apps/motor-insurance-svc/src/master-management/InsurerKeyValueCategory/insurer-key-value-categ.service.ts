@@ -214,21 +214,22 @@ export class InsurerKeyValueCategoryService {
         )) : null,
       ]);
       if (category.gInsurerId) {
-  if (!insurer) {
-    throw ResponseFactory.notFound(
-      `Insurer not found for category ID ${id}`
-    );
-  }
+        if (!insurer) {
+          throw ResponseFactory.notFound(
+            `Insurer not found for category ID ${id}`
+          );
+        }
 
-  if (!insurer.companyName) {
-    throw ResponseFactory.badRequest(
-      `Invalid insurer configuration for category ID ${id}`
-    );
-  }
-}
+        if (!insurer.companyName) {
+          throw ResponseFactory.badRequest(
+            `Invalid insurer configuration for category ID ${id}`
+          );
+        }
+      }
 
       this.logger.info({ id, category }, " Successfully fetched category");
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerKeyValueCategory',
           entityId: id,
           actionDesc: "VIEW",
@@ -243,9 +244,10 @@ export class InsurerKeyValueCategoryService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
-        );
+          .catch((err) =>
+            this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          );
+      }
       return {
         ...category,
         gInsurerName: insurer?.companyName ?? null,
@@ -260,7 +262,8 @@ export class InsurerKeyValueCategoryService {
         },
         "Error fetching insurer key value category details"
       );
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerKeyValueCategory',
           entityId: id,
           actionDesc: "VIEW",
@@ -275,9 +278,10 @@ export class InsurerKeyValueCategoryService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
-        );
+          .catch((err) =>
+            this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          );
+      }
       throw error;
     }
   }
@@ -522,37 +526,37 @@ export class InsurerKeyValueCategoryService {
         dropdown ? Promise.resolve(0) : this.repo.count("insurerKeyValueCategory", where),
       ]);
 
-   const enrichedItems = await Promise.all(
-  items.map(async (item: any) => {
-    if (item.gInsurerId == null) {
-      return {
-        ...item,
-        gInsurerName: null,
-      };
-    }
+      const enrichedItems = await Promise.all(
+        items.map(async (item: any) => {
+          if (item.gInsurerId == null) {
+            return {
+              ...item,
+              gInsurerName: null,
+            };
+          }
 
-    try {
-      const insurer = await this.grpcValidator.verify(
-        "masters",
-        "GetInsurer",
-        { id: item.gInsurerId },
-        "insurer master",
-        { returnData: true }
+          try {
+            const insurer = await this.grpcValidator.verify(
+              "masters",
+              "GetInsurer",
+              { id: item.gInsurerId },
+              "insurer master",
+              { returnData: true }
+            );
+
+            if (!insurer?.companyName) {
+              return null;
+            }
+
+            return {
+              ...item,
+              gInsurerName: insurer.companyName,
+            };
+          } catch {
+            return null;
+          }
+        })
       );
-
-      if (!insurer?.companyName) {
-        return null;
-      }
-
-      return {
-        ...item,
-        gInsurerName: insurer.companyName,
-      };
-    } catch {
-      return null;
-    }
-  })
-);
 
 
 
@@ -689,9 +693,6 @@ export class InsurerKeyValueCategoryService {
     }
   }
 
-  private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
 
 }

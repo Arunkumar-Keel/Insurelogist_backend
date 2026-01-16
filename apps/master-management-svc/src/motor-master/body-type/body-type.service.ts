@@ -113,22 +113,23 @@ export class BodyTypeService {
         name: bodyType.name,
         user: meta?.userId,
       });
-      await this.logAudit({
-        entityTypeId: 'motorBodyType',
-        actionDesc: 'VIEW',
-        entityId: bodyType.id,
-        sourceService: 'master-management-svc',
-        severity: 'INFO',
-        deltaData: bodyType,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => console.error('Audit log failed', err));
-      return bodyType
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'motorBodyType',
+          actionDesc: 'VIEW',
+          entityId: bodyType.id,
+          sourceService: 'master-management-svc',
+          severity: 'INFO',
+          deltaData: bodyType,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => console.error('Audit log failed', err));
+      } return bodyType
     } catch (error) {
       this.logger.error({
         action: 'GET_BODY_TYPE_ERROR',
@@ -136,22 +137,23 @@ export class BodyTypeService {
         stack: error.stack,
         id,
       });
-      await this.logAudit({
-        entityTypeId: 'motorBodyType',
-        actionDesc: 'VIEW',
-        entityId: id,
-        sourceService: 'master-management-svc',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => console.error('Audit log failed', err));
-
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'motorBodyType',
+          actionDesc: 'VIEW',
+          entityId: id,
+          sourceService: 'master-management-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => console.error('Audit log failed', err));
+      }
       throw error;
     }
   }
@@ -392,10 +394,7 @@ export class BodyTypeService {
     }
   }
 
-private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
 
 
 }

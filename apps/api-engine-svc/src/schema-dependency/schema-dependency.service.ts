@@ -164,6 +164,8 @@ export class SchemaDependencyService {
         { schemaDependencyId: id },
         'Schema dependency fetched successfully',
       );
+      if (meta?.authorization) {
+
       await this.auditHelper.log({
         entityTypeId: 'schemaDependency',
         entityId: dependency.id,
@@ -180,11 +182,13 @@ export class SchemaDependencyService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
-      this.logger.info(`Schema Dependency fetched successfully: ${dependency.id}`);
+    }this.logger.info(`Schema Dependency fetched successfully: ${dependency.id}`);
       return dependency;
 
     } catch (error) {
       this.logger.error({ action: 'GET_API_ENDPOINT_ERROR', error: error.message, stack: error.stack });
+     if (meta?.authorization) {
+
       await this.auditHelper.log({
         entityTypeId: 'schemaDependency',
         entityId: id,
@@ -202,7 +206,7 @@ export class SchemaDependencyService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
-
+    }
       throw error;
     }
   }

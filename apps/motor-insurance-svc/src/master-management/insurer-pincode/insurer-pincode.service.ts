@@ -192,8 +192,8 @@ export class InsurerPincodeService {
         { action: "GET_PINCODE_SUCCESS", pincodeId: id },
         "Fetched pincode successfully"
       );
-
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerPinCode',
           entityId: id,
           actionDesc: "VIEW",
@@ -208,15 +208,15 @@ export class InsurerPincodeService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-      return await this.enrichPincodeWithNames(pincode);
+          .catch((err) => console.error("Audit log failed", err));
+      } return await this.enrichPincodeWithNames(pincode);
     } catch (error) {
       this.logger.error(
         { action: "GET_PINCODE_ERROR", pincodeId: id, error: error.message },
         "Error fetching pincode details"
       );
-
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerPinCode',
           entityId: id,
           actionDesc: "VIEW",
@@ -231,8 +231,8 @@ export class InsurerPincodeService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-
+          .catch((err) => console.error("Audit log failed", err));
+      }
       throw error;
     }
   }
@@ -467,9 +467,6 @@ export class InsurerPincodeService {
     }
   }
 
-  private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
 
 }

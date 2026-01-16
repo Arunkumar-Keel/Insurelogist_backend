@@ -144,7 +144,8 @@ export class InsurerBankBranchService {
       }
 
       const enriched = await this.enrichWithNames(bankBranch);
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerBankBranch',
           entityId: bankBranch.id,
           actionDesc: "VIEW",
@@ -159,16 +160,17 @@ export class InsurerBankBranchService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-
+          .catch((err) => console.error("Audit log failed", err));
+      }
       return ResponseFactory.success(
         enriched,
         "Bank branch retrieved successfully"
       );
     } catch (error) {
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerBankBranch',
-          entityId:id,
+          entityId: id,
           actionDesc: "VIEW",
           sourceService: "motor-insurance-svc",
           severity: "ERROR",
@@ -181,8 +183,8 @@ export class InsurerBankBranchService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-
+          .catch((err) => console.error("Audit log failed", err));
+      }
       throw error
     }
   }
@@ -548,9 +550,6 @@ export class InsurerBankBranchService {
     }
   }
 
-  private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
 
 }

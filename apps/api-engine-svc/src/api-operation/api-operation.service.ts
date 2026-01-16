@@ -186,45 +186,46 @@ export class ApiOperationService {
         return ResponseFactory.notFound(ResponseMessages.API_OPERATION.NOT_FOUND)
 
       }
-      await this.auditHelper.log({
-        entityTypeId: 'apiOperation',
-        entityId: apiOperation.id,
-        actionDesc: 'VIEW',
-        sourceService: 'api-engine-svc',
-        severity: 'INFO',
-        fullBeforeData: null,
-        deltaData: apiOperation,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'apiOperation',
+          entityId: apiOperation.id,
+          actionDesc: 'VIEW',
+          sourceService: 'api-engine-svc',
+          severity: 'INFO',
+          fullBeforeData: null,
+          deltaData: apiOperation,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
 
-      }).catch(err => console.error('Audit log failed', err));
-      this.logger.info(`ApiOperation fetched successfully: ${apiOperation.id}`);
+        }).catch(err => console.error('Audit log failed', err));
+      } this.logger.info(`ApiOperation fetched successfully: ${apiOperation.id}`);
       return apiOperation;
     } catch (error) {
       this.logger.error({ action: 'GET_API_OPERATION_ERROR', error: error.message, stack: error.stack });
-
-      await this.auditHelper.log({
-        entityTypeId: 'apiOperation',
-        actionDesc: 'VIEW',
-        sourceService: 'api-engine-svc',
-        severity: 'ERROR',
-        fullBeforeData: null,
-        fullAfterData: null,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        metadata: { error: error.message, stack: error.stack },
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => console.error('Audit log failed', err));
-
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'apiOperation',
+          actionDesc: 'VIEW',
+          sourceService: 'api-engine-svc',
+          severity: 'ERROR',
+          fullBeforeData: null,
+          fullAfterData: null,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          metadata: { error: error.message, stack: error.stack },
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => console.error('Audit log failed', err));
+      }
       throw error;
     }
   }
@@ -656,5 +657,6 @@ export class ApiOperationService {
       throw error;
     }
   }
+
 
 }

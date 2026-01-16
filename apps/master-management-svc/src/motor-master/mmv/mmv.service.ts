@@ -98,22 +98,23 @@ export class MmvService {
         id: make.id,
         name: make.name,
       });
-      await this.logAudit({
-        entityTypeId: 'motorMake',
-        actionDesc: 'VIEW',
-        entityId: make.id,
-        sourceService: 'master-management-svc',
-        severity: 'INFO',
-        deltaData: make,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => console.error('Audit log failed', err));
-
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'motorMake',
+          actionDesc: 'VIEW',
+          entityId: make.id,
+          sourceService: 'master-management-svc',
+          severity: 'INFO',
+          deltaData: make,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => console.error('Audit log failed', err));
+      }
       return make
     } catch (error) {
       this.logger.error({
@@ -122,22 +123,23 @@ export class MmvService {
         message: error.message,
         stack: error.stack,
       });
-      await this.logAudit({
-        entityTypeId: 'motorMake',
-        actionDesc: 'VIEW',
-        entityId: id,
-        sourceService: 'master-management-svc',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => console.error('Audit log failed', err));
-
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'motorMake',
+          actionDesc: 'VIEW',
+          entityId: id,
+          sourceService: 'master-management-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => console.error('Audit log failed', err));
+      }
       throw error;
     }
   }
@@ -524,22 +526,23 @@ export class MmvService {
         id: model.id,
         name: model.name,
       });
-      await this.logAudit({
-        entityTypeId: 'motorModel',
-        actionDesc: 'VIEW',
-        entityId: model.id,
-        sourceService: 'master-management-svc',
-        severity: 'INFO',
-        deltaData: model,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => console.error('Audit log failed', err));
-
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'motorModel',
+          actionDesc: 'VIEW',
+          entityId: model.id,
+          sourceService: 'master-management-svc',
+          severity: 'INFO',
+          deltaData: model,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => console.error('Audit log failed', err));
+      }
       return {
         id: model.id,
         name: model.name,
@@ -567,22 +570,23 @@ export class MmvService {
         id,
         user: meta?.userId,
       });
-      await this.logAudit({
-        entityTypeId: 'motormodel',
-        actionDesc: 'VIEW',
-        entityId: id,
-        sourceService: 'master-management-svc',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => console.error('Audit log failed', err));
-
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'motormodel',
+          actionDesc: 'VIEW',
+          entityId: id,
+          sourceService: 'master-management-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => console.error('Audit log failed', err));
+      }
       throw error;
     }
   }
@@ -1063,40 +1067,43 @@ export class MmvService {
           : null,
       };
       this.logger.info({ action: 'GET_VARIANT_SUCCESS', id });
-      await this.logAudit({
-        entityTypeId: 'motorVariant',
-        actionDesc: 'VIEW',
-        entityId: variant.id,
-        sourceService: 'master-management-svc',
-        severity: 'INFO',
-        deltaData: response,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => console.error('Audit log failed', err));
-
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'motorVariant',
+          actionDesc: 'VIEW',
+          entityId: variant.id,
+          sourceService: 'master-management-svc',
+          severity: 'INFO',
+          deltaData: response,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => console.error('Audit log failed', err));
+      }
       return response;
 
     } catch (error) {
       this.logger.error({ action: 'GET_VARIANT_ERROR', error: error.message, stack: error.stack });
-      await this.logAudit({
-        entityTypeId: 'motorVariant',
-        actionDesc: 'VIEW',
-        sourceService: 'master-management-svc',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => console.error('Audit log failed', err));
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'motorVariant',
+          actionDesc: 'VIEW',
+          sourceService: 'master-management-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => console.error('Audit log failed', err));
+      }
       throw error;
 
     }
@@ -1520,9 +1527,6 @@ export class MmvService {
     return { mmvs: mmvs };
   }
 
-  private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
 
 }

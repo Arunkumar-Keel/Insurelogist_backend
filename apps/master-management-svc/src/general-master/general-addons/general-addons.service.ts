@@ -223,44 +223,45 @@ export class GeneralAddonsService {
         { action: 'GET_ADDON_SUCCESS', addonId: addon.id },
         `Fetched addon successfully`
       );
-
-      await this.logAudit({
-        entityTypeId: 'generalAddon',
-        entityId: id,
-        actionDesc: 'VIEW',
-        sourceService: 'master-management-svc',
-        severity: 'INFO',
-        requestId: meta?.requestId,
-        deltaData: response,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      });
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'generalAddon',
+          entityId: id,
+          actionDesc: 'VIEW',
+          sourceService: 'master-management-svc',
+          severity: 'INFO',
+          requestId: meta?.requestId,
+          deltaData: response,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch((err) => this.logger.error("Audit log failed", err));
+      }
       return response;
     } catch (error) {
       this.logger.error(
         { action: 'VIEW', addonId: id, error: error.message, },
       );
-
-      await this.logAudit({
-        entityTypeId: 'generalAddon',
-        entityId: id,
-        actionDesc: 'VIEW',
-        sourceService: 'master-management-svc',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedBy: meta?.createdBy,
-        performedByName: meta?.username,
-        eventCategory: 'DOMAIN',
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'generalAddon',
+          entityId: id,
+          actionDesc: 'VIEW',
+          sourceService: 'master-management-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedBy: meta?.createdBy,
+          performedByName: meta?.username,
+          eventCategory: 'DOMAIN',
+        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      }
       throw error;
     }
   }
@@ -627,8 +628,5 @@ export class GeneralAddonsService {
   //   return { items, total, page, limit };
   // }
 
-   private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
 }

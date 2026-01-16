@@ -196,7 +196,8 @@ export class InsurerCountryService {
         throw ResponseFactory.notFound(`Country with ID ${id} not found`);
 
       }
-      this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerCountry',
           entityId: country.id,
           actionDesc: "VIEW",
@@ -211,15 +212,17 @@ export class InsurerCountryService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-      return await this.enrichCountryItem(country);
+          .catch((err) => console.error("Audit log failed", err));
+      } return await this.enrichCountryItem(country);
 
     } catch (error) {
       this.logger.error(
         { action: "GET_COUNTRY_ERROR", id, error: error.message },
         "Error fetching country"
       );
-      this.logAudit({
+      if (meta?.authorization) {
+
+        await this.auditHelper.log({
           entityTypeId: 'insurerCountry',
           entityId: id,
           actionDesc: "VIEW",
@@ -230,12 +233,12 @@ export class InsurerCountryService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
-           performedByName: meta?.username,
+          performedByName: meta?.username,
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-
+          .catch((err) => console.error("Audit log failed", err));
+      }
       throw error;
     }
   }
@@ -418,7 +421,7 @@ export class InsurerCountryService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
-           performedByName: meta?.username,
+          performedByName: meta?.username,
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
@@ -444,7 +447,7 @@ export class InsurerCountryService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
-           performedByName: meta?.username,
+          performedByName: meta?.username,
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
@@ -550,9 +553,6 @@ export class InsurerCountryService {
     }
   }
 
-  private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
 
 }

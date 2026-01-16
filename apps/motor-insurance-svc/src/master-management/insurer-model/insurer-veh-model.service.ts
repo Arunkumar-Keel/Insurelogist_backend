@@ -250,7 +250,8 @@ export class InsurerModelService {
       if (!enrichedModel.gInsurerName || !enrichedModel.mModelName) {
         return ResponseFactory.notFound(`Insurer Model with ID ${id} not found`);
       }
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerModel',
           entityId: id,
           actionDesc: "VIEW",
@@ -265,11 +266,12 @@ export class InsurerModelService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-
+          .catch((err) => console.error("Audit log failed", err));
+      }
       return enrichedModel;
     } catch (error) {
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerModel',
           entityId: id,
           actionDesc: "VIEW",
@@ -284,8 +286,9 @@ export class InsurerModelService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-
+          .catch((err) => console.error("Audit log failed", err));
+      }
+      throw error
     }
   }
 
@@ -603,9 +606,6 @@ export class InsurerModelService {
     return results;
   }
 
-  private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
 
 }

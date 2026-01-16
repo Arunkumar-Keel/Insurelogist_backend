@@ -64,10 +64,7 @@ export class InsurerStateService implements OnModuleInit {
     };
   }
 
-private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
 
   async createState(dto: CreateInsurerStateDto, meta?: any) {
     try {
@@ -211,8 +208,8 @@ private async logAudit(payload: any, meta?: any) {
         { action: "CREATE_STATE_SUCCESS", stateId: id },
         "State fetched successfully"
       );
-
-      this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerState',
           entityId: id,
           actionDesc: "VIEW",
@@ -227,8 +224,8 @@ private async logAudit(payload: any, meta?: any) {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-
+          .catch((err) => console.error("Audit log failed", err));
+      }
       return {
         ...state,
         gInsurerName,
@@ -239,8 +236,9 @@ private async logAudit(payload: any, meta?: any) {
         { action: "VIEW", stateId: id, error: error.message },
         "Error fetching state"
       );
+      if (meta?.authorization) {
 
-      this.logAudit({
+        await this.auditHelper.log({
           entityTypeId: 'insurerState',
           entityId: id,
           actionDesc: "VIEW",
@@ -255,8 +253,8 @@ private async logAudit(payload: any, meta?: any) {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-
+          .catch((err) => console.error("Audit log failed", err));
+      }
       throw error;
     }
   }

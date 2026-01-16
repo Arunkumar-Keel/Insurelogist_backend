@@ -51,7 +51,7 @@ export class MotorKeyValueCategoryService {
           code: dto.code,
           description: dto.description,
           isActive: dto.isActive ?? true,
-          createdBy:meta?.createdBy,
+          createdBy: meta?.createdBy,
         }
       );
       this.logger.info(
@@ -126,7 +126,7 @@ export class MotorKeyValueCategoryService {
             childCategoryId: newCategory.id,
             parentCategoryId: dto.parentCategoryId,
             isActive: true,
-            createdBy:meta?.createdby
+            createdBy: meta?.createdby
           }
         );
       }
@@ -141,7 +141,7 @@ export class MotorKeyValueCategoryService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-         performedByName: meta?.username,
+        performedByName: meta?.username,
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       });
@@ -174,7 +174,7 @@ export class MotorKeyValueCategoryService {
     try {
       const category = await this.repo.findActiveById<MotorKeyValueCategory>(
         'motorKeyValueCategory',
-         id
+        id
       );
 
       if (!category) {
@@ -227,21 +227,23 @@ export class MotorKeyValueCategoryService {
         action: 'GET_MOTOR_KEY_VALUE_CATEGORY_SUCCESS',
         categoryId: id,
       }, 'Successfully fetched motor key value category details');
-      await this.logAudit({
-        entityTypeId: 'motorKeyValueCategory',
-        entityId: id,
-        actionDesc: 'VIEW',
-        sourceService: 'master-management-svc',
-        severity: 'INFO',
-        deltaData: result,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-         performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      });
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'motorKeyValueCategory',
+          entityId: id,
+          actionDesc: 'VIEW',
+          sourceService: 'master-management-svc',
+          severity: 'INFO',
+          deltaData: result,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        });
+      }
       return result;
     } catch (error) {
       this.logger.error({
@@ -250,21 +252,23 @@ export class MotorKeyValueCategoryService {
         error: error.message,
         stack: error.stack,
       }, 'Error fetching motor key value category details');
-      await this.logAudit({
-        entityTypeId: 'motorKeyValueCategory',
-        entityId:id,
-        actionDesc: 'VIEW',
-        sourceService: 'master-management-svc',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-         performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      });
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'motorKeyValueCategory',
+          entityId: id,
+          actionDesc: 'VIEW',
+          sourceService: 'master-management-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        });
+      }
       throw error;
     }
   }
@@ -520,7 +524,7 @@ export class MotorKeyValueCategoryService {
           description: dto.description ?? existingCategory.description,
           isActive: typeof dto.isActive === 'boolean' ? dto.isActive : existingCategory.isActive,
           updatedAt: new Date(),
-          updatedBy:meta?.createdBy
+          updatedBy: meta?.createdBy
         }
       );
       this.logger.info(
@@ -528,7 +532,7 @@ export class MotorKeyValueCategoryService {
         `Category "${updatedCategory.categoryName}" updated successfully`
       );
       await this.auditHelper.log({
-        entityTypeId:'motorKeyValueCategory',
+        entityTypeId: 'motorKeyValueCategory',
         entityId: updatedCategory.id,
         actionDesc: 'UPDATE',
         sourceService: 'master-management-svc',
@@ -541,7 +545,7 @@ export class MotorKeyValueCategoryService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-         performedByName: meta?.username,
+        performedByName: meta?.username,
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       });
@@ -552,8 +556,8 @@ export class MotorKeyValueCategoryService {
         'Failed to update category'
       );
       await this.auditHelper.log({
-        entityTypeId:'motorKeyValueCategory',
-        entityId:id,
+        entityTypeId: 'motorKeyValueCategory',
+        entityId: id,
         actionDesc: 'UPDATE',
         sourceService: 'master-management-svc',
         severity: 'ERROR',
@@ -638,7 +642,7 @@ export class MotorKeyValueCategoryService {
           isDeleted: true,
           isActive: false,
           deletedAt: new Date(),
-          deletedBy:meta?.createdBy,
+          deletedBy: meta?.createdBy,
         }
       );
 
@@ -666,7 +670,7 @@ export class MotorKeyValueCategoryService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-         performedByName: meta?.username,
+        performedByName: meta?.username,
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       });
@@ -682,7 +686,7 @@ export class MotorKeyValueCategoryService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-         performedByName: meta?.username,
+        performedByName: meta?.username,
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       });
@@ -691,9 +695,6 @@ export class MotorKeyValueCategoryService {
 
   }
 
-private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
 
 }

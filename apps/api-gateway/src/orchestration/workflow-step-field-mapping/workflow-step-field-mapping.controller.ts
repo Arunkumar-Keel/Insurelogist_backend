@@ -1,6 +1,6 @@
-import { Controller, Get, Post, Body, Param, Req, Query, Put } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Req, Query, Put, UseGuards } from '@nestjs/common';
 import { WorkflowStepFieldMappingService } from './workflow-step-field-mapping.service';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { WorkflowStepFieldMapping } from './interface/workflow-step-field-mapping.interface';
@@ -8,8 +8,11 @@ import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 import { CreateWorkflowStepFieldMappingDto, ListWorkflowStepFieldMappingDto, UpdateWorkflowStepFieldMappingDto } from './dto/workflow-step-field-mapping.dto';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @Controller('orchestration')
+ @ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class WorkflowStepFieldMappingController {
   constructor(private readonly workflowStepFieldMappingService: WorkflowStepFieldMappingService) {}
    @Post("worflow-step-field-mapping")

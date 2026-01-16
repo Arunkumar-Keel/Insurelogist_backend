@@ -171,6 +171,8 @@ export class SchemaOverlayService {
         action: 'GET_SCHEMA_OVERLAY_SUCCESS',
         schemaOverlayId: id
       });
+            if(meta?.authorization){
+
       await this.auditHelper.log({
         entityTypeId: 'schemaOverlay',
         entityId: overlay?.id,
@@ -187,6 +189,7 @@ export class SchemaOverlayService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
+    }
       return overlay;
     } catch (error) {
       this.logger.error(
@@ -199,6 +202,7 @@ export class SchemaOverlayService {
         },
         error.stack,
       );
+      if(meta?.authorization){
       await this.auditHelper.log({
         entityTypeId: 'schemaOverlay',
         entityId: id,
@@ -216,7 +220,7 @@ export class SchemaOverlayService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
-
+    }
       throw error;
     }
   }
@@ -416,6 +420,7 @@ export class SchemaOverlayService {
       throw error;
     }
   }
+
   async listSchema(pagination: {
     page?: number;
     limit?: number;

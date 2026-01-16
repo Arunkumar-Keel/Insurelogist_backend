@@ -7,7 +7,7 @@ export class WorkflowStepGrpcController {
   constructor(private readonly workflowStepService: WorkflowStepService) { }
 
   @GrpcMethod('OrchestrationService', 'CreateWorkflowStep')
-  async createWorkflowStep(data: any) {
+  async createWorkflowStep(data: any & { meta?: any }) {
     const parsedData = {
       ...data,
       config: data.config ? JSON.parse(data.config) : {},
@@ -24,8 +24,9 @@ export class WorkflowStepGrpcController {
   }
 
   @GrpcMethod('OrchestrationService', 'GetWorkflowStep')
-  async getWorkflowStep(data: { id: string }) {
-    const workflowStep = await this.workflowStepService.getWorkflowStep(data.id);
+  async getWorkflowStep(data: { id: string; meta?: any }) {
+        const { id, meta } = data;
+    const workflowStep = await this.workflowStepService.getWorkflowStep(data.id,meta);
     return {
       ...workflowStep,
       config: JSON.stringify(workflowStep.config),
@@ -34,9 +35,9 @@ export class WorkflowStepGrpcController {
   }
 
   @GrpcMethod('OrchestrationService', 'UpdateWorkflowStep')
-  async updateWorkflowStep(data: any) {
-    const { id, ...dto } = data;
-    const workflowStep = await this.workflowStepService.updateWorkflowStep(id, dto);
+  async updateWorkflowStep(data: { id: string; meta?: any } & any) {
+    const { id, meta, ...dto } = data;
+    const workflowStep = await this.workflowStepService.updateWorkflowStep(id, dto,meta);
     return workflowStep;
 
   }
@@ -103,10 +104,10 @@ async listWorkflowSteps(payload: any): Promise<{
 
 
   @GrpcMethod('OrchestrationService', 'DeleteWorkflowSteps')
-  async deleteWorkflowSteps(data: { ids: string[]; deleted_by?: string }) {
+  async deleteWorkflowSteps(data: { ids: string[], meta?: any }) {
     return await this.workflowStepService.deleteWorkflowSteps(
       data.ids,
-      data.deleted_by,
+      data.meta,
     );
   }
 }

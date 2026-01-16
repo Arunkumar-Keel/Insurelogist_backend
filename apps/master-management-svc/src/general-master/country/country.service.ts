@@ -115,22 +115,23 @@ export class CountryService {
         );
         return ResponseFactory.notFound(ResponseMessages.GENERAL_COUNTRY.NOT_FOUND)
       }
-      await this.logAudit({
-        entityTypeId: 'generalCountry',
-        entityId: id,
-        actionDesc: 'VIEW',
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        sourceService: 'master-management-svc',
-        severity: 'INFO',
-        deltaData: country,
-        eventCategory: 'DOMAIN',
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
-
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'generalCountry',
+          entityId: id,
+          actionDesc: 'VIEW',
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          sourceService: 'master-management-svc',
+          severity: 'INFO',
+          deltaData: country,
+          eventCategory: 'DOMAIN',
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        }).catch(err => console.error('Audit log failed', err));
+      }
       return country;
     }
     catch (error) {
@@ -143,23 +144,23 @@ export class CountryService {
         },
         'Error occurred while fetching country'
       );
-
-      await this.logAudit({
-        entityTypeId: 'generalCountry',
-        entityId: id,
-        actionDesc: 'VIEW',
-        performedBy: meta?.createdBy,
-        performedByName: meta?.username,
-        sourceService: 'master-management-svc',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        eventCategory: 'DOMAIN',
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
-
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'generalCountry',
+          entityId: id,
+          actionDesc: 'VIEW',
+          performedBy: meta?.createdBy,
+          performedByName: meta?.username,
+          sourceService: 'master-management-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          eventCategory: 'DOMAIN',
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        }).catch(err => console.error('Audit log failed', err));
+      }
       throw error;
     }
   }
@@ -423,10 +424,7 @@ export class CountryService {
 
     }
   }
-  
-  private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
+
 
 }

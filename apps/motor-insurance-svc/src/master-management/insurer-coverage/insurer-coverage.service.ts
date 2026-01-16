@@ -211,7 +211,8 @@ export class InsurerCoverageService {
       if (enriched.gPolicyTypeId && !enriched.gPolicyTypeName) {
         return ResponseFactory.notFound(`Coverage with ID ${id} not found`);
       }
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerCoverage',
           entityId: id,
           actionDesc: "VIEW",
@@ -226,10 +227,10 @@ export class InsurerCoverageService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
-        );
-
+          .catch((err) =>
+            this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          );
+      }
       return this.enrichWithNames(coverage);
     } catch (error) {
       this.logger.error(
@@ -241,8 +242,8 @@ export class InsurerCoverageService {
         },
         "Error occurred while fetching coverage"
       );
-
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerCoverage',
           entityId: id,
           actionDesc: "VIEW",
@@ -257,9 +258,10 @@ export class InsurerCoverageService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
-        );
+          .catch((err) =>
+            this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          );
+      }
       throw error
     }
   }
@@ -748,9 +750,6 @@ export class InsurerCoverageService {
     }
   }
 
-  private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
 
 }

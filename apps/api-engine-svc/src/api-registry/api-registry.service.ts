@@ -9,8 +9,7 @@ import {
   CreateApiRegistryDto,
   UpdateApiRegistryDto,
 } from "./dto/api-registry.dto";
-import { ApiRegistry } from "./interface/api-registry.interface";
-import { InsurerRegistry } from "./interface/api-registry.interface";
+import { ApiRegistry, InsurerRegistry } from "./interface/api-registry.interface";
 import { buildQueryOptions } from "@app/shared/utils/query-utils";
 import { ApiEngineKeyValueStore } from "../api-engine-key-value-store/interface/api-engine-key-value-store.interface";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
@@ -201,8 +200,8 @@ export class ApiRegistryService {
         productDetails: productData ?? null,
         subproductDetails: subproductData ?? null,
       };
-      await this.auditHelper
-        .log({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'apiRegistry',
           entityId: registry.id,
           actionDesc: "VIEW",
@@ -218,8 +217,8 @@ export class ApiRegistryService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-
+          .catch((err) => console.error("Audit log failed", err));
+      }
       return responseData;
     } catch (error) {
       this.logger.error({
@@ -227,11 +226,10 @@ export class ApiRegistryService {
         error: error.message,
         stack: error.stack,
       });
-
-      await this.auditHelper
-        .log({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'apiRegistry',
-          entityId:id,
+          entityId: id,
           actionDesc: "VIEW",
           sourceService: 'api-engine-svc',
           severity: "ERROR",
@@ -246,8 +244,8 @@ export class ApiRegistryService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-
+          .catch((err) => console.error("Audit log failed", err));
+      }
       throw error;
     }
   }
@@ -381,7 +379,7 @@ export class ApiRegistryService {
       await this.auditHelper
         .log({
           entityTypeId: 'apiRegistry',
-          entityId:id,
+          entityId: id,
           actionDesc: "UPDATE",
           sourceService: 'api-engine-svc',
           severity: "ERROR",
@@ -548,8 +546,6 @@ export class ApiRegistryService {
     };
   }
 
-
-
   async deleteApiRegistry(ids: string[] | string, meta?: any) {
     try {
       const idArray = Array.isArray(ids)
@@ -647,4 +643,6 @@ export class ApiRegistryService {
       throw error;
     }
   }
+
+
 }

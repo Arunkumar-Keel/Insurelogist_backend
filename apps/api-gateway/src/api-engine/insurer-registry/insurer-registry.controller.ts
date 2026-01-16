@@ -1,11 +1,12 @@
 
-import { Controller, Get, Post, Body, Param, Delete, Put, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Delete, Put, Query, UseGuards, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { CreateInsurerRegistryDto, UpdateInsurerRegistryDto, ListInsurerRegistryDto, DeleteInsurerRegistryDto } from '../dtos/insurer-rigistry.dto';
 import { InsurerRegistryService } from './insurer-registry.service';
 import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
-
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 @ApiTags('Insurer Registry')
 @Controller('reference/api-engine')
  @ApiBearerAuth('access-token')
@@ -23,9 +24,10 @@ export class InsurerRegistryController {
   })
   async createInsurerRegistry(
     @Body() dto: CreateInsurerRegistryDto,
+        @Req() req: ExpressRequest,
   ): Promise<BaseResponse<any>> {
-    
-    const data = await this.insurerRegistryClientService.createInsurerRegistry(dto);
+        const meta = extractMeta(req);
+    const data = await this.insurerRegistryClientService.createInsurerRegistry(dto,meta);
     return ResponseFactory.created(data, 'Insurer registry created successfully');
   }
 
@@ -37,8 +39,10 @@ export class InsurerRegistryController {
   })
   async getInsurerRegistry(
     @Param('id') id: string,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<any>> {
-    const data = await this.insurerRegistryClientService.getInsurerRegistry(id);
+        const meta = extractMeta(req);
+    const data = await this.insurerRegistryClientService.getInsurerRegistry(id,meta);
     return ResponseFactory.success(data, 'Insurer registry retrieved successfully');
   }
 
@@ -51,11 +55,13 @@ export class InsurerRegistryController {
   async updateInsurerRegistry(
     @Param('id') id: string,
     @Body() dto: UpdateInsurerRegistryDto,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<any>> {
+        const meta = extractMeta(req);
     const data = await this.insurerRegistryClientService.updateInsurerRegistry({
       ...dto,
       id,
-    });
+    },meta);
     return ResponseFactory.success(data, 'Insurer registry updated successfully');
   }
 
@@ -98,8 +104,10 @@ export class InsurerRegistryController {
   })
   async deleteInsurerRegistries(
     @Body() dto: DeleteInsurerRegistryDto,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<any>> {
-    const result = await this.insurerRegistryClientService.deleteInsurerRegistries(dto);
+        const meta = extractMeta(req);
+    const result = await this.insurerRegistryClientService.deleteInsurerRegistries(dto,meta);
     return ResponseFactory.success(result, 'Insurer registries deleted successfully');
   }
 }

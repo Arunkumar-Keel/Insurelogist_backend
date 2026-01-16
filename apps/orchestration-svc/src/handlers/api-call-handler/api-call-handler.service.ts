@@ -2,7 +2,6 @@ import { Injectable, Logger } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import {
-  ApiCallError,
   ApiCallExecutionResult,
   IApiCallHandler,
 } from "./interfaces/api-call-handler.interface";
@@ -146,7 +145,7 @@ export class ApiCallHandler implements IApiCallHandler {
    await this.auditHelper
         .log({
           actionDesc: 'API_CALL_SUCCESS',
-          sourceService: 'orchestration-service',
+          sourceService: 'orchestration-svc',
           severity: 'INFO',
           metadata: {
             stepInstanceId: workflowStepInstance.id,
@@ -163,6 +162,7 @@ export class ApiCallHandler implements IApiCallHandler {
           correlationId: metadata?.correlationId,
           ipAddress: metadata?.ipAddress,
           userAgent: metadata?.userAgent,
+          
         })
         .catch((err) =>
           this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
@@ -189,7 +189,7 @@ export class ApiCallHandler implements IApiCallHandler {
          await this.auditHelper
         .log({
           actionDesc: 'API_CALL_FAILED',
-          sourceService: 'orchestration-service',
+          sourceService: 'orchestration-svc',
           severity: 'ERROR',
           metadata: {
             stepInstanceId: workflowStepInstance.id,
