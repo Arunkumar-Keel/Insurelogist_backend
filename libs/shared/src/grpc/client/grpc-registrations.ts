@@ -1,7 +1,7 @@
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import { ClientsProviderAsyncOptions, Transport } from "@nestjs/microservices";
 import { join } from "path";
-import { GRPC_CHANNEL_OPTIONS, GRPC_CLIENT_OPTIONS } from "@app/shared";
+import { GRPC_CLIENT_OPTIONS } from "@app/shared";
 
 export interface GrpcRegistrationConfig {
   name: string;

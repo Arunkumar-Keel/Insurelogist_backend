@@ -3,7 +3,7 @@ import { InsurerValidationService } from './validation.service';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { join } from 'path';
 import { ConfigService } from '@nestjs/config';
-import { GRPC_CHANNEL_OPTIONS } from "@app/shared";
+import { GRPC_CLIENT_OPTIONS } from "@app/shared";
 @Module({
     
  imports: [
@@ -18,10 +18,10 @@ import { GRPC_CHANNEL_OPTIONS } from "@app/shared";
           return {
             transport: Transport.GRPC,
             options: {
-              package: 'masters',
-              protoPath: join(process.cwd(), 'proto/master.proto'),
+              package: "masters",
+              protoPath: join(process.cwd(), "proto/master.proto"),
               url: `${host}:${port}`,
-              channelOptions: GRPC_CHANNEL_OPTIONS
+              channelOptions: GRPC_CLIENT_OPTIONS,
             },
           };
         },
