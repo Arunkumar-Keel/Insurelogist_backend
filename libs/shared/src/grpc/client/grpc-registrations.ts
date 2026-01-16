@@ -72,7 +72,7 @@ export function createGrpcRegistrations(): ClientsProviderAsyncOptions[] {
           configService.get<string>(config.hostEnvVar) || config.defaultHost;
         const port =
           configService.get<string>(config.portEnvVar) || config.defaultPort;
-        const url = `${host}:${port}`;
+        const url = `dns:///${host}:${port}`;
 
         return {
           transport: Transport.GRPC,

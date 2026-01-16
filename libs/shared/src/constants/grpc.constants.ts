@@ -24,7 +24,7 @@ export const GRPC_CLIENT_OPTIONS = {
   "grpc.http2.min_time_between_pings_ms": 10000,
   "grpc.http2.max_pings_without_data": 0,
 
-  "grpc.max_concurrent_streams": 100,  
+  "grpc.max_concurrent_streams": 500,
   "grpc.max_receive_message_length": 4 * 1024 * 1024,
   "grpc.max_send_message_length": 4 * 1024 * 1024,
 
@@ -35,11 +35,15 @@ export const GRPC_CLIENT_OPTIONS = {
       {
         name: [{}],
         retryPolicy: {
-          maxAttempts: 3,
+          maxAttempts: 4,
           initialBackoff: "0.1s",
           maxBackoff: "1s",
           backoffMultiplier: 2,
-          retryableStatusCodes: ["UNAVAILABLE", "UNKNOWN"],
+          retryableStatusCodes: [
+            "UNAVAILABLE",
+            "RESOURCE_EXHAUSTED",
+            "INTERNAL",
+          ],
         },
         timeout: "30s",
       },
@@ -57,4 +61,5 @@ export const GRPC_SERVER_OPTIONS = {
   "grpc.max_connection_age_grace_ms": 5000,
   "grpc.http2.min_time_between_pings_ms": 10000,
   "grpc.http2.max_pings_without_data": 0,
+  "grpc.max_concurrent_streams": 500
 };
