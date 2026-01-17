@@ -213,6 +213,7 @@ export class SchemaService {
 
       };
       this.logger.info({ schemaId: id }, "Schema fetched successfully");
+     if (meta?.authorization) {
       await this.auditHelper.log({
         entityTypeId: "schema",
         entityId: id,
@@ -227,11 +228,12 @@ export class SchemaService {
         performedByName: meta?.username,
         performedBy: meta?.createdBy,
         eventCategory: "DOMAIN",
-      });
-
+      }).catch((err) => this.logger.error("Audit log failed", err));
+    }
       return result;
     } catch (error) {
       this.logger.error({ action: 'CREATE_SCHEMA_ERROR', error: error.message, stack: error.stack });
+     if (meta?.authorization) {
       await this.auditHelper.log({
         entityTypeId: "schema",
         actionDesc: 'CREATE',
@@ -249,7 +251,7 @@ export class SchemaService {
         eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
-
+    }
       throw error;
     }
   }
@@ -634,5 +636,5 @@ export class SchemaService {
     };
   }
 
-
+ 
 }

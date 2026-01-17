@@ -273,21 +273,23 @@ export class GeneralBankBranchService {
             updatedBy: c.updatedBy,
           })),
         };
-        await this.logAudit({
-          entityTypeId: 'generalBankBranch',
-          entityId: id,
-          actionDesc: 'VIEW',
-          sourceService: 'master-management-svc',
-          severity: 'INFO',
-          deltaData: result,
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-          performedByName: meta?.username,
-          performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
-        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+        if (meta?.authorization) {
+          await this.auditHelper.log({
+            entityTypeId: 'generalBankBranch',
+            entityId: id,
+            actionDesc: 'VIEW',
+            sourceService: 'master-management-svc',
+            severity: 'INFO',
+            deltaData: result,
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+            performedByName: meta?.username,
+            performedBy: meta?.createdBy,
+            eventCategory: 'DOMAIN',
+          }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+        }
         this.logger.info({ id }, 'Branch fetched successfully');
 
         return result
@@ -299,21 +301,22 @@ export class GeneralBankBranchService {
         { id, error: error.message, stack: error.stack },
         'Failed to fetch branch',
       );
-      await this.logAudit({
-        entityTypeId: 'generalBankBranch',
-        actionDesc: 'VIEW',
-        sourceService: 'master-management-svc',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'generalBankBranch',
+          actionDesc: 'VIEW',
+          sourceService: 'master-management-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      }
       throw error;
     }
   }
@@ -909,8 +912,5 @@ export class GeneralBankBranchService {
       throw error;
     }
   }
- private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
 }

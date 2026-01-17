@@ -95,16 +95,20 @@ export class WorkflowBindingService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'workflowBinding',
         entityId: newWorkflowBinding.id,
         actionDesc: "CREATE",
-        sourceService: "api-engine-service",
+        sourceService: 'orchestration-svc',
         severity: "INFO",
         fullBeforeData: null,
-        fullAfterData: newWorkflowBinding,
+        deltaData: newWorkflowBinding,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch((err) => this.logger.error("Audit log failed", err));
 
       this.logger.info(`Workflow Binding created successfully: ${newWorkflowBinding.id}`);
@@ -118,8 +122,9 @@ export class WorkflowBindingService {
       });
 
       await this.auditHelper.log({
+        entityTypeId: 'workflowBinding',
         actionDesc: "CREATE",
-        sourceService: "api-engine-service",
+        sourceService: 'orchestration-svc',
         severity: "ERROR",
         fullBeforeData: null,
         fullAfterData: null,
@@ -127,18 +132,22 @@ export class WorkflowBindingService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        metadata: { error: error.message, stack: error.stack },
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch((err) => this.logger.error("Audit log failed", err));
 
       throw error;
     }
   }
- 
 
- async getWorkflowBinding(id: string, meta?: any) {
+
+  async getWorkflowBinding(id: string, meta?: any) {
     try {
       const workflowBinding = await this.repo.findActiveById<WorkflowBinding>(
         "workflowBinding",
-        id, 
+        id,
         undefined,
         { workflowStep: true, bindingType: true }
       );
@@ -156,19 +165,24 @@ export class WorkflowBindingService {
 
       const response = { ...workflowBinding, bindingData };
 
-      await this.auditHelper.log({
-        entityId: workflowBinding.id,
-        actionDesc: "VIEW",
-        sourceService: "api-engine-service",
-        severity: "INFO",
-        fullBeforeData: null,
-        fullAfterData: response,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      });
-
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'workflowBinding',
+          entityId: workflowBinding.id,
+          actionDesc: "VIEW",
+          sourceService: 'orchestration-svc',
+          severity: "INFO",
+          fullBeforeData: null,
+          deltaData: response,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        });
+      }
       this.logger.info(`WorkflowBinding fetched successfully: ${workflowBinding.id}`);
       return response;
 
@@ -178,19 +192,25 @@ export class WorkflowBindingService {
         error: error.message,
         stack: error.stack,
       });
-
-      await this.auditHelper.log({
-        actionDesc: "VIEW",
-        sourceService: "api-engine-service",
-        severity: "ERROR",
-        fullBeforeData: null,
-        fullAfterData: null,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      });
-
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'workflowBinding',
+          entityId: id,
+          actionDesc: "VIEW",
+          sourceService: 'orchestration-svc',
+          severity: "ERROR",
+          fullBeforeData: null,
+          fullAfterData: null,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          metadata: { error: error.message, stack: error.stack },
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        });
+      }
       throw error;
     }
   }
@@ -244,9 +264,10 @@ export class WorkflowBindingService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'workflowBinding',
         entityId: id,
         actionDesc: "UPDATE",
-        sourceService: "api-engine-service",
+        sourceService: 'orchestration-svc',
         severity: "INFO",
         fullBeforeData: existing,
         fullAfterData: updated,
@@ -254,6 +275,9 @@ export class WorkflowBindingService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
 
       this.logger.info(`WorkflowBinding updated successfully: ${id}`);
@@ -266,15 +290,21 @@ export class WorkflowBindingService {
         stack: error.stack,
       });
       await this.auditHelper.log({
+        entityTypeId: 'workflowBinding',
+        entityId: id,
         actionDesc: "UPDATE",
-        sourceService: "api-engine-service",
+        sourceService: 'orchestration-svc',
         severity: "ERROR",
         fullBeforeData: null,
         fullAfterData: null,
+        metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
       throw error;
     }
@@ -331,15 +361,19 @@ export class WorkflowBindingService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'workflowBinding',
         entityId: foundIds.join(","),
         actionDesc: "DELETE",
-        sourceService: "api-engine-service",
+        sourceService: 'orchestration-svc',
         severity: "INFO",
-        fullAfterData: { deletedIds: foundIds },
+        deltaData: { deletedIds: foundIds },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
 
       this.logger.info(
@@ -359,15 +393,19 @@ export class WorkflowBindingService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'workflowBinding',
           entityId: Array.isArray(ids) ? ids.join(",") : ids,
           actionDesc: "DELETE",
-          sourceService: "api-engine-service",
+          sourceService: 'orchestration-svc',
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -440,5 +478,6 @@ export class WorkflowBindingService {
       limit,
     };
   }
+
 
 }

@@ -323,11 +323,12 @@ message RequestMetadata {
   string correlationId = 2;
   string ipAddress = 3;
   string userAgent = 4;
-  string createdBy = 5;
-  string updatedBy = 6;
-  map<string, string> additional = 7;
+  string createdBy=5;
+  string updatedBy=6;
+ string username=7;
+ string authorization=8;
+  map<string, string> additional = 9;  
 }
-
 message DeleteRequest {
   string ids = 1;
   RequestMetadata meta = 2;
@@ -527,6 +528,8 @@ message CreateWorkflowStepRequest {
   optional string schemaId = 9;
   bool isActive = 10;
   optional string createdBy = 11;
+    RequestMetadata meta =12;
+
 }
 
 message workflowDefinition{
@@ -537,6 +540,8 @@ message workflowDefinition{
 
 message GetWorkflowStepRequest {
   string id = 1;
+    RequestMetadata meta =2;
+
 }
 
 message UpdateWorkflowStepRequest {
@@ -552,6 +557,8 @@ message UpdateWorkflowStepRequest {
   optional string schemaId = 10;
   optional bool isActive = 11;
   optional string updated_by = 12;
+    RequestMetadata meta =13;
+
 }
 message WorkflowStepFilters {
   optional string workflowDictionaryId = 1;
@@ -639,6 +646,8 @@ message CreateWorkflowDictionaryRequest {
   optional string effectiveTo = 9;
   optional bool isActive = 10;
   optional string gSubProductId=11;
+    RequestMetadata meta =12;
+
 }
 
 message UpdateWorkflowDictionaryRequest {
@@ -654,6 +663,8 @@ message UpdateWorkflowDictionaryRequest {
   optional string effective_to = 10;
   optional bool isActive = 11;
   optional string gSubProductId=12;
+    RequestMetadata meta =13;
+
 
 }
 
@@ -716,6 +727,8 @@ message CreateWorkflowStepDependencyRequest {
   optional string description = 5;
   bool isActive = 6;
   optional string createdBy = 7;
+    RequestMetadata meta =8;
+
 }
 
 
@@ -729,6 +742,8 @@ message UpdateWorkflowStepDependencyRequest {
   optional string description = 6;
   optional bool isActive = 7;
   optional string updated_by = 8;
+    RequestMetadata meta =9;
+
 }
 
 message WorkflowStepDependencyFilters {
@@ -753,7 +768,7 @@ message ListWorkflowStepDependenciesRequest {
 
 message DeleteWorkflowStepDependenciesRequest {
   repeated string ids = 1;
-  optional string deleted_by = 2;
+  RequestMetadata meta =2;
 }
 
 

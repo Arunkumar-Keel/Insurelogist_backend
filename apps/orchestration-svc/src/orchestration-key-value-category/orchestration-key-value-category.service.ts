@@ -6,8 +6,7 @@ import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
-import { OrchestrationKeyValueCategory } from './interface/orchestration-key-value-category.interface';
-import { OrchestrationCategoryRelation } from './interface/orchestration-key-value-category.interface';
+import { OrchestrationKeyValueCategory, OrchestrationCategoryRelation } from './interface/orchestration-key-value-category.interface';
 import { CreateOrchestrationKeyValueCategoryDto, UpdateOrchestrationKeyValueCategoryDto } from './dto/orchestration-key-value-category.dto';
 @Injectable()
 export class OrchestrationKeyValueCategoryService {
@@ -19,6 +18,7 @@ export class OrchestrationKeyValueCategoryService {
   ) {
     this.repo = new RepositoryService(prisma);
   }
+
   async createOrchestrationKeyValueCategory(payload: { meta?: any } & CreateOrchestrationKeyValueCategoryDto) {
     const { meta, ...dto } = payload;
     try {
@@ -121,138 +121,151 @@ export class OrchestrationKeyValueCategoryService {
         );
       }
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+        entityTypeId: 'orchestKeyValueCategory',
         entityId: newCategory.id,
         actionDesc: 'CREATE',
-        sourceService: 'orchestration-service',
+        sourceService: 'orchestration-svc',
         severity: 'INFO',
-        fullAfterData: newCategory,
+        deltaData: newCategory,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       return newCategory
-    } 
+    }
     catch (error) {
       this.logger.error(
         { action: 'CREATE_CATEGORY_ERROR', error: error.message },
         'Failed to create category',
       );
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+        entityTypeId: 'orchestKeyValueCategory',
         actionDesc: 'CREATE',
-        sourceService: 'orchestration-service',
+        sourceService: 'orchestration-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       throw error;
     }
   }
 
+  async getOrchestrationKeyValueCategory(id: string, meta?: any) {
+    try {
 
-
-  async getOrchestrationKeyValueCategory(id: string,meta?: any) {
-       try {
- 
-    const category = await this.repo.findActiveById<OrchestrationKeyValueCategory>(
-      'orchestKeyValueCategory',
-       id, 
-    );
-
-    if (!category) {
-      return ResponseFactory.notFound(
-        ResponseMessages.CATEGORY.NOT_FOUND);
-    }
-
-    const parentRelation = await this.repo.findFirst<OrchestrationCategoryRelation>(
-      'orchestCategoryRelation',
-      { childCategoryId: id, isActive: true, isDeleted: false }
-    );
-
-    let parentCategory: OrchestrationKeyValueCategory | null = null;
-
-    if (parentRelation && parentRelation.parentCategoryId !== id) {
-      parentCategory = await this.repo.findFirst<OrchestrationKeyValueCategory>(
+      const category = await this.repo.findActiveById<OrchestrationKeyValueCategory>(
         'orchestKeyValueCategory',
-        { id: parentRelation.parentCategoryId, isDeleted: false }
+        id,
       );
-    }
-    const childRelations = await this.repo.findAll<OrchestrationCategoryRelation>(
-      'orchestCategoryRelation',
-      { where: { parentCategoryId: id, isActive: true, isDeleted: false } }
-    );
 
-    const children = await Promise.all(
-      childRelations.map((rel) =>
-        this.repo.findFirst<OrchestrationKeyValueCategory>(
+      if (!category) {
+        return ResponseFactory.notFound(
+          ResponseMessages.CATEGORY.NOT_FOUND);
+      }
+
+      const parentRelation = await this.repo.findFirst<OrchestrationCategoryRelation>(
+        'orchestCategoryRelation',
+        { childCategoryId: id, isActive: true, isDeleted: false }
+      );
+
+      let parentCategory: OrchestrationKeyValueCategory | null = null;
+
+      if (parentRelation && parentRelation.parentCategoryId !== id) {
+        parentCategory = await this.repo.findFirst<OrchestrationKeyValueCategory>(
           'orchestKeyValueCategory',
-          { id: rel.childCategoryId, isDeleted: false }
-        )
-      )
-    );
+          { id: parentRelation.parentCategoryId, isDeleted: false }
+        );
+      }
+      const childRelations = await this.repo.findAll<OrchestrationCategoryRelation>(
+        'orchestCategoryRelation',
+        { where: { parentCategoryId: id, isActive: true, isDeleted: false } }
+      );
 
-    const result= {
-      id: category.id,
-      categoryName: category.categoryName,
-      description: category.description,
-      isActive: category.isActive,
-      isDeleted: category.isDeleted,
-      code: category.code,
-      createdAt: category.createdAt?.toISOString?.() || '',
-      updatedAt: category.updatedAt?.toISOString?.() || '',
-      parentCategoryId: parentCategory?.id || null,
-      parentCategory: parentCategory
-        ? {
-          id: parentCategory.id,
-          categoryName: parentCategory.categoryName,
-        }
-        : null,
-      children: children.map((c) => ({
-        id: c?.id,
-        categoryName: c?.categoryName,
-      })),
-    };
-     this.logger.info({
-      action: 'GET_GENERAL_KEY_VALUE_CATEGORY_SUCCESS',
-      categoryId: id,
-    }, 'Successfully fetched general key value category details');
-      await this.auditHelper.log({
-      // entityTypeId: await this.entityTypeService.getEntityTypeId('generalKeyValueCategory'),
-      entityId: id,
-      actionDesc: 'VIEW',
-      sourceService: 'orchestration-service',
-      severity: 'INFO',
-      fullAfterData: result,
-      requestId: meta?.requestId,
-      correlationId: meta?.correlationId,
-      ipAddress: meta?.ipAddress,
-      userAgent: meta?.userAgent,
-    }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-    return result;
-  }catch (error) {
+      const children = await Promise.all(
+        childRelations.map((rel) =>
+          this.repo.findFirst<OrchestrationKeyValueCategory>(
+            'orchestKeyValueCategory',
+            { id: rel.childCategoryId, isDeleted: false }
+          )
+        )
+      );
+
+      const result = {
+        id: category.id,
+        categoryName: category.categoryName,
+        description: category.description,
+        isActive: category.isActive,
+        isDeleted: category.isDeleted,
+        code: category.code,
+        createdAt: category.createdAt?.toISOString?.() || '',
+        updatedAt: category.updatedAt?.toISOString?.() || '',
+        parentCategoryId: parentCategory?.id || null,
+        parentCategory: parentCategory
+          ? {
+            id: parentCategory.id,
+            categoryName: parentCategory.categoryName,
+          }
+          : null,
+        children: children.map((c) => ({
+          id: c?.id,
+          categoryName: c?.categoryName,
+        })),
+      };
+      this.logger.info({
+        action: 'GET_GENERAL_KEY_VALUE_CATEGORY_SUCCESS',
+        categoryId: id,
+      }, 'Successfully fetched general key value category details');
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'orchestKeyValueCategory',
+          entityId: id,
+          actionDesc: 'VIEW',
+          sourceService: 'orchestration-svc',
+          severity: 'INFO',
+          deltaData: result,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      } return result;
+    } catch (error) {
       this.logger.error({
         action: 'VIEW',
         financerId: id,
         error: error.message,
         stack: error.stack,
       }, 'Error fetching general key value category details');
-      await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
-        actionDesc: 'VIEW',
-        sourceService: 'orchestration-service',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      throw error;
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'orchestKeyValueCategory',
+          entityId: id,
+          actionDesc: 'VIEW',
+          sourceService: 'orchestration-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      } throw error;
     }
   }
 
@@ -276,14 +289,14 @@ export class OrchestrationKeyValueCategoryService {
       dropdown = false,
     } = pagination;
     const { parentCategoryId, ...otherFilters } = filters;
-    
+
     let childIds: string[] | undefined;
 
-const cleanedFilters = Object.fromEntries(
-  Object.entries(otherFilters).filter(
-    ([_, v]) => v !== '' && v !== null && v !== undefined
-  )
-);
+    const cleanedFilters = Object.fromEntries(
+      Object.entries(otherFilters).filter(
+        ([_, v]) => v !== '' && v !== null && v !== undefined
+      )
+    );
     if (parentCategoryId) {
       const parentRelations = await this.repo.findAll<OrchestrationCategoryRelation>(
         'orchestCategoryRelation',
@@ -363,7 +376,7 @@ const cleanedFilters = Object.fromEntries(
 
         const childRelations = await this.repo.findAll<OrchestrationCategoryRelation>(
           'orchestCategoryRelation',
-          { where: { parentCategoryId: item.id,  isDeleted: false } }
+          { where: { parentCategoryId: item.id, isDeleted: false } }
         );
 
         const children = await Promise.all(
@@ -394,107 +407,105 @@ const cleanedFilters = Object.fromEntries(
   }
 
 
-
-
   async updateOrchestrationKeyValueCategory(
     id: string,
     dto: UpdateOrchestrationKeyValueCategoryDto,
-   meta?: any
+    meta?: any
 
   ) {
-     try {
-    const existing = await this.repo.findFirst<OrchestrationKeyValueCategory>(
-      'orchestKeyValueCategory',
-      { id, isDeleted: false },
-    );
+    try {
+      const existing = await this.repo.findFirst<OrchestrationKeyValueCategory>(
+        'orchestKeyValueCategory',
+        { id, isDeleted: false },
+      );
 
-    if (!existing) {
+      if (!existing) {
         this.logger.warn({
           action: 'UPDATE_APIL_KEY_VALUE_CATEGORY_NOT_FOUND',
           financerId: id,
         }, 'Api key value category not found for update');
-      return ResponseFactory.notFound(ResponseMessages.CATEGORY.NOT_FOUND);
-    }
+        return ResponseFactory.notFound(ResponseMessages.CATEGORY.NOT_FOUND);
+      }
 
-    if (dto.categoryName && dto.categoryName !== existing.categoryName) {
-      const duplicate = await this.repo.findFirst<OrchestrationKeyValueCategory>(
-        'orchestKeyValueCategory',
-        { categoryName: dto.categoryName, isDeleted: false },
-      );
-      if (duplicate) {
-         this.logger.warn(
+      if (dto.categoryName && dto.categoryName !== existing.categoryName) {
+        const duplicate = await this.repo.findFirst<OrchestrationKeyValueCategory>(
+          'orchestKeyValueCategory',
+          { categoryName: dto.categoryName, isDeleted: false },
+        );
+        if (duplicate) {
+          this.logger.warn(
             { action: 'UPDATE_CATEGORY_DUPLICATE', categoryName: dto.categoryName },
             `Category name "${dto.categoryName}" already exists`
           );
-        return ResponseFactory.conflict(ResponseMessages.CATEGORY.ALREADY_EXISTS);
+          return ResponseFactory.conflict(ResponseMessages.CATEGORY.ALREADY_EXISTS);
+        }
       }
-    }
 
-    if (dto.parentCategoryId) {
-      if (dto.parentCategoryId === id) {
+      if (dto.parentCategoryId) {
+        if (dto.parentCategoryId === id) {
           this.logger.warn(
             { action: 'UPDATE_CATEGORY_SELF_PARENT', categoryId: id },
             'Category cannot be its own parent'
           );
-        return ResponseFactory.conflict(ResponseMessages.CATEGORY.SELF_PARENT);
-      }
+          return ResponseFactory.conflict(ResponseMessages.CATEGORY.SELF_PARENT);
+        }
 
-      const parentExists = await this.repo.findFirst<OrchestrationKeyValueCategory>(
-        'orchestKeyValueCategory',
-        { id: dto.parentCategoryId, isDeleted: false },
-      );
+        const parentExists = await this.repo.findFirst<OrchestrationKeyValueCategory>(
+          'orchestKeyValueCategory',
+          { id: dto.parentCategoryId, isDeleted: false },
+        );
 
-      if (!parentExists) {
+        if (!parentExists) {
           this.logger.warn(
             { action: 'UPDATE_CATEGORY_PARENT_NOT_FOUND', parentCategoryId: dto.parentCategoryId },
             'Parent category not found'
           );
-        return ResponseFactory.notFound(ResponseMessages.CATEGORY.NOT_FOUND);
-      }
+          return ResponseFactory.notFound(ResponseMessages.CATEGORY.NOT_FOUND);
+        }
 
-      const descendants: string[] = [];
-      const queue: string[] = [id];
+        const descendants: string[] = [];
+        const queue: string[] = [id];
 
-      while (queue.length > 0) {
-        const current = queue.shift()!;
-        const children = await this.repo.findAll<OrchestrationCategoryRelation>(
-          'orchestCategoryRelation',
-          { where: { parentCategoryId: current, isActive: true } },
-        );
+        while (queue.length > 0) {
+          const current = queue.shift()!;
+          const children = await this.repo.findAll<OrchestrationCategoryRelation>(
+            'orchestCategoryRelation',
+            { where: { parentCategoryId: current, isActive: true } },
+          );
 
-        for (const child of children) {
-          if (!descendants.includes(child.childCategoryId)) {
-            descendants.push(child.childCategoryId);
-            queue.push(child.childCategoryId);
+          for (const child of children) {
+            if (!descendants.includes(child.childCategoryId)) {
+              descendants.push(child.childCategoryId);
+              queue.push(child.childCategoryId);
+            }
           }
         }
-      }
 
-      if (descendants.includes(dto.parentCategoryId)) {
-         this.logger.error(
+        if (descendants.includes(dto.parentCategoryId)) {
+          this.logger.error(
             { action: 'UPDATE_CATEGORY_CIRCULAR_RELATION', categoryId: id },
             'Circular relation detected between category and parent'
           );
-        return ResponseFactory.conflict(ResponseMessages.CATEGORY.CIRCULAR_RELATION);
-      }
+          return ResponseFactory.conflict(ResponseMessages.CATEGORY.CIRCULAR_RELATION);
+        }
 
-      const existingRelation = await this.repo.findFirst<OrchestrationCategoryRelation>(
-        'orchestCategoryRelation',
-        { childCategoryId: id, isActive: true },
-      );
+        const existingRelation = await this.repo.findFirst<OrchestrationCategoryRelation>(
+          'orchestCategoryRelation',
+          { childCategoryId: id, isActive: true },
+        );
 
-      if (existingRelation) {
-        await this.repo.update<OrchestrationCategoryRelation, Partial<OrchestrationCategoryRelation>>(
-          'orchestCategoryRelation',
-          { childCategoryId: id },
-          { parentCategoryId: dto.parentCategoryId },
-        );
-      } else {
-        await this.repo.create<OrchestrationCategoryRelation, Partial<OrchestrationCategoryRelation>>(
-          'orchestCategoryRelation',
-          { childCategoryId: id, parentCategoryId: dto.parentCategoryId, isActive: true },
-        );
-        this.logger.info(
+        if (existingRelation) {
+          await this.repo.update<OrchestrationCategoryRelation, Partial<OrchestrationCategoryRelation>>(
+            'orchestCategoryRelation',
+            { childCategoryId: id },
+            { parentCategoryId: dto.parentCategoryId },
+          );
+        } else {
+          await this.repo.create<OrchestrationCategoryRelation, Partial<OrchestrationCategoryRelation>>(
+            'orchestCategoryRelation',
+            { childCategoryId: id, parentCategoryId: dto.parentCategoryId, isActive: true },
+          );
+          this.logger.info(
             {
               action: 'CREATE_CATEGORY_RELATION_SUCCESS',
               childCategoryId: id,
@@ -502,27 +513,28 @@ const cleanedFilters = Object.fromEntries(
             },
             'Created new parent-child category relation'
           );
+        }
       }
-    }
 
-    const updated = await this.repo.update<OrchestrationKeyValueCategory, Partial<OrchestrationKeyValueCategory>>(
-      'orchestKeyValueCategory',
-      { id },
-      {
-        categoryName: dto.categoryName ?? existing.categoryName,
-        code: dto.code ?? existing.code,
-        description: dto.description ?? existing.description,
-        isActive: dto.isActive ?? existing.isActive,
-      },
-    );
-  this.logger.info(
+      const updated = await this.repo.update<OrchestrationKeyValueCategory, Partial<OrchestrationKeyValueCategory>>(
+        'orchestKeyValueCategory',
+        { id },
+        {
+          categoryName: dto.categoryName ?? existing.categoryName,
+          code: dto.code ?? existing.code,
+          description: dto.description ?? existing.description,
+          isActive: dto.isActive ?? existing.isActive,
+        },
+      );
+      this.logger.info(
         { action: 'UPDATE_CATEGORY_SUCCESS', categoryId: updated.id },
         `Category "${updated.categoryName}" updated successfully`
       );
       await this.auditHelper.log({
+        entityTypeId: 'orchestKeyValueCategory',
         entityId: updated.id,
         actionDesc: 'UPDATE',
-        sourceService: 'orchestration-service',
+        sourceService: 'orchestration-svc',
         severity: 'INFO',
         fullBeforeData: existing,
         fullAfterData: {
@@ -532,16 +544,21 @@ const cleanedFilters = Object.fromEntries(
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-    return updated
-  } catch (error) {
+      return updated
+    } catch (error) {
       this.logger.error(
         { action: 'UPDATE_CATEGORY_ERROR', error: error.message },
         'Failed to update category'
       );
       await this.auditHelper.log({
+        entityTypeId: 'orchestKeyValueCategory',
+        entityId: id,
         actionDesc: 'UPDATE',
-        sourceService: 'orchestration-service',
+        sourceService: 'orchestration-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
@@ -554,100 +571,107 @@ const cleanedFilters = Object.fromEntries(
   }
 
 
+  async deleteOrchestrationkeyValueCategory(ids: string[] | string, meta?: any) {
+    try {
+      const idArray = Array.isArray(ids) ? ids.filter(Boolean) : [ids].filter(Boolean);
 
+      const existingCategories = await this.repo.findAll<OrchestrationKeyValueCategory>(
+        'orchestKeyValueCategory',
+        { where: { id: { in: idArray }, isDeleted: false } }
+      );
 
+      if (!existingCategories.length) {
+        return ResponseFactory.notFound('No active categories found for the given IDs.');
+      }
 
-  async deleteOrchestrationkeyValueCategory(ids: string[] | string,meta?:any) {
-       try {
-    const idArray = Array.isArray(ids) ? ids.filter(Boolean) : [ids].filter(Boolean);
+      const foundIds = existingCategories.map(cat => cat.id);
+      const notFoundIds = idArray.filter(id => !foundIds.includes(id));
 
-    const existingCategories = await this.repo.findAll<OrchestrationKeyValueCategory>(
-      'orchestKeyValueCategory',
-      { where: { id: { in: idArray }, isDeleted: false } }
-    );
-
-    if (!existingCategories.length) {
-      return ResponseFactory.notFound('No active categories found for the given IDs.');
-    }
-
-    const foundIds = existingCategories.map(cat => cat.id);
-    const notFoundIds = idArray.filter(id => !foundIds.includes(id));
-
-    if (notFoundIds.length > 0) {
-       this.logger.warn({
+      if (notFoundIds.length > 0) {
+        this.logger.warn({
           action: 'DELETE_ORCHESTRATION_KEY_VALUE_CATEGORY_PARTIAL_NOT_FOUND',
           notFoundIds,
         }, `Some key value category not found: ${notFoundIds.join(', ')}`);
 
-      return ResponseFactory.notFound(
-        `Categories with IDs ${notFoundIds.join(', ')} not found or already deleted.`
-      );
-    }
-
-    const mappedStores = await this.repo.findAll<{ categoryId: string }>(
-      'orchestKeyValueStore',
-      {
-        where: { categoryId: { in: foundIds }, isDeleted: false },
-        select: { categoryId: true },
+        return ResponseFactory.notFound(
+          `Categories with IDs ${notFoundIds.join(', ')} not found or already deleted.`
+        );
       }
-    );
 
-    if (mappedStores.length > 0) {
-      const mappedIds = [...new Set(mappedStores.map(store => store.categoryId))];
-      return ResponseFactory.conflict(
-        `Cannot delete categories with IDs ${mappedIds.join(', ')} — they are linked to key-value stores.`
+      const mappedStores = await this.repo.findAll<{ categoryId: string }>(
+        'orchestKeyValueStore',
+        {
+          where: { categoryId: { in: foundIds }, isDeleted: false },
+          select: { categoryId: true },
+        }
       );
-    }
 
-    await this.repo.updateMany(
-      'orchestCategoryRelation',
-      {
-        OR: [
-          { parentCategoryId: { in: foundIds } },
-          { childCategoryId: { in: foundIds } },
-        ],
-      },
-      { isDeleted: true, isActive: false, updatedAt: new Date() }
-    );
-  this.logger.info({
+      if (mappedStores.length > 0) {
+        const mappedIds = [...new Set(mappedStores.map(store => store.categoryId))];
+        return ResponseFactory.conflict(
+          `Cannot delete categories with IDs ${mappedIds.join(', ')} — they are linked to key-value stores.`
+        );
+      }
+
+      await this.repo.updateMany(
+        'orchestCategoryRelation',
+        {
+          OR: [
+            { parentCategoryId: { in: foundIds } },
+            { childCategoryId: { in: foundIds } },
+          ],
+        },
+        { isDeleted: true, isActive: false, updatedAt: new Date() }
+      );
+      this.logger.info({
         action: 'DELETE_ORCHESTRATION_KEY_VALUE_CATEGORY_SUCCESS',
         deletedIds: foundIds,
       }, 'key value category soft deleted successfully');
 
-    await this.repo.updateMany(
-      'orchestKeyValueCategory',
-      { id: { in: foundIds } },
-      { isDeleted: true, isActive: false, updatedAt: new Date() }
-    );
-    this.logger.info({
+      await this.repo.updateMany(
+        'orchestKeyValueCategory',
+        { id: { in: foundIds } },
+        { isDeleted: true, isActive: false, updatedAt: new Date() }
+      );
+      this.logger.info({
         action: 'DELETE_ORCHESTRATION_KEY_VALUE_CATEGORY_SUCCESS',
         deletedIds: foundIds,
       }, 'Orchestration key value category(s) soft deleted successfully');
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityTypeId: 'orchestKeyValueCategory',
         entityId: foundIds.join(','),
         actionDesc: 'DELETE',
-        sourceService: 'orchestration-service',
+        sourceService: 'orchestration-svc',
         severity: 'INFO',
-        metadata: { deletedIds: foundIds },
+        deltaData: { deletedIds: foundIds },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-  }catch (error) {
+    } catch (error) {
       await this.auditHelper.log({
+        entityId: Array.isArray(ids) ? ids.join(',') : ids,
+        entityTypeId: 'orchestKeyValueCategory',
         actionDesc: 'DELETE',
-        sourceService: 'orchestration-service',
+        sourceService: 'orchestration-svc',
         severity: 'ERROR',
         metadata: { error: error.message },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       throw error;
     }
   }
-  
+
+
+
 }

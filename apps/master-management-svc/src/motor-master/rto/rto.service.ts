@@ -218,42 +218,44 @@ export class RtoService {
           : null,
       };
       this.logger.info({ action: 'GET_RTO_SUCCESS', id });
-      await this.logAudit({
-        entityTypeId: 'motorRto',
-        entityId: result.id,
-        actionDesc: 'VIEW',
-        sourceService: 'master-management-svc',
-        severity: 'INFO',
-        deltaData: result,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => console.error('Audit log failed', err));
-      return result
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'motorRto',
+          entityId: result.id,
+          actionDesc: 'VIEW',
+          sourceService: 'master-management-svc',
+          severity: 'INFO',
+          deltaData: result,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => console.error('Audit log failed', err));
+      } return result
     } catch (error) {
       this.logger.error(
         { action: 'VIEW_ERRoR', error: error.message },
         'Failed to create rto',
       );
-      await this.logAudit({
-        entityTypeId: 'motorRto',
-        actionDesc: 'CREATE',
-        sourceService: 'master-management-svc',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => console.error('Audit log failed', err));
-
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'motorRto',
+          actionDesc: 'CREATE',
+          sourceService: 'master-management-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => console.error('Audit log failed', err));
+      }
       throw error;
     }
   }
@@ -642,9 +644,6 @@ export class RtoService {
   //    return { items, total, page, limit };
   //  }
 
-private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
 
 }

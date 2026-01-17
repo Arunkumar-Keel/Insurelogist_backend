@@ -1,5 +1,5 @@
-import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Post, Body, Param, Put, Query, UseGuards, Req } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 
 import {
@@ -9,8 +9,13 @@ import {
   WorkflowStepFilterDto,
 } from './dto/workFlow-steps.dto';
 import { WorkflowStepService } from './workFlow-steps.service';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @Controller('reference/orchestration')
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class WorkflowStepController {
   constructor(
     private readonly workflowStepService: WorkflowStepService,
@@ -25,8 +30,10 @@ export class WorkflowStepController {
   })
   async createWorkFlowStep(
     @Body() dto: CreateWorkflowStepDto,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<any>> {
-    const data = await this.workflowStepService.createWorkflowStep(dto);
+    const meta = extractMeta(req);
+    const data = await this.workflowStepService.createWorkflowStep(dto, meta);
     const parsedResponse = {
       ...data,
       config: typeof data.config === "string"
@@ -52,8 +59,10 @@ export class WorkflowStepController {
   })
   async getWorkFlowStep(
     @Param('id') id: string,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<any>> {
-    const data = await this.workflowStepService.getWorkflowStep(id);
+    const meta = extractMeta(req);
+    const data = await this.workflowStepService.getWorkflowStep(id, meta);
     const response = ResponseFactory.success({
       ...data,
       config: data.config ? JSON.parse(data.config) : {},
@@ -72,11 +81,13 @@ export class WorkflowStepController {
   async updateWorkFlowStep(
     @Param('id') id: string,
     @Body() dto: UpdateWorkflowStepDto,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<any>> {
+    const meta = extractMeta(req);
     const data = await this.workflowStepService.updateWorkflowStep({
       ...dto,
       id,
-    });
+    }, meta);
     const parsedResponse = {
       ...data,
       config: typeof data.config === "string"
@@ -99,53 +110,53 @@ export class WorkflowStepController {
     type: BaseResponse,
   })
   @Get('work-flow-steps')
-async listWorkFlowSteps(
-  @Query() query: WorkflowStepFilterDto,
-): Promise<BaseResponse<any>> {
+  async listWorkFlowSteps(
+    @Query() query: WorkflowStepFilterDto,
+  ): Promise<BaseResponse<any>> {
 
-  let {
-    page,
-    limit,
-    sortBy,
-    sortOrder,
-    dropdown = false,
-    ...filters
-  } = query;
+    let {
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+      dropdown = false,
+      ...filters
+    } = query;
 
-  const result = await this.workflowStepService.listWorkflowSteps({
-    page: Number(page),
-    limit: Number(limit),
-    filters,
-    sortBy,
-    sortOrder,
-    dropdown,
-  });
+    const result = await this.workflowStepService.listWorkflowSteps({
+      page: Number(page),
+      limit: Number(limit),
+      filters,
+      sortBy,
+      sortOrder,
+      dropdown,
+    });
 
-  const {
-    items = [],
-    total = 0,
-    currentPage = page,
-    limit: responseLimit = limit,
-    totalPages = 0,
-  } = result;
+    const {
+      items = [],
+      total = 0,
+      currentPage = page,
+      limit: responseLimit = limit,
+      totalPages = 0,
+    } = result;
 
- const parsedItems = items.map(item => ({
-  ...item,
-  config: (() => { let v = item.config; while (typeof v === 'string') v = JSON.parse(v); return v ; })(),
-}));
+    const parsedItems = items.map(item => ({
+      ...item,
+      config: (() => { let v = item.config; while (typeof v === 'string') v = JSON.parse(v); return v; })(),
+    }));
 
 
-  return ResponseFactory.success(
-    {
-      items: parsedItems,
-      total,
-      page: currentPage,
-      limit: responseLimit,
-      totalPages,
-    },
-    'Workflow steps retrieved successfully',
-  );
-}
+    return ResponseFactory.success(
+      {
+        items: parsedItems,
+        total,
+        page: currentPage,
+        limit: responseLimit,
+        totalPages,
+      },
+      'Workflow steps retrieved successfully',
+    );
+  }
 
 
   @Post('work-flow-steps/delete')
@@ -157,8 +168,10 @@ async listWorkFlowSteps(
   })
   async deleteWorkFlowSteps(
     @Body() dto: DeleteWorkflowStepDto,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<any>> {
-    const result = await this.workflowStepService.deleteWorkflowSteps(dto);
+    const meta = extractMeta(req);
+    const result = await this.workflowStepService.deleteWorkflowSteps(dto, meta);
     const response = ResponseFactory.success(
       result,
       'Workflow steps deleted successfully',

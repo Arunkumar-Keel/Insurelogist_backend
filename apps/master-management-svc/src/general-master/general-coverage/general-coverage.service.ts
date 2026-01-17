@@ -243,45 +243,46 @@ export class GeneralCoverageService {
         { action: 'GET_COVERAGE_SUCCESS', coverageId: id },
         'Coverage fetched successfully'
       );
-
-      await this.logAudit({
-        entityTypeId: 'generalCoverage',
-        entityId: id,
-        actionDesc: 'VIEW',
-        sourceService: 'master-management-svc',
-        severity: 'INFO',
-        deltaData: response,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      return response;
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'generalCoverage',
+          entityId: id,
+          actionDesc: 'VIEW',
+          sourceService: 'master-management-svc',
+          severity: 'INFO',
+          deltaData: response,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      } return response;
     }
     catch (error) {
       this.logger.error(
         { action: 'GET_COVERAGE_ERROR', coverageId: id, error: error.message, stack: error.stack },
         'Error occurred while fetching coverage'
       );
-
-      await this.logAudit({
-        entityTypeId: 'generalCoverage',
-        entityId: id,
-        actionDesc: 'VIEW',
-        sourceService: 'master-management-svc',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedBy: meta?.createdBy,
-        performedByName: meta?.username,
-        eventCategory: 'DOMAIN',
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'generalCoverage',
+          entityId: id,
+          actionDesc: 'VIEW',
+          sourceService: 'master-management-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedBy: meta?.createdBy,
+          performedByName: meta?.username,
+          eventCategory: 'DOMAIN',
+        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      }
     }
   }
 
@@ -720,7 +721,7 @@ export class GeneralCoverageService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-         performedByName: meta?.username,
+        performedByName: meta?.username,
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
@@ -764,8 +765,5 @@ export class GeneralCoverageService {
   //     };
   //   }
 
-   private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
 }

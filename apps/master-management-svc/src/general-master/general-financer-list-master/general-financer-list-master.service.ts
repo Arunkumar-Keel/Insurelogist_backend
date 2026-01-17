@@ -48,10 +48,7 @@ export class GeneralFinancerListMasterService {
         return items.map(item => this.transformToResponse(item));
     }
 
- private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
     async createGeneralFinancerListMaster(payload: { meta?: any } & CreateGeneralFinancerListDto) {
         const { meta, ...dto } = payload;
         try {
@@ -148,22 +145,23 @@ export class GeneralFinancerListMasterService {
                 financerId: financer.id,
                 financerName: financer.name,
             }, 'Fetched financer successfully');
-            await this.logAudit({
-                entityTypeId: 'generalFinancerList',
-                entityId: financer.id,
-                actionDesc: 'VIEW',
-                sourceService: 'master-management-svc',
-                severity: 'INFO',
-                deltaData: financer,
-                requestId: meta?.requestId,
-                correlationId: meta?.correlationId,
-                ipAddress: meta?.ipAddress,
-                userAgent: meta?.userAgent,
-                performedByName: meta?.username,
-                performedBy: meta?.createdBy,
-                eventCategory: 'DOMAIN',
-            }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-            return this.transformToResponse(financer);
+            if (meta?.authorization) {
+                await this.auditHelper.log({
+                    entityTypeId: 'generalFinancerList',
+                    entityId: financer.id,
+                    actionDesc: 'VIEW',
+                    sourceService: 'master-management-svc',
+                    severity: 'INFO',
+                    deltaData: financer,
+                    requestId: meta?.requestId,
+                    correlationId: meta?.correlationId,
+                    ipAddress: meta?.ipAddress,
+                    userAgent: meta?.userAgent,
+                    performedByName: meta?.username,
+                    performedBy: meta?.createdBy,
+                    eventCategory: 'DOMAIN',
+                }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+            } return this.transformToResponse(financer);
 
         } catch (error) {
             this.logger.error({
@@ -172,21 +170,22 @@ export class GeneralFinancerListMasterService {
                 error: error.message,
                 stack: error.stack,
             }, 'Error fetching financer details');
-            await this.logAudit({
-                entityTypeId: 'generalFinancerList',
-                actionDesc: 'VIEW',
-                sourceService: 'master-management-svc',
-                severity: 'ERROR',
-                metadata: { error: error.message, stack: error.stack },
-                requestId: meta?.requestId,
-                correlationId: meta?.correlationId,
-                ipAddress: meta?.ipAddress,
-                userAgent: meta?.userAgent,
-                performedByName: meta?.username,
-                performedBy: meta?.createdBy,
-                eventCategory: 'DOMAIN',
-            }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-            throw error;
+            if (meta?.authorization) {
+                await this.auditHelper.log({
+                    entityTypeId: 'generalFinancerList',
+                    actionDesc: 'VIEW',
+                    sourceService: 'master-management-svc',
+                    severity: 'ERROR',
+                    metadata: { error: error.message, stack: error.stack },
+                    requestId: meta?.requestId,
+                    correlationId: meta?.correlationId,
+                    ipAddress: meta?.ipAddress,
+                    userAgent: meta?.userAgent,
+                    performedByName: meta?.username,
+                    performedBy: meta?.createdBy,
+                    eventCategory: 'DOMAIN',
+                }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+            } throw error;
 
         }
     }

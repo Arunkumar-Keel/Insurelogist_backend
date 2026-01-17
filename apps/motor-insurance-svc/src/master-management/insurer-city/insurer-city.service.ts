@@ -212,8 +212,8 @@ export class InsurerCityService {
         { action: "GET_INSURER_CITY_SUCCESS", cityId: id },
         `Fetched insurer city details successfully`
       );
-
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerCity',
           entityId: id,
           actionDesc: "VIEW",
@@ -228,16 +228,16 @@ export class InsurerCityService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-
+          .catch((err) => console.error("Audit log failed", err));
+      }
       return await this.enrichInsurerCityWithNames(city);
     } catch (error) {
       this.logger.error(
         { action: "GET_CITY_ERROR", error: error.message, cityId: id },
         "Error occurred while fetching city details"
       );
-
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerCity',
           entityId: id,
           actionDesc: "VIEW",
@@ -252,8 +252,8 @@ export class InsurerCityService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-
+          .catch((err) => console.error("Audit log failed", err));
+      }
       throw error;
     }
   }
@@ -503,10 +503,7 @@ export class InsurerCityService {
       throw error;
     }
   }
-  
-  private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
+
 
 }

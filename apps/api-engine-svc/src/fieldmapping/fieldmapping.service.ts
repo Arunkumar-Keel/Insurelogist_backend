@@ -263,9 +263,8 @@ export class FieldmappingService {
         },
         'Field Mapping fetched successfully',
       );
-
-      await this.auditHelper
-        .log({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'fieldMapping',
           entityId: id,
           actionDesc: 'VIEW',
@@ -280,12 +279,13 @@ export class FieldmappingService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) =>
-          this.logger.error({
-            action: 'AUDIT_LOG_FAILED',
-            error: err.message,
-          }),
-        );
+          .catch((err) =>
+            this.logger.error({
+              action: 'AUDIT_LOG_FAILED',
+              error: err.message,
+            }),
+          );
+      }
       return field
 
     } catch (error) {
@@ -298,9 +298,8 @@ export class FieldmappingService {
         },
         'Error occurred while fetching Field Dictionary',
       );
-
-      await this.auditHelper
-        .log({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'fieldMapping',
           entityId: id,
           actionDesc: 'VIEW',
@@ -315,13 +314,13 @@ export class FieldmappingService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) =>
-          this.logger.error({
-            action: 'AUDIT_LOG_FAILED',
-            error: err.message,
-          }),
-        );
-
+          .catch((err) =>
+            this.logger.error({
+              action: 'AUDIT_LOG_FAILED',
+              error: err.message,
+            }),
+          );
+      }
       throw error;
     }
   }
@@ -782,6 +781,7 @@ export class FieldmappingService {
     });
     return { fieldMappings: mappings };
   }
+
 
 
 }

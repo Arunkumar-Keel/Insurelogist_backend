@@ -7,7 +7,7 @@ export class InsurerRegistryController {
   constructor(private readonly insurerRegistryService: InsurerRegistryService) {}
 
   @GrpcMethod('ApiEngineService', 'CreateInsurerRegistry')
-  async createInsurerRegistry(data: any) {
+  async createInsurerRegistry(data: any,meta?:any) {
     // Validate products array
     if (!data.products || !Array.isArray(data.products)) {
       throw new Error('Products array is required');
@@ -33,6 +33,7 @@ export class InsurerRegistryController {
       isActive: data.isActive ?? true,
       lastCheckedAt: data.lastCheckedAt || null,
       createdBy: data.createdBy || 'system',
+      meta
     };
 
     
@@ -41,8 +42,8 @@ export class InsurerRegistryController {
   }
 
   @GrpcMethod('ApiEngineService', 'GetInsurerRegistry')
-  async getInsurerRegistry(data: { id: string }) {
-    const result = await this.insurerRegistryService.getInsurerRegistry(data.id); 
+  async getInsurerRegistry(data: { id: string ,meta?:any}) {
+    const result = await this.insurerRegistryService.getInsurerRegistry(data.id,data.meta); 
  return { 
     insurer_registry: result.insurer_registry 
   };
@@ -57,10 +58,11 @@ export class InsurerRegistryController {
   }
 
   @GrpcMethod('ApiEngineService', 'UpdateInsurerRegistry')
-  async updateInsurerRegistry(data: any) {
+  async updateInsurerRegistry(data: any,meta?:any) {
     const serviceData: any = {
       id: data.id,
       updatedBy: data.updatedBy || 'system',
+      meta
     };
 
     if (data.gInsurerId) {
@@ -143,10 +145,10 @@ export class InsurerRegistryController {
   }
 
   @GrpcMethod('ApiEngineService', 'DeleteInsurerRegistry')
-  async deleteInsurerRegistry(data: { ids: string[]; deleted_by?: string }) {    
+  async deleteInsurerRegistry(data: { ids: string[]; meta?: any }) {    
     const result = await this.insurerRegistryService.deleteInsurerRegistries(
       data.ids,
-      data.deleted_by,
+      data.meta,
     );
 
     return {

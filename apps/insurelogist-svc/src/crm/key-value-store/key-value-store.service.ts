@@ -92,15 +92,19 @@ export class KeyValueStoreService {
         categoryId: dto.categoryId,
       }, 'key value store created successfully');
       await this.auditHelper.log({
+        entityTypeId: 'keyValueStore',
         entityId: newStore.id,
         actionDesc: 'CREATE',
-        sourceService: 'insurelogist-service',
+        sourceService: 'insurelogist-svc',
         severity: 'INFO',
-        fullAfterData: newStore,
+        deltaData: newStore,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       return newStore;
     } catch (error) {
@@ -111,14 +115,18 @@ export class KeyValueStoreService {
         stack: error.stack,
       }, 'Error occurred while creating  key value store');
       await this.auditHelper.log({
+        entityTypeId: 'keyValueStore',
         actionDesc: 'CREATE',
-        sourceService: 'insurelogist-service',
+        sourceService: 'insurelogist-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
@@ -192,34 +200,45 @@ export class KeyValueStoreService {
           : null,
         keyValues: [],
       };
-      await this.auditHelper.log({
-        entityId: result.id,
-        actionDesc: 'VIEW',
-        sourceService: 'insurelogist-service',
-        severity: 'INFO',
-        fullAfterData: result,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      return result
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'keyValueStore',
+          entityId: result.id,
+          actionDesc: 'VIEW',
+          sourceService: 'insurelogist-svc',
+          severity: 'INFO',
+          deltaData: result,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      } return result
     } catch (error) {
       this.logger.error(
         { action: 'GET_KEY_VALUE_STORE_ERROR', storeId: id, error: error.message },
         'Failed to fetch key value store',
       );
-      await this.auditHelper.log({
-        actionDesc: 'VIEW',
-        sourceService: 'insurelogist-service',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      throw error;
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'keyValueStore',
+          entityId: id,
+          actionDesc: 'VIEW',
+          sourceService: 'insurelogist-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      } throw error;
     }
   }
 
@@ -544,9 +563,10 @@ export class KeyValueStoreService {
         'Key value store updated successfully'
       );
       await this.auditHelper.log({
+        entityTypeId: 'keyValueStore',
         entityId: updated.id,
         actionDesc: 'UPDATE',
-        sourceService: 'insurelogist-service',
+        sourceService: 'insurelogist-svc',
         severity: 'INFO',
         fullBeforeData: existing,
         fullAfterData: updated,
@@ -563,14 +583,19 @@ export class KeyValueStoreService {
         'Error updating key value store'
       );
       await this.auditHelper.log({
+        entityTypeId: 'keyValueStore',
+        entityId: id,
         actionDesc: 'UPDATE',
-        sourceService: 'insurelogist-service',
+        sourceService: 'insurelogist-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
@@ -643,15 +668,19 @@ export class KeyValueStoreService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'keyValueStore',
           entityId: existingIds.join(','),
           actionDesc: 'DELETE',
-          sourceService: 'insurelogist-service',
+          sourceService: 'insurelogist-svc',
           severity: 'INFO',
-          metadata: { deletedIds: existingIds },
+          deltaData: { deletedIds: existingIds },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({
@@ -676,14 +705,19 @@ export class KeyValueStoreService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'keyValueStore',
+          entityId: Array.isArray(ids) ? ids.join(',') : ids,
           actionDesc: 'DELETE',
-          sourceService: 'insurelogist-service',
+          sourceService: 'insurelogist-svc',
           severity: 'ERROR',
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })

@@ -180,49 +180,49 @@ export class SchemaBindingService {
         { action: 'GET_SCHEMA_BINDING_SUCCESS', id, },
         'Schema binding details fetched successfully'
       );
-
-      await this.auditHelper.log({
-        entityTypeId: 'schemaBinding',
-        entityId: id,
-        actionDesc: 'VIEW',
-        sourceService: 'api-engine-svc',
-        severity: 'INFO',
-        fullBeforeData: null,
-        deltaData: field,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'schemaBinding',
+          entityId: id,
+          actionDesc: 'VIEW',
+          sourceService: 'api-engine-svc',
+          severity: 'INFO',
+          fullBeforeData: null,
+          deltaData: field,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      }
       return field;
     } catch (error) {
       this.logger.error(
         { action: 'GET_SCHEMA_BINDING_ERROR', id, error: error.message, stack: error.stack },
         'Error while fetching binding'
       );
-
-      await this.auditHelper.log({
-        entityTypeId: 'schemaBinding',
-        entityId:id,
-        actionDesc: 'GET',
-        sourceService: 'api-engine-svc',
-        severity: 'ERROR',
-        fullBeforeData: null,
-        fullAfterData: null,
-        requestId: meta?.requestId,
-        metadata: { error: error.message, stack: error.stack },
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => console.error('Audit log failed', err));
-
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'schemaBinding',
+          entityId: id,
+          actionDesc: 'GET',
+          sourceService: 'api-engine-svc',
+          severity: 'ERROR',
+          fullBeforeData: null,
+          fullAfterData: null,
+          requestId: meta?.requestId,
+          metadata: { error: error.message, stack: error.stack },
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => console.error('Audit log failed', err));
+      }
       throw error;
     }
   }
@@ -367,7 +367,7 @@ export class SchemaBindingService {
       await this.auditHelper
         .log({
           entityTypeId: 'schemaBinding',
-          entityId:id,
+          entityId: id,
           actionDesc: 'UPDATE',
           sourceService: 'api-engine-svc',
           severity: 'ERROR',
@@ -434,7 +434,7 @@ export class SchemaBindingService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-         performedByName: meta?.username,
+        performedByName: meta?.username,
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
@@ -451,7 +451,7 @@ export class SchemaBindingService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-         performedByName: meta?.username,
+        performedByName: meta?.username,
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
         metadata: { error: error.message, stack: error.stack },

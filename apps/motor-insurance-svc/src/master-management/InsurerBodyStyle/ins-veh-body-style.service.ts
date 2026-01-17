@@ -159,7 +159,8 @@ export class InsurerVehicleBodyStyleService {
         id: bodyStyle.id,
         name: bodyStyle.name,
       });
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: "insurerBodyStyle",
           actionDesc: "VIEW",
           entityId: bodyStyle.id,
@@ -174,8 +175,8 @@ export class InsurerVehicleBodyStyleService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-      const enriched = await this.enrichBodyStyleData(bodyStyle);
+          .catch((err) => console.error("Audit log failed", err));
+      } const enriched = await this.enrichBodyStyleData(bodyStyle);
       if (!enriched.gInsurerName || !enriched.mBodyStleName) {
         return ResponseFactory.notFound(
           `Vehicle body style with ID ${id} not found`
@@ -196,8 +197,8 @@ export class InsurerVehicleBodyStyleService {
         stack: error.stack,
         id,
       });
-
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: "insurerBodyStyle",
           actionDesc: "VIEW",
           entityId: id,
@@ -212,8 +213,8 @@ export class InsurerVehicleBodyStyleService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-
+          .catch((err) => console.error("Audit log failed", err));
+      }
       throw error;
     }
   }
@@ -512,9 +513,6 @@ export class InsurerVehicleBodyStyleService {
     }
   }
 
-  private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
 
 }

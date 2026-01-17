@@ -106,22 +106,20 @@ export class WorkflowStepFieldMappingService {
       );
       await this.auditHelper
         .log({
+          entityTypeId: 'workflowStepFieldMapping',
           entityId: newWorkflowBinding.id,
           actionDesc: "CREATE",
-          sourceService: "api-engine-service",
+          sourceService: 'orchestration-svc',
           severity: "INFO",
           fullBeforeData: null,
-          fullAfterData: newWorkflowBinding,
+          deltaData: newWorkflowBinding,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
-          metadata: {
-            workflowStepId: dto.workflowStepId,
-            fieldId: dto.fieldId,
-            dataDirectionId: dto.dataDirectionId,
-            createdBy: meta?.createdBy,
-          },
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
@@ -135,22 +133,20 @@ export class WorkflowStepFieldMappingService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'workflowStepFieldMapping',
           actionDesc: "CREATE",
-          sourceService: "api-engine-service",
+          sourceService: 'orchestration-svc',
           severity: "ERROR",
+          metadata: { error: error.message, stack: error.stack },
           fullBeforeData: null,
           fullAfterData: null,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
-          metadata: {
-            payload: dto,
-            workflowStepId: dto.workflowStepId,
-            fieldId: dto.fieldId,
-            dataDirectionId: dto.dataDirectionId,
-            errorMessage: error.message,
-          },
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
@@ -162,7 +158,7 @@ export class WorkflowStepFieldMappingService {
     try {
       const workflow = await this.repo.findActiveById<any>(
         'workflowStepFieldMapping',
-         id,
+        id,
         undefined,
         { workflowStep: true }
       );
@@ -220,22 +216,26 @@ export class WorkflowStepFieldMappingService {
         { action: 'GET_WORKFLOW_STEP_FIELD_MAPPING_SUCCESS', id },
         'Workflow step field mapping details fetched successfully'
       );
-
-      await this.auditHelper.log({
-        entityId: id,
-        actionDesc: 'VIEW',
-        sourceService: 'api-engine-service',
-        severity: 'INFO',
-        fullBeforeData: null,
-        fullAfterData: workflow,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err =>
-        this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
-      );
-
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'workflowStepFieldMapping',
+          entityId: id,
+          actionDesc: 'VIEW',
+          sourceService: 'orchestration-svc',
+          severity: 'INFO',
+          fullBeforeData: null,
+          deltaData: workflow,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err =>
+          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
+        );
+      }
       return result;
     } catch (error) {
       this.logger.error(
@@ -247,11 +247,12 @@ export class WorkflowStepFieldMappingService {
         },
         'Error while fetching workflow step field mapping'
       );
-
-      await this.auditHelper
-        .log({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'workflowStepFieldMapping',
+          entityId: id,
           actionDesc: "VIEW",
-          sourceService: "api-engine-service",
+          sourceService: 'orchestration-svc',
           severity: "ERROR",
           fullBeforeData: null,
           fullAfterData: null,
@@ -259,9 +260,12 @@ export class WorkflowStepFieldMappingService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-
+          .catch((err) => console.error("Audit log failed", err));
+      }
       throw error;
     }
   }
@@ -376,9 +380,10 @@ export class WorkflowStepFieldMappingService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'workflowStepFieldMapping',
           entityId: id,
           actionDesc: "UPDATE",
-          sourceService: "api-engine-service",
+          sourceService: 'orchestration-svc',
           severity: "INFO",
           fullBeforeData: existing,
           fullAfterData: updatedWorkflow,
@@ -386,10 +391,9 @@ export class WorkflowStepFieldMappingService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
-          metadata: {
-            updatedFields: dto,
-            updatedBy: meta?.updatedBy,
-          },
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", err: err.message })
@@ -409,9 +413,10 @@ export class WorkflowStepFieldMappingService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'workflowStepFieldMapping',
           entityId: id,
           actionDesc: "UPDATE",
-          sourceService: "api-engine-service",
+          sourceService: 'orchestration-svc',
           severity: "ERROR",
           fullBeforeData: null,
           fullAfterData: null,
@@ -419,16 +424,17 @@ export class WorkflowStepFieldMappingService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
-          metadata: {
-            payload: dto,
-            errorMessage: error.message,
-          },
+          metadata: { error: error.message, stack: error.stack },
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
       throw error;
     }
   }
+
   async deleteWorkflowStepFieldMapping(ids: string[] | string, meta?: any) {
     try {
       let idArray: string[] = [];
@@ -483,15 +489,19 @@ export class WorkflowStepFieldMappingService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'workflowStepFieldMapping',
         entityId: foundIds.join(","),
         actionDesc: "DELETE",
-        sourceService: "api-engine-service",
+        sourceService: 'orchestration-svc',
         severity: "INFO",
-        fullAfterData: { deletedIds: foundIds },
+        deltaData: { deletedIds: foundIds },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
 
       this.logger.info(
@@ -514,15 +524,19 @@ export class WorkflowStepFieldMappingService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'workflowStepFieldMapping',
           entityId: Array.isArray(ids) ? ids.join(",") : ids,
           actionDesc: "DELETE",
-          sourceService: "api-engine-service",
+          sourceService: 'orchestration-svc',
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -637,5 +651,7 @@ export class WorkflowStepFieldMappingService {
       totalPages: Math.ceil(total / limit),
     };
   }
+
+
 
 }

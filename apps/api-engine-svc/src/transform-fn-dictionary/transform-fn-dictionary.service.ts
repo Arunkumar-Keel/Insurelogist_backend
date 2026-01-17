@@ -32,6 +32,7 @@ export class TransformFnDictionaryService {
         return ResponseFactory.notFound("TransformfnDictionary Not Found");
 
       }
+      if (meta?.authorization) {
       await this.auditHelper.log({
         entityTypeId: 'transformFnDictionary',
         entityId: record?.id,
@@ -48,13 +49,13 @@ export class TransformFnDictionaryService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
-      
+    }
        this.logger.info({
         action: 'GET_TRANSFORM_FN_DICTIONARY_SUCCESS',
         transformFnDictionaryId: id
       });
       return record;
-
+    
     } catch (error) {
        this.logger.error(
         {
@@ -66,6 +67,7 @@ export class TransformFnDictionaryService {
         },
         error.stack,
       );
+      if (meta?.authorization) {
       await this.auditHelper.log({
         entityTypeId: 'transformFnDictionary',
         entityId: id,
@@ -83,7 +85,7 @@ export class TransformFnDictionaryService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
-
+    }
       throw error;
     }
   }
@@ -154,4 +156,6 @@ export class TransformFnDictionaryService {
       limit,
     };
   }
+
+ 
 }

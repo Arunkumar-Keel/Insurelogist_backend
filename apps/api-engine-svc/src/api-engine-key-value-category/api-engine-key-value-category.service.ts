@@ -223,7 +223,10 @@ export class ApiEngineKeyValueCategoryService {
         action: 'GET_GENERAL_KEY_VALUE_CATEGORY_SUCCESS',
         categoryId: id,
       }, 'Successfully fetched general key value category details');
+         if (meta?.authorization) {
+  
       await this.auditHelper.log({
+
         entityTypeId: 'apiEngineKeyValueCategory',
         entityId: id,
         actionDesc: 'VIEW',
@@ -238,7 +241,7 @@ export class ApiEngineKeyValueCategoryService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      return result;
+    }return result;
     } catch (error) {
       this.logger.error({
         action: 'VIEW',
@@ -246,6 +249,7 @@ export class ApiEngineKeyValueCategoryService {
         error: error.message,
         stack: error.stack,
       }, 'Error fetching general key value category details');
+      if (meta?.authorization) {
       await this.auditHelper.log({
         entityTypeId: 'apiEngineKeyValueCategory',
         entityId: id,
@@ -261,6 +265,7 @@ export class ApiEngineKeyValueCategoryService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+    }
       throw error;
     }
   }
@@ -650,7 +655,9 @@ export class ApiEngineKeyValueCategoryService {
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
     } catch (error) {
       await this.auditHelper.log({
+        entityTypeId: 'apiEngineKeyValueCategory',
         actionDesc: 'DELETE',
+        entityId: Array.isArray(ids) ? ids.join(',') : ids,
         sourceService: 'api-engine-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
@@ -665,5 +672,7 @@ export class ApiEngineKeyValueCategoryService {
       throw error;
     }
   }
+
+ 
 
 }

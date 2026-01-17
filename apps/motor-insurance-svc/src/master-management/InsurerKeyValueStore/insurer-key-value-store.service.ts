@@ -41,8 +41,8 @@ export class InsuranceKeyValueStoreService {
         .catch(() => null),
       this.prisma.insurerKeyValueCategory
         .findUnique({
-          where: { id: store.categoryId,isDeleted: false },
-          select: { categoryName: true},
+          where: { id: store.categoryId, isDeleted: false },
+          select: { categoryName: true },
         })
         .catch(() => null),
       store.parentKeyId
@@ -118,7 +118,7 @@ export class InsuranceKeyValueStoreService {
       );
       await this.auditHelper
         .log({
-           entityTypeId: 'insurerKeyValueStore',
+          entityTypeId: 'insurerKeyValueStore',
           entityId: create.id,
           actionDesc: "CREATE",
           sourceService: "motor-insurance-svc",
@@ -128,7 +128,7 @@ export class InsuranceKeyValueStoreService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
-           performedByName: meta?.username,
+          performedByName: meta?.username,
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
@@ -153,7 +153,7 @@ export class InsuranceKeyValueStoreService {
       );
       await this.auditHelper
         .log({
-           entityTypeId: 'insurerKeyValueStore',
+          entityTypeId: 'insurerKeyValueStore',
           actionDesc: "CREATE",
           sourceService: "motor-insurance-svc",
           severity: "ERROR",
@@ -162,7 +162,7 @@ export class InsuranceKeyValueStoreService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
-           performedByName: meta?.username,
+          performedByName: meta?.username,
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
@@ -186,8 +186,9 @@ export class InsuranceKeyValueStoreService {
         );
         throw ResponseFactory.notFound(`Store with ID ${id} not found`);
       }
-      await this.logAudit({
-           entityTypeId: 'insurerKeyValueStore',
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'insurerKeyValueStore',
           entityId: store.id,
           actionDesc: "VIEW",
           sourceService: "motor-insurance-svc",
@@ -197,24 +198,25 @@ export class InsuranceKeyValueStoreService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
-           performedByName: meta?.username,
+          performedByName: meta?.username,
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
-        );
+          .catch((err) =>
+            this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          );
+      }
       const enriched = await this.enrichStoreData(store);
-    
+
       if (enriched.gInsurerId && !enriched.gInsurerName) {
         return ResponseFactory.notFound(`Pincode with ID ${id} not found`);
 
       }
-    
-        if (enriched.iKeyValueCategory === null) {
-      throw ResponseFactory.notFound(`Category with ID ${id} not found or deleted`);
-    }
-    
+
+      if (enriched.iKeyValueCategory === null) {
+        throw ResponseFactory.notFound(`Category with ID ${id} not found or deleted`);
+      }
+
       return enriched;
     } catch (error) {
       this.logger.error(
@@ -225,8 +227,9 @@ export class InsuranceKeyValueStoreService {
         },
         "Failed to fetch key value store"
       );
-      await this.logAudit({
-           entityTypeId: 'insurerKeyValueStore',
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'insurerKeyValueStore',
           actionDesc: "VIEW",
           sourceService: "motor-insurance-svc",
           severity: "ERROR",
@@ -235,13 +238,14 @@ export class InsuranceKeyValueStoreService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
-           performedByName: meta?.username,
+          performedByName: meta?.username,
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
-        );
+          .catch((err) =>
+            this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          );
+      }
       throw error;
     }
   }
@@ -314,7 +318,7 @@ export class InsuranceKeyValueStoreService {
       );
       await this.auditHelper
         .log({
-           entityTypeId: 'insurerKeyValueStore',
+          entityTypeId: 'insurerKeyValueStore',
           entityId: updated.id,
           actionDesc: "UPDATE",
           sourceService: "motor-insurance-svc",
@@ -325,7 +329,7 @@ export class InsuranceKeyValueStoreService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
-           performedByName: meta?.username,
+          performedByName: meta?.username,
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
@@ -345,8 +349,8 @@ export class InsuranceKeyValueStoreService {
       );
       await this.auditHelper
         .log({
-           entityTypeId: 'insurerKeyValueStore',
-           entityId:dto.id,
+          entityTypeId: 'insurerKeyValueStore',
+          entityId: dto.id,
           actionDesc: "UPDATE",
           sourceService: "motor-insurance-svc",
           severity: "ERROR",
@@ -355,7 +359,7 @@ export class InsuranceKeyValueStoreService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
-           performedByName: meta?.username,
+          performedByName: meta?.username,
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
@@ -624,7 +628,7 @@ export class InsuranceKeyValueStoreService {
       );
       await this.auditHelper
         .log({
-           entityTypeId: 'insurerKeyValueStore',
+          entityTypeId: 'insurerKeyValueStore',
           entityId: ids.join(","),
           actionDesc: "DELETE",
           sourceService: "motor-insurance-svc",
@@ -634,7 +638,7 @@ export class InsuranceKeyValueStoreService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
-           performedByName: meta?.username,
+          performedByName: meta?.username,
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
@@ -656,7 +660,7 @@ export class InsuranceKeyValueStoreService {
       );
       await this.auditHelper
         .log({
-           entityTypeId: 'insurerKeyValueStore',
+          entityTypeId: 'insurerKeyValueStore',
           entityId: Array.isArray(ids) ? ids.join(",") : ids,
           actionDesc: "DELETE",
           sourceService: "motor-insurance-svc",
@@ -666,7 +670,7 @@ export class InsuranceKeyValueStoreService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
-           performedByName: meta?.username,
+          performedByName: meta?.username,
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
@@ -677,9 +681,6 @@ export class InsuranceKeyValueStoreService {
     }
   }
 
-  private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
 
 }

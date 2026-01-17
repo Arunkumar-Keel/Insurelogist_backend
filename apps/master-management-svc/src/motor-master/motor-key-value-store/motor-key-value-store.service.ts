@@ -161,7 +161,8 @@ export class MotorKeyValueStoreService {
           : null,
         keyValues: [],
       };
-      await this.logAudit({
+                 if (meta?.authorization) {
+      await this.auditHelper.log({
         entityTypeId: 'motorKeyValueStore',
         entityId: result.id,
         actionDesc: 'VIEW',
@@ -175,14 +176,16 @@ export class MotorKeyValueStoreService {
         performedByName: meta?.username,
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
-      });
+           }).catch((err) => this.logger.error("Audit log failed", err));
+    }
       return result;
     } catch (error) {
       this.logger.error(
         { action: 'GET_KEY_VALUE_STORE_ERROR', storeId: id, error: error.message },
         'Failed to fetch key value store',
       );
-      await this.logAudit({
+                       if (meta?.authorization) {
+      await this.auditHelper.log({
         entityTypeId: 'motorKeyValueStore',
         actionDesc: 'VIEW',
         sourceService: 'master-management-svc',
@@ -196,6 +199,7 @@ export class MotorKeyValueStoreService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       });
+    }
       throw error;
     }
   }
@@ -580,10 +584,7 @@ export class MotorKeyValueStoreService {
     return { items, total, page, limit };
   }
 
-  private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+ 
 
 
 }

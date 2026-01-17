@@ -249,8 +249,8 @@ export class InsurerAddonsService {
       if (mapping?.gPolicyTypeId && !policyType?.keyName) {
         throw ResponseFactory.notFound(`Addon with ID ${id} not found: Policy type not found`);
       }
-
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerAddon',
           entityId: addon.id,
           actionDesc: "VIEW",
@@ -265,10 +265,10 @@ export class InsurerAddonsService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
-        );
-
+          .catch((err) =>
+            this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          );
+      }
       return {
         ...addon,
         gInsurerName: insurer?.companyName || null,
@@ -280,8 +280,8 @@ export class InsurerAddonsService {
       };
     } catch (error) {
       this.logger.error({ action: "VIEW", addonId: id, error: error.message });
-
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerAddon',
           entityId: id,
           actionDesc: "VIEW",
@@ -296,10 +296,10 @@ export class InsurerAddonsService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
-        );
-
+          .catch((err) =>
+            this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          );
+      }
       throw error;
     }
   }
@@ -857,9 +857,6 @@ export class InsurerAddonsService {
       throw error;
     }
   }
-  private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
 
 }

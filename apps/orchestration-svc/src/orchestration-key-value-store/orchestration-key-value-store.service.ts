@@ -7,7 +7,7 @@ import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { CreateOrchestrationKeyValueStoreDto, UpdateOrchestrationKeyValueStoreDto } from './dto/key-value-store.dto';
-import { OrchestrationKeyValueStore } from  './interface/orchestration-key-value-store.interface';
+import { OrchestrationKeyValueStore } from './interface/orchestration-key-value-store.interface';
 import { OrchestrationCategoryRelation, OrchestrationKeyValueCategory } from '../orchestration-key-value-category/interface/orchestration-key-value-category.interface';
 
 @Injectable()
@@ -81,7 +81,7 @@ export class OrchestrationKeyValueStoreService {
         Partial<OrchestrationKeyValueStore>
       >('orchestKeyValueStore', {
         categoryId: dto.categoryId,
-        code:dto.code,
+        code: dto.code,
         keyName: dto.keyName,
         parentKeyId: parentKeyId,
         metadata: dto.metadata,
@@ -100,15 +100,19 @@ export class OrchestrationKeyValueStoreService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'orchestKeyValueStore',
           entityId: newStore.id,
           actionDesc: 'CREATE',
-          sourceService: 'orchestration-service',
+          sourceService: 'orchestration-svc',
           severity: 'INFO',
-          fullAfterData: newStore,
+          deltaData: newStore,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({
@@ -131,14 +135,18 @@ export class OrchestrationKeyValueStoreService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'orchestKeyValueStore',
           actionDesc: 'CREATE',
-          sourceService: 'orchestration-service',
+          sourceService: 'orchestration-svc',
           severity: 'ERROR',
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({
@@ -151,18 +159,17 @@ export class OrchestrationKeyValueStoreService {
     }
   }
 
-
   async getOrchestrationKeyValueStore(id: string, meta?: any) {
     try {
 
       const store = await this.repo.findActiveById<OrchestrationKeyValueStore>(
         'orchestKeyValueStore',
-        id, 
+        id,
       );
 
       if (!store) {
 
-       return  ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND)
+        return ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND)
 
       }
 
@@ -170,6 +177,16 @@ export class OrchestrationKeyValueStoreService {
         'orchestKeyValueCategory',
         { id: store.categoryId, isDeleted: false }
       );
+      if (!category) {
+        this.logger.warn({
+          action: 'KEY_VALUE_CATEGORY_NOT_FOUND',
+          storeId: id,
+          categoryId: store.categoryId,
+        });
+        return ResponseFactory.notFound(
+          ResponseMessages.CATEGORY.NOT_FOUND,
+        );
+      }
       this.logger.info(
         { action: 'GET_KEY_VALUE_STORE_SUCCESS', storeId: id },
         'key value store fetched successfully',
@@ -181,15 +198,15 @@ export class OrchestrationKeyValueStoreService {
           { id: store.parentKeyId, isDeleted: false }
         );
         if (!parent) {
-        return ResponseFactory.notFound(
-          ResponseMessages.KEY_VALUE.NOT_FOUND
-        );
-      }
+          return ResponseFactory.notFound(
+            ResponseMessages.KEY_VALUE.NOT_FOUND
+          );
+        }
       }
       const result = {
         id: store.id,
         categoryId: store.categoryId,
-        code:store.code,
+        code: store.code,
         metadata: store.metadata,
         keyName: store.keyName,
         parentKeyId: store.parentKeyId,
@@ -212,41 +229,47 @@ export class OrchestrationKeyValueStoreService {
           : null,
         keyValues: [],
       };
-      await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
-        entityId: result.id,
-        actionDesc: 'VIEW',
-        sourceService: 'orchestration-service',
-        severity: 'INFO',
-        fullAfterData: result,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      return result
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'orchestKeyValueStore',
+          entityId: result.id,
+          actionDesc: 'VIEW',
+          sourceService: 'orchestration-svc',
+          severity: 'INFO',
+          deltaData: result,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      } return result
     } catch (error) {
       this.logger.error(
         { action: 'GET_KEY_VALUE_STORE_ERROR', storeId: id, error: error.message },
         'Failed to fetch key value store',
       );
-      await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
-        actionDesc: 'VIEW',
-        sourceService: 'orchestration-service',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      throw error;
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'orchestKeyValueStore',
+          entityId: id,
+          actionDesc: 'VIEW',
+          sourceService: 'orchestration-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      } throw error;
     }
   }
-
- 
-
 
   async listOrchestrationKeyValueStore(
     page: number,
@@ -260,7 +283,7 @@ export class OrchestrationKeyValueStoreService {
   ) {
     const parsedPage = page && page > 0 ? Number(page) : 1;
     const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
-    const { parentKeyId, categoryId, code, keyName, isActive, isDeleted, createdBy, updatedBy,storeCode } = filters;
+    const { parentKeyId, categoryId, code, keyName, isActive, isDeleted, createdBy, updatedBy, storeCode } = filters;
     let items: any[] = [];
     let total = 0;
 
@@ -300,6 +323,9 @@ export class OrchestrationKeyValueStoreService {
         categoryId: parentCategoryId,
         isActive: true,
         isDeleted: false,
+        category: {
+          isDeleted: false,
+        },
       };
       //  Dropdown mode
       if (dropdown) {
@@ -376,11 +402,15 @@ export class OrchestrationKeyValueStoreService {
       ...(isDeleted == undefined ? {} : { isDeleted }),
       ...(categoryId ? { categoryId } : {}),
       ...(code ? { category: { code: { contains: code, mode: 'insensitive' } } } : {}),
-     ...(storeCode ? { code: storeCode } : {}),
+      ...(storeCode ? { code: storeCode } : {}),
       ...(parentKeyId ? { parentKeyId } : {}),
       ...(keyName ? { keyName } : {}),
       ...(createdBy ? { createdBy } : {}),
       ...(updatedBy ? { updatedBy } : {}),
+      category: {
+        isDeleted: false,
+        ...(code ? { code } : {}),
+      },
     };
 
     if (searchTerm) {
@@ -422,7 +452,7 @@ export class OrchestrationKeyValueStoreService {
       id: store.id,
       categoryId: store.categoryId,
       keyName: store.keyName,
-      code:store.code,
+      code: store.code,
       metadata: store.metadata,
       parentKeyId: store.parentKeyId,
       isActive: store.isActive,
@@ -447,7 +477,6 @@ export class OrchestrationKeyValueStoreService {
       limit: parsedLimit,
     };
   }
-
 
   async updateOrchestrationKeyValueStore(id: string, dto: UpdateOrchestrationKeyValueStoreDto, meta?: any) {
     try {
@@ -511,10 +540,10 @@ export class OrchestrationKeyValueStoreService {
         'Key value store updated successfully'
       );
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalKeyValueStore'),
+        entityTypeId: 'orchestKeyValueStore',
         entityId: updated.id,
         actionDesc: 'UPDATE',
-        sourceService: 'orchestration-service',
+        sourceService: 'orchestration-svc',
         severity: 'INFO',
         fullBeforeData: existing,
         fullAfterData: updated,
@@ -522,6 +551,9 @@ export class OrchestrationKeyValueStoreService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       return updated;
     } catch (error) {
@@ -530,15 +562,18 @@ export class OrchestrationKeyValueStoreService {
         'Error updating key value store'
       );
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalKeyValueStore'),
+        entityTypeId: 'orchestKeyValueStore',
         actionDesc: 'UPDATE',
-        sourceService: 'orchestration-service',
+        sourceService: 'orchestration-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
@@ -599,15 +634,15 @@ export class OrchestrationKeyValueStoreService {
       // -------------------------------
       // 3. Soft delete all records in SINGLE QUERY (NO LOOP)
       // -------------------------------
-     await this.repo.updateMany(
-      'orchestKeyValueStore',
-      { id: { in: existingIds } },
-      {
-        isDeleted: true,
-        updatedAt: new Date(),
-        updatedBy: meta?.createdBy,
-      },
-    );
+      await this.repo.updateMany(
+        'orchestKeyValueStore',
+        { id: { in: existingIds } },
+        {
+          isDeleted: true,
+          updatedAt: new Date(),
+          updatedBy: meta?.createdBy,
+        },
+      );
 
       this.logger.info(
         { action: 'DELETE_KEY_VALUE_STORE_SUCCESS', ids: existingIds },
@@ -616,15 +651,19 @@ export class OrchestrationKeyValueStoreService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'orchestKeyValueStore',
           entityId: existingIds.join(','),
           actionDesc: 'DELETE',
-          sourceService: 'orchestration-service',
+          sourceService: 'orchestration-svc',
           severity: 'INFO',
-          metadata: { deletedIds: existingIds },
+          deltaData: { deletedIds: existingIds },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
@@ -643,14 +682,19 @@ export class OrchestrationKeyValueStoreService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'orchestKeyValueStore',
+          entityId: Array.isArray(ids) ? ids.join(',') : ids,
           actionDesc: 'DELETE',
-          sourceService: 'orchestration-service',
+          sourceService: 'orchestration-svc',
           severity: 'ERROR',
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
@@ -659,5 +703,6 @@ export class OrchestrationKeyValueStoreService {
       throw error;
     }
   }
+
 
 }

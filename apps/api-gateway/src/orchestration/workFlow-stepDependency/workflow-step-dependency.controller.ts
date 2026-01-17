@@ -1,6 +1,6 @@
 // workflow-step-dependency.controller.ts
-import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Post, Body, Param, Put, Query, UseGuards, Req } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 
 import {
@@ -10,8 +10,12 @@ import {
   WorkflowStepDependencyFilterDto,
 } from './dto/workflow-StepDependency.dto';
 import { WorkflowStepDependencyService } from './workflow-step-dependency.service';
-
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 @Controller('reference/orchestration')
+ @ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class WorkflowStepDependencyController {
   constructor(
     private readonly workflowStepDependencyService: WorkflowStepDependencyService,
@@ -26,9 +30,11 @@ export class WorkflowStepDependencyController {
   })
   async createWorkFlowStepDependency(
     @Body() dto: CreateWorkflowStepDependencyDto,
+        @Req() req: ExpressRequest,
   ): Promise<BaseResponse<any>> {
     try {
-      const data = await this.workflowStepDependencyService.createWorkflowStepDependency(dto);
+          const meta = extractMeta(req);
+      const data = await this.workflowStepDependencyService.createWorkflowStepDependency(dto,meta);
       const response = ResponseFactory.created(
         data,
         'Workflow step dependency created successfully',
@@ -49,8 +55,10 @@ export class WorkflowStepDependencyController {
   })
   async getWorkFlowStepDependency(
     @Param('id') id: string,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<any>> {
-    const data = await this.workflowStepDependencyService.getWorkflowStepDependency(id);    
+        const meta = extractMeta(req);
+    const data = await this.workflowStepDependencyService.getWorkflowStepDependency(id,meta);    
     const response = ResponseFactory.success(
       data,
       'Workflow step dependency retrieved successfully',
@@ -67,12 +75,15 @@ export class WorkflowStepDependencyController {
   })
   async updateWorkFlowStepDependency(
     @Param('id') id: string,
+    @Req() req: ExpressRequest,
     @Body() dto: UpdateWorkflowStepDependencyDto,
   ): Promise<BaseResponse<any>> {
+        const meta = extractMeta(req);
+
     const data = await this.workflowStepDependencyService.updateWorkflowStepDependency({
       ...dto,
       id,
-    });
+    },meta);
     
     if (!data) {
       return ResponseFactory.notFound('Workflow step dependency not found');
@@ -131,8 +142,10 @@ export class WorkflowStepDependencyController {
   })
   async deleteWorkFlowStepDependencies(
     @Body() dto: DeleteWorkflowStepDependencyDto,
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<any>> {
-    const result = await this.workflowStepDependencyService.deleteWorkflowStepDependencies(dto);
+    const meta = extractMeta(req);
+    const result = await this.workflowStepDependencyService.deleteWorkflowStepDependencies(dto,meta);
     const response = ResponseFactory.success(
       result,
       'Workflow step dependencies deleted successfully',

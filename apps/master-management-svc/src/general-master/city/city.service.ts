@@ -184,46 +184,46 @@ export class CityService {
         { action: 'GET_CITY_SUCCESS', cityId: id },
         `Fetched city details successfully`
       );
-
-      await this.logAudit({
-        entityTypeId: 'generalCity',
-        entityId: id,
-        actionDesc: 'VIEW',
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-        sourceService: 'master-management-svc',
-        severity: 'INFO',
-        deltaData: result,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
-
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'generalCity',
+          entityId: id,
+          actionDesc: 'VIEW',
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+          sourceService: 'master-management-svc',
+          severity: 'INFO',
+          deltaData: result,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        }).catch(err => console.error('Audit log failed', err));
+      }
       return result;
     } catch (error) {
       this.logger.error(
         { action: 'GET_CITY_ERROR', error: error.message, cityId: id },
         'Error occurred while fetching city details'
       );
-
-      await this.logAudit({
-        entityTypeId: 'generalCity',
-        entityId: id,
-        actionDesc: 'VIEW',
-        performedBy: meta?.createdBy,
-        performedByName: meta?.username,
-        eventCategory: 'DOMAIN',
-        sourceService: 'master-management-svc',
-        severity: 'ERROR',
-        metadata: { error: error.message,stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
-
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'generalCity',
+          entityId: id,
+          actionDesc: 'VIEW',
+          performedBy: meta?.createdBy,
+          performedByName: meta?.username,
+          eventCategory: 'DOMAIN',
+          sourceService: 'master-management-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        }).catch(err => console.error('Audit log failed', err));
+      }
       throw error;
     }
   }
@@ -614,8 +614,5 @@ export class CityService {
   //       totalPages: Math.ceil(total / limit),
   //     };
   //   }
-   private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
 }

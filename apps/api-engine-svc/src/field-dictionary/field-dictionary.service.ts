@@ -342,9 +342,8 @@ export class FieldDictionaryService {
         widgetType,
         fieldCategory,
       };
-
-      await this.auditHelper
-        .log({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'fieldDictionary',
           entityId: id,
           actionDesc: "VIEW",
@@ -360,13 +359,13 @@ export class FieldDictionaryService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) =>
-          this.logger.error({
-            action: "AUDIT_LOG_FAILED",
-            error: err.message,
-          })
-        );
-
+          .catch((err) =>
+            this.logger.error({
+              action: "AUDIT_LOG_FAILED",
+              error: err.message,
+            })
+          );
+      }
       this.logger.info(
         { action: "GET_FIELD_DICTIONARY_SUCCESS", fieldId: id },
         "Field Dictionary fetched successfully"
@@ -383,9 +382,8 @@ export class FieldDictionaryService {
         },
         "Error occurred while fetching Field Dictionary"
       );
-
-      await this.auditHelper
-        .log({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'fieldDictionary',
           entityId: id,
           actionDesc: "VIEW",
@@ -402,13 +400,13 @@ export class FieldDictionaryService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) =>
-          this.logger.error({
-            action: "AUDIT_LOG_FAILED",
-            error: err.message,
-          })
-        );
-
+          .catch((err) =>
+            this.logger.error({
+              action: "AUDIT_LOG_FAILED",
+              error: err.message,
+            })
+          );
+      }
       throw error;
     }
   }

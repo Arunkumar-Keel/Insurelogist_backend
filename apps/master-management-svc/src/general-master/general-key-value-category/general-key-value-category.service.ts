@@ -254,7 +254,8 @@ export class GeneralKeyValueCategoryService {
         },
         "Successfully fetched general key value category details"
       );
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'generalKeyValueCategory',
           entityId: id,
           actionDesc: "VIEW",
@@ -269,9 +270,10 @@ export class GeneralKeyValueCategoryService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
-        );
+          .catch((err) =>
+            this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          );
+      }
       return result;
     } catch (error) {
       this.logger.error(
@@ -283,7 +285,8 @@ export class GeneralKeyValueCategoryService {
         },
         "Error fetching general key value category details"
       );
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'generalKeyValueCategory',
           actionDesc: "VIEW",
           sourceService: 'master-management-svc',
@@ -297,9 +300,10 @@ export class GeneralKeyValueCategoryService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
-        );
+          .catch((err) =>
+            this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          );
+      }
       throw error;
     }
   }
@@ -913,8 +917,5 @@ export class GeneralKeyValueCategoryService {
     return [node];
   }
 
-   private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
 }

@@ -150,7 +150,8 @@ export class InsurerFinancerService {
       if (!enriched.gInsurerName || !enriched.gFinancerName) {
         throw ResponseFactory.notFound(`Financer with ID ${id} not found - Insurer or Financer not found`);
       }
-      await this.logAudit({
+      if (meta?.authorization) {
+      await this.auditHelper.log({
           entityTypeId: 'insurerFinancer',
           entityId: id,
           actionDesc: "VIEW",
@@ -168,6 +169,7 @@ export class InsurerFinancerService {
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
         );
+      }
       return this.enrichFinancerData(financer);
     } catch (error) {
       this.logger.error(
@@ -179,7 +181,8 @@ export class InsurerFinancerService {
         },
         "Error fetching financer details"
       );
-      await this.logAudit({
+      if (meta?.authorization) {
+      await this.auditHelper.log({
           entityTypeId: 'insurerFinancer',
           entityId: id,
           actionDesc: "VIEW",
@@ -197,6 +200,7 @@ export class InsurerFinancerService {
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
         );
+      }
       throw error;
     }
   }
@@ -518,9 +522,6 @@ export class InsurerFinancerService {
     }
   }
 
-  private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+ 
 
 }

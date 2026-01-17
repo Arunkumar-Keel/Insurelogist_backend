@@ -82,8 +82,9 @@ message RequestMetadata {
   string userAgent = 4;
   string createdBy=5;
   string updatedBy=6;
-  string authorization=7;
-  map<string, string> additional = 8; 
+ string username=7;
+ string authorization=8;
+  map<string, string> additional = 9;  
 }
 message ListKeyValueCategoryRequest {
   optional int32 page = 1;
@@ -96,6 +97,8 @@ message ListKeyValueCategoryRequest {
   optional string sortBy = 8;
   optional string sortOrder = 9;
   optional string parentCategoryId=10;
+    RequestMetadata meta =11;
+
 }
 
 message KeyValueCategoryList {repeated CreateKeyValueCategoryResponse items = 1;int32 total = 2;int32 page = 3;int32 limit = 4;}
@@ -106,6 +109,8 @@ message UpdateKeyValueCategoryRequest {
   optional string parentCategoryId = 4;
   optional string code=5;
   optional bool isActive = 6;
+    RequestMetadata meta =7;
+
 }
 
 message CreateKeyValueStoreRequest {
@@ -115,6 +120,8 @@ message CreateKeyValueStoreRequest {
   optional string metadata = 4;
   optional  bool isActive = 5;
   optional string code=6;
+    RequestMetadata meta =7;
+
 }
 
 message CreateKeyValueStoreResponse {
@@ -169,6 +176,8 @@ message CreateLeadRequest {
   LeadResponse lead = 1;
   repeated Address addresses = 2;
   repeated Contact contacts = 3;
+    RequestMetadata meta =4;
+
 }
 
 
@@ -255,6 +264,8 @@ message UpdateLeadRequest {
   LeadResponse lead = 1;
   repeated Address addresses = 2;
   repeated Contact contacts = 3;
+    RequestMetadata meta =4;
+
 }
 
 message UpdateLeadResponse {

@@ -195,7 +195,8 @@ export class InsurerDiscountService {
       if (enriched.gDiscountId && !enriched.gDiscountName) {
         return ResponseFactory.notFound(`Discount with ID ${id} not found`);
       }
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerDiscount',
           entityId: discount.id,
           actionDesc: "VIEW",
@@ -210,10 +211,10 @@ export class InsurerDiscountService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
-        );
-
+          .catch((err) =>
+            this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          );
+      }
       return this.enrichWithNames(discount);
     } catch (error) {
       this.logger.error({
@@ -222,8 +223,8 @@ export class InsurerDiscountService {
         meta,
         error: error.message,
       });
-
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerDiscount',
           entityId: id,
           actionDesc: "VIEW",
@@ -238,10 +239,10 @@ export class InsurerDiscountService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
-        );
-
+          .catch((err) =>
+            this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          );
+      }
       throw error;
     }
   }
@@ -864,9 +865,5 @@ export class InsurerDiscountService {
     }
   }
 
-  private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
 
 }

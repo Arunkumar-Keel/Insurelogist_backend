@@ -125,7 +125,8 @@ export class InsurerBankService {
       if (!generalBank?.name) {
         return ResponseFactory.notFound(`Bank with ID ${id} not found`);
       }
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerBank',
           actionDesc: "VIEW",
           sourceService: "motor-insurance-svc",
@@ -143,14 +144,15 @@ export class InsurerBankService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-      return {
+          .catch((err) => console.error("Audit log failed", err));
+      } return {
         ...bank,
         gInsurerName: insurer?.companyName || null,
         gBankName: generalBank?.name || null,
       };
     } catch (error) {
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerBank',
           entityId: id,
           actionDesc: "VIEW",
@@ -165,8 +167,8 @@ export class InsurerBankService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-      throw error
+          .catch((err) => console.error("Audit log failed", err));
+      } throw error
     }
   }
 
@@ -233,7 +235,7 @@ export class InsurerBankService {
       await this.auditHelper
         .log({
           entityTypeId: 'insurerBank',
-          entityId:id,
+          entityId: id,
           actionDesc: "UPDATE",
           sourceService: "motor-insurance-svc",
           severity: "ERROR",
@@ -410,7 +412,7 @@ export class InsurerBankService {
         },
         select: { id: true },
       });
-        const foundIds = existing.map((item) => item.id);
+      const foundIds = existing.map((item) => item.id);
 
       if (existing.length !== ids.length) {
         const notFoundIds = ids.filter((id) => !foundIds.includes(id));
@@ -426,14 +428,14 @@ export class InsurerBankService {
           deletedAt: new Date(),
         },
       });
- await this.auditHelper
+      await this.auditHelper
         .log({
           entityTypeId: 'insurerBank',
           entityId: foundIds.join(','),
           actionDesc: "UPDATE",
           sourceService: "motor-insurance-svc",
           severity: "INFO",
-        deltaData: { deletedIds: foundIds },
+          deltaData: { deletedIds: foundIds },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
@@ -445,7 +447,7 @@ export class InsurerBankService {
         .catch((err) => console.error("Audit log failed", err));
       return { deleted: ids.length, ids };
     } catch (error) {
-       await this.auditHelper
+      await this.auditHelper
         .log({
           entityTypeId: 'insurerBank',
           entityId: Array.isArray(ids) ? ids.join(",") : ids,
@@ -466,9 +468,6 @@ export class InsurerBankService {
     }
   }
 
-  private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
 
 }

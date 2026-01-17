@@ -24,10 +24,7 @@ export class InsurerRtoMasterService {
     this.repo = new RepositoryService(prisma);
   }
 
-  private async logAudit(payload: any, meta?: any) {
-  if (!meta?.authorization) return;
-  await this.auditHelper.log(payload);
-}
+
 
   private async fetchExternalNames(gInsurerId: string, mRtoId: string) {
     const [insurer, rto] = await Promise.all([
@@ -247,7 +244,8 @@ export class InsurerRtoMasterService {
           `RTO with ID ${id} not found - Missing related data`
         );
       }
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerRto',
           entityId: id,
           actionDesc: "VIEW",
@@ -262,11 +260,12 @@ export class InsurerRtoMasterService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-
+          .catch((err) => console.error("Audit log failed", err));
+      }
       return enriched;
     } catch (error) {
-      await this.logAudit({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'insurerRto',
           entityId: id,
           actionDesc: "VIEW",
@@ -281,8 +280,8 @@ export class InsurerRtoMasterService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-      throw error
+          .catch((err) => console.error("Audit log failed", err));
+      } throw error
 
     }
   }

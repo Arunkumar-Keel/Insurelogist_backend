@@ -148,41 +148,43 @@ export class InsurerPreviousInsurerService {
           `Previous Insurer with ID ${id} not found - Insurer or Previous Insurer not found`
         );
       }
-      await this.logAudit({
-        entityTypeId: 'insurerPreviousInsurer',
-        actionDesc: "VIEW",
-        sourceService: "motor-insurance-svc",
-        severity: "INFO",
-        deltaData: enriched,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      })
-        .catch((err) => console.error("Audit log failed", err));
-
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'insurerPreviousInsurer',
+          actionDesc: "VIEW",
+          sourceService: "motor-insurance-svc",
+          severity: "INFO",
+          deltaData: enriched,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+          .catch((err) => console.error("Audit log failed", err));
+      }
       return enriched;
     } catch (error) {
-      await this.logAudit({
-        entityTypeId: 'insurerPreviousInsurer',
-        entityId: id,
-        actionDesc: "VIEW",
-        sourceService: "motor-insurance-svc",
-        severity: "ERROR",
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      })
-        .catch((err) => console.error("Audit log failed", err));
-
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'insurerPreviousInsurer',
+          entityId: id,
+          actionDesc: "VIEW",
+          sourceService: "motor-insurance-svc",
+          severity: "ERROR",
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+          .catch((err) => console.error("Audit log failed", err));
+      }
       throw error
     }
   }
@@ -464,9 +466,5 @@ export class InsurerPreviousInsurerService {
     }
   }
 
-  private async logAudit(payload: any, meta?: any) {
-    if (!meta?.authorization) return;
-    await this.auditHelper.log(payload);
-  }
 
 }

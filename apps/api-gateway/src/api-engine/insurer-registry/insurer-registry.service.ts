@@ -12,11 +12,13 @@ import {
 interface InsurerRegistryGrpc {
   CreateInsurerRegistry(
     data: CreateInsurerRegistryDto,
+    meta?: Record<string, any>
   ): Observable<{insurer_registry?: InsurerRegistryInterface;
     insurerRegistry?: InsurerRegistryInterface;  }>;
 
   GetInsurerRegistry(data: {
     id: string;
+    meta?: Record<string, any>
   }): Observable<{insurer_registry?: InsurerRegistryInterface;
     insurerRegistry?: InsurerRegistryInterface;  }>;
 
@@ -32,13 +34,13 @@ interface InsurerRegistryGrpc {
   }>;
 
   UpdateInsurerRegistry(
-    data: UpdateInsurerRegistryDto & { id: string },
+    data: UpdateInsurerRegistryDto & { id: string ,meta?: Record<string, any>},
   ): Observable<{ insurer_registry?: InsurerRegistryInterface;
     insurerRegistry?: InsurerRegistryInterface;}>;
 
   DeleteInsurerRegistry(data: {
     ids: string[];
-    deleted_by?: string;
+    meta?: Record<string, any>
   }): Observable<{
     success: boolean;
     deleted_count: number;
@@ -57,7 +59,7 @@ export class InsurerRegistryService implements OnModuleInit {
       this.client.getService<InsurerRegistryGrpc>('ApiEngineService');
   }
 
-  async createInsurerRegistry(dto: CreateInsurerRegistryDto) {
+  async createInsurerRegistry(dto: CreateInsurerRegistryDto,meta?: Record<string, any>) {
 
     // Validate DTO structure
     if (!dto.products || !Array.isArray(dto.products) || dto.products.length === 0) {
@@ -65,7 +67,7 @@ export class InsurerRegistryService implements OnModuleInit {
     }
 
     const response = await firstValueFrom(
-      this.grpcService.CreateInsurerRegistry(dto),
+      this.grpcService.CreateInsurerRegistry(dto,meta),
     );
     const registry = response.insurer_registry || response.insurerRegistry;
 
@@ -77,10 +79,10 @@ export class InsurerRegistryService implements OnModuleInit {
     return registry;
   }
 
-  async getInsurerRegistry(id: string) {
+  async getInsurerRegistry(id: string,meta?: Record<string, any>) {
 
     const response = await firstValueFrom(
-      this.grpcService.GetInsurerRegistry({ id }),
+      this.grpcService.GetInsurerRegistry({ id ,meta}),
     );
     const registry = response.insurer_registry || response.insurerRegistry;
 
@@ -91,10 +93,10 @@ export class InsurerRegistryService implements OnModuleInit {
     return registry;
   }
 
-  async updateInsurerRegistry(dto: UpdateInsurerRegistryDto & { id: string }) {
+  async updateInsurerRegistry(dto: UpdateInsurerRegistryDto & { id: string },meta?: Record<string, any>) {
 
     const response = await firstValueFrom(
-      this.grpcService.UpdateInsurerRegistry(dto),
+      this.grpcService.UpdateInsurerRegistry({...dto,meta}),
     );
     const registry = response.insurer_registry || response.insurerRegistry;
 
@@ -159,11 +161,11 @@ export class InsurerRegistryService implements OnModuleInit {
     }
   }
 
-  async deleteInsurerRegistries(dto: DeleteInsurerRegistryDto) {
+  async deleteInsurerRegistries(dto: DeleteInsurerRegistryDto,meta?: Record<string, any>) {
     const response = await firstValueFrom(
       this.grpcService.DeleteInsurerRegistry({
         ids: dto.ids,
-        deleted_by: 'user001',
+        meta
       }),
     );
 
