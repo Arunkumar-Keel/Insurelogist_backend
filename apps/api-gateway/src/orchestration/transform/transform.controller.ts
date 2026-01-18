@@ -9,8 +9,8 @@ import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @Controller()
-@ApiBearerAuth('access-token')
-@UseGuards(JwtTokenGuard)
+// @ApiBearerAuth('access-token')
+// @UseGuards(JwtTokenGuard)
 export class TransformController {
   constructor(private readonly transformService: TransformService) {}
 

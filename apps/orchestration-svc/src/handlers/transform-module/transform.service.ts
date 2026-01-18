@@ -2,13 +2,50 @@ import { Injectable } from "@nestjs/common";
 import { MappingHandler } from "../transform/mapping.handler";
 import {
   parseInput,
+  validateNoExtraFieldsStrict,
   validateRequiredFields,
 } from "../transform/schema.handler";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 import { DataTransformerService } from "@app/shared/data-transformers/data-tranformer.service";
-import { ResponseFactory } from "@app/shared";
 import { getValue } from "../transform/utils/path-utils";
 import { validateDataType } from "../transform/utils/datatype.handler";
+import { ValidationHandler } from "../validation-handler/validation.handler";
+
+/* ======= TYPES ======= */
+interface SchemaResponse {
+  requestSchemaId?: string;
+  responseSchemaId?: string;
+}
+
+interface KeyValueStoreItem {
+  id: string;
+  code: string;
+  categoryId: string;
+}
+
+interface KeyValueStoreResponse {
+  items: KeyValueStoreItem[];
+}
+
+interface FieldMapping {
+  fieldId?: string;
+  name?: string;
+  [key: string]: any;
+}
+
+interface FieldDictionary {
+  id: string;
+  name: string;
+  dataTypeId?: string;
+  [key: string]: any;
+}
+
+interface SafeError {
+  stage: string;
+  fieldPath: string;
+  message: string;
+  value: any;
+}
 
 @Injectable()
 export class TransformService {
@@ -16,16 +53,59 @@ export class TransformService {
 
   constructor(
     private readonly grpc: DynamicGrpcValidationService,
-    private readonly dataTransformer: DataTransformerService
+    private readonly dataTransformer: DataTransformerService,
+    private readonly validator: ValidationHandler
   ) {
-    this.mappingHandler = new MappingHandler(this.dataTransformer, this.grpc);
+    this.mappingHandler = new MappingHandler(
+      this.dataTransformer,
+      this.grpc,
+      this.validator
+    );
+  }
+
+  /* =======================
+        SAFE CALL WRAPPER
+  ======================== */
+  private async safeCall<T>(
+    fn: () => Promise<T>,
+    stage: string,
+    value?: any
+  ): Promise<T | SafeError> {
+    try {
+      const res = await fn();
+      if (!res) {
+        return {
+          stage,
+          fieldPath: "",
+          message: `Invalid ${stage.toLowerCase()}`,
+          value: value ?? null,
+        };
+      }
+      return res;
+    } catch (err: any) {
+      return {
+        stage,
+        fieldPath: "",
+        message: `Error at ${stage.toLowerCase()}: ${err?.message || "unknown"}`,
+        value: value ?? null,
+      };
+    }
   }
 
   /* =======================
         GRPC FETCH METHODS
   ======================== */
+  private async getSchema(id: string) {
+    return this.grpc.verify(
+      "api_engine",
+      "GetSchema",
+      { id },
+      "schema",
+      { returnData: true }
+    );
+  }
 
-  async getFieldDictionary(id: string) {
+  private async getFieldDictionary(id: string) {
     return this.grpc.verify(
       "api_engine",
       "getFieldDictionary",
@@ -35,17 +115,7 @@ export class TransformService {
     );
   }
 
-  async getTransformFn(id: string) {
-    return this.grpc.verify(
-      "api_engine",
-      "getTransformFnDictionary",
-      { id },
-      "TransformFnDictionary",
-      { returnData: true }
-    );
-  }
-
-  async getFieldMapping(
+  private async getFieldMapping(
     iRegistryId: string,
     apiCategoryId: string,
     dataDirectionId: string
@@ -59,7 +129,7 @@ export class TransformService {
     );
   }
 
-  async getApiEngineKeyValueStore(id: string) {
+  private async getApiEngineKeyValueStore(id: string) {
     return this.grpc.verify(
       "api_engine",
       "getApiEngineKeyValueStore",
@@ -69,7 +139,7 @@ export class TransformService {
     );
   }
 
-  async getApiEngineKeyValueStoreKeyName(keyName: string) {
+  private async getApiEngineKeyValueStoreKeyName(keyName: string) {
     return this.grpc.verify(
       "api_engine",
       "getApiEngineKeyValueStoreKeyName",
@@ -79,7 +149,7 @@ export class TransformService {
     );
   }
 
-  async getApiEngineKeyValueCategory(id: string) {
+  private async getApiEngineKeyValueCategory(id: string) {
     return this.grpc.verify(
       "api_engine",
       "getApiEngineKeyValueCategory",
@@ -89,7 +159,7 @@ export class TransformService {
     );
   }
 
-  async getSchemaResponse(requestSchemaId: string, apiCategoryId: string) {
+  private async getSchemaResponse(requestSchemaId: string, apiCategoryId: string) {
     return this.grpc.verify(
       "api_engine",
       "getApiSchema",
@@ -99,34 +169,9 @@ export class TransformService {
     );
   }
 
-  async getApiSchemaResponse(responseSchemaId: string, apiCategoryId: string) {
-    return this.grpc.verify(
-      "api_engine",
-      "getApiSchemaResponse",
-      { responseSchemaId, apiCategoryId },
-      "apiOperation",
-      { returnData: true }
-    );
-  }
-
-  async getSchema(id: string) {
-    const schema = await this.grpc.verify(
-      "api_engine",
-      "GetSchema",
-      { id },
-      "schema",
-      { returnData: true }
-    );
-    if (schema?.jsonSchema && typeof schema.jsonSchema === "string") {
-      schema.jsonSchema = JSON.parse(schema.jsonSchema);
-    }
-    return schema;
-  }
-
   /* =======================
         TRANSFORM FUNCTION
   ======================== */
-
   async transformData(internalData: any, mappings: any) {
     //     internalData = {
     //   "CorrelationId": "CORR-123456",
@@ -145,142 +190,151 @@ export class TransformService {
 
 
 
-//     internalData = `<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
-//   <soap:Body>
-//     <CustomerResponse>
-//       <internalData>
-//         <CorrelationId>CORR-123456</CorrelationId>
-//         <BusinessType>New Business</BusinessType>
-//         <DealId>DEAL-001</DealId>
+    //     internalData = `<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+    //   <soap:Body>
+    //     <CustomerResponse>
+    //       <internalData>
+    //         <CorrelationId>CORR-123456</CorrelationId>
+    //         <BusinessType>New Business</BusinessType>
+    //         <DealId>DEAL-001</DealId>
 
-//         <MakeId>01726330-4527-429e-a8d6-77f78f36ba2a</MakeId>
-//         <ModelId>4c6748f0-cac3-4352-a9c7-931420a41afc</ModelId>
-//         <VariantId>06bf9bfb-f0dd-4d45-835f-b3a836f58969</VariantId>
-//         <RTOLocationId>001a6957-0dbd-4a93-a7fd-497efc2de10f</RTOLocationId>
+    //         <MakeId>01726330-4527-429e-a8d6-77f78f36ba2a</MakeId>
+    //         <ModelId>4c6748f0-cac3-4352-a9c7-931420a41afc</ModelId>
+    //         <VariantId>06bf9bfb-f0dd-4d45-835f-b3a836f58969</VariantId>
+    //         <RTOLocationId>001a6957-0dbd-4a93-a7fd-497efc2de10f</RTOLocationId>
 
-//         <ExShowRoomPrice>1000000</ExShowRoomPrice>
-//         <ManufacturingYear>2023</ManufacturingYear>
-//         <DeliveryOrRegistrationDate>2025-01-01</DeliveryOrRegistrationDate>
-//       </internalData>
-//     </CustomerResponse>
-//   </soap:Body>
-// </soap:Envelope>
+    //         <ExShowRoomPrice>1000000</ExShowRoomPrice>
+    //         <ManufacturingYear>2023</ManufacturingYear>
+    //         <DeliveryOrRegistrationDate>2025-01-01</DeliveryOrRegistrationDate>
+    //       </internalData>
+    //     </CustomerResponse>
+    //   </soap:Body>
+    // </soap:Envelope>
 
-//     `
+    //     `
     // Use real incoming internalData in prod; here we assume it's passed in
     // Parse SOAP if required and validate required fields
-
     internalData = parseInput(internalData);
 
-    //  get schema id based on request/response
-    let schemaId: string;
-    if (mappings.dataDirection === "request") {
-      const schemaRes = await this.getSchemaResponse(
-        mappings.requestSchemaId,
-        mappings.apiCategoryId
-      );
-      schemaId = schemaRes?.requestSchemaId || mappings.requestSchemaId;
-    } else {
-      const schemaRes = await this.getSchemaResponse(
-        mappings.responseSchemaId,
-        mappings.apiCategoryId
-      );
-      schemaId = schemaRes?.responseSchemaId || mappings.responseSchemaId;
+    const schemaRes = await this.safeCall<SchemaResponse>(
+      () =>
+        mappings.dataDirection === "request"
+          ? this.getSchemaResponse(mappings.requestSchemaId, mappings.apiCategoryId)
+          : this.grpc.verify(
+            "api_engine",
+            "getApiSchemaResponse",
+            { responseSchemaId: mappings.responseSchemaId, apiCategoryId: mappings.apiCategoryId },
+            "apiOperation",
+            { returnData: true }
+          ),
+      "SCHEMA",
+      mappings.dataDirection === "request" ? mappings.requestSchemaId : mappings.responseSchemaId
+    );
+
+    if ("stage" in schemaRes) return schemaRes;
+
+    const schemaId =
+      mappings.dataDirection === "request"
+        ? schemaRes.requestSchemaId || mappings.requestSchemaId
+        : schemaRes.responseSchemaId || mappings.responseSchemaId;
+
+    const schema = await this.safeCall<any>(() => this.getSchema(schemaId), "SCHEMA", schemaId);
+    if ("stage" in schema) return schema;
+
+    if (schema?.jsonSchema && typeof schema.jsonSchema === "string") {
+      schema.jsonSchema = JSON.parse(schema.jsonSchema);
+    }
+    validateNoExtraFieldsStrict(
+      schema.jsonSchema,
+      internalData,
+      '',
+      this.validator
+    );
+    this.validator.throwIfAny();
+
+    validateRequiredFields(schema, internalData, this.validator);
+    this.validator.throwIfAny(); 
+  
+
+    const directionKey = mappings.dataDirection === "request" ? "Inbound" : "Outbound";
+    const keyName = await this.safeCall<KeyValueStoreResponse>(
+      () => this.getApiEngineKeyValueStoreKeyName(directionKey),
+      "DATADIRECTION",
+      directionKey
+    );
+    if ("stage" in keyName) return keyName;
+
+    const categoryIds = keyName.items?.map((i) => i.categoryId) || [];
+    const categories = await Promise.all(
+      categoryIds.map((id) => this.safeCall(() => this.getApiEngineKeyValueCategory(id), "CATEGORY", id))
+    );
+
+    const dataDirectionCategory = categories.find((c: any) => c?.code === "DA_DI_007");
+    if (!dataDirectionCategory) {
+      return {
+        stage: "DATADIRECTION",
+        fieldPath: "",
+        message: "DataDirection category not found",
+        value: directionKey,
+      };
     }
 
-    //  fetch schema
-    const schema = await this.getSchema(schemaId);
-
-    //  validate required fields
-    validateRequiredFields(schema, internalData);
-
-    const directionKey =
-      mappings.dataDirection === "request" ? "Inbound" : "Outbound";
-
-    const keyName = await this.getApiEngineKeyValueStoreKeyName(directionKey);
-
-    const categoryIds = keyName.items.map((i) => i.categoryId);
-    const categories = await Promise.all(
-      categoryIds.map((id) => this.getApiEngineKeyValueCategory(id))
+    const DIRECTION_CODE_MAP = { request: "INBOUND", response: "OUTBOUND" };
+    const dataDirectionItem = keyName.items.find(
+      (item) =>
+        item.categoryId === dataDirectionCategory.id &&
+        item.code === DIRECTION_CODE_MAP[mappings.dataDirection]
     );
+    if (!dataDirectionItem) {
+      return {
+        stage: "DATADIRECTION",
+        fieldPath: "",
+        message: `DataDirection item not found for ${mappings.dataDirection}`,
+        value: directionKey,
+      };
+    }
 
-    // const dataDirectionCategory = categories.find(
-    //   (c) => c.categoryName.replace(/\s+/g, '').toLowerCase() === 'datadirection'
-    // );
-    // if (!dataDirectionCategory) {
-    //   return ResponseFactory.notFound('DataDirection category not found');
-    // }
-const dataDirectionCategory = categories.find(
-  (c) => c.code === 'DA_DI_007'
-);
-
-if (!dataDirectionCategory) {
-  return ResponseFactory.notFound('DataDirection category not found');
-}
-const DIRECTION_CODE_MAP = {
-  request: 'INBOUND',
-  response: 'OUTBOUND',
-};
-
-   const dataDirectionItem = keyName.items.find(
-  (item) =>
-    item.categoryId === dataDirectionCategory.id &&
-    item.code === DIRECTION_CODE_MAP[mappings.dataDirection]
-);
-
-if (!dataDirectionItem) {
-  return ResponseFactory.notFound(
-    `DataDirection item not found for ${mappings.dataDirection}`
-  );
-}
-
-
-    const dataDirectionId = dataDirectionItem.id;
-
-    //  fetch field mappings and field dictionaries
-    const mappingRes = await this.getFieldMapping(
-      mappings.iRegistryId,
-      mappings.apiCategoryId,
-      dataDirectionId
+    const mappingRes = await this.safeCall<{ items: FieldMapping[] }>(
+      () => this.getFieldMapping(mappings.iRegistryId, mappings.apiCategoryId, dataDirectionItem.id),
+      "MAPPING",
+      dataDirectionItem.id
     );
-    const mappingsWithFieldId = mappingRes.items.filter(item => item.fieldId);
-    const mappingsWithoutFieldId = mappingRes.items.filter(item => !item.fieldId);
+    if ("stage" in mappingRes || !mappingRes.items?.length) return mappingRes;
 
-    // Fetch field dictionaries only for mappings WITH fieldId
-    const fieldDicts = await Promise.all(
-      mappingsWithFieldId.map(item => {
-        if (item.fieldId) {
-          return this.getFieldDictionary(item.fieldId);
-        }
-        return null;
-      }).filter(Boolean) // Remove null entries
-    );
+    const mappingsWithFieldId = mappingRes.items.filter((item) => item.fieldId);
 
-    //  apply mappings via MappingHandler
-    const output = await this.mappingHandler.applyMappings(
-      internalData,
-      mappingRes.items,
-      fieldDicts,
-      schema
-    );
+    const fieldDicts: FieldDictionary[] = (
+      await Promise.all(
+        mappingsWithFieldId.map((i) =>
+          this.safeCall<FieldDictionary>(() => this.getFieldDictionary(i.fieldId!), "FIELD", i.fieldId)
+        )
+      )
+    ).filter((f) => f && !("stage" in f)) as FieldDictionary[];
 
-    //  validate data types for all fields (optional extra)
+    let output = await this.mappingHandler.applyMappings(internalData, mappingRes.items, fieldDicts, schema);
+
     for (const fd of fieldDicts) {
       if (!fd.dataTypeId) continue;
       const val = getValue(output, fd.name);
-      const kv = await this.getApiEngineKeyValueStore(fd.dataTypeId);
+
+      const kv = await this.safeCall<any>(
+        () => this.getApiEngineKeyValueStore(fd.dataTypeId!),
+        "DATATYPE",
+        fd.name
+      );
+
+      if ("stage" in kv) continue;
+
       const typeName = kv?.keyName;
       if (typeName && !validateDataType(val, typeName)) {
-        // nullify invalid datatype
         const parts = fd.name.split(".");
         let current = output;
-        for (let i = 0; i < parts.length - 1; i++) {
-          current = current[parts[i]];
-        }
+        for (let i = 0; i < parts.length - 1; i++) current = current[parts[i]] ?? {};
         current[parts[parts.length - 1]] = null;
       }
     }
     console.log("FINAL OUTPUT:", output);
+
     return output;
   }
 }

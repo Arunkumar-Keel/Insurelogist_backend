@@ -3,11 +3,13 @@ import { validateDataType } from "./utils/datatype.handler";
 import { DataTransformerService } from "@app/shared/data-transformers/data-tranformer.service";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 import { resolveByGenerationType } from "./utils/generation-type.resolver";
+import { ValidationHandler } from "../validation-handler/validation.handler";
 
 export class MappingHandler {
   constructor(
     private readonly dataTransformer: DataTransformerService,
-    private readonly grpcService: DynamicGrpcValidationService
+    private readonly grpcService: DynamicGrpcValidationService,
+    private readonly validator: ValidationHandler
   ) {}
 
  async applyMappings(internalData: any, mappingRes: any[], fieldDicts: any[], schema: any) {
@@ -46,8 +48,15 @@ export class MappingHandler {
     }
     
     // Apply generation type resolution
-    value = await resolveByGenerationType(value, mappingRecord.mappingConfig, this.grpcService);
-    
+    // value = await resolveByGenerationType(value, mappingRecord.mappingConfig, this.grpcService);
+    value = await resolveByGenerationType(
+  value,
+  mappingRecord.mappingConfig,
+  this.grpcService,
+  this.validator,
+  targetField
+);
+
     let transformedValue = value;
 
     // Apply transform function if available
@@ -99,6 +108,7 @@ private getAllSchemaPaths(properties: any, prefix: string = '', paths: string[] 
   }
   return paths;
 }
+
 private setNestedValue(obj: any, path: string, value: any): void {
   const parts = path.split('.');
   let current = obj;
