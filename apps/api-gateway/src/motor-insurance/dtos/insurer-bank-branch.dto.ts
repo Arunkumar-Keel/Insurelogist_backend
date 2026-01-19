@@ -1,3 +1,4 @@
+import { PaginationDto } from '@app/shared/dtos/pagination.dto';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ArrayNotEmpty, IsArray, IsBoolean, IsOptional, IsString } from 'class-validator';
 
@@ -77,7 +78,7 @@ export class UpdateInsurerBankBranchDto {
 }
 
 export class DeleteInsBankBranchDto {
-   @ApiProperty({
+  @ApiProperty({
     description: 'List of IDs to delete',
     example: ['id1', 'id2', 'id3'],
     type: [String],
@@ -86,4 +87,38 @@ export class DeleteInsBankBranchDto {
   @ArrayNotEmpty()
   @IsString({ each: true })
   ids: string[];
+}
+
+
+
+export class ListInsurerBankBranchDto extends PaginationDto {
+  @ApiProperty({ description: 'Global insurer reference ID (g_insurer_id)', required: false })
+  @IsOptional()
+  @IsString()
+  gInsurerId: string;
+
+  @ApiProperty({ description: 'Global bank branch reference ID (g_bank_branch_id)', required: false })
+  @IsOptional()
+  @IsString()
+  gBankBranchId: string;
+
+  @ApiProperty({ description: 'Unique code for insurer bank branch', required: false })
+  @IsOptional()
+  @IsString()
+  code: string;
+
+
+
+  @ApiPropertyOptional({ description: 'Optional branch code identifier' })
+  @IsOptional()
+  @IsString()
+  branchCode?: string;
+
+  @ApiProperty({ description: 'Reference to insurer bank (i_bank_id)', required: false })
+  @IsOptional()
+  @IsString()
+  iBankId: string;
+
+
+
 }

@@ -264,7 +264,7 @@ export class InsurerCityService {
     filters: {
       gInsurerId?: string;
       iDistrictId?: string;
-      active?: boolean;
+      isActive?: boolean;
     } = {},
     sortBy = "createdAt",
     sortOrder: "asc" | "desc" = "desc",
@@ -276,7 +276,7 @@ export class InsurerCityService {
       isDeleted: false,
       ...(filters.gInsurerId && { gInsurerId: filters.gInsurerId }),
       ...(filters.iDistrictId && { iDistrictId: filters.iDistrictId }),
-      ...(filters.active !== undefined && { isActive: filters.active }),
+      ...(filters.isActive !== undefined && { isActive: filters.isActive }),
       ...(searchTerm && {
         OR: [
           { name: { contains: searchTerm, mode: "insensitive" } },

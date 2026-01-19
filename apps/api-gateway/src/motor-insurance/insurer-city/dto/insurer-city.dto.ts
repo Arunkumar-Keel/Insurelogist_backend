@@ -130,7 +130,13 @@ export class ListInsurerCityDto {
     @IsOptional()
     @IsString()
     gInsurerId?: string;
-
+ @ApiProperty({
+      description: 'Filter by district ID',
+      required: false,
+    })
+    @IsOptional()
+    @IsString()
+    iDistrictId?: string;
     @ApiProperty({  description: 'Sort by field', required: false })
     @IsOptional()
     @IsString()
@@ -148,7 +154,7 @@ export class ListInsurerCityDto {
     @ApiProperty({description: 'Filter by active status', required: false })
     @IsOptional()
     @Transform(({ value }) => value === 'true' || value === true)
-    active?: boolean;
+    isActive?: boolean;
    @ApiProperty({  description: "Dropdown flag",required: false})
       @IsOptional()
       @Transform(({ value }) => value === "true" || value === true)

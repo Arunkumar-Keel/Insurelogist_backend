@@ -434,7 +434,6 @@ export class InsurerVariantService {
     const validatedLimit = Math.max(1, limit);
     const skip = dropdown ? undefined : (validatedPage - 1) * validatedLimit;
     const take = dropdown ? undefined : validatedLimit;
-
     const allowedSortFields = [
       "name",
       "code",
@@ -464,12 +463,13 @@ export class InsurerVariantService {
     if (name) where.name = { contains: name, mode: "insensitive" };
     if (launchYear) where.launchYear = launchYear;
     if (isActive !== undefined) where.isActive = isActive;
-    if (searchTerm) {
-      where.OR = [
-        { name: { contains: searchTerm, mode: "insensitive" } },
-        { code: { contains: searchTerm, mode: "insensitive" } },
-      ];
-    }
+   if (searchTerm && searchTerm !== 'undefined') {
+  where.OR = [
+    { name: { contains: searchTerm, mode: "insensitive" } },
+    { code: { contains: searchTerm, mode: "insensitive" } },
+  ];
+}
+
 
     const selectInclude: any = dropdown
       ? {

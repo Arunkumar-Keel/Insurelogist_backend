@@ -68,18 +68,19 @@ export class InsurerCityController {
       sortBy,
       sortOrder,
       dropdown,
-      active,
+      isActive,
       gInsurerId,
+      iDistrictId
     } = query;
-
     const { items, total, currentPage, totalPages, limit: usedLimit } =
       await this.insurerCityService.listCity(
         {
           page: Number(page),
           limit: Number(limit),
           searchTerm,
-          active,
+          isActive,
           gInsurerId,
+          iDistrictId,
         },
         sortBy,
         sortOrder,

@@ -580,6 +580,8 @@ message ListInsurerCityRequest {
  optional bool isActive = 8;
  optional bool isDeleted = 9;
  optional string gInsurerId=10;
+  optional string iDistrictId=11;
+
 }
 message InsurerCity {
   string id = 1;
@@ -1305,6 +1307,8 @@ optional  string gInsurerId = 4;
  optional bool isActive = 5;
  optional bool dropdown = 6;
  optional string gDiscountId=7;
+ optional string gProductId=8;
+ optional string gPolicyTypeId=9;
 }
 message InsurerDiscount {
   string id = 1;

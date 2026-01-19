@@ -21,7 +21,7 @@ import {
 } from '@nestjs/swagger';
 import { PaginationDto } from '../../master-management/dtos/pagination.dto';
 import { InsurerBankBranchService } from './insurer-bank-branch.service';
-import { CreateInsurerBankBranchDto, DeleteInsBankBranchDto, UpdateInsurerBankBranchDto } from '../dtos/insurer-bank-branch.dto';
+import { CreateInsurerBankBranchDto, DeleteInsBankBranchDto, ListInsurerBankBranchDto, UpdateInsurerBankBranchDto } from '../dtos/insurer-bank-branch.dto';
 import { InsBankBranchInterface } from '../interfaces/insurer-bank-branch.interface';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
@@ -91,7 +91,7 @@ export class InsVehBankBranchController {
     type: BaseResponse,
   })
   async list(
-    @Query() query: PaginationDto,
+    @Query() query: ListInsurerBankBranchDto,
   ): Promise<BaseResponse<any>> {
     const { page = 1, limit = 10, ...filters } = query;
     const { items, total, currentPage, totalPages } =

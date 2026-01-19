@@ -54,57 +54,66 @@ export class InsurerVariantService {
     return await firstValueFrom(this.grpcService.GetInsurerVariant({ id,meta }));
   }
 
-  async listInsurerVariant(
-    pagination: {
-      page: number;
-      limit: number;
-      searchTerm?: string;
-      isActive?: boolean;
-      gInsurerId?: string;
-      mVariantId?: string;
-      iModelId?: string;
-      iFuelTypeId?: string;
-      iBodyTypeId?: string;
-      iBodyStyleId?: string;
-      code?: string;
-      name?: string;
-      launchYear?: number;
-      includeDeleted?: boolean;
-    },
-    sortBy: string = 'createdAt',
-    sortOrder: 'asc' | 'desc' = 'desc',
-    dropdown: boolean = false
-  ): Promise<{
-    items: IInsurerVariantInterface[];
-    total: number;
-    currentPage: number;
-    totalPages: number;
+ async listInsurerVariant(
+  pagination: {
+    page: number;
     limit: number;
-  }> {
-    const { page, limit, ...filters } = pagination;
-    const parsedPage = Number(page) || 1;
-    const parsedLimit = Number(limit) || 10;
-    const payload = {
-      page : parsedPage,
-      limit : parsedLimit,
+    searchTerm?: string;
+    isActive?: boolean;
+    gInsurerId?: string;
+    mVariantId?: string;
+    iModelId?: string;
+    iFuelTypeId?: string;
+    iBodyTypeId?: string;
+    iBodyStyleId?: string;
+    code?: string;
+    name?: string;
+    launchYear?: number;
+    includeDeleted?: boolean;
+  },
+  sortBy: string = 'createdAt',
+  sortOrder: 'asc' | 'desc' = 'desc',
+  dropdown: boolean = false
+): Promise<{
+  items: IInsurerVariantInterface[];
+  total: number;
+  currentPage: number;
+  totalPages: number;
+  limit: number;
+}> {
+
+  const { page, limit, ...filters } = pagination;
+
+  const parsedPage = Number(page) || 1;
+  const parsedLimit = Number(limit) || 10;
+
+  const payload = {
+    page: parsedPage,
+    limit: parsedLimit,
+    filters: {
       ...filters,
       sortBy,
       sortOrder,
-      dropdown,
-    };    
+    },
+    dropdown,
+  };
 
-    const res: any = await firstValueFrom(this.grpcService.ListInsurerVariants(payload));
 
-    const total = res.total ?? res.totalItems ?? res.items?.length ?? 0;
+  const res: any = await firstValueFrom(
+    this.grpcService.ListInsurerVariants(payload)
+  );
 
-    return {
-      items: res.items || [],
-      total,
-      currentPage: res.currentPage || page,
-      totalPages: res.totalPages || Math.ceil(total / limit),
-      limit,
-    };
-  }
+  const total = res.totalItems ?? res.items?.length ?? 0;
+
+  return {
+    items: res.items || [],
+    total,
+    currentPage: res.currentPage || parsedPage,
+    totalPages: res.totalPages || Math.ceil(total / parsedLimit),
+    limit: parsedLimit,
+  };
+}
+
 
   async updateInsurerVariant(dto: UpdateInsurerVariantDto & { id: string },meta?: Record<string, any>) {
     return await firstValueFrom(this.grpcService.UpdateInsurerVariant({...dto,meta}));
