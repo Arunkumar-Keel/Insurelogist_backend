@@ -2,6 +2,8 @@ import { XMLParser } from 'fast-xml-parser';
 import { isEmpty, validateDataType } from './utils/datatype.handler';
 import { getValue } from './utils/path-utils';
 import { ResponseFactory } from '@app/shared';
+import { ValidationHandler } from '../validation-handler/validation.handler';
+import { ValidationStage } from '../validation-handler/validation.types';
 
 export function parseInput(input: any): any {
   if (typeof input === 'object') return input;
@@ -36,7 +38,7 @@ export function parseInput(input: any): any {
 }
 
 
-export function validateRequiredFields(schema: any, data: any) {
+export function validateRequiredFields(schema: any, data: any,validator: ValidationHandler) {
   const jsonSchema = schema?.jsonSchema || {};
   const required = jsonSchema.required || [];
   const properties = jsonSchema.properties || {};
@@ -46,9 +48,15 @@ export function validateRequiredFields(schema: any, data: any) {
   const missing = required.filter(
     (field: string) => isEmpty(getValue(data, field))
   );
-  if (missing.length) {
-    errors.push(`Missing required fields: ${missing.join(', ')}`);
+ if (missing.length) {
+  for (const field of missing) {
+    validator.addSimple(
+      ValidationStage.SCHEMA,
+      'Missing required field',
+      field
+    );
   }
+}
 
   validateProperties(properties, data, '', errors);
 
@@ -104,5 +112,49 @@ function validateProperties(
     if (rules.properties && typeof value === 'object' && !Array.isArray(value)) {
       validateProperties(rules.properties, data, path, errors);
     }
+  }
+}
+export function validateNoExtraFieldsStrict(
+  schemaNode: any,
+  dataNode: any,
+  currentPath: string,
+  validator: ValidationHandler
+) {
+  // Only validate objects
+  if (
+    !schemaNode ||
+    typeof dataNode !== 'object' ||
+    dataNode === null ||
+    Array.isArray(dataNode)
+  ) {
+    return;
+  }
+
+  const schemaProperties = schemaNode.properties || {};
+  const additionalAllowed = schemaNode.additionalProperties !== false;
+
+  for (const key of Object.keys(dataNode)) {
+    const fullPath = currentPath ? `${currentPath}.${key}` : key;
+
+    // ❌ FIELD NOT IN SCHEMA
+    if (!schemaProperties[key]) {
+      if (!additionalAllowed) {
+        validator.addSimple(
+          ValidationStage.SCHEMA,
+          'Field is not allowed',
+          fullPath,
+          dataNode[key]
+        );
+      }
+      continue;
+    }
+
+    // 🔁 RECURSE NESTED OBJECTS
+    validateNoExtraFieldsStrict(
+      schemaProperties[key],
+      dataNode[key],
+      fullPath,
+      validator
+    );
   }
 }
