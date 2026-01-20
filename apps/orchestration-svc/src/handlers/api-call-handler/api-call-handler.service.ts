@@ -221,7 +221,7 @@ export class ApiCallHandler implements IApiCallHandler {
         success: false,
         error: {
           code: "API_CALL_ERROR",
-          technicalMessage: error?.message || "Unhandled API call failure",
+          message: error?.message || "Unhandled API call failure",
           userMessage: "Something went wrong while processing the API call.",
           retryable: error?.response?.status >= 500,
           details: {

@@ -22,7 +22,7 @@ export interface ApiCallExecutionResult {
 
 export interface ApiCallError {
   code: string;
-  technicalMessage: string;
+  message: string;
   userMessage: string;
   retryable: boolean;
   details?: any;
