@@ -448,15 +448,21 @@ export class InsurerDiscountService {
     dto: UpdateInsurerDiscountDto,
     meta?: any
   ) {
-    const existing: any = await this.repo.findFirst("insurerDiscount", {
-      where: { id, isDeleted: false },
-      include: {
-        mappings: {
-          where: { isDeleted: false },
-          take: 1,
-        },
-      },
-    });
+   const existing = await this.repo.findFirst<any>(
+  "insurerDiscount",
+  {
+    id,
+    isDeleted: false,
+  },
+  undefined,
+  {
+    mappings: {
+      where: { isDeleted: false },
+      take: 1,
+    },
+  }
+);
+
 
     if (!existing) {
       throw ResponseFactory.notFound(`Discount with ID ${id} not found`);
@@ -506,22 +512,23 @@ export class InsurerDiscountService {
       dto.name &&
       dto.name.trim().toLowerCase() !== existing.name.trim().toLowerCase()
     ) {
-      const duplicate: any = await this.repo.findFirst("insurerDiscount", {
-        where: {
-          name: {
-            equals: dto.name,
-            mode: "insensitive",
-          },
-          isDeleted: false,
-          id: { not: id },
-        },
-      });
+     const duplicate = await this.repo.findFirst<any>(
+  "insurerDiscount",
+  {
+    name: {
+      equals: dto.name,
+      mode: "insensitive",
+    },
+    isDeleted: false,
+    id: { not: id },
+  }
+);
 
-      if (duplicate) {
-        throw ResponseFactory.conflict(
-          `Discount name "${dto.name}" already exists`
-        );
-      }
+if (duplicate) {
+  throw ResponseFactory.conflict(
+    `Discount name "${dto.name}" already exists`
+  );
+}
     }
 
     try {

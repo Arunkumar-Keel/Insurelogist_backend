@@ -46,22 +46,47 @@ export class InsurerAddonsService {
         { returnData: true }
       );
 
-      const existing = await this.prisma.insurerAddon.findFirst({
-        where: {
-          isDeleted: false,
-          OR: [{ name: dto.name }, { code: dto.code }],
-        },
-      });
+    const [nameExists, codeExists] = await Promise.all([
+  this.prisma.insurerAddon.findFirst({
+    where: {
+      gInsurerId: dto.gInsurerId,
+      name: dto.name,
+      isDeleted: false,
+    },
+    select: { id: true },
+  }),
+  this.prisma.insurerAddon.findFirst({
+    where: {
+      gInsurerId: dto.gInsurerId,
+      code: dto.code,
+      isDeleted: false,
+    },
+    select: { id: true },
+  }),
+]);
 
-      if (existing) {
-        this.logger.warn(
-          { action: "CREATE_ADDON_DUPLICATE", addonName: dto.name },
-          "Addon already exists"
-        );
-        throw ResponseFactory.conflict(
-          ResponseMessages.INSURER_ADDON.ALREADY_EXISTS
-        );
-      }
+if (nameExists) {
+  return ResponseFactory.conflict(
+    'Addon name already exists for this insurer'
+  );
+}
+
+if (codeExists) {
+  return ResponseFactory.conflict(
+    'Addon code already exists for this insurer'
+  );
+}
+
+
+      // if (existing) {
+      //   this.logger.warn(
+      //     { action: "CREATE_ADDON_DUPLICATE", addonName: dto.name },
+      //     "Addon already exists"
+      //   );
+      //   throw ResponseFactory.conflict(
+      //     ResponseMessages.INSURER_ADDON.ALREADY_EXISTS
+      //   );
+      // }
 
       if (!dto.gProductId) {
         throw ResponseFactory.badRequest("Missing required field: productId");

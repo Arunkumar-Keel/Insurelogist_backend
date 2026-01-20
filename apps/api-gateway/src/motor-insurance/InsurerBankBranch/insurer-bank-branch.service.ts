@@ -49,17 +49,22 @@ export class InsurerBankBranchService implements OnModuleInit {
     if (pagination.searchTerm) filtersMap.searchTerm = pagination.searchTerm;
     if (pagination.sortBy) filtersMap.sortBy = pagination.sortBy;
     if (pagination.sortOrder) filtersMap.sortOrder = pagination.sortOrder;
-    if (pagination.active !== undefined) filtersMap.active = String(pagination.active);
+    if (pagination.isActive !== undefined) filtersMap.isActive = String(pagination.isActive);
     if (pagination.dropdown !== undefined) filtersMap.dropdown = String(pagination.dropdown);
     if (pagination.createdBy) filtersMap.createdBy = pagination.createdBy;
     if (pagination.updatedBy) filtersMap.updatedBy = pagination.updatedBy;
+        if (pagination.gInsurerId) filtersMap.gInsurerId = pagination.gInsurerId;
+    if (pagination.gBankBranchId) filtersMap.gBankBranchId = pagination.gBankBranchId;
+    if (pagination.iBankId) filtersMap.iBankId = pagination.iBankId;
+    if (pagination.code) filtersMap.code = pagination.code;
+    if (pagination.branchCode) filtersMap.branchCode = pagination.branchCode;
+
 
     const grpcPayload = {
       page: pagination.page || 1,
       limit: pagination.limit || 10,
       filters: filtersMap,
     };
-
     const res = await firstValueFrom(this.grpcService.ListInsurerBankBranches(grpcPayload));
     return {
       items: res.items || [],

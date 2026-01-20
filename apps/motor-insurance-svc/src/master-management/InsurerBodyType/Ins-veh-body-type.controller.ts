@@ -5,7 +5,7 @@ import { CreateInsurerVehBodyTypeDto, UpdateInsurerVehBodyTypeDto } from '../mod
 
 @Controller()
 export class InsVehBodytypeController {
-  constructor(private readonly bodyTypeService: InsurerVehicleBodyTypeService) {}
+  constructor(private readonly bodyTypeService: InsurerVehicleBodyTypeService) { }
 
   @GrpcMethod('MotorInsuranceService', 'CreateInsVehBodyType')
   async createBodyType(data: CreateInsurerVehBodyTypeDto) {
@@ -17,33 +17,38 @@ export class InsVehBodytypeController {
   @GrpcMethod('MotorInsuranceService', 'GetInsVehBodyType')
   async getBodyType(data: { id: string }) {
     const fetched = await this.bodyTypeService.getVehicleBodyType(data.id);
-    return {bodyType : fetched}
+    return { bodyType: fetched }
 
   }
 
   @GrpcMethod('MotorInsuranceService', 'UpdateInsVehBodyType')
   async updateBodyType(data: { id: string } & UpdateInsurerVehBodyTypeDto) {
     const updated = await this.bodyTypeService.updateVehicleBodyType(data);
-    return {bodyType : updated}
+    return { bodyType: updated }
   }
 
   @GrpcMethod('MotorInsuranceService', 'ListInsVehBodyTypes')
-  async listBodyType(data: { page: number; limit: number; filters?: Record<string, string>;  }) {
+  async listBodyType(data: { page: number; limit: number; filters?: Record<string, string>; }) {
     const page = data.page || 1;
     const limit = data.limit || 10;
 
-     const filterMap = data.filters || {};
-      const servicePayload = {
+    const filterMap = data.filters || {};
+    const servicePayload = {
       page,
       limit,
       searchTerm: filterMap.searchTerm,
       sortBy: filterMap.sortBy,
       sortOrder: (filterMap.sortOrder as 'asc' | 'desc') || 'desc',
-      active: filterMap.active !== undefined ? filterMap.active === 'true' : undefined,
-      deleted: filterMap.deleted ? filterMap.deleted === 'true' : false,
+      isActive:
+        filterMap.isActive !== undefined
+          ? filterMap.isActive === 'true'
+          : undefined, deleted: filterMap.deleted ? filterMap.deleted === 'true' : false,
       dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
       createdBy: filterMap.createdBy,
       updatedBy: filterMap.updatedBy,
+      gInsurerId: filterMap.gInsurerId,
+      mBodyTypeId: filterMap.mBodyTypeId,
+      code: filterMap.code,
     };
 
     const { items, totalItems } = await this.bodyTypeService.listVehicleBodyType(servicePayload);

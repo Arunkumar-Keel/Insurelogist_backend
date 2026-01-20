@@ -326,6 +326,11 @@ export class InsurerVehicleBodyTypeService {
     sortOrder?: "asc" | "desc";
     isActive?: boolean;
     dropdown?: boolean;
+     createdBy?: string;
+    updatedBy?: string;
+     gInsurerId?: string;
+    mBodyTypeId?: string;
+    code?:string;
   }) {
     const {
       page,
@@ -333,10 +338,14 @@ export class InsurerVehicleBodyTypeService {
       searchTerm,
       sortBy = "createdAt",
       sortOrder = "desc",
-      isActive,
-      dropdown = false,
+      isActive=true,
+     dropdown = false,
+      createdBy,
+      updatedBy,
+      gInsurerId,
+      mBodyTypeId,
+      code
     } = filters;
-
     const skip = dropdown ? undefined : (page - 1) * limit;
     const take = dropdown ? undefined : limit;
 
@@ -347,6 +356,19 @@ export class InsurerVehicleBodyTypeService {
     const orderDirection = sortOrder === "asc" ? "asc" : "desc";
 
     const where: any = { isDeleted: false };
+     if (createdBy) where.createdBy = createdBy;
+    if (updatedBy) where.updatedBy = updatedBy;
+    if (gInsurerId) where.gInsurerId = gInsurerId;
+    if (mBodyTypeId) where.mBodyTypeId = mBodyTypeId;
+        if (code) where.code = code;
+
+    if (isActive !== undefined) where.isActive = isActive;
+    if (searchTerm) {
+      where.OR = [
+        { name: { contains: searchTerm, mode: "insensitive" } },
+        { code: { contains: searchTerm, mode: "insensitive" } },
+      ];
+    }
     if (isActive !== undefined) where.isActive = isActive;
     if (searchTerm) {
       where.OR = [

@@ -91,7 +91,7 @@ export class InsVehBodyTypeController {
     description: 'Insurer Vehicle body type list retrieved successfully',
     type: BaseResponse,
   })
-  async list(@Query() query: PaginationDto): Promise<BaseResponse<any>> {
+  async list(@Query() query: CreateInsVehBodyTypeDto): Promise<BaseResponse<any>> {
     const { page = 1, limit = 10, ...filters } = query;
     const { items, total, currentPage, totalPages } =
       await this.insVehBodytypeService.list({ page, limit, ...filters });
