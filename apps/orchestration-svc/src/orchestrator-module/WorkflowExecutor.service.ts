@@ -11,9 +11,9 @@ export class WorkflowExecutorService {
     private readonly stepExecutor: StepExecutorService
   ) {}
  
-  /**
-   * Execute workflow - runs all steps in sequence
-   */
+  
+  // Execute workflow - runs all steps in sequence
+
   async executeWorkflow(
     workflowInstance: any,
     workflowDefinition: any,
@@ -24,10 +24,7 @@ export class WorkflowExecutorService {
         workflowInstanceId: workflowInstance.id,
         stepCount: workflowDefinition.steps?.length || 0
       });
-
-      console.log('workflowInstanceworkflowInstance', workflowInstance);
-      console.log('workflowDefinitionworkflowDefinition', workflowDefinition);
-
+      
       let currentStepInput = workFlowInPut;
       let lastStepOutput: any = null;
       const executionContext: Record<string, any> = {

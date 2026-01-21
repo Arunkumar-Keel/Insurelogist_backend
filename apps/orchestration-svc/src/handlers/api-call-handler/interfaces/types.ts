@@ -46,6 +46,7 @@ export interface HttpResponse {
   body: any;
   duration: number;
   retryCount?: number;
+  metadata?: Record<string, any>;
 }
 
 export interface WorkflowStepInstance {

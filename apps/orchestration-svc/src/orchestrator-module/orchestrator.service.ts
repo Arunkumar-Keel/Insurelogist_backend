@@ -29,7 +29,7 @@ export class WorkflowOrchestratorService {
 
       // Validate required fields
       if (!request.workflowCode) {
-        ResponseFactory.validationError(
+        throw ResponseFactory.validationError(
           [{ code: 'WORKFLOW_CODE_REQUIRED', message: 'Workflow code is required' }],
           'Invalid workflow request'
         );
