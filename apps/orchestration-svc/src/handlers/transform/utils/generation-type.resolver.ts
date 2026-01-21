@@ -1,22 +1,25 @@
-import { DynamicGrpcValidationService } from '@app/shared/grpc/validation/dynamic-grpc-validation.service';
 import { v4 as uuidv4 } from 'uuid';
+import axios from 'axios';
+import { DynamicGrpcValidationService } from '@app/shared/grpc/validation/dynamic-grpc-validation.service';
 import { ValidationHandler } from '../../validation-handler/validation.handler';
 import { ValidationStage } from '../../validation-handler/validation.types';
+import { getValue as getNestedValue } from '../utils/path-utils'; // helper to get nested field values
 
-export async function resolveByGenerationType(
-  value: any,
+export async function resolveBySourceType(
+  inputValue: any,
   mappingConfig: string | any,
   grpc: DynamicGrpcValidationService,
   validator: ValidationHandler,
-  fieldPath?: string
+  fieldPath?: string,
+  contextData?: any // entire internal data, used for COMPUTED_FIELD dependencies
 ): Promise<any> {
 
-  let configObj: any;
+  let config: any;
 
   if (typeof mappingConfig === 'string') {
     try {
-      configObj = JSON.parse(mappingConfig);
-    } catch (e) {
+      config = JSON.parse(mappingConfig);
+    } catch (err) {
       validator.addSimple(
         ValidationStage.GENERATION,
         'Invalid mappingConfig JSON',
@@ -26,79 +29,243 @@ export async function resolveByGenerationType(
       return null;
     }
   } else {
-    configObj = mappingConfig;
+    config = mappingConfig;
   }
 
-  const generationType = configObj?.generationType;
-  const sourceType = configObj?.sourceType;
+  const {
+    sourceType,
+    transformFn,
+    resolver,
+    value: staticValue,
+    conditions,
+    generationType,
+    formula,
+    dependsOn,
+    url,
+    httpMethod = 'GET',
+    headers,
+    reqBody,
+    responsePath
+  } = config;
 
-  if (!generationType) {
+  let resolvedValue: any = null;
+
+  switch (sourceType) {
+
+    /* =========================
+       USER INPUT
+    ========================== */
+    case 'USER_INPUT':
+      resolvedValue = inputValue;
+      break;
+
+    /* =========================
+       MASTER TABLE LOOKUP
+    ========================== */
+    case 'MASTER_TABLE_LOOKUP':
+      if (!resolver) {
+        validator.addSimple(
+          ValidationStage.GENERATION,
+          'Missing resolver for MASTER_TABLE_LOOKUP',
+          fieldPath,
+          config
+        );
+        return null;
+      }
+      try {
+        const res = await grpc.verify(
+          resolver.service,
+          resolver.method,
+          { [resolver.param]: inputValue },
+          resolver.method,
+          { returnData: true }
+        );
+        resolvedValue = resolver.responseKey
+          ? res?.[resolver.responseKey]
+          : res;
+      } catch (err) {
+        validator.add({
+          stage: ValidationStage.GENERATION,
+          fieldPath,
+          message: 'MASTER_TABLE_LOOKUP GRPC failed',
+          value: inputValue,
+          meta: err,
+        });
+        return null;
+      }
+      break;
+
+    /* =========================
+       STATIC VALUE
+    ========================== */
+    case 'STATIC_VALUE':
+      resolvedValue = staticValue;
+      break;
+
+    /* =========================
+       CONDITIONAL LOGIC
+    ========================== */
+    case 'CONDITIONAL_LOGIC':
+      resolvedValue = resolveConditionalLogic(inputValue, conditions, validator, fieldPath);
+      break;
+
+    /* =========================
+       INTERNAL GENERATION
+    ========================== */
+    case 'INTERNAL_GENERATION':
+      if (generationType === 'UUID_V4') {
+        resolvedValue = uuidv4();
+      } else {
+        validator.addSimple(
+          ValidationStage.GENERATION,
+          `Unsupported INTERNAL_GENERATION type: ${generationType}`,
+          fieldPath,
+          config
+        );
+        return null;
+      }
+      break;
+
+    /* =========================
+       COMPUTED FIELD
+    ========================== */
+    case 'COMPUTED_FIELD':
+      if (!formula) {
+        validator.addSimple(
+          ValidationStage.GENERATION,
+          'Missing formula for COMPUTED_FIELD',
+          fieldPath,
+          config
+        );
+        return null;
+      }
+      try {
+        const values: Record<string, any> = {};
+        if (Array.isArray(dependsOn)) {
+          for (const dep of dependsOn) {
+            values[dep] = getNestedValue(contextData, dep);
+          }
+        }
+        // Unsafe eval alternative: new Function
+        // formula is expected like: "field1 + field2"
+        resolvedValue = new Function('values', `with(values){ return ${formula} }`)(values);
+      } catch (err) {
+        validator.addSimple(
+          ValidationStage.GENERATION,
+          `Failed to compute formula: ${err.message}`,
+          fieldPath,
+          config
+        );
+        return null;
+      }
+      break;
+
+    /* =========================
+       EXTERNAL API CALL
+    ========================== */
+    case 'EXTERNAL_API_CALL':
+      if (!url) {
+        validator.addSimple(
+          ValidationStage.GENERATION,
+          'Missing URL for EXTERNAL_API_CALL',
+          fieldPath,
+          config
+        );
+        return null;
+      }
+      try {
+        const response = await axios({
+          url,
+          method: httpMethod,
+          headers: headers || {},
+          data: reqBody || {},
+        });
+
+        if (responsePath) {
+          resolvedValue = getNestedValue(response.data, responsePath);
+        } else {
+          resolvedValue = response.data;
+        }
+      } catch (err: any) {
+        validator.add({
+          stage: ValidationStage.GENERATION,
+          fieldPath,
+          message: 'EXTERNAL_API_CALL failed',
+          value: inputValue,
+          meta: err.message,
+        });
+        return null;
+      }
+      break;
+
+    /* =========================
+       UNKNOWN SOURCE TYPE
+    ========================== */
+    default:
+      validator.addSimple(
+        ValidationStage.GENERATION,
+        `Unsupported sourceType: ${sourceType}`,
+        fieldPath,
+        config
+      );
+      return null;
+  }
+
+  /* =========================
+     APPLY TRANSFORM LAST
+  ========================== */
+  return applyTransformFn(resolvedValue, transformFn);
+}
+
+/* =========================
+   CONDITIONAL LOGIC HANDLER
+========================= */
+function resolveConditionalLogic(
+  inputValue: any,
+  conditions: any[],
+  validator: ValidationHandler,
+  fieldPath?: string
+): any {
+
+  if (!Array.isArray(conditions)) {
     validator.addSimple(
       ValidationStage.GENERATION,
-      'Missing generationType in mappingConfig',
+      'Invalid conditions format',
       fieldPath,
-      configObj
+      conditions
     );
     return null;
   }
 
-  switch (generationType) {
+  for (const condition of conditions) {
+    const { when, equals, then } = condition;
 
-    case 'DIRECT':
-    case 'TRANSFORM':
-      return value;
-
-    case 'INTERNAL_GENERATION':
-      return handleInternalGeneration(value, configObj, grpc, validator, fieldPath);
-
-    case 'UUID':
-      return sourceType === 'SYSTEM' ? uuidv4() : value;
-
-    default:
-      validator.addSimple(
-        ValidationStage.GENERATION,
-        `Unsupported generationType: ${generationType}`,
-        fieldPath,
-        configObj
-      );
-      return null;
-  }
-}
-
-async function handleInternalGeneration(
-  value: any,
-  config: any,
-  grpc: DynamicGrpcValidationService,
-  validator: ValidationHandler,
-  fieldPath?: string
-) {
-  if (!config?.resolver || value === undefined || value === null) return value;
-
-  const resolver = config.resolver;
-
-  if (resolver.type === 'GRPC') {
-    try {
-      const res = await grpc.verify(
-        resolver.service,
-        resolver.method,
-        { [resolver.param]: value },
-        resolver.method,
-        { returnData: true }
-      );
-
-      return resolver.responseKey ? res?.[resolver.responseKey] : res;
-    } catch (err) {
-      validator.add({
-        stage: ValidationStage.GENERATION,
-        fieldPath,
-        message: 'GRPC resolver failed',
-        value,
-        meta: err,
-      });
-      return null;
+    if (when === 'EQUALS' && inputValue === equals) {
+      return then;
     }
   }
 
-  return value;
+  return null;
 }
 
+/* =========================
+   TRANSFORM FUNCTION
+========================= */
+function applyTransformFn(value: any, transformFn?: string): any {
+  if (value === null || value === undefined || !transformFn) return value;
+
+  switch (transformFn) {
+    case 'to_upper':
+      return typeof value === 'string' ? value.toUpperCase() : value;
+    case 'to_lower':
+      return typeof value === 'string' ? value.toLowerCase() : value;
+    case 'trim':
+      return typeof value === 'string' ? value.trim() : value;
+    case 'number':
+      return Number(value);
+    case 'string':
+      return String(value);
+    default:
+      return value;
+  }
+}

@@ -173,20 +173,37 @@ export class TransformService {
         TRANSFORM FUNCTION
   ======================== */
   async transformData(internalData: any, mappings: any) {
-    //     internalData = {
-    //   "CorrelationId": "CORR-123456",
-    //   "BusinessType": "New Business",
-    //   "DealId": "DEAL-001",
-
-    //   "MakeId": "01726330-4527-429e-a8d6-77f78f36ba2a",
-    //   "ModelId": "4c6748f0-cac3-4352-a9c7-931420a41afc",
-    //   "VariantId":"06bf9bfb-f0dd-4d45-835f-b3a836f58969",
-    //   "RTOLocationId": "001a6957-0dbd-4a93-a7fd-497efc2de10f",
-
-    //   "ExShowRoomPrice": 1000000,
-    //   "ManufacturingYear": 2023,
-    //   "DeliveryOrRegistrationDate": "2025-01-01"
-    // }
+  //       internalData = {
+  //   "Uid": "CORR-123456",
+  //   "VendorCode": "Webnew",
+  //   "VendorUserId": "webagg",
+  //   "PolicyHeader": {
+  //     "PolicyStartDate": "30/12/2026",
+  //     "PolicyEndDate": "29/12/2029",
+  //     "AgentCode": "60001464",
+  //     "BranchCode": "10",
+  //     "MajorClass": "MOT",
+  //     "ContractType": "P13",
+  //     "METHOD": "ENQ",
+  //     "PolicyIssueType": "I",
+  //     "PolicyNo": "",
+  //     "ClientID": "",
+  //     "ReceiptNo":1
+  //   },
+  // "Vehicle": {
+  //     "TypeOfVehicle": "car",
+  //     "VehicleClass": "private",
+  //     "RTOCode": "DL01",
+  //     "Make": "01726330-4527-429e-a8d6-77f78f36ba2a",
+  //     "ModelCode": "4c6748f0-cac3-4352-a9c7-931420a41afc",
+  //     "RegistrationNo": "",
+  //     "RegistrationDate": "30/12/2024",
+  //     "ManufacturingYear": "2024",
+  //     "FuelType": "D"
+  //   }
+  
+      
+  // }
 
 
 
@@ -215,7 +232,6 @@ export class TransformService {
     // Use real incoming internalData in prod; here we assume it's passed in
     // Parse SOAP if required and validate required fields
     internalData = parseInput(internalData);
-
     const schemaRes = await this.safeCall<SchemaResponse>(
       () =>
         mappings.dataDirection === "request"
@@ -244,17 +260,10 @@ export class TransformService {
     if (schema?.jsonSchema && typeof schema.jsonSchema === "string") {
       schema.jsonSchema = JSON.parse(schema.jsonSchema);
     }
-    validateNoExtraFieldsStrict(
-      schema.jsonSchema,
-      internalData,
-      '',
-      this.validator
-    );
-    this.validator.throwIfAny();
 
-    validateRequiredFields(schema, internalData, this.validator);
-    this.validator.throwIfAny(); 
-  
+
+
+    // validateRequiredFields(schema, internalData,);
 
     const directionKey = mappings.dataDirection === "request" ? "Inbound" : "Outbound";
     const keyName = await this.safeCall<KeyValueStoreResponse>(
@@ -300,7 +309,6 @@ export class TransformService {
       dataDirectionItem.id
     );
     if ("stage" in mappingRes || !mappingRes.items?.length) return mappingRes;
-
     const mappingsWithFieldId = mappingRes.items.filter((item) => item.fieldId);
 
     const fieldDicts: FieldDictionary[] = (
@@ -311,28 +319,28 @@ export class TransformService {
       )
     ).filter((f) => f && !("stage" in f)) as FieldDictionary[];
 
-    let output = await this.mappingHandler.applyMappings(internalData, mappingRes.items, fieldDicts, schema);
+    let output = await this.mappingHandler.applyMappings(internalData, mappingRes.items,fieldDicts, schema);
 
-    for (const fd of fieldDicts) {
-      if (!fd.dataTypeId) continue;
-      const val = getValue(output, fd.name);
+    // for (const fd of fieldDicts) {
+    //   if (!fd.dataTypeId) continue;
+    //   const val = getValue(output, fd.name);
 
-      const kv = await this.safeCall<any>(
-        () => this.getApiEngineKeyValueStore(fd.dataTypeId!),
-        "DATATYPE",
-        fd.name
-      );
+    //   const kv = await this.safeCall<any>(
+    //     () => this.getApiEngineKeyValueStore(fd.dataTypeId!),
+    //     "DATATYPE",
+    //     fd.name
+    //   );
 
-      if ("stage" in kv) continue;
+    //   if ("stage" in kv) continue;
 
-      const typeName = kv?.keyName;
-      if (typeName && !validateDataType(val, typeName)) {
-        const parts = fd.name.split(".");
-        let current = output;
-        for (let i = 0; i < parts.length - 1; i++) current = current[parts[i]] ?? {};
-        current[parts[parts.length - 1]] = null;
-      }
-    }
+    //   const typeName = kv?.keyName;
+    //   if (typeName && !validateDataType(val, typeName)) {
+    //     const parts = fd.name.split(".");
+    //     let current = output;
+    //     for (let i = 0; i < parts.length - 1; i++) current = current[parts[i]] ?? {};
+    //     current[parts[parts.length - 1]] = null;
+    //   }
+    // }
     console.log("FINAL OUTPUT:", output);
 
     return output;
