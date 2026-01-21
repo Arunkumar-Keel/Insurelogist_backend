@@ -1,3 +1,13 @@
+process.on("unhandledRejection", (reason) => {
+  console.error("[API_ENGINE] UNHANDLED REJECTION", reason);
+  process.exit(1);
+});
+
+process.on("uncaughtException", (error) => {
+  console.error("[API_ENGINE] UNCAUGHT EXCEPTION", error);
+  process.exit(1);
+});
+
 import { NestFactory } from "@nestjs/core";
 import { ApiGatewayModule } from "./api-gateway.module";
 import { GlobalResponseInterceptor, GlobalExceptionFilter } from "@app/shared";
@@ -48,7 +58,7 @@ async function bootstrap() {
           errors: detailedErrors,
         });
       },
-    })
+    }),
   );
 
   app.useGlobalInterceptors(app.get(HttpLoggingInterceptor));
@@ -66,7 +76,7 @@ async function bootstrap() {
       { path: "uploads/(.*)", method: RequestMethod.ALL },
     ],
   });
-  
+
   const port = configService.get<number>("PORT") ?? 3000;
 
   SwaggerDocumentationConfig.setupSwagger(app);
