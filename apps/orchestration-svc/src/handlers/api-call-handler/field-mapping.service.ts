@@ -134,9 +134,9 @@ export class FieldMappingService {
         requestSchemaId: config.requestSchemaId,
         responseSchemaId: config.responseSchemaId,
       };
-
+      
       const output = await this.transformService.transformData(data, mappings);
-
+     
       // Validate output
       if (!output || typeof output !== "object") {
         throw new Error("Transform service returned invalid output");
@@ -150,14 +150,30 @@ export class FieldMappingService {
 
       return output;
     } catch (error) {
-      this.logger.error(`Failed to transform ${config.dataDirection} data`, {
+      const validationErrors = error.error?.errors || error.errors || [];
+
+       this.logger.error(`Failed to transform ${config.dataDirection} data`, {
         insurerRegistryId: config.insurerRegistryId,
         apiCategoryId: config.apiCategoryId,
         dataDirection: config.dataDirection,
         error: error.message,
+        validationErrors: validationErrors,
+        errorDetails: JSON.stringify(validationErrors, null, 2),
         stack: error.stack,
       });
 
+          if (validationErrors.length > 0) {
+        // Re-throw with validation errors attached
+        const enhancedError: any = new Error(
+          `Failed to transform ${config.dataDirection} data: ${error.message}`
+        );
+        enhancedError.name = error.name;
+        enhancedError.validationErrors = validationErrors;
+        enhancedError.error = error.error;
+        throw enhancedError;
+      }
+
+       
       ResponseFactory.internalError(
         `Failed to transform ${config.dataDirection} data: ${error.message}`
       );
