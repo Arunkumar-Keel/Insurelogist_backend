@@ -138,7 +138,7 @@ export class HttpClientService {
     authTypeName?: string
   ): Promise<HttpResponse> {
     const protocol = (protocolName || 'rest').toLowerCase();
-    
+          
     switch (protocol) {
       case 'rest':
         return this.executeRestRequest(endpoint, operation, data, retryPolicy, authTypeName);
@@ -240,85 +240,178 @@ export class HttpClientService {
     this.handleRequestError(lastError, retryCount);
   }
 
-  private async executeSoapRequest(
-    endpoint: ApiEndpointConfig,
-    operation: ApiOperationConfig,
-    data: Record<string, any>,
-    retryPolicy?: RetryPolicyConfig,
-    authTypeName?: string
-  ): Promise<HttpResponse> {
-    const axios = require('axios');
-    const startTime = Date.now();
+private async executeSoapRequest(
+  endpoint: ApiEndpointConfig,
+  operation: ApiOperationConfig,
+  data: Record<string, any>,
+  retryPolicy?: RetryPolicyConfig,
+  authTypeName?: string
+): Promise<HttpResponse> {
+  const axios = require('axios');
+  const startTime = Date.now();
 
-    if (!operation.soapAction) {
-      ResponseFactory.validationError(
-        [{ code: 'SOAP_ACTION_MISSING', message: 'SOAP action is required for SOAP requests' }],
-        'Invalid SOAP configuration'
-      );
-    }
-
-    // Build SOAP envelope from JSON data
-    const soapEnvelope = this.buildSoapEnvelope(operation.soapAction, data);
-
-    this.logger.debug(`Making SOAP request`, {
-      url: endpoint.endpointUrl,
-      soapAction: operation.soapAction,
-      envelopeLength: soapEnvelope.length
-    });
-
-    let lastError: any;
-    const maxRetries = retryPolicy?.maxRetries || 3;
-    let retryCount = 0;
-
-    for (let attempt = 0; attempt <= maxRetries; attempt++) {
-      try {
-        const response = await axios.post(endpoint.endpointUrl, soapEnvelope, {
-          headers: {
-            'Content-Type': 'text/xml;charset=UTF-8',
-            'SOAPAction': operation.soapAction,
-            ...this.buildHeaders(endpoint, operation, authTypeName)
-          },
-          timeout: endpoint.timeoutMs || 30000,
-          validateStatus: () => true
-        });
-
-        this.logger.debug(`SOAP request completed`, {
-          statusCode: response.status,
-          duration: Date.now() - startTime,
-          responseLength: response.data?.length
-        });
-
-        // Parse SOAP XML response to JSON
-        const jsonBody = this.parseSoapResponseToJson(response.data);
-
-        return {
-          statusCode: response.status,
-          headers: response.headers || {},
-          body: jsonBody, // ✅ Always returns JSON
-          duration: Date.now() - startTime,
-          retryCount
-        };
-      } catch (error) {
-        lastError = error;
-        retryCount = attempt;
-
-        if (attempt < maxRetries && this.isRetryableError(error)) {
-          const delay = this.calculateBackoff(attempt, retryPolicy);
-          this.logger.warn(`SOAP request failed, retrying in ${delay}ms`, {
-            attempt: attempt + 1,
-            maxRetries,
-            error: error.message
-          });
-          await this.sleep(delay);
-          continue;
-        }
-        break;
-      }
-    }
-
-    this.handleRequestError(lastError, retryCount);
+  if (!operation.soapAction) {
+    ResponseFactory.validationError(
+      [{ code: 'SOAP_ACTION_MISSING', message: 'SOAP action is required for SOAP requests' }],
+      'Invalid SOAP configuration'
+    );
   }
 
+  // Build SOAP envelope from JSON data
+  const soapEnvelope = this.buildSoapEnvelope(operation.soapAction, data);
+
+  this.logger.debug(`Making SOAP request`, {
+    url: endpoint.endpointUrl,
+    soapAction: operation.soapAction,
+    envelopeLength: soapEnvelope.length
+  });
+
+  // Log the SOAP request envelope
+  console.log('📤 SOAP Request Envelope:', soapEnvelope);
+
+  // Build headers once to log them
+  const baseHeaders = this.buildHeaders(endpoint, operation, authTypeName);
+  delete baseHeaders['Content-Type']; // Remove to avoid conflict with SOAP's text/xml
+
+  console.log('📋 SOAP Request Headers:', {
+    'Content-Type': 'text/xml;charset=UTF-8',
+    'SOAPAction': operation.soapAction,
+    ...baseHeaders
+  });
+
+  let lastError: any;
+  const maxRetries = retryPolicy?.maxRetries || 3;
+  let retryCount = 0;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const response = await axios.post(endpoint.endpointUrl, soapEnvelope, {
+        headers: {
+          'Content-Type': 'text/xml;charset=UTF-8',
+          'SOAPAction': operation.soapAction,
+          ...baseHeaders
+        },
+        timeout: endpoint.timeoutMs || 30000,
+        validateStatus: () => true
+      });
+
+      // Log raw SOAP response
+      console.log('SOAP Raw Response:', {
+        statusCode: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+        data: response.data
+      });
+
+      this.logger.log(`SOAP request completed`, {
+        statusCode: response.status,
+        statusText: response.statusText,
+        duration: Date.now() - startTime,
+        responseLength: response.data?.length,
+        retryCount,
+        attempt: attempt + 1
+      });
+
+      // Log response headers
+      this.logger.debug(`SOAP response headers`, {
+        headers: response.headers
+      });
+
+      // Parse SOAP XML response to JSON
+      const jsonBody = this.parseSoapResponseToJson(response.data);
+
+      // Log parsed JSON response
+      console.log('SOAP Parsed JSON Response:', JSON.stringify(jsonBody, null, 2));
+
+      this.logger.log(`SOAP response parsed successfully`, {
+        statusCode: response.status,
+        parsedBodyKeys: Object.keys(jsonBody),
+        duration: Date.now() - startTime
+      });
+
+      // Log complete response object
+      const httpResponse: HttpResponse = {
+        statusCode: response.status,
+        headers: response.headers || {},
+        body: jsonBody,
+        duration: Date.now() - startTime,
+        retryCount
+      };
+
+      console.log('Final HTTP Response Object:', JSON.stringify(httpResponse, null, 2));
+
+      this.logger.log(`SOAP request fully processed`, {
+        statusCode: httpResponse.statusCode,
+        bodyKeys: Object.keys(httpResponse.body),
+        duration: httpResponse.duration,
+        retryCount: httpResponse.retryCount
+      });
+
+      return httpResponse;
+
+    } catch (error) {
+      lastError = error;
+      retryCount = attempt;
+
+      // Log error details
+      console.error(' SOAP Request Error:', {
+        attempt: attempt + 1,
+        maxRetries,
+        error: error.message,
+        errorCode: error.code,
+        errorResponse: error.response?.data,
+        errorStatus: error.response?.status,
+        stack: error.stack
+      });
+
+      this.logger.error(`SOAP request failed`, {
+        attempt: attempt + 1,
+        maxRetries,
+        error: error.message,
+        errorCode: error.code,
+        statusCode: error.response?.status,
+        responseData: error.response?.data,
+        duration: Date.now() - startTime
+      });
+
+      if (attempt < maxRetries && this.isRetryableError(error)) {
+        const delay = this.calculateBackoff(attempt, retryPolicy);
+        
+        this.logger.warn(`SOAP request failed, retrying in ${delay}ms`, {
+          attempt: attempt + 1,
+          maxRetries,
+          error: error.message,
+          nextRetryDelay: delay
+        });
+
+        console.warn(`⚠️  Retrying SOAP request in ${delay}ms (attempt ${attempt + 1}/${maxRetries})`);
+        
+        await this.sleep(delay);
+        continue;
+      }
+      break;
+    }
+  }
+
+  // Log final failure
+  console.error('💥 SOAP Request Failed After All Retries:', {
+    totalRetries: retryCount,
+    maxRetries,
+    finalError: lastError.message,
+    errorDetails: lastError.response?.data,
+    duration: Date.now() - startTime
+  });
+
+  this.logger.error(`SOAP request exhausted all retries`, {
+    retryCount,
+    maxRetries,
+    error: lastError.message,
+    errorCode: lastError.code,
+    duration: Date.now() - startTime
+  });
+
+  this.handleRequestError(lastError, retryCount);
+}
   private async executeGraphqlRequest(
     endpoint: ApiEndpointConfig,
     operation: ApiOperationConfig,
