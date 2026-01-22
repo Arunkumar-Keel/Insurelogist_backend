@@ -133,11 +133,20 @@ export class ApiCallHandler implements IApiCallHandler {
         );
       }
 
+  const insurerRegistryId =
+  workflowStep?.config?.executionContext?.insurerRegistryId;
+
+    if (!insurerRegistryId) {
+    ResponseFactory.internalError(
+    "Insurer registry ID missing in workflow execution context",
+     );
+    }
+
       // Step 9: Transform Response
       const transformedResponse =
         await this.fieldMappingService.transformResponse(
           response.body,
-          apiOperation.apiRegistryId,
+          insurerRegistryId,
           apiOperation.apiCategoryId,
           apiOperation.responseSchemaId ?? "",
         );
