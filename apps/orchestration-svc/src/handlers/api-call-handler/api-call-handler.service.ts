@@ -65,7 +65,8 @@ export class ApiCallHandler implements IApiCallHandler {
 
       // Step 2: Load API Operation
       apiOperation = await this.loadApiOperationFromBinding(binding);
-
+        console.log('apiOperationapiOperation', apiOperation);
+        
       // Step 3: Load API Endpoint
       const apiEndpoint = await this.loadApiEndpoint(
         apiOperation.apiEndpointId,
@@ -75,7 +76,7 @@ export class ApiCallHandler implements IApiCallHandler {
       const protocolName = await this.resolveKeyValueName(
         apiOperation.protocolId,
       );
-
+      
       const authTypeName = apiEndpoint.authTypeId
         ? await this.resolveKeyValueName(apiEndpoint.authTypeId)
         : undefined;
@@ -436,6 +437,8 @@ export class ApiCallHandler implements IApiCallHandler {
         "API operation",
         { returnData: true },
       );
+      console.log('resultresultresult', result);
+      
 
       if (!result) {
         ResponseFactory.notFound(
@@ -627,11 +630,11 @@ export class ApiCallHandler implements IApiCallHandler {
         { id: kvId },
       );
 
-      if (!result || !result.keyName) {
+      if (!result || !result.code) {
         ResponseFactory.internalError(`Key-value entry not found: ${kvId}`);
       }
 
-      return result.keyName.toLowerCase();
+      return result.code;
     } catch (error) {
       this.logger.error(`Failed to resolve key-value name`, {
         kvId,
