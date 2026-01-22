@@ -2,148 +2,319 @@ import { getValue, normalizeFieldPath } from "./utils/path-utils";
 import { validateDataType } from "./utils/datatype.handler";
 import { DataTransformerService } from "@app/shared/data-transformers/data-tranformer.service";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
-import { resolveByGenerationType } from "./utils/generation-type.resolver";
+import {  resolveBySourceType } from "./utils/generation-type.resolver";
 import { ValidationHandler } from "../validation-handler/validation.handler";
+import { ResponseFactory } from "@app/shared";
 
 export class MappingHandler {
   constructor(
     private readonly dataTransformer: DataTransformerService,
     private readonly grpcService: DynamicGrpcValidationService,
     private readonly validator: ValidationHandler
-  ) {}
+  ) { }
 
- async applyMappings(internalData: any, mappingRes: any[], fieldDicts: any[], schema: any) {
+  // async applyMappings(
+  //   internalData: any,
+  //   mappingRes: any[],
+  //   fieldDicts: any[],
+  //   schema: any
+  // ) {
+  //   const output: any = {};
+
+
+  //   const consumedPaths = new Set<string>();
+
+  //   const fieldDictMap = new Map<string, any>();
+  //   for (const fd of fieldDicts) {
+  //     fieldDictMap.set(fd.id, fd);
+  //   }
+
+  //   for (const record of mappingRes) {
+  //     const { fieldId, externalFieldPath, transformFnId, mappingConfig } = record;
+
+  //     if (!externalFieldPath) continue;
+
+  //     let targetPath = externalFieldPath;
+
+  //     let value;
+
+  //     if (fieldId) {
+  //       const externalKey = externalFieldPath.split('.').at(-1)?.toLowerCase();
+
+  //       const parentPath = externalFieldPath.includes('.') ? externalFieldPath.split('.').slice(0, -1).join('.') : '';
+  //       let parentObj = getValue(internalData, parentPath);
+
+  //       if (!parentObj) {
+  //         const findNested = (obj: any): any => {
+  //           if (!obj || typeof obj !== 'object') return undefined;
+  //           if (externalKey && Object.keys(obj).some(k => k.toLowerCase() === externalKey)) return obj;
+  //           for (const key of Object.keys(obj)) {
+  //             const val = findNested(obj[key]);
+  //             if (val) return val;
+  //           }
+  //           return undefined;
+  //         };
+  //         parentObj = findNested(internalData);
+  //       }
+
+  //       if (parentObj && typeof parentObj === 'object') {
+  //         const exactKey = Object.keys(parentObj).find(k => k.toLowerCase() === externalKey);
+  //         if (exactKey) {
+  //           value = parentObj[exactKey];
+  //         } else {
+  //           const fuzzyKey = Object.keys(parentObj).find(
+  //             k => externalKey?.includes(k.toLowerCase()) || k.toLowerCase().includes(externalKey || '')
+  //           );
+  //           value = fuzzyKey ? parentObj[fuzzyKey] : undefined;
+  //         }
+  //       }
+  //     } else {
+  //       const externalKey = externalFieldPath.split('.').at(-1)?.toLowerCase();
+
+  //       const findNested = (obj: any): any => {
+  //         if (!obj || typeof obj !== 'object') return undefined;
+  //         if (Object.keys(obj).some(k => k.toLowerCase() === externalKey)) return obj;
+  //         for (const key of Object.keys(obj)) {
+  //           const val = findNested(obj[key]);
+  //           if (val) return val;
+  //         }
+  //         return undefined;
+  //       };
+
+  //       const parentObj = findNested(internalData);
+
+  //       if (parentObj) {
+  //         const exactKey = Object.keys(parentObj).find(k => k.toLowerCase() === externalKey);
+  //         value = exactKey ? parentObj[exactKey] : undefined;
+  //       } else {
+  //         const normalizedPath = normalizeFieldPath(externalFieldPath, internalData);
+  //         value = getValue(internalData, normalizedPath);
+  //       }
+  //     }
+
+
+  //     value = await resolveByGenerationType(
+  //       value,
+  //       mappingConfig,
+  //       this.grpcService,
+  //       this.validator,
+  //       targetPath
+  //     );
+
+  //     if (transformFnId) {
+  //       const fnResp: any = await this.grpcService.verify(
+  //         "api_engine",
+  //         "getTransformFnDictionary",
+  //         { id: transformFnId },
+  //         "TransformFnDictionary",
+  //         { returnData: true }
+  //       );
+
+  //       if (fnResp?.code) {
+  //         value = await this.dataTransformer.transform(value, fnResp.code, {});
+  //       }
+  //     }
+
+  //     this.setNestedValue(output, targetPath, value ?? "");
+
+  //     consumedPaths.add(externalFieldPath);
+  //     consumedPaths.add(targetPath);
+  //   }
+
+
+
+  //   return output;
+  // }
+
+async applyMappings(
+  internalData: any,
+  mappingRes: any[],
+  fieldDicts: any[],
+  schema: any
+) {
   const output: any = {};
-  
-  const schemaProperties = schema?.jsonSchema?.properties || {};
-  const allSchemaPaths = this.getAllSchemaPaths(schemaProperties);
-  
-  // Create a map of fieldId to fieldDictionary for quick lookup
-  const fieldDictMap = new Map();
+
+  const consumedPaths = new Set<string>();
+
+  // FieldDictionary map
+  const fieldDictMap = new Map<string, any>();
   for (const fd of fieldDicts) {
     fieldDictMap.set(fd.id, fd);
   }
-  
-  // Process ALL mapping records
-  for (const mappingRecord of mappingRes) {
-    const { fieldId, transformFnId } = mappingRecord;
-    let targetField: string;
+
+  for (const record of mappingRes) {
+    const { fieldId, externalFieldPath, transformFnId, mappingConfig } = record;
+
+    if (!externalFieldPath) continue;
+
+    const targetPath = externalFieldPath;
     let value: any;
-    
+
+    /* =========================
+       VALUE EXTRACTION
+    ========================== */
     if (fieldId) {
-      const fd = fieldDictMap.get(fieldId);
-      if (!fd) continue;
-      
-      targetField = fd.name; 
-      const normalized = normalizeFieldPath(fd.name, internalData);
-      value = getValue(internalData, normalized);
+      const externalKey = externalFieldPath.split(".").at(-1)?.toLowerCase();
+
+      const parentPath = externalFieldPath.includes(".")
+        ? externalFieldPath.split(".").slice(0, -1).join(".")
+        : "";
+
+      let parentObj = getValue(internalData, parentPath);
+
+      if (!parentObj) {
+        const findNested = (obj: any): any => {
+          if (!obj || typeof obj !== "object") return undefined;
+          if (
+            externalKey &&
+            Object.keys(obj).some((k) => k.toLowerCase() === externalKey)
+          ) {
+            return obj;
+          }
+          for (const key of Object.keys(obj)) {
+            const val = findNested(obj[key]);
+            if (val) return val;
+          }
+          return undefined;
+        };
+        parentObj = findNested(internalData);
+      }
+
+      if (parentObj && typeof parentObj === "object") {
+        const exactKey = Object.keys(parentObj).find(
+          (k) => k.toLowerCase() === externalKey
+        );
+
+        if (exactKey) {
+          value = parentObj[exactKey];
+        } else {
+          const fuzzyKey = Object.keys(parentObj).find(
+            (k) =>
+              externalKey?.includes(k.toLowerCase()) ||
+              k.toLowerCase().includes(externalKey || "")
+          );
+          value = fuzzyKey ? parentObj[fuzzyKey] : undefined;
+        }
+      }
     } else {
-    
-      targetField =  mappingRecord.externalFieldPath;
-      
-      if (!targetField) continue;
-      const sourceField = targetField; 
-      const normalized = normalizeFieldPath(sourceField, internalData);
-      value = getValue(internalData, normalized);
-    }
-    
-    // Apply generation type resolution
-    // value = await resolveByGenerationType(value, mappingRecord.mappingConfig, this.grpcService);
-    value = await resolveByGenerationType(
-  value,
-  mappingRecord.mappingConfig,
-  this.grpcService,
-  this.validator,
-  targetField
-);
+      const externalKey = externalFieldPath.split(".").at(-1)?.toLowerCase();
 
-    let transformedValue = value;
+      const findNested = (obj: any): any => {
+        if (!obj || typeof obj !== "object") return undefined;
+        if (
+          Object.keys(obj).some((k) => k.toLowerCase() === externalKey)
+        ) {
+          return obj;
+        }
+        for (const key of Object.keys(obj)) {
+          const val = findNested(obj[key]);
+          if (val) return val;
+        }
+        return undefined;
+      };
 
-    // Apply transform function if available
-    if (transformFnId) {
-      const fnResp: any = await this.grpcService.verify(
-        "api_engine",
-        "getTransformFnDictionary",
-        { id: transformFnId },
-        "TransformFnDictionary",
-        { returnData: true }
-      );
+      const parentObj = findNested(internalData);
 
-      const code = fnResp?.code;
-      const meta = await this.dataTransformer.transform(value, code, {});
-      transformedValue = meta;
-    }
-
-    // For records with fieldId, validate data type
-    if (fieldId) {
-      const fd = fieldDictMap.get(fieldId);
-      if (fd?.dataTypeId && !validateDataType(transformedValue, fd.dataTypeId)) {
-        transformedValue = null;
+      if (parentObj) {
+        const exactKey = Object.keys(parentObj).find(
+          (k) => k.toLowerCase() === externalKey
+        );
+        value = exactKey ? parentObj[exactKey] : undefined;
+      } else {
+        const normalizedPath = normalizeFieldPath(
+          externalFieldPath,
+          internalData
+        );
+        value = getValue(internalData, normalizedPath);
       }
     }
-        this.setNestedValue(output, targetField, transformedValue ?? "");
-  }
 
-  for (const path of allSchemaPaths) {
-    if (this.getValue(output, path) !== undefined) continue;
-    
-    const normalized = normalizeFieldPath(path, internalData);
-    const value = getValue(internalData, normalized);
-        if (value !== undefined) {
-      this.setNestedValue(output, path, value);
+    /* =========================
+       DATATYPE CHECK (FIRST)
+       Only if fieldId exists
+    ========================== */
+    if (fieldId) {
+      const fieldDict = fieldDictMap.get(fieldId);
+
+      if (fieldDict?.dataTypeId) {
+        const kvResp: any = await this.grpcService.verify(
+          "api_engine",
+          "getApiEngineKeyValueStore",
+          { id: fieldDict.dataTypeId },
+          "getApiEngineKeyValueStore",
+          { returnData: true }
+        );
+
+        const dataTypeCode = kvResp?.code || kvResp?.keyName;
+
+       if (dataTypeCode && value !== undefined && value !== null && value !== "") {
+  if (!validateDataType(value, dataTypeCode)) {
+    return ResponseFactory.badRequest(
+      `Datatype validation failed for field "${targetPath}". ` +
+      `Expected ${dataTypeCode}, but received value: ${JSON.stringify(value)}`
+    );
+  }
+}
+
+      }
     }
+
+    /* =========================
+       GENERATION LOGIC
+    ========================== */
+    value = await resolveBySourceType(
+      value,
+      mappingConfig,
+      this.grpcService,
+      this.validator,
+      targetPath
+    );
+
+    /* =========================
+       TRANSFORM FUNCTION
+    ========================== */
+    // if (transformFnId) {
+    //   const fnResp: any = await this.grpcService.verify(
+    //     "api_engine",
+    //     "getTransformFnDictionary",
+    //     { id: transformFnId },
+    //     "TransformFnDictionary",
+    //     { returnData: true }
+    //   );
+
+    //   if (fnResp?.code) {
+    //     value = await this.dataTransformer.transform(value, fnResp.code, {});
+    //   }
+    // }
+
+    /* =========================
+       SET OUTPUT
+    ========================== */
+    this.setNestedValue(output, targetPath, value ?? "");
+
+    consumedPaths.add(externalFieldPath);
+    consumedPaths.add(targetPath);
   }
 
   return output;
 }
-private getAllSchemaPaths(properties: any, prefix: string = '', paths: string[] = []): string[] {
-  for (const key of Object.keys(properties)) {
-    const path = prefix ? `${prefix}.${key}` : key;
-    paths.push(path);
-    
-    const prop = properties[key];
-    if (prop.properties && typeof prop.properties === 'object') {
-      this.getAllSchemaPaths(prop.properties, path, paths);
-    }
-  }
-  return paths;
-}
 
-private setNestedValue(obj: any, path: string, value: any): void {
-  const parts = path.split('.');
-  let current = obj;
-  
-  for (let i = 0; i < parts.length; i++) {
-    const key = parts[i];
-    if (i === parts.length - 1) {
-      current[key] = value;
-    } else {
-      if (!current[key] || typeof current[key] !== 'object') {
-        current[key] = {};
+  private setNestedValue(obj: any, path: string, value: any): void {
+    const parts = path.split('.');
+    let current = obj;
+
+    for (let i = 0; i < parts.length; i++) {
+      const key = parts[i];
+      if (i === parts.length - 1) {
+        current[key] = value;
+      } else {
+        if (!current[key] || typeof current[key] !== 'object') {
+          current[key] = {};
+        }
+        current = current[key];
       }
-      current = current[key];
     }
   }
-}
-private getValue(obj: any, path: string): any {
-  if (!obj || !path) return undefined;
-
-  const normalized = path.replace(/\[(\d+)\]/g, '.$1');
-  const keys = normalized.split('.');
-
-  let current = obj;
-  for (const k of keys) {
-    if (current == null) return undefined;
-    if (Array.isArray(current)) {
-      const index = Number(k);
-      if (isNaN(index)) return undefined;
-      current = current[index];
-    } else {
-      current = current[k];
-    }
-  }
-
-  return current;
-}
+ 
 
 }

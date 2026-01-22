@@ -201,6 +201,7 @@ export class InsurerVariantService {
       if (meta?.authorization) {
         await this.auditHelper.log({
           entityTypeId: 'insurerVariant',
+          entityId:id,
           actionDesc: "VIEW",
           sourceService: "motor-insurance-svc",
           severity: "INFO",
@@ -228,6 +229,7 @@ export class InsurerVariantService {
       if (meta?.authorization) {
         await this.auditHelper.log({
           entityTypeId: 'insurerVariant',
+          entityId:id,
           actionDesc: "VIEW",
           sourceService: "motor-insurance-svc",
           severity: "ERROR",
@@ -344,6 +346,7 @@ export class InsurerVariantService {
       await this.auditHelper
         .log({
           entityTypeId: 'insurerVariant',
+          entityId:id,
           actionDesc: "UPDATE",
           sourceService: "motor-insurance-svc",
           severity: "INFO",
@@ -371,6 +374,7 @@ export class InsurerVariantService {
       await this.auditHelper
         .log({
           entityTypeId: 'insurerVariant',
+          entityId:id,
           actionDesc: "UPDATE",
           sourceService: "motor-insurance-svc",
           severity: "ERROR",
@@ -630,6 +634,7 @@ export class InsurerVariantService {
       await this.auditHelper
         .log({
           entityTypeId: 'insurerVariant',
+          entityId: foundIds.join(','),
           actionDesc: "DELETE",
           sourceService: "motor-insurance-svc",
           severity: "INFO",
@@ -648,6 +653,7 @@ export class InsurerVariantService {
       await this.auditHelper
         .log({
           entityTypeId: 'insurerVariant',
+          entityId: Array.isArray(ids) ? ids.join(",") : ids,
           actionDesc: "DELETE",
           sourceService: "motor-insurance-svc",
           severity: "INFO",
