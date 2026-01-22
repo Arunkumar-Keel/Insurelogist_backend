@@ -174,90 +174,145 @@ export class InsurerMakeService {
     deleted?: boolean;
     dropdown?: boolean;
   }) {
-    const {
-      page,
-      limit,
-      searchTerm,
-      sortBy = "createdAt",
-      sortOrder = "desc",
-      active,
-      deleted = false,
-      dropdown = false,
-    } = filters;
+    try {
+      const {
+        page,
+        limit,
+        searchTerm,
+        sortBy = "createdAt",
+        sortOrder = "desc",
+        active,
+        deleted = false,
+        dropdown = false,
+      } = filters;
 
-    const validatedPage = Math.max(1, page || 1);
-    const validatedLimit = Math.max(1, limit || 10);
-    const skip = (validatedPage - 1) * validatedLimit;
+      const validatedPage = Math.max(1, page || 1);
+      const validatedLimit = Math.max(1, limit || 10);
+      const skip = (validatedPage - 1) * validatedLimit;
 
-    const where: any = { isDeleted: false };
-    if (active !== undefined) where.isActive = active;
+      const where: any = { isDeleted: false };
+      if (active !== undefined) where.isActive = active;
 
-    if (searchTerm) {
-      where.OR = [
-        { name: { contains: searchTerm, mode: "insensitive" } },
-        { code: { contains: searchTerm, mode: "insensitive" } },
-      ];
-    }
+      if (searchTerm) {
+        where.OR = [
+          { name: { contains: searchTerm, mode: "insensitive" } },
+          { code: { contains: searchTerm, mode: "insensitive" } },
+        ];
+      }
 
-    // ========== DROPDOWN MODE ==========
-    if (dropdown) {
-      const items = await this.repo.findAll("insurerMake", {
-        skip: 0,
-        take: 50, // Fixed limit for dropdown
-        where,
-        orderBy: { [sortBy]: sortOrder },
-        select: {
-          id: true,
-          name: true,
-          gInsurerId: true,
-          mMakeId: true,
-        },
-      });
+      // ========== DROPDOWN MODE ==========
+      if (dropdown) {
+        const items = await this.repo.findAll("insurerMake", {
+          skip: 0,
+          take: 50, // Fixed limit for dropdown
+          where,
+          orderBy: { [sortBy]: sortOrder },
+          select: {
+            id: true,
+            name: true,
+            gInsurerId: true,
+            mMakeId: true,
+          },
+        });
 
-      // Validate and filter dropdown items
-      const processedItems = (
-        await Promise.all(
-          items.map(async (item: any) => {
-            try {
-              const [insurer, make] = await Promise.all([
-                this.grpcValidator.verify(
-                  "masters",
-                  "GetInsurer",
-                  { id: item.gInsurerId },
-                  "insurer master",
-                  { returnData: true }
-                ).catch(() => null),
-                this.grpcValidator.verify(
-                  "masters",
-                  "GetMake",
-                  { id: item.mMakeId },
-                  "vehicle make",
-                  { returnData: true }
-                ).catch(() => null),
-              ]);
+        // Validate and filter dropdown items
+        const processedItems = (
+          await Promise.all(
+            items.map(async (item: any) => {
+              try {
+                const [insurer, make] = await Promise.all([
+                  this.grpcValidator.verify(
+                    "masters",
+                    "GetInsurer",
+                    { id: item.gInsurerId },
+                    "insurer master",
+                    { returnData: true }
+                  ).catch(() => null),
+                  this.grpcValidator.verify(
+                    "masters",
+                    "GetMake",
+                    { id: item.mMakeId },
+                    "vehicle make",
+                    { returnData: true }
+                  ).catch(() => null),
+                ]);
 
-              if (!insurer || !make) {
+                if (!insurer || !make) {
+                  this.logger.debug(
+                    {
+                      action: "SKIP_MAKE_DROPDOWN",
+                      makeId: item.id,
+                      hasInsurer: !!insurer,
+                      hasMake: !!make,
+                    },
+                    "Skipping make with missing dependencies in dropdown"
+                  );
+                  return null;
+                }
+
+                return { id: item.id, name: item.name };
+              } catch (error: any) {
                 this.logger.debug(
                   {
-                    action: "SKIP_MAKE_DROPDOWN",
+                    action: "SKIP_MAKE_DROPDOWN_ERROR",
                     makeId: item.id,
-                    hasInsurer: !!insurer,
-                    hasMake: !!make,
+                    error: error.message,
                   },
-                  "Skipping make with missing dependencies in dropdown"
+                  "Skipping make due to validation error"
+                );
+                return null;
+              }
+            })
+          )
+        ).filter(Boolean);
+
+        return {
+          items: processedItems,
+          totalItems: processedItems.length,
+          totalPages: 0,
+          currentPage: 0,
+        };
+      }
+
+      // ========== NON-DROPDOWN MODE ==========
+      // Fetch all items first
+      const allItems = await this.repo.findAll("insurerMake", {
+        skip: 0,
+        take: undefined, // Get all
+        where,
+        orderBy: { [sortBy]: sortOrder },
+      });
+
+      // Enrich and filter ALL items
+      const allEnrichedItems = (
+        await Promise.all(
+          allItems.map(async (item: any) => {
+            try {
+              const enriched = await this.enrichMake(item);
+
+              // Check if essential related data exists
+              if (!enriched.gInsurerName || !enriched.gVehicleMake) {
+                this.logger.debug(
+                  {
+                    action: "SKIP_MAKE_LIST",
+                    makeId: item.id,
+                    hasInsurerName: !!enriched.gInsurerName,
+                    hasVehicleMake: !!enriched.gVehicleMake,
+                  },
+                  "Skipping make with missing essential data"
                 );
                 return null;
               }
 
-              return { id: item.id, name: item.name };
+              return enriched;
             } catch (error: any) {
               this.logger.debug(
                 {
-                  action: "SKIP_MAKE_DROPDOWN_ERROR",
+                  action: "SKIP_MAKE_LIST_ERROR",
                   makeId: item.id,
                   error: error.message,
                 },
-                "Skipping make due to validation error"
+                "Skipping make due to enrichment error"
               );
               return null;
             }
@@ -265,72 +320,32 @@ export class InsurerMakeService {
         )
       ).filter(Boolean);
 
+      // Apply pagination on filtered items
+      const totalItems = allEnrichedItems.length;
+      const startIndex = skip;
+      const endIndex = skip + validatedLimit;
+      const paginatedItems = allEnrichedItems.slice(startIndex, endIndex);
+
       return {
-        items: processedItems,
-        totalItems: processedItems.length,
-        totalPages: 0,
-        currentPage: 0,
+        items: paginatedItems,
+        totalItems,
+        totalPages: Math.ceil(totalItems / validatedLimit),
+        currentPage: validatedPage,
       };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_INSURER_MAKE_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+
+        },
+        "Error occurred while listing insurer make"
+      );
+
+      throw error;
     }
-
-    // ========== NON-DROPDOWN MODE ==========
-    // Fetch all items first
-    const allItems = await this.repo.findAll("insurerMake", {
-      skip: 0,
-      take: undefined, // Get all
-      where,
-      orderBy: { [sortBy]: sortOrder },
-    });
-
-    // Enrich and filter ALL items
-    const allEnrichedItems = (
-      await Promise.all(
-        allItems.map(async (item: any) => {
-          try {
-            const enriched = await this.enrichMake(item);
-
-            // Check if essential related data exists
-            if (!enriched.gInsurerName || !enriched.gVehicleMake) {
-              this.logger.debug(
-                {
-                  action: "SKIP_MAKE_LIST",
-                  makeId: item.id,
-                  hasInsurerName: !!enriched.gInsurerName,
-                  hasVehicleMake: !!enriched.gVehicleMake,
-                },
-                "Skipping make with missing essential data"
-              );
-              return null;
-            }
-
-            return enriched;
-          } catch (error: any) {
-            this.logger.debug(
-              {
-                action: "SKIP_MAKE_LIST_ERROR",
-                makeId: item.id,
-                error: error.message,
-              },
-              "Skipping make due to enrichment error"
-            );
-            return null;
-          }
-        })
-      )
-    ).filter(Boolean);
-
-    // Apply pagination on filtered items
-    const totalItems = allEnrichedItems.length;
-    const startIndex = skip;
-    const endIndex = skip + validatedLimit;
-    const paginatedItems = allEnrichedItems.slice(startIndex, endIndex);
-
-    return {
-      items: paginatedItems,
-      totalItems,
-      totalPages: Math.ceil(totalItems / validatedLimit),
-      currentPage: validatedPage,
-    };
   }
 
 

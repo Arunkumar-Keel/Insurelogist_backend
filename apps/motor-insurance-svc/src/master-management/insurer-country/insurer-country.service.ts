@@ -252,67 +252,83 @@ export class InsurerCountryService {
     searchTerm?: string,
     dropdown: boolean = false
   ) {
-    const parsedPage = page && page > 0 ? Number(page) : 0;
-    const parsedLimit = limit && limit > 0 ? Number(limit) : 0;
+    try {
+      const parsedPage = page && page > 0 ? Number(page) : 0;
+      const parsedLimit = limit && limit > 0 ? Number(limit) : 0;
 
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: "insurerCountry",
-      filters,
-      sortBy,
-      sortOrder,
-      searchTerm,
-      page: parsedPage,
-      limit: parsedLimit,
-      dropdown,
-    });
-
-    let items: any[];
-    let total: number;
-
-    if (dropdown) {
-      items = await this.repo.findAll("insurerCountry", {
-        where,
-        orderBy,
-        take,
-        skip,
-        select,
+      const { where, orderBy, take, skip, select } = buildQueryOptions({
+        entityName: "insurerCountry",
+        filters,
+        sortBy,
+        sortOrder,
+        searchTerm,
+        page: parsedPage,
+        limit: parsedLimit,
+        dropdown,
       });
-      total = items.length;
-    } else {
-      [items, total] = await this.prisma.$transaction([
-        this.prisma.insurerCountry.findMany({
+
+      let items: any[];
+      let total: number;
+
+      if (dropdown) {
+        items = await this.repo.findAll("insurerCountry", {
           where,
           orderBy,
           take,
           skip,
-        }),
-        this.prisma.insurerCountry.count({ where }),
-      ]);
-    }
+          select,
+        });
+        total = items.length;
+      } else {
+        [items, total] = await this.prisma.$transaction([
+          this.prisma.insurerCountry.findMany({
+            where,
+            orderBy,
+            take,
+            skip,
+          }),
+          this.prisma.insurerCountry.count({ where }),
+        ]);
+      }
 
-    const enrichmentResults = await Promise.allSettled(
-      items.map((country) => this.enrichCountryItem(country))
-    );
-
-    const enrichedItems = enrichmentResults
-      .filter(
-        (result): result is PromiseFulfilledResult<any> =>
-          result.status === "fulfilled"
-      )
-      .map((result) => result.value)
-      .filter(
-        (item) =>
-          !(item.gInsurerId && !item.gInsurerName) &&
-          !(item.gCountryId && !item.gCountryName)
+      const enrichmentResults = await Promise.allSettled(
+        items.map((country) => this.enrichCountryItem(country))
       );
 
-    return {
-      items: enrichedItems,
-      total,
-      currentPage: parsedPage,
-      totalPages: parsedLimit > 0 ? Math.ceil(total / parsedLimit) : 1,
-      limit: parsedLimit,
-    };
+      const enrichedItems = enrichmentResults
+        .filter(
+          (result): result is PromiseFulfilledResult<any> =>
+            result.status === "fulfilled"
+        )
+        .map((result) => result.value)
+        .filter(
+          (item) =>
+            !(item.gInsurerId && !item.gInsurerName) &&
+            !(item.gCountryId && !item.gCountryName)
+        );
+
+      return {
+        items: enrichedItems,
+        total,
+        currentPage: parsedPage,
+        totalPages: parsedLimit > 0 ? Math.ceil(total / parsedLimit) : 1,
+        limit: parsedLimit,
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_COUNTRY_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+          page,
+          limit,
+        },
+        "Error occurred while listing insurer countries"
+      );
+
+      throw error;
+    }
   }
 
   async updateCountry(id: string, dto: UpdateInsurerCountryDto, meta?: any) {

@@ -256,123 +256,178 @@ export class InsurerDiscountService {
     searchTerm?: string,
     dropdown = false
   ) {
-    const validatedPage = Math.max(1, Number(page) || 1);
-    const validatedLimit = Math.max(1, Number(limit) || 10);
+    try {
+      const validatedPage = Math.max(1, Number(page) || 1);
+      const validatedLimit = Math.max(1, Number(limit) || 10);
 
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: "insurerdiscount",
-      filters,
-      sortBy,
-      sortOrder,
-      searchTerm,
-      page: validatedPage,
-      limit: dropdown ? 50 : validatedLimit,
-      dropdown,
-    });
+      const { where, orderBy, take, skip, select } = buildQueryOptions({
+        entityName: "insurerdiscount",
+        filters,
+        sortBy,
+        sortOrder,
+        searchTerm,
+        page: validatedPage,
+        limit: dropdown ? 50 : validatedLimit,
+        dropdown,
+      });
 
-    const finalWhere = {
-      ...where,
-      isDeleted: false,
-    };
+      const finalWhere = {
+        ...where,
+        isDeleted: false,
+      };
 
-    if (dropdown) {
-      const queryOptions: any = {
+      if (dropdown) {
+        const queryOptions: any = {
+          where: finalWhere,
+          orderBy,
+          skip,
+          take,
+        };
+
+        if (select) {
+          queryOptions.select = {
+            ...select,
+            mappings: {
+              where: { isDeleted: false },
+              take: 1,
+              select: {
+                gProductId: true,
+                gPolicyTypeId: true,
+              },
+            },
+          };
+        } else {
+          queryOptions.select = {
+            id: true,
+            name: true,
+            gInsurerId: true,
+            gDiscountId: true,
+            mappings: {
+              where: { isDeleted: false },
+              take: 1,
+              select: {
+                gProductId: true,
+                gPolicyTypeId: true,
+              },
+            },
+          };
+        }
+
+        const items = await this.prisma.insurerDiscount.findMany(queryOptions);
+
+        const processedItems = (
+          await Promise.all(
+            items.map(async (item: any) => {
+              try {
+                const mapping = item.mappings?.[0];
+
+                const validations = await Promise.all([
+                  this.grpcValidator.verify(
+                    "masters",
+                    "GetInsurer",
+                    { id: item.gInsurerId },
+                    "insurer master",
+                    { returnData: true }
+                  ).catch(() => null),
+
+                  this.grpcValidator.verify(
+                    "masters",
+                    "GetGeneralDiscount",
+                    { id: item.gDiscountId },
+                    "general discount",
+                    { returnData: true }
+                  ).catch(() => null),
+
+                  mapping?.gProductId
+                    ? this.grpcValidator.verify(
+                      "masters",
+                      "GetGeneralKeyValueStore",
+                      { id: mapping.gProductId },
+                      "product",
+                      { returnData: true }
+                    ).catch(() => null)
+                    : Promise.resolve(null),
+
+                  mapping?.gPolicyTypeId
+                    ? this.grpcValidator.verify(
+                      "masters",
+                      "GetGeneralKeyValueStore",
+                      { id: mapping.gPolicyTypeId },
+                      "policy type",
+                      { returnData: true }
+                    ).catch(() => null)
+                    : Promise.resolve(null),
+                ]);
+
+                const [insurer, discount, product, policyType] = validations;
+
+                if (!insurer || !discount) {
+                  return null;
+                }
+
+                if (mapping?.gProductId && !product) {
+                  return null;
+                }
+
+                if (mapping?.gPolicyTypeId && !policyType) {
+                  return null;
+                }
+
+                return { id: item.id, name: item.name };
+              } catch {
+                return null;
+              }
+            })
+          )
+        ).filter(Boolean);
+
+        return {
+          items: processedItems,
+          total: processedItems.length,
+          currentPage: 0,
+          totalPages: 0,
+        };
+      }
+
+
+      const queryOptions = {
         where: finalWhere,
         orderBy,
         skip,
         take,
+        include: {
+          mappings: {
+            where: { isDeleted: false },
+            take: 1,
+          },
+        },
       };
 
-      if (select) {
-        queryOptions.select = {
-          ...select,
-          mappings: {
-            where: { isDeleted: false },
-            take: 1,
-            select: {
-              gProductId: true,
-              gPolicyTypeId: true,
-            },
-          },
-        };
-      } else {
-        queryOptions.select = {
-          id: true,
-          name: true,
-          gInsurerId: true,
-          gDiscountId: true,
-          mappings: {
-            where: { isDeleted: false },
-            take: 1,
-            select: {
-              gProductId: true,
-              gPolicyTypeId: true,
-            },
-          },
-        };
-      }
+      const [items, totalCount] = await this.prisma.$transaction([
+        this.prisma.insurerDiscount.findMany(queryOptions),
+        this.prisma.insurerDiscount.count({ where: finalWhere }),
+      ]);
 
-      const items = await this.prisma.insurerDiscount.findMany(queryOptions);
-
+      // Enrich and filter the fetched page
       const processedItems = (
         await Promise.all(
           items.map(async (item: any) => {
             try {
-              const mapping = item.mappings?.[0];
+              const enriched = await this.enrichWithNames(item);
 
-              const validations = await Promise.all([
-                this.grpcValidator.verify(
-                  "masters",
-                  "GetInsurer",
-                  { id: item.gInsurerId },
-                  "insurer master",
-                  { returnData: true }
-                ).catch(() => null),
-
-                this.grpcValidator.verify(
-                  "masters",
-                  "GetGeneralDiscount",
-                  { id: item.gDiscountId },
-                  "general discount",
-                  { returnData: true }
-                ).catch(() => null),
-
-                mapping?.gProductId
-                  ? this.grpcValidator.verify(
-                    "masters",
-                    "GetGeneralKeyValueStore",
-                    { id: mapping.gProductId },
-                    "product",
-                    { returnData: true }
-                  ).catch(() => null)
-                  : Promise.resolve(null),
-
-                mapping?.gPolicyTypeId
-                  ? this.grpcValidator.verify(
-                    "masters",
-                    "GetGeneralKeyValueStore",
-                    { id: mapping.gPolicyTypeId },
-                    "policy type",
-                    { returnData: true }
-                  ).catch(() => null)
-                  : Promise.resolve(null),
-              ]);
-
-              const [insurer, discount, product, policyType] = validations;
-
-              if (!insurer || !discount) {
+              if (!enriched?.gInsurerName || !enriched?.gDiscountName) {
                 return null;
               }
 
-              if (mapping?.gProductId && !product) {
+              if (enriched.gProductId && !enriched.gProductName) {
                 return null;
               }
 
-              if (mapping?.gPolicyTypeId && !policyType) {
+              if (enriched.gPolicyTypeId && !enriched.gPolicyTypeName) {
                 return null;
               }
 
-              return { id: item.id, name: item.name };
+              return enriched;
             } catch {
               return null;
             }
@@ -380,67 +435,28 @@ export class InsurerDiscountService {
         )
       ).filter(Boolean);
 
+      const total = processedItems.length;
       return {
         items: processedItems,
-        total: processedItems.length,
-        currentPage: 0,
-        totalPages: 0,
+        total,
+        currentPage: validatedPage,
+        totalPages: Math.ceil(totalCount / validatedLimit),
       };
-    }
-
-
-    const queryOptions = {
-      where: finalWhere,
-      orderBy,
-      skip,
-      take,
-      include: {
-        mappings: {
-          where: { isDeleted: false },
-          take: 1,
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_INSURER_DISCOUNTS_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+          page,
+          limit,
         },
-      },
-    };
+        "Error occurred while listing insurer discount"
+      );
 
-    const [items, totalCount] = await this.prisma.$transaction([
-      this.prisma.insurerDiscount.findMany(queryOptions),
-      this.prisma.insurerDiscount.count({ where: finalWhere }),
-    ]);
-
-    // Enrich and filter the fetched page
-    const processedItems = (
-      await Promise.all(
-        items.map(async (item: any) => {
-          try {
-            const enriched = await this.enrichWithNames(item);
-
-            if (!enriched?.gInsurerName || !enriched?.gDiscountName) {
-              return null;
-            }
-
-            if (enriched.gProductId && !enriched.gProductName) {
-              return null;
-            }
-
-            if (enriched.gPolicyTypeId && !enriched.gPolicyTypeName) {
-              return null;
-            }
-
-            return enriched;
-          } catch {
-            return null;
-          }
-        })
-      )
-    ).filter(Boolean);
-
-    const total = processedItems.length;
-    return {
-      items: processedItems,
-      total,
-      currentPage: validatedPage,
-      totalPages: Math.ceil(totalCount / validatedLimit),
-    };
+      throw error;
+    }
   }
 
   async updateInsurerDiscount(
@@ -448,20 +464,20 @@ export class InsurerDiscountService {
     dto: UpdateInsurerDiscountDto,
     meta?: any
   ) {
-   const existing = await this.repo.findFirst<any>(
-  "insurerDiscount",
-  {
-    id,
-    isDeleted: false,
-  },
-  undefined,
-  {
-    mappings: {
-      where: { isDeleted: false },
-      take: 1,
-    },
-  }
-);
+    const existing = await this.repo.findFirst<any>(
+      "insurerDiscount",
+      {
+        id,
+        isDeleted: false,
+      },
+      undefined,
+      {
+        mappings: {
+          where: { isDeleted: false },
+          take: 1,
+        },
+      }
+    );
 
 
     if (!existing) {
@@ -512,23 +528,23 @@ export class InsurerDiscountService {
       dto.name &&
       dto.name.trim().toLowerCase() !== existing.name.trim().toLowerCase()
     ) {
-     const duplicate = await this.repo.findFirst<any>(
-  "insurerDiscount",
-  {
-    name: {
-      equals: dto.name,
-      mode: "insensitive",
-    },
-    isDeleted: false,
-    id: { not: id },
-  }
-);
+      const duplicate = await this.repo.findFirst<any>(
+        "insurerDiscount",
+        {
+          name: {
+            equals: dto.name,
+            mode: "insensitive",
+          },
+          isDeleted: false,
+          id: { not: id },
+        }
+      );
 
-if (duplicate) {
-  throw ResponseFactory.conflict(
-    `Discount name "${dto.name}" already exists`
-  );
-}
+      if (duplicate) {
+        throw ResponseFactory.conflict(
+          `Discount name "${dto.name}" already exists`
+        );
+      }
     }
 
     try {

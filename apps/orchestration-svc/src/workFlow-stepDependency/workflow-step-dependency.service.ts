@@ -294,73 +294,86 @@ export class WorkflowStepDependencyService {
   }
 
   async listWorkflowStepDependencies(payload: any) {
-    const {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy = 'createdAt',
-      sortOrder = 'asc',
-      searchTerm,
-      dropdown = false,
-    } = payload;
+    try {
+      const {
+        page = 1,
+        limit = 10,
+        filters = {},
+        sortBy = 'createdAt',
+        sortOrder = 'asc',
+        searchTerm,
+        dropdown = false,
+      } = payload;
 
-    const filterMapping: any = { isDeleted: false };
+      const filterMapping: any = { isDeleted: false };
 
-    if (filters.stepId) filterMapping.stepId = filters.stepId;
-    if (filters.dependsOnStepId) filterMapping.dependsOnStepId = filters.dependsOnStepId;
-    if (filters.dependencyTypeId) filterMapping.dependencyTypeId = filters.dependencyTypeId;
-    if (filters.isActive !== undefined) {
-      filterMapping.isActive = filters.isActive === true || filters.isActive === 'true';
-    }
+      if (filters.stepId) filterMapping.stepId = filters.stepId;
+      if (filters.dependsOnStepId) filterMapping.dependsOnStepId = filters.dependsOnStepId;
+      if (filters.dependencyTypeId) filterMapping.dependencyTypeId = filters.dependencyTypeId;
+      if (filters.isActive !== undefined) {
+        filterMapping.isActive = filters.isActive === true || filters.isActive === 'true';
+      }
 
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: 'workflowStepDependency',
-      filters: filterMapping,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: 'isDeleted',
-    });
+      const { where, orderBy, take, skip, select } = buildQueryOptions({
+        entityName: 'workflowStepDependency',
+        filters: filterMapping,
+        searchTerm,
+        sortBy,
+        sortOrder,
+        page,
+        limit,
+        dropdown,
+        deletedField: 'isDeleted',
+      });
 
-    const finalWhere = {
-      ...where,
-      step: { isDeleted: false },
-      dependsOnStep: { isDeleted: false },
-      dependencyType: { isDeleted: false },
-    };
-
-    const query: any = {
-      where: finalWhere,
-      orderBy,
-      ...(take !== undefined && { take }),
-      ...(skip !== undefined && { skip }),
-    };
-
-
-    if (dropdown) {
-      query.select = select;
-    } else {
-      query.include = {
-        step: true,
-        dependsOnStep: true,
-        dependencyType: true,
+      const finalWhere = {
+        ...where,
+        step: { isDeleted: false },
+        dependsOnStep: { isDeleted: false },
+        dependencyType: { isDeleted: false },
       };
-    }
 
-    const [deps, total] = await this.repo.runInTransaction(async () => [
-      await this.repo.findAll('workflowStepDependency', query),
-      await this.repo.count('workflowStepDependency', finalWhere),
-    ]);
-    return {
-      items: deps,
-      total,
-      page,
-      limit,
-      totalPages: limit && limit > 0 ? Math.ceil(total / limit) : 1,
-    };
+      const query: any = {
+        where: finalWhere,
+        orderBy,
+        ...(take !== undefined && { take }),
+        ...(skip !== undefined && { skip }),
+      };
+
+
+      if (dropdown) {
+        query.select = select;
+      } else {
+        query.include = {
+          step: true,
+          dependsOnStep: true,
+          dependencyType: true,
+        };
+      }
+
+      const [deps, total] = await this.repo.runInTransaction(async () => [
+        await this.repo.findAll('workflowStepDependency', query),
+        await this.repo.count('workflowStepDependency', finalWhere),
+      ]);
+      return {
+        items: deps,
+        total,
+        page,
+        limit,
+        totalPages: limit && limit > 0 ? Math.ceil(total / limit) : 1,
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_WORKFLOW_STEP_DEPENDENCY_ERROR",
+          error: error.message,
+          stack: error.stack,
+        },
+        "Error occurred while listing workflow step dependency"
+      );
+
+      throw error;
+    }
   }
 
 

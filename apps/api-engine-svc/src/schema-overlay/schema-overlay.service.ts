@@ -137,21 +137,22 @@ export class SchemaOverlayService {
         'schemaOverlay',
         id,
         undefined,
-        { 
+        {
           baseSchema: true,
-           insurerRegistry: true, overlayType: true }
+          insurerRegistry: true, overlayType: true
+        }
       );
       if (!overlay) {
-      this.logger.warn({
-        action: 'SCHEMA_OVERLAY_NOT_FOUND',
-        schemaOverlayId: id,
-        requestId: meta?.requestId,
-      });
+        this.logger.warn({
+          action: 'SCHEMA_OVERLAY_NOT_FOUND',
+          schemaOverlayId: id,
+          requestId: meta?.requestId,
+        });
 
-      return ResponseFactory.notFound(
-        ResponseMessages.SCHEMA_OVERLAY.NOT_FOUND,
-      );
-    }
+        return ResponseFactory.notFound(
+          ResponseMessages.SCHEMA_OVERLAY.NOT_FOUND,
+        );
+      }
 
       if (
         overlay.baseSchema?.isDeleted ||
@@ -166,30 +167,30 @@ export class SchemaOverlayService {
         return ResponseFactory.notFound(ResponseMessages.SCHEMA_OVERLAY.NOT_FOUND);
 
       }
-      
+
       this.logger.info({
         action: 'GET_SCHEMA_OVERLAY_SUCCESS',
         schemaOverlayId: id
       });
-            if(meta?.authorization){
+      if (meta?.authorization) {
 
-      await this.auditHelper.log({
-        entityTypeId: 'schemaOverlay',
-        entityId: overlay?.id,
-        actionDesc: 'VIEW',
-        sourceService: 'api-engine-svc',
-        severity: 'INFO',
-        fullBeforeData: null,
-        deltaData: overlay,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => console.error('Audit log failed', err));
-    }
+        await this.auditHelper.log({
+          entityTypeId: 'schemaOverlay',
+          entityId: overlay?.id,
+          actionDesc: 'VIEW',
+          sourceService: 'api-engine-svc',
+          severity: 'INFO',
+          fullBeforeData: null,
+          deltaData: overlay,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => console.error('Audit log failed', err));
+      }
       return overlay;
     } catch (error) {
       this.logger.error(
@@ -202,25 +203,25 @@ export class SchemaOverlayService {
         },
         error.stack,
       );
-      if(meta?.authorization){
-      await this.auditHelper.log({
-        entityTypeId: 'schemaOverlay',
-        entityId: id,
-        actionDesc: 'VIEW',
-        sourceService: 'api-engine-svc',
-        severity: 'ERROR',
-        fullBeforeData: null,
-        fullAfterData: null,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        metadata: { error: error.message, stack: error.stack },
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => console.error('Audit log failed', err));
-    }
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'schemaOverlay',
+          entityId: id,
+          actionDesc: 'VIEW',
+          sourceService: 'api-engine-svc',
+          severity: 'ERROR',
+          fullBeforeData: null,
+          fullAfterData: null,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          metadata: { error: error.message, stack: error.stack },
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => console.error('Audit log failed', err));
+      }
       throw error;
     }
   }
@@ -430,75 +431,89 @@ export class SchemaOverlayService {
     searchTerm?: string;
     dropdown?: boolean;
   }) {
-    const {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
-      searchTerm,
-      dropdown = false,
-    } = pagination;
+    try {
+      const {
+        page = 1,
+        limit = 10,
+        filters = {},
+        sortBy = 'createdAt',
+        sortOrder = 'desc',
+        searchTerm,
+        dropdown = false,
+      } = pagination;
 
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: 'schemaOverlay',
-      filters,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: 'isDeleted',
-    });
+      const { where, orderBy, take, skip, select } = buildQueryOptions({
+        entityName: 'schemaOverlay',
+        filters,
+        searchTerm,
+        sortBy,
+        sortOrder,
+        page,
+        limit,
+        dropdown,
+        deletedField: 'isDeleted',
+      });
 
-    where.isDeleted = false;
-    const finalWhere = {
-      ...where,
-      insurerRegistry: { isDeleted: false },
-      overlayType: { isDeleted: false },
-      baseSchema: { isDeleted: false },
+      where.isDeleted = false;
+      const finalWhere = {
+        ...where,
+        insurerRegistry: { isDeleted: false },
+        overlayType: { isDeleted: false },
+        baseSchema: { isDeleted: false },
 
-    };
-    const query: any = {
-      where: finalWhere,
-      orderBy,
-      ...(take !== undefined && { take }),
-      ...(skip !== undefined && { skip }),
-    };
-
-    if (dropdown) {
-      if (select && Object.keys(select).length > 0) {
-        query.select = select;
-      }
-    } else {
-      query.include = {
-        insurerRegistry: true,
-        overlayType: true,
-        baseSchema: true,
       };
+      const query: any = {
+        where: finalWhere,
+        orderBy,
+        ...(take !== undefined && { take }),
+        ...(skip !== undefined && { skip }),
+      };
+
+      if (dropdown) {
+        if (select && Object.keys(select).length > 0) {
+          query.select = select;
+        }
+      } else {
+        query.include = {
+          insurerRegistry: true,
+          overlayType: true,
+          baseSchema: true,
+        };
+      }
+      const disablePagination = !page || !limit || limit <= 0;
+      if (!dropdown && !disablePagination) {
+        query.take = take;
+        query.skip = skip;
+      }
+
+
+      const [items, total] = await Promise.all([
+        this.repo.findAll<any>('schemaOverlay', query),
+        this.repo.count<any>('schemaOverlay', finalWhere),
+      ]);
+
+
+
+      return {
+        items: items,
+        total,
+        page,
+        totalPages: Math.ceil(total / limit),
+        limit,
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_SCHEMA_OVERLAY_ERROR",
+          error: error.message,
+          stack: error.stack,
+
+        },
+        "Error occurred while listing schema overlay"
+      );
+
+      throw error;
     }
-    const disablePagination = !page || !limit || limit <= 0;
-    if (!dropdown && !disablePagination) {
-      query.take = take;
-      query.skip = skip;
-    }
-
-
-    const [items, total] = await Promise.all([
-      this.repo.findAll<any>('schemaOverlay', query),
-      this.repo.count<any>('schemaOverlay', finalWhere),
-    ]);
-
-
-
-    return {
-      items: items,
-      total,
-      page,
-      totalPages: Math.ceil(total / limit),
-      limit,
-    };
   }
 
 

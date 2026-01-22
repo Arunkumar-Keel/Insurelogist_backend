@@ -269,82 +269,110 @@ export class InsurerStateService implements OnModuleInit {
     searchTerm?: string,
     dropdown: boolean = false
   ) {
-    const parsedPage = page && page > 0 ? Number(page) : 1;
-    const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
+    try {
+      const parsedPage = page && page > 0 ? Number(page) : 1;
+      const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
 
-    // Normalize filters
-    const normalizedFilters = { ...filters };
-    if ("active" in normalizedFilters) {
-      normalizedFilters.isActive = normalizedFilters.active;
-      delete normalizedFilters.active;
-    }
+      // Normalize filters
+      const normalizedFilters = { ...filters };
+      if ("active" in normalizedFilters) {
+        normalizedFilters.isActive = normalizedFilters.active;
+        delete normalizedFilters.active;
+      }
 
-    const allFilters = {
-      ...normalizedFilters,
-      iCountryId,
-    };
+      const allFilters = {
+        ...normalizedFilters,
+        iCountryId,
+      };
 
-    const { where, orderBy, take, skip } = buildQueryOptions({
-      entityName: "insurerState",
-      filters: allFilters,
-      sortBy,
-      sortOrder,
-      searchTerm,
-      page: parsedPage,
-      limit: parsedLimit,
-      dropdown,
-    });
-
-    let items: any[];
-
-    if (dropdown) {
-      items = await this.repo.findAll("insurerState", {
-        where,
-        orderBy,
-        take,
-        skip,
-        include: {
-          country: {
-            select: { id: true, name: true },
-          },
-        },
+      const { where, orderBy, take, skip } = buildQueryOptions({
+        entityName: "insurerState",
+        filters: allFilters,
+        sortBy,
+        sortOrder,
+        searchTerm,
+        page: parsedPage,
+        limit: parsedLimit,
+        dropdown,
       });
-    } else {
-      items = await this.prisma.insurerState.findMany({
-        where,
-        orderBy,
-        take,
-        skip,
-        include: {
-          country: true,
-        },
-      });
-    }
 
+      let items: any[];
 
-    const externalNames = await Promise.all(
-      items.map((state) =>
-        this.fetchExternalNames(state.gInsurerId, state.gStateId)
-      )
-    );
-
-
-    const validData = items
-      .map((state, index) => ({
-        state,
-        external: externalNames[index],
-      }))
-      .filter(
-        ({ external }) =>
-          external.gInsurerName && external.gStateName
-      );
-    const responseItems = validData.map(({ state, external }) => {
       if (dropdown) {
+        items = await this.repo.findAll("insurerState", {
+          where,
+          orderBy,
+          take,
+          skip,
+          include: {
+            country: {
+              select: { id: true, name: true },
+            },
+          },
+        });
+      } else {
+        items = await this.prisma.insurerState.findMany({
+          where,
+          orderBy,
+          take,
+          skip,
+          include: {
+            country: true,
+          },
+        });
+      }
+
+
+      const externalNames = await Promise.all(
+        items.map((state) =>
+          this.fetchExternalNames(state.gInsurerId, state.gStateId)
+        )
+      );
+
+
+      const validData = items
+        .map((state, index) => ({
+          state,
+          external: externalNames[index],
+        }))
+        .filter(
+          ({ external }) =>
+            external.gInsurerName && external.gStateName
+        );
+      const responseItems = validData.map(({ state, external }) => {
+        if (dropdown) {
+          return {
+            id: state.id,
+            name: state.name,
+            code: state.code,
+            iCountryId: state.iCountryId,
+            gInsurerName: external.gInsurerName,
+            gStateName: external.gStateName,
+            country: state.country
+              ? {
+                id: state.country.id,
+                name: state.country.name,
+              }
+              : null,
+          };
+        }
+
         return {
           id: state.id,
+          gInsurerId: state.gInsurerId,
+          gStateId: state.gStateId,
+          iCountryId: state.iCountryId,
           name: state.name,
           code: state.code,
-          iCountryId: state.iCountryId,
+          stateCode: state.stateCode,
+          isActive: state.isActive,
+          isDeleted: state.isDeleted,
+          createdBy: state.createdBy,
+          updatedBy: state.updatedBy,
+          deletedBy: state.deletedBy,
+          createdAt: state.createdAt,
+          updatedAt: state.updatedAt,
+          deletedAt: state.deletedAt,
           gInsurerName: external.gInsurerName,
           gStateName: external.gStateName,
           country: state.country
@@ -354,44 +382,32 @@ export class InsurerStateService implements OnModuleInit {
             }
             : null,
         };
-      }
+      });
+
+      const finalTotal = responseItems.length;
 
       return {
-        id: state.id,
-        gInsurerId: state.gInsurerId,
-        gStateId: state.gStateId,
-        iCountryId: state.iCountryId,
-        name: state.name,
-        code: state.code,
-        stateCode: state.stateCode,
-        isActive: state.isActive,
-        isDeleted: state.isDeleted,
-        createdBy: state.createdBy,
-        updatedBy: state.updatedBy,
-        deletedBy: state.deletedBy,
-        createdAt: state.createdAt,
-        updatedAt: state.updatedAt,
-        deletedAt: state.deletedAt,
-        gInsurerName: external.gInsurerName,
-        gStateName: external.gStateName,
-        country: state.country
-          ? {
-            id: state.country.id,
-            name: state.country.name,
-          }
-          : null,
+        items: responseItems,
+        total: finalTotal,
+        currentPage: parsedPage,
+        totalPages: Math.ceil(finalTotal / parsedLimit),
+        limit: parsedLimit,
       };
-    });
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_INSURER_STATE_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+          page,
+          limit,
+        },
+        "Error occurred while listing insurer state"
+      );
 
-    const finalTotal = responseItems.length;
-
-    return {
-      items: responseItems,
-      total: finalTotal,
-      currentPage: parsedPage,
-      totalPages: Math.ceil(finalTotal / parsedLimit),
-      limit: parsedLimit,
-    };
+      throw error;
+    }
   }
 
 

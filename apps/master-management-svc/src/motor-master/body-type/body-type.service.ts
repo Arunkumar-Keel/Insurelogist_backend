@@ -251,6 +251,7 @@ export class BodyTypeService {
       throw error;
     }
   }
+
   async listBodyType(payload: {
     page?: number;
     limit?: number;
@@ -260,57 +261,71 @@ export class BodyTypeService {
     searchTerm?: string;
     dropdown?: boolean;
   }) {
-    const {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
-      searchTerm,
-      dropdown = false,
-    } = payload;
+    try {
+      const {
+        page = 1,
+        limit = 10,
+        filters = {},
+        sortBy = 'createdAt',
+        sortOrder = 'desc',
+        searchTerm,
+        dropdown = false,
+      } = payload;
 
-    const enforcedFilters = { ...filters, isDeleted: false };
+      const enforcedFilters = { ...filters, isDeleted: false };
 
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: 'motorbodytype',
-      filters: enforcedFilters,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: 'isDeleted',
-    });
-
-    let items: MotorBodyType[] = [];
-    let total = 0;
-
-    if (dropdown && select) {
-      items = await this.repo.findAll<MotorBodyType>('motorBodyType', {
-        where,
-        select,
-        orderBy,
+      const { where, orderBy, take, skip, select } = buildQueryOptions({
+        entityName: 'motorbodytype',
+        filters: enforcedFilters,
+        searchTerm,
+        sortBy,
+        sortOrder,
+        page,
+        limit,
+        dropdown,
+        deletedField: 'isDeleted',
       });
-      total = items.length;
-    } else {
-      items = await this.repo.findAll<MotorBodyType>('motorBodyType', {
-        where,
-        orderBy,
-        take,
-        skip,
-      });
-      total = await this.repo.count<MotorBodyType>('motorBodyType', where);
+
+      let items: MotorBodyType[] = [];
+      let total = 0;
+
+      if (dropdown && select) {
+        items = await this.repo.findAll<MotorBodyType>('motorBodyType', {
+          where,
+          select,
+          orderBy,
+        });
+        total = items.length;
+      } else {
+        items = await this.repo.findAll<MotorBodyType>('motorBodyType', {
+          where,
+          orderBy,
+          take,
+          skip,
+        });
+        total = await this.repo.count<MotorBodyType>('motorBodyType', where);
+      }
+
+      return {
+        items,
+        total,
+        currentPage: dropdown ? 0 : page,
+        totalPages: dropdown ? 0 : Math.ceil(total / limit),
+        limit,
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_BODY_TYPE_ERROR",
+          error: error.message,
+          stack: error.stack,
+
+        },
+        "Error occurred while listing body type"
+      );
+
+      throw error;
     }
-
-    return {
-      items,
-      total,
-      currentPage: dropdown ? 0 : page,
-      totalPages: dropdown ? 0 : Math.ceil(total / limit),
-      limit,
-    };
   }
 
   async deleteBodyType(ids: string[] | string, meta?: any) {

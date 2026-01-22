@@ -326,135 +326,151 @@ export class InsurerVehicleBodyTypeService {
     sortOrder?: "asc" | "desc";
     isActive?: boolean;
     dropdown?: boolean;
-     createdBy?: string;
+    createdBy?: string;
     updatedBy?: string;
-     gInsurerId?: string;
+    gInsurerId?: string;
     mBodyTypeId?: string;
-    code?:string;
+    code?: string;
   }) {
-    const {
-      page,
-      limit,
-      searchTerm,
-      sortBy = "createdAt",
-      sortOrder = "desc",
-      isActive=true,
-     dropdown = false,
-      createdBy,
-      updatedBy,
-      gInsurerId,
-      mBodyTypeId,
-      code
-    } = filters;
-    const skip = dropdown ? undefined : (page - 1) * limit;
-    const take = dropdown ? undefined : limit;
-
-    const allowedSortFields = ["name", "code", "createdAt", "updatedAt"];
-    const orderField = allowedSortFields.includes(sortBy)
-      ? sortBy
-      : "createdAt";
-    const orderDirection = sortOrder === "asc" ? "asc" : "desc";
-
-    const where: any = { isDeleted: false };
-     if (createdBy) where.createdBy = createdBy;
-    if (updatedBy) where.updatedBy = updatedBy;
-    if (gInsurerId) where.gInsurerId = gInsurerId;
-    if (mBodyTypeId) where.mBodyTypeId = mBodyTypeId;
-        if (code) where.code = code;
-
-    if (isActive !== undefined) where.isActive = isActive;
-    if (searchTerm) {
-      where.OR = [
-        { name: { contains: searchTerm, mode: "insensitive" } },
-        { code: { contains: searchTerm, mode: "insensitive" } },
-      ];
-    }
-    if (isActive !== undefined) where.isActive = isActive;
-    if (searchTerm) {
-      where.OR = [
-        { name: { contains: searchTerm, mode: "insensitive" } },
-        { code: { contains: searchTerm, mode: "insensitive" } },
-      ];
-    }
-
-    const [items, totalItems]: any = await Promise.all([
-      this.repo.findAll("insurerBodyType", {
-        skip,
-        take,
-        where,
-        orderBy: { [orderField]: orderDirection },
-      }),
-      dropdown ? Promise.resolve(0) : this.repo.count("insurerBodyType", where),
-    ]);
-
-    const gInsurerIds = [...new Set(items.map((item) => item.gInsurerId).filter(Boolean))];
-    const mBodyTypeIds = [...new Set(items.map((item) => item.mBodyTypeId).filter(Boolean))];
-
-    const [insurers, motorBodyTypes] = await Promise.all([
-      Promise.all(
-        gInsurerIds.map((id) =>
-          this.grpcValidator
-            .verify("masters", "GetInsurer", { id }, "insurer master", {
-              returnData: true,
-            })
-            .catch(() => null)
-        )
-      ),
-      Promise.all(
-        mBodyTypeIds.map((id) =>
-          this.grpcValidator
-            .verify("masters", "GetBodyType", { id }, "base motor body style", {
-              returnData: true,
-            })
-            .catch(() => null)
-        )
-      ),
-    ]);
-
-    const enhancedItems = items.map((item) => {
-      const insurer = insurers.find((i) => i && i.id === item.gInsurerId);
-      const motorBodyType = motorBodyTypes.find((m) => m && m.id === item.mBodyTypeId);
-
-      return {
-        ...item,
-        generalInsurerName: insurer?.companyName || null,
-        motorBodyTypeName: motorBodyType?.name || null,
-      };
-    });
-
-    const validItems = enhancedItems.filter((item) => {
-      return item.generalInsurerName && item.motorBodyTypeName;
-    });
-
-    const responseItems = validItems.map((item) =>
-      dropdown
-        ? {
-          id: item.id,
-          name: item.name,
-          code: item.code,
-          generalInsurerName: item.generalInsurerName,
-          motorBodyTypeName: item.motorBodyTypeName,
-        }
-        : item
-    );
-
-    return dropdown
-      ? {
-        items: responseItems,
-        totalItems: responseItems.length,
-        currentPage: 1,
-        totalPages: 1,
-        limit: responseItems.length,
-      }
-      : {
-        items: responseItems,
-        totalItems: responseItems.length,
-        currentPage: page,
-        totalPages: Math.ceil(totalItems / limit),
+    try {
+      const {
+        page,
         limit,
-      };
-  }
+        searchTerm,
+        sortBy = "createdAt",
+        sortOrder = "desc",
+        isActive = true,
+        dropdown = false,
+        createdBy,
+        updatedBy,
+        gInsurerId,
+        mBodyTypeId,
+        code
+      } = filters;
+      const skip = dropdown ? undefined : (page - 1) * limit;
+      const take = dropdown ? undefined : limit;
 
+      const allowedSortFields = ["name", "code", "createdAt", "updatedAt"];
+      const orderField = allowedSortFields.includes(sortBy)
+        ? sortBy
+        : "createdAt";
+      const orderDirection = sortOrder === "asc" ? "asc" : "desc";
+
+      const where: any = { isDeleted: false };
+      if (createdBy) where.createdBy = createdBy;
+      if (updatedBy) where.updatedBy = updatedBy;
+      if (gInsurerId) where.gInsurerId = gInsurerId;
+      if (mBodyTypeId) where.mBodyTypeId = mBodyTypeId;
+      if (code) where.code = code;
+
+      if (isActive !== undefined) where.isActive = isActive;
+      if (searchTerm) {
+        where.OR = [
+          { name: { contains: searchTerm, mode: "insensitive" } },
+          { code: { contains: searchTerm, mode: "insensitive" } },
+        ];
+      }
+      if (isActive !== undefined) where.isActive = isActive;
+      if (searchTerm) {
+        where.OR = [
+          { name: { contains: searchTerm, mode: "insensitive" } },
+          { code: { contains: searchTerm, mode: "insensitive" } },
+        ];
+      }
+
+      const [items, totalItems]: any = await Promise.all([
+        this.repo.findAll("insurerBodyType", {
+          skip,
+          take,
+          where,
+          orderBy: { [orderField]: orderDirection },
+        }),
+        dropdown ? Promise.resolve(0) : this.repo.count("insurerBodyType", where),
+      ]);
+
+      const gInsurerIds = [...new Set(items.map((item) => item.gInsurerId).filter(Boolean))];
+      const mBodyTypeIds = [...new Set(items.map((item) => item.mBodyTypeId).filter(Boolean))];
+
+      const [insurers, motorBodyTypes] = await Promise.all([
+        Promise.all(
+          gInsurerIds.map((id) =>
+            this.grpcValidator
+              .verify("masters", "GetInsurer", { id }, "insurer master", {
+                returnData: true,
+              })
+              .catch(() => null)
+          )
+        ),
+        Promise.all(
+          mBodyTypeIds.map((id) =>
+            this.grpcValidator
+              .verify("masters", "GetBodyType", { id }, "base motor body style", {
+                returnData: true,
+              })
+              .catch(() => null)
+          )
+        ),
+      ]);
+
+      const enhancedItems = items.map((item) => {
+        const insurer = insurers.find((i) => i && i.id === item.gInsurerId);
+        const motorBodyType = motorBodyTypes.find((m) => m && m.id === item.mBodyTypeId);
+
+        return {
+          ...item,
+          generalInsurerName: insurer?.companyName || null,
+          motorBodyTypeName: motorBodyType?.name || null,
+        };
+      });
+
+      const validItems = enhancedItems.filter((item) => {
+        return item.generalInsurerName && item.motorBodyTypeName;
+      });
+
+      const responseItems = validItems.map((item) =>
+        dropdown
+          ? {
+            id: item.id,
+            name: item.name,
+            code: item.code,
+            generalInsurerName: item.generalInsurerName,
+            motorBodyTypeName: item.motorBodyTypeName,
+          }
+          : item
+      );
+
+      return dropdown
+        ? {
+          items: responseItems,
+          totalItems: responseItems.length,
+          currentPage: 1,
+          totalPages: 1,
+          limit: responseItems.length,
+        }
+        : {
+          items: responseItems,
+          totalItems: responseItems.length,
+          currentPage: page,
+          totalPages: Math.ceil(totalItems / limit),
+          limit,
+        };
+    }
+    catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_INSURER_BODY_STYLE_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+
+        },
+        "Error occurred while listing insurer body type"
+      );
+
+      throw error;
+    }
+  }
+  
   async deleteVehicleBodyType(ids: string[], meta?: any) {
     try {
       const existing: any = await this.repo.findAll("insurerBodyType", {

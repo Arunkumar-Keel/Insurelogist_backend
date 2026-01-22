@@ -472,6 +472,7 @@ export class SchemaBindingService {
     searchTerm?: string;
     dropdown?: boolean;
   }) {
+    try{
     const {
       page = 1,
       limit = 10,
@@ -530,7 +531,20 @@ export class SchemaBindingService {
       totalPages: Math.ceil(total / (limit || 1)),
       limit,
     };
+  }catch (error) {
+    this.logger.error(
+      {
+        action: "LIST_SCHEMA_BINDING_ERROR",
+        error: error.message,
+        stack: error.stack,
+       
+      },
+      "Error occurred while listing schema binding"
+    );
+
+    throw error;
   }
+}
 
 
 

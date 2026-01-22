@@ -381,100 +381,212 @@ export class InsuranceKeyValueStoreService {
     dropdown: boolean = false,
     parent?: boolean
   ) {
-    const parsedPage = page && page > 0 ? Number(page) : 1;
-    const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
-    const {
-      parentKeyId,
-      categoryId,
-      code,
-      keyName,
-      gInsurerId,
-      isActive,
-      isDeleted,
-      createdBy,
-      updatedBy,
-    } = filters;
+    try {
+      const parsedPage = page && page > 0 ? Number(page) : 1;
+      const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
+      const {
+        parentKeyId,
+        categoryId,
+        code,
+        keyName,
+        gInsurerId,
+        isActive,
+        isDeleted,
+        createdBy,
+        updatedBy,
+      } = filters;
 
-    let items: any[] = [];
-    let total = 0;
+      let items: any[] = [];
+      let total = 0;
 
-    if (parent) {
-      if (!categoryId) {
-        return {
-          items: [],
-          total: 0,
-          currentPage: parsedPage,
-          totalPages: 0,
-          limit: parsedLimit,
-        };
-      }
-
-      const relation = await this.repo.findFirst<InsurerCategoryRelation>(
-        "insurerCategoryRelation",
-        {
-          childCategoryId: categoryId,
-          isActive: true,
+      if (parent) {
+        if (!categoryId) {
+          return {
+            items: [],
+            total: 0,
+            currentPage: parsedPage,
+            totalPages: 0,
+            limit: parsedLimit,
+          };
         }
-      );
 
-      if (!relation?.parentCategoryId) {
+        const relation = await this.repo.findFirst<InsurerCategoryRelation>(
+          "insurerCategoryRelation",
+          {
+            childCategoryId: categoryId,
+            isActive: true,
+          }
+        );
+
+        if (!relation?.parentCategoryId) {
+          return {
+            items: [],
+            total: 0,
+            currentPage: parsedPage,
+            totalPages: 0,
+            limit: parsedLimit,
+          };
+        }
+
+        const parentCategoryId = relation.parentCategoryId;
+
+        const where: any = {
+          categoryId: parentCategoryId,
+          isActive: true,
+          isDeleted: false,
+        };
+
+        // Dropdown mode
+        if (dropdown) {
+          const { select } = buildQueryOptions({
+            entityName: "insurerKeyValueStore",
+            dropdown: true,
+          });
+          items = await this.repo.findAll("insurerKeyValueStore", {
+            where,
+            select,
+            orderBy: { [sortBy]: sortOrder },
+          });
+          total = items.length;
+          return {
+            items,
+            total,
+            currentPage: parsedPage,
+            totalPages: Math.ceil(total / parsedLimit),
+            limit: parsedLimit,
+          };
+        }
+
+        // Paginated mode
+        const paginated = await this.repo.findAllPaginated<InsurerKeyValueStore>(
+          "insurerKeyValueStore",
+          {
+            where,
+            skip: (parsedPage - 1) * parsedLimit,
+            take: parsedLimit,
+            orderBy: { [sortBy]: sortOrder },
+            include: {
+              category: { select: { id: true, categoryName: true, code: true } },
+              parent: { select: { id: true, keyName: true } },
+            },
+          }
+        );
+
+        const responseItems = paginated.data.map((store: any) => ({
+          id: store.id,
+          keyName: store.keyName,
+          categoryId: store.categoryId,
+          sortOrder: store.sortOrder,
+          isActive: store.isActive,
+          createdBy: store.createdBy,
+          updatedBy: store.updatedBy,
+          createdAt: store.createdAt,
+          updatedAt: store.updatedAt,
+          category: store.category
+            ? {
+              id: store.category.id,
+              categoryName: store.category.categoryName,
+              code: store.category.code,
+            }
+            : null,
+          parent: store.parent
+            ? { id: store.parent.id, keyName: store.parent.keyName }
+            : null,
+        }));
+
         return {
-          items: [],
-          total: 0,
+          items: responseItems,
+          total: paginated.total,
           currentPage: parsedPage,
-          totalPages: 0,
+          totalPages: Math.ceil(paginated.total / parsedLimit),
           limit: parsedLimit,
         };
       }
-
-      const parentCategoryId = relation.parentCategoryId;
 
       const where: any = {
-        categoryId: parentCategoryId,
-        isActive: true,
-        isDeleted: false,
+        ...(isActive === undefined ? {} : { isActive }),
+        ...(isDeleted === undefined ? { isDeleted: false } : { isDeleted }),
+        ...(gInsurerId ? { gInsurerId } : {}),
+        ...(categoryId ? { categoryId } : {}),
+        ...(code ? { category: { code } } : {}),
+        ...(parentKeyId ? { parentKeyId } : {}),
+        ...(keyName ? { keyName } : {}),
+        ...(createdBy ? { createdBy } : {}),
+        ...(updatedBy ? { updatedBy } : {}),
       };
 
-      // Dropdown mode
+      if (searchTerm) {
+        where.OR = [
+          { keyName: { contains: searchTerm, mode: "insensitive" } },
+          {
+            category: {
+              categoryName: { contains: searchTerm, mode: "insensitive" },
+            },
+          },
+        ];
+      }
+
       if (dropdown) {
         const { select } = buildQueryOptions({
           entityName: "insurerKeyValueStore",
           dropdown: true,
         });
+
         items = await this.repo.findAll("insurerKeyValueStore", {
           where,
           select,
           orderBy: { [sortBy]: sortOrder },
         });
         total = items.length;
-        return {
-          items,
-          total,
-          currentPage: parsedPage,
-          totalPages: Math.ceil(total / parsedLimit),
-          limit: parsedLimit,
-        };
+      } else {
+        const paginated = await this.repo.findAllPaginated<InsurerKeyValueStore>(
+          "insurerKeyValueStore",
+          {
+            where,
+            skip: (parsedPage - 1) * parsedLimit,
+            take: parsedLimit,
+            orderBy: { [sortBy]: sortOrder },
+            include: {
+              category: { select: { id: true, categoryName: true, code: true } },
+              parent: { select: { id: true, keyName: true } },
+            },
+          }
+        );
+
+        items = paginated.data;
+        total = paginated.total;
       }
 
-      // Paginated mode
-      const paginated = await this.repo.findAllPaginated<InsurerKeyValueStore>(
-        "insurerKeyValueStore",
-        {
-          where,
-          skip: (parsedPage - 1) * parsedLimit,
-          take: parsedLimit,
-          orderBy: { [sortBy]: sortOrder },
-          include: {
-            category: { select: { id: true, categoryName: true, code: true } },
-            parent: { select: { id: true, keyName: true } },
-          },
-        }
+      const uniqueInsurerIds = [
+        ...new Set(items.map((i) => i.gInsurerId).filter(Boolean)),
+      ];
+
+      const insurerMap: any = {};
+
+      await Promise.all(
+        uniqueInsurerIds.map(async (id) => {
+          try {
+            const data = await this.grpcValidator.verify(
+              "masters",
+              "GetInsurer",
+              { id },
+              "insurer master",
+              { returnData: true }
+            );
+            insurerMap[id] = data?.companyName || null;
+          } catch {
+            insurerMap[id] = null;
+          }
+        })
       );
 
-      const responseItems = paginated.data.map((store: any) => ({
+      const responseItems = items.map((store) => ({
         id: store.id,
-        keyName: store.keyName,
         categoryId: store.categoryId,
+        keyName: store.keyName,
+        parentKeyId: store.parentKeyId,
+        gInsurerId: store.gInsurerId,
+        gInsurerName: insurerMap[store.gInsurerId] || null,
         sortOrder: store.sortOrder,
         isActive: store.isActive,
         createdBy: store.createdBy,
@@ -495,122 +607,27 @@ export class InsuranceKeyValueStoreService {
 
       return {
         items: responseItems,
-        total: paginated.total,
+        total,
         currentPage: parsedPage,
-        totalPages: Math.ceil(paginated.total / parsedLimit),
+        totalPages: Math.ceil(total / parsedLimit),
         limit: parsedLimit,
       };
     }
-
-    const where: any = {
-      ...(isActive === undefined ? {} : { isActive }),
-      ...(isDeleted === undefined ? { isDeleted: false } : { isDeleted }),
-      ...(gInsurerId ? { gInsurerId } : {}),
-      ...(categoryId ? { categoryId } : {}),
-      ...(code ? { category: { code } } : {}),
-      ...(parentKeyId ? { parentKeyId } : {}),
-      ...(keyName ? { keyName } : {}),
-      ...(createdBy ? { createdBy } : {}),
-      ...(updatedBy ? { updatedBy } : {}),
-    };
-
-    if (searchTerm) {
-      where.OR = [
-        { keyName: { contains: searchTerm, mode: "insensitive" } },
+    catch (error) {
+      this.logger.error(
         {
-          category: {
-            categoryName: { contains: searchTerm, mode: "insensitive" },
-          },
+          action: "LIST_INSURER_KEY_VALUE_STORE_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+          page,
+          limit,
         },
-      ];
-    }
-
-    if (dropdown) {
-      const { select } = buildQueryOptions({
-        entityName: "insurerKeyValueStore",
-        dropdown: true,
-      });
-
-      items = await this.repo.findAll("insurerKeyValueStore", {
-        where,
-        select,
-        orderBy: { [sortBy]: sortOrder },
-      });
-      total = items.length;
-    } else {
-      const paginated = await this.repo.findAllPaginated<InsurerKeyValueStore>(
-        "insurerKeyValueStore",
-        {
-          where,
-          skip: (parsedPage - 1) * parsedLimit,
-          take: parsedLimit,
-          orderBy: { [sortBy]: sortOrder },
-          include: {
-            category: { select: { id: true, categoryName: true, code: true } },
-            parent: { select: { id: true, keyName: true } },
-          },
-        }
+        "Error occurred while listing insurer key value store"
       );
 
-      items = paginated.data;
-      total = paginated.total;
+      throw error;
     }
-
-    const uniqueInsurerIds = [
-      ...new Set(items.map((i) => i.gInsurerId).filter(Boolean)),
-    ];
-
-    const insurerMap: any = {};
-
-    await Promise.all(
-      uniqueInsurerIds.map(async (id) => {
-        try {
-          const data = await this.grpcValidator.verify(
-            "masters",
-            "GetInsurer",
-            { id },
-            "insurer master",
-            { returnData: true }
-          );
-          insurerMap[id] = data?.companyName || null;
-        } catch {
-          insurerMap[id] = null;
-        }
-      })
-    );
-
-    const responseItems = items.map((store) => ({
-      id: store.id,
-      categoryId: store.categoryId,
-      keyName: store.keyName,
-      parentKeyId: store.parentKeyId,
-      gInsurerId: store.gInsurerId,
-      gInsurerName: insurerMap[store.gInsurerId] || null,
-      sortOrder: store.sortOrder,
-      isActive: store.isActive,
-      createdBy: store.createdBy,
-      updatedBy: store.updatedBy,
-      createdAt: store.createdAt,
-      updatedAt: store.updatedAt,
-      category: store.category
-        ? {
-          id: store.category.id,
-          categoryName: store.category.categoryName,
-          code: store.category.code,
-        }
-        : null,
-      parent: store.parent
-        ? { id: store.parent.id, keyName: store.parent.keyName }
-        : null,
-    }));
-
-    return {
-      items: responseItems,
-      total,
-      currentPage: parsedPage,
-      totalPages: Math.ceil(total / parsedLimit),
-      limit: parsedLimit,
-    };
   }
 
   async bulkDeleteStores(ids: string[], meta?: any) {

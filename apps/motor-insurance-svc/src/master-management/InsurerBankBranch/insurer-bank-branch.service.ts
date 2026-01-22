@@ -37,7 +37,7 @@ export class InsurerBankBranchService {
         );
       }
 
-     
+
       const [gInsurer, gBranch] = await Promise.all([
         this.grpcValidator.verify(
           "masters",
@@ -54,48 +54,48 @@ export class InsurerBankBranchService {
           { returnData: true }
         ),
       ]);
-  const duplicate: any = await this.repo.findFirst("insurerBankBranch", {
-      gInsurerId: dto.gInsurerId,
-      isDeleted: false,
-      OR: [
-        { gBankBranchId: dto.gBankBranchId },
-        { code: dto.code },
-        { name: dto.name },
-        ...(dto.branchCode ? [{ branchCode: dto.branchCode }] : []),
-      ],
-    });
+      const duplicate: any = await this.repo.findFirst("insurerBankBranch", {
+        gInsurerId: dto.gInsurerId,
+        isDeleted: false,
+        OR: [
+          { gBankBranchId: dto.gBankBranchId },
+          { code: dto.code },
+          { name: dto.name },
+          ...(dto.branchCode ? [{ branchCode: dto.branchCode }] : []),
+        ],
+      });
 
-    if (duplicate) {
-      if (duplicate.gBankBranchId === dto.gBankBranchId) {
-        throw ResponseFactory.conflict(
-          "Bank branch already mapped to this insurer"
-        );
-      }
+      if (duplicate) {
+        if (duplicate.gBankBranchId === dto.gBankBranchId) {
+          throw ResponseFactory.conflict(
+            "Bank branch already mapped to this insurer"
+          );
+        }
 
-      if (duplicate.code === dto.code) {
-        throw ResponseFactory.conflict(
-          "Branch code already exists for this insurer"
-        );
-      }
+        if (duplicate.code === dto.code) {
+          throw ResponseFactory.conflict(
+            "Branch code already exists for this insurer"
+          );
+        }
 
-      if (
-        duplicate.name?.trim().toLowerCase() ===
-        dto.name?.trim().toLowerCase()
-      ) {
-        throw ResponseFactory.conflict(
-          "Branch name already exists for this insurer"
-        );
-      }
+        if (
+          duplicate.name?.trim().toLowerCase() ===
+          dto.name?.trim().toLowerCase()
+        ) {
+          throw ResponseFactory.conflict(
+            "Branch name already exists for this insurer"
+          );
+        }
 
-      if (
-        dto.branchCode &&
-        duplicate.branchCode === dto.branchCode
-      ) {
-        throw ResponseFactory.conflict(
-          "Branch IFSC / branchCode already exists for this insurer"
-        );
+        if (
+          dto.branchCode &&
+          duplicate.branchCode === dto.branchCode
+        ) {
+          throw ResponseFactory.conflict(
+            "Branch IFSC / branchCode already exists for this insurer"
+          );
+        }
       }
-    }
 
       const create: any = await this.repo.create("insurerBankBranch", {
         gInsurerId: dto.gInsurerId,
@@ -193,7 +193,7 @@ export class InsurerBankBranchService {
           .catch((err) => console.error("Audit log failed", err));
       }
       return enriched
-       
+
     } catch (error) {
       if (meta?.authorization) {
         await this.auditHelper.log({
@@ -351,12 +351,12 @@ export class InsurerBankBranchService {
     sortOrder?: "asc" | "desc";
     isActive?: boolean;
     dropdown?: boolean;
-     gInsurerId?: string;
-  gBankBranchId?: string;
-  iBankId?: string;
-  code?: string;
-  name?: string;
-  branchCode?: string;
+    gInsurerId?: string;
+    gBankBranchId?: string;
+    iBankId?: string;
+    code?: string;
+    name?: string;
+    branchCode?: string;
   }) {
     try {
       const {
@@ -367,12 +367,12 @@ export class InsurerBankBranchService {
         sortOrder = "desc",
         isActive,
         dropdown = false,
-         gInsurerId,
-      gBankBranchId,
-      iBankId,
-      code,
-      name,
-      branchCode,
+        gInsurerId,
+        gBankBranchId,
+        iBankId,
+        code,
+        name,
+        branchCode,
       } = filters;
       const skip = (page - 1) * limit;
 
@@ -390,14 +390,14 @@ export class InsurerBankBranchService {
 
       const where: any = { isDeleted: false };
 
-       if (isActive !== undefined) where.isActive = isActive;
-    if (gInsurerId) where.gInsurerId = gInsurerId;
-    if (gBankBranchId) where.gBankBranchId = gBankBranchId;
-    if (iBankId) where.iBankId = iBankId;
-    if (code) where.code = { contains: code, mode: "insensitive" };
-    if (name) where.name = { contains: name, mode: "insensitive" };
-    if (branchCode)
-      where.branchCode = { contains: branchCode, mode: "insensitive" };
+      if (isActive !== undefined) where.isActive = isActive;
+      if (gInsurerId) where.gInsurerId = gInsurerId;
+      if (gBankBranchId) where.gBankBranchId = gBankBranchId;
+      if (iBankId) where.iBankId = iBankId;
+      if (code) where.code = { contains: code, mode: "insensitive" };
+      if (name) where.name = { contains: name, mode: "insensitive" };
+      if (branchCode)
+        where.branchCode = { contains: branchCode, mode: "insensitive" };
 
       if (searchTerm) {
         where.OR = [

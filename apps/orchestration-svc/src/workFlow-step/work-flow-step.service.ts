@@ -166,42 +166,42 @@ export class WorkflowStepService {
         schema
       }
       if (meta?.authorization) {
-      await this.auditHelper.log({
-        entityTypeId: 'workflowStep',
-        entityId: id,
-        actionDesc: "VIEW",
-        sourceService: 'orchestration-svc',
-        severity: "INFO",
-        fullBeforeData: null,
-        deltaData: result,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch((err) => this.logger.error("Audit log failed", err));
-    }
+        await this.auditHelper.log({
+          entityTypeId: 'workflowStep',
+          entityId: id,
+          actionDesc: "VIEW",
+          sourceService: 'orchestration-svc',
+          severity: "INFO",
+          fullBeforeData: null,
+          deltaData: result,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch((err) => this.logger.error("Audit log failed", err));
+      }
       return result;
     } catch (error) {
       if (meta?.authorization) {
-      await this.auditHelper.log({
-        entityTypeId: 'workflowStep',
-        actionDesc: "VIEW",
-        sourceService: 'orchestration-svc',
-        severity: "ERROR",
-        fullBeforeData: null,
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch((err) => this.logger.error("Audit log failed", err));
-    }
+        await this.auditHelper.log({
+          entityTypeId: 'workflowStep',
+          actionDesc: "VIEW",
+          sourceService: 'orchestration-svc',
+          severity: "ERROR",
+          fullBeforeData: null,
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch((err) => this.logger.error("Audit log failed", err));
+      }
       throw error
     }
   }
@@ -332,99 +332,113 @@ export class WorkflowStepService {
   }
 
   async listWorkflowSteps(payload: any) {
-    let {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy = 'stepOrder',
-      sortOrder = 'asc',
-      searchTerm,
-      dropdown = false,
-    } = payload;
+    try {
+      let {
+        page = 1,
+        limit = 10,
+        filters = {},
+        sortBy = 'stepOrder',
+        sortOrder = 'asc',
+        searchTerm,
+        dropdown = false,
+      } = payload;
 
-    page = Number(page) > 0 ? Number(page) : 1;
-    limit = Number(limit) > 0 ? Number(limit) : 10;
+      page = Number(page) > 0 ? Number(page) : 1;
+      limit = Number(limit) > 0 ? Number(limit) : 10;
 
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: 'workflowStep',
-      filters,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: 'isDeleted',
-    });
+      const { where, orderBy, take, skip, select } = buildQueryOptions({
+        entityName: 'workflowStep',
+        filters,
+        searchTerm,
+        sortBy,
+        sortOrder,
+        page,
+        limit,
+        dropdown,
+        deletedField: 'isDeleted',
+      });
 
-    where.isDeleted = false;
+      where.isDeleted = false;
 
-    where.workflowDefinition = { isDeleted: false };
-    where.stepType = { isDeleted: false };
-    where.dependencies = { none: { isDeleted: true } };
-    where.dependents = { none: { isDeleted: true } };
-    where.bindings = { none: { isDeleted: true } };
-    where.fieldMappings = { none: { isDeleted: true } };
-    where.stepInstances = { none: { isDeleted: true } };
-    where.insurerWorkflowConfigs = { none: { isDeleted: true } };
+      where.workflowDefinition = { isDeleted: false };
+      where.stepType = { isDeleted: false };
+      where.dependencies = { none: { isDeleted: true } };
+      where.dependents = { none: { isDeleted: true } };
+      where.bindings = { none: { isDeleted: true } };
+      where.fieldMappings = { none: { isDeleted: true } };
+      where.stepInstances = { none: { isDeleted: true } };
+      where.insurerWorkflowConfigs = { none: { isDeleted: true } };
 
-    const query: any = {
-      where,
-      orderBy,
-    };
-
-    if (dropdown) {
-      query.select = {
-        ...select,
-        schemaId: true,
+      const query: any = {
+        where,
+        orderBy,
       };
-    } else {
-      query.include = {
-        workflowDefinition: true,
-        stepType: true,
-        dependencies: true,
-        dependents: true,
-        bindings: true,
-        fieldMappings: true,
-        stepInstances: true,
-        insurerWorkflowConfigs: true,
+
+      if (dropdown) {
+        query.select = {
+          ...select,
+          schemaId: true,
+        };
+      } else {
+        query.include = {
+          workflowDefinition: true,
+          stepType: true,
+          dependencies: true,
+          dependents: true,
+          bindings: true,
+          fieldMappings: true,
+          stepInstances: true,
+          insurerWorkflowConfigs: true,
+        };
+        query.take = take;
+        query.skip = skip;
+      }
+
+      const [steps, total] = await Promise.all([
+        this.repo.findAll<any>('workflowStep', query),
+        this.repo.count<any>('workflowStep', where),
+      ]);
+
+      const enrichedSteps = await Promise.all(
+        steps.map(async (step: any) => {
+          let schema: any = null;
+
+          if (step.schemaId) {
+            schema = await safe(
+              this.grpcValidator.verify(
+                'api_engine',
+                'GetSchema',
+                { id: step.schemaId },
+                'schema',
+                { returnData: true }
+              )
+            );
+          }
+
+          return { ...step, schema };
+        })
+      );
+
+      return {
+        items: enrichedSteps,
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
       };
-      query.take = take;
-      query.skip = skip;
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_WORKFLOW_STEP_ERROR",
+          error: error.message,
+          stack: error.stack,
+
+        },
+        "Error occurred while listing workflow step"
+      );
+
+      throw error;
     }
-
-    const [steps, total] = await Promise.all([
-      this.repo.findAll<any>('workflowStep', query),
-      this.repo.count<any>('workflowStep', where),
-    ]);
-
-    const enrichedSteps = await Promise.all(
-      steps.map(async (step: any) => {
-        let schema: any = null;
-
-        if (step.schemaId) {
-          schema = await safe(
-            this.grpcValidator.verify(
-              'api_engine',
-              'GetSchema',
-              { id: step.schemaId },
-              'schema',
-              { returnData: true }
-            )
-          );
-        }
-
-        return { ...step, schema };
-      })
-    );
-
-    return {
-      items: enrichedSteps,
-      total,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit),
-    };
   }
 
 
@@ -470,7 +484,7 @@ export class WorkflowStepService {
         performedByName: meta?.username,
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
-           }).catch((err) => this.logger.error("Audit log failed", err));
+      }).catch((err) => this.logger.error("Audit log failed", err));
 
 
       // Return proto DeleteWorkflowStepsResponse
@@ -501,7 +515,7 @@ export class WorkflowStepService {
     }
   }
 
- 
+
   // Convert Prisma model to proto WorkflowStep message (camelCase)
   private toProtoMessage(step: any) {
     return {

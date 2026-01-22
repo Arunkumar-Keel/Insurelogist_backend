@@ -676,87 +676,101 @@ export class FieldmappingService {
     searchTerm?: string;
     dropdown?: boolean;
   }) {
-    const {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
-      searchTerm,
-      dropdown = false,
-    } = pagination;
+    try {
+      const {
+        page = 1,
+        limit = 10,
+        filters = {},
+        sortBy = 'createdAt',
+        sortOrder = 'desc',
+        searchTerm,
+        dropdown = false,
+      } = pagination;
 
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: 'fieldmapping',
-      filters,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: 'isDeleted',
-    });
+      const { where, orderBy, take, skip, select } = buildQueryOptions({
+        entityName: 'fieldmapping',
+        filters,
+        searchTerm,
+        sortBy,
+        sortOrder,
+        page,
+        limit,
+        dropdown,
+        deletedField: 'isDeleted',
+      });
 
-    const finalWhere: any = {
-      ...where,
-      isDeleted: false,
+      const finalWhere: any = {
+        ...where,
+        isDeleted: false,
 
-      apiCategory: { isDeleted: false },
-      dataDirection: { isDeleted: false },
-      insurerRegistry: { isDeleted: false },
+        apiCategory: { isDeleted: false },
+        dataDirection: { isDeleted: false },
+        insurerRegistry: { isDeleted: false },
 
-      OR: [
-        { fieldId: null },
-        {
-          fieldId: { not: null },
-          fieldDictionary: { isDeleted: false },
-        },
-      ],
+        OR: [
+          { fieldId: null },
+          {
+            fieldId: { not: null },
+            fieldDictionary: { isDeleted: false },
+          },
+        ],
 
-      AND: [
-        {
-          OR: [
-            { transformFns: null },
-            { transformFns: { isDeleted: false } },
-          ],
-        },
-      ],
-    };
-
-    const query: any = {
-      where: finalWhere,
-      orderBy,
-      ...(take !== undefined && { take }),
-      ...(skip !== undefined && { skip }),
-    };
-
-    if (dropdown) {
-      if (select && Object.keys(select).length > 0) {
-        query.select = select;
-      }
-    } else {
-      query.include = {
-        fieldDictionary: true,
-        insurerRegistry: true,
-        apiCategory: true,
-        transformFns: true,
-        dataDirection: true,
+        AND: [
+          {
+            OR: [
+              { transformFns: null },
+              { transformFns: { isDeleted: false } },
+            ],
+          },
+        ],
       };
+
+      const query: any = {
+        where: finalWhere,
+        orderBy,
+        ...(take !== undefined && { take }),
+        ...(skip !== undefined && { skip }),
+      };
+
+      if (dropdown) {
+        if (select && Object.keys(select).length > 0) {
+          query.select = select;
+        }
+      } else {
+        query.include = {
+          fieldDictionary: true,
+          insurerRegistry: true,
+          apiCategory: true,
+          transformFns: true,
+          dataDirection: true,
+        };
+      }
+
+      const [items, total] = await Promise.all([
+        this.repo.findAll<any>('fieldMapping', query),
+        this.repo.count<any>('fieldMapping', finalWhere),
+      ]);
+
+      return {
+        items,
+        total,
+        page,
+        totalPages: Math.ceil(total / limit),
+        limit,
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_FIELD_MAPPING_ERROR",
+          error: error.message,
+          stack: error.stack,
+
+        },
+        "Error occurred while listing field mapping"
+      );
+
+      throw error;
     }
-
-    const [items, total] = await Promise.all([
-      this.repo.findAll<any>('fieldMapping', query),
-      this.repo.count<any>('fieldMapping', finalWhere),
-    ]);
-
-    return {
-      items,
-      total,
-      page,
-      totalPages: Math.ceil(total / limit),
-      limit,
-    };
   }
 
   async getFieldMappingsForConfig(params: {

@@ -269,55 +269,57 @@ export class RtoService {
     searchTerm?: string;
     dropdown?: boolean;
   }) {
-    const {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy,
-      sortOrder,
-      searchTerm,
-      dropdown = false,
-    } = pagination;
+    try {
+      const {
+        page = 1,
+        limit = 10,
+        filters = {},
+        sortBy,
+        sortOrder,
+        searchTerm,
+        dropdown = false,
+      } = pagination;
 
-    // Build query options
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: 'rto',
-      filters,
-      sortBy,
-      sortOrder,
-      searchTerm,
-      page,
-      limit,
-      dropdown,
-    });
+      // Build query options
+      const { where, orderBy, take, skip, select } = buildQueryOptions({
+        entityName: 'rto',
+        filters,
+        sortBy,
+        sortOrder,
+        searchTerm,
+        page,
+        limit,
+        dropdown,
+      });
 
-    // Base query
-    const repoQuery: any = { where, orderBy };
+      // Base query
+      const repoQuery: any = { where, orderBy };
 
-    if (!dropdown) {
-      if (take) repoQuery.take = take;
-      if (skip) repoQuery.skip = skip;
-      repoQuery.include = {
-        city: {
-          select: {
-            id: true,
-            name: true,
-            displayName: true,
-            district: {
-              select: {
-                id: true,
-                name: true,
-                displayName: true,
-                state: {
-                  select: {
-                    id: true,
-                    name: true,
-                    displayName: true,
-                    country: {
-                      select: {
-                        id: true,
-                        name: true,
-                        displayName: true,
+      if (!dropdown) {
+        if (take) repoQuery.take = take;
+        if (skip) repoQuery.skip = skip;
+        repoQuery.include = {
+          city: {
+            select: {
+              id: true,
+              name: true,
+              displayName: true,
+              district: {
+                select: {
+                  id: true,
+                  name: true,
+                  displayName: true,
+                  state: {
+                    select: {
+                      id: true,
+                      name: true,
+                      displayName: true,
+                      country: {
+                        select: {
+                          id: true,
+                          name: true,
+                          displayName: true,
+                        },
                       },
                     },
                   },
@@ -325,90 +327,102 @@ export class RtoService {
               },
             },
           },
-        },
-        rtoRegion: { select: { id: true, keyName: true } },
-        rtoZone: { select: { id: true, keyName: true } },
-      };
-    } else if (select) {
-      repoQuery.select = select;
-    }
+          rtoRegion: { select: { id: true, keyName: true } },
+          rtoZone: { select: { id: true, keyName: true } },
+        };
+      } else if (select) {
+        repoQuery.select = select;
+      }
 
-    // Fetch data
-    const items = await this.repo.findAll<any>('motorRto', repoQuery);
-    const total = dropdown ? items.length : await this.repo.count('motorRto', where);
+      // Fetch data
+      const items = await this.repo.findAll<any>('motorRto', repoQuery);
+      const total = dropdown ? items.length : await this.repo.count('motorRto', where);
 
-    // Format response
-    const responseItems = items.map((rto) => {
-      if (dropdown) return rto;
+      // Format response
+      const responseItems = items.map((rto) => {
+        if (dropdown) return rto;
+
+        return {
+          id: rto.id,
+          displayName: rto.displayName,
+          name: rto.name,
+          rtoCode: rto.rtoCode,
+          isActive: rto.isActive,
+          deleted: rto.isDeleted,
+          iplRtoId: rto.iplRtoId,
+          iplCityId: rto.iplCityId,
+          rtoRegionId: rto.rtoRegionId,
+          rtoZoneId: rto.rtoZoneId,
+          createdBy: rto.createdBy,
+          updatedBy: rto.updatedBy,
+          createdAt: rto.createdAt,
+          updatedAt: rto.updatedAt,
+
+          city: rto.city
+            ? {
+              id: rto.city.id,
+              name: rto.city.name,
+              displayName: rto.city.displayName,
+              district: rto.city.district
+                ? {
+                  id: rto.city.district.id,
+                  name: rto.city.district.name,
+                  displayName: rto.city.district.displayName,
+                  state: rto.city.district.state
+                    ? {
+                      id: rto.city.district.state.id,
+                      name: rto.city.district.state.name,
+                      displayName: rto.city.district.state.displayName,
+                      country: rto.city.district.state.country
+                        ? {
+                          id: rto.city.district.state.country.id,
+                          name: rto.city.district.state.country.name,
+                          displayName:
+                            rto.city.district.state.country.displayName,
+                        }
+                        : null,
+                    }
+                    : null,
+                }
+                : null,
+            }
+            : null,
+
+          rtoRegion: rto.rtoRegion
+            ? {
+              id: rto.rtoRegion.id,
+              keyName: rto.rtoRegion.keyName,
+            }
+            : null,
+
+          rtoZone: rto.rtoZone
+            ? {
+              id: rto.rtoZone.id,
+              keyName: rto.rtoZone.keyName,
+            }
+            : null,
+        };
+      });
 
       return {
-        id: rto.id,
-        displayName: rto.displayName,
-        name: rto.name,
-        rtoCode: rto.rtoCode,
-        isActive: rto.isActive,
-        deleted: rto.isDeleted,
-        iplRtoId: rto.iplRtoId,
-        iplCityId: rto.iplCityId,
-        rtoRegionId: rto.rtoRegionId,
-        rtoZoneId: rto.rtoZoneId,
-        createdBy: rto.createdBy,
-        updatedBy: rto.updatedBy,
-        createdAt: rto.createdAt,
-        updatedAt: rto.updatedAt,
-
-        city: rto.city
-          ? {
-            id: rto.city.id,
-            name: rto.city.name,
-            displayName: rto.city.displayName,
-            district: rto.city.district
-              ? {
-                id: rto.city.district.id,
-                name: rto.city.district.name,
-                displayName: rto.city.district.displayName,
-                state: rto.city.district.state
-                  ? {
-                    id: rto.city.district.state.id,
-                    name: rto.city.district.state.name,
-                    displayName: rto.city.district.state.displayName,
-                    country: rto.city.district.state.country
-                      ? {
-                        id: rto.city.district.state.country.id,
-                        name: rto.city.district.state.country.name,
-                        displayName:
-                          rto.city.district.state.country.displayName,
-                      }
-                      : null,
-                  }
-                  : null,
-              }
-              : null,
-          }
-          : null,
-
-        rtoRegion: rto.rtoRegion
-          ? {
-            id: rto.rtoRegion.id,
-            keyName: rto.rtoRegion.keyName,
-          }
-          : null,
-
-        rtoZone: rto.rtoZone
-          ? {
-            id: rto.rtoZone.id,
-            keyName: rto.rtoZone.keyName,
-          }
-          : null,
+        items: responseItems,
+        total,
+        page: dropdown ? 0 : page,
+        limit: dropdown ? items.length : limit,
       };
-    });
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_MOTOR_RTO_ERROR",
+          error: error.message,
+          stack: error.stack,
 
-    return {
-      items: responseItems,
-      total,
-      page: dropdown ? 0 : page,
-      limit: dropdown ? items.length : limit,
-    };
+        },
+        "Error occurred while listing motor rto"
+      );
+
+      throw error;
+    }
   }
 
   async updateRTO(id: string, dto: UpdateRTODto, meta?: any) {

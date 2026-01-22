@@ -253,51 +253,65 @@ export class MmvService {
     searchTerm?: string;
     dropdown?: boolean;
   }) {
-    const {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
-      searchTerm,
-      dropdown = false,
-    } = payload;
+    try {
+      const {
+        page = 1,
+        limit = 10,
+        filters = {},
+        sortBy = 'createdAt',
+        sortOrder = 'desc',
+        searchTerm,
+        dropdown = false,
+      } = payload;
 
-    const where: Record<string, any> = { isDeleted: false };
-    if (filters.isActive === true || filters.isActive === 'true') where.isActive = true;
-    else if (filters.isActive === false || filters.isActive === 'false') where.isActive = false;
+      const where: Record<string, any> = { isDeleted: false };
+      if (filters.isActive === true || filters.isActive === 'true') where.isActive = true;
+      else if (filters.isActive === false || filters.isActive === 'false') where.isActive = false;
 
-    if (filters.createdBy) where.createdBy = filters.createdBy;
-    if (filters.updatedBy) where.updatedBy = filters.updatedBy;
+      if (filters.createdBy) where.createdBy = filters.createdBy;
+      if (filters.updatedBy) where.updatedBy = filters.updatedBy;
 
-    const queryOptions = buildQueryOptions({
-      entityName: 'motorMake',
-      filters: where,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: 'isDeleted',
-    });
+      const queryOptions = buildQueryOptions({
+        entityName: 'motorMake',
+        filters: where,
+        searchTerm,
+        sortBy,
+        sortOrder,
+        page,
+        limit,
+        dropdown,
+        deletedField: 'isDeleted',
+      });
 
-    const { dropdown: _unused, ...repoQuery } = queryOptions;
+      const { dropdown: _unused, ...repoQuery } = queryOptions;
 
-    const [items, totalItems] = await this.repo.runInTransaction(async () => [
-      await this.repo.findAll<MotorMake>('motorMake', {
-        where: repoQuery.where,
-        skip: repoQuery.skip,
-        take: repoQuery.take,
-        orderBy: repoQuery.orderBy,
-        select: repoQuery.select,
-      }),
-      await this.repo.count<MotorMake>('motorMake', repoQuery.where),
-    ]);
+      const [items, totalItems] = await this.repo.runInTransaction(async () => [
+        await this.repo.findAll<MotorMake>('motorMake', {
+          where: repoQuery.where,
+          skip: repoQuery.skip,
+          take: repoQuery.take,
+          orderBy: repoQuery.orderBy,
+          select: repoQuery.select,
+        }),
+        await this.repo.count<MotorMake>('motorMake', repoQuery.where),
+      ]);
 
-    const totalPages = Math.ceil(totalItems / limit);
+      const totalPages = Math.ceil(totalItems / limit);
 
-    return { items, totalItems, totalPages, currentPage: page, limit };
+      return { items, totalItems, totalPages, currentPage: page, limit };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_MAKE_ERROR",
+          error: error.message,
+          stack: error.stack,
+
+        },
+        "Error occurred while listing makes"
+      );
+
+      throw error;
+    }
   }
 
 
@@ -712,88 +726,103 @@ export class MmvService {
     searchTerm?: string;
     dropdown?: boolean;
   }) {
-    const {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
-      searchTerm,
-      dropdown = false,
-    } = payload;
+    try {
+      const {
+        page = 1,
+        limit = 10,
+        filters = {},
+        sortBy = 'createdAt',
+        sortOrder = 'desc',
+        searchTerm,
+        dropdown = false,
+      } = payload;
 
-    const where: Record<string, any> = { isDeleted: false };
+      const where: Record<string, any> = { isDeleted: false };
 
-    // --- Filters ---
-    if (filters.isActive === true || filters.isActive === 'true') where.isActive = true;
-    else if (filters.isActive === false || filters.isActive === 'false') where.isActive = false;
+      // --- Filters ---
+      if (filters.isActive === true || filters.isActive === 'true') where.isActive = true;
+      else if (filters.isActive === false || filters.isActive === 'false') where.isActive = false;
 
-    if (filters.createdBy) where.createdBy = filters.createdBy;
-    if (filters.updatedBy) where.updatedBy = filters.updatedBy;
-    if (filters.motorCategoryId) where.motorCategoryId = filters.motorCategoryId;
-    if (filters.motorMakeId) where.motorMakeId = filters.motorMakeId;
+      if (filters.createdBy) where.createdBy = filters.createdBy;
+      if (filters.updatedBy) where.updatedBy = filters.updatedBy;
+      if (filters.motorCategoryId) where.motorCategoryId = filters.motorCategoryId;
+      if (filters.motorMakeId) where.motorMakeId = filters.motorMakeId;
 
-    // --- Query Options ---
-    const queryOptions = buildQueryOptions({
-      entityName: 'motorModel',
-      filters: where,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: 'isDeleted',
-    });
+      // --- Query Options ---
+      const queryOptions = buildQueryOptions({
+        entityName: 'motorModel',
+        filters: where,
+        searchTerm,
+        sortBy,
+        sortOrder,
+        page,
+        limit,
+        dropdown,
+        deletedField: 'isDeleted',
+      });
 
-    const { dropdown: _unused, ...repoQuery } = queryOptions;
+      const { dropdown: _unused, ...repoQuery } = queryOptions;
 
-    // --- Select Fields ---
-    let selectSafe: Record<string, any> | undefined;
+      // --- Select Fields ---
+      let selectSafe: Record<string, any> | undefined;
 
-    if (dropdown) {
-      // Minimal fields for dropdown
-      selectSafe = { id: true, name: true };
-    } else {
-      // Include associations when not in dropdown mode
-      selectSafe = {
-        id: true,
-        name: true,
-        isActive: true,
-        motorMakeId: true,
-        motorCategoryId: true,
-        createdBy: true,
-        updatedBy: true,
-        createdAt: true,
-        updatedAt: true,
-        make: { select: { id: true, name: true } },
-        motorCategory: { select: { id: true, keyName: true } },
+      if (dropdown) {
+        // Minimal fields for dropdown
+        selectSafe = { id: true, name: true };
+      } else {
+        // Include associations when not in dropdown mode
+        selectSafe = {
+          id: true,
+          name: true,
+          isActive: true,
+          motorMakeId: true,
+          motorCategoryId: true,
+          createdBy: true,
+          updatedBy: true,
+          createdAt: true,
+          updatedAt: true,
+          make: { select: { id: true, name: true } },
+          motorCategory: { select: { id: true, keyName: true } },
+        };
+      }
+
+      // --- Fetch Data ---
+      const [items, totalItems] = await this.repo.runInTransaction(async () => [
+        await this.repo.findAll('motorModel', {
+          where: repoQuery.where,
+          skip: repoQuery.skip,
+          take: repoQuery.take,
+          orderBy: repoQuery.orderBy,
+          select: selectSafe,
+        }),
+        await this.repo.count('motorModel', repoQuery.where),
+      ]);
+      const totalPages = limit > 0 ? Math.ceil(totalItems / limit) : 1;
+
+      return {
+        items,
+        totalItems,
+        totalPages,
+        currentPage: page,
+        limit,
       };
     }
 
-    // --- Fetch Data ---
-    const [items, totalItems] = await this.repo.runInTransaction(async () => [
-      await this.repo.findAll('motorModel', {
-        where: repoQuery.where,
-        skip: repoQuery.skip,
-        take: repoQuery.take,
-        orderBy: repoQuery.orderBy,
-        select: selectSafe,
-      }),
-      await this.repo.count('motorModel', repoQuery.where),
-    ]);
-    const totalPages = limit > 0 ? Math.ceil(totalItems / limit) : 1;
+    catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_MODEL_ERROR",
+          error: error.message,
+          stack: error.stack,
 
-    return {
-      items,
-      totalItems,
-      totalPages,
-      currentPage: page,
-      limit,
-    };
+        },
+        "Error occurred while listing models"
+      );
+
+      throw error;
+    }
   }
-
-
+  
   async deleteModel(ids: string[] | string, meta?: any) {
     try {
 
@@ -1286,114 +1315,126 @@ export class MmvService {
     searchTerm?: string;
     dropdown?: boolean;
   }) {
-    const {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
-      searchTerm,
-      dropdown = false,
-    } = payload;
+    try {
+      const {
+        page = 1,
+        limit = 10,
+        filters = {},
+        sortBy = 'createdAt',
+        sortOrder = 'desc',
+        searchTerm,
+        dropdown = false,
+      } = payload;
 
-    const { motorModelId, motorCategoryId, fuelTypeId, ...otherFilters } = filters;
-    const where: Record<string, any> = { ...otherFilters, isDeleted: false };
+      const { motorModelId, motorCategoryId, fuelTypeId, ...otherFilters } = filters;
+      const where: Record<string, any> = { ...otherFilters, isDeleted: false };
 
-    if (motorModelId) where.motorModelId = motorModelId;
-    if (motorCategoryId) where.motorCategoryId = motorCategoryId;
-    if (fuelTypeId) where.fuelTypeId = fuelTypeId;
+      if (motorModelId) where.motorModelId = motorModelId;
+      if (motorCategoryId) where.motorCategoryId = motorCategoryId;
+      if (fuelTypeId) where.fuelTypeId = fuelTypeId;
 
-    const queryOptions = buildQueryOptions({
-      entityName: 'motorvariant',
-      filters: where,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: 'isDeleted',
-    });
+      const queryOptions = buildQueryOptions({
+        entityName: 'motorvariant',
+        filters: where,
+        searchTerm,
+        sortBy,
+        sortOrder,
+        page,
+        limit,
+        dropdown,
+        deletedField: 'isDeleted',
+      });
 
-    const { where: repoWhere, orderBy, take, skip } = queryOptions;
+      const { where: repoWhere, orderBy, take, skip } = queryOptions;
 
-    const includeRelations = {
-      model: true,
-      motorCategory: true,
-      fuelType: true,
-      bodyType: true,
-      bodyStyle: true,
-    };
+      const includeRelations = {
+        model: true,
+        motorCategory: true,
+        fuelType: true,
+        bodyType: true,
+        bodyStyle: true,
+      };
 
-    const prismaOptions: Record<string, any> = {
-      where: repoWhere,
-      orderBy,
-      skip,
-      take,
-    };
+      const prismaOptions: Record<string, any> = {
+        where: repoWhere,
+        orderBy,
+        skip,
+        take,
+      };
 
-    if (dropdown) {
-      prismaOptions.select = { id: true, name: true };
-    } else {
-      prismaOptions.include = includeRelations;
-    }
+      if (dropdown) {
+        prismaOptions.select = { id: true, name: true };
+      } else {
+        prismaOptions.include = includeRelations;
+      }
 
-    const [items, totalItems] = await Promise.all([
-      this.repo.getModel('motorVariant').findMany(prismaOptions),
-      this.repo.count<VehicleVariant>('motorVariant', repoWhere),
-    ]);
+      const [items, totalItems] = await Promise.all([
+        this.repo.getModel('motorVariant').findMany(prismaOptions),
+        this.repo.count<VehicleVariant>('motorVariant', repoWhere),
+      ]);
 
-    if (!items.length) {
+      if (!items.length) {
+        return {
+          items: [],
+          totalItems: 0,
+          totalPages: 0,
+          currentPage: page,
+          limit,
+        };
+      }
+
+      const formattedItems = dropdown
+        ? items
+        : items.map(v => ({
+          id: v.id,
+          name: v.name,
+          motorModelId: v.motorModelId,
+          motorCategoryId: v.motorCategoryId,
+          fuelTypeId: v.fuelTypeId,
+          bodyTypeId: v.bodyTypeId,
+          bodyStyleId: v.bodyStyleId ?? '',
+          engineCapacity: v.engineCapacity,
+          seatCapacity: v.seatCapacity,
+          carryingCapacity: v.carryingCapacity,
+          iibCode: v.iibCode,
+          wheels: v.wheels,
+          launchYear: v.launchYear,
+          normalizedMmv: v.normalizedMmv,
+          isActive: v.isActive,
+          createdBy: v.createdBy,
+          updatedBy: v.updatedBy,
+          createdAt: v.createdAt,
+          updatedAt: v.updatedAt,
+          motorModel: v.model ? { id: v.model.id, name: v.model.name } : null,
+          motorCategory: v.motorCategory
+            ? { id: v.motorCategory.id, keyName: v.motorCategory.keyName }
+            : null,
+          fuelType: v.fuelType ? { id: v.fuelType.id, name: v.fuelType.keyName } : null,
+          bodyType: v.bodyType ? { id: v.bodyType.id, name: v.bodyType.name } : null,
+          bodyStyle: v.bodyStyle ? { id: v.bodyStyle.id, name: v.bodyStyle.name } : null,
+        }));
+
       return {
-        items: [],
-        totalItems: 0,
-        totalPages: 0,
+        items: formattedItems,
+        totalItems,
+        totalPages: limit > 0 ? Math.ceil(totalItems / limit) : 1,
         currentPage: page,
         limit,
       };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_VARIANT_ERROR",
+          error: error.message,
+          stack: error.stack,
+
+        },
+        "Error occurred while listing variant"
+      );
+
+      throw error;
     }
-
-    const formattedItems = dropdown
-      ? items
-      : items.map(v => ({
-        id: v.id,
-        name: v.name,
-        motorModelId: v.motorModelId,
-        motorCategoryId: v.motorCategoryId,
-        fuelTypeId: v.fuelTypeId,
-        bodyTypeId: v.bodyTypeId,
-        bodyStyleId: v.bodyStyleId ?? '',
-        engineCapacity: v.engineCapacity,
-        seatCapacity: v.seatCapacity,
-        carryingCapacity: v.carryingCapacity,
-        iibCode: v.iibCode,
-        wheels: v.wheels,
-        launchYear: v.launchYear,
-        normalizedMmv: v.normalizedMmv,
-        isActive: v.isActive,
-        createdBy: v.createdBy,
-        updatedBy: v.updatedBy,
-        createdAt: v.createdAt,
-        updatedAt: v.updatedAt,
-        motorModel: v.model ? { id: v.model.id, name: v.model.name } : null,
-        motorCategory: v.motorCategory
-          ? { id: v.motorCategory.id, keyName: v.motorCategory.keyName }
-          : null,
-        fuelType: v.fuelType ? { id: v.fuelType.id, name: v.fuelType.keyName } : null,
-        bodyType: v.bodyType ? { id: v.bodyType.id, name: v.bodyType.name } : null,
-        bodyStyle: v.bodyStyle ? { id: v.bodyStyle.id, name: v.bodyStyle.name } : null,
-      }));
-
-    return {
-      items: formattedItems,
-      totalItems,
-      totalPages: limit > 0 ? Math.ceil(totalItems / limit) : 1,
-      currentPage: page,
-      limit,
-    };
   }
-
-
 
 
   async deleteVariant(ids: string[] | string, meta?: any) {

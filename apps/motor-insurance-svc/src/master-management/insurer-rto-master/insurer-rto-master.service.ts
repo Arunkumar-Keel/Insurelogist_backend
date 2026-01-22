@@ -287,122 +287,136 @@ export class InsurerRtoMasterService {
   }
 
   async listRto(filters: any) {
-    const {
-      page = 1,
-      limit = 10,
-      sortBy = "createdAt",
-      sortOrder = "desc",
-      searchTerm,
-      iCityId,
-      iRtoRegionId,
-      iRtoZoneId,
-      isActive,
-      dropdown = false,
-      gInsurerId,
-      mRtoId,
-    } = filters;
+    try {
+      const {
+        page = 1,
+        limit = 10,
+        sortBy = "createdAt",
+        sortOrder = "desc",
+        searchTerm,
+        iCityId,
+        iRtoRegionId,
+        iRtoZoneId,
+        isActive,
+        dropdown = false,
+        gInsurerId,
+        mRtoId,
+      } = filters;
 
-    const skip = dropdown ? undefined : (page - 1) * limit;
-    const take = dropdown ? undefined : limit;
+      const skip = dropdown ? undefined : (page - 1) * limit;
+      const take = dropdown ? undefined : limit;
 
-    const allowedSortFields = ["rtoName", "rtoCode", "createdAt", "updatedAt"];
-    const orderField = allowedSortFields.includes(sortBy) ? sortBy : "createdAt";
-    const orderDirection = sortOrder === "asc" ? "asc" : "desc";
+      const allowedSortFields = ["rtoName", "rtoCode", "createdAt", "updatedAt"];
+      const orderField = allowedSortFields.includes(sortBy) ? sortBy : "createdAt";
+      const orderDirection = sortOrder === "asc" ? "asc" : "desc";
 
-    const where: any = { isDeleted: false };
-    if (isActive !== undefined) where.isActive = isActive;
-    if (iCityId) where.iCityId = iCityId;
-    if (iRtoRegionId) where.iRtoRegionId = iRtoRegionId;
-    if (iRtoZoneId) where.iRtoZoneId = iRtoZoneId;
-    if (gInsurerId) where.gInsurerId = gInsurerId;
-    if (mRtoId) where.mRtoId = mRtoId;
+      const where: any = { isDeleted: false };
+      if (isActive !== undefined) where.isActive = isActive;
+      if (iCityId) where.iCityId = iCityId;
+      if (iRtoRegionId) where.iRtoRegionId = iRtoRegionId;
+      if (iRtoZoneId) where.iRtoZoneId = iRtoZoneId;
+      if (gInsurerId) where.gInsurerId = gInsurerId;
+      if (mRtoId) where.mRtoId = mRtoId;
 
-    if (searchTerm) {
-      where.OR = [
-        { rtoName: { contains: searchTerm, mode: "insensitive" } },
-        { rtoCode: { contains: searchTerm, mode: "insensitive" } },
-      ];
-    }
-
-    const selectFields = dropdown
-      ? {
-        id: true,
-        rtoName: true,
-        rtoCode: true,
-        gInsurerId: true,
-        mRtoId: true,
-        iRtoRegionId: true,
-        iRtoZoneId: true,
-        iCityId: true,
+      if (searchTerm) {
+        where.OR = [
+          { rtoName: { contains: searchTerm, mode: "insensitive" } },
+          { rtoCode: { contains: searchTerm, mode: "insensitive" } },
+        ];
       }
-      : {
-        id: true,
-        gInsurerId: true,
-        mRtoId: true,
-        iRtoRegionId: true,
-        iRtoZoneId: true,
-        iCityId: true,
-        rtoName: true,
-        rtoCode: true,
-        isActive: true,
-        isDeleted: true,
-        createdBy: true,
-        updatedBy: true,
-        createdAt: true,
-        updatedAt: true,
-      };
 
-    const [items, totalItems] = await Promise.all([
-      this.repo.findAll("insurerRto", {
-        skip,
-        take,
-        where,
-        orderBy: { [sortBy]: sortOrder },
-        select: selectFields,
-      }),
-      dropdown ? Promise.resolve(0) : this.repo.count("insurerRto", where),
-    ]);
-
-    const enrichedItems = await Promise.all(
-      (items as any[]).map(async (item: any) => {
-        const enriched = await this.enrichRto(item);
-        if (!enriched || !enriched.gInsurerName || !enriched.gRtoName ||
-          !enriched.iRtoRegionName || !enriched.iRtoZoneName) {
-          return null;
+      const selectFields = dropdown
+        ? {
+          id: true,
+          rtoName: true,
+          rtoCode: true,
+          gInsurerId: true,
+          mRtoId: true,
+          iRtoRegionId: true,
+          iRtoZoneId: true,
+          iCityId: true,
         }
-        return enriched;
-      })
-    );
+        : {
+          id: true,
+          gInsurerId: true,
+          mRtoId: true,
+          iRtoRegionId: true,
+          iRtoZoneId: true,
+          iCityId: true,
+          rtoName: true,
+          rtoCode: true,
+          isActive: true,
+          isDeleted: true,
+          createdBy: true,
+          updatedBy: true,
+          createdAt: true,
+          updatedAt: true,
+        };
 
-    const validItems = enrichedItems.filter(Boolean);
+      const [items, totalItems] = await Promise.all([
+        this.repo.findAll("insurerRto", {
+          skip,
+          take,
+          where,
+          orderBy: { [sortBy]: sortOrder },
+          select: selectFields,
+        }),
+        dropdown ? Promise.resolve(0) : this.repo.count("insurerRto", where),
+      ]);
 
-    if (dropdown) {
-      const dropdownItems = validItems.map(item => ({
-        id: item.id,
-        rtoName: item.rtoName,
-        rtoCode: item.rtoCode,
-        gInsurerName: item.gInsurerName,
-        gRtoName: item.gRtoName,
-        iRtoRegionName: item.iRtoRegionName,
-        iRtoZoneName: item.iRtoZoneName,
-      }));
+      const enrichedItems = await Promise.all(
+        (items as any[]).map(async (item: any) => {
+          const enriched = await this.enrichRto(item);
+          if (!enriched || !enriched.gInsurerName || !enriched.gRtoName ||
+            !enriched.iRtoRegionName || !enriched.iRtoZoneName) {
+            return null;
+          }
+          return enriched;
+        })
+      );
+
+      const validItems = enrichedItems.filter(Boolean);
+
+      if (dropdown) {
+        const dropdownItems = validItems.map(item => ({
+          id: item.id,
+          rtoName: item.rtoName,
+          rtoCode: item.rtoCode,
+          gInsurerName: item.gInsurerName,
+          gRtoName: item.gRtoName,
+          iRtoRegionName: item.iRtoRegionName,
+          iRtoZoneName: item.iRtoZoneName,
+        }));
+
+        return {
+          items: dropdownItems,
+          totalItems: validItems.length,
+          currentPage: 1,
+          limit: validItems.length,
+          totalPages: 1,
+        };
+      }
 
       return {
-        items: dropdownItems,
+        items: validItems,
         totalItems: validItems.length,
-        currentPage: 1,
-        limit: validItems.length,
-        totalPages: 1,
+        totalPages: Math.ceil((totalItems as number) / limit),
+        currentPage: page,
+        limit,
       };
-    }
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_INSURER_RTO_ERROR",
+          error: error.message,
+          stack: error.stack,
 
-    return {
-      items: validItems,
-      totalItems: validItems.length,
-      totalPages: Math.ceil((totalItems as number) / limit),
-      currentPage: page,
-      limit,
-    };
+        },
+        "Error occurred while listing insurerrto"
+      );
+
+      throw error;
+    }
   }
 
 

@@ -166,47 +166,47 @@ export class SchemaDependencyService {
       );
       if (meta?.authorization) {
 
-      await this.auditHelper.log({
-        entityTypeId: 'schemaDependency',
-        entityId: dependency.id,
-        actionDesc: 'VIEW',
-        sourceService: 'api-engine-svc',
-        severity: 'INFO',
-        fullBeforeData: null,
-        deltaData: dependency,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => console.error('Audit log failed', err));
-    }this.logger.info(`Schema Dependency fetched successfully: ${dependency.id}`);
+        await this.auditHelper.log({
+          entityTypeId: 'schemaDependency',
+          entityId: dependency.id,
+          actionDesc: 'VIEW',
+          sourceService: 'api-engine-svc',
+          severity: 'INFO',
+          fullBeforeData: null,
+          deltaData: dependency,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => console.error('Audit log failed', err));
+      } this.logger.info(`Schema Dependency fetched successfully: ${dependency.id}`);
       return dependency;
 
     } catch (error) {
       this.logger.error({ action: 'GET_API_ENDPOINT_ERROR', error: error.message, stack: error.stack });
-     if (meta?.authorization) {
+      if (meta?.authorization) {
 
-      await this.auditHelper.log({
-        entityTypeId: 'schemaDependency',
-        entityId: id,
-        actionDesc: 'VIEW',
-        sourceService: 'api-engine-svc',
-        severity: 'ERROR',
-        fullBeforeData: null,
-        fullAfterData: null,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        metadata: { error: error.message, stack: error.stack },
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => console.error('Audit log failed', err));
-    }
+        await this.auditHelper.log({
+          entityTypeId: 'schemaDependency',
+          entityId: id,
+          actionDesc: 'VIEW',
+          sourceService: 'api-engine-svc',
+          severity: 'ERROR',
+          fullBeforeData: null,
+          fullAfterData: null,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          metadata: { error: error.message, stack: error.stack },
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => console.error('Audit log failed', err));
+      }
       throw error;
     }
   }
@@ -429,72 +429,86 @@ export class SchemaDependencyService {
     searchTerm?: string;
     dropdown?: boolean;
   }) {
-    const {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
-      searchTerm,
-      dropdown = false,
-    } = pagination;
+    try {
+      const {
+        page = 1,
+        limit = 10,
+        filters = {},
+        sortBy = 'createdAt',
+        sortOrder = 'desc',
+        searchTerm,
+        dropdown = false,
+      } = pagination;
 
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: 'schemaDependency',
-      filters,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: 'isDeleted',
-    });
+      const { where, orderBy, take, skip, select } = buildQueryOptions({
+        entityName: 'schemaDependency',
+        filters,
+        searchTerm,
+        sortBy,
+        sortOrder,
+        page,
+        limit,
+        dropdown,
+        deletedField: 'isDeleted',
+      });
 
-    where.isDeleted = false;
-    const finalWhere = {
-      ...where,
-      schema: { isDeleted: false },
-      dependsOnSchema: { isDeleted: false },
-      dependencyType: { isDeleted: false },
+      where.isDeleted = false;
+      const finalWhere = {
+        ...where,
+        schema: { isDeleted: false },
+        dependsOnSchema: { isDeleted: false },
+        dependencyType: { isDeleted: false },
 
-    };
-    const query: any = {
-      where: finalWhere,
-      orderBy,
-    };
-
-
-    if (dropdown && select && Object.keys(select).length > 0) {
-      query.select = select;
-    } else {
-      query.include = {
-        schema: true,
-        dependsOnSchema: true,
-        dependencyType: true,
       };
+      const query: any = {
+        where: finalWhere,
+        orderBy,
+      };
+
+
+      if (dropdown && select && Object.keys(select).length > 0) {
+        query.select = select;
+      } else {
+        query.include = {
+          schema: true,
+          dependsOnSchema: true,
+          dependencyType: true,
+        };
+      }
+
+
+      const disablePagination = !page || !limit || limit <= 0;
+
+      if (!dropdown && !disablePagination) {
+        query.take = take;
+        query.skip = skip;
+      }
+
+      const [items, total] = await Promise.all([
+        this.repo.findAll<any>('schemaDependency', query),
+        this.repo.count<any>('schemaDependency', finalWhere),
+      ]);
+
+      return {
+        items,
+        total,
+        page,
+        totalPages: Math.ceil(total / (limit || 1)),
+        limit,
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_SCHEMADEPENDENCY_ERROR",
+          error: error.message,
+          stack: error.stack,
+
+        },
+        "Error occurred while listing schema dependency"
+      );
+
+      throw error;
     }
-
-
-    const disablePagination = !page || !limit || limit <= 0;
-
-    if (!dropdown && !disablePagination) {
-      query.take = take;
-      query.skip = skip;
-    }
-
-    const [items, total] = await Promise.all([
-      this.repo.findAll<any>('schemaDependency', query),
-      this.repo.count<any>('schemaDependency', finalWhere),
-    ]);
-
-    return {
-      items,
-      total,
-      page,
-      totalPages: Math.ceil(total / (limit || 1)),
-      limit,
-    };
   }
 
 
