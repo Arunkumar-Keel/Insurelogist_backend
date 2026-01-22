@@ -555,101 +555,115 @@ export class WorkflowStepFieldMappingService {
     searchTerm?: string;
     dropdown?: boolean;
   }) {
-    let {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy = "createdAt",
-      sortOrder = "desc",
-      searchTerm,
-      dropdown = false,
-    } = pagination;
+    try {
+      let {
+        page = 1,
+        limit = 10,
+        filters = {},
+        sortBy = "createdAt",
+        sortOrder = "desc",
+        searchTerm,
+        dropdown = false,
+      } = pagination;
 
 
-    const { where, orderBy, take, skip } = buildQueryOptions({
-      entityName: "workflowStepFieldMapping",
-      filters,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: "isDeleted",
-    });
+      const { where, orderBy, take, skip } = buildQueryOptions({
+        entityName: "workflowStepFieldMapping",
+        filters,
+        searchTerm,
+        sortBy,
+        sortOrder,
+        page,
+        limit,
+        dropdown,
+        deletedField: "isDeleted",
+      });
 
-    where.isDeleted = false;
+      where.isDeleted = false;
 
-    const query: any = {
-      where,
-      orderBy,
-      include: {
-        workflowStep: true
-      },
-    };
+      const query: any = {
+        where,
+        orderBy,
+        include: {
+          workflowStep: true
+        },
+      };
 
-    if (!dropdown && take) query.take = take;
-    if (!dropdown && skip) query.skip = skip;
+      if (!dropdown && take) query.take = take;
+      if (!dropdown && skip) query.skip = skip;
 
 
-    const [items] = await Promise.all([
-      this.repo.findAll<any>("workflowStepFieldMapping", query),
-      this.repo.count<any>("workflowStepFieldMapping", where),
-    ]);
+      const [items] = await Promise.all([
+        this.repo.findAll<any>("workflowStepFieldMapping", query),
+        this.repo.count<any>("workflowStepFieldMapping", where),
+      ]);
 
-    const validatedItems = (
-      await Promise.all(
-        items.map(async (item: any) => {
-          if (!item.workflowStep) return null;
+      const validatedItems = (
+        await Promise.all(
+          items.map(async (item: any) => {
+            if (!item.workflowStep) return null;
 
-          const [fieldData, dataDirection] = await Promise.all([
-            item.fieldId
-              ? safe(
-                this.grpcValidator.verify(
-                  "api_engine",
-                  "GetFieldDictionary",
-                  { id: item.fieldId },
-                  "fieldDictionary",
-                  { returnData: true }
+            const [fieldData, dataDirection] = await Promise.all([
+              item.fieldId
+                ? safe(
+                  this.grpcValidator.verify(
+                    "api_engine",
+                    "GetFieldDictionary",
+                    { id: item.fieldId },
+                    "fieldDictionary",
+                    { returnData: true }
+                  )
                 )
-              )
-              : null,
+                : null,
 
-            item.dataDirectionId
-              ? this.repo.findFirst("orchestKeyValueStore", {
-                id: item.dataDirectionId,
-                isDeleted: false,
-              })
-              : null,
-          ]);
+              item.dataDirectionId
+                ? this.repo.findFirst("orchestKeyValueStore", {
+                  id: item.dataDirectionId,
+                  isDeleted: false,
+                })
+                : null,
+            ]);
 
-          if (
-            (item.fieldId && !fieldData) ||
-            (item.dataDirectionId && !dataDirection)
-          ) {
-            return null;
-          }
+            if (
+              (item.fieldId && !fieldData) ||
+              (item.dataDirectionId && !dataDirection)
+            ) {
+              return null;
+            }
 
-          return {
-            ...item,
-            field: fieldData ?? null,
-            dataDirection: dataDirection ?? null,
-          };
-        })
-      )
-    ).filter(Boolean);
-    const responseItems = dropdown
-      ? validatedItems.map((i) => ({ id: i.id, workflowStepId: i.workflowStepId, fieldId: i.fieldId, externalField: i.externalField }))
-      : validatedItems;
+            return {
+              ...item,
+              field: fieldData ?? null,
+              dataDirection: dataDirection ?? null,
+            };
+          })
+        )
+      ).filter(Boolean);
+      const responseItems = dropdown
+        ? validatedItems.map((i) => ({ id: i.id, workflowStepId: i.workflowStepId, fieldId: i.fieldId, externalField: i.externalField }))
+        : validatedItems;
 
-    const total = responseItems.length;
-    return {
-      items: responseItems,
-      total,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit),
-    };
+      const total = responseItems.length;
+      return {
+        items: responseItems,
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_WORKFLOW_STEP_FIELD_MAPPING_ERROR",
+          error: error.message,
+          stack: error.stack,
+
+        },
+        "Error occurred while listing workflow step mapping"
+      );
+
+      throw error;
+    }
   }
 
 

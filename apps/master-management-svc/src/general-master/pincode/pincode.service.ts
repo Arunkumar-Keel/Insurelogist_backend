@@ -253,108 +253,124 @@ export class PincodeService {
     searchTerm?: string,
     dropdown: boolean = false
   ) {
-    if (dropdown) {
-      const { where, orderBy, select } = buildQueryOptions({
-        entityName: "pincode",
-        filters,
-        sortBy,
-        sortOrder,
-        searchTerm,
-        dropdown: true,
-      });
-      where.isDeleted = false;
+    try {
+      if (dropdown) {
+        const { where, orderBy, select } = buildQueryOptions({
+          entityName: "pincode",
+          filters,
+          sortBy,
+          sortOrder,
+          searchTerm,
+          dropdown: true,
+        });
+        where.isDeleted = false;
 
-      const items = await this.repo.findAll<GeneralPincode>("generalPincode", {
-        where,
-        orderBy,
-        select,
-      });
+        const items = await this.repo.findAll<GeneralPincode>("generalPincode", {
+          where,
+          orderBy,
+          select,
+        });
 
-      return { items, total: items.length, currentPage: 0, totalPages: 0, limit: 0 };
-    }
-
-    const parsedPage = page && page > 0 ? Number(page) : 1;
-    const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
-    const skip = (parsedPage - 1) * parsedLimit;
-
-    const where: any = { isDeleted: false };
-    if (filters.pincode) where.pincode = filters.pincode;
-    if (filters.isActive !== undefined) where.isActive = filters.isActive;
-    if (filters.cityId) where.cityId = filters.cityId;
-
-    if (filters.districtId || filters.stateId || filters.countryId) {
-      where.city = { isDeleted: false };
-      if (filters.districtId) {
-        where.city.district = { id: filters.districtId, isDeleted: false };
+        return { items, total: items.length, currentPage: 0, totalPages: 0, limit: 0 };
       }
-      if (filters.stateId || filters.countryId) {
-        where.city.district = where.city.district || { isDeleted: false };
-        where.city.district.state = { isDeleted: false };
-        if (filters.stateId) where.city.district.state.id = filters.stateId;
-        if (filters.countryId) where.city.district.state.countryId = filters.countryId;
+
+      const parsedPage = page && page > 0 ? Number(page) : 1;
+      const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
+      const skip = (parsedPage - 1) * parsedLimit;
+
+      const where: any = { isDeleted: false };
+      if (filters.pincode) where.pincode = filters.pincode;
+      if (filters.isActive !== undefined) where.isActive = filters.isActive;
+      if (filters.cityId) where.cityId = filters.cityId;
+
+      if (filters.districtId || filters.stateId || filters.countryId) {
+        where.city = { isDeleted: false };
+        if (filters.districtId) {
+          where.city.district = { id: filters.districtId, isDeleted: false };
+        }
+        if (filters.stateId || filters.countryId) {
+          where.city.district = where.city.district || { isDeleted: false };
+          where.city.district.state = { isDeleted: false };
+          if (filters.stateId) where.city.district.state.id = filters.stateId;
+          if (filters.countryId) where.city.district.state.countryId = filters.countryId;
+        }
       }
+
+      if (searchTerm) {
+        where.pincode = { contains: searchTerm, mode: "insensitive" };
+      }
+
+      const orderBy = { [sortBy]: sortOrder };
+
+      const [pincodes, total] = await Promise.all([
+        this.repo.findAll<GeneralPincode>("generalPincode", {
+          where,
+          orderBy,
+          skip,
+          take: parsedLimit,
+        }),
+        this.repo.count<GeneralPincode>("generalPincode", where),
+      ]);
+
+      const mappedItems = await Promise.all(
+        pincodes.map(async (p) => {
+          const city = p.cityId
+            ? await this.repo.findFirst<GeneralCity>("generalCity", { id: p.cityId, isDeleted: false })
+            : null;
+
+          const district = city?.districtId
+            ? await this.repo.findFirst<GeneralDistrict>("generalDistrict", { id: city.districtId, isDeleted: false })
+            : null;
+
+          const state = district?.stateId
+            ? await this.repo.findFirst<GeneralState>("generalState", { id: district.stateId, isDeleted: false })
+            : null;
+
+          const country = state?.countryId
+            ? await this.repo.findFirst<GeneralCountry>("generalCountry", { id: state.countryId, isDeleted: false })
+            : null;
+
+          return {
+            id: p.id,
+            cityId: p.cityId,
+            districtId: district?.id ?? null,
+            stateId: state?.id ?? null,
+            countryId: country?.id ?? null,
+            pincode: p.pincode,
+            isActive: p.isActive,
+            isDeleted: p.isDeleted,
+            createdAt: p.createdAt?.toISOString() ?? null,
+            updatedAt: p.updatedAt?.toISOString() ?? null,
+            city: city ? { id: city.id, name: city.name, displayName: city.displayName } : null,
+            district: district ? { id: district.id, name: district.name, displayName: district.displayName } : null,
+            state: state ? { id: state.id, name: state.name, displayName: state.displayName } : null,
+            country: country ? { id: country.id, name: country.name, displayName: country.displayName } : null,
+          };
+        })
+      );
+
+      return {
+        items: mappedItems,
+        total,
+        currentPage: parsedPage,
+        totalPages: Math.ceil(total / parsedLimit),
+        limit: parsedLimit,
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_PINCODE_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+          page,
+          limit,
+        },
+        "Error occurred while listing general pincode"
+      );
+
+      throw error;
     }
-
-    if (searchTerm) {
-      where.pincode = { contains: searchTerm, mode: "insensitive" };
-    }
-
-    const orderBy = { [sortBy]: sortOrder };
-
-    const [pincodes, total] = await Promise.all([
-      this.repo.findAll<GeneralPincode>("generalPincode", {
-        where,
-        orderBy,
-        skip,
-        take: parsedLimit,
-      }),
-      this.repo.count<GeneralPincode>("generalPincode", where),
-    ]);
-
-    const mappedItems = await Promise.all(
-      pincodes.map(async (p) => {
-        const city = p.cityId
-          ? await this.repo.findFirst<GeneralCity>("generalCity", { id: p.cityId, isDeleted: false })
-          : null;
-
-        const district = city?.districtId
-          ? await this.repo.findFirst<GeneralDistrict>("generalDistrict", { id: city.districtId, isDeleted: false })
-          : null;
-
-        const state = district?.stateId
-          ? await this.repo.findFirst<GeneralState>("generalState", { id: district.stateId, isDeleted: false })
-          : null;
-
-        const country = state?.countryId
-          ? await this.repo.findFirst<GeneralCountry>("generalCountry", { id: state.countryId, isDeleted: false })
-          : null;
-
-        return {
-          id: p.id,
-          cityId: p.cityId,
-          districtId: district?.id ?? null,
-          stateId: state?.id ?? null,
-          countryId: country?.id ?? null,
-          pincode: p.pincode,
-          isActive: p.isActive,
-          isDeleted: p.isDeleted,
-          createdAt: p.createdAt?.toISOString() ?? null,
-          updatedAt: p.updatedAt?.toISOString() ?? null,
-          city: city ? { id: city.id, name: city.name, displayName: city.displayName } : null,
-          district: district ? { id: district.id, name: district.name, displayName: district.displayName } : null,
-          state: state ? { id: state.id, name: state.name, displayName: state.displayName } : null,
-          country: country ? { id: country.id, name: country.name, displayName: country.displayName } : null,
-        };
-      })
-    );
-
-    return {
-      items: mappedItems,
-      total,
-      currentPage: parsedPage,
-      totalPages: Math.ceil(total / parsedLimit),
-      limit: parsedLimit,
-    };
   }
 
 

@@ -244,27 +244,41 @@ export class GeneralBankService {
     createdBy?: string;
     updatedBy?: string
   }) {
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: 'generalBank',
-      filters: { isActive: payload.isActive },
-      searchTerm: payload.searchTerm,
-      sortBy: payload.sortBy,
-      sortOrder: payload.sortOrder,
-      page: payload.page,
-      limit: payload.limit,
-      dropdown: payload.dropdown,
-      deletedField: 'isDeleted',
-    });
+    try {
+      const { where, orderBy, take, skip, select } = buildQueryOptions({
+        entityName: 'generalBank',
+        filters: { isActive: payload.isActive },
+        searchTerm: payload.searchTerm,
+        sortBy: payload.sortBy,
+        sortOrder: payload.sortOrder,
+        page: payload.page,
+        limit: payload.limit,
+        dropdown: payload.dropdown,
+        deletedField: 'isDeleted',
+      });
 
-    const items = await this.repo.findAll<GeneralBank>('generalBank', { where, orderBy, take, skip, select });
-    const totalItems = await this.repo.count<GeneralBank>('generalBank', where);
+      const items = await this.repo.findAll<GeneralBank>('generalBank', { where, orderBy, take, skip, select });
+      const totalItems = await this.repo.count<GeneralBank>('generalBank', where);
 
-    return {
-      items,
-      totalItems,
-      currentPage: payload.page,
-      totalPages: Math.ceil(totalItems / payload.limit),
-    };
+      return {
+        items,
+        totalItems,
+        currentPage: payload.page,
+        totalPages: Math.ceil(totalItems / payload.limit),
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_GENERAL_BANK_ERROR",
+          error: error.message,
+          stack: error.stack,
+
+        },
+        "Error occurred while listing general bank"
+      );
+
+      throw error;
+    }
   }
 
   async deleteGeneralBank(ids: string[] | string, meta?: any) {

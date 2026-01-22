@@ -244,112 +244,128 @@ export class CityService {
     totalPages?: number;
     limit?: number;
   }> {
-    if (dropdown) {
-      const { where, orderBy, select } = buildQueryOptions({
+    try {
+      if (dropdown) {
+        const { where, orderBy, select } = buildQueryOptions({
+          entityName: "city",
+          filters,
+          sortBy,
+          sortOrder,
+          searchTerm,
+          dropdown: true,
+        });
+
+        const items = await this.repo.findAll<GeneralCity>("generalCity", {
+          where,
+          orderBy,
+          select,
+        });
+
+        return {
+          items,
+          total: items.length,
+          currentPage: 0,
+          totalPages: 0,
+          limit: 0,
+        };
+      }
+
+      const parsedPage = page && page > 0 ? Number(page) : 1;
+      const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
+      const skip = (parsedPage - 1) * parsedLimit;
+
+      const { where, orderBy } = buildQueryOptions({
         entityName: "city",
         filters,
         sortBy,
         sortOrder,
         searchTerm,
-        dropdown: true,
       });
 
-      const items = await this.repo.findAll<GeneralCity>("generalCity", {
-        where,
-        orderBy,
-        select,
-      });
+      // --- FILTERS ---
+      if (filters.countryId || filters.stateId) {
+        where.district = where.district || {};
+        where.district.state = where.district.state || {};
 
-      return {
-        items,
-        total: items.length,
-        currentPage: 0,
-        totalPages: 0,
-        limit: 0,
-      };
-    }
+        if (filters.countryId) {
+          where.district.state.countryId = filters.countryId;
+          delete where.countryId;
+        }
 
-    const parsedPage = page && page > 0 ? Number(page) : 1;
-    const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
-    const skip = (parsedPage - 1) * parsedLimit;
-
-    const { where, orderBy } = buildQueryOptions({
-      entityName: "city",
-      filters,
-      sortBy,
-      sortOrder,
-      searchTerm,
-    });
-
-    // --- FILTERS ---
-    if (filters.countryId || filters.stateId) {
-      where.district = where.district || {};
-      where.district.state = where.district.state || {};
-
-      if (filters.countryId) {
-        where.district.state.countryId = filters.countryId;
-        delete where.countryId;
+        if (filters.stateId) {
+          where.district.state.id = filters.stateId;
+          delete where.stateId;
+        }
       }
 
-      if (filters.stateId) {
-        where.district.state.id = filters.stateId;
-        delete where.stateId;
-      }
-    }
+      // --- FETCH DATA ---
+      const [items, total] = await Promise.all([
+        this.repo.findAll<GeneralCity>("generalCity", {
+          where,
+          orderBy,
+          skip,
+          take: parsedLimit,
+          select: {
+            id: true,
+            districtId: true,
+            name: true,
+            displayName: true,
+            isActive: true,
+            createdAt: true,
+            updatedAt: true,
+            district: {
+              select: {
+                id: true,
+                name: true,
+                displayName: true,
+                stateId: true,
+                state: {
+                  select: {
+                    id: true,
+                    name: true,
+                    displayName: true,
+                    countryId: true,
+                    country: {
+                      select: {
+                        id: true,
+                        name: true,
+                        displayName: true,
 
-    // --- FETCH DATA ---
-    const [items, total] = await Promise.all([
-      this.repo.findAll<GeneralCity>("generalCity", {
-        where,
-        orderBy,
-        skip,
-        take: parsedLimit,
-        select: {
-          id: true,
-          districtId: true,
-          name: true,
-          displayName: true,
-          isActive: true,
-          createdAt: true,
-          updatedAt: true,
-          district: {
-            select: {
-              id: true,
-              name: true,
-              displayName: true,
-              stateId: true,
-              state: {
-                select: {
-                  id: true,
-                  name: true,
-                  displayName: true,
-                  countryId: true,
-                  country: {
-                    select: {
-                      id: true,
-                      name: true,
-                      displayName: true,
-
+                      },
                     },
                   },
                 },
               },
             },
           },
+        }),
+        this.repo.count<GeneralCity>("generalCity", where),
+      ]);
+
+      const totalPages = Math.ceil(total / parsedLimit);
+
+      return {
+        items,
+        total,
+        currentPage: parsedPage,
+        totalPages,
+        limit: parsedLimit,
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_CITY_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+          page,
+          limit,
         },
-      }),
-      this.repo.count<GeneralCity>("generalCity", where),
-    ]);
+        "Error occurred while listing cities"
+      );
 
-    const totalPages = Math.ceil(total / parsedLimit);
-
-    return {
-      items,
-      total,
-      currentPage: parsedPage,
-      totalPages,
-      limit: parsedLimit,
-    };
+      throw error;
+    }
   }
 
 

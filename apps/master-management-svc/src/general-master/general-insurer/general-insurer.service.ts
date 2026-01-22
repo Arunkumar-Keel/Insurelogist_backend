@@ -256,60 +256,75 @@ export class GeneralInsurerService {
     iplIntegrated?: boolean;
     dropdown?: boolean;
   }) {
-    const {
-      page,
-      limit,
-      searchTerm,
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
-      isActive,
-      isDeleted = false,
-      dropdown = false,
-    } = filters;
+    try {
+      const {
+        page,
+        limit,
+        searchTerm,
+        sortBy = 'createdAt',
+        sortOrder = 'desc',
+        isActive,
+        isDeleted = false,
+        dropdown = false,
+      } = filters;
 
-    const enforcedFilters = {
-      isDeleted,
-      ...(isActive !== undefined && { isActive }),
-    };
+      const enforcedFilters = {
+        isDeleted,
+        ...(isActive !== undefined && { isActive }),
+      };
 
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: 'generalInsurer',
-      filters: enforcedFilters,
-      sortBy,
-      sortOrder,
-      searchTerm,
-      page,
-      limit,
-      dropdown,
-      deletedField: 'isDeleted',
-    });
-
-    let items: GeneralInsurer[] = [];
-    let total = 0;
-
-    if (dropdown && select) {
-      items = await this.repo.findAll<GeneralInsurer>('generalInsurer', {
-        where,
-        select,
-        orderBy,
+      const { where, orderBy, take, skip, select } = buildQueryOptions({
+        entityName: 'generalInsurer',
+        filters: enforcedFilters,
+        sortBy,
+        sortOrder,
+        searchTerm,
+        page,
+        limit,
+        dropdown,
+        deletedField: 'isDeleted',
       });
-      total = items.length;
-    } else {
-      items = await this.repo.findAll<GeneralInsurer>('generalInsurer', {
-        where,
-        orderBy,
-        take,
-        skip,
-      });
-      total = await this.repo.count('generalInsurer', where);
+
+      let items: GeneralInsurer[] = [];
+      let total = 0;
+
+      if (dropdown && select) {
+        items = await this.repo.findAll<GeneralInsurer>('generalInsurer', {
+          where,
+          select,
+          orderBy,
+        });
+        total = items.length;
+      } else {
+        items = await this.repo.findAll<GeneralInsurer>('generalInsurer', {
+          where,
+          orderBy,
+          take,
+          skip,
+        });
+        total = await this.repo.count('generalInsurer', where);
+      }
+
+      return {
+        items,
+        totalItems: total,
+        currentPage: dropdown ? 0 : page,
+        totalPages: dropdown ? 0 : Math.ceil(total / limit),
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_INSURER_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+
+        },
+        "Error occurred while listing insurer master"
+      );
+
+      throw error;
     }
-
-    return {
-      items,
-      totalItems: total,
-      currentPage: dropdown ? 0 : page,
-      totalPages: dropdown ? 0 : Math.ceil(total / limit),
-    };
   }
 
   async deleteInsurerMaster(ids: string[] | string, meta?: any) {

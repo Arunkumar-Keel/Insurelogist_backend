@@ -271,80 +271,96 @@ export class InsurerCityService {
     searchTerm?: string,
     dropdown = false
   ) {
-    const skip = dropdown ? undefined : (page - 1) * limit;
-    const where: any = {
-      isDeleted: false,
-      ...(filters.gInsurerId && { gInsurerId: filters.gInsurerId }),
-      ...(filters.iDistrictId && { iDistrictId: filters.iDistrictId }),
-      ...(filters.isActive !== undefined && { isActive: filters.isActive }),
-      ...(searchTerm && {
-        OR: [
-          { name: { contains: searchTerm, mode: "insensitive" } },
-          { code: { contains: searchTerm, mode: "insensitive" } },
-        ],
-      }),
-    };
+    try {
+      const skip = dropdown ? undefined : (page - 1) * limit;
+      const where: any = {
+        isDeleted: false,
+        ...(filters.gInsurerId && { gInsurerId: filters.gInsurerId }),
+        ...(filters.iDistrictId && { iDistrictId: filters.iDistrictId }),
+        ...(filters.isActive !== undefined && { isActive: filters.isActive }),
+        ...(searchTerm && {
+          OR: [
+            { name: { contains: searchTerm, mode: "insensitive" } },
+            { code: { contains: searchTerm, mode: "insensitive" } },
+          ],
+        }),
+      };
 
-    const include = {
-      district: {
-        select: {
-          id: true,
-          name: true,
-          state: {
-            select: {
-              id: true,
-              name: true,
-              country: { select: { id: true, name: true } },
+      const include = {
+        district: {
+          select: {
+            id: true,
+            name: true,
+            state: {
+              select: {
+                id: true,
+                name: true,
+                country: { select: { id: true, name: true } },
+              },
             },
           },
         },
-      },
-    };
-
-    const [items, totalItems] = await Promise.all([
-      this.repo.findAll("insurerCity", {
-        where,
-        include,
-        skip,
-        take: dropdown ? undefined : limit,
-        orderBy: { [sortBy]: sortOrder },
-      }),
-      dropdown ? Promise.resolve(0) : this.repo.count("insurerCity", where),
-    ]);
-
-    const enriched = await Promise.all(
-      items.map((item) => this.enrichInsurerCityWithNames(item))
-    );
-
-    const validItems = enriched.filter(
-      (i) => i.gInsurerName && i.gCityName
-    );
-
-    const responseItems = validItems.map((item) =>
-      dropdown
-        ? {
-          id: item.id,
-          name: item.name,
-          code: item.code,
-          gInsurerName: item.gInsurerName,
-          gCityName: item.gCityName,
-        }
-        : item
-    );
-
-    return dropdown
-      ? {
-        items: responseItems,
-        totalItems: responseItems.length,
-        currentPage: 1,
-        totalPages: 1,
-      }
-      : {
-        items: responseItems,
-        totalItems: responseItems.length,
-        currentPage: page,
-        totalPages: Math.ceil(totalItems / limit),
       };
+
+      const [items, totalItems] = await Promise.all([
+        this.repo.findAll("insurerCity", {
+          where,
+          include,
+          skip,
+          take: dropdown ? undefined : limit,
+          orderBy: { [sortBy]: sortOrder },
+        }),
+        dropdown ? Promise.resolve(0) : this.repo.count("insurerCity", where),
+      ]);
+
+      const enriched = await Promise.all(
+        items.map((item) => this.enrichInsurerCityWithNames(item))
+      );
+
+      const validItems = enriched.filter(
+        (i) => i.gInsurerName && i.gCityName
+      );
+
+      const responseItems = validItems.map((item) =>
+        dropdown
+          ? {
+            id: item.id,
+            name: item.name,
+            code: item.code,
+            gInsurerName: item.gInsurerName,
+            gCityName: item.gCityName,
+          }
+          : item
+      );
+
+      return dropdown
+        ? {
+          items: responseItems,
+          totalItems: responseItems.length,
+          currentPage: 1,
+          totalPages: 1,
+        }
+        : {
+          items: responseItems,
+          totalItems: responseItems.length,
+          currentPage: page,
+          totalPages: Math.ceil(totalItems / limit),
+        };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_INSURER_CITY_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+          page,
+          limit,
+        },
+        "Error occurred while listing insurer city"
+      );
+
+      throw error;
+    }
   }
 
 

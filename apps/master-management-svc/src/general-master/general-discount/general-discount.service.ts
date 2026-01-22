@@ -256,118 +256,133 @@ export class GeneralDiscountService {
     searchTerm?: string;
     dropdown?: boolean;
   }) {
-    const parsedPage = Number(page) > 0 ? Number(page) : 0;
-    const parsedLimit = Number(limit) > 0 ? Number(limit) : 0;
+    try {
+      const parsedPage = Number(page) > 0 ? Number(page) : 0;
+      const parsedLimit = Number(limit) > 0 ? Number(limit) : 0;
 
-    const { productId, policyTypeId, ...mainFilters } = filters;
+      const { productId, policyTypeId, ...mainFilters } = filters;
 
-    const queryOptions = buildQueryOptions({
-      entityName: "discount",
-      filters: mainFilters,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page: parsedPage,
-      limit: parsedLimit,
-      dropdown,
-      deletedField: "isDeleted",
-    });
+      const queryOptions = buildQueryOptions({
+        entityName: "discount",
+        filters: mainFilters,
+        searchTerm,
+        sortBy,
+        sortOrder,
+        page: parsedPage,
+        limit: parsedLimit,
+        dropdown,
+        deletedField: "isDeleted",
+      });
 
-    const { dropdown: _unused, ...repoQuery } = queryOptions;
+      const { dropdown: _unused, ...repoQuery } = queryOptions;
 
 
-    if (dropdown) {
-      const items = await this.repo.findAll<GeneralDiscount>("generalDiscount", {
+      if (dropdown) {
+        const items = await this.repo.findAll<GeneralDiscount>("generalDiscount", {
+          where: repoQuery.where,
+          orderBy: repoQuery.orderBy,
+          select: repoQuery.select,
+        });
+
+        return {
+          items,
+          total: items.length,
+          currentPage: 1,
+          totalPages: 1,
+          limit: items.length,
+        };
+      }
+
+
+      let discounts = await this.repo.findAll<GeneralDiscount>("generalDiscount", {
         where: repoQuery.where,
         orderBy: repoQuery.orderBy,
-        select: repoQuery.select,
+        skip: repoQuery.skip,
+        take: repoQuery.take,
+      });
+
+      const total = await this.repo.count("generalDiscount", repoQuery.where);
+
+      if (!discounts.length) {
+        return {
+          items: [],
+          total: 0,
+          currentPage: parsedPage,
+          totalPages: Math.ceil(total / parsedLimit),
+          limit: parsedLimit,
+        };
+      }
+
+      const discountIds = discounts.map(d => d.id);
+
+      let mappings: GeneralProductDiscountMap[] = await this.repo.findAll<GeneralProductDiscountMap>(
+        "generalProductDiscountMap",
+        {
+          where: {
+            discountId: { in: discountIds },
+            ...(productId && { productId }),
+            ...(policyTypeId && { policyTypeId }),
+          },
+        }
+      );
+
+      if (productId || policyTypeId) {
+        const validDiscountIds = mappings.map(m => m.discountId);
+        discounts = discounts.filter(d => validDiscountIds.includes(d.id));
+      }
+
+      const productIds = mappings.map(m => m.productId).filter(Boolean);
+      const policyTypeIds = mappings.map(m => m.policyTypeId).filter(Boolean);
+
+      const products = productIds.length
+        ? await this.repo.findAll<GeneralKeyValueStore>("generalKeyValueStore", {
+          where: { id: { in: productIds }, isDeleted: false },
+        })
+        : [];
+
+      const policyTypes = policyTypeIds.length
+        ? await this.repo.findAll<GeneralKeyValueStore>("generalKeyValueStore", {
+          where: { id: { in: policyTypeIds }, isDeleted: false },
+        })
+        : [];
+
+      const items = discounts.map(discount => {
+        const mapping = mappings.find(m => m.discountId === discount.id);
+        const product = mapping ? products.find(p => p.id === mapping.productId) : null;
+        const policyType = mapping ? policyTypes.find(p => p.id === mapping.policyTypeId) : null;
+
+        return {
+          ...discount,
+          productId: mapping?.productId ?? null,
+          policyTypeId: mapping?.policyTypeId ?? null,
+          product: product
+            ? { id: product.id, keyName: product.keyName, categoryId: product.categoryId ?? null }
+            : null,
+          policyType: policyType ? { id: policyType.id, keyName: policyType.keyName } : null,
+        };
       });
 
       return {
         items,
-        total: items.length,
-        currentPage: 1,
-        totalPages: 1,
-        limit: items.length,
-      };
-    }
-
-
-    let discounts = await this.repo.findAll<GeneralDiscount>("generalDiscount", {
-      where: repoQuery.where,
-      orderBy: repoQuery.orderBy,
-      skip: repoQuery.skip,
-      take: repoQuery.take,
-    });
-
-    const total = await this.repo.count("generalDiscount", repoQuery.where);
-
-    if (!discounts.length) {
-      return {
-        items: [],
-        total: 0,
+        total,
         currentPage: parsedPage,
         totalPages: Math.ceil(total / parsedLimit),
         limit: parsedLimit,
       };
-    }
-
-    const discountIds = discounts.map(d => d.id);
-
-    let mappings: GeneralProductDiscountMap[] = await this.repo.findAll<GeneralProductDiscountMap>(
-      "generalProductDiscountMap",
-      {
-        where: {
-          discountId: { in: discountIds },
-          ...(productId && { productId }),
-          ...(policyTypeId && { policyTypeId }),
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_GENERAL_DISCOUNT_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+          page,
+          limit,
         },
-      }
-    );
-
-    if (productId || policyTypeId) {
-      const validDiscountIds = mappings.map(m => m.discountId);
-      discounts = discounts.filter(d => validDiscountIds.includes(d.id));
+        "Error occurred while listing general discount"
+      );
+      throw error;
     }
-
-    const productIds = mappings.map(m => m.productId).filter(Boolean);
-    const policyTypeIds = mappings.map(m => m.policyTypeId).filter(Boolean);
-
-    const products = productIds.length
-      ? await this.repo.findAll<GeneralKeyValueStore>("generalKeyValueStore", {
-        where: { id: { in: productIds }, isDeleted: false },
-      })
-      : [];
-
-    const policyTypes = policyTypeIds.length
-      ? await this.repo.findAll<GeneralKeyValueStore>("generalKeyValueStore", {
-        where: { id: { in: policyTypeIds }, isDeleted: false },
-      })
-      : [];
-
-    const items = discounts.map(discount => {
-      const mapping = mappings.find(m => m.discountId === discount.id);
-      const product = mapping ? products.find(p => p.id === mapping.productId) : null;
-      const policyType = mapping ? policyTypes.find(p => p.id === mapping.policyTypeId) : null;
-
-      return {
-        ...discount,
-        productId: mapping?.productId ?? null,
-        policyTypeId: mapping?.policyTypeId ?? null,
-        product: product
-          ? { id: product.id, keyName: product.keyName, categoryId: product.categoryId ?? null }
-          : null,
-        policyType: policyType ? { id: policyType.id, keyName: policyType.keyName } : null,
-      };
-    });
-
-    return {
-      items,
-      total,
-      currentPage: parsedPage,
-      totalPages: Math.ceil(total / parsedLimit),
-      limit: parsedLimit,
-    };
   }
 
   async updateGeneralDiscount(id: string, dto: UpdateGeneralDiscountDto, meta?: any) {

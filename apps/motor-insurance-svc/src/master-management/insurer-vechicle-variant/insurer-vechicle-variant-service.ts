@@ -201,7 +201,7 @@ export class InsurerVariantService {
       if (meta?.authorization) {
         await this.auditHelper.log({
           entityTypeId: 'insurerVariant',
-          entityId:id,
+          entityId: id,
           actionDesc: "VIEW",
           sourceService: "motor-insurance-svc",
           severity: "INFO",
@@ -229,7 +229,7 @@ export class InsurerVariantService {
       if (meta?.authorization) {
         await this.auditHelper.log({
           entityTypeId: 'insurerVariant',
-          entityId:id,
+          entityId: id,
           actionDesc: "VIEW",
           sourceService: "motor-insurance-svc",
           severity: "ERROR",
@@ -346,7 +346,7 @@ export class InsurerVariantService {
       await this.auditHelper
         .log({
           entityTypeId: 'insurerVariant',
-          entityId:id,
+          entityId: id,
           actionDesc: "UPDATE",
           sourceService: "motor-insurance-svc",
           severity: "INFO",
@@ -374,7 +374,7 @@ export class InsurerVariantService {
       await this.auditHelper
         .log({
           entityTypeId: 'insurerVariant',
-          entityId:id,
+          entityId: id,
           actionDesc: "UPDATE",
           sourceService: "motor-insurance-svc",
           severity: "ERROR",
@@ -413,195 +413,210 @@ export class InsurerVariantService {
     createdBy?: string;
     updatedBy?: string;
   }) {
-    const {
-      page = 1,
-      limit = 10,
-      searchTerm,
-      sortBy = "createdAt",
-      sortOrder = "desc",
-      isActive,
-      dropdown = false,
-      gInsurerId,
-      mVariantId,
-      iModelId,
-      iFuelTypeId,
-      iBodyTypeId,
-      iBodyStyleId,
-      code,
-      name,
-      launchYear,
-      includeDeleted = false,
-      createdBy,
-      updatedBy,
-    } = filters;
-    const validatedPage = Math.max(1, page);
-    const validatedLimit = Math.max(1, limit);
-    const skip = dropdown ? undefined : (validatedPage - 1) * validatedLimit;
-    const take = dropdown ? undefined : validatedLimit;
-    const allowedSortFields = [
-      "name",
-      "code",
-      "launchYear",
-      "createdAt",
-      "updatedAt",
-    ];
-    const orderField = allowedSortFields.includes(sortBy)
-      ? sortBy
-      : "createdAt";
-    const orderDirection = sortOrder === "asc" ? "asc" : "desc";
+    try {
+      const {
+        page = 1,
+        limit = 10,
+        searchTerm,
+        sortBy = "createdAt",
+        sortOrder = "desc",
+        isActive,
+        dropdown = false,
+        gInsurerId,
+        mVariantId,
+        iModelId,
+        iFuelTypeId,
+        iBodyTypeId,
+        iBodyStyleId,
+        code,
+        name,
+        launchYear,
+        includeDeleted = false,
+        createdBy,
+        updatedBy,
+      } = filters;
+      const validatedPage = Math.max(1, page);
+      const validatedLimit = Math.max(1, limit);
+      const skip = dropdown ? undefined : (validatedPage - 1) * validatedLimit;
+      const take = dropdown ? undefined : validatedLimit;
+      const allowedSortFields = [
+        "name",
+        "code",
+        "launchYear",
+        "createdAt",
+        "updatedAt",
+      ];
+      const orderField = allowedSortFields.includes(sortBy)
+        ? sortBy
+        : "createdAt";
+      const orderDirection = sortOrder === "asc" ? "asc" : "desc";
 
-    const where: any = {};
-    if (!includeDeleted) {
-      where.isDeleted = false;
-    }
-
-    if (createdBy) where.createdBy = createdBy;
-    if (updatedBy) where.updatedBy = updatedBy;
-    if (gInsurerId) where.gInsurerId = gInsurerId;
-    if (mVariantId) where.mVariantId = mVariantId;
-    if (iModelId) where.iModelId = iModelId;
-    if (iFuelTypeId) where.iFuelTypeId = iFuelTypeId;
-    if (iBodyTypeId) where.iBodyTypeId = iBodyTypeId;
-    if (iBodyStyleId) where.iBodyStyleId = iBodyStyleId;
-    if (code) where.code = { contains: code, mode: "insensitive" };
-    if (name) where.name = { contains: name, mode: "insensitive" };
-    if (launchYear) where.launchYear = launchYear;
-    if (isActive !== undefined) where.isActive = isActive;
-   if (searchTerm && searchTerm !== 'undefined') {
-  where.OR = [
-    { name: { contains: searchTerm, mode: "insensitive" } },
-    { code: { contains: searchTerm, mode: "insensitive" } },
-  ];
-}
-
-
-    const selectInclude: any = dropdown
-      ? {
-        select: {
-          id: true,
-          code: true,
-          name: true,
-          iModelId: true,
-          model: { select: { name: true, isDeleted: true } },
-          gInsurerId: true,
-          mVariantId: true,
-        }
+      const where: any = {};
+      if (!includeDeleted) {
+        where.isDeleted = false;
       }
-      : {
-        include: {
-          model: { select: { name: true, isDeleted: true } },
-          fuelType: { select: { keyName: true, isDeleted: true } },
-          bodyType: { select: { name: true, isDeleted: true } },
-          bodyStyle: { select: { name: true, isDeleted: true } },
+
+      if (createdBy) where.createdBy = createdBy;
+      if (updatedBy) where.updatedBy = updatedBy;
+      if (gInsurerId) where.gInsurerId = gInsurerId;
+      if (mVariantId) where.mVariantId = mVariantId;
+      if (iModelId) where.iModelId = iModelId;
+      if (iFuelTypeId) where.iFuelTypeId = iFuelTypeId;
+      if (iBodyTypeId) where.iBodyTypeId = iBodyTypeId;
+      if (iBodyStyleId) where.iBodyStyleId = iBodyStyleId;
+      if (code) where.code = { contains: code, mode: "insensitive" };
+      if (name) where.name = { contains: name, mode: "insensitive" };
+      if (launchYear) where.launchYear = launchYear;
+      if (isActive !== undefined) where.isActive = isActive;
+      if (searchTerm && searchTerm !== 'undefined') {
+        where.OR = [
+          { name: { contains: searchTerm, mode: "insensitive" } },
+          { code: { contains: searchTerm, mode: "insensitive" } },
+        ];
+      }
+
+
+      const selectInclude: any = dropdown
+        ? {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            iModelId: true,
+            model: { select: { name: true, isDeleted: true } },
+            gInsurerId: true,
+            mVariantId: true,
+          }
         }
-      };
+        : {
+          include: {
+            model: { select: { name: true, isDeleted: true } },
+            fuelType: { select: { keyName: true, isDeleted: true } },
+            bodyType: { select: { name: true, isDeleted: true } },
+            bodyStyle: { select: { name: true, isDeleted: true } },
+          }
+        };
 
-    const [items, totalItems] = await Promise.all([
-      this.repo.findAll("insurerVariant", {
-        where,
-        skip,
-        take,
-        orderBy: { [orderField]: orderDirection },
-        ...selectInclude,
-      }),
-      dropdown ? Promise.resolve(0) : this.repo.count("insurerVariant", where),
-    ]);
+      const [items, totalItems] = await Promise.all([
+        this.repo.findAll("insurerVariant", {
+          where,
+          skip,
+          take,
+          orderBy: { [orderField]: orderDirection },
+          ...selectInclude,
+        }),
+        dropdown ? Promise.resolve(0) : this.repo.count("insurerVariant", where),
+      ]);
 
-    const enrichedItems = await Promise.all(
-      items.map(async (item: any) => {
-        try {
-          if (item.model?.isDeleted) {
+      const enrichedItems = await Promise.all(
+        items.map(async (item: any) => {
+          try {
+            if (item.model?.isDeleted) {
+              return null;
+            }
+
+            if (item.fuelType?.isDeleted) {
+              return null;
+            }
+
+            if (item.bodyType?.isDeleted) {
+              return null;
+            }
+
+            if (item.bodyStyle?.isDeleted) {
+              return null;
+            }
+            const [insurer, masterVariant] = await Promise.all([
+              safe(this.grpcValidator.verify(
+                "masters",
+                "GetInsurer",
+                { id: item.gInsurerId },
+                "insurer master",
+                { returnData: true }
+              )),
+              safe(this.grpcValidator.verify(
+                "masters",
+                "GetVariant",
+                { id: item.mVariantId },
+                "motor variant",
+                { returnData: true }
+              )),
+            ]);
+
+            if (!insurer?.companyName || !masterVariant?.name) {
+              return null;
+            }
+
+            const baseData: any = {
+              id: item.id,
+              code: item.code,
+              name: item.name,
+              gInsurerId: item.gInsurerId,
+              gInsurerName: insurer?.companyName || null,
+              mVariantId: item.mVariantId,
+              mVariantName: masterVariant?.name || null,
+              iModelId: item.iModelId,
+              iModelName: item.model?.name || null,
+              isActive: item.isActive,
+              isDeleted: item.isDeleted,
+              createdAt: item.createdAt,
+              updatedAt: item.updatedAt,
+            };
+
+            if (!dropdown) {
+              baseData.iFuelTypeId = item.iFuelTypeId;
+              baseData.iFuelTypeName = item.fuelType?.keyName || null;
+              baseData.iBodyTypeId = item.iBodyTypeId;
+              baseData.iBodyTypeName = item.bodyType?.name || null;
+              baseData.iBodyStyleId = item.iBodyStyleId;
+              baseData.iBodyStyleName = item.bodyStyle?.name || null;
+              baseData.engineCapacity = item.engineCapacity;
+              baseData.seatCapacity = item.seatCapacity;
+              baseData.carryingCapacity = item.carryingCapacity;
+              baseData.wheels = item.wheels;
+              baseData.launchYear = item.launchYear;
+            }
+
+            return baseData;
+          } catch {
             return null;
           }
+        })
+      );
 
-          if (item.fuelType?.isDeleted) {
-            return null;
-          }
+      const validItems = enrichedItems.filter(Boolean);
 
-          if (item.bodyType?.isDeleted) {
-            return null;
-          }
+      if (dropdown) {
+        return {
+          items: validItems,
+          totalItems: validItems.length,
+          currentPage: 1,
+          limit: validItems.length,
+          totalPages: 1,
+        };
+      }
 
-          if (item.bodyStyle?.isDeleted) {
-            return null;
-          }
-          const [insurer, masterVariant] = await Promise.all([
-            safe(this.grpcValidator.verify(
-              "masters",
-              "GetInsurer",
-              { id: item.gInsurerId },
-              "insurer master",
-              { returnData: true }
-            )),
-            safe(this.grpcValidator.verify(
-              "masters",
-              "GetVariant",
-              { id: item.mVariantId },
-              "motor variant",
-              { returnData: true }
-            )),
-          ]);
-
-          if (!insurer?.companyName || !masterVariant?.name) {
-            return null;
-          }
-
-          const baseData: any = {
-            id: item.id,
-            code: item.code,
-            name: item.name,
-            gInsurerId: item.gInsurerId,
-            gInsurerName: insurer?.companyName || null,
-            mVariantId: item.mVariantId,
-            mVariantName: masterVariant?.name || null,
-            iModelId: item.iModelId,
-            iModelName: item.model?.name || null,
-            isActive: item.isActive,
-            isDeleted: item.isDeleted,
-            createdAt: item.createdAt,
-            updatedAt: item.updatedAt,
-          };
-
-          if (!dropdown) {
-            baseData.iFuelTypeId = item.iFuelTypeId;
-            baseData.iFuelTypeName = item.fuelType?.keyName || null;
-            baseData.iBodyTypeId = item.iBodyTypeId;
-            baseData.iBodyTypeName = item.bodyType?.name || null;
-            baseData.iBodyStyleId = item.iBodyStyleId;
-            baseData.iBodyStyleName = item.bodyStyle?.name || null;
-            baseData.engineCapacity = item.engineCapacity;
-            baseData.seatCapacity = item.seatCapacity;
-            baseData.carryingCapacity = item.carryingCapacity;
-            baseData.wheels = item.wheels;
-            baseData.launchYear = item.launchYear;
-          }
-
-          return baseData;
-        } catch {
-          return null;
-        }
-      })
-    );
-
-    const validItems = enrichedItems.filter(Boolean);
-
-    if (dropdown) {
       return {
         items: validItems,
         totalItems: validItems.length,
-        currentPage: 1,
-        limit: validItems.length,
-        totalPages: 1,
+        currentPage: validatedPage,
+        limit: validatedLimit,
+        totalPages: Math.ceil((totalItems as number) / validatedLimit),
       };
-    }
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_INSURER_VARIANT_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
 
-    return {
-      items: validItems,
-      totalItems: validItems.length,
-      currentPage: validatedPage,
-      limit: validatedLimit,
-      totalPages: Math.ceil((totalItems as number) / validatedLimit),
-    };
+        },
+        "Error occurred while listing insurer variant"
+      );
+
+      throw error;
+    }
   }
 
   async deleteVariant(ids: string[], meta?: any) {

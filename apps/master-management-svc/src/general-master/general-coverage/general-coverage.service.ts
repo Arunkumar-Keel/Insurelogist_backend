@@ -302,6 +302,7 @@ export class GeneralCoverageService {
     totalPages?: number;
     limit?: number;
   }> {
+    try{
     const parsedPage = page && page > 0 ? Number(page) : 1;
     const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
 
@@ -465,8 +466,22 @@ export class GeneralCoverageService {
       totalPages: repoQuery.take ? Math.ceil(responseItems.length / repoQuery.take) : 1,
       limit: parsedLimit,
     };
-  }
+  }catch (error) {
+    this.logger.error(
+      {
+        action: "LIST_COVERAGE_ERROR",
+        error: error.message,
+        stack: error.stack,
+        filters,
+        page,
+        limit,
+      },
+      "Error occurred while listing coverage"
+    );
 
+    throw error;
+  }
+}
 
 
   async updateGeneralCoverage(id: string, dto: UpdateCoveragedto, meta?: any) {

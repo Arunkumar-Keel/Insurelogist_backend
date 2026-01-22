@@ -174,44 +174,60 @@ export class CountryService {
     searchTerm?: string,
     dropdown: boolean = false
   ) {
-    const queryOptions = buildQueryOptions({
-      entityName: "country",
-      filters,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: "isDeleted",
-    });
+    try {
+      const queryOptions = buildQueryOptions({
+        entityName: "country",
+        filters,
+        searchTerm,
+        sortBy,
+        sortOrder,
+        page,
+        limit,
+        dropdown,
+        deletedField: "isDeleted",
+      });
 
-    const { dropdown: _unused, ...repoQuery } = queryOptions;
+      const { dropdown: _unused, ...repoQuery } = queryOptions;
 
-    const selectFields = repoQuery.select && Object.keys(repoQuery.select).length > 0
-      ? repoQuery.select
-      : { id: true, name: true, code: true, displayName: true, logo: true, isActive: true, createdAt: true, updatedAt: true };
+      const selectFields = repoQuery.select && Object.keys(repoQuery.select).length > 0
+        ? repoQuery.select
+        : { id: true, name: true, code: true, displayName: true, logo: true, isActive: true, createdAt: true, updatedAt: true };
 
-    const [items, total] = await this.repo.runInTransaction(async () => [
-      await this.repo.findAll<GeneralCountry>("generalCountry", {
-        where: repoQuery.where,
-        skip: repoQuery.skip,
-        take: repoQuery.take,
-        orderBy: repoQuery.orderBy,
-        select: selectFields,
-      }),
-      await this.repo.count<GeneralCountry>("generalCountry", repoQuery.where),
-    ]);
+      const [items, total] = await this.repo.runInTransaction(async () => [
+        await this.repo.findAll<GeneralCountry>("generalCountry", {
+          where: repoQuery.where,
+          skip: repoQuery.skip,
+          take: repoQuery.take,
+          orderBy: repoQuery.orderBy,
+          select: selectFields,
+        }),
+        await this.repo.count<GeneralCountry>("generalCountry", repoQuery.where),
+      ]);
 
-    const totalPages = Math.ceil(total / limit);
-    return {
-      items,
-      total,
-      currentPage: page,
-      totalPages,
-      limit,
-      dropdown,
-    };
+      const totalPages = Math.ceil(total / limit);
+      return {
+        items,
+        total,
+        currentPage: page,
+        totalPages,
+        limit,
+        dropdown,
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_COUNTRY_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+          page,
+          limit,
+        },
+        "Error occurred while listing countries"
+      );
+
+      throw error;
+    }
   }
 
   async updateCountry(id: string, dto: UpdateGeneralCountryDto, meta?: any) {

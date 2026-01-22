@@ -213,88 +213,104 @@ export class StateService {
     totalPages: number;
     limit: number;
   }> {
-    const queryOptions = buildQueryOptions({
-      entityName: 'state',
-      filters,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: 'isDeleted',
-    });
-
-    const { dropdown: _unused, ...repoQuery } = queryOptions;
-
-    const selectFields = dropdown
-      ? Object.fromEntries((DROPDOWN_FIELDS['state'] || []).map(f => [f, true]))
-      : repoQuery.select ?? {
-        id: true,
-        countryId: true,
-        name: true,
-        code: true,
-        displayName: true,
-        isActive: true,
-        createdAt: true,
-        updatedAt: true,
-      };
-
-    if (dropdown) {
-      const items = await this.repo.findAll<GeneralState>('generalState', {
-        where: repoQuery.where,
-        orderBy: repoQuery.orderBy,
-        select: selectFields,
+    try {
+      const queryOptions = buildQueryOptions({
+        entityName: 'state',
+        filters,
+        searchTerm,
+        sortBy,
+        sortOrder,
+        page,
+        limit,
+        dropdown,
+        deletedField: 'isDeleted',
       });
 
-      return {
-        items: items.map(s => {
-          const obj: Record<string, any> = {};
-          Object.keys(selectFields).forEach(key => {
-            obj[key] = (s as any)[key];
-          });
-          return obj;
+      const { dropdown: _unused, ...repoQuery } = queryOptions;
+
+      const selectFields = dropdown
+        ? Object.fromEntries((DROPDOWN_FIELDS['state'] || []).map(f => [f, true]))
+        : repoQuery.select ?? {
+          id: true,
+          countryId: true,
+          name: true,
+          code: true,
+          displayName: true,
+          isActive: true,
+          createdAt: true,
+          updatedAt: true,
+        };
+
+      if (dropdown) {
+        const items = await this.repo.findAll<GeneralState>('generalState', {
+          where: repoQuery.where,
+          orderBy: repoQuery.orderBy,
+          select: selectFields,
+        });
+
+        return {
+          items: items.map(s => {
+            const obj: Record<string, any> = {};
+            Object.keys(selectFields).forEach(key => {
+              obj[key] = (s as any)[key];
+            });
+            return obj;
+          }),
+          total: items.length,
+          currentPage: 1,
+          totalPages: 1,
+          limit: items.length,
+        };
+      }
+
+      const [items, total] = await this.repo.runInTransaction(async () => [
+        await this.repo.findAll<GeneralState>('generalState', {
+          where: repoQuery.where,
+          skip: repoQuery.skip,
+          take: repoQuery.take,
+          orderBy: repoQuery.orderBy,
+          select: selectFields,
         }),
-        total: items.length,
-        currentPage: 1,
-        totalPages: 1,
-        limit: items.length,
+        await this.repo.count<GeneralState>('generalState', repoQuery.where),
+      ]);
+
+      const countryIds = Array.from(new Set(items.map(s => s.countryId).filter(Boolean)));
+      const countries = await this.repo.findAll<GeneralCountry>('generalCountry', {
+        where: { id: { in: countryIds }, isDeleted: false },
+        select: Object.fromEntries((DROPDOWN_FIELDS['country'] || []).map(f => [f, true])),
+      });
+
+      const mappedItems = items.map(s => ({
+        ...s,
+        createdAt: s.createdAt?.toISOString() ?? null,
+        updatedAt: s.updatedAt?.toISOString() ?? null,
+        country: s.countryId ? countries.find(c => c.id === s.countryId) ?? null : null,
+      }));
+
+      const totalPages = repoQuery.take ? Math.ceil(total / repoQuery.take) : 1;
+
+      return {
+        items: mappedItems,
+        total,
+        currentPage: page,
+        totalPages,
+        limit,
       };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_STATE_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+          page,
+          limit,
+        },
+        "Error occurred while listing general state"
+      );
+
+      throw error;
     }
-
-    const [items, total] = await this.repo.runInTransaction(async () => [
-      await this.repo.findAll<GeneralState>('generalState', {
-        where: repoQuery.where,
-        skip: repoQuery.skip,
-        take: repoQuery.take,
-        orderBy: repoQuery.orderBy,
-        select: selectFields,
-      }),
-      await this.repo.count<GeneralState>('generalState', repoQuery.where),
-    ]);
-
-    const countryIds = Array.from(new Set(items.map(s => s.countryId).filter(Boolean)));
-    const countries = await this.repo.findAll<GeneralCountry>('generalCountry', {
-      where: { id: { in: countryIds }, isDeleted: false },
-      select: Object.fromEntries((DROPDOWN_FIELDS['country'] || []).map(f => [f, true])),
-    });
-
-    const mappedItems = items.map(s => ({
-      ...s,
-      createdAt: s.createdAt?.toISOString() ?? null,
-      updatedAt: s.updatedAt?.toISOString() ?? null,
-      country: s.countryId ? countries.find(c => c.id === s.countryId) ?? null : null,
-    }));
-
-    const totalPages = repoQuery.take ? Math.ceil(total / repoQuery.take) : 1;
-
-    return {
-      items: mappedItems,
-      total,
-      currentPage: page,
-      totalPages,
-      limit,
-    };
   }
 
   async updateState(id: string, dto: UpdateGeneralStateDto, meta?: any) {

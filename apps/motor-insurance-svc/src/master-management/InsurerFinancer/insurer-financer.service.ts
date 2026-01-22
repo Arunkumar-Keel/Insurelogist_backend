@@ -151,7 +151,7 @@ export class InsurerFinancerService {
         throw ResponseFactory.notFound(`Financer with ID ${id} not found - Insurer or Financer not found`);
       }
       if (meta?.authorization) {
-      await this.auditHelper.log({
+        await this.auditHelper.log({
           entityTypeId: 'insurerFinancer',
           entityId: id,
           actionDesc: "VIEW",
@@ -166,9 +166,9 @@ export class InsurerFinancerService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
-        );
+          .catch((err) =>
+            this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          );
       }
       return this.enrichFinancerData(financer);
     } catch (error) {
@@ -182,7 +182,7 @@ export class InsurerFinancerService {
         "Error fetching financer details"
       );
       if (meta?.authorization) {
-      await this.auditHelper.log({
+        await this.auditHelper.log({
           entityTypeId: 'insurerFinancer',
           entityId: id,
           actionDesc: "VIEW",
@@ -197,9 +197,9 @@ export class InsurerFinancerService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
-        );
+          .catch((err) =>
+            this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          );
       }
       throw error;
     }
@@ -443,6 +443,7 @@ export class InsurerFinancerService {
       );
     }
   }
+
   async deleteFinancer(ids: string[], meta?: any) {
     try {
       const existing: any = await this.repo.findAll("insurerFinancer", {
@@ -522,6 +523,6 @@ export class InsurerFinancerService {
     }
   }
 
- 
+
 
 }

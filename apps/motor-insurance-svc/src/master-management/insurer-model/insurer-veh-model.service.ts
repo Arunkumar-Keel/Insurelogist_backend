@@ -303,160 +303,175 @@ export class InsurerModelService {
     dropdown?: boolean;
     gInsurerId?: string;
   }) {
-    const {
-      page,
-      limit,
-      searchTerm,
-      sortBy = "createdAt",
-      sortOrder = "desc",
-      isActive,
-      isDeleted = false,
-      dropdown = false,
-      gInsurerId,
-    } = filters;
+    try {
+      const {
+        page,
+        limit,
+        searchTerm,
+        sortBy = "createdAt",
+        sortOrder = "desc",
+        isActive,
+        isDeleted = false,
+        dropdown = false,
+        gInsurerId,
+      } = filters;
 
-    const validatedPage = Math.max(1, page || 1);
-    const validatedLimit = Math.max(1, limit || 10);
-    const skip = (validatedPage - 1) * validatedLimit;
+      const validatedPage = Math.max(1, page || 1);
+      const validatedLimit = Math.max(1, limit || 10);
+      const skip = (validatedPage - 1) * validatedLimit;
 
-    const allowedSortFields = ["name", "createdAt", "updatedAt"];
-    const orderField = allowedSortFields.includes(sortBy)
-      ? sortBy
-      : "createdAt";
-    const orderDirection = sortOrder === "asc" ? "asc" : "desc";
+      const allowedSortFields = ["name", "createdAt", "updatedAt"];
+      const orderField = allowedSortFields.includes(sortBy)
+        ? sortBy
+        : "createdAt";
+      const orderDirection = sortOrder === "asc" ? "asc" : "desc";
 
-    const where: any = { isDeleted };
-    if (isActive !== undefined) where.isActive = isActive;
-    if (gInsurerId) where.gInsurerId = gInsurerId;
+      const where: any = { isDeleted };
+      if (isActive !== undefined) where.isActive = isActive;
+      if (gInsurerId) where.gInsurerId = gInsurerId;
 
-    if (searchTerm) {
-      where.OR = [
-        { name: { contains: searchTerm, mode: "insensitive" } },
-        { code: { contains: searchTerm, mode: "insensitive" } },
-      ];
-    }
+      if (searchTerm) {
+        where.OR = [
+          { name: { contains: searchTerm, mode: "insensitive" } },
+          { code: { contains: searchTerm, mode: "insensitive" } },
+        ];
+      }
 
-    // ========== DROPDOWN MODE ==========
-    if (dropdown) {
-      const items = await this.repo.findAll("insurerModel", {
+      // ========== DROPDOWN MODE ==========
+      if (dropdown) {
+        const items = await this.repo.findAll("insurerModel", {
+          where,
+          orderBy: { [orderField]: orderDirection },
+          take: 50,
+          select: {
+            id: true,
+            name: true,
+            gInsurerId: true,
+            mModelId: true,
+            iMakeId: true,
+          },
+        });
+
+        // Validate and filter dropdown items
+        const processedItems = (
+          await Promise.all(
+            items.map(async (item: any) => {
+              try {
+                const [insurer, model, make] = await Promise.all([
+                  this.grpcValidator.verify(
+                    "masters",
+                    "GetInsurer",
+                    { id: item.gInsurerId },
+                    "insurer master",
+                    { returnData: true }
+                  ).catch(() => null),
+                  this.grpcValidator.verify(
+                    "masters",
+                    "GetModel",
+                    { id: item.mModelId },
+                    "motor model",
+                    { returnData: true }
+                  ).catch(() => null),
+                  item.iMakeId
+                    ? this.repo.findFirst("insurerMake", {
+                      id: item.iMakeId,
+                      isDeleted: false,
+                    })
+                    : null,
+                ]);
+
+                // Check essential dependencies
+                if (!insurer || !model) {
+                  this.logger.debug(
+                    {
+                      action: "SKIP_MODEL_DROPDOWN",
+                      modelId: item.id,
+                      hasInsurer: !!insurer,
+                      hasModel: !!model,
+                    },
+                    "Skipping model with missing essential dependencies"
+                  );
+                  return null;
+                }
+
+                // Check make if exists
+                if (item.iMakeId && !make) {
+                  this.logger.debug(
+                    {
+                      action: "SKIP_MODEL_DROPDOWN",
+                      modelId: item.id,
+                      reason: "missing_make",
+                    },
+                    "Skipping model with missing make"
+                  );
+                  return null;
+                }
+
+                return { id: item.id, name: item.name };
+              } catch (error: any) {
+                this.logger.debug(
+                  {
+                    action: "SKIP_MODEL_DROPDOWN_ERROR",
+                    modelId: item.id,
+                    error: error.message,
+                  },
+                  "Skipping model due to validation error"
+                );
+                return null;
+              }
+            })
+          )
+        ).filter(Boolean);
+
+        return {
+          items: processedItems,
+          totalItems: processedItems.length,
+          totalPages: 0,
+          currentPage: 0,
+        };
+      }
+
+      // ========== NON-DROPDOWN MODE ==========
+      // Fetch all items first
+      const allItems = await this.repo.findAll("insurerModel", {
         where,
         orderBy: { [orderField]: orderDirection },
-        take: 50,
-        select: {
-          id: true,
-          name: true,
-          gInsurerId: true,
-          mModelId: true,
-          iMakeId: true,
-        },
       });
 
-      // Validate and filter dropdown items
-      const processedItems = (
-        await Promise.all(
-          items.map(async (item: any) => {
-            try {
-              const [insurer, model, make] = await Promise.all([
-                this.grpcValidator.verify(
-                  "masters",
-                  "GetInsurer",
-                  { id: item.gInsurerId },
-                  "insurer master",
-                  { returnData: true }
-                ).catch(() => null),
-                this.grpcValidator.verify(
-                  "masters",
-                  "GetModel",
-                  { id: item.mModelId },
-                  "motor model",
-                  { returnData: true }
-                ).catch(() => null),
-                item.iMakeId
-                  ? this.repo.findFirst("insurerMake", {
-                    id: item.iMakeId,
-                    isDeleted: false,
-                  })
-                  : null,
-              ]);
+      // Enrich and filter ALL items
+      const allEnrichedItems = await this.enrichItemsWithNames(allItems);
 
-              // Check essential dependencies
-              if (!insurer || !model) {
-                this.logger.debug(
-                  {
-                    action: "SKIP_MODEL_DROPDOWN",
-                    modelId: item.id,
-                    hasInsurer: !!insurer,
-                    hasModel: !!model,
-                  },
-                  "Skipping model with missing essential dependencies"
-                );
-                return null;
-              }
+      // Filter out items with missing essential data
+      const filteredItems = allEnrichedItems.filter(item =>
+        item.gInsurerName && item.mModelName
+      );
 
-              // Check make if exists
-              if (item.iMakeId && !make) {
-                this.logger.debug(
-                  {
-                    action: "SKIP_MODEL_DROPDOWN",
-                    modelId: item.id,
-                    reason: "missing_make",
-                  },
-                  "Skipping model with missing make"
-                );
-                return null;
-              }
-
-              return { id: item.id, name: item.name };
-            } catch (error: any) {
-              this.logger.debug(
-                {
-                  action: "SKIP_MODEL_DROPDOWN_ERROR",
-                  modelId: item.id,
-                  error: error.message,
-                },
-                "Skipping model due to validation error"
-              );
-              return null;
-            }
-          })
-        )
-      ).filter(Boolean);
+      // Apply pagination on filtered items
+      const totalItems = filteredItems.length;
+      const startIndex = skip;
+      const endIndex = skip + validatedLimit;
+      const paginatedItems = filteredItems.slice(startIndex, endIndex);
 
       return {
-        items: processedItems,
-        totalItems: processedItems.length,
-        totalPages: 0,
-        currentPage: 0,
+        items: paginatedItems,
+        totalItems,
+        totalPages: Math.ceil(totalItems / validatedLimit),
+        currentPage: validatedPage,
       };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_INSURER_MODEL_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+
+        },
+        "Error occurred while listing insurer model"
+      );
+
+      throw error;
     }
-
-    // ========== NON-DROPDOWN MODE ==========
-    // Fetch all items first
-    const allItems = await this.repo.findAll("insurerModel", {
-      where,
-      orderBy: { [orderField]: orderDirection },
-    });
-
-    // Enrich and filter ALL items
-    const allEnrichedItems = await this.enrichItemsWithNames(allItems);
-
-    // Filter out items with missing essential data
-    const filteredItems = allEnrichedItems.filter(item =>
-      item.gInsurerName && item.mModelName
-    );
-
-    // Apply pagination on filtered items
-    const totalItems = filteredItems.length;
-    const startIndex = skip;
-    const endIndex = skip + validatedLimit;
-    const paginatedItems = filteredItems.slice(startIndex, endIndex);
-
-    return {
-      items: paginatedItems,
-      totalItems,
-      totalPages: Math.ceil(totalItems / validatedLimit),
-      currentPage: validatedPage,
-    };
   }
 
   async updateModel(id: string, dto: UpdateInsurerModelDto, meta?: any) {

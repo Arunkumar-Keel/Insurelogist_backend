@@ -460,156 +460,170 @@ export class WorkflowDictionaryService {
   }
 
   async listWorkflowDictionaries(payload: any) {
-    const {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
-      searchTerm,
-      dropdown = false,
-    } = payload;
+    try {
+      const {
+        page = 1,
+        limit = 10,
+        filters = {},
+        sortBy = 'createdAt',
+        sortOrder = 'desc',
+        searchTerm,
+        dropdown = false,
+      } = payload;
 
-    const queryOptions = buildQueryOptions({
-      entityName: 'workflowDictionary',
-      filters: { ...filters, isDeleted: false },
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: 'isDeleted',
-    });
+      const queryOptions = buildQueryOptions({
+        entityName: 'workflowDictionary',
+        filters: { ...filters, isDeleted: false },
+        searchTerm,
+        sortBy,
+        sortOrder,
+        page,
+        limit,
+        dropdown,
+        deletedField: 'isDeleted',
+      });
 
-    const { dropdown: _unused, ...repoQuery } = queryOptions;
+      const { dropdown: _unused, ...repoQuery } = queryOptions;
 
-    const query: any = {
-      where: repoQuery.where,
-      orderBy: repoQuery.orderBy,
-      include: {
-        workflowCategory: true,
-      },
-    };
+      const query: any = {
+        where: repoQuery.where,
+        orderBy: repoQuery.orderBy,
+        include: {
+          workflowCategory: true,
+        },
+      };
 
-    const disablePagination = !page || !limit || limit <= 0;
-    if (!dropdown && !disablePagination) {
-      query.take = repoQuery.take;
-      query.skip = repoQuery.skip;
-    }
+      const disablePagination = !page || !limit || limit <= 0;
+      if (!dropdown && !disablePagination) {
+        query.take = repoQuery.take;
+        query.skip = repoQuery.skip;
+      }
 
-    const workflows = await this.repo.findAll<any>(
-      'workflowDictionary',
-      query
-    );
-    const validItems = (
-      await Promise.all(
-        workflows.map(async (workflow: any) => {
-          if (workflow.workflowCategoryId && !workflow.workflowCategory) {
-            return null;
-          }
-
-
-          let product: any = null;
-          let subproduct: any = null;
-          let insurer: any = null;
-          try {
-            if (workflow.gProductId) {
-              product = await this.grpcValidator.verify(
-                "masters",
-                "GetGeneralKeyValueStore",
-                { id: workflow.gProductId },
-                'product',
-                { returnData: true }
-              );
+      const workflows = await this.repo.findAll<any>(
+        'workflowDictionary',
+        query
+      );
+      const validItems = (
+        await Promise.all(
+          workflows.map(async (workflow: any) => {
+            if (workflow.workflowCategoryId && !workflow.workflowCategory) {
+              return null;
             }
 
-            if (workflow.gSubProductId) {
-              subproduct = await this.grpcValidator.verify(
-                "masters",
-                "GetGeneralKeyValueStore",
-                { id: workflow.gSubProductId },
-                'product',
-                { returnData: true }
-              );
+
+            let product: any = null;
+            let subproduct: any = null;
+            let insurer: any = null;
+            try {
+              if (workflow.gProductId) {
+                product = await this.grpcValidator.verify(
+                  "masters",
+                  "GetGeneralKeyValueStore",
+                  { id: workflow.gProductId },
+                  'product',
+                  { returnData: true }
+                );
+              }
+
+              if (workflow.gSubProductId) {
+                subproduct = await this.grpcValidator.verify(
+                  "masters",
+                  "GetGeneralKeyValueStore",
+                  { id: workflow.gSubProductId },
+                  'product',
+                  { returnData: true }
+                );
+              }
+
+              if (workflow.iRegistryId) {
+                const insurerResp = await this.grpcValidator.verify(
+                  "api_engine",
+                  "GetInsurerRegistry",
+                  { id: workflow.iRegistryId },
+                  'iRegister',
+                  { returnData: true }
+                );
+                insurer = insurerResp?.insurerRegistry || null;
+              }
+            } catch {
+              return null;
             }
 
-            if (workflow.iRegistryId) {
-              const insurerResp = await this.grpcValidator.verify(
-                "api_engine",
-                "GetInsurerRegistry",
-                { id: workflow.iRegistryId },
-                'iRegister',
-                { returnData: true }
-              );
-              insurer = insurerResp?.insurerRegistry || null;
+            if (
+              (workflow.gProductId && !product) ||
+              (workflow.gSubProductId && !subproduct) ||
+              (workflow.iRegistryId && !insurer)
+            ) {
+              return null;
             }
-          } catch {
-            return null;
-          }
 
-          if (
-            (workflow.gProductId && !product) ||
-            (workflow.gSubProductId && !subproduct) ||
-            (workflow.iRegistryId && !insurer)
-          ) {
-            return null;
-          }
+            if (dropdown) {
+              return {
+                id: workflow.id,
+                code: workflow.code,
+                name: workflow.name,
+              };
+            }
 
-          if (dropdown) {
             return {
               id: workflow.id,
               code: workflow.code,
               name: workflow.name,
+              description: workflow.description,
+              version: workflow.version,
+              gProductId: workflow.gProductId,
+              gSubProductId: workflow.gSubProductId,
+              iRegistryId: workflow.iRegistryId,
+              workflowCategoryId: workflow.workflowCategoryId,
+              effectiveFrom: workflow.effectiveFrom,
+              effectiveTo: workflow.effectiveTo,
+              isActive: workflow.isActive,
+              createdAt: workflow.createdAt,
+              workflowCategory: workflow.workflowCategory
+                ? {
+                  id: workflow.workflowCategory.id,
+                  keyName: workflow.workflowCategory.keyName,
+                }
+                : null,
+
+              product: product
+                ? { id: product?.id, keyName: product?.keyName }
+                : null,
+              subproduct: subproduct
+                ? { id: subproduct?.id, keyName: subproduct?.keyName }
+                : null,
+              insurer: insurer
+                ? {
+                  id: insurer?.id,
+                  gInsurerId: insurer?.gInsurerId,
+                  gInsurerName: insurer?.gInsurerName,
+                }
+                : null,
             };
-          }
+          })
+        )
+      ).filter(Boolean);
+      const total = validItems.length;
+      return {
+        items: validItems,
+        total,
+        page,
+        limit,
+        totalPages: limit && limit > 0 ? Math.ceil(total / limit) : 1,
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_WORKFLOW_DICTIONARY_ERROR",
+          error: error.message,
+          stack: error.stack,
 
-          return {
-            id: workflow.id,
-            code: workflow.code,
-            name: workflow.name,
-            description: workflow.description,
-            version: workflow.version,
-            gProductId: workflow.gProductId,
-            gSubProductId: workflow.gSubProductId,
-            iRegistryId: workflow.iRegistryId,
-            workflowCategoryId: workflow.workflowCategoryId,
-            effectiveFrom: workflow.effectiveFrom,
-            effectiveTo: workflow.effectiveTo,
-            isActive: workflow.isActive,
-            createdAt: workflow.createdAt,
-            workflowCategory: workflow.workflowCategory
-              ? {
-                id: workflow.workflowCategory.id,
-                keyName: workflow.workflowCategory.keyName,
-              }
-              : null,
+        },
+        "Error occurred while listing workflow dictionary"
+      );
 
-            product: product
-              ? { id: product?.id, keyName: product?.keyName }
-              : null,
-            subproduct: subproduct
-              ? { id: subproduct?.id, keyName: subproduct?.keyName }
-              : null,
-            insurer: insurer
-              ? {
-                id: insurer?.id,
-                gInsurerId: insurer?.gInsurerId,
-                gInsurerName: insurer?.gInsurerName,
-              }
-              : null,
-          };
-        })
-      )
-    ).filter(Boolean);
-    const total = validItems.length;
-    return {
-      items: validItems,
-      total,
-      page,
-      limit,
-      totalPages: limit && limit > 0 ? Math.ceil(total / limit) : 1,
-    };
+      throw error;
+    }
   }
 
   async deleteWorkflowDictionaries(ids: string[] | string, meta?: any) {

@@ -424,59 +424,73 @@ export class WorkflowBindingService {
     searchTerm?: string;
     dropdown?: boolean;
   }) {
-    const { page = 1, limit = 10, filters = {}, sortBy = "createdAt", sortOrder = "desc", searchTerm, dropdown = false } = pagination;
+    try {
+      const { page = 1, limit = 10, filters = {}, sortBy = "createdAt", sortOrder = "desc", searchTerm, dropdown = false } = pagination;
 
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: "workflowbinding",
-      filters,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: "isDeleted",
-    });
+      const { where, orderBy, take, skip, select } = buildQueryOptions({
+        entityName: "workflowbinding",
+        filters,
+        searchTerm,
+        sortBy,
+        sortOrder,
+        page,
+        limit,
+        dropdown,
+        deletedField: "isDeleted",
+      });
 
-    where.isDeleted = false;
-    const query: any = { where, orderBy };
+      where.isDeleted = false;
+      const query: any = { where, orderBy };
 
-    if (dropdown) {
-      if (select && Object.keys(select).length > 0) query.select = select;
-    } else {
-      query.include = { workflowStep: true, bindingType: true };
-      if (limit > 0) {
-        query.take = take;
-        query.skip = skip;
-      }
-    }
-
-    const [items, total] = await Promise.all([
-      this.repo.findAll<any>("workflowBinding", query),
-      this.repo.count<any>("workflowBinding", where),
-    ]);
-
-    const itemsWithBindingData = await Promise.all(
-      items.map(async (item) => {
-        let bindingData = null;
-        if (item.bindingType?.keyName) {
-          try {
-            bindingData = await this.bindingValidator.fetch(item.bindingType.keyName, item.bindingId);
-          } catch (err) {
-            this.logger.error(`Failed to fetch binding data for ${item.bindingType.keyName} id: ${item.bindingId}`, err);
-          }
+      if (dropdown) {
+        if (select && Object.keys(select).length > 0) query.select = select;
+      } else {
+        query.include = { workflowStep: true, bindingType: true };
+        if (limit > 0) {
+          query.take = take;
+          query.skip = skip;
         }
-        return { ...item, bindingData };
-      })
-    );
+      }
 
-    return {
-      items: itemsWithBindingData,
-      total,
-      page,
-      totalPages: Math.ceil(total / (limit || 1)),
-      limit,
-    };
+      const [items, total] = await Promise.all([
+        this.repo.findAll<any>("workflowBinding", query),
+        this.repo.count<any>("workflowBinding", where),
+      ]);
+
+      const itemsWithBindingData = await Promise.all(
+        items.map(async (item) => {
+          let bindingData = null;
+          if (item.bindingType?.keyName) {
+            try {
+              bindingData = await this.bindingValidator.fetch(item.bindingType.keyName, item.bindingId);
+            } catch (err) {
+              this.logger.error(`Failed to fetch binding data for ${item.bindingType.keyName} id: ${item.bindingId}`, err);
+            }
+          }
+          return { ...item, bindingData };
+        })
+      );
+
+      return {
+        items: itemsWithBindingData,
+        total,
+        page,
+        totalPages: Math.ceil(total / (limit || 1)),
+        limit,
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_WORKFLOW_BINDING_ERROR",
+          error: error.message,
+          stack: error.stack,
+
+        },
+        "Error occurred while listing workflow binding"
+      );
+
+      throw error;
+    }
   }
 
 

@@ -292,110 +292,125 @@ export class InsurerPreviousInsurerService {
     gInsurerId?: string;
     gPrevInsId?: string;
   }) {
-    const {
-      page,
-      limit,
-      searchTerm,
-      sortBy = "createdAt",
-      sortOrder = "desc",
-      active,
-      deleted = false,
-      dropdown = false,
-      businessType,
-      createdBy,
-      updatedBy,
-      gInsurerId,
-      gPrevInsId,
-    } = filters;
-    const skip = (page - 1) * limit;
-    const allowedSortFields = ["createdAt", "updatedAt"];
-    const orderField = allowedSortFields.includes(sortBy)
-      ? sortBy
-      : "createdAt";
-    const orderDirection = sortOrder === "asc" ? "asc" : "desc";
+    try {
+      const {
+        page,
+        limit,
+        searchTerm,
+        sortBy = "createdAt",
+        sortOrder = "desc",
+        active,
+        deleted = false,
+        dropdown = false,
+        businessType,
+        createdBy,
+        updatedBy,
+        gInsurerId,
+        gPrevInsId,
+      } = filters;
+      const skip = (page - 1) * limit;
+      const allowedSortFields = ["createdAt", "updatedAt"];
+      const orderField = allowedSortFields.includes(sortBy)
+        ? sortBy
+        : "createdAt";
+      const orderDirection = sortOrder === "asc" ? "asc" : "desc";
 
-    const where: any = {};
+      const where: any = {};
 
-    if (active !== undefined) where.isActive = active;
-    if (deleted !== undefined) where.isDeleted = deleted;
-    if (businessType) where.businessType = businessType;
-    if (createdBy) where.createdBy = createdBy;
-    if (updatedBy) where.updatedBy = updatedBy;
-    if (gInsurerId) where.gInsurerId = gInsurerId;
-    if (gPrevInsId) where.gPrevInsId = gPrevInsId;
+      if (active !== undefined) where.isActive = active;
+      if (deleted !== undefined) where.isDeleted = deleted;
+      if (businessType) where.businessType = businessType;
+      if (createdBy) where.createdBy = createdBy;
+      if (updatedBy) where.updatedBy = updatedBy;
+      if (gInsurerId) where.gInsurerId = gInsurerId;
+      if (gPrevInsId) where.gPrevInsId = gPrevInsId;
 
-    if (searchTerm) {
-      where.OR = [
-        { prevInsurerName: { contains: searchTerm, mode: "insensitive" } },
-        { code: { contains: searchTerm, mode: "insensitive" } },
-      ];
-    }
-
-    const selectFields = dropdown
-      ? {
-        id: true,
-        gInsurerId: true,
-        gPrevInsId: true,
-        code: true,
-        prevInsurerName: true,
-        businessType: true,
+      if (searchTerm) {
+        where.OR = [
+          { prevInsurerName: { contains: searchTerm, mode: "insensitive" } },
+          { code: { contains: searchTerm, mode: "insensitive" } },
+        ];
       }
-      : {
-        id: true,
-        gInsurerId: true,
-        gPrevInsId: true,
-        code: true,
-        prevInsurerName: true,
-        businessType: true,
-        isActive: true,
-        isDeleted: true,
-        createdBy: true,
-        updatedBy: true,
-        deletedBy: true,
-        createdAt: true,
-        updatedAt: true,
-        deletedAt: true,
-      };
 
-    const [items, totalItems] = await Promise.all([
-      this.prisma.insurerPreviousInsurer.findMany({
-        skip,
-        take: limit,
-        where,
-        orderBy: { [orderField]: orderDirection },
-        select: selectFields,
-      }),
-      this.prisma.insurerPreviousInsurer.count({ where }),
-    ]);
+      const selectFields = dropdown
+        ? {
+          id: true,
+          gInsurerId: true,
+          gPrevInsId: true,
+          code: true,
+          prevInsurerName: true,
+          businessType: true,
+        }
+        : {
+          id: true,
+          gInsurerId: true,
+          gPrevInsId: true,
+          code: true,
+          prevInsurerName: true,
+          businessType: true,
+          isActive: true,
+          isDeleted: true,
+          createdBy: true,
+          updatedBy: true,
+          deletedBy: true,
+          createdAt: true,
+          updatedAt: true,
+          deletedAt: true,
+        };
 
-    const enrichedItems = await Promise.all(
-      items.map(async (item) => {
-        try {
-          const enriched = await this.enrichPreviousInsurerData(item);
+      const [items, totalItems] = await Promise.all([
+        this.prisma.insurerPreviousInsurer.findMany({
+          skip,
+          take: limit,
+          where,
+          orderBy: { [orderField]: orderDirection },
+          select: selectFields,
+        }),
+        this.prisma.insurerPreviousInsurer.count({ where }),
+      ]);
 
-          if (!enriched.gInsurerName || !enriched.gPrevInsurerName) {
-            console.warn(`Previous Insurer ${item.id} skipped - Insurer or Previous Insurer not found`);
+      const enrichedItems = await Promise.all(
+        items.map(async (item) => {
+          try {
+            const enriched = await this.enrichPreviousInsurerData(item);
+
+            if (!enriched.gInsurerName || !enriched.gPrevInsurerName) {
+              console.warn(`Previous Insurer ${item.id} skipped - Insurer or Previous Insurer not found`);
+              return null;
+            }
+
+            return enriched;
+          } catch (error) {
+            console.error(`Error enriching previous insurer ${item.id}:`, error.message);
             return null;
           }
+        })
+      );
 
-          return enriched;
-        } catch (error) {
-          console.error(`Error enriching previous insurer ${item.id}:`, error.message);
-          return null;
-        }
-      })
-    );
+      const validItems = enrichedItems.filter(Boolean);
 
-    const validItems = enrichedItems.filter(Boolean);
+      const totalPages = Math.ceil(totalItems / limit);
 
-    const totalPages = Math.ceil(totalItems / limit);
+      return {
+        prevInsurers: validItems,
+        totalItems: validItems.length,
+        totalPages,
+        currentPage: page,
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_PREVIOUS_INSURERS_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
 
-    return {
-      prevInsurers: validItems,
-      totalItems: validItems.length,
-      totalPages,
-      currentPage: page,
-    };
+        },
+        "Error occurred while listing previous insurer"
+      );
+
+      throw error;
+    }
   }
 
   async deletePreviousInsurer(ids: string[], meta?: any) {

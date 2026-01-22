@@ -282,120 +282,133 @@ export class MotorKeyValueCategoryService {
     searchTerm?: string;
     dropdown?: boolean;
   }) {
-    const {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
-      searchTerm,
-      dropdown = false,
-    } = pagination;
+    try {
+      const {
+        page = 1,
+        limit = 10,
+        filters = {},
+        sortBy = 'createdAt',
+        sortOrder = 'desc',
+        searchTerm,
+        dropdown = false,
+      } = pagination;
 
-    const { parentCategoryId, ...childFilters } = filters;
-    let childIds: string[] | undefined;
+      const { parentCategoryId, ...childFilters } = filters;
+      let childIds: string[] | undefined;
 
-    if (parentCategoryId) {
+      if (parentCategoryId) {
+        const parentRelations = await this.repo.findAll<MotorCategoryRelation>(
+          'motorCategoryRelation',
+          {
+            where: {
+              parentCategoryId,
+              isActive: true,
+              isDeleted: false,
+            },
+          }
+        );
+
+        childIds = parentRelations.map(r => r.childCategoryId);
+        if (childIds.length === 0) {
+          return { items: [], total: 0, currentPage: page, totalPages: 0, limit };
+        }
+      }
+
+      const { where, orderBy, take, skip, select } = buildQueryOptions({
+        entityName: 'MotorKeyValueCategory',
+        filters: childFilters,
+        searchTerm,
+        sortBy,
+        sortOrder,
+        page,
+        limit,
+        dropdown,
+        deletedField: 'isDeleted',
+      });
+
+      where.isDeleted = false;
+      if (childIds) where.id = { in: childIds };
+
+      const query: any = { where, orderBy };
+      if (select) query.select = select;
+      if (!dropdown) {
+        if (take) query.take = take;
+        if (skip) query.skip = skip;
+      }
+
+      const [items, total] = await Promise.all([
+        this.repo.findAll<MotorKeyValueCategory>('motorKeyValueCategory', query),
+        this.repo.count<MotorKeyValueCategory>('motorKeyValueCategory', where),
+      ]);
+
+      if (dropdown) {
+        const simplified = items.map(i => ({
+          id: i.id,
+          categoryName: i.categoryName,
+        }));
+
+        return {
+          items: simplified,
+          total,
+          currentPage: page,
+          totalPages: Math.ceil(total / limit),
+          limit,
+        };
+      }
+
       const parentRelations = await this.repo.findAll<MotorCategoryRelation>(
         'motorCategoryRelation',
         {
           where: {
-            parentCategoryId,
+            childCategoryId: { in: items.map(i => i.id) },
             isActive: true,
             isDeleted: false,
           },
         }
       );
 
-      childIds = parentRelations.map(r => r.childCategoryId);
-      if (childIds.length === 0) {
-        return { items: [], total: 0, currentPage: page, totalPages: 0, limit };
-      }
-    }
+      const parentIds = parentRelations.map(r => r.parentCategoryId);
 
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: 'MotorKeyValueCategory',
-      filters: childFilters,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: 'isDeleted',
-    });
+      const parentCategories = parentIds.length
+        ? await this.repo.findAll<MotorKeyValueCategory>('motorKeyValueCategory', {
+          where: { id: { in: parentIds }, isDeleted: false },
+        })
+        : [];
 
-    where.isDeleted = false;
-    if (childIds) where.id = { in: childIds };
+      const parentMap = Object.fromEntries(parentCategories.map(p => [p.id, p]));
 
-    const query: any = { where, orderBy };
-    if (select) query.select = select;
-    if (!dropdown) {
-      if (take) query.take = take;
-      if (skip) query.skip = skip;
-    }
+      const itemsWithParent = items.map(item => {
+        const relation = parentRelations.find(r => r.childCategoryId === item.id);
+        const parent = relation ? parentMap[relation.parentCategoryId] : null;
 
-    const [items, total] = await Promise.all([
-      this.repo.findAll<MotorKeyValueCategory>('motorKeyValueCategory', query),
-      this.repo.count<MotorKeyValueCategory>('motorKeyValueCategory', where),
-    ]);
-
-    if (dropdown) {
-      const simplified = items.map(i => ({
-        id: i.id,
-        categoryName: i.categoryName,
-      }));
+        return {
+          ...item,
+          parentCategoryId: parent?.id || null,
+          parentCategory: parent
+            ? { id: parent.id, categoryName: parent.categoryName }
+            : null,
+        };
+      });
 
       return {
-        items: simplified,
+        items: itemsWithParent,
         total,
         currentPage: page,
         totalPages: Math.ceil(total / limit),
         limit,
       };
-    }
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_MOTOR_KEY_VALUE_CATEGORY_ERROR",
+          error: error.message,
+          stack: error.stack,
 
-    const parentRelations = await this.repo.findAll<MotorCategoryRelation>(
-      'motorCategoryRelation',
-      {
-        where: {
-          childCategoryId: { in: items.map(i => i.id) },
-          isActive: true,
-          isDeleted: false,
         },
-      }
-    );
-
-    const parentIds = parentRelations.map(r => r.parentCategoryId);
-
-    const parentCategories = parentIds.length
-      ? await this.repo.findAll<MotorKeyValueCategory>('motorKeyValueCategory', {
-        where: { id: { in: parentIds }, isDeleted: false },
-      })
-      : [];
-
-    const parentMap = Object.fromEntries(parentCategories.map(p => [p.id, p]));
-
-    const itemsWithParent = items.map(item => {
-      const relation = parentRelations.find(r => r.childCategoryId === item.id);
-      const parent = relation ? parentMap[relation.parentCategoryId] : null;
-
-      return {
-        ...item,
-        parentCategoryId: parent?.id || null,
-        parentCategory: parent
-          ? { id: parent.id, categoryName: parent.categoryName }
-          : null,
-      };
-    });
-
-    return {
-      items: itemsWithParent,
-      total,
-      currentPage: page,
-      totalPages: Math.ceil(total / limit),
-      limit,
-    };
+        "Error occurred while listing motor key value category"
+      );
+      throw error;
+    }
   }
 
   async updateCategoryKeyValue(id: string, dto: UpdateKeyValueCategoryDto, meta?: any) {

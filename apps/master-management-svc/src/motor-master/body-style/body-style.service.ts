@@ -311,72 +311,86 @@ export class BodyStyleService {
     createdBy?: string;
     updatedBy?: string;
   }) {
-    const {
-      page = 1,
-      limit = 10,
-      searchTerm,
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
-      isActive,
-      isDeleted = false,
-      bodyTypeId,
-      dropdown = false,
-      createdBy,
-      updatedBy,
-    } = payload;
+    try {
+      const {
+        page = 1,
+        limit = 10,
+        searchTerm,
+        sortBy = 'createdAt',
+        sortOrder = 'desc',
+        isActive,
+        isDeleted = false,
+        bodyTypeId,
+        dropdown = false,
+        createdBy,
+        updatedBy,
+      } = payload;
 
-    const filters: Record<string, any> = { isDeleted };
-    if (isActive !== undefined) filters.isActive = isActive;
-    if (bodyTypeId) filters.motorBodyTypeId = bodyTypeId;
-    if (createdBy) filters.createdBy = createdBy;
-    if (updatedBy) filters.updatedBy = updatedBy;
+      const filters: Record<string, any> = { isDeleted };
+      if (isActive !== undefined) filters.isActive = isActive;
+      if (bodyTypeId) filters.motorBodyTypeId = bodyTypeId;
+      if (createdBy) filters.createdBy = createdBy;
+      if (updatedBy) filters.updatedBy = updatedBy;
 
-    const queryOptions = buildQueryOptions({
-      entityName: 'motorbodystyle',
-      filters,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: 'isDeleted',
-    });
+      const queryOptions = buildQueryOptions({
+        entityName: 'motorbodystyle',
+        filters,
+        searchTerm,
+        sortBy,
+        sortOrder,
+        page,
+        limit,
+        dropdown,
+        deletedField: 'isDeleted',
+      });
 
-    const { dropdown: _unused, ...repoQuery } = queryOptions;
+      const { dropdown: _unused, ...repoQuery } = queryOptions;
 
-    const selectFields = repoQuery.select && Object.keys(repoQuery.select).length > 0
-      ? repoQuery.select
-      : {
-        id: true,
-        name: true,
-        motorBodyTypeId: true,
-        isActive: true,
-        isDeleted: true,
-        createdBy: true,
-        updatedBy: true,
-        createdAt: true,
-        updatedAt: true,
-        bodyType: { select: { id: true, name: true } },
+      const selectFields = repoQuery.select && Object.keys(repoQuery.select).length > 0
+        ? repoQuery.select
+        : {
+          id: true,
+          name: true,
+          motorBodyTypeId: true,
+          isActive: true,
+          isDeleted: true,
+          createdBy: true,
+          updatedBy: true,
+          createdAt: true,
+          updatedAt: true,
+          bodyType: { select: { id: true, name: true } },
+        };
+
+      const [items, totalItems] = await this.repo.runInTransaction(async () => [
+        await this.repo.findAll<MotorBodyStyle>('motorBodyStyle', {
+          where: repoQuery.where,
+          skip: repoQuery.skip,
+          take: repoQuery.take,
+          orderBy: repoQuery.orderBy,
+          select: selectFields,
+        }),
+        await this.repo.count<MotorBodyStyle>('motorBodyStyle', repoQuery.where),
+      ]);
+
+      return {
+        items,
+        totalItems,
+        currentPage: page,
+        totalPages: Math.ceil(totalItems / limit),
       };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_GENERAL_BODY_STYLE_ERROR",
+          error: error.message,
+          stack: error.stack,
 
-    const [items, totalItems] = await this.repo.runInTransaction(async () => [
-      await this.repo.findAll<MotorBodyStyle>('motorBodyStyle', {
-        where: repoQuery.where,
-        skip: repoQuery.skip,
-        take: repoQuery.take,
-        orderBy: repoQuery.orderBy,
-        select: selectFields,
-      }),
-      await this.repo.count<MotorBodyStyle>('motorBodyStyle', repoQuery.where),
-    ]);
+        },
+        "Error occurred while listing general bodystyle"
+      );
 
-    return {
-      items,
-      totalItems,
-      currentPage: page,
-      totalPages: Math.ceil(totalItems / limit),
-    };
+      throw error;
+    }
   }
 
   async deleteBodyStyle(ids: string[] | string, meta?: any) {

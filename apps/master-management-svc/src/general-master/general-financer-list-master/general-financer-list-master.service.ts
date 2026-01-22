@@ -205,48 +205,63 @@ export class GeneralFinancerListMasterService {
         searchTerm?: string,
         dropdown: boolean = false
     ) {
-        const enforcedFilters = {
-            ...filters,
-            isDeleted: false,
-        };
+        try {
+            const enforcedFilters = {
+                ...filters,
+                isDeleted: false,
+            };
 
-        const { where, orderBy, take, skip, select } = buildQueryOptions({
-            entityName: 'financer',
-            filters: enforcedFilters,
-            sortBy,
-            sortOrder,
-            searchTerm,
-            page,
-            limit,
-            dropdown,
-            deletedField: 'isDeleted',
-        });
-
-        let items: GeneralFinancerList[] = [];
-        let total = 0;
-
-        if (dropdown && select) {
-            items = await this.repo.findAll<GeneralFinancerList>('generalFinancerList', {
-                where,
-                select,
-                orderBy,
+            const { where, orderBy, take, skip, select } = buildQueryOptions({
+                entityName: 'financer',
+                filters: enforcedFilters,
+                sortBy,
+                sortOrder,
+                searchTerm,
+                page,
+                limit,
+                dropdown,
+                deletedField: 'isDeleted',
             });
-            total = items.length;
-        } else {
-            items = await this.repo.findAll<GeneralFinancerList>('generalFinancerList', {
-                where,
-                orderBy,
-                take,
-                skip,
-            });
-            total = await this.repo.count('generalFinancerList', where);
-        }
-        const itemsWithUrls = this.transformListToResponse(items);
 
-        return {
-            items: itemsWithUrls, totalItems: total, currentPage: dropdown ? 0 : page, totalPages: dropdown ? 0 : Math.ceil(total / limit),
-        }
+            let items: GeneralFinancerList[] = [];
+            let total = 0;
 
+            if (dropdown && select) {
+                items = await this.repo.findAll<GeneralFinancerList>('generalFinancerList', {
+                    where,
+                    select,
+                    orderBy,
+                });
+                total = items.length;
+            } else {
+                items = await this.repo.findAll<GeneralFinancerList>('generalFinancerList', {
+                    where,
+                    orderBy,
+                    take,
+                    skip,
+                });
+                total = await this.repo.count('generalFinancerList', where);
+            }
+            const itemsWithUrls = this.transformListToResponse(items);
+
+            return {
+                items: itemsWithUrls, totalItems: total, currentPage: dropdown ? 0 : page, totalPages: dropdown ? 0 : Math.ceil(total / limit),
+            }
+
+        } catch (error) {
+            this.logger.error(
+                {
+                    action: "LIST_FINANCER_LIST_MASTER_ERROR",
+                    error: error.message,
+                    stack: error.stack,
+                    filters,
+                    page,
+                    limit,
+                },
+                "Error occurred while listing financer list master"
+            );
+            throw error;
+        }
     }
 
 

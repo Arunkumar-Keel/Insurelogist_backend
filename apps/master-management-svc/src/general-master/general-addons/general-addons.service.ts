@@ -281,92 +281,108 @@ export class GeneralAddonsService {
     totalPages?: number;
     limit?: number;
   }> {
-    dropdown = dropdown === true || dropdown === "true";
+    try {
+      dropdown = dropdown === true || dropdown === "true";
 
-    const parsedPage = page && page > 0 ? Number(page) : 1;
-    const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
-    const skip = (parsedPage - 1) * parsedLimit;
+      const parsedPage = page && page > 0 ? Number(page) : 1;
+      const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
+      const skip = (parsedPage - 1) * parsedLimit;
 
-    const { productId, policyTypeId, ...otherFilters } = filters;
+      const { productId, policyTypeId, ...otherFilters } = filters;
 
-    const where: any = {
-      ...otherFilters,
-      isDeleted: false,
-    };
-
-    if (searchTerm) {
-      where.name = { contains: searchTerm, mode: "insensitive" };
-    }
-
-    if (productId || policyTypeId) {
-      where.productMappings = {
-        some: {
-          isDeleted: false,
-          ...(productId ? { productId } : {}),
-          ...(policyTypeId ? { policyTypeId } : {}),
-        },
+      const where: any = {
+        ...otherFilters,
+        isDeleted: false,
       };
-    }
 
-    if (dropdown) {
-      const items = await this.repo.findAll<any>('generalAddon', {
+      if (searchTerm) {
+        where.name = { contains: searchTerm, mode: "insensitive" };
+      }
+
+      if (productId || policyTypeId) {
+        where.productMappings = {
+          some: {
+            isDeleted: false,
+            ...(productId ? { productId } : {}),
+            ...(policyTypeId ? { policyTypeId } : {}),
+          },
+        };
+      }
+
+      if (dropdown) {
+        const items = await this.repo.findAll<any>('generalAddon', {
+          where,
+          orderBy: { [sortBy]: sortOrder },
+          select: { id: true, name: true },
+        });
+
+        return {
+          items,
+          total: items.length,
+          currentPage: 0,
+          totalPages: 0,
+          limit: 0,
+        };
+      }
+
+      const total = await this.repo.getModel('generalAddon').count({
+        where,
+      });
+      const paginatedAddons = await this.repo.findAll<any>('generalAddon', {
         where,
         orderBy: { [sortBy]: sortOrder },
-        select: { id: true, name: true },
+        skip,
+        take: parsedLimit,
+        include: {
+          productMappings: {
+            where: { isDeleted: false },
+            include: { product: true, policyType: true },
+          },
+        },
+      });
+
+      const items = paginatedAddons.map(addon => {
+        const mapping = addon.productMappings[0];
+        return {
+          id: addon.id,
+          name: addon.name,
+          description: addon.description,
+          autoApply: addon.autoApply,
+          mandatory: addon.mandatory,
+          isActive: addon.isActive,
+          createdBy: addon.createdBy,
+          updatedBy: addon.updatedBy,
+          createdAt: addon.createdAt,
+          updatedAt: addon.updatedAt,
+          productId: mapping?.productId ?? null,
+          policyTypeId: mapping?.policyTypeId ?? null,
+          product: mapping?.product ?? null,
+          policyType: mapping?.policyType ?? null,
+        };
       });
 
       return {
         items,
-        total: items.length,
-        currentPage: 0,
-        totalPages: 0,
-        limit: 0,
+        total,
+        currentPage: parsedPage,
+        totalPages: Math.ceil(total / parsedLimit),
+        limit: parsedLimit,
       };
-    }
-
-    const total = await this.repo.getModel('generalAddon').count({
-      where,
-    });
-    const paginatedAddons = await this.repo.findAll<any>('generalAddon', {
-      where,
-      orderBy: { [sortBy]: sortOrder },
-      skip,
-      take: parsedLimit,
-      include: {
-        productMappings: {
-          where: { isDeleted: false },
-          include: { product: true, policyType: true },
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_ADDONS_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+          page,
+          limit,
         },
-      },
-    });
+        "Error occurred while listing Addons"
+      );
 
-    const items = paginatedAddons.map(addon => {
-      const mapping = addon.productMappings[0];
-      return {
-        id: addon.id,
-        name: addon.name,
-        description: addon.description,
-        autoApply: addon.autoApply,
-        mandatory: addon.mandatory,
-        isActive: addon.isActive,
-        createdBy: addon.createdBy,
-        updatedBy: addon.updatedBy,
-        createdAt: addon.createdAt,
-        updatedAt: addon.updatedAt,
-        productId: mapping?.productId ?? null,
-        policyTypeId: mapping?.policyTypeId ?? null,
-        product: mapping?.product ?? null,
-        policyType: mapping?.policyType ?? null,
-      };
-    });
-
-    return {
-      items,
-      total,
-      currentPage: parsedPage,
-      totalPages: Math.ceil(total / parsedLimit),
-      limit: parsedLimit,
-    };
+      throw error;
+    }
   }
 
   async updateGeneralAddons(id: string, dto: UpdateAddonsDto, meta?: any) {

@@ -213,45 +213,45 @@ export class SchemaService {
 
       };
       this.logger.info({ schemaId: id }, "Schema fetched successfully");
-     if (meta?.authorization) {
-      await this.auditHelper.log({
-        entityTypeId: "schema",
-        entityId: id,
-        actionDesc: "VIEW",
-        sourceService: "api-engine-svc",
-        severity: "INFO",
-        deltaData: field,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: "DOMAIN",
-      }).catch((err) => this.logger.error("Audit log failed", err));
-    }
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: "schema",
+          entityId: id,
+          actionDesc: "VIEW",
+          sourceService: "api-engine-svc",
+          severity: "INFO",
+          deltaData: field,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: "DOMAIN",
+        }).catch((err) => this.logger.error("Audit log failed", err));
+      }
       return result;
     } catch (error) {
       this.logger.error({ action: 'CREATE_SCHEMA_ERROR', error: error.message, stack: error.stack });
-     if (meta?.authorization) {
-      await this.auditHelper.log({
-        entityTypeId: "schema",
-        actionDesc: 'CREATE',
-        sourceService: 'api-engine-svc',
-        severity: 'ERROR',
-        fullBeforeData: null,
-        fullAfterData: null,
-        requestId: meta?.requestId,
-        metadata: { error: error.message, stack: error.stack },
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => console.error('Audit log failed', err));
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: "schema",
+          actionDesc: 'CREATE',
+          sourceService: 'api-engine-svc',
+          severity: 'ERROR',
+          fullBeforeData: null,
+          fullAfterData: null,
+          requestId: meta?.requestId,
+          metadata: { error: error.message, stack: error.stack },
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => console.error('Audit log failed', err));
 
-    }
+      }
       throw error;
     }
   }
@@ -518,123 +518,137 @@ export class SchemaService {
     searchTerm?: string;
     dropdown?: boolean;
   }) {
-    const {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy = "createdAt",
-      sortOrder = "desc",
-      searchTerm,
-      dropdown = false,
-    } = pagination;
+    try {
+      const {
+        page = 1,
+        limit = 10,
+        filters = {},
+        sortBy = "createdAt",
+        sortOrder = "desc",
+        searchTerm,
+        dropdown = false,
+      } = pagination;
 
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: "schema",
-      filters,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: "isDeleted",
-    });
+      const { where, orderBy, take, skip, select } = buildQueryOptions({
+        entityName: "schema",
+        filters,
+        searchTerm,
+        sortBy,
+        sortOrder,
+        page,
+        limit,
+        dropdown,
+        deletedField: "isDeleted",
+      });
 
-    where.isDeleted = false;
+      where.isDeleted = false;
 
-    const query: any = {
-      where,
-      orderBy,
-      ...(take !== undefined && { take }),
-      ...(skip !== undefined && { skip }),
-    };
-
-
-    if (dropdown) {
-      if (select && Object.keys(select).length > 0) {
-        query.select = select;
-      }
-    } else {
-      query.include = {
-        apiCategory: true,
-        compatibilityMode: true,
-        schemaType: true,
+      const query: any = {
+        where,
+        orderBy,
+        ...(take !== undefined && { take }),
+        ...(skip !== undefined && { skip }),
       };
-    }
-
-    const [items, total] = await Promise.all([
-      this.repo.findAll<any>("schema", query),
-      this.repo.count<any>("schema", where),
-    ]);
 
 
-    const validatedItems = (
-      await Promise.all(
-        items.map(async (item: any) => {
-          let product: any = null;
-          let subproduct: any = null;
+      if (dropdown) {
+        if (select && Object.keys(select).length > 0) {
+          query.select = select;
+        }
+      } else {
+        query.include = {
+          apiCategory: true,
+          compatibilityMode: true,
+          schemaType: true,
+        };
+      }
 
-          try {
-            if (item.gProductId) {
-              product = await this.grpcValidator.verify(
-                "masters",
-                "GetGeneralKeyValueStore",
-                { id: item.gProductId },
-                "product",
-                { returnData: true }
-              );
+      const [items, total] = await Promise.all([
+        this.repo.findAll<any>("schema", query),
+        this.repo.count<any>("schema", where),
+      ]);
+
+
+      const validatedItems = (
+        await Promise.all(
+          items.map(async (item: any) => {
+            let product: any = null;
+            let subproduct: any = null;
+
+            try {
+              if (item.gProductId) {
+                product = await this.grpcValidator.verify(
+                  "masters",
+                  "GetGeneralKeyValueStore",
+                  { id: item.gProductId },
+                  "product",
+                  { returnData: true }
+                );
+              }
+
+              if (item.gSubProductId) {
+                subproduct = await this.grpcValidator.verify(
+                  "masters",
+                  "GetGeneralKeyValueStore",
+                  { id: item.gSubProductId },
+                  "subproduct",
+                  { returnData: true }
+                );
+              }
+            } catch {
+              return null;
             }
 
-            if (item.gSubProductId) {
-              subproduct = await this.grpcValidator.verify(
-                "masters",
-                "GetGeneralKeyValueStore",
-                { id: item.gSubProductId },
-                "subproduct",
-                { returnData: true }
-              );
+            if (
+              (item.gProductId && !product) ||
+              (item.gSubProductId && !subproduct)
+
+            ) {
+              return null;
             }
-          } catch {
-            return null;
-          }
 
-          if (
-            (item.gProductId && !product) ||
-            (item.gSubProductId && !subproduct)
-
-          ) {
-            return null;
-          }
-
-          return {
-            ...item,
-            product,
-            subproduct,
-          };
-        })
-      )
-    ).filter(Boolean);
+            return {
+              ...item,
+              product,
+              subproduct,
+            };
+          })
+        )
+      ).filter(Boolean);
 
 
-    if (dropdown) {
+      if (dropdown) {
+        return {
+          items: validatedItems,
+          total: validatedItems.length,
+          page: 1,
+          totalPages: 1,
+          limit: validatedItems.length,
+        };
+      }
+
+
       return {
         items: validatedItems,
         total: validatedItems.length,
-        page: 1,
-        totalPages: 1,
-        limit: validatedItems.length,
+        page,
+        totalPages: Math.ceil(total / limit),
+        limit,
       };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_SCHEMA_ERROR",
+          error: error.message,
+          stack: error.stack,
+
+        },
+        "Error occurred while listing schema"
+      );
+
+      throw error;
     }
-
-
-    return {
-      items: validatedItems,
-      total: validatedItems.length,
-      page,
-      totalPages: Math.ceil(total / limit),
-      limit,
-    };
   }
 
- 
+
 }

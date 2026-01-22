@@ -198,7 +198,7 @@ export class ApiEndpointsService {
 
       await this.auditHelper.log({
         entityTypeId: 'apiEndpoint',
-        entityId:id,
+        entityId: id,
         actionDesc: 'VIEW',
         sourceService: 'api-engine-svc',
         severity: 'ERROR',
@@ -341,7 +341,7 @@ export class ApiEndpointsService {
       throw error;
     }
   }
-  
+
   async deleteApiEndPoint(ids: string[] | string, meta?: any) {
     try {
       const idArray = Array.isArray(ids)
@@ -437,73 +437,86 @@ export class ApiEndpointsService {
     searchTerm?: string;
     dropdown?: boolean;
   }) {
-    const {
-      page = 0,
-      limit = 0,
-      filters = {},
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
-      searchTerm,
-      dropdown = false,
-    } = pagination;
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: 'apiendpoint',
-      filters,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: 'isDeleted',
-    });
+    try {
+      const {
+        page = 0,
+        limit = 0,
+        filters = {},
+        sortBy = 'createdAt',
+        sortOrder = 'desc',
+        searchTerm,
+        dropdown = false,
+      } = pagination;
+      const { where, orderBy, take, skip, select } = buildQueryOptions({
+        entityName: 'apiendpoint',
+        filters,
+        searchTerm,
+        sortBy,
+        sortOrder,
+        page,
+        limit,
+        dropdown,
+        deletedField: 'isDeleted',
+      });
 
-    where.isDeleted = false;
-    const finalWhere = {
-      ...where,
-      apiRegistry: { isDeleted: false },
-      environment: { isDeleted: false },
-      protocol: { isDeleted: false },
-      OR: [
-        { authTypeId: null },
-        { authType: { isDeleted: false } },
-      ],
-    };
-    const query: any = {
-      where: finalWhere,
-      orderBy,
-      ...(take !== undefined && { take }),
-      ...(skip !== undefined && { skip }),
-    }; if (select && Object.keys(select).length > 0) query.select = select;
-    if (dropdown) {
-      if (select && Object.keys(select).length > 0) {
-        query.select = select;
-      }
-    } else {
-      query.include = {
-        apiRegistry: true,
-        environment: true,
-        protocol: true,
-        authType: true
+      where.isDeleted = false;
+      const finalWhere = {
+        ...where,
+        apiRegistry: { isDeleted: false },
+        environment: { isDeleted: false },
+        protocol: { isDeleted: false },
+        OR: [
+          { authTypeId: null },
+          { authType: { isDeleted: false } },
+        ],
       };
-    }
-    const disablePagination = !page || !limit || limit <= 0;
-    if (!dropdown && !disablePagination) {
-      query.take = take;
-      query.skip = skip;
-    }
+      const query: any = {
+        where: finalWhere,
+        orderBy,
+        ...(take !== undefined && { take }),
+        ...(skip !== undefined && { skip }),
+      }; if (select && Object.keys(select).length > 0) query.select = select;
+      if (dropdown) {
+        if (select && Object.keys(select).length > 0) {
+          query.select = select;
+        }
+      } else {
+        query.include = {
+          apiRegistry: true,
+          environment: true,
+          protocol: true,
+          authType: true
+        };
+      }
+      const disablePagination = !page || !limit || limit <= 0;
+      if (!dropdown && !disablePagination) {
+        query.take = take;
+        query.skip = skip;
+      }
 
 
-    const [items, total] = await Promise.all([
-      this.repo.findAll<any>('apiEndpoint', query),
-      this.repo.count<any>('apiEndpoint', finalWhere),
-    ]);
-    return {
-      items: items,
-      total,
-      page,
-      totalPages: Math.ceil(total / (limit || 1)),
-      limit,
-    };
+      const [items, total] = await Promise.all([
+        this.repo.findAll<any>('apiEndpoint', query),
+        this.repo.count<any>('apiEndpoint', finalWhere),
+      ]);
+      return {
+        items: items,
+        total,
+        page,
+        totalPages: Math.ceil(total / (limit || 1)),
+        limit,
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_API_ENDPOINT_ERROR",
+          error: error.message,
+          stack: error.stack,
+        },
+        "Error occurred while listing api endpoint"
+      );
+
+      throw error;
+    }
   }
 }

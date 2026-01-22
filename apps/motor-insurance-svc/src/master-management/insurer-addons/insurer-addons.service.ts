@@ -46,36 +46,36 @@ export class InsurerAddonsService {
         { returnData: true }
       );
 
-    const [nameExists, codeExists] = await Promise.all([
-  this.prisma.insurerAddon.findFirst({
-    where: {
-      gInsurerId: dto.gInsurerId,
-      name: dto.name,
-      isDeleted: false,
-    },
-    select: { id: true },
-  }),
-  this.prisma.insurerAddon.findFirst({
-    where: {
-      gInsurerId: dto.gInsurerId,
-      code: dto.code,
-      isDeleted: false,
-    },
-    select: { id: true },
-  }),
-]);
+      const [nameExists, codeExists] = await Promise.all([
+        this.prisma.insurerAddon.findFirst({
+          where: {
+            gInsurerId: dto.gInsurerId,
+            name: dto.name,
+            isDeleted: false,
+          },
+          select: { id: true },
+        }),
+        this.prisma.insurerAddon.findFirst({
+          where: {
+            gInsurerId: dto.gInsurerId,
+            code: dto.code,
+            isDeleted: false,
+          },
+          select: { id: true },
+        }),
+      ]);
 
-if (nameExists) {
-  return ResponseFactory.conflict(
-    'Addon name already exists for this insurer'
-  );
-}
+      if (nameExists) {
+        return ResponseFactory.conflict(
+          'Addon name already exists for this insurer'
+        );
+      }
 
-if (codeExists) {
-  return ResponseFactory.conflict(
-    'Addon code already exists for this insurer'
-  );
-}
+      if (codeExists) {
+        return ResponseFactory.conflict(
+          'Addon code already exists for this insurer'
+        );
+      }
 
 
       // if (existing) {

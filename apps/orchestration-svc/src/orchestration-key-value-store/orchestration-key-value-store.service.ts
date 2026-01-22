@@ -281,6 +281,7 @@ export class OrchestrationKeyValueStoreService {
     dropdown: boolean = false,
     parent?: boolean,
   ) {
+    try{
     const parsedPage = page && page > 0 ? Number(page) : 1;
     const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
     const { parentKeyId, categoryId, code, keyName, isActive, isDeleted, createdBy, updatedBy, storeCode } = filters;
@@ -476,7 +477,22 @@ export class OrchestrationKeyValueStoreService {
       totalPages: Math.ceil(total / parsedLimit),
       limit: parsedLimit,
     };
+  }catch (error) {
+    this.logger.error(
+      {
+        action: "LIST_ORCHESTRATIONKEY_VALUESTORE_ERROR",
+        error: error.message,
+        stack: error.stack,
+        filters,
+        page,
+        limit,
+      },
+      "Error occurred while listing orchestration key value store"
+    );
+
+    throw error;
   }
+}
 
   async updateOrchestrationKeyValueStore(id: string, dto: UpdateOrchestrationKeyValueStoreDto, meta?: any) {
     try {

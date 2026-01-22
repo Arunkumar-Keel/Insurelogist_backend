@@ -479,91 +479,105 @@ export class ApiOperationService {
     searchTerm?: string;
     dropdown?: boolean;
   }) {
-    const {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
-      searchTerm,
-      dropdown = false,
-    } = pagination;
+    try {
+      const {
+        page = 1,
+        limit = 10,
+        filters = {},
+        sortBy = 'createdAt',
+        sortOrder = 'desc',
+        searchTerm,
+        dropdown = false,
+      } = pagination;
 
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: 'apiOperation',
-      filters,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: 'isDeleted',
-    });
+      const { where, orderBy, take, skip, select } = buildQueryOptions({
+        entityName: 'apiOperation',
+        filters,
+        searchTerm,
+        sortBy,
+        sortOrder,
+        page,
+        limit,
+        dropdown,
+        deletedField: 'isDeleted',
+      });
 
-    const finalWhere = {
-      ...where,
-      isDeleted: false,
+      const finalWhere = {
+        ...where,
+        isDeleted: false,
 
-      apiRegistry: { isDeleted: false },
-      endpoint: { isDeleted: false },
-      apiCategory: { isDeleted: false },
-      protocol: { isDeleted: false },
+        apiRegistry: { isDeleted: false },
+        endpoint: { isDeleted: false },
+        apiCategory: { isDeleted: false },
+        protocol: { isDeleted: false },
 
-      AND: [
-        { OR: [{ httpMethod: null }, { httpMethod: { isDeleted: false } }] },
-        {
-          OR: [
-            { graphqlOperationType: null },
-            { graphqlOperationType: { isDeleted: false } },
-          ],
-        },
-        { OR: [{ requestSchema: null }, { requestSchema: { isDeleted: false } }] },
-        { OR: [{ responseSchema: null }, { responseSchema: { isDeleted: false } }] },
-        {
-          OR: [
-            { notificationSchema: null },
-            { notificationSchema: { isDeleted: false } },
-          ],
-        },
-      ],
-    };
-
-    const query: any = {
-      where: finalWhere,
-      orderBy,
-    };
-
-    if (dropdown) {
-      if (select && Object.keys(select).length > 0) {
-        query.select = select;
-      }
-    } else {
-      query.include = {
-        apiRegistry: true,
-        endpoint: { include: { apiRegistry: true } },
-        apiCategory: true,
-        httpMethod: true,
-        protocol: true,
-        graphqlOperationType: true,
+        AND: [
+          { OR: [{ httpMethod: null }, { httpMethod: { isDeleted: false } }] },
+          {
+            OR: [
+              { graphqlOperationType: null },
+              { graphqlOperationType: { isDeleted: false } },
+            ],
+          },
+          { OR: [{ requestSchema: null }, { requestSchema: { isDeleted: false } }] },
+          { OR: [{ responseSchema: null }, { responseSchema: { isDeleted: false } }] },
+          {
+            OR: [
+              { notificationSchema: null },
+              { notificationSchema: { isDeleted: false } },
+            ],
+          },
+        ],
       };
 
-      query.take = take;
-      query.skip = skip;
+      const query: any = {
+        where: finalWhere,
+        orderBy,
+      };
+
+      if (dropdown) {
+        if (select && Object.keys(select).length > 0) {
+          query.select = select;
+        }
+      } else {
+        query.include = {
+          apiRegistry: true,
+          endpoint: { include: { apiRegistry: true } },
+          apiCategory: true,
+          httpMethod: true,
+          protocol: true,
+          graphqlOperationType: true,
+        };
+
+        query.take = take;
+        query.skip = skip;
+      }
+
+      const [items, total] = await Promise.all([
+        this.repo.findAll<any>('apiOperation', query),
+        this.repo.count<any>('apiOperation', finalWhere),
+      ]);
+
+      return {
+        items,
+        total,
+        page,
+        totalPages: Math.ceil(total / (limit || 1)),
+        limit,
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_API_OPERATION_ERROR",
+          error: error.message,
+          stack: error.stack,
+
+        },
+        "Error occurred while listing api operation"
+      );
+
+      throw error;
     }
-
-    const [items, total] = await Promise.all([
-      this.repo.findAll<any>('apiOperation', query),
-      this.repo.count<any>('apiOperation', finalWhere),
-    ]);
-
-    return {
-      items,
-      total,
-      page,
-      totalPages: Math.ceil(total / (limit || 1)),
-      limit,
-    };
   }
 
   async deleteApiOperation(ids: string[] | string, meta?: any) {

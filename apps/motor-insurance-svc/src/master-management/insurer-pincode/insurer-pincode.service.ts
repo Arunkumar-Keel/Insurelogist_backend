@@ -246,65 +246,81 @@ export class InsurerPincodeService {
     searchTerm?: string,
     dropdown = false
   ) {
-    const parsedPage = Number(page);
-    const parsedLimit = Number(limit);
+    try {
+      const parsedPage = Number(page);
+      const parsedLimit = Number(limit);
 
-    const enhancedFilters = {
-      ...filters,
-      city: { isDeleted: false },
-    };
+      const enhancedFilters = {
+        ...filters,
+        city: { isDeleted: false },
+      };
 
-    const { where, orderBy, take, skip } = buildQueryOptions({
-      entityName: "insurerPinCode",
-      filters: enhancedFilters,
-      sortBy,
-      sortOrder,
-      searchTerm,
-      page: parsedPage,
-      limit: parsedLimit,
-      dropdown,
-    });
+      const { where, orderBy, take, skip } = buildQueryOptions({
+        entityName: "insurerPinCode",
+        filters: enhancedFilters,
+        sortBy,
+        sortOrder,
+        searchTerm,
+        page: parsedPage,
+        limit: parsedLimit,
+        dropdown,
+      });
 
-    const finalWhere = {
-      ...where,
-      isDeleted: false,
-    };
+      const finalWhere = {
+        ...where,
+        isDeleted: false,
+      };
 
-    const [items, total] = await Promise.all([
-      this.repo.findAll("insurerPinCode", {
-        where: finalWhere,
-        orderBy,
-        take: dropdown ? undefined : take,
-        skip: dropdown ? 0 : skip,
-        select: dropdown ? {
-          id: true,
-          code: true,
-          iCityId: true,
-          gInsurerId: true,
-          gPincodeId: true,
-        } : undefined,
-        include: dropdown ? undefined : {
-          city: true,
+      const [items, total] = await Promise.all([
+        this.repo.findAll("insurerPinCode", {
+          where: finalWhere,
+          orderBy,
+          take: dropdown ? undefined : take,
+          skip: dropdown ? 0 : skip,
+          select: dropdown ? {
+            id: true,
+            code: true,
+            iCityId: true,
+            gInsurerId: true,
+            gPincodeId: true,
+          } : undefined,
+          include: dropdown ? undefined : {
+            city: true,
+          },
+        }),
+        this.repo.count("insurerPinCode", finalWhere),
+      ]);
+
+      const enrichedItems = await Promise.all(
+        items.map((item) => this.enrichPincodeWithNames(item))
+      );
+
+      const validItems = enrichedItems.filter((item) =>
+        item.gInsurerName && item.gPincode
+      );
+
+      return {
+        items: validItems,
+        total,
+        currentPage: dropdown ? 1 : parsedPage,
+        totalPages: dropdown ? 1 : Math.ceil(total / parsedLimit),
+        limit: parsedLimit,
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_INSURER_PINCODE_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+          page,
+          limit,
         },
-      }),
-      this.repo.count("insurerPinCode", finalWhere),
-    ]);
+        "Error occurred while listing insurer pincode"
+      );
 
-    const enrichedItems = await Promise.all(
-      items.map((item) => this.enrichPincodeWithNames(item))
-    );
-
-    const validItems = enrichedItems.filter((item) =>
-      item.gInsurerName && item.gPincode
-    );
-
-    return {
-      items: validItems,
-      total,
-      currentPage: dropdown ? 1 : parsedPage,
-      totalPages: dropdown ? 1 : Math.ceil(total / parsedLimit),
-      limit: parsedLimit,
-    };
+      throw error;
+    }
   }
 
   async updatePincode(id: string, dto: UpdateInsurerPincodeDto, meta?: any) {

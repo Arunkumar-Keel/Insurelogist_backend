@@ -183,15 +183,15 @@ export class ApiEngineKeyValueStoreService {
         'key value store fetched successfully',
       );
       if (!category) {
-      this.logger.warn({
-        action: 'KEY_VALUE_CATEGORY_NOT_FOUND',
-        storeId: id,
-        categoryId: store.categoryId,
-      });
-   return ResponseFactory.notFound(
-        ResponseMessages.CATEGORY.NOT_FOUND,
-      );
-    }
+        this.logger.warn({
+          action: 'KEY_VALUE_CATEGORY_NOT_FOUND',
+          storeId: id,
+          categoryId: store.categoryId,
+        });
+        return ResponseFactory.notFound(
+          ResponseMessages.CATEGORY.NOT_FOUND,
+        );
+      }
       let parent: ApiEngineKeyValueStore | null = null;
       if (store.parentKeyId) {
         parent = await this.repo.findFirst<ApiEngineKeyValueStore>(
@@ -226,43 +226,43 @@ export class ApiEngineKeyValueStoreService {
         keyValues: [],
       };
       if (meta?.authorization) {
-      await this.auditHelper.log({
-        entityTypeId: 'apiEngineKeyValueStore',
-        entityId: result.id,
-        actionDesc: 'VIEW',
-        sourceService: 'api-engine-svc',
-        severity: 'INFO',
-        deltaData: result,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-    }return result
+        await this.auditHelper.log({
+          entityTypeId: 'apiEngineKeyValueStore',
+          entityId: result.id,
+          actionDesc: 'VIEW',
+          sourceService: 'api-engine-svc',
+          severity: 'INFO',
+          deltaData: result,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      } return result
     } catch (error) {
       this.logger.error(
         { action: 'GET_KEY_VALUE_STORE_ERROR', storeId: id, error: error.message },
         'Failed to fetch key value store',
       );
       if (meta?.authorization) {
-      await this.auditHelper.log({
-        entityTypeId: 'apiEngineKeyValueStore',
-        actionDesc: 'VIEW',
-        sourceService: 'api-engine-svc',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-    }throw error;
+        await this.auditHelper.log({
+          entityTypeId: 'apiEngineKeyValueStore',
+          actionDesc: 'VIEW',
+          sourceService: 'api-engine-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      } throw error;
     }
   }
 
@@ -293,53 +293,146 @@ export class ApiEngineKeyValueStoreService {
     dropdown: boolean = false,
     parent?: boolean,
   ) {
-    const parsedPage = page && page > 0 ? Number(page) : 1;
-    const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
-    const { parentKeyId, categoryId, code, storeCode, keyName, isActive, isDeleted, createdBy, updatedBy } = filters;
-    let items: any[] = [];
-    let total = 0;
-    if (parent) {
-      if (!categoryId) {
+    try {
+      const parsedPage = page && page > 0 ? Number(page) : 1;
+      const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
+      const { parentKeyId, categoryId, code, storeCode, keyName, isActive, isDeleted, createdBy, updatedBy } = filters;
+      let items: any[] = [];
+      let total = 0;
+      if (parent) {
+        if (!categoryId) {
+          return {
+            items: [],
+            total: 0,
+            currentPage: parsedPage,
+            totalPages: 0,
+            limit: parsedLimit,
+          };
+        }
+
+        //  Find parent category for given categoryId
+        const relation = await this.repo.findFirst<ApiEngineCategoryRelation>(
+          'apiEngineCategoryRelation',
+          {
+            childCategoryId: categoryId, isActive: true,
+            // select: { parentCategoryId: true },
+          },
+        );
+
+        if (!relation?.parentCategoryId) {
+          return {
+            items: [],
+            total: 0,
+            currentPage: parsedPage,
+            totalPages: 0,
+            limit: parsedLimit,
+          };
+        }
+
+        const parentCategoryId = relation.parentCategoryId;
+
+        //  Fetch key-value stores for parent category
+        const where: any = {
+          categoryId: parentCategoryId,
+          isActive: true,
+          isDeleted: false,
+          category: {
+            isDeleted: false,
+          },
+        };
+        //  Dropdown mode
+        if (dropdown) {
+          const { select } = buildQueryOptions({
+            entityName: 'apiEngineKeyValueStore',
+            dropdown: true,
+          });
+
+          items = await this.repo.findAll('apiEngineKeyValueStore', {
+            where,
+            select,
+            orderBy: { [sortBy]: sortOrder },
+          });
+
+          total = items.length;
+
+          return {
+            items,
+            total,
+            currentPage: parsedPage,
+            totalPages: Math.ceil(total / parsedLimit),
+            limit: parsedLimit,
+          };
+        }
+
+        //  Paginated mode
+        const paginated = await this.repo.findAllPaginated<ApiEngineKeyValueStore>(
+          'apiEngineKeyValueStore',
+          {
+            where,
+            skip: (parsedPage - 1) * parsedLimit,
+            take: parsedLimit,
+            orderBy: { [sortBy]: sortOrder },
+            include: {
+              category: { select: { id: true, categoryName: true, code: true } },
+              parent: { select: { id: true, keyName: true } },
+            },
+          },
+        );
+
+        const responseItems = paginated.data.map((store: any) => ({
+          id: store.id,
+          keyName: store.keyName,
+          categoryId: store.categoryId,
+          sortOrder: store.sortOrder,
+          isActive: store.isActive,
+          createdBy: store.createdBy,
+          updatedBy: store.updatedBy,
+          createdAt: store.createdAt,
+          updatedAt: store.updatedAt,
+          category: store.category
+            ? {
+              id: store.category.id,
+              categoryName: store.category.categoryName,
+              code: store.category.code,
+            }
+            : null,
+          parent: store.parent
+            ? { id: store.parent.id, keyName: store.parent.keyName }
+            : null,
+        }));
         return {
-          items: [],
-          total: 0,
+          items: responseItems,
+          total: paginated.total,
           currentPage: parsedPage,
-          totalPages: 0,
+          totalPages: Math.ceil(paginated.total / parsedLimit),
           limit: parsedLimit,
         };
       }
-      
-      //  Find parent category for given categoryId
-      const relation = await this.repo.findFirst<ApiEngineCategoryRelation>(
-        'apiEngineCategoryRelation',
-        {
-          childCategoryId: categoryId, isActive: true,
-          // select: { parentCategoryId: true },
-        },
-      );
 
-      if (!relation?.parentCategoryId) {
-        return {
-          items: [],
-          total: 0,
-          currentPage: parsedPage,
-          totalPages: 0,
-          limit: parsedLimit,
-        };
-      }
-
-      const parentCategoryId = relation.parentCategoryId;
-
-      //  Fetch key-value stores for parent category
+      // Normal key-value fetch
       const where: any = {
-        categoryId: parentCategoryId,
-        isActive: true,
-        isDeleted: false,
-         category: {
-        isDeleted: false,
-      },
+        ...(isActive === undefined ? {} : { isActive }),
+        ...(isDeleted == undefined ? {} : { isDeleted }),
+        ...(categoryId ? { categoryId } : {}),
+        ...(code ? { category: { code } } : {}),
+        ...(storeCode ? { code: storeCode } : {}),
+        ...(parentKeyId ? { parentKeyId } : {}),
+        ...(keyName ? { keyName } : {}),
+        ...(createdBy ? { createdBy } : {}),
+        ...(updatedBy ? { updatedBy } : {}),
+        category: {
+          isDeleted: false,
+          ...(code ? { code } : {}),
+        },
       };
-      //  Dropdown mode
+
+      if (searchTerm) {
+        where.OR = [
+          { keyName: { contains: searchTerm, mode: 'insensitive' } },
+          { category: { categoryName: { contains: searchTerm, mode: 'insensitive' } } },
+        ];
+      }
+
       if (dropdown) {
         const { select } = buildQueryOptions({
           entityName: 'apiEngineKeyValueStore',
@@ -351,22 +444,9 @@ export class ApiEngineKeyValueStoreService {
           select,
           orderBy: { [sortBy]: sortOrder },
         });
-
         total = items.length;
-
-        return {
-          items,
-          total,
-          currentPage: parsedPage,
-          totalPages: Math.ceil(total / parsedLimit),
-          limit: parsedLimit,
-        };
-      }
-
-      //  Paginated mode
-      const paginated = await this.repo.findAllPaginated<ApiEngineKeyValueStore>(
-        'apiEngineKeyValueStore',
-        {
+      } else {
+        const paginated = await this.repo.findAllPaginated<ApiEngineKeyValueStore>('apiEngineKeyValueStore', {
           where,
           skip: (parsedPage - 1) * parsedLimit,
           take: parsedLimit,
@@ -375,14 +455,19 @@ export class ApiEngineKeyValueStoreService {
             category: { select: { id: true, categoryName: true, code: true } },
             parent: { select: { id: true, keyName: true } },
           },
-        },
-      );
+        });
 
-      const responseItems = paginated.data.map((store: any) => ({
+        items = paginated.data;
+        total = paginated.total;
+      }
+
+      const responseItems = items.map((store) => ({
         id: store.id,
-        keyName: store.keyName,
         categoryId: store.categoryId,
-        sortOrder: store.sortOrder,
+        keyName: store.keyName,
+        code: store.code,
+        metadata: store.metadata,
+        parentKeyId: store.parentKeyId,
         isActive: store.isActive,
         createdBy: store.createdBy,
         updatedBy: store.updatedBy,
@@ -390,9 +475,7 @@ export class ApiEngineKeyValueStoreService {
         updatedAt: store.updatedAt,
         category: store.category
           ? {
-            id: store.category.id,
-            categoryName: store.category.categoryName,
-            code: store.category.code,
+            id: store.category.id, categoryName: store.category.categoryName, code: store.category.code,
           }
           : null,
         parent: store.parent
@@ -401,93 +484,26 @@ export class ApiEngineKeyValueStoreService {
       }));
       return {
         items: responseItems,
-        total: paginated.total,
+        total,
         currentPage: parsedPage,
-        totalPages: Math.ceil(paginated.total / parsedLimit),
+        totalPages: Math.ceil(total / limit),
         limit: parsedLimit,
       };
-    }
-
-    // Normal key-value fetch
-    const where: any = {
-      ...(isActive === undefined ? {} : { isActive }),
-      ...(isDeleted == undefined ? {} : { isDeleted }),
-      ...(categoryId ? { categoryId } : {}),
-      ...(code ? { category: { code } } : {}),
-      ...(storeCode ? { code: storeCode } : {}),
-      ...(parentKeyId ? { parentKeyId } : {}),
-      ...(keyName ? { keyName } : {}),
-      ...(createdBy ? { createdBy } : {}),
-      ...(updatedBy ? { updatedBy } : {}),
-       category: {
-      isDeleted: false,
-      ...(code ? { code } : {}),
-    },
-    };
-
-    if (searchTerm) {
-      where.OR = [
-        { keyName: { contains: searchTerm, mode: 'insensitive' } },
-        { category: { categoryName: { contains: searchTerm, mode: 'insensitive' } } },
-      ];
-    }
-
-    if (dropdown) {
-      const { select } = buildQueryOptions({
-        entityName: 'apiEngineKeyValueStore',
-        dropdown: true,
-      });
-
-      items = await this.repo.findAll('apiEngineKeyValueStore', {
-        where,
-        select,
-        orderBy: { [sortBy]: sortOrder },
-      });
-      total = items.length;
-    } else {
-      const paginated = await this.repo.findAllPaginated<ApiEngineKeyValueStore>('apiEngineKeyValueStore', {
-        where,
-        skip: (parsedPage - 1) * parsedLimit,
-        take: parsedLimit,
-        orderBy: { [sortBy]: sortOrder },
-        include: {
-          category: { select: { id: true, categoryName: true, code: true } },
-          parent: { select: { id: true, keyName: true } },
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_API_ENGINE_KEY_VALUE_STORE_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+          page,
+          limit,
         },
-      });
+        "Error occurred while listing api engine key value store"
+      );
 
-      items = paginated.data;
-      total = paginated.total;
+      throw error;
     }
-
-    const responseItems = items.map((store) => ({
-      id: store.id,
-      categoryId: store.categoryId,
-      keyName: store.keyName,
-      code: store.code,
-      metadata: store.metadata,
-      parentKeyId: store.parentKeyId,
-      isActive: store.isActive,
-      createdBy: store.createdBy,
-      updatedBy: store.updatedBy,
-      createdAt: store.createdAt,
-      updatedAt: store.updatedAt,
-      category: store.category
-        ? {
-          id: store.category.id, categoryName: store.category.categoryName, code: store.category.code,
-        }
-        : null,
-      parent: store.parent
-        ? { id: store.parent.id, keyName: store.parent.keyName }
-        : null,
-    }));
-    return {
-      items: responseItems,
-      total,
-      currentPage: parsedPage,
-      totalPages: Math.ceil(total / limit),
-      limit: parsedLimit,
-    };
   }
 
 

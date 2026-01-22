@@ -333,59 +333,75 @@ export class InsurerDistrictService {
     searchTerm?: string,
     dropdown = false
   ) {
-    const parsedPage = Number(page);
-    const parsedLimit = Number(limit);
+    try {
+      const parsedPage = Number(page);
+      const parsedLimit = Number(limit);
 
-    const allFilters = { ...filters, iStateId, gInsurerId };
-    const { where, orderBy, take, skip } = buildQueryOptions({
-      entityName: "insurerDistrict",
-      filters: allFilters,
-      sortBy,
-      sortOrder,
-      searchTerm,
-      page: parsedPage,
-      limit: parsedLimit,
-      dropdown,
-    });
+      const allFilters = { ...filters, iStateId, gInsurerId };
+      const { where, orderBy, take, skip } = buildQueryOptions({
+        entityName: "insurerDistrict",
+        filters: allFilters,
+        sortBy,
+        sortOrder,
+        searchTerm,
+        page: parsedPage,
+        limit: parsedLimit,
+        dropdown,
+      });
 
-    const finalWhere = {
-      ...where,
-      isDeleted: false,
-    };
+      const finalWhere = {
+        ...where,
+        isDeleted: false,
+      };
 
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.insurerDistrict.findMany({
-        where: finalWhere,
-        orderBy,
-        take: dropdown ? undefined : take,
-        skip: dropdown ? 0 : skip,
-        select: dropdown ? {
-          id: true,
-          name: true,
-          code: true,
-          iStateId: true,
-          gInsurerId: true,
-          gDistrictId: true,
-        } : undefined,
-      }),
-      this.prisma.insurerDistrict.count({ where: finalWhere }),
-    ]);
+      const [items, total] = await this.prisma.$transaction([
+        this.prisma.insurerDistrict.findMany({
+          where: finalWhere,
+          orderBy,
+          take: dropdown ? undefined : take,
+          skip: dropdown ? 0 : skip,
+          select: dropdown ? {
+            id: true,
+            name: true,
+            code: true,
+            iStateId: true,
+            gInsurerId: true,
+            gDistrictId: true,
+          } : undefined,
+        }),
+        this.prisma.insurerDistrict.count({ where: finalWhere }),
+      ]);
 
-    const enrichedItems = await Promise.all(
-      items.map((item) => this.enrichDistrictWithNames(item))
-    );
+      const enrichedItems = await Promise.all(
+        items.map((item) => this.enrichDistrictWithNames(item))
+      );
 
-    const validItems = enrichedItems.filter((item) =>
-      item.gInsurerName && item.gDistrictName && (!dropdown || item.insurerState)
-    );
+      const validItems = enrichedItems.filter((item) =>
+        item.gInsurerName && item.gDistrictName && (!dropdown || item.insurerState)
+      );
 
-    return {
-      items: validItems,
-      total,
-      currentPage: dropdown ? 1 : parsedPage,
-      totalPages: dropdown ? 1 : Math.ceil(total / parsedLimit),
-      limit: parsedLimit,
-    };
+      return {
+        items: validItems,
+        total,
+        currentPage: dropdown ? 1 : parsedPage,
+        totalPages: dropdown ? 1 : Math.ceil(total / parsedLimit),
+        limit: parsedLimit,
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_DISTRICT_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+          page,
+          limit,
+        },
+        "Error occurred while listing insurer district"
+      );
+
+      throw error;
+    }
   }
 
   async updateDistrict(id: string, dto: UpdateInsurerDistrictDto, meta?: any) {
