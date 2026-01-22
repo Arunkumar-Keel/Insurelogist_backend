@@ -689,10 +689,14 @@ private async executeSoapRequest(
     authTypeName?: string
   ): Record<string, string> {
     const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
       'User-Agent': 'WorkflowEngine/1.0',
       ...operation.headersConfig
     };
+
+  if (!headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json';
+  }
+
 
     const authConfig = this.normalizeAuthConfig(endpoint.authConfig);
 
