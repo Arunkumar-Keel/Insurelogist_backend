@@ -20,51 +20,112 @@ export class LeadService {
   ) {
     this.repo = new RepositoryService(prisma);
   }
+  private getPospUrl(pospType: string, pospId: string): string {
+    const baseUrl = process.env.POSP_API_URL;
 
-  async getPospData(pospId?: string, token?: string) {
-    if (!pospId) return null;
+    switch (pospType) {
+      case "posp":
+        return `${baseUrl}/posp/${pospId}/`;
 
-    const url = `${process.env.POSP_API_URL}/${pospId}/`;
+      case "insposp":
+        return `${baseUrl}/parent/${pospId}/`;
+
+      case "inschildposp":
+        return `${baseUrl}/child/${pospId}/`;
+
+      default:
+        throw ResponseFactory.badRequest(`Invalid pospType: ${pospType}`);
+    }
+  }
+
+  async getPospData(
+    pospId?: string,
+    pospType?: string,
+    token?: string
+  ) {
+    if (!pospId || !pospType) return null;
+
+    const url = this.getPospUrl(pospType, pospId);
+
     try {
       const response = await lastValueFrom(
         this.httpService.get(url, {
           headers: token ? { Authorization: token } : undefined,
         })
       );
+
       return response?.data?.data ?? null;
     } catch (error) {
       return null;
     }
   }
 
-  async validatePospId(pospId?: string, token?: string) {
-    if (!pospId) return;
 
-    const url = `${process.env.POSP_API_URL}/${pospId}/`;
+  async validatePospId(
+    pospId?: string,
+    pospType?: string,
+    token?: string
+  ) {
+    if (!pospId || !pospType) return;
+
+    const url = this.getPospUrl(pospType, pospId);
+
     try {
       const response = await lastValueFrom(
         this.httpService.get(url, {
           headers: token ? { Authorization: token } : undefined,
         })
       );
+
       const posp = response?.data?.data;
       if (!posp?.id) {
-        return ResponseFactory.notFound(`POSP ID ${pospId} not found`);
+        return ResponseFactory.notFound(
+          `${pospType.toUpperCase()} ID ${pospId} not found`
+        );
       }
 
       return response.data;
     } catch (error) {
-      throw ResponseFactory.badRequest(`Failed to validate POSP ID ${pospId}`);
+      throw ResponseFactory.badRequest(
+        `Failed to validate ${pospType.toUpperCase()} ID ${pospId}`
+      );
     }
   }
 
+  private mapPosp(posps: any) {
+    if (!posps) return null;
+
+    return {
+      id: posps.id,
+      code: posps.code || posps.parent_id || posps.child_id,
+      name:
+        [posps.first_name, posps.last_name].filter(Boolean).join(" ") ||
+        posps.reporting_to_details?.full_name ||
+        posps.institution_name,
+      email:
+        posps.email ||
+        posps.reporting_to_details?.email ||
+        posps.email_address,
+      mobile:
+        posps.mobile ||
+        posps.reporting_to_details?.contact_number ||
+        posps.contact_number,
+    };
+  }
+
+
   async createLead(dto: any, meta?: any) {
     try {
-      if (dto.pospId) {
-        await this.validatePospId(dto.pospId, dto.authToken);
-      }
-
-      let statusId = dto.statusId;
+      // if (dto.pospId) {
+      //   await this.validatePospId(dto.pospId, dto.authToken);
+      // }
+      if (dto.pospId && dto.pospType) {
+        await this.validatePospId(
+          dto.pospId,
+          dto.pospType,
+          dto.authToken
+        );
+      } let statusId = dto.statusId;
       let sourceTypeId = dto.sourceTypeId;
 
       if (!sourceTypeId) {
@@ -179,6 +240,7 @@ export class LeadService {
           : null,
         sourceTypeId,
         pospId: dto.pospId,
+        pospType: dto.pospType,
         statusId,
         gProductId: dto.gProductId,
         gSubProductId: dto.gSubProductId,
@@ -358,6 +420,7 @@ export class LeadService {
           : null,
         sourceTypeId,
         pospId: dto.pospId,
+       pospType: dto.pospType,
         statusId,
         gProductId: dto.gProductId,
         gSubProductId: dto.gSubProductId,
@@ -442,7 +505,17 @@ export class LeadService {
       });
       if (!existingLead) return ResponseFactory.notFound("Lead not found");
 
-      if (dto.pospId) await this.validatePospId(dto.pospId, dto.authToken);
+      // if (dto.pospId) await this.validatePospId(dto.pospId, dto.authToken);
+      const finalPospId = dto.pospId ?? existingLead.pospId;
+      const finalPospType = dto.pospType ?? existingLead.pospType;
+
+      if (finalPospId && finalPospType) {
+        await this.validatePospId(
+          finalPospId,
+          finalPospType,
+          dto.authToken
+        );
+      }
 
       if (dto.dispositionId) {
         const disposition = await this.repo.findFirst("keyValueStore", {
@@ -515,6 +588,7 @@ export class LeadService {
             : existingLead.dateOfBirth,
           sourceTypeId: dto.sourceTypeId ?? existingLead.sourceTypeId,
           pospId: dto.pospId ?? existingLead.pospId,
+          pospType: dto.pospType ?? existingLead.pospType,
           statusId: dto.statusId ?? existingLead.statusId,
           gProductId: dto.gProductId ?? existingLead.gProductId,
           gSubProductId: dto.gSubProductId ?? existingLead.gSubProductId,
@@ -641,46 +715,41 @@ export class LeadService {
 
   async getLead(id: string, meta?: any) {
     try {
-      const lead = await this.repo.findActiveById<any>("lead", 
+      const lead = await this.repo.findActiveById<any>("lead",
         id,
       );
 
       if (!lead) {
         return ResponseFactory.notFound("Lead not found");
       }
-
       const posps = lead.pospId
-        ? await this.getPospData(lead.pospId, meta?.authorization)
+        ? await this.getPospData(
+          lead.pospId,
+          lead.pospType,
+          meta?.authorization
+        )
         : null;
+      const posp = this.mapPosp(posps);
 
-      const posp = posps
-        ? {
-            id: posps.id,
-            code: posps.code,
-            name: [posps.first_name, posps.last_name].filter(Boolean).join(" "),
-            email: posps.email,
-            mobile: posps.mobile,
-          }
-        : null;
 
       const [sourceType, status, disposition] = await Promise.all([
         lead.sourceTypeId
           ? this.repo.findFirst<any>("keyValueStore", {
-              id: lead.sourceTypeId,
-              isDeleted: false,
-            })
+            id: lead.sourceTypeId,
+            isDeleted: false,
+          })
           : null,
         lead.statusId
           ? this.repo.findFirst<any>("keyValueStore", {
-              id: lead.statusId,
-              isDeleted: false,
-            })
+            id: lead.statusId,
+            isDeleted: false,
+          })
           : null,
         lead.dispositionId
           ? this.repo.findFirst<any>("keyValueStore", {
-              id: lead.statusId,
-              isDeleted: false,
-            })
+            id: lead.dispositionId,
+            isDeleted: false,
+          })
           : null,
       ]);
 
@@ -688,25 +757,25 @@ export class LeadService {
       const [gProduct, gSubProduct] = await Promise.all([
         lead.gProductId
           ? safe(
-              this.grpcValidator.verify(
-                "masters",
-                "GetGeneralKeyValueStore",
-                { id: lead.gProductId },
-                "product",
-                { returnData: true }
-              )
+            this.grpcValidator.verify(
+              "masters",
+              "GetGeneralKeyValueStore",
+              { id: lead.gProductId },
+              "product",
+              { returnData: true }
             )
+          )
           : null,
         lead.gSubProductId
           ? safe(
-              this.grpcValidator.verify(
-                "masters",
-                "GetGeneralKeyValueStore",
-                { id: lead.gSubProductId },
-                "product",
-                { returnData: true }
-              )
+            this.grpcValidator.verify(
+              "masters",
+              "GetGeneralKeyValueStore",
+              { id: lead.gSubProductId },
+              "product",
+              { returnData: true }
             )
+          )
           : null,
       ]);
 
@@ -735,31 +804,31 @@ export class LeadService {
         const [gCity, gPincode, addressType] = await Promise.all([
           addr.gCityId
             ? safe(
-                this.grpcValidator.verify(
-                  "masters",
-                  "GetGeneralCity",
-                  { id: addr.gCityId },
-                  "city",
-                  { returnData: true }
-                )
+              this.grpcValidator.verify(
+                "masters",
+                "GetGeneralCity",
+                { id: addr.gCityId },
+                "city",
+                { returnData: true }
               )
+            )
             : null,
           addr.gPincodeId
             ? safe(
-                this.grpcValidator.verify(
-                  "masters",
-                  "GetGeneralPincode",
-                  { id: addr.gPincodeId },
-                  "pincode",
-                  { returnData: true }
-                )
+              this.grpcValidator.verify(
+                "masters",
+                "GetGeneralPincode",
+                { id: addr.gPincodeId },
+                "pincode",
+                { returnData: true }
               )
+            )
             : null,
           addr.addressTypeId
             ? this.repo.findFirst<KeyValueStore>("keyValueStore", {
-                id: addr.addressTypeId,
-                isDeleted: false,
-              })
+              id: addr.addressTypeId,
+              isDeleted: false,
+            })
             : null,
         ]);
 
@@ -856,9 +925,9 @@ export class LeadService {
 
       const addressMappings = entityTypeId
         ? await this.repo.findAll<any>("addressMapping", {
-            where: { entityId: { in: leadIds }, entityTypeId },
-            include: { address: true },
-          })
+          where: { entityId: { in: leadIds }, entityTypeId },
+          include: { address: true },
+        })
         : [];
 
       const validItems: any[] = [];
@@ -950,58 +1019,62 @@ export class LeadService {
         const [sourceType, status, disposition] = await Promise.all([
           lead.sourceTypeId
             ? this.repo.findFirst<any>("keyValueStore", {
-                id: lead.sourceTypeId,
-                isDeleted: false,
-              })
+              id: lead.sourceTypeId,
+              isDeleted: false,
+            })
             : null,
           lead.statusId
             ? this.repo.findFirst<any>("keyValueStore", {
-                id: lead.statusId,
-                isDeleted: false,
-              })
+              id: lead.statusId,
+              isDeleted: false,
+            })
             : null,
           lead.dispositionId
             ? this.repo.findFirst<any>("keyValueStore", {
-                id: lead.dispositionId,
-                isDeleted: false,
-              })
+              id: lead.dispositionId,
+              isDeleted: false,
+            })
             : null,
         ]);
 
         const [gProduct, gSubProduct] = await Promise.all([
           lead.gProductId
             ? safe(
-                this.grpcValidator.verify(
-                  "masters",
-                  "GetGeneralKeyValueStore",
-                  { id: lead.gProductId },
-                  "product",
-                  { returnData: true }
-                )
+              this.grpcValidator.verify(
+                "masters",
+                "GetGeneralKeyValueStore",
+                { id: lead.gProductId },
+                "product",
+                { returnData: true }
               )
+            )
             : null,
 
           lead.gSubProductId
             ? safe(
-                this.grpcValidator.verify(
-                  "masters",
-                  "GetGeneralKeyValueStore",
-                  { id: lead.gSubProductId },
-                  "sub product",
-                  { returnData: true }
-                )
+              this.grpcValidator.verify(
+                "masters",
+                "GetGeneralKeyValueStore",
+                { id: lead.gSubProductId },
+                "sub product",
+                { returnData: true }
               )
+            )
             : null,
         ]);
 
         const contacts = entityTypeId
           ? await this.repo.findAll<any>("contact", {
-              where: { entityId: lead.id, entityTypeId, isDeleted: false },
-            })
+            where: { entityId: lead.id, entityTypeId, isDeleted: false },
+          })
           : [];
 
-        const posps = lead.pospId
-          ? await this.getPospData(lead.pospId, meta?.authorization)
+        const posps = lead.pospId && lead.pospType
+          ? await this.getPospData(
+            lead.pospId,
+            lead.pospType,
+            meta?.authorization
+          )
           : null;
 
         const validAddresses: any[] = [];
@@ -1012,31 +1085,31 @@ export class LeadService {
           const [gCity, gPincode, addressType] = await Promise.all([
             addr.gCityId
               ? safe(
-                  this.grpcValidator.verify(
-                    "masters",
-                    "GetGeneralCity",
-                    { id: addr.gCityId },
-                    "city",
-                    { returnData: true }
-                  )
+                this.grpcValidator.verify(
+                  "masters",
+                  "GetGeneralCity",
+                  { id: addr.gCityId },
+                  "city",
+                  { returnData: true }
                 )
+              )
               : null,
             addr.gPincodeId
               ? safe(
-                  this.grpcValidator.verify(
-                    "masters",
-                    "GetGeneralPincode",
-                    { id: addr.gPincodeId },
-                    "pincode",
-                    { returnData: true }
-                  )
+                this.grpcValidator.verify(
+                  "masters",
+                  "GetGeneralPincode",
+                  { id: addr.gPincodeId },
+                  "pincode",
+                  { returnData: true }
                 )
+              )
               : null,
             addr.addressTypeId
               ? this.repo.findFirst<any>("keyValueStore", {
-                  id: addr.addressTypeId,
-                  isDeleted: false,
-                })
+                id: addr.addressTypeId,
+                isDeleted: false,
+              })
               : null,
           ]);
 
@@ -1067,16 +1140,23 @@ export class LeadService {
           contacts,
           posp: posps
             ? {
-                id: posps.id,
-                code: posps.code,
-                name: [posps.first_name, posps.last_name]
-                  .filter(Boolean)
-                  .join(" "),
-                email: posps.email,
-                mobile: posps.mobile,
-              }
+              id: posps.id,
+              code: posps.code || posps.parent_id || posps.child_id,
+              name:
+                [posps.first_name, posps.last_name].filter(Boolean).join(" ") ||
+                posps.reporting_to_details?.full_name ||
+                posps.institution_name,
+              email:
+                posps.email ||
+                posps.reporting_to_details?.email ||
+                posps.email_address,
+              mobile:
+                posps.mobile ||
+                posps.reporting_to_details?.contact_number ||
+                posps.contact_number,
+            }
             : null,
-        });
+        })
       }
 
       const page = query.page || 1;
@@ -1100,9 +1180,9 @@ export class LeadService {
         ? ids.filter(Boolean)
         : typeof ids === "string"
           ? ids
-              .split(",")
-              .map((id) => id.trim())
-              .filter(Boolean)
+            .split(",")
+            .map((id) => id.trim())
+            .filter(Boolean)
           : [];
 
       const existingLeads = await this.repo.findAll<any>("lead", {

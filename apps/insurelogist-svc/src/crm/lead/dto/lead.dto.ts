@@ -24,6 +24,7 @@ export class LeadDto {
   @IsOptional() @IsString() dispositionId?: string;
   @IsOptional() @IsString() remarks?: string;
   @IsOptional() @IsBoolean() isActive?: boolean = true;
+  @IsOptional() @IsString() pospType?:string;
    @IsOptional()
   @IsString()
   authToken?: string;
