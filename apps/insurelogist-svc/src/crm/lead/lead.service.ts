@@ -100,7 +100,7 @@ export class LeadService {
       code: posps.code || posps.parent_id || posps.child_id,
       name:
         [posps.first_name, posps.last_name].filter(Boolean).join(" ") ||
-        posps.reporting_to_details?.full_name ||
+        posps.branch_name ||
         posps.institution_name,
       email:
         posps.email ||
@@ -1144,7 +1144,7 @@ export class LeadService {
               code: posps.code || posps.parent_id || posps.child_id,
               name:
                 [posps.first_name, posps.last_name].filter(Boolean).join(" ") ||
-                posps.reporting_to_details?.full_name ||
+                posps.branch_name ||
                 posps.institution_name,
               email:
                 posps.email ||
