@@ -1,6 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CreateAddonsDto, UpdateAddonsDto } from './dto/general-addon.dto';
-import { PrismaService } from '../../prisma/prisma.service';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { GeneralAddon, GeneralProductAddonMap } from '../general-coverage/interface/general-addon.interface';
 import { ResponseFactory } from '@app/shared';
@@ -12,14 +11,12 @@ import type { Logger } from 'pino';
 
 @Injectable()
 export class GeneralAddonsService {
-  private readonly repo: RepositoryService;
 
-  constructor(private readonly prisma: PrismaService,
+  constructor(
+    private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) {}
 
   async createGeneralAddons(payload: { meta?: any } & CreateAddonsDto) {
     const { meta, ...dto } = payload;

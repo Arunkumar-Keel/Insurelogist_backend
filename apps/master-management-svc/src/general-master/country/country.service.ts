@@ -12,17 +12,15 @@ import type { Logger } from 'pino';
 
 @Injectable()
 export class CountryService {
-  private readonly repo: RepositoryService;
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     private readonly fileUploadService: FileUploadService,
     @Inject('LOGGER') private readonly logger: Logger,
 
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) {}
 
   async createGeneralCountry(dto: CreateGeneralCountryDto, meta?: any) {
     try {

@@ -12,6 +12,7 @@ import { workFlowStepDepedencyModule } from './workFlow-stepDependency/workflow-
 import { WorkflowStepFieldMappingModule } from './workflow-step-field-mapping/workflow-step-field-mapping.module';
 import { WorkflowBindingModule } from './workflow-binding/workflow-binding.module';
 import { StatusModule } from './status/status.module';
+import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
   imports: [
@@ -25,7 +26,8 @@ import { StatusModule } from './status/status.module';
     workFlowStepDepedencyModule,
     WorkflowStepFieldMappingModule,
     WorkflowBindingModule,
-    StatusModule
+    StatusModule,
+    PrismaModule
 
   ],
   providers: [PrismaService],

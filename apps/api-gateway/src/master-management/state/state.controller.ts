@@ -11,12 +11,12 @@ import { extractMeta } from '@app/shared/utils/request-meta.util';
 import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @Controller("reference")
-@ApiBearerAuth('access-token')
-@UseGuards(JwtTokenGuard)
+
 export class StateController {
   constructor(private readonly stateService: StateService) { }
 
-
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Post("general/state")
   @ApiOperation({ summary: "Create a new State" })
   @ApiResponse({
@@ -33,7 +33,7 @@ export class StateController {
     return ResponseFactory.created(country, ResponseMessages.GENERAL_STATE.CREATE_SUCCESS);
   }
 
-
+  
   @Get("general/state/:id")
   @ApiOperation({ summary: "Get a  State by ID" })
   @ApiResponse({
@@ -93,6 +93,8 @@ export class StateController {
 
 
   // Update State
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Put("general/state/:id")
   @ApiOperation({ summary: "Update a State by ID" })
   @ApiResponse({
@@ -111,6 +113,8 @@ export class StateController {
   }
 
   // Delete State
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Post("general/state-delete")
   @ApiOperation({ summary: "Delete a State by ID" })
   @ApiResponse({

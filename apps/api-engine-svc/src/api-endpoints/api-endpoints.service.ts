@@ -12,14 +12,12 @@ import { ApiEngineKeyValueStore } from '../api-engine-key-value-store/interface/
 
 @Injectable()
 export class ApiEndpointsService {
-  private readonly repo: RepositoryService;
   constructor(private readonly prisma: PrismaService,
+      private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
 
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) {}
 
 
   async createApiEndpoint(payload: { meta?: any } & CreateApiEndPointDto): Promise<any> {

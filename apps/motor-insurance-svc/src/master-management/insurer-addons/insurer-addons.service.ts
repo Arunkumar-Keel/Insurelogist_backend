@@ -17,16 +17,14 @@ import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynami
 import { safe } from "@app/shared/utils/safe-execute";
 @Injectable()
 export class InsurerAddonsService {
-  private readonly repo: RepositoryService;
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly repo: RepositoryService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
     @Inject("LOGGER") private readonly logger: Logger
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) { }
 
   async CreateInsurerAddon(dto: CreateAddonsDto, meta?: any) {
     try {

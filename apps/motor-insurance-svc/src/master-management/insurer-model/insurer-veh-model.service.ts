@@ -13,16 +13,15 @@ import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 export class InsurerModelService {
   private readonly logger = new Logger(InsurerModelService.name);
   private readonly MAX_BATCH_SIZE = 50;
-  private readonly repo: RepositoryService;
 
   constructor(
     private readonly prisma: PrismaService,
+          private readonly repo: RepositoryService,
+
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
 
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) {}
 
   private async fetchInsurersInBatch(ids: string[]): Promise<Map<string, any>> {
     if (ids.length === 0) return new Map();

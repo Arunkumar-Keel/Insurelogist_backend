@@ -12,15 +12,13 @@ import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynami
 import { safe } from "@app/shared/utils/safe-execute";
 @Injectable()
 export class InsurerMakeService {
-  private readonly repo: RepositoryService;
   constructor(
     private readonly prisma: PrismaService,
+    private readonly repo: RepositoryService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
     @Inject("LOGGER") private readonly logger: Logger
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) { }
 
   private async fetchGrpcNames(gInsurerId: string, mMakeId: string) {
     const [insurer, make] = await Promise.all([

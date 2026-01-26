@@ -23,15 +23,15 @@ import { extractMeta } from "@app/shared/utils/request-meta.util";
 import { JwtTokenGuard } from "../../auth/guards/jwt-auth.guard";
 
 @Controller("reference")
-@ApiBearerAuth('access-token')
-@UseGuards(JwtTokenGuard)
+
 export class GeneralKeyValueCategoryController {
   constructor(
     private readonly generalKeyValueCategoryService: GeneralKeyValueCategoryService
-  ) {}
+  ) { }
 
   // Create General Key Value Category
-
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Post("general/key-value-category")
   @ApiOperation({ summary: "Create a new General Key Value Category" })
   @ApiResponse({
@@ -55,6 +55,7 @@ export class GeneralKeyValueCategoryController {
     );
   }
 
+ 
   @Get("general/key-value-category/:id")
   @ApiOperation({ summary: "Get a  Key Value Category by ID" })
   @ApiResponse({
@@ -77,6 +78,7 @@ export class GeneralKeyValueCategoryController {
       "General Key Value Category  retrieved successfully"
     );
   }
+
 
   @Get("general/key-value-category")
   @ApiOperation({
@@ -127,6 +129,8 @@ export class GeneralKeyValueCategoryController {
     );
   }
 
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Put("general/key-value-category/:id")
   @ApiOperation({ summary: "Update a General  Key Value Category  by ID" })
   @ApiResponse({
@@ -155,6 +159,8 @@ export class GeneralKeyValueCategoryController {
     );
   }
 
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Post("general/key-value-category-delete")
   @ApiOperation({ summary: "Delete a General Key Value Category by ID" })
   @ApiResponse({
@@ -182,7 +188,7 @@ export class GeneralKeyValueCategoryController {
   @ApiQuery({
     name: "maxDepth",
     type: Number,
-    required: false, 
+    required: false,
     description: "Maximum hierarchy depth (default: 999)",
     example: 2,
   })

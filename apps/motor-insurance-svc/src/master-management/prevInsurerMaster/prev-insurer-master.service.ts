@@ -14,15 +14,15 @@ import type { Logger } from "pino";
 
 @Injectable()
 export class InsurerPreviousInsurerService {
-  private readonly repo: RepositoryService;
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly repo: RepositoryService,
+
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
     @Inject("LOGGER") private readonly logger: Logger
   ) {
-    this.repo = new RepositoryService(prisma);
   }
 
   private async enrichPreviousInsurerData(prevInsurer: any) {

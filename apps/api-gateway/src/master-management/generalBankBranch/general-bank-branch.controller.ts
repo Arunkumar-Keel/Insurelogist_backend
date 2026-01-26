@@ -11,11 +11,12 @@ import { extractMeta } from '@app/shared/utils/request-meta.util';
 
 @ApiTags("General Branch")
 @Controller("reference")
-@ApiBearerAuth('access-token')
-@UseGuards(JwtTokenGuard)
+
 export class GeneralBankBranchController {
   constructor(private readonly generalBankBranchService: GeneralBankBranchService) { }
 
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Post('general/branch')
   @ApiOperation({ summary: 'Create a new branch with address' })
   @ApiResponse({ status: 201, description: 'Branch created successfully', type: BaseResponse })
@@ -26,6 +27,7 @@ export class GeneralBankBranchController {
     return ResponseFactory.created(branch, 'Branch created successfully');
   }
 
+  
   @Get('general/branch/:id')
   @ApiOperation({ summary: 'Get branch by ID' })
   @ApiResponse({ status: 200, description: 'Branch retrieved successfully', type: BaseResponse })
@@ -37,6 +39,8 @@ export class GeneralBankBranchController {
     return ResponseFactory.success(branch, 'Branch retrieved successfully');
   }
 
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Put('general/branch/:id')
   @ApiOperation({ summary: 'Update branch with address and contacts' })
   @ApiParam({ name: 'id', description: 'Branch ID (UUID)' })
@@ -55,13 +59,15 @@ export class GeneralBankBranchController {
     return ResponseFactory.success({ items, total, page: currentPage, limit, totalPages }, 'Branches retrieved successfully');
   }
 
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Post('general/branch-delete')
   @ApiOperation({ summary: 'Delete branch by ID' })
   @ApiResponse({ status: 200, description: 'Branch deleted successfully', type: BaseResponse })
-  async deleteBranch(@Body() dto: DeleteDto,    @Req() req: ExpressRequest
-): Promise<BaseResponse<null>> {
+  async deleteBranch(@Body() dto: DeleteDto, @Req() req: ExpressRequest
+  ): Promise<BaseResponse<null>> {
     const meta = extractMeta(req);
-    await this.generalBankBranchService.deleteBranch(dto,meta);
+    await this.generalBankBranchService.deleteBranch(dto, meta);
     return ResponseFactory.success(null, 'Branch deleted successfully');
   }
 

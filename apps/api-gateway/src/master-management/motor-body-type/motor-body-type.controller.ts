@@ -13,11 +13,12 @@ import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @ApiTags("Vehicle Body Type")
 @Controller("reference")
-@ApiBearerAuth('access-token')
-@UseGuards(JwtTokenGuard)
+
 export class MotorBodyTypeController {
   constructor(private readonly vehicleService: MotorBodyTypeService) { }
 
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Post("motor/body-type")
   @ApiOperation({ summary: "Create a new body type" })
   @ApiTags('Vehicle Body Type')
@@ -31,6 +32,8 @@ export class MotorBodyTypeController {
     return ResponseFactory.created(bodyType, ResponseMessages.BODY_TYPE.CREATE_SUCCESS);
   }
 
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Get("motor/body-type/:id")
   @ApiOperation({ summary: "Get a body type by ID" })
   @ApiTags('Vehicle Body Type')
@@ -42,6 +45,7 @@ export class MotorBodyTypeController {
     return ResponseFactory.success(bodyType, ResponseMessages.BODY_TYPE.FETCH_SUCCESS);
   }
 
+ 
   @Put("motor/body-type/:id")
   @ApiOperation({ summary: "Update a body style by ID" })
   @ApiTags('Vehicle Body Type')
@@ -79,6 +83,8 @@ export class MotorBodyTypeController {
     );
   }
 
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Post("motor/body-type-delete")
   @ApiOperation({ summary: "Delete a body type by ID" })
   @ApiTags('Vehicle Body Type')

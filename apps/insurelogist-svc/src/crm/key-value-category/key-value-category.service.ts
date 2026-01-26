@@ -11,14 +11,13 @@ import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
 export class KeyValueCategoryService {
-  private readonly repo: RepositoryService;
 
-  constructor(private readonly prisma: PrismaService,
+  constructor(
+    private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) { }
+
   async createKeyValueCategory(payload: { meta?: any } & CreateKeyValueCategoryDto) {
     const { meta, ...dto } = payload;
     try {

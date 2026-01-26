@@ -11,13 +11,13 @@ import { extractMeta } from '@app/shared/utils/request-meta.util';
 import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @Controller("reference")
-@ApiBearerAuth('access-token')
-@UseGuards(JwtTokenGuard)
+
 export class CoverageController {
   constructor(private readonly coverageService: CoverageService) { }
 
 
-
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Post("general/coverage")
   @ApiOperation({ summary: "Create a new Coverage" })
   @ApiResponse({
@@ -27,11 +27,11 @@ export class CoverageController {
   })
   async createGeneralCoverage(
     @Body() dto: CreateGeneralCoveragesDto,
-     @Req() req: ExpressRequest,
+    @Req() req: ExpressRequest,
 
   ): Promise<BaseResponse<CoverageValue>> {
     const meta = extractMeta(req);
-    const Coverages = await this.coverageService.createGeneralCoverage(dto,meta);
+    const Coverages = await this.coverageService.createGeneralCoverage(dto, meta);
     return ResponseFactory.created(Coverages, ResponseMessages.GENERAL_COVERAGE.CREATE_SUCCESS);
   }
 
@@ -39,6 +39,7 @@ export class CoverageController {
 
 
   // Get CoveragesList by ID
+ 
   @Get("general/coverage/:id")
   @ApiOperation({ summary: "Get a  Coverage by ID" })
   @ApiResponse({
@@ -51,7 +52,7 @@ export class CoverageController {
     @Req() req: ExpressRequest
   ): Promise<BaseResponse<CoverageValue>> {
     const meta = extractMeta(req);
-    const Coverages = await this.coverageService.getGeneralCoverage(id,meta);
+    const Coverages = await this.coverageService.getGeneralCoverage(id, meta);
     return ResponseFactory.success(Coverages, ResponseMessages.GENERAL_COVERAGE.FETCH_SUCCESS);
   }
 
@@ -64,45 +65,47 @@ export class CoverageController {
     type: BaseResponse<{ items: CoverageValue[]; total: number }>,
   })
 
- async listGeneralCoverage(
-  @Query() query: ListGeneralCoveragesDto
-): Promise<BaseResponse<any>> {
-  const {
-    page,
-    limit,
-    sortBy ,
-    sortOrder ,
-    dropdown = false,
-    ...filters
-  } = query;
-
-  const result = await this.coverageService.listGeneralCoverage({
-    page: Number(page),
-    limit: Number(limit),
-    filters,
-    sortBy,
-    sortOrder,
-    dropdown,
-  });
-const pageNum = Number(page ?? 0);
-const limitNum = Number(limit ?? 0);
-const { items = [], total = 0, currentPage = pageNum, totalPages = Math.ceil(total / limitNum) } = result;
-
-  return ResponseFactory.success(
-    {
-      items,
-      total,
-      page: currentPage,
+  async listGeneralCoverage(
+    @Query() query: ListGeneralCoveragesDto
+  ): Promise<BaseResponse<any>> {
+    const {
+      page,
       limit,
-      totalPages,
-    },
-    ResponseMessages.GENERAL_COVERAGE.FETCH_SUCCESS
-  );
-}
+      sortBy,
+      sortOrder,
+      dropdown = false,
+      ...filters
+    } = query;
+
+    const result = await this.coverageService.listGeneralCoverage({
+      page: Number(page),
+      limit: Number(limit),
+      filters,
+      sortBy,
+      sortOrder,
+      dropdown,
+    });
+    const pageNum = Number(page ?? 0);
+    const limitNum = Number(limit ?? 0);
+    const { items = [], total = 0, currentPage = pageNum, totalPages = Math.ceil(total / limitNum) } = result;
+
+    return ResponseFactory.success(
+      {
+        items,
+        total,
+        page: currentPage,
+        limit,
+        totalPages,
+      },
+      ResponseMessages.GENERAL_COVERAGE.FETCH_SUCCESS
+    );
+  }
 
 
 
   // Update Coverages
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Put("general/coverage/:id")
   @ApiOperation({ summary: "Update a Coverages by ID" })
   @ApiResponse({
@@ -115,13 +118,15 @@ const { items = [], total = 0, currentPage = pageNum, totalPages = Math.ceil(tot
     @Body() dto: UpdateCoveragedto,
     @Req() req: ExpressRequest
   ): Promise<BaseResponse<CoverageValue>> {
-      const meta = extractMeta(req);
-    const updated = await this.coverageService.updateGeneralCoverage({ ...dto, id },meta);
-    return ResponseFactory.success(updated,ResponseMessages.GENERAL_COVERAGE.UPDATE_SUCCESS
-);
+    const meta = extractMeta(req);
+    const updated = await this.coverageService.updateGeneralCoverage({ ...dto, id }, meta);
+    return ResponseFactory.success(updated, ResponseMessages.GENERAL_COVERAGE.UPDATE_SUCCESS
+    );
   }
 
   // Delete Coverages
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Post("general/coverage-delete")
   @ApiOperation({ summary: "Delete a Coverages by ID" })
   @ApiResponse({
@@ -130,11 +135,11 @@ const { items = [], total = 0, currentPage = pageNum, totalPages = Math.ceil(tot
     type: BaseResponse<null>,
   })
   async deleteGeneralCoverage(
-     @Body() dto: DeleteDto,
+    @Body() dto: DeleteDto,
     @Req() req: ExpressRequest
   ): Promise<BaseResponse<null>> {
     const meta = extractMeta(req);
-    await this.coverageService.deleteGeneralCoverage(dto,meta);
+    await this.coverageService.deleteGeneralCoverage(dto, meta);
     return ResponseFactory.success(null, ResponseMessages.GENERAL_COVERAGE.DELETE_SUCCESS);
   }
   // Coverages Search

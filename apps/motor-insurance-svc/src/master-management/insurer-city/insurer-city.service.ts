@@ -12,16 +12,14 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 @Injectable()
 export class InsurerCityService {
-  private readonly repo: RepositoryService;
 
   constructor(
-    prisma: PrismaService,
+  
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
+          private readonly repo: RepositoryService,
     @Inject("LOGGER") private readonly logger: Logger
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) {}
 
   private async enrichInsurerCityWithNames(city: any) {
     try {

@@ -13,16 +13,14 @@ import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynami
 
 @Injectable()
 export class InsurerPincodeService {
-  private readonly repo: RepositoryService;
 
   constructor(
-    private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
+          private readonly repo: RepositoryService,
+
     @Inject("LOGGER") private readonly logger: Logger
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) { }
 
   private async enrichPincodeWithNames(pincode: any) {
     try {

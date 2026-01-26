@@ -5,17 +5,16 @@ import { HttpClientService } from "./http-client.service";
 import { GrpcValidationModule } from "@app/shared/grpc/validation/grpc-validation.module";
 import { TransformModule } from "../transform-module/transform.module";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
-import { PrismaService } from "../../prisma/prisma.service";
 import { AuditModule } from "@app/shared/audit-log/audit.module";
+import { PrismaModule } from "../../prisma/prisma.module";
 
 @Module({
-  imports: [GrpcValidationModule, forwardRef(() => TransformModule) , AuditModule],
+  imports: [GrpcValidationModule, forwardRef(() => TransformModule) , AuditModule,PrismaModule],
   providers: [
     ApiCallHandler,
     FieldMappingService,
     HttpClientService,
     DynamicGrpcValidationService,
-    PrismaService,
   ],
   exports: [ApiCallHandler, FieldMappingService, HttpClientService],
 })

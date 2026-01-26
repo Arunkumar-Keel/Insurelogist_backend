@@ -13,16 +13,14 @@ import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynami
 
 @Injectable()
 export class InsurerDiscountService {
-  private readonly repo: RepositoryService;
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly repo: RepositoryService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
     @Inject("LOGGER") private readonly logger: Logger
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) { }
 
   async createInsurerDiscount(
     payload: { meta?: any } & CreateInsurerDiscountDto

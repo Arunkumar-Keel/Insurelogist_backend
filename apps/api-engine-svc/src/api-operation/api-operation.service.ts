@@ -1,6 +1,5 @@
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { Inject, Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma-service/prisma.service';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
 import { CreateApiOperationDto, UpdateApiOperationDto } from './dto/api-operation.dto';
@@ -11,14 +10,12 @@ import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
 export class ApiOperationService {
-  private readonly repo: RepositoryService;
-  constructor(private readonly prisma: PrismaService,
+  constructor(
+    private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
 
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) { }
 
   async createApiOperation(payload: { meta?: any } & CreateApiOperationDto): Promise<any> {
     const { meta, ...dto } = payload;

@@ -1,5 +1,4 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
 import { CreateKeyValueCategoryDto, UpdateKeyValueCategoryDto } from './dto/motor-key-value-category.dto';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js';
@@ -13,14 +12,12 @@ import { ResponseFactory } from '@app/shared';
 
 @Injectable()
 export class MotorKeyValueCategoryService {
-  private readonly repo: RepositoryService;
 
-  constructor(private readonly prisma: PrismaService,
+  constructor(
     private readonly auditHelper: AuditPublisher,
+    private readonly repo: RepositoryService,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) {}
 
 
   async createCategory(payload: { meta?: any } & CreateKeyValueCategoryDto) {
@@ -273,143 +270,159 @@ export class MotorKeyValueCategoryService {
     }
   }
 
-  async listCategoryValue(pagination: {
-    page?: number;
-    limit?: number;
-    filters?: Record<string, any>;
-    sortBy?: string;
-    sortOrder?: 'asc' | 'desc';
-    searchTerm?: string;
-    dropdown?: boolean;
-  }) {
-    try {
-      const {
-        page = 1,
-        limit = 10,
-        filters = {},
-        sortBy = 'createdAt',
-        sortOrder = 'desc',
-        searchTerm,
-        dropdown = false,
-      } = pagination;
+ async listCategoryValue(pagination: {
+  page?: number;
+  limit?: number;
+  filters?: Record<string, any>;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  searchTerm?: string;
+  dropdown?: boolean;
+}) {
+  try {
+    const {
+      page = 1,
+      limit = 10,
+      filters = {},
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      searchTerm,
+      dropdown = false,
+    } = pagination;
 
-      const { parentCategoryId, ...childFilters } = filters;
-      let childIds: string[] | undefined;
+    const { parentCategoryId, ...childFilters } = filters;
 
-      if (parentCategoryId) {
-        const parentRelations = await this.repo.findAll<MotorCategoryRelation>(
-          'motorCategoryRelation',
-          {
-            where: {
-              parentCategoryId,
-              isActive: true,
-              isDeleted: false,
-            },
-          }
-        );
+    let childIds: string[] | undefined;
 
-        childIds = parentRelations.map(r => r.childCategoryId);
-        if (childIds.length === 0) {
-          return { items: [], total: 0, currentPage: page, totalPages: 0, limit };
-        }
-      }
-
-      const { where, orderBy, take, skip, select } = buildQueryOptions({
-        entityName: 'MotorKeyValueCategory',
-        filters: childFilters,
-        searchTerm,
-        sortBy,
-        sortOrder,
-        page,
-        limit,
-        dropdown,
-        deletedField: 'isDeleted',
-      });
-
-      where.isDeleted = false;
-      if (childIds) where.id = { in: childIds };
-
-      const query: any = { where, orderBy };
-      if (select) query.select = select;
-      if (!dropdown) {
-        if (take) query.take = take;
-        if (skip) query.skip = skip;
-      }
-
-      const [items, total] = await Promise.all([
-        this.repo.findAll<MotorKeyValueCategory>('motorKeyValueCategory', query),
-        this.repo.count<MotorKeyValueCategory>('motorKeyValueCategory', where),
-      ]);
-
-      if (dropdown) {
-        const simplified = items.map(i => ({
-          id: i.id,
-          categoryName: i.categoryName,
-        }));
-
-        return {
-          items: simplified,
-          total,
-          currentPage: page,
-          totalPages: Math.ceil(total / limit),
-          limit,
-        };
-      }
-
-      const parentRelations = await this.repo.findAll<MotorCategoryRelation>(
+    if (parentCategoryId) {
+      const relations = await this.repo.findAll<MotorCategoryRelation>(
         'motorCategoryRelation',
         {
           where: {
-            childCategoryId: { in: items.map(i => i.id) },
+            parentCategoryId,
             isActive: true,
             isDeleted: false,
           },
         }
       );
 
-      const parentIds = parentRelations.map(r => r.parentCategoryId);
+      childIds = relations.map(r => r.childCategoryId);
 
-      const parentCategories = parentIds.length
-        ? await this.repo.findAll<MotorKeyValueCategory>('motorKeyValueCategory', {
-          where: { id: { in: parentIds }, isDeleted: false },
-        })
-        : [];
-
-      const parentMap = Object.fromEntries(parentCategories.map(p => [p.id, p]));
-
-      const itemsWithParent = items.map(item => {
-        const relation = parentRelations.find(r => r.childCategoryId === item.id);
-        const parent = relation ? parentMap[relation.parentCategoryId] : null;
-
+      if (!childIds.length) {
         return {
-          ...item,
-          parentCategoryId: parent?.id || null,
-          parentCategory: parent
-            ? { id: parent.id, categoryName: parent.categoryName }
-            : null,
+          items: [],
+          total: 0,
+          currentPage: page,
+          totalPages: 0,
+          limit,
         };
-      });
+      }
+    }
 
+    const options = buildQueryOptions({
+      entityName: 'MotorKeyValueCategory',
+      filters: childFilters,
+      searchTerm,
+      sortBy,
+      sortOrder,
+      page,
+      limit,
+      dropdown,
+      deletedField: 'isDeleted',
+    });
+
+    const where: any = {
+      ...(options.where || {}),
+      isDeleted: false,
+      ...(childIds ? { id: { in: childIds } } : {}),
+    };
+
+    const query: any = {
+      where,
+      orderBy: options.orderBy,
+    };
+
+    if (options.select && Object.keys(options.select).length) {
+      query.select = options.select;
+    }
+
+    if (!dropdown) {
+      if (options.take) query.take = options.take;
+      if (options.skip) query.skip = options.skip;
+    }
+
+    const [items, total] = await Promise.all([
+      this.repo.findAll<MotorKeyValueCategory>('motorKeyValueCategory', query),
+      this.repo.count<MotorKeyValueCategory>('motorKeyValueCategory', where),
+    ]);
+
+    if (dropdown) {
       return {
-        items: itemsWithParent,
+        items: items.map(i => ({
+          id: i.id,
+          categoryName: i.categoryName,
+        })),
         total,
         currentPage: page,
         totalPages: Math.ceil(total / limit),
         limit,
       };
-    } catch (error) {
-      this.logger.error(
-        {
-          action: "LIST_MOTOR_KEY_VALUE_CATEGORY_ERROR",
-          error: error.message,
-          stack: error.stack,
-
-        },
-        "Error occurred while listing motor key value category"
-      );
-      throw error;
     }
+
+    const relations = await this.repo.findAll<MotorCategoryRelation>(
+      'motorCategoryRelation',
+      {
+        where: {
+          childCategoryId: { in: items.map(i => i.id) },
+          isActive: true,
+          isDeleted: false,
+        },
+      }
+    );
+
+    const parentIds = [...new Set(relations.map(r => r.parentCategoryId))];
+
+    const parents = parentIds.length
+      ? await this.repo.findAll<MotorKeyValueCategory>('motorKeyValueCategory', {
+          where: { id: { in: parentIds }, isDeleted: false },
+        })
+      : [];
+
+    const parentMap = new Map(parents.map(p => [p.id, p]));
+
+    const finalItems = items.map(item => {
+      const rel = relations.find(r => r.childCategoryId === item.id);
+      const parent = rel ? parentMap.get(rel.parentCategoryId) : null;
+
+      return {
+        ...item,
+        parentCategoryId: parent?.id || null,
+        parentCategory: parent
+          ? { id: parent.id, categoryName: parent.categoryName }
+          : null,
+      };
+    });
+
+    return {
+      items: finalItems,
+      total,
+      currentPage: page,
+      totalPages: Math.ceil(total / limit),
+      limit,
+    };
+  } catch (error) {
+    this.logger.error(
+      {
+        action: 'LIST_MOTOR_KEY_VALUE_CATEGORY_ERROR',
+        error: error.message,
+        stack: error.stack,
+      },
+      'Error occurred while listing motor key value category'
+    );
+    throw error;
   }
+}
+
 
   async updateCategoryKeyValue(id: string, dto: UpdateKeyValueCategoryDto, meta?: any) {
     try {

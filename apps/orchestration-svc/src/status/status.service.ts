@@ -10,13 +10,12 @@ import { WorkflowErrorMapper } from './mappers/workflow-error.mapper';
 
 @Injectable()
 export class StatusService {
-  private readonly repo: RepositoryService;
-  constructor(private readonly prisma: PrismaService,
+  constructor(
     private readonly auditHelper: AuditPublisher,
+    private readonly repo: RepositoryService,
     @Inject('LOGGER') private readonly logger: Logger,
     private readonly errorMapper: WorkflowErrorMapper,
   ) {
-    this.repo = new RepositoryService(prisma);
   }
 
   async getStatus(instanceId: string, meta: any) {

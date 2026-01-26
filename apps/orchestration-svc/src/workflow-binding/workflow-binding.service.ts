@@ -20,16 +20,13 @@ import { DynamicBindingValidatorService } from "./validators/dynamic-binding-val
 
 @Injectable()
 export class WorkflowBindingService {
-  private readonly repo: RepositoryService;
   constructor(
-    private readonly prisma: PrismaService,
     private readonly auditHelper: AuditPublisher,
+          private readonly repo: RepositoryService,
     private readonly grpc: DynamicGrpcValidationService,
     private readonly bindingValidator: DynamicBindingValidatorService,
     @Inject("LOGGER") private readonly logger: Logger
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) {}
 
   async createWorkflowBinding(
     payload: { meta?: any } & CreateWorkflowBindingDto

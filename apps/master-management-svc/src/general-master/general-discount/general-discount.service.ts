@@ -11,14 +11,12 @@ import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
 @Injectable()
 export class GeneralDiscountService {
-  private readonly repo: RepositoryService;
 
   constructor(private readonly prisma: PrismaService,
+    private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) {}
 
   async createGeneralDiscount(payload: { meta?: any } & CreateGeneralDiscountDto) {
     const { meta, ...dto } = payload;

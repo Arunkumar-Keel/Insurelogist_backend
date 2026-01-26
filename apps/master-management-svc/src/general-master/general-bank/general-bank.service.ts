@@ -1,6 +1,5 @@
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { Inject, Injectable } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
 import { CreateGeneralBankDto, UpdateGeneralBankDto } from './dto/general-bank.dto';
 import { GeneralBank } from './interface/general-bank.interface';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
@@ -11,14 +10,12 @@ import { ResponseFactory } from '@app/shared';
 
 @Injectable()
 export class GeneralBankService {
-  private readonly repo: RepositoryService;
 
-  constructor(private readonly prisma: PrismaService,
+  constructor(
     private readonly auditHelper: AuditPublisher,
+      private readonly repo: RepositoryService,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) {}
 
   async createGeneralBank(payload: { meta?: any } & CreateGeneralBankDto) {
     const { meta, ...dto } = payload;

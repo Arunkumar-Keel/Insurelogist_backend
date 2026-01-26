@@ -16,14 +16,12 @@ import { safe } from "@app/shared/utils/safe-execute";
 
 @Injectable()
 export class WorkflowStepFieldMappingService {
-  private readonly repo: RepositoryService;
   constructor(
-    private readonly prisma: PrismaService,
+      private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     private readonly grpcValidator: DynamicGrpcValidationService,
     @Inject("LOGGER") private readonly logger: Logger
   ) {
-    this.repo = new RepositoryService(prisma);
   }
 
   async createWorkflowStepFieldMapping(
