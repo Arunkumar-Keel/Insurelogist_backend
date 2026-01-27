@@ -79,7 +79,7 @@ async function bootstrap() {
 
   const port = configService.get<number>("PORT") ?? 3000;
 
-  SwaggerDocumentationConfig.setupSwagger(app);
+  SwaggerDocumentationConfig.setupSwagger(app, configService);
 
   await app.listen(port);
   console.log(`API Gateway running at http://localhost:${port}`);
