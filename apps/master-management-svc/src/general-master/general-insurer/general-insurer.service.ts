@@ -10,15 +10,13 @@ import type { Logger } from 'pino';
 
 @Injectable()
 export class GeneralInsurerService {
-  private readonly repo: RepositoryService;
 
   constructor(
     private readonly prisma: PrismaService,
+      private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) {}
 
   async createInsurerMaster(payload: { meta?: any } & CreateInsurerDto) {
     const { meta, ...dto } = payload;

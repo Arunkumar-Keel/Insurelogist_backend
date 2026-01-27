@@ -11,11 +11,12 @@ import { extractMeta } from '@app/shared/utils/request-meta.util';
 import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @Controller("reference")
-@ApiBearerAuth('access-token')
-@UseGuards(JwtTokenGuard)
+
 export class PincodeController {
   constructor(private readonly pincodeService: PincodeService) { }
 
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Post("general/pincode")
   @ApiOperation({ summary: "Create a new Pincode" })
 
@@ -29,10 +30,10 @@ export class PincodeController {
   async createGeneralPincode(
     @Body() dto: CreateGeneralPincodeDto,
     @Req() req: ExpressRequest,
-    
+
   ): Promise<BaseResponse<GeneralPincodeValue>> {
     const meta = extractMeta(req);
-    const pincode = await this.pincodeService.createGeneralPincode(dto,meta);
+    const pincode = await this.pincodeService.createGeneralPincode(dto, meta);
     return ResponseFactory.created(pincode, ResponseMessages.GENERAL_PINCODE.CREATE_SUCCESS);
   }
 
@@ -52,8 +53,8 @@ export class PincodeController {
     @Req() req: ExpressRequest
 
   ): Promise<BaseResponse<GeneralPincodeValue>> {
-     const meta = extractMeta(req);
-    const PinCodeValue = await this.pincodeService.getPincode(id,meta);
+    const meta = extractMeta(req);
+    const PinCodeValue = await this.pincodeService.getPincode(id, meta);
     return ResponseFactory.success(PinCodeValue, ResponseMessages.GENERAL_PINCODE.FETCH_SUCCESS);
   }
 
@@ -122,6 +123,8 @@ export class PincodeController {
 
 
   // Update Pincode
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Put("general/pincode/:id")
   @ApiOperation({ summary: "Update a Pincode by ID" })
   @ApiResponse({
@@ -136,11 +139,13 @@ export class PincodeController {
 
   ): Promise<BaseResponse<GeneralPincodeValue>> {
     const meta = extractMeta(req);
-    const updated = await this.pincodeService.updatePincode({ ...dto, id },meta);
+    const updated = await this.pincodeService.updatePincode({ ...dto, id }, meta);
     return ResponseFactory.success(updated, ResponseMessages.GENERAL_PINCODE.UPDATE_SUCCESS);
   }
 
   // Delete Pincode
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Post("general/pincode-delete")
   @ApiOperation({ summary: "Delete a Pincode by ID" })
   @ApiResponse({
@@ -152,8 +157,8 @@ export class PincodeController {
     @Body() dto: DeleteDto,
     @Req() req: ExpressRequest
   ): Promise<BaseResponse<null>> {
-     const meta = extractMeta(req);
-    await this.pincodeService.deletePincode(dto,meta);
+    const meta = extractMeta(req);
+    await this.pincodeService.deletePincode(dto, meta);
     return ResponseFactory.success(null, ResponseMessages.GENERAL_PINCODE.DELETE_SUCCESS);
   }
 

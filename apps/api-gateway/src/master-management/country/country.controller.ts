@@ -14,10 +14,11 @@ import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
 import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 @Controller("reference")
- @ApiBearerAuth('access-token')
-@UseGuards(JwtTokenGuard)
+
 export class CountryController {
   constructor(private readonly countryService: CountryService) { }
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Post("general/country")
   @ApiOperation({ summary: "Create a new Country" })
   @ApiConsumes('multipart/form-data')
@@ -43,6 +44,7 @@ export class CountryController {
     return ResponseFactory.created(country, ResponseMessages.GENERAL_COUNTRY.CREATE_SUCCESS);
   }
 
+  
   @Get("general/country/:id")
   @ApiOperation({ summary: "Get a Country by ID" })
   @ApiResponse({
@@ -105,6 +107,8 @@ export class CountryController {
     );
   }
 
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Put("general/country/:id")
   @ApiOperation({ summary: "Update a Country by ID" })
   @ApiConsumes('multipart/form-data')
@@ -137,6 +141,8 @@ export class CountryController {
     }
   }
 
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Post("general/country-delete")
   @ApiOperation({ summary: "Delete multiple Countries by IDs" })
   @ApiResponse({

@@ -18,15 +18,13 @@ import { VehicleModel } from "./interfaces/motor-model.interface";
 @Injectable()
 export class MmvService {
 
-  private readonly repo: RepositoryService;
 
   constructor(private readonly prisma: PrismaService,
     private readonly fileUploadService: FileUploadService,
     private readonly auditHelper: AuditPublisher,
+    private readonly repo: RepositoryService,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) {}
 
   async createMake(payload: { meta?: any } & CreateMakeDto) {
     const { meta, ...dto } = payload;

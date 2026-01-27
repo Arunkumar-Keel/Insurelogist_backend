@@ -11,16 +11,14 @@ import type { Logger } from "pino";
 
 @Injectable()
 export class WorkflowStepDependencyService {
-  private readonly repo: RepositoryService;
 
-  constructor(private readonly prisma: PrismaService,
+  constructor(
+          private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     @Inject("LOGGER") private readonly logger: Logger
 
 
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) {}
 
 
   async createWorkflowStepDependency(data: any, meta?: any) {

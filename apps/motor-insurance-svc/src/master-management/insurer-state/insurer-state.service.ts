@@ -12,14 +12,13 @@ import { ResponseFactory } from "@app/shared";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 @Injectable()
 export class InsurerStateService implements OnModuleInit {
-  private readonly repo: RepositoryService;
   constructor(
     private readonly prisma: PrismaService,
+    private readonly repo: RepositoryService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
     @Inject("LOGGER") private readonly logger: Logger
   ) {
-    this.repo = new RepositoryService(prisma);
   }
 
   onModuleInit() { }

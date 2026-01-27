@@ -4,21 +4,20 @@ import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { ResponseFactory } from '@app/shared';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
-import { PrismaService } from '../prisma-service/prisma.service';
 import { FormUiSchema } from '../interface/form-ui-schema.interface';
 import { CreateFormUiSchemaDto, UpdateFormUiSchemaDto } from '../dtos/form-ui-schema.dto';
+import { PrismaService } from '../prisma-service/prisma.service';
 
 @Injectable()
 export class FormUiSchemaService {
-  private readonly repo: RepositoryService;
   
   constructor(
     private readonly prisma: PrismaService,
+      private readonly repo: RepositoryService,
+
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) { }
 
   async createFormUiSchema(payload: { meta?: any } & CreateFormUiSchemaDto) {
     const { meta, ...dto } = payload;

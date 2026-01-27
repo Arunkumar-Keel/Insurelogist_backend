@@ -14,16 +14,15 @@ import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynami
 
 @Injectable()
 export class FormSectionService {
-  private readonly repo: RepositoryService;
 
   constructor(
     private readonly prisma: PrismaService,
+          private readonly repo: RepositoryService,
+
     private readonly auditHelper: AuditPublisher,
     private readonly grpcValidator: DynamicGrpcValidationService,
     @Inject("LOGGER") private readonly logger: Logger
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) { }
 
   async createFormSection(payload: { meta?: any } & CreateFormSectionDto) {
     const { meta, ...dto } = payload;

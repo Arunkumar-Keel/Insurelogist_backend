@@ -11,12 +11,13 @@ import { extractMeta } from '@app/shared/utils/request-meta.util';
 import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @Controller("reference")
-@ApiBearerAuth('access-token')
-@UseGuards(JwtTokenGuard)
+
 export class MotorKeyValueCategoryController {
   constructor(private readonly motorKeyValueCategoryService: MotorKeyValueCategoryService) { }
 
 
+  @ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
   @Post("motor/key-value-category")
   @ApiOperation({ summary: "Create a new category" })
   @ApiResponse({
@@ -53,6 +54,7 @@ export class MotorKeyValueCategoryController {
     return ResponseFactory.success(category, ResponseMessages.CATEGORY.FETCH_SUCCESS);
   }
 
+  
   @Get("motor/key-value-category")
   @ApiOperation({ summary: "List Category key Values with filters, pagination and sort" })
   @ApiResponse({
@@ -92,7 +94,8 @@ export class MotorKeyValueCategoryController {
     );
   }
 
-
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
   @Put("motor/key-value-category/:id")
   @ApiOperation({ summary: "Update a Category Key Value by ID" })
   @ApiResponse({
@@ -118,7 +121,8 @@ export class MotorKeyValueCategoryController {
     );
   }
 
-
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
   @Post("motor/key-value-category-delete")
   @ApiOperation({ summary: "Delete a Category Key Value by ID" })
   @ApiResponse({

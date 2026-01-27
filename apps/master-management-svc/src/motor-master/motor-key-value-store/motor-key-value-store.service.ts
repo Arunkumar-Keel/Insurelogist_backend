@@ -1,6 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
-import { CreateKeyValueStoreDto, SearchKeyValueStoreDto, UpdateKeyValueStoreDto } from './dto/motor-key-value-store.dto';
+import { CreateKeyValueStoreDto, UpdateKeyValueStoreDto } from './dto/motor-key-value-store.dto';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { MotorCategoryRelation, MotorKeyValueCategory } from '../motor-key-value-category/interface/motor-key-value-category.interface';
 import { MotorKeyValueStore } from './interface/motor-key-value-store.interface';
@@ -11,13 +10,11 @@ import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
 @Injectable()
 export class MotorKeyValueStoreService {
-  private readonly repo: RepositoryService;
-  constructor(private readonly prisma: PrismaService,
+  constructor(
     private readonly auditHelper: AuditPublisher,
+    private readonly repo: RepositoryService,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) { }
 
 
   async createKeyValueStore(payload: { meta?: any } & CreateKeyValueStoreDto) {
@@ -583,33 +580,33 @@ export class MotorKeyValueStoreService {
 
   }
 
-  async keyValueStoreSearch(dto: SearchKeyValueStoreDto) {
-    const { page = 1, limit = 10, search } = dto;
-    const skip = (page - 1) * limit;
-    const where: any = { deleted: false };
+  // async keyValueStoreSearch(dto: SearchKeyValueStoreDto) {
+  //   const { page = 1, limit = 10, search } = dto;
+  //   const skip = (page - 1) * limit;
+  //   const where: any = { deleted: false };
 
-    if (search && search.trim() !== '') {
-      const term = search.trim();
-      where.OR = [
-        { keyName: { contains: term, mode: 'insensitive' } },
-        { iplId: { contains: term, mode: 'insensitive' } },
-        { categoryId: { contains: term, mode: 'insensitive' } },
+  //   if (search && search.trim() !== '') {
+  //     const term = search.trim();
+  //     where.OR = [
+  //       { keyName: { contains: term, mode: 'insensitive' } },
+  //       { iplId: { contains: term, mode: 'insensitive' } },
+  //       { categoryId: { contains: term, mode: 'insensitive' } },
 
-      ];
-    }
+  //     ];
+  //   }
 
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.motorKeyValueStore.findMany({
-        skip,
-        take: limit,
-        where,
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.motorKeyValueStore.count({ where }),
-    ]);
+  //   const [items, total] = await this.prisma.$transaction([
+  //     this.prisma.motorKeyValueStore.findMany({
+  //       skip,
+  //       take: limit,
+  //       where,
+  //       orderBy: { createdAt: 'desc' },
+  //     }),
+  //     this.prisma.motorKeyValueStore.count({ where }),
+  //   ]);
 
-    return { items, total, page, limit };
-  }
+  //   return { items, total, page, limit };
+  // }
 
 
 

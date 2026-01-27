@@ -20,16 +20,14 @@ import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 @Injectable()
 export class ApiCallHandler implements IApiCallHandler {
   private readonly logger = new Logger(ApiCallHandler.name);
-  private readonly repo: RepositoryService;
 
   constructor(
-    private readonly prisma: PrismaService,
+      private readonly repo: RepositoryService,
     private readonly fieldMappingService: FieldMappingService,
     private readonly httpClient: HttpClientService,
     private readonly grpcValidation: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
   ) {
-    this.repo = new RepositoryService(prisma);
   }
 
   async execute(

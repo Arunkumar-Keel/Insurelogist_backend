@@ -12,14 +12,13 @@ import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynami
 @Injectable()
 export class FormBlueprintService {
   private readonly logger = new Logger(FormBlueprintService.name);
-  private readonly repo: RepositoryService;
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly repo: RepositoryService,
+
     private readonly grpcValidator: DynamicGrpcValidationService
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) { }
 
   // Helper to normalize dates and response structure for gRPC
   private normalizeFormBlueprint(blueprint: any, gProductName?: string) {
@@ -476,9 +475,9 @@ export class FormBlueprintService {
       const idArray = Array.isArray(ids)
         ? ids.filter(Boolean)
         : ids
-            .split(",")
-            .map((id) => id.trim())
-            .filter(Boolean);
+          .split(",")
+          .map((id) => id.trim())
+          .filter(Boolean);
 
       if (idArray.length === 0) {
         throw ResponseFactory.badRequest("No valid IDs provided for deletion");

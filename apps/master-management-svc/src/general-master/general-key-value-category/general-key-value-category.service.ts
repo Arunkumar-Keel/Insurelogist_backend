@@ -19,16 +19,14 @@ import type { Logger } from "pino";
 
 @Injectable()
 export class GeneralKeyValueCategoryService {
-  private readonly repo: RepositoryService;
   private nodeCache = new Map<string, KeyValueNode[]>();
 
   constructor(
+    private readonly repo: RepositoryService,
     private readonly prisma: PrismaService,
     private readonly auditHelper: AuditPublisher,
     @Inject("LOGGER") private readonly logger: Logger
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) {}
 
   async createGeneralKeyValueCategory(
     payload: { meta?: any } & CreateGeneralKeyValueCategoryDto
@@ -308,182 +306,189 @@ export class GeneralKeyValueCategoryService {
     }
   }
 
-  async listGeneralKeyValueCategory(pagination: {
-    page?: number;
-    limit?: number;
-    filters?: Record<string, any>;
-    sortBy?: string;
-    sortOrder?: "asc" | "desc";
-    searchTerm?: string;
-    dropdown?: boolean;
-  }) {
-    try {
-      const {
-        page = 1,
-        limit = 10,
-        filters = {},
-        sortBy = "createdAt",
-        sortOrder = "desc",
-        searchTerm,
-        dropdown = false,
-      } = pagination;
+ async listGeneralKeyValueCategory(pagination: {
+  page?: number;
+  limit?: number;
+  filters?: Record<string, any>;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  searchTerm?: string;
+  dropdown?: boolean;
+}) {
+  try {
+    const {
+      page = 1,
+      limit = 10,
+      filters = {},
+      sortBy = "createdAt",
+      sortOrder = "desc",
+      searchTerm,
+      dropdown = false,
+    } = pagination;
 
-      const { parentCategoryId, ...otherFilters } = filters;
-      let childIds: string[] | undefined;
+    const { parentCategoryId, ...otherFilters } = filters;
+    let childIds: string[] | undefined;
 
-      if (parentCategoryId) {
-        const parentRelations = await this.repo.findAll<GeneralCategoryRelation>(
-          "generalCategoryRelation",
-          { where: { parentCategoryId, isActive: true, isDeleted: false } }
-        );
-
-        childIds = parentRelations.map((r) => r.childCategoryId);
-        if (childIds.length === 0) {
-          return { items: [], total: 0, page, totalPages: 0, limit };
-        }
-      }
-
-      const { where, orderBy, take, skip, select } = buildQueryOptions({
-        entityName: "generalKeyValueCategory",
-        filters: otherFilters,
-        searchTerm,
-        sortBy,
-        sortOrder,
-        page,
-        limit,
-        dropdown,
-        deletedField: "isDeleted",
-      });
-
-      where.isDeleted = false;
-
-      if (childIds) {
-        where.id = { in: childIds };
-      }
-
-      const query: any = { where, orderBy };
-      if (select && Object.keys(select).length > 0) query.select = select;
-
-      if (!dropdown) {
-        if (take) query.take = take;
-        if (skip) query.skip = skip;
-      }
-
-      const [items, total] = await Promise.all([
-        this.repo.findAll<GeneralKeyValueCategory>(
-          "generalKeyValueCategory",
-          query
-        ),
-        this.repo.count<GeneralKeyValueCategory>(
-          "generalKeyValueCategory",
-          where
-        ),
-      ]);
-
-      if (dropdown) {
-        return {
-          items: items.map((i) => ({
-            id: i.id,
-            categoryName: i.categoryName,
-            code: i.code,
-          })),
-          total,
-          page,
-          totalPages: Math.ceil(total / limit),
-          limit,
-        };
-      }
-
+    // Handle parent category filter
+    if (parentCategoryId) {
       const parentRelations = await this.repo.findAll<GeneralCategoryRelation>(
         "generalCategoryRelation",
-        {
-          where: {
-            childCategoryId: { in: items.map((i) => i.id) },
-            isActive: true,
-            isDeleted: false,
-          },
-        }
+        { where: { parentCategoryId, isActive: true, isDeleted: false } }
       );
 
-      const parentIds = parentRelations.map((r) => r.parentCategoryId);
-      const parentCategories = parentIds.length
-        ? await this.repo.findAll<GeneralKeyValueCategory>(
-          "generalKeyValueCategory",
-          {
-            where: { id: { in: parentIds }, isDeleted: false },
-          }
-        )
-        : [];
+      childIds = parentRelations.map((r) => r.childCategoryId);
+      if (childIds.length === 0) {
+        return { items: [], total: 0, page, totalPages: 0, limit };
+      }
+    }
 
-      const parentMap = Object.fromEntries(
-        parentCategories.map((p) => [p.id, p])
-      );
+    // Build query options
+    const { where, orderBy, take, skip, select } = buildQueryOptions({
+      entityName: "generalKeyValueCategory",
+      filters: otherFilters,
+      searchTerm,
+      sortBy,
+      sortOrder,
+      page,
+      limit,
+      dropdown,
+      deletedField: "isDeleted",
+    });
 
-      const itemsWithRelations = await Promise.all(
-        items.map(async (item) => {
-          const relation = parentRelations.find(
-            (r) => r.childCategoryId === item.id
-          );
-          const parent = relation ? parentMap[relation.parentCategoryId] : null;
+    where.isDeleted = false;
+    if (childIds) {
+      where.id = { in: childIds };
+    }
 
-          const childRelations = await this.repo.findAll<GeneralCategoryRelation>(
-            "generalCategoryRelation",
-            {
-              where: {
-                parentCategoryId: item.id,
-                isActive: true,
-                isDeleted: false,
-              },
-            }
-          );
+    const query: any = { where, orderBy };
+    if (select && Object.keys(select).length > 0) query.select = select;
+    if (!dropdown) {
+      if (take) query.take = take;
+      if (skip) query.skip = skip;
+    }
 
-          const children = await Promise.all(
-            childRelations.map((rel) =>
-              this.repo.findFirst<GeneralKeyValueCategory>(
-                "generalKeyValueCategory",
-                {
-                  id: rel.childCategoryId,
-                  isDeleted: false,
-                }
-              )
-            )
-          );
+    // Fetch items and total count
+    const [items, total] = await Promise.all([
+      this.repo.findAll<GeneralKeyValueCategory>("generalKeyValueCategory", query),
+      this.repo.count<GeneralKeyValueCategory>("generalKeyValueCategory", where),
+    ]);
 
-          return {
-            ...item,
-            parentCategoryId: parent?.id || null,
-            parent: parent
-              ? { id: parent.id, categoryName: parent.categoryName }
-              : null,
-            children: children.map((c) => ({
-              id: c?.id,
-              categoryName: c?.categoryName,
-            })),
-          };
-        })
-      );
-
+    // Handle dropdown case
+    if (dropdown) {
       return {
-        items: itemsWithRelations,
+        items: items.map((i) => ({
+          id: i.id,
+          categoryName: i.categoryName,
+          code: i.code,
+        })),
         total,
         page,
         totalPages: Math.ceil(total / limit),
         limit,
       };
-    } catch (error) {
-      this.logger.error(
-        {
-          action: "LIST_GENERAL_KEY_VALUE_CATEGORY_ERROR",
-          error: error.message,
-          stack: error.stack,
-
-        },
-        "Error occurred while listing general key value category"
-      );
-
-      throw error;
     }
+
+    const itemIds = items.map((i) => i.id);
+
+    const [parentRelations, childRelations] = await Promise.all([
+      this.repo.findAll<GeneralCategoryRelation>(
+        "generalCategoryRelation",
+        {
+          where: {
+            childCategoryId: { in: itemIds },  
+            isDeleted: false,
+          },
+        }
+      ),
+      this.repo.findAll<GeneralCategoryRelation>(
+        "generalCategoryRelation",
+        {
+          where: {
+            parentCategoryId: { in: itemIds },  
+            isDeleted: false,
+          },
+        }
+      ),
+    ]);
+
+    // Extract unique category IDs
+    const parentIds = [...new Set(parentRelations.map((r) => r.parentCategoryId))];
+    const childCategoryIds = [...new Set(childRelations.map((r) => r.childCategoryId))];
+
+    // Fetch all parent and child categories in parallel
+    const [parentCategories, childCategories] = await Promise.all([
+      parentIds.length > 0
+        ? this.repo.findAll<GeneralKeyValueCategory>(
+            "generalKeyValueCategory",
+            { where: { id: { in: parentIds }, isDeleted: false } }
+          )
+        : Promise.resolve([]),
+      childCategoryIds.length > 0
+        ? this.repo.findAll<GeneralKeyValueCategory>(
+            "generalKeyValueCategory",
+            { where: { id: { in: childCategoryIds }, isDeleted: false } }
+          )
+        : Promise.resolve([]),
+    ]);
+
+    const parentMap = new Map(
+      parentCategories.map((p) => [p.id, p])
+    );
+    const childMap = new Map(
+      childCategories.map((c) => [c.id, c])
+    );
+
+    // Group child relations by parent ID
+    const childRelationsByParent = childRelations.reduce((acc, rel) => {
+      if (!acc[rel.parentCategoryId]) {
+        acc[rel.parentCategoryId] = [];
+      }
+      acc[rel.parentCategoryId].push(rel);
+      return acc;
+    }, {} as Record<string, GeneralCategoryRelation[]>);
+
+    const itemsWithRelations = items.map((item) => {
+      const relation = parentRelations.find((r) => r.childCategoryId === item.id);
+      const parent = relation ? parentMap.get(relation.parentCategoryId) : null;
+
+      const itemChildRelations = childRelationsByParent[item.id] || [];
+      const children = itemChildRelations
+        .map((rel) => childMap.get(rel.childCategoryId))
+        .filter((c): c is GeneralKeyValueCategory => c !== undefined)
+        .map((c) => ({
+          id: c.id,
+          categoryName: c.categoryName,
+        }));
+
+      return {
+        ...item,
+        parentCategoryId: parent?.id || null,
+        parent: parent
+          ? { id: parent.id, categoryName: parent.categoryName }
+          : null,
+        children,
+      };
+    });
+
+    return {
+      items: itemsWithRelations,
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
+      limit,
+    };
+  } catch (error) {
+    this.logger.error(
+      {
+        action: "LIST_GENERAL_KEY_VALUE_CATEGORY_ERROR",
+        error: error.message,
+        stack: error.stack,
+      },
+      "Error occurred while listing general key value category"
+    );
+    throw error;
   }
+}
 
   async updateGeneralKeyValueCategory(
     id: string,

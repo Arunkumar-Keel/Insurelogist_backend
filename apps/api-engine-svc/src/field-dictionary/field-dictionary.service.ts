@@ -16,15 +16,12 @@ import { safe } from "@app/shared/utils/safe-execute";
 
 @Injectable()
 export class FieldDictionaryService {
-  private readonly repo: RepositoryService;
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly repo: RepositoryService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
     @Inject("LOGGER") private readonly logger: Logger
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) {}
 
   async createFieldDictionary(payload: { meta?: any } & FieldDictionaryDto) {
     const { meta, ...dto } = payload;

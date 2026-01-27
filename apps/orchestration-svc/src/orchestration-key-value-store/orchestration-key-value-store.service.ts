@@ -12,13 +12,11 @@ import { OrchestrationCategoryRelation, OrchestrationKeyValueCategory } from '..
 
 @Injectable()
 export class OrchestrationKeyValueStoreService {
-  private readonly repo: RepositoryService;
-  constructor(private readonly prisma: PrismaService,
+  constructor(
+      private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) {}
 
   async createOrchestrationKeyValueStore(
     payload: { meta?: any } & CreateOrchestrationKeyValueStoreDto

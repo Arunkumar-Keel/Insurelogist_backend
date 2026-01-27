@@ -12,17 +12,14 @@ import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 
 @Injectable()
 export class SchemaService {
-  private readonly repo: RepositoryService;
 
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly repo: RepositoryService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
 
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) {}
 
   async createSchema(payload: { meta?: any } & CreateSchemaDto): Promise<any> {
     const { meta, ...dto } = payload;

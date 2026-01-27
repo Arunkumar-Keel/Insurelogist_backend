@@ -1,6 +1,5 @@
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { Inject, Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma-service/prisma.service';
 import { CreateSchemaBindingDto, UpdateSchemaBindingDto } from './dto/schema-binding.dto';
 import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
@@ -11,14 +10,13 @@ import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
 export class SchemaBindingService {
-  private readonly repo: RepositoryService;
-  constructor(private readonly prisma: PrismaService,
+  constructor(
     private readonly auditHelper: AuditPublisher,
+    private readonly repo: RepositoryService,
+
     @Inject('LOGGER') private readonly logger: Logger,
 
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) {}
 
   async createSchemaBinding(payload: { meta?: any } & CreateSchemaBindingDto): Promise<any> {
     const { meta, ...dto } = payload;
@@ -472,79 +470,79 @@ export class SchemaBindingService {
     searchTerm?: string;
     dropdown?: boolean;
   }) {
-    try{
-    const {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
-      searchTerm,
-      dropdown = false,
-    } = pagination;
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: 'schemabinding',
-      filters,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: 'isDeleted',
-    });
+    try {
+      const {
+        page = 1,
+        limit = 10,
+        filters = {},
+        sortBy = 'createdAt',
+        sortOrder = 'desc',
+        searchTerm,
+        dropdown = false,
+      } = pagination;
+      const { where, orderBy, take, skip, select } = buildQueryOptions({
+        entityName: 'schemabinding',
+        filters,
+        searchTerm,
+        sortBy,
+        sortOrder,
+        page,
+        limit,
+        dropdown,
+        deletedField: 'isDeleted',
+      });
 
-    where.isDeleted = false;
-    const finalWhere = {
-      ...where,
-      schema: { isDeleted: false },
-      environment: { isDeleted: false },
-      bindingContext: { isDeleted: false },
-      bindingTargetType: { isDeleted: false },
+      where.isDeleted = false;
+      const finalWhere = {
+        ...where,
+        schema: { isDeleted: false },
+        environment: { isDeleted: false },
+        bindingContext: { isDeleted: false },
+        bindingTargetType: { isDeleted: false },
 
-    };
-    const query: any = {
-      where: finalWhere,
-      orderBy,
-      ...(take !== undefined && { take }),
-      ...(skip !== undefined && { skip }),
-    }; if (select && Object.keys(select).length > 0) query.select = select;
-    else query.include = { schema: true, environment: true, bindingContext: true, bindingTargetType: true };
+      };
+      const query: any = {
+        where: finalWhere,
+        orderBy,
+        ...(take !== undefined && { take }),
+        ...(skip !== undefined && { skip }),
+      }; if (select && Object.keys(select).length > 0) query.select = select;
+      else query.include = { schema: true, environment: true, bindingContext: true, bindingTargetType: true };
 
-    const disablePagination = !page || !limit || limit <= 0;
-    if (!dropdown && !disablePagination) {
-      query.take = take;
-      query.skip = skip;
+      const disablePagination = !page || !limit || limit <= 0;
+      if (!dropdown && !disablePagination) {
+        query.take = take;
+        query.skip = skip;
+      }
+
+
+      const [items, total] = await Promise.all([
+        this.repo.findAll<any>('schemaBinding', query),
+        this.repo.count<any>('schemaBinding', finalWhere),
+      ]);
+
+
+      return {
+        items: items,
+        total,
+        page,
+        totalPages: Math.ceil(total / (limit || 1)),
+        limit,
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_SCHEMA_BINDING_ERROR",
+          error: error.message,
+          stack: error.stack,
+
+        },
+        "Error occurred while listing schema binding"
+      );
+
+      throw error;
     }
-
-
-    const [items, total] = await Promise.all([
-      this.repo.findAll<any>('schemaBinding', query),
-      this.repo.count<any>('schemaBinding', finalWhere),
-    ]);
-
-
-    return {
-      items: items,
-      total,
-      page,
-      totalPages: Math.ceil(total / (limit || 1)),
-      limit,
-    };
-  }catch (error) {
-    this.logger.error(
-      {
-        action: "LIST_SCHEMA_BINDING_ERROR",
-        error: error.message,
-        stack: error.stack,
-       
-      },
-      "Error occurred while listing schema binding"
-    );
-
-    throw error;
   }
-}
 
 
 

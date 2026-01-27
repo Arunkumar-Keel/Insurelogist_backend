@@ -11,12 +11,13 @@ import { extractMeta } from '@app/shared/utils/request-meta.util';
 import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @Controller("reference")
-@ApiBearerAuth('access-token')
-@UseGuards(JwtTokenGuard)
+
 export class MotorKeyValueStoreController {
   constructor(private readonly motorKeyValueStoreService: MotorKeyValueStoreService) { }
 
   // Create KeyValueStore
+  @ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
   @Post("motor/key-value-store")
   @ApiOperation({ summary: "Create a new keyValue Store" })
   @ApiResponse({
@@ -35,6 +36,7 @@ export class MotorKeyValueStoreController {
 
 
   // Get KeyValueStore by ID
+ 
   @Get("motor/key-value-store/:id")
   @ApiOperation({ summary: "Get a Key Value Store by ID" })
   @ApiResponse({
@@ -81,6 +83,8 @@ export class MotorKeyValueStoreController {
   }
 
   // Update KeyValueStore
+  @ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
   @Put("motor/key-value-store/:id")
   @ApiOperation({ summary: "Update a Key Value Store by ID" })
   @ApiResponse({
@@ -100,6 +104,8 @@ export class MotorKeyValueStoreController {
   }
 
   // Delete KeyValueStore
+  @ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
   @Post("motor/key-value-store-delete")
   @ApiOperation({ summary: "Delete a Key Value Store by ID" })
   @ApiResponse({

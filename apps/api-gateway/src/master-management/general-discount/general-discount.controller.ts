@@ -11,12 +11,13 @@ import { extractMeta } from '@app/shared/utils/request-meta.util';
 import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @Controller("reference")
-@ApiBearerAuth('access-token')
-@UseGuards(JwtTokenGuard)
+
 export class GeneralDiscountController {
   constructor(private readonly generalDiscountService: GeneralDiscountService) { }
 
   // Create General Discount
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Post("general/discount")
   @ApiOperation({ summary: "Create a  discount" })
   @ApiResponse({
@@ -27,16 +28,17 @@ export class GeneralDiscountController {
   async CreateGeneralDiscount(
     @Body() dto: CreateGeneralDiscountDto,
     @Req() req: ExpressRequest,
-    
+
   ): Promise<BaseResponse<DiscountValue>> {
     const meta = extractMeta(req);
-    const discount = await this.generalDiscountService.CreateGeneralDiscount(dto,meta);
+    const discount = await this.generalDiscountService.CreateGeneralDiscount(dto, meta);
     return ResponseFactory.created(discount, ResponseMessages.GENERAL_DISCOUNT.CREATE_SUCCESS);
   }
 
 
 
   // Get Discount by ID
+ 
   @Get("general/discount/:id")
   @ApiOperation({ summary: "Get a General discount by ID" })
   @ApiResponse({
@@ -46,11 +48,11 @@ export class GeneralDiscountController {
   })
   async GetGeneralDiscount(
     @Param("id") id: string,
-   @Req() req: ExpressRequest
+    @Req() req: ExpressRequest
 
   ): Promise<BaseResponse<DiscountValue>> {
     const meta = extractMeta(req);
-    const discount = await this.generalDiscountService.GetGeneralDiscount(id,meta);
+    const discount = await this.generalDiscountService.GetGeneralDiscount(id, meta);
     return ResponseFactory.success(discount, ResponseMessages.GENERAL_DISCOUNT.FETCH_SUCCESS);
   }
 
@@ -65,34 +67,36 @@ export class GeneralDiscountController {
 
   async listGeneralDiscount(
     @Query() query: ListDiscountDto): Promise<BaseResponse<any>> {
-const {
-    page,
-    limit,
-    sortBy ,
-    sortOrder ,
-    dropdown = false,
-    ...filters
-  } = query;    
+    const {
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+      dropdown = false,
+      ...filters
+    } = query;
     const result = await this.generalDiscountService.listGeneralDiscount({
-    page: Number(page),
-    limit: Number(limit),
-    filters,
-    sortBy,
-    sortOrder,
-    dropdown,
-  });
+      page: Number(page),
+      limit: Number(limit),
+      filters,
+      sortBy,
+      sortOrder,
+      dropdown,
+    });
 
- const { items = [], total = 0, currentPage = Number(page) } = result;
+    const { items = [], total = 0, currentPage = Number(page) } = result;
 
-  const parsedLimit = Number(limit) || 0;
-  const totalPages = Math.ceil(total / parsedLimit);
+    const parsedLimit = Number(limit) || 0;
+    const totalPages = Math.ceil(total / parsedLimit);
     return ResponseFactory.success(
-      { items, total, page: currentPage, limit:parsedLimit, totalPages },
+      { items, total, page: currentPage, limit: parsedLimit, totalPages },
       ResponseMessages.GENERAL_DISCOUNT.FETCH_SUCCESS
     );
   }
 
   // Update General Discount
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Put("general/discount/:id")
   @ApiOperation({ summary: "Update a Discount by ID" })
   @ApiResponse({
@@ -106,12 +110,14 @@ const {
     @Req() req: ExpressRequest
 
   ): Promise<BaseResponse<DiscountValue>> {
-        const meta = extractMeta(req);
-    const updated = await this.generalDiscountService.updateGeneralDiscount({ ...dto, id },meta);
+    const meta = extractMeta(req);
+    const updated = await this.generalDiscountService.updateGeneralDiscount({ ...dto, id }, meta);
     return ResponseFactory.success(updated, ResponseMessages.GENERAL_DISCOUNT.UPDATE_SUCCESS);
   }
 
   // Delete General  Discount
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Post("general/discount-delete")
   @ApiOperation({ summary: "Delete a Discount  by ID" })
   @ApiResponse({
@@ -120,11 +126,11 @@ const {
     type: BaseResponse<null>,
   })
   async deleteGeneralDiscount(
-     @Body() dto: DeleteDto,
-      @Req() req: ExpressRequest
+    @Body() dto: DeleteDto,
+    @Req() req: ExpressRequest
   ): Promise<BaseResponse<null>> {
     const meta = extractMeta(req);
-    await this.generalDiscountService.deleteGeneralDiscount(dto,meta);
+    await this.generalDiscountService.deleteGeneralDiscount(dto, meta);
     return ResponseFactory.success(null, ResponseMessages.GENERAL_DISCOUNT.DELETE_SUCCESS);
   }
 

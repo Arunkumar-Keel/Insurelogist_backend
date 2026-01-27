@@ -13,16 +13,14 @@ import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynami
 import { safe } from "@app/shared/utils/safe-execute";
 @Injectable()
 export class InsurerVehicleBodyTypeService {
-  private readonly repo: RepositoryService;
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly repo: RepositoryService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
     @Inject("LOGGER") private readonly logger: Logger
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) { }
 
   async createVehicleBodyType(
     payload: { meta?: any } & CreateInsurerVehBodyTypeDto
@@ -470,7 +468,7 @@ export class InsurerVehicleBodyTypeService {
       throw error;
     }
   }
-  
+
   async deleteVehicleBodyType(ids: string[], meta?: any) {
     try {
       const existing: any = await this.repo.findAll("insurerBodyType", {

@@ -11,16 +11,14 @@ import type { Logger } from 'pino';
 import { FileUploadService } from '@app/shared/uploads/file-upload/file-upload.service';
 @Injectable()
 export class GeneralFinancerListMasterService {
-    private readonly repo: RepositoryService;
     private readonly PATH_KEY = 'UPLOAD_PATH_GENERAL_FINANCER';
 
     constructor(private readonly prisma: PrismaService,
+        private readonly repo: RepositoryService,
         private readonly auditHelper: AuditPublisher,
         @Inject('LOGGER') private readonly logger: Logger,
         private readonly fileUploadService: FileUploadService,
-    ) {
-        this.repo = new RepositoryService(prisma);
-    }
+    ) {}
 
     private buildFinancerLogoUrl(logoFilename?: string): string | undefined {
         return logoFilename

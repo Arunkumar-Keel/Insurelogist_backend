@@ -1,6 +1,5 @@
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { Inject, Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma-service/prisma.service';
 import { CreateApiEngineKeyValueCategoryDto, UpdateApiEngineKeyValueCategoryDto } from './dto/api-engine-key-value-category.dto';
 import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
@@ -10,14 +9,12 @@ import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
 @Injectable()
 export class ApiEngineKeyValueCategoryService {
-  private readonly repo: RepositoryService;
 
-  constructor(private readonly prisma: PrismaService,
+  constructor(
     private readonly auditHelper: AuditPublisher,
+    private readonly repo: RepositoryService,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) {}
   async createApiEngineKeyValueCategory(payload: { meta?: any } & CreateApiEngineKeyValueCategoryDto) {
     const { meta, ...dto } = payload;
     try {

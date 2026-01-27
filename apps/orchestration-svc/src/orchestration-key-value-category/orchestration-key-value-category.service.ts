@@ -1,6 +1,5 @@
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { Inject, Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
 import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
@@ -10,13 +9,13 @@ import { OrchestrationKeyValueCategory, OrchestrationCategoryRelation } from './
 import { CreateOrchestrationKeyValueCategoryDto, UpdateOrchestrationKeyValueCategoryDto } from './dto/orchestration-key-value-category.dto';
 @Injectable()
 export class OrchestrationKeyValueCategoryService {
-  private readonly repo: RepositoryService;
 
-  constructor(private readonly prisma: PrismaService,
+  constructor(
     private readonly auditHelper: AuditPublisher,
+      private readonly repo: RepositoryService,
+
     @Inject('LOGGER') private readonly logger: Logger,
   ) {
-    this.repo = new RepositoryService(prisma);
   }
 
   async createOrchestrationKeyValueCategory(payload: { meta?: any } & CreateOrchestrationKeyValueCategoryDto) {
@@ -270,155 +269,200 @@ export class OrchestrationKeyValueCategoryService {
   }
 
 
-  async listOrchestrationKeyValueCategory(pagination: {
-    page?: number;
-    limit?: number;
-    filters?: Record<string, any>;
-    sortBy?: string;
-    sortOrder?: 'asc' | 'desc';
-    searchTerm?: string;
-    dropdown?: boolean;
-  }) {
-    try {
-      const {
-        page = 1,
-        limit = 10,
-        filters = {},
-        sortBy = 'createdAt',
-        sortOrder = 'desc',
-        searchTerm,
-        dropdown = false,
-      } = pagination;
-      const { parentCategoryId, ...otherFilters } = filters;
+ async listOrchestrationKeyValueCategory(pagination: {
+  page?: number;
+  limit?: number;
+  filters?: Record<string, any>;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  searchTerm?: string;
+  dropdown?: boolean;
+}) {
+  try {
+    const {
+      page = 1,
+      limit = 10,
+      filters = {},
+      sortBy = "createdAt",
+      sortOrder = "desc",
+      searchTerm,
+      dropdown = false,
+    } = pagination;
 
-      let childIds: string[] | undefined;
+    const { parentCategoryId, ...otherFilters } = filters;
+    let childIds: string[] | undefined;
 
-      const cleanedFilters = Object.fromEntries(
-        Object.entries(otherFilters).filter(
-          ([_, v]) => v !== '' && v !== null && v !== undefined
-        )
-      );
-      if (parentCategoryId) {
-        const parentRelations = await this.repo.findAll<OrchestrationCategoryRelation>(
-          'orchestCategoryRelation',
+    const cleanedFilters = Object.fromEntries(
+      Object.entries(otherFilters).filter(
+        ([_, v]) => v !== "" && v !== null && v !== undefined
+      )
+    );
+
+    if (parentCategoryId) {
+      const parentRelations =
+        await this.repo.findAll<OrchestrationCategoryRelation>(
+          "orchestCategoryRelation",
           { where: { parentCategoryId, isDeleted: false } }
         );
 
-        childIds = parentRelations.map((r) => r.childCategoryId);
-        if (childIds.length === 0) {
-          return { items: [], total: 0, page, totalPages: 0, limit };
-        }
+      childIds = parentRelations.map((r) => r.childCategoryId);
+
+      if (childIds.length === 0) {
+        return { items: [], total: 0, page, totalPages: 0, limit };
       }
+    }
 
-      const { where, orderBy, take, skip, select } = buildQueryOptions({
-        entityName: 'orchestKeyValueCategory',
-        filters: cleanedFilters,
-        searchTerm,
-        sortBy,
-        sortOrder,
-        page,
-        limit,
-        dropdown,
-        deletedField: 'isDeleted',
-      });
+    const { where, orderBy, take, skip, select } = buildQueryOptions({
+      entityName: "orchestKeyValueCategory",
+      filters: cleanedFilters,
+      searchTerm,
+      sortBy,
+      sortOrder,
+      page,
+      limit,
+      dropdown,
+      deletedField: "isDeleted",
+    });
 
-      where.isDeleted = false;
+    where.isDeleted = false;
+    if (childIds) {
+      where.id = { in: childIds };
+    }
 
-      if (childIds) {
-        where.id = { in: childIds };
-      }
+    const query: any = { where, orderBy };
+    if (select && Object.keys(select).length > 0) query.select = select;
+    if (!dropdown) {
+      if (take) query.take = take;
+      if (skip) query.skip = skip;
+    }
 
-      const query: any = { where, orderBy };
-      if (select && Object.keys(select).length > 0) query.select = select;
+    const [items, total] = await Promise.all([
+      this.repo.findAll<OrchestrationKeyValueCategory>(
+        "orchestKeyValueCategory",
+        query
+      ),
+      this.repo.count<OrchestrationKeyValueCategory>(
+        "orchestKeyValueCategory",
+        where
+      ),
+    ]);
 
-      if (!dropdown) {
-        if (take) query.take = take;
-        if (skip) query.skip = skip;
-      }
-
-      const [items, total] = await Promise.all([
-        this.repo.findAll<OrchestrationKeyValueCategory>('orchestKeyValueCategory', query),
-        this.repo.count<OrchestrationKeyValueCategory>('orchestKeyValueCategory', where),
-      ]);
-
-      if (dropdown) {
-        return {
-          items: items.map((i) => ({ id: i.id, categoryName: i.categoryName })),
-          total,
-          page,
-          totalPages: Math.ceil(total / limit),
-          limit,
-        };
-      }
-
-      const parentRelations = await this.repo.findAll<OrchestrationCategoryRelation>(
-        'orchestCategoryRelation',
-        {
-          where: {
-            childCategoryId: { in: items.map((i) => i.id) },
-            isDeleted: false,
-          },
-        }
-      );
-
-      const parentIds = parentRelations.map((r) => r.parentCategoryId);
-      const parentCategories = parentIds.length
-        ? await this.repo.findAll<OrchestrationKeyValueCategory>('orchestKeyValueCategory', {
-          where: { id: { in: parentIds }, isDeleted: false },
-        })
-        : [];
-
-      const parentMap = Object.fromEntries(parentCategories.map((p) => [p.id, p]));
-
-      const itemsWithRelations = await Promise.all(
-        items.map(async (item) => {
-          const relation = parentRelations.find((r) => r.childCategoryId === item.id);
-          const parent = relation ? parentMap[relation.parentCategoryId] : null;
-
-          const childRelations = await this.repo.findAll<OrchestrationCategoryRelation>(
-            'orchestCategoryRelation',
-            { where: { parentCategoryId: item.id, isDeleted: false } }
-          );
-
-          const children = await Promise.all(
-            childRelations.map((rel) =>
-              this.repo.findFirst<OrchestrationKeyValueCategory>('orchestKeyValueCategory', {
-                id: rel.childCategoryId,
-                isDeleted: false,
-              })
-            )
-          );
-
-          return {
-            ...item,
-            parentCategoryId: parent?.id || null,
-            parentCategory: parent ? { id: parent.id, categoryName: parent.categoryName } : null,
-            children: children.map((c) => ({ id: c?.id, categoryName: c?.categoryName })),
-          };
-        })
-      );
-
+    if (dropdown) {
       return {
-        items: itemsWithRelations,
+        items: items.map((i) => ({
+          id: i.id,
+          categoryName: i.categoryName,
+        })),
         total,
         page,
         totalPages: Math.ceil(total / limit),
         limit,
       };
-    } catch (error) {
-      this.logger.error(
-        {
-          action: "LIST_ORCHESTRATION_KEY_VALUE_CATEGORY_ERROR",
-          error: error.message,
-          stack: error.stack,
-
-        },
-        "Error occurred while listing orchestration key value category"
-      );
-
-      throw error;
     }
+
+    const itemIds = items.map((i) => i.id);
+
+    const [parentRelations, childRelations] = await Promise.all([
+      this.repo.findAll<OrchestrationCategoryRelation>(
+        "orchestCategoryRelation",
+        {
+          where: {
+            childCategoryId: { in: itemIds },
+            isDeleted: false,
+          },
+        }
+      ),
+      this.repo.findAll<OrchestrationCategoryRelation>(
+        "orchestCategoryRelation",
+        {
+          where: {
+            parentCategoryId: { in: itemIds },
+            isDeleted: false,
+          },
+        }
+      ),
+    ]);
+
+    const parentIds = [
+      ...new Set(parentRelations.map((r) => r.parentCategoryId)),
+    ];
+    const childIdsAll = [
+      ...new Set(childRelations.map((r) => r.childCategoryId)),
+    ];
+
+    const [parentCategories, childCategories] = await Promise.all([
+      parentIds.length
+        ? this.repo.findAll<OrchestrationKeyValueCategory>(
+            "orchestKeyValueCategory",
+            { where: { id: { in: parentIds }, isDeleted: false } }
+          )
+        : Promise.resolve([]),
+      childIdsAll.length
+        ? this.repo.findAll<OrchestrationKeyValueCategory>(
+            "orchestKeyValueCategory",
+            { where: { id: { in: childIdsAll }, isDeleted: false } }
+          )
+        : Promise.resolve([]),
+    ]);
+
+    const parentMap = new Map(parentCategories.map((p) => [p.id, p]));
+    const childMap = new Map(childCategories.map((c) => [c.id, c]));
+
+    const childrenByParent = childRelations.reduce(
+      (acc, rel) => {
+        if (!acc[rel.parentCategoryId]) acc[rel.parentCategoryId] = [];
+        acc[rel.parentCategoryId].push(rel);
+        return acc;
+      },
+      {} as Record<string, OrchestrationCategoryRelation[]>
+    );
+
+    const itemsWithRelations = items.map((item) => {
+      const parentRel = parentRelations.find(
+        (r) => r.childCategoryId === item.id
+      );
+      const parent = parentRel
+        ? parentMap.get(parentRel.parentCategoryId)
+        : null;
+
+      const children =
+        childrenByParent[item.id]
+          ?.map((rel) => childMap.get(rel.childCategoryId))
+          .filter(
+            (c): c is OrchestrationKeyValueCategory => c !== undefined
+          )
+          .map((c) => ({ id: c.id, categoryName: c.categoryName })) || [];
+
+      return {
+        ...item,
+        parentCategoryId: parent?.id || null,
+        parentCategory: parent
+          ? { id: parent.id, categoryName: parent.categoryName }
+          : null,
+        children,
+      };
+    });
+
+    return {
+      items: itemsWithRelations,
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
+      limit,
+    };
+  } catch (error) {
+    this.logger.error(
+      {
+        action: "LIST_ORCHESTRATION_KEY_VALUE_CATEGORY_ERROR",
+        error: error.message,
+        stack: error.stack,
+      },
+      "Error occurred while listing orchestration key value category"
+    );
+    throw error;
   }
+}
+
 
 
   async updateOrchestrationKeyValueCategory(

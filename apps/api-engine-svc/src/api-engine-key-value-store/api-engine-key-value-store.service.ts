@@ -12,13 +12,11 @@ import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
 export class ApiEngineKeyValueStoreService {
-  private readonly repo: RepositoryService;
   constructor(private readonly prisma: PrismaService,
+    private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) { }
 
   async createApiEngineKeyValueStore(
     payload: { meta?: any } & CreateApiEngineKeyValueStoreDto

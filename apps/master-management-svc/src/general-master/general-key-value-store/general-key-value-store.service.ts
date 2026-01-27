@@ -14,13 +14,11 @@ import type { Logger } from 'pino';
 
 @Injectable()
 export class GeneralKeyValueStoreService {
-  private readonly repo: RepositoryService;
   constructor(private readonly prisma: PrismaService,
+      private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) {}
 
   async createGeneralKeyValueStore(payload: { meta?: any } & CreateGeneralKeyValueStoreDto) {
     const { meta, ...dto } = payload;

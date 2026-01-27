@@ -1,6 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CreateGeneralDistrictDto, UpdateGeneralDistrictDto } from './dto/district.dto';
-import { PrismaService } from '../../prisma/prisma.service';
 import { buildQueryOptions, DROPDOWN_FIELDS } from '@app/shared/utils/query-utils';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { GeneralState } from '../state/interface/state.interface';
@@ -13,14 +12,12 @@ import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 
 @Injectable()
 export class DistrictService {
-  private readonly repo: RepositoryService;
 
-  constructor(private readonly prisma: PrismaService,
+  constructor(
     private readonly auditHelper: AuditPublisher,
+    private readonly repo: RepositoryService,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) {}
 
 
   async createGeneralDistrict(payload: { meta?: any } & CreateGeneralDistrictDto) {

@@ -13,17 +13,14 @@ import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 
 @Injectable()
 export class LeadService {
-  private readonly repo: RepositoryService;
 
   constructor(
-    private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
+    private readonly repo: RepositoryService,
     private readonly httpService: HttpService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) { }
 
   async getPospData(pospId?: string, token?: string) {
     if (!pospId) return null;

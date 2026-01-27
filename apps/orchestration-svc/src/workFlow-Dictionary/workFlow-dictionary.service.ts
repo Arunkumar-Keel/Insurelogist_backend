@@ -10,17 +10,15 @@ import type { Logger } from "pino";
 
 @Injectable()
 export class WorkflowDictionaryService {
-  private readonly repo: RepositoryService;
 
   constructor(
     private readonly prisma: PrismaService,
+          private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     private readonly grpcValidator: DynamicGrpcValidationService,
     @Inject("LOGGER") private readonly logger: Logger
 
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) {}
 
   async createWorkflowDictionary(data: any, meta?: any) {
     try {

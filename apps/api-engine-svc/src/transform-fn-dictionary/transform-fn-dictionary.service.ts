@@ -1,5 +1,4 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma-service/prisma.service';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
@@ -8,13 +7,12 @@ import { ResponseFactory } from '@app/shared';
 
 @Injectable()
 export class TransformFnDictionaryService {
-  private readonly repo: RepositoryService;
-  constructor(private readonly prisma: PrismaService,
+  constructor(
+    private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
 
   ) {
-    this.repo = new RepositoryService(prisma);
   }
 
   async getTransformFnDictionary(id: string, meta?: any) {

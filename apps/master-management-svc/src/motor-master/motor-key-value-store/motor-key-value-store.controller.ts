@@ -65,22 +65,22 @@ async listKeyValueStorePaginated(payload: ListKeyValueStoreDto): Promise<{
     return await  this.motorKeyValueStoreService.deletekeyValueStore(data.ids,data.meta); return {};
    }
  
-   @GrpcMethod('MasterManagementService', 'KeyValueStoreSearch')
-   async keyValueStoreSearch({
-     page,
-     limit,
-     search,
-   }: {
-     page: number;
-     limit: number;
-     search?: string;
-   }) {
-     return this.motorKeyValueStoreService.keyValueStoreSearch({
-       page: page || 1,
-       limit: limit || 10,
-       search,
-     });
-   }
+  //  @GrpcMethod('MasterManagementService', 'KeyValueStoreSearch')
+  //  async keyValueStoreSearch({
+  //    page,
+  //    limit,
+  //    search,
+  //  }: {
+  //    page: number;
+  //    limit: number;
+  //    search?: string;
+  //  }) {
+  //    return this.motorKeyValueStoreService.keyValueStoreSearch({
+  //      page: page || 1,
+  //      limit: limit || 10,
+  //      search,
+  //    });
+  //  }
  
    
  

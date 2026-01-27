@@ -24,6 +24,7 @@ import { InsurerDiscountModule } from "./master-management/insurer-discount/insu
 import { InsurerVehicleVariantModule } from "./master-management/insurer-vechicle-variant/insurer-vehicle-module";
 import { AppLoggerModule } from "@app/shared/logger";
 import { GrpcValidationModule } from "@app/shared/grpc/validation/grpc-validation.module";
+import { PrismaModule } from "./prisma/prisma.module";
 
 @Module({
   imports: [
@@ -51,6 +52,7 @@ import { GrpcValidationModule } from "@app/shared/grpc/validation/grpc-validatio
     InsurerDiscountModule,
     InsurerVehicleVariantModule,
     AppLoggerModule,
+    PrismaModule
   ],
   providers: [PrismaService],
 })

@@ -15,14 +15,12 @@ import type { Logger } from 'pino';
 
 @Injectable()
 export class PincodeService {
-  private readonly repo: RepositoryService;
 
   constructor(private readonly prisma: PrismaService,
     private readonly auditHelper: AuditPublisher,
+    private readonly repo: RepositoryService,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) {}
 
   async createGeneralPincode(dto: CreateGeneralPincodeDto, meta?: any) {
     try {

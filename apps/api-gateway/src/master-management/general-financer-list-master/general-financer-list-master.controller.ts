@@ -12,27 +12,28 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @Controller("reference")
-@ApiBearerAuth('access-token')
-@UseGuards(JwtTokenGuard)
+
 export class GeneralFinancerListMasterController {
   constructor(private readonly generalFinancerListMasterService: GeneralFinancerListMasterService) { }
 
 
   // Create General Financer
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Post("general/financer-list-master")
   @ApiOperation({ summary: "Create a  General Financer List Master" })
-    @ApiConsumes('multipart/form-data')
-    @UseInterceptors(FileInterceptor('logo'))
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('logo'))
   @ApiResponse({
     status: 201,
     description: ResponseMessages.GENERALFINANCERLISTMASTER.CREATE_SUCCESS,
     type: BaseResponse<GeneralFinancerList>,
   })
   async CreateGeneralFinancerListMaster(
-        @UploadedFile() file: Express.Multer.File,
+    @UploadedFile() file: Express.Multer.File,
     @Body() dto: CreateGeneralFinancerListDto,
     @Req() req: ExpressRequest,
-    
+
   ): Promise<BaseResponse<GeneralFinancerList>> {
     const meta = extractMeta(req);
     const financer = await this.generalFinancerListMasterService.CreateGeneralFinancerListMaster(dto, file, meta);
@@ -42,6 +43,7 @@ export class GeneralFinancerListMasterController {
 
 
   // Get Financer List Master by ID
+ 
   @Get("general/financer-list-master/:id")
   @ApiOperation({ summary: "Get a General Financer List Master by ID" })
   @ApiResponse({
@@ -55,12 +57,13 @@ export class GeneralFinancerListMasterController {
 
   ): Promise<BaseResponse<GeneralFinancerList>> {
     const meta = extractMeta(req);
-    const financer = await this.generalFinancerListMasterService.GetGeneralFinancerListMaster(id,meta);
-    
+    const financer = await this.generalFinancerListMasterService.GetGeneralFinancerListMaster(id, meta);
+
     return ResponseFactory.success(financer, ResponseMessages.GENERALFINANCERLISTMASTER.FETCH_SUCCESS);
   }
 
   // List General Financer List Master with pagination
+
   @Get("general/financer-list-master")
   @ApiOperation({ summary: "General Financer List Master with pagination" })
   @ApiResponse({
@@ -97,6 +100,8 @@ export class GeneralFinancerListMasterController {
 
 
   // Update General Financer List Master
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Put("general/financer-list-master/:id")
   @ApiOperation({ summary: "Update a Financer List Master by ID" })
   @ApiConsumes('multipart/form-data')
@@ -108,9 +113,9 @@ export class GeneralFinancerListMasterController {
   })
   async updateGeneralFinancerListMaster(
     @Param("id") id: string,
-        @UploadedFile() file: Express.Multer.File,
+    @UploadedFile() file: Express.Multer.File,
     @Body() dto: UpdateGeneralFinancerListDto,
-     @Req() req: ExpressRequest
+    @Req() req: ExpressRequest
   ): Promise<BaseResponse<GeneralFinancerList>> {
     const meta = extractMeta(req);
     const updated = await this.generalFinancerListMasterService.updateGeneralFinancerListMaster(id, dto, file, meta);
@@ -118,6 +123,8 @@ export class GeneralFinancerListMasterController {
   }
 
   // Delete General  Finacer List Master
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Post("general/financer-list-master-delete")
   @ApiOperation({ summary: "Delete a Financer List Master by ID" })
   @ApiResponse({
@@ -126,11 +133,11 @@ export class GeneralFinancerListMasterController {
     type: BaseResponse<null>,
   })
   async deleteGeneralFinancerListMaster(
-     @Body() dto: DeleteDto,
+    @Body() dto: DeleteDto,
     @Req() req: ExpressRequest
   ): Promise<BaseResponse<null>> {
     const meta = extractMeta(req);
-    await this.generalFinancerListMasterService.deleteGeneralFinancerListMaster(dto,meta);
+    await this.generalFinancerListMasterService.deleteGeneralFinancerListMaster(dto, meta);
     return ResponseFactory.success(null, ResponseMessages.GENERALFINANCERLISTMASTER.DELETE_SUCCESS);
   }
   // Financer List Master Search

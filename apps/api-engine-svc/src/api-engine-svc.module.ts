@@ -23,6 +23,7 @@ import { ApiEndpointsModule } from "./api-endpoints/api-endpoints.module";
 import { ApiOperationModule } from "./api-operation/api-operation.module";
 import { TransformFnDictionaryModule } from "./transform-fn-dictionary/transform-fn-dictionary.module";
 import { GrpcValidationModule } from "@app/shared/grpc/validation/grpc-validation.module";
+import { PrismaModule } from "./prisma-service/prisma.module";
 
 @Module({
   imports: [
@@ -48,6 +49,7 @@ import { GrpcValidationModule } from "@app/shared/grpc/validation/grpc-validatio
     ApiEndpointsModule,
     ApiOperationModule,
     TransformFnDictionaryModule,
+    PrismaModule
   ],
   providers: [PrismaService],
 })
