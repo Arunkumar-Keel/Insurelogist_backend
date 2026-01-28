@@ -8,7 +8,6 @@ import type { Logger } from "pino";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { CityValue } from "../interface/insurer-city.interface";
 import { ResponseFactory } from "@app/shared";
-import { PrismaService } from "../../prisma/prisma.service";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 @Injectable()
 export class InsurerCityService {
