@@ -17,6 +17,39 @@ export class ApiOperationService {
 
   ) { }
 
+  private mapApiOperation(item: any) {
+    if (!item) return null;
+
+    return {
+      id: item.id,
+      operationCode: item.operationCode,
+      pathTemplate: item.pathTemplate,
+      soapAction: item.soapAction,
+      version: item.version,
+      isActive: item.isActive,
+      headersConfig: item.headersConfig ? JSON.stringify(item.headersConfig) : null,
+      payloadExample: item.payloadExample ? JSON.stringify(item.payloadExample) : null,
+      apiRegistry: item.apiRegistry
+        ? { id: item.apiRegistry.id, name: item.apiRegistry.name, code: item.apiRegistry.code }
+        : null,
+      endpoint: item.endpoint
+        ? { id: item.endpoint.id, endpointUrl: item.endpoint.endpointUrl }
+        : null,
+      apiCategory: item.apiCategory
+        ? { id: item.apiCategory.id, keyName: item.apiCategory.keyName, code: item.apiCategory.code }
+        : null,
+      httpMethod: item.httpMethod
+        ? { id: item.httpMethod.id, keyName: item.httpMethod.keyName }
+        : null,
+      protocol: item.protocol
+        ? { id: item.protocol.id, keyName: item.protocol.keyName }
+        : null,
+      graphqlOperationType: item.graphqlOperationType
+        ? { id: item.graphqlOperationType.id, keyName: item.graphqlOperationType.keyName }
+        : null,
+    };
+  }
+
   async createApiOperation(payload: { meta?: any } & CreateApiOperationDto): Promise<any> {
     const { meta, ...dto } = payload;
     try {
@@ -167,22 +200,23 @@ export class ApiOperationService {
         return ResponseFactory.notFound(ResponseMessages.API_OPERATION.NOT_FOUND)
 
       }
-      if (
-        apiOperation.apiRegistry?.isDeleted ||
-        apiOperation.endpoint?.isDeleted ||
-        apiOperation.protocol?.isDeleted ||
-        apiOperation.apiCategory?.isDeleted ||
-        apiOperation.httpMethod?.isDeleted ||
-        apiOperation.graphqlOperationType?.isDeleted ||
-        apiOperation.requestSchema?.isDeleted ||
-        apiOperation.responseSchema?.isDeleted ||
-        apiOperation.notificationSchema?.isDeleted
+      const relatedDeleted = [
+        apiOperation.apiRegistry,
+        apiOperation.endpoint,
+        apiOperation.protocol,
+        apiOperation.apiCategory,
+        apiOperation.httpMethod,
+        apiOperation.graphqlOperationType,
+        apiOperation.requestSchema,
+        apiOperation.responseSchema,
+        apiOperation.notificationSchema,
+      ].some(rel => rel?.isDeleted);
 
-
-      ) {
-        return ResponseFactory.notFound(ResponseMessages.API_OPERATION.NOT_FOUND)
-
+      if (relatedDeleted) {
+        return ResponseFactory.notFound(ResponseMessages.API_OPERATION.NOT_FOUND);
       }
+      const mappedApiOperation = this.mapApiOperation(apiOperation);
+
       if (meta?.authorization) {
         await this.auditHelper.log({
           entityTypeId: 'apiOperation',
@@ -202,7 +236,8 @@ export class ApiOperationService {
 
         }).catch(err => console.error('Audit log failed', err));
       } this.logger.info(`ApiOperation fetched successfully: ${apiOperation.id}`);
-      return apiOperation;
+
+      return mappedApiOperation;
     } catch (error) {
       this.logger.error({ action: 'GET_API_OPERATION_ERROR', error: error.message, stack: error.stack });
       if (meta?.authorization) {
@@ -485,9 +520,10 @@ export class ApiOperationService {
         sortOrder = 'desc',
         searchTerm,
         dropdown = false,
-      } = pagination;
+      } = pagination || {};
 
-      const { where, orderBy, take, skip, select } = buildQueryOptions({
+
+      const queryOptions = buildQueryOptions({
         entityName: 'apiOperation',
         filters,
         searchTerm,
@@ -497,12 +533,13 @@ export class ApiOperationService {
         limit,
         dropdown,
         deletedField: 'isDeleted',
-      });
+      }) || {}
+      let { where = {}, orderBy, take, skip, select } = queryOptions as any;
+
 
       const finalWhere = {
         ...where,
         isDeleted: false,
-
         apiRegistry: { isDeleted: false },
         endpoint: { isDeleted: false },
         apiCategory: { isDeleted: false },
@@ -550,13 +587,12 @@ export class ApiOperationService {
         query.skip = skip;
       }
 
-      const [items, total] = await Promise.all([
-        this.repo.findAll<any>('apiOperation', query),
-        this.repo.count<any>('apiOperation', finalWhere),
-      ]);
+      const items = await this.repo.findAll<any>('apiOperation', query) || [];
+      const total = await this.repo.count<any>('apiOperation', where) || 0;
+      const mappedItems = items?.map(item => this.mapApiOperation(item)) ?? [];
 
       return {
-        items,
+        items: mappedItems,
         total,
         page,
         totalPages: Math.ceil(total / (limit || 1)),
