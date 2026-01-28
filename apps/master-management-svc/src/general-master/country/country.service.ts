@@ -363,34 +363,34 @@ export class CountryService {
         return ResponseFactory.notFound(`Countries with IDs ${notFoundIds.join(', ')} not found or already deleted`)
       }
 
-      for (const country of existingCountries) {
-        try {
-          if (country.logo) {
+      // for (const country of existingCountries) {
+      //   try {
+      //     if (country.logo) {
 
-            await this.fileUploadService.deleteFile('general_country', country.logo).catch((error) => {
-              this.logger.warn(
-                `Failed to delete logo for country ${country.id}: ${error.message}`
-              );
-            });
-          }
+      //       await this.fileUploadService.deleteFile('general_country', country.logo).catch((error) => {
+      //         this.logger.warn(
+      //           `Failed to delete logo for country ${country.id}: ${error.message}`
+      //         );
+      //       });
+      //     }
 
-          await this.repo.update<GeneralCountry, Partial<GeneralCountry>>(
-            'generalCountry',
-            { id: country.id },
-            {
-              isDeleted: true,
-              isActive: false,
-              deletedAt: new Date()
-            }
-          );
+      //     await this.repo.update<GeneralCountry, Partial<GeneralCountry>>(
+      //       'generalCountry',
+      //       { id: country.id },
+      //       {
+      //         isDeleted: true,
+      //         isActive: false,
+      //         deletedAt: new Date()
+      //       }
+      //     );
 
-        } catch (error) {
-          this.logger.error(
-            `Error deleting country ${country.id}: ${error.message}`,
-            error.stack
-          );
-        }
-      }
+      //   } catch (error) {
+      //     this.logger.error(
+      //       `Error deleting country ${country.id}: ${error.message}`,
+      //       error.stack
+      //     );
+      //   }
+      // }
       await this.auditHelper.log({
         entityTypeId: 'generalCountry',
         entityId: foundIds.join(','),

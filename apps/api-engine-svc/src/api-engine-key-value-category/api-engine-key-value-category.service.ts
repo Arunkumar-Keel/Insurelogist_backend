@@ -15,6 +15,7 @@ export class ApiEngineKeyValueCategoryService {
     private readonly repo: RepositoryService,
     @Inject('LOGGER') private readonly logger: Logger,
   ) {}
+  
   async createApiEngineKeyValueCategory(payload: { meta?: any } & CreateApiEngineKeyValueCategoryDto) {
     const { meta, ...dto } = payload;
     try {
@@ -155,75 +156,78 @@ export class ApiEngineKeyValueCategoryService {
     }
   }
 
-  async getApiEngineKeyValueCategory(id: string, meta?: any) {
-    try {
-
-      const category = await this.repo.findActiveById<ApiEngineKeyValueCategory>(
+ async getApiEngineKeyValueCategory(id: string, meta?: any) {
+  try {
+    const category =
+      await this.repo.findFirst<ApiEngineKeyValueCategory>(
         'apiEngineKeyValueCategory',
-        id,
+        { id, isDeleted: false }
       );
 
-      if (!category) {
-        return ResponseFactory.notFound(
-          ResponseMessages.CATEGORY.NOT_FOUND);
-      }
+    if (!category) {
+      return ResponseFactory.notFound(
+        ResponseMessages.CATEGORY.NOT_FOUND
+      );
+    }
 
-      const parentRelation = await this.repo.findFirst<ApiEngineCategoryRelation>(
+    const parentRelation =
+      await this.repo.findFirst<ApiEngineCategoryRelation>(
         'apiEngineCategoryRelation',
-        { childCategoryId: id, isActive: true, isDeleted: false }
+        {
+          childCategoryId: id,
+          isActive: true,
+          isDeleted: false,
+        }
       );
 
-      let parentCategory: ApiEngineKeyValueCategory | null = null;
+    let parentCategory: ApiEngineKeyValueCategory | null = null;
 
-      if (parentRelation && parentRelation.parentCategoryId !== id) {
-        parentCategory = await this.repo.findFirst<ApiEngineKeyValueCategory>(
+    if (
+      parentRelation?.parentCategoryId &&
+      parentRelation.parentCategoryId !== id
+    ) {
+      parentCategory =
+        await this.repo.findFirst<ApiEngineKeyValueCategory>(
           'apiEngineKeyValueCategory',
-          { id: parentRelation.parentCategoryId, isDeleted: false }
-        );
-      }
-      const childRelations = await this.repo.findAll<ApiEngineCategoryRelation>(
-        'apiEngineCategoryRelation',
-        { where: { parentCategoryId: id, isActive: true, isDeleted: false } }
-      );
-
-      const children = await Promise.all(
-        childRelations.map((rel) =>
-          this.repo.findFirst<ApiEngineKeyValueCategory>(
-            'apiEngineKeyValueCategory',
-            { id: rel.childCategoryId, isDeleted: false }
-          )
-        )
-      );
-
-      const result = {
-        id: category.id,
-        categoryName: category.categoryName,
-        description: category.description,
-        isActive: category.isActive,
-        isDeleted: category.isDeleted,
-        code: category.code,
-        createdAt: category.createdAt?.toISOString?.() || '',
-        updatedAt: category.updatedAt?.toISOString?.() || '',
-        parentCategoryId: parentCategory?.id || null,
-        parentCategory: parentCategory
-          ? {
-            id: parentCategory.id,
-            categoryName: parentCategory.categoryName,
+          {
+            id: parentRelation.parentCategoryId,
+            isDeleted: false,
           }
-          : null,
-        children: children.map((c) => ({
-          id: c?.id,
-          categoryName: c?.categoryName,
-        })),
-      };
-      this.logger.info({
-        action: 'GET_GENERAL_KEY_VALUE_CATEGORY_SUCCESS',
-        categoryId: id,
-      }, 'Successfully fetched general key value category details');
-      if (meta?.authorization) {
+        );
+    }
 
-        await this.auditHelper.log({
+   
+   
+    
 
+    const result = {
+      id: category.id,
+      categoryName: category.categoryName ?? '',
+      description: category.description ?? '',
+      code: category.code ?? '',
+      isActive: Boolean(category.isActive),
+      isDeleted: Boolean(category.isDeleted),
+
+      createdAt: category.createdAt
+        ? category.createdAt.toISOString()
+        : '',
+      updatedAt: category.updatedAt
+        ? category.updatedAt.toISOString()
+        : '',
+
+      parentCategoryId: parentCategory?.id ?? null,
+      parentCategory: parentCategory
+        ? {
+            id: parentCategory.id,
+            categoryName: parentCategory.categoryName ?? '',
+          }
+        : null,
+
+    };
+
+    if (meta?.authorization) {
+      this.auditHelper
+        .log({
           entityTypeId: 'apiEngineKeyValueCategory',
           entityId: id,
           actionDesc: 'VIEW',
@@ -237,23 +241,47 @@ export class ApiEngineKeyValueCategoryService {
           performedByName: meta?.username,
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
-        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      } return result;
-    } catch (error) {
-      this.logger.error({
-        action: 'VIEW',
-        financerId: id,
+        })
+        .catch((err) =>
+          this.logger.error({
+            action: 'AUDIT_LOG_FAILED',
+            error: err.message,
+          })
+        );
+    }
+
+    this.logger.info(
+      {
+        action: 'GET_GENERAL_KEY_VALUE_CATEGORY_SUCCESS',
+        categoryId: id,
+      },
+      'Successfully fetched category'
+    );
+
+    return result;
+  } catch (error) {
+    this.logger.error(
+      {
+        action: 'GET_GENERAL_KEY_VALUE_CATEGORY_ERROR',
+        categoryId: id,
         error: error.message,
         stack: error.stack,
-      }, 'Error fetching general key value category details');
-      if (meta?.authorization) {
-        await this.auditHelper.log({
+      },
+      'Error fetching category'
+    );
+
+    if (meta?.authorization) {
+      this.auditHelper
+        .log({
           entityTypeId: 'apiEngineKeyValueCategory',
           entityId: id,
           actionDesc: 'VIEW',
           sourceService: 'api-engine-svc',
           severity: 'ERROR',
-          metadata: { error: error.message, stack: error.stack },
+          metadata: {
+            error: error.message,
+            stack: error.stack,
+          },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
@@ -261,53 +289,81 @@ export class ApiEngineKeyValueCategoryService {
           performedByName: meta?.username,
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
-        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      }
-      throw error;
+        })
+        .catch(() => {});
     }
+
+    throw error;
   }
+}
 
-  async listApiEngineKeyValueCategory(pagination: {
-    page?: number;
-    limit?: number;
-    filters?: Record<string, any>;
-    sortBy?: string;
-    sortOrder?: 'asc' | 'desc';
-    searchTerm?: string;
-    dropdown?: boolean;
-  }) {
-    try {
-      const {
-        page = 1,
-        limit = 10,
-        filters = {},
-        sortBy = 'createdAt',
-        sortOrder = 'desc',
-        searchTerm,
-        dropdown = false,
-      } = pagination;
-      const { parentCategoryId, ...otherFilters } = filters;
 
-      let childIds: string[] | undefined;
+async listApiEngineKeyValueCategory(pagination: {
+  page?: number;
+  limit?: number;
+  filters?: Record<string, any>;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  searchTerm?: string;
+  dropdown?: boolean;
+}) {
+  try {
+   
+    const {
+      page = 1,
+      limit = 10,
+      filters = {},
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      searchTerm,
+      dropdown = false,
+    } = pagination || {};
 
-      const cleanedFilters = Object.fromEntries(
-        Object.entries(otherFilters).filter(
-          ([_, v]) => v !== '' && v !== null && v !== undefined
-        )
-      );
-      if (parentCategoryId) {
-        const parentRelations = await this.repo.findAll<ApiEngineCategoryRelation>(
+    const { parentCategoryId, ...otherFilters } = filters || {};
+
+   
+    const cleanedFilters =
+      otherFilters && typeof otherFilters === 'object'
+        ? Object.fromEntries(
+            Object.entries(otherFilters).filter(
+              ([_, v]) => v !== '' && v !== null && v !== undefined
+            )
+          )
+        : {};
+
+    let childIds: string[] | undefined;
+
+   
+    if (parentCategoryId) {
+      const parentRelations =
+        (await this.repo.findAll<ApiEngineCategoryRelation>(
           'apiEngineCategoryRelation',
-          { where: { parentCategoryId, isDeleted: false } }
-        );
+          {
+            where: {
+              parentCategoryId,
+              isDeleted: false,
+            },
+          }
+        )) || [];
 
-        childIds = parentRelations.map((r) => r.childCategoryId);
-        if (childIds.length === 0) {
-          return { items: [], total: 0, page, totalPages: 0, limit };
-        }
+      childIds = parentRelations
+        .map(r => r?.childCategoryId)
+        .filter(Boolean) as string[];
+
+      if (!childIds.length) {
+        return {
+          items: [],
+          total: 0,
+          page,
+          totalPages: 0,
+          limit,
+        };
       }
+    }
 
-      const { where, orderBy, take, skip, select } = buildQueryOptions({
+   
+    const queryOptions =
+      buildQueryOptions({
         entityName: 'apiEngineKeyValueCategory',
         filters: cleanedFilters,
         searchTerm,
@@ -317,105 +373,160 @@ export class ApiEngineKeyValueCategoryService {
         limit,
         dropdown,
         deletedField: 'isDeleted',
-      });
+      }) || {};
 
-      where.isDeleted = false;
+    let {
+      where = {},
+      orderBy,
+      take,
+      skip,
+      select,
+    } = queryOptions as any;
 
-      if (childIds) {
-        where.id = { in: childIds };
-      }
+    // Always enforce non-deleted data
+    where = {
+      ...(where || {}),
+      isDeleted: false,
+    };
 
-      const query: any = { where, orderBy };
-      if (select && Object.keys(select).length > 0) query.select = select;
+    if (childIds) {
+      where.id = { in: childIds };
+    }
 
-      if (!dropdown) {
-        if (take) query.take = take;
-        if (skip) query.skip = skip;
-      }
+    const query: any = {
+      where,
+      orderBy,
+    };
 
-      const [items, total] = await Promise.all([
-        this.repo.findAll<ApiEngineKeyValueCategory>('apiEngineKeyValueCategory', query),
-        this.repo.count<ApiEngineKeyValueCategory>('apiEngineKeyValueCategory', where),
-      ]);
+    if (select && Object.keys(select).length) query.select = select;
 
-      if (dropdown) {
-        return {
-          items: items.map((i) => ({ id: i.id, categoryName: i.categoryName })),
-          total,
-          page,
-          totalPages: Math.ceil(total / limit),
-          limit,
-        };
-      }
+    if (!dropdown) {
+      if (typeof take === 'number') query.take = take;
+      if (typeof skip === 'number') query.skip = skip;
+    }
 
-      const parentRelations = await this.repo.findAll<ApiEngineCategoryRelation>(
-        'apiEngineCategoryRelation',
-        {
-          where: {
-            childCategoryId: { in: items.map((i) => i.id) },
-            isDeleted: false,
-          },
-        }
-      );
+  
+    const items =
+      (await this.repo.findAll<ApiEngineKeyValueCategory>(
+        'apiEngineKeyValueCategory',
+        query
+      )) || [];
 
-      const parentIds = parentRelations.map((r) => r.parentCategoryId);
-      const parentCategories = parentIds.length
-        ? await this.repo.findAll<ApiEngineKeyValueCategory>('apiEngineKeyValueCategory', {
-          where: { id: { in: parentIds }, isDeleted: false },
-        })
-        : [];
+  
+    const total =
+      (await this.repo.count<ApiEngineKeyValueCategory>(
+        'apiEngineKeyValueCategory',
+        where
+      )) || 0;
 
-      const parentMap = Object.fromEntries(parentCategories.map((p) => [p.id, p]));
-
-      const itemsWithRelations = await Promise.all(
-        items.map(async (item) => {
-          const relation = parentRelations.find((r) => r.childCategoryId === item.id);
-          const parent = relation ? parentMap[relation.parentCategoryId] : null;
-
-          const childRelations = await this.repo.findAll<ApiEngineCategoryRelation>(
-            'apiEngineCategoryRelation',
-            { where: { parentCategoryId: item.id, isDeleted: false } }
-          );
-
-          const children = await Promise.all(
-            childRelations.map((rel) =>
-              this.repo.findFirst<ApiEngineKeyValueCategory>('apiEngineKeyValueCategory', {
-                id: rel.childCategoryId,
-                isDeleted: false,
-              })
-            )
-          );
-
-          return {
-            ...item,
-            parentCategoryId: parent?.id || null,
-            parentCategory: parent ? { id: parent.id, categoryName: parent.categoryName } : null,
-            children: children.map((c) => ({ id: c?.id, categoryName: c?.categoryName })),
-          };
-        })
-      );
-
+    
+    if (dropdown) {
       return {
-        items: itemsWithRelations,
+        items: items.map(i => ({
+          id: i?.id ?? null,
+          categoryName: i?.categoryName ?? null,
+        })),
         total,
         page,
         totalPages: Math.ceil(total / limit),
         limit,
       };
-    } catch (error) {
-      this.logger.error(
-        {
-          action: "LIST_API_ENGINE_KEYVALUE_CATEGORY_ERROR",
-          error: error.message,
-          stack: error.stack,
+    }
 
-        },
-        "Error occurred while listing apiengine key value category"
+   
+    const itemIds = items.map(i => i?.id).filter(Boolean) as string[];
+
+    const relations =
+      itemIds.length
+        ? (await this.repo.findAll<ApiEngineCategoryRelation>(
+            'apiEngineCategoryRelation',
+            {
+              where: {
+                isDeleted: false,
+                OR: [
+                  { childCategoryId: { in: itemIds } },
+                  { parentCategoryId: { in: itemIds } },
+                ],
+              },
+            }
+          )) || []
+        : [];
+
+   
+    const relatedCategoryIds = new Set<string>();
+
+    relations.forEach(r => {
+      if (r?.parentCategoryId) relatedCategoryIds.add(r.parentCategoryId);
+      if (r?.childCategoryId) relatedCategoryIds.add(r.childCategoryId);
+    });
+
+   
+    const relatedCategories =
+      relatedCategoryIds.size
+        ? (await this.repo.findAll<ApiEngineKeyValueCategory>(
+            'apiEngineKeyValueCategory',
+            {
+              where: {
+                id: { in: Array.from(relatedCategoryIds) },
+                isDeleted: false,
+              },
+            }
+          )) || []
+        : [];
+
+    const categoryMap = Object.fromEntries(
+      relatedCategories.map(c => [c.id, c])
+    );
+
+    
+    const result = items.map(item => {
+      const parentRel = relations.find(
+        r => r?.childCategoryId === item?.id
       );
 
-      throw error;
-    }
+      const childRels = relations.filter(
+        r => r?.parentCategoryId === item?.id
+      );
+
+      return {
+        ...item,
+        parentCategoryId: parentRel?.parentCategoryId ?? null,
+        parentCategory: parentRel
+          ? {
+              id: parentRel.parentCategoryId,
+              categoryName:
+                categoryMap[parentRel.parentCategoryId]?.categoryName ?? null,
+            }
+          : null,
+        children: childRels.map(r => ({
+          id: r?.childCategoryId ?? null,
+          categoryName:
+            categoryMap[r?.childCategoryId]?.categoryName ?? null,
+        })),
+      };
+    });
+
+   
+    return {
+      items: result,
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
+      limit,
+    };
+  } catch (error) {
+    this.logger?.error?.(
+      {
+        action: 'LIST_API_ENGINE_KEYVALUE_CATEGORY_ERROR',
+        error: error?.message,
+        stack: error?.stack,
+      },
+      'Error occurred while listing api engine key value category'
+    );
+    throw error;
   }
+}
+
 
   async updateApiEngineKeyValueCategory(
     id: string,
