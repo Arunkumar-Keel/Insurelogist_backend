@@ -28,6 +28,7 @@ export class InsurerKeyValueCategoryService {
     const { meta, ...dto } = payload;
 
     try {
+      if(dto.gInsurerId){
       const insurer = await this.grpcValidator.verify(
         "masters",
         "GetInsurer",
@@ -35,10 +36,11 @@ export class InsurerKeyValueCategoryService {
         "insurer master",
         { returnData: true }
       );
-
+      
       this.logger.debug(
         `Insurer validation successful: ${insurer?.companyName || "Unknown"}`
       );
+    }
       const newCategory = await this.prisma.$transaction(async (tx) => {
         const category = await tx.insurerKeyValueCategory.create({
           data: {
@@ -157,7 +159,6 @@ export class InsurerKeyValueCategoryService {
 
       return {
         ...newCategory,
-        gInsurerName: insurer?.companyName ?? null,
       };
     } catch (error: any) {
       this.logger.error(
