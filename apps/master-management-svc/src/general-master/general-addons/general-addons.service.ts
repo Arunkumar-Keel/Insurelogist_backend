@@ -16,7 +16,7 @@ export class GeneralAddonsService {
     private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {}
+  ) { }
 
   async createGeneralAddons(payload: { meta?: any } & CreateAddonsDto) {
     const { meta, ...dto } = payload;
@@ -162,13 +162,13 @@ export class GeneralAddonsService {
       if (mapping?.productId) {
         product = await this.repo.findFirst<GeneralKeyValueStore>(
           'generalKeyValueStore',
-          { id: mapping.productId, isDeleted: false }
+          { id: mapping?.productId, isDeleted: false }
         );
 
         if (product?.categoryId) {
           category = await this.repo.findFirst<GeneralKeyValueCategory>(
             'generalKeyValueCategory',
-            { id: product.categoryId, isDeleted: false }
+            { id: product?.categoryId, isDeleted: false }
           );
         }
       }
@@ -177,42 +177,42 @@ export class GeneralAddonsService {
       if (mapping?.policyTypeId) {
         policyType = await this.repo.findFirst<GeneralKeyValueStore>(
           'generalKeyValueStore',
-          { id: mapping.policyTypeId, isDeleted: false }
+          { id: mapping?.policyTypeId, isDeleted: false }
         );
       }
 
       const response = {
-        id: addon.id,
-        name: addon.name,
-        description: addon.description,
-        autoApply: addon.autoApply,
-        mandatory: addon.mandatory,
-        isActive: addon.isActive,
-        createdBy: addon.createdBy,
-        updatedBy: addon.updatedBy,
-        createdAt: addon.createdAt,
-        updatedAt: addon.updatedAt,
+        id: addon?.id,
+        name: addon?.name,
+        description: addon?.description,
+        autoApply: addon?.autoApply,
+        mandatory: addon?.mandatory,
+        isActive: addon?.isActive,
+        createdBy: addon?.createdBy,
+        updatedBy: addon?.updatedBy,
+        createdAt: addon?.createdAt,
+        updatedAt: addon?.updatedAt,
         productId: mapping?.productId || null,
         policyTypeId: mapping?.policyTypeId || null,
         product: product
           ? {
-            id: product.id,
-            keyName: product.keyName,
-            categoryId: product.categoryId,
+            id: product?.id,
+            keyName: product?.keyName,
+            categoryId: product?.categoryId,
             category: category
               ? {
-                id: category.id,
-                categoryName: category.categoryName,
-                description: category.description,
-                keyValues: category.keyValues,
+                id: category?.id,
+                categoryName: category?.categoryName,
+                description: category?.description,
+                keyValues: category?.keyValues,
               }
               : null,
           }
           : null,
         policyType: policyType
           ? {
-            id: policyType.id,
-            keyName: policyType.keyName,
+            id: policyType?.id,
+            keyName: policyType?.keyName,
           }
           : null,
       };
@@ -339,18 +339,18 @@ export class GeneralAddonsService {
       });
 
       const items = paginatedAddons.map(addon => {
-        const mapping = addon.productMappings[0];
+        const mapping = Array.isArray(addon.productMappings) ? addon.productMappings[0] : undefined;
         return {
-          id: addon.id,
-          name: addon.name,
-          description: addon.description,
-          autoApply: addon.autoApply,
-          mandatory: addon.mandatory,
-          isActive: addon.isActive,
-          createdBy: addon.createdBy,
-          updatedBy: addon.updatedBy,
-          createdAt: addon.createdAt,
-          updatedAt: addon.updatedAt,
+          id: addon?.id,
+          name: addon?.name,
+          description: addon?.description,
+          autoApply: addon?.autoApply,
+          mandatory: addon?.mandatory,
+          isActive: addon?.isActive,
+          createdBy: addon?.createdBy,
+          updatedBy: addon?.updatedBy,
+          createdAt: addon?.createdAt,
+          updatedAt: addon?.updatedAt,
           productId: mapping?.productId ?? null,
           policyTypeId: mapping?.policyTypeId ?? null,
           product: mapping?.product ?? null,

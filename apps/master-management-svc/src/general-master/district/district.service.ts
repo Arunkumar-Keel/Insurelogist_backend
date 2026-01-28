@@ -17,7 +17,7 @@ export class DistrictService {
     private readonly auditHelper: AuditPublisher,
     private readonly repo: RepositoryService,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {}
+  ) { }
 
 
   async createGeneralDistrict(payload: { meta?: any } & CreateGeneralDistrictDto) {
@@ -229,8 +229,8 @@ export class DistrictService {
     limit: number;
   }> {
     try {
-      filters.isDeleted = false;
-
+      const safeFilters = structuredClone(filters);
+      safeFilters.isDeleted = false;
       const queryOptions = buildQueryOptions({
         entityName: 'district',
         filters,

@@ -15,10 +15,10 @@ import type { Logger } from 'pino';
 export class CityService {
 
   constructor(private readonly prisma: PrismaService,
-      private readonly repo: RepositoryService,
+    private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {}
+  ) { }
 
   async createGeneralCity(dto: CreateGeneralCityDto, meta?: any) {
     try {
@@ -244,7 +244,8 @@ export class CityService {
   }> {
     try {
       if (dropdown) {
-        const { where, orderBy, select } = buildQueryOptions({
+
+        const { where: baseWhere, orderBy, select } = buildQueryOptions({
           entityName: "city",
           filters,
           sortBy,
@@ -252,6 +253,7 @@ export class CityService {
           searchTerm,
           dropdown: true,
         });
+        const where = structuredClone(baseWhere);
 
         const items = await this.repo.findAll<GeneralCity>("generalCity", {
           where,

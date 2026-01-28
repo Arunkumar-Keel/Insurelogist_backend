@@ -207,7 +207,7 @@ export class GeneralBankBranchService {
           return ResponseFactory.conflict("Branch not found");
         }
 
-        const addressMapping = branch.addresses?.[0];
+        const addressMapping = branch?.addresses?.[0];
         const address = addressMapping?.address ?? null;
         const entityType = addressMapping?.entityType ?? null;
 
@@ -221,54 +221,54 @@ export class GeneralBankBranchService {
 
         let result = {
           branch: {
-            id: branch.id,
-            name: branch.name,
-            code: branch.code,
-            isActive: branch.isActive,
-            isDeleted: branch.isDeleted,
-            createdBy: branch.createdBy,
-            updatedBy: branch.updatedBy,
-            createdAt: branch.createdAt,
-            updatedAt: branch.updatedAt,
-            bank: branch.bank
+            id: branch?.id,
+            name: branch?.name,
+            code: branch?.code,
+            isActive: branch?.isActive,
+            isDeleted: branch?.isDeleted,
+            createdBy: branch?.createdBy,
+            updatedBy: branch?.updatedBy,
+            createdAt: branch?.createdAt,
+            updatedAt: branch?.updatedAt,
+            bank: branch?.bank
               ? {
-                id: branch.bank.id,
-                name: branch.bank.name,
-                isActive: branch.bank.isActive,
-                isDeleted: branch.bank.isDeleted,
+                id: branch?.bank.id,
+                name: branch?.bank.name,
+                isActive: branch?.bank.isActive,
+                isDeleted: branch?.bank.isDeleted,
               }
               : null,
           },
 
           address: address
             ? {
-              id: address.id,
-              addressLine1: address.addressLine1,
-              addressLine2: address.addressLine2,
-              landmark: address.landmark,
-              pinCodeId: address.pincodeId,
-              cityId: address.cityId,
-              latitude: address.latitude,
-              longitude: address.longitude,
-              createdBy: address.createdBy,
-              updatedBy: address.updatedBy,
-              city: address.city
-                ? { id: address.city.id, name: address.city.name }
+              id: address?.id,
+              addressLine1: address?.addressLine1,
+              addressLine2: address?.addressLine2,
+              landmark: address?.landmark,
+              pinCodeId: address?.pincodeId,
+              cityId: address?.cityId,
+              latitude: address?.latitude,
+              longitude: address?.longitude,
+              createdBy: address?.createdBy,
+              updatedBy: address?.updatedBy,
+              city: address?.city
+                ? { id: address?.city?.id, name: address?.city?.name }
                 : null,
-              pinCode: address.pinCode
-                ? { id: address.pinCode.id, code: address.pinCode.pincode }
+              pinCode: address?.pinCode
+                ? { id: address?.pinCode?.id, code: address?.pinCode?.pincode }
                 : null,
             }
             : null,
 
           contacts: contacts.map((c) => ({
-            id: c.id,
-            contactType: c.contactType,
-            value: c.value,
-            primary: c.primary,
-            isActive: c.isActive,
-            createdBy: c.createdBy,
-            updatedBy: c.updatedBy,
+            id: c?.id,
+            contactType: c?.contactType,
+            value: c?.value,
+            primary: c?.primary,
+            isActive: c?.isActive,
+            createdBy: c?.createdBy,
+            updatedBy: c?.updatedBy,
           })),
         };
         if (meta?.authorization) {
@@ -318,6 +318,7 @@ export class GeneralBankBranchService {
       throw error;
     }
   }
+
   async updateBranch(dto: any, meta?: any) {
     try {
       const payload = dto.branchWithAddress ?? dto;
@@ -751,47 +752,47 @@ export class GeneralBankBranchService {
 
         return {
           branch: {
-            id: branch.id,
-            bankId: branch.bankId,
-            name: branch.name,
-            code: branch.code,
-            isActive: branch.isActive,
-            isDeleted: branch.isDeleted,
-            createdAt: branch.createdAt,
-            updatedAt: branch.updatedAt,
-            bank: branch.bank ? { id: branch.bank.id, name: branch.bank.name } : null,
+            id: branch?.id,
+            bankId: branch?.bankId,
+            name: branch?.name,
+            code: branch?.code,
+            isActive: branch?.isActive,
+            isDeleted: branch?.isDeleted,
+            createdAt: branch?.createdAt,
+            updatedAt: branch?.updatedAt,
+            bank: branch.bank ? { id: branch?.bank?.id, name: branch?.bank?.name } : null,
           },
           address: addressData
             ? {
-              id: addressData.id,
-              addressLine1: addressData.addressLine1,
-              addressLine2: addressData.addressLine2 || '',
-              landmark: addressData.landmark || '',
-              pinCodeId: addressData.pincodeId,
-              cityId: addressData.cityId,
-              latitude: addressData.latitude || 0,
-              longitude: addressData.longitude || 0,
+              id: addressData?.id,
+              addressLine1: addressData?.addressLine1,
+              addressLine2: addressData?.addressLine2 ,
+              landmark: addressData?.landmark ,
+              pinCodeId: addressData?.pincodeId,
+              cityId: addressData?.cityId,
+              latitude: addressData?.latitude ,
+              longitude: addressData?.longitude ,
               city: addressData.city
                 ? {
-                  id: addressData.city.id,
-                  name: addressData.city.name,
+                  id: addressData?.city?.id,
+                  name: addressData?.city?.name,
                 }
                 : null,
               pinCode: addressData.pinCode
                 ? {
-                  id: addressData.pinCode.id,
-                  code: addressData.pinCode.pincode,
+                  id: addressData?.pinCode?.id,
+                  code: addressData?.pinCode?.pincode,
                 }
                 : null,
 
             }
             : null,
           contacts: branchContacts.map((c) => ({
-            id: c.id,
-            contactType: c.contactType,
-            value: c.value,
-            primary: c.primary,
-            isActive: c.isActive,
+            id: c?.id,
+            contactType: c?.contactType,
+            value: c?.value,
+            primary: c?.primary,
+            isActive: c?.isActive,
           })),
         };
       });

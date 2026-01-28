@@ -1,6 +1,5 @@
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { Inject, Injectable } from "@nestjs/common";
-import { PrismaService } from "../prisma-service/prisma.service";
 import { ResponseFactory } from "@app/shared";
 import { ResponseMessages } from "@app/shared/utils/response-messages";
 import {

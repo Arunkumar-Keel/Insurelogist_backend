@@ -24,7 +24,7 @@ export class MmvService {
     private readonly auditHelper: AuditPublisher,
     private readonly repo: RepositoryService,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {}
+  ) { }
 
   async createMake(payload: { meta?: any } & CreateMakeDto) {
     const { meta, ...dto } = payload;
@@ -346,54 +346,62 @@ export class MmvService {
         );
       }
 
-      for (const make of existingMakes) {
-        try {
-          if (make.logo) {
-            this.logger.info(`Deleting logo for make ${make.id}: ${make.logo}`);
+      // for (const make of existingMakes) {
+      //   try {
+      //     if (make.logo) {
+      //       this.logger.info(`Deleting logo for make ${make.id}: ${make.logo}`);
 
-            await this.fileUploadService.deleteFile('make', make.logo).catch((error) => {
-              this.logger.warn(
-                `Failed to delete logo for make ${make.id}: ${error.message}`
-              );
-            });
-          }
+      //       await this.fileUploadService.deleteFile('make', make.logo).catch((error) => {
+      //         this.logger.warn(
+      //           `Failed to delete logo for make ${make.id}: ${error.message}`
+      //         );
+      //       });
+      //     }
 
-          await this.repo.update<MotorMake, Partial<MotorMake>>(
-            'motorMake',
-            { id: make.id },
-            {
-              isDeleted: true,
-              isActive: false,
-            }
-          );
+      //     await this.repo.update<MotorMake, Partial<MotorMake>>(
+      //       'motorMake',
+      //       { id: make.id },
+      //       {
+      //         isDeleted: true,
+      //         isActive: false,
+      //       }
+      //     );
 
-          this.logger.info(
-            { action: 'DELETE_MAKE_SUCCESS', ids: foundIds },
-            'Make(s) marked as deleted successfully',
-          );
-          await this.auditHelper.log({
-            entityTypeId: 'motorMake',
-            entityId: foundIds.join(','),
-            actionDesc: 'DELETE',
-            sourceService: 'master-management-svc',
-            severity: 'INFO',
-            deltaData: { deletedIds: foundIds },
-            requestId: meta?.requestId,
-            correlationId: meta?.correlationId,
-            ipAddress: meta?.ipAddress,
-            userAgent: meta?.userAgent,
-            performedByName: meta?.username,
-            performedBy: meta?.createdBy,
-            eventCategory: 'DOMAIN',
-          }).catch(err => console.error('Audit log failed', err));
-        } catch (error) {
-          this.logger.error(
-            `Error deleting make ${make.id}: ${error.message}`,
-            error.stack
-          );
+      //     this.logger.info(
+      //       { action: 'DELETE_MAKE_SUCCESS', ids: foundIds },
+      //       'Make(s) marked as deleted successfully',
+      //     );
+      //     await this.auditHelper.log({
+      //       entityTypeId: 'motorMake',
+      //       entityId: foundIds.join(','),
+      //       actionDesc: 'DELETE',
+      //       sourceService: 'master-management-svc',
+      //       severity: 'INFO',
+      //       deltaData: { deletedIds: foundIds },
+      //       requestId: meta?.requestId,
+      //       correlationId: meta?.correlationId,
+      //       ipAddress: meta?.ipAddress,
+      //       userAgent: meta?.userAgent,
+      //       performedByName: meta?.username,
+      //       performedBy: meta?.createdBy,
+      //       eventCategory: 'DOMAIN',
+      //     }).catch(err => console.error('Audit log failed', err));
+      //   } catch (error) {
+      //     this.logger.error(
+      //       `Error deleting make ${make.id}: ${error.message}`,
+      //       error.stack
+      //     );
+      //   }
+      // }
+      await this.repo.updateMany(
+        'motorMake',
+        { id: { in: foundIds } },
+        {
+          isDeleted: true,
+          deletedAt: new Date(),
+          deletedBy: meta?.createdBy,
         }
-      }
-
+      );
       return {
         message: `Successfully deleted ${foundIds.length} make(s).`,
         deletedIds: foundIds,
@@ -820,7 +828,7 @@ export class MmvService {
       throw error;
     }
   }
-  
+
   async deleteModel(ids: string[] | string, meta?: any) {
     try {
 

@@ -2,13 +2,9 @@ import { Injectable } from "@nestjs/common";
 import { MappingHandler } from "../transform/mapping.handler";
 import {
   parseInput,
-  validateNoExtraFieldsStrict,
-  validateRequiredFields,
 } from "../transform/schema.handler";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 import { DataTransformerService } from "@app/shared/data-transformers/data-tranformer.service";
-import { getValue } from "../transform/utils/path-utils";
-import { validateDataType } from "../transform/utils/datatype.handler";
 import { ValidationHandler } from "../validation-handler/validation.handler";
 
 /* ======= TYPES ======= */
@@ -232,6 +228,7 @@ export class TransformService {
     // Use real incoming internalData in prod; here we assume it's passed in
     // Parse SOAP if required and validate required fields
     internalData = parseInput(internalData);
+    console.log(internalData,"nbnbbhbhb")
     const schemaRes = await this.safeCall<SchemaResponse>(
       () =>
         mappings.dataDirection === "request"
