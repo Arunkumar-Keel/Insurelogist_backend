@@ -1,4 +1,5 @@
 FROM node:20-alpine AS development
+RUN apk add --no-cache netcat-openbsd wget
 WORKDIR /usr/src/ipl
 
 ENV PNPM_HOME="/pnpm"

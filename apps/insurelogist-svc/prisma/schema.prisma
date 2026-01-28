@@ -206,6 +206,7 @@ model Lead {
   dateOfBirth     DateTime? @map("date_of_birth")
   sourceTypeId    String    @map("source_type_id")
   pospId          String?    @map("posp_id")
+  pospType        String?    @map("posp_type")
   statusId        String    @map("status_id")
   statusUpdatedAt DateTime? @map("status_updated_at")
   gProductId      String    @map("g_product_id")
@@ -253,6 +254,7 @@ model Lead {
   @@index([statusUpdatedAt])
   @@index([statusId, gProductId, gSubProductId])
   @@index([pospId, statusId])
+  @@index([pospId, pospType])
   @@index([statusId, createdAt])
   @@map("leads")
 }

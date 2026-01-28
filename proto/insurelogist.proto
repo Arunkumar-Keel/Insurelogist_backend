@@ -206,6 +206,8 @@ optional  string authToken = 20;
   RequestMetadata meta =21;
   repeated Contact contacts = 23;
   posp posp=24;
+    optional string pospType=25;
+
   
 }
 message posp{

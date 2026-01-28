@@ -1,7 +1,7 @@
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import { ClientsProviderAsyncOptions, Transport } from "@nestjs/microservices";
 import { join } from "path";
-import { GRPC_CHANNEL_OPTIONS } from "@app/shared";
+import { GRPC_CLIENT_OPTIONS } from "@app/shared";
 
 export interface GrpcRegistrationConfig {
   name: string;
@@ -72,7 +72,7 @@ export function createGrpcRegistrations(): ClientsProviderAsyncOptions[] {
           configService.get<string>(config.hostEnvVar) || config.defaultHost;
         const port =
           configService.get<string>(config.portEnvVar) || config.defaultPort;
-        const url = `${host}:${port}`;
+        const url = `dns:///${host}:${port}`;
 
         return {
           transport: Transport.GRPC,
@@ -80,8 +80,7 @@ export function createGrpcRegistrations(): ClientsProviderAsyncOptions[] {
             package: config.packageName,
             protoPath: join(process.cwd(), `proto/${config.protoFileName}`),
             url,
-            channelOptions: GRPC_CHANNEL_OPTIONS,
-            connectTimeout: 10_000
+            channelOptions: GRPC_CLIENT_OPTIONS
           },
         };
       },

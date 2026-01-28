@@ -1,23 +1,65 @@
-export const GRPC_CHANNEL_OPTIONS = {
-
-  "grpc.keepalive_time_ms": 30000,
-  "grpc.keepalive_timeout_ms": 10000,
-  "grpc.keepalive_permit_without_calls": true,
-  "grpc.http2.max_pings_without_data": 0,
-  "grpc.http2.min_time_between_pings_ms": 10000,
-  "grpc.max_idle_time_ms": 300000,
-  "grpc.max_connection_age_ms": 600000,
-  "grpc.max_connection_age_grace_ms": 30000,
-  "grpc.max_concurrent_streams": 100,
-  "grpc.max_receive_message_length": 4 * 1024 * 1024,
-  "grpc.max_send_message_length": 4 * 1024 * 1024,
-  "grpc.enable_retries": 1
-};
-
 export const GRPC_SERVER_KEEPALIVE_OPTIONS = {
   http2MinTimeBetweenPingsMs: 10000,
   http2PingIntervalMs: 30000,
   http2MaxPingsWithoutData: 0,
   http2MinPingIntervalWithoutDataMs: 5000,
   keepaliveTimeoutMs: 10000,
+};
+
+export const GRPC_CLIENT_OPTIONS = {
+  "grpc.keepalive_time_ms": 10000,
+  "grpc.keepalive_timeout_ms": 5000,
+  "grpc.keepalive_permit_without_calls": 1,
+  "grpc.dns_min_time_between_resolutions_ms": 10000,
+  "grpc.dns_failures_to_trigger_fallback": 1,
+
+  "grpc.max_idle_time_ms": 30000,
+  "grpc.max_connection_age_ms": 300000,
+  "grpc.max_connection_age_grace_ms": 5000,
+
+  "grpc.initial_reconnect_backoff_ms": 1000,
+  "grpc.max_reconnect_backoff_ms": 10000,
+  "grpc.min_reconnect_backoff_ms": 1000,
+
+  "grpc.http2.min_time_between_pings_ms": 10000,
+  "grpc.http2.max_pings_without_data": 0,
+
+  "grpc.max_concurrent_streams": 500,
+  "grpc.max_receive_message_length": 4 * 1024 * 1024,
+  "grpc.max_send_message_length": 4 * 1024 * 1024,
+
+  "grpc.enable_retries": 1,
+  "grpc.service_config": JSON.stringify({
+    loadBalancingConfig: [{ round_robin: {} }],
+    methodConfig: [
+      {
+        name: [{}],
+        retryPolicy: {
+          maxAttempts: 4,
+          initialBackoff: "0.1s",
+          maxBackoff: "1s",
+          backoffMultiplier: 2,
+          retryableStatusCodes: [
+            "UNAVAILABLE",
+            "RESOURCE_EXHAUSTED",
+            "INTERNAL",
+          ],
+        },
+        timeout: "30s",
+      },
+    ],
+  }),
+};
+
+
+export const GRPC_SERVER_OPTIONS = {
+  "grpc.keepalive_time_ms": 10000,
+  "grpc.keepalive_timeout_ms": 5000,
+  "grpc.keepalive_permit_without_calls": 1,
+  "grpc.max_connection_idle_ms": 60000,
+  "grpc.max_connection_age_ms": 300000,
+  "grpc.max_connection_age_grace_ms": 5000,
+  "grpc.http2.min_time_between_pings_ms": 10000,
+  "grpc.http2.max_pings_without_data": 0,
+  "grpc.max_concurrent_streams": 500
 };

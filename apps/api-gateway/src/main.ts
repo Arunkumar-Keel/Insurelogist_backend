@@ -1,3 +1,13 @@
+process.on("unhandledRejection", (reason) => {
+  console.error("[API_ENGINE] UNHANDLED REJECTION", reason);
+  process.exit(1);
+});
+
+process.on("uncaughtException", (error) => {
+  console.error("[API_ENGINE] UNCAUGHT EXCEPTION", error);
+  process.exit(1);
+});
+
 import { NestFactory } from "@nestjs/core";
 import { ApiGatewayModule } from "./api-gateway.module";
 import { GlobalResponseInterceptor, GlobalExceptionFilter } from "@app/shared";
@@ -15,10 +25,18 @@ import { join } from "path";
 
 async function bootstrap() {
   const app = await NestFactory.create(ApiGatewayModule);
+  const configService = app.get(ConfigService);
+
+  const rawOrigins = configService.get<string>("ALLOWED_ORIGINS");
+  const origins =
+    rawOrigins && rawOrigins.trim().length > 0
+      ? rawOrigins.split(",").map((o) => o.trim())
+      : ["http://localhost:3000"];
 
   app.enableCors({
-    origin: "*",
-    methods: "GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS",
+    origin: origins,
+    credentials: true,
+    maxAge: 3600,
   });
 
   app.useGlobalPipes(
@@ -40,7 +58,7 @@ async function bootstrap() {
           errors: detailedErrors,
         });
       },
-    })
+    }),
   );
 
   app.useGlobalInterceptors(app.get(HttpLoggingInterceptor));
@@ -59,10 +77,9 @@ async function bootstrap() {
     ],
   });
 
-  const configService = app.get(ConfigService);
   const port = configService.get<number>("PORT") ?? 3000;
 
-  SwaggerDocumentationConfig.setupSwagger(app);
+  SwaggerDocumentationConfig.setupSwagger(app, configService);
 
   await app.listen(port);
   console.log(`API Gateway running at http://localhost:${port}`);

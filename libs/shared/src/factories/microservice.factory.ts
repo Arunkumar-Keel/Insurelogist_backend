@@ -4,7 +4,7 @@ import { ConfigService } from "@nestjs/config";
 import { join } from "path";
 import { cwd } from "process";
 import { PrismaExceptionFilter } from "@app/shared/helpers/prisma-error.helper";
-import { GRPC_SERVER_KEEPALIVE_OPTIONS } from "@app/shared";
+import { GRPC_SERVER_KEEPALIVE_OPTIONS, GRPC_SERVER_OPTIONS } from "@app/shared";
 import { getGrpcRegistration } from "@app/shared/grpc/client/grpc-registrations";
 
 export interface MicroserviceConfig {
@@ -38,6 +38,7 @@ export async function createGrpcMicroservice(config: MicroserviceConfig) {
           defaults: true,
           longs: String,
         },        
+        channelOptions: GRPC_SERVER_OPTIONS,
         keepalive: GRPC_SERVER_KEEPALIVE_OPTIONS,
       },
     }

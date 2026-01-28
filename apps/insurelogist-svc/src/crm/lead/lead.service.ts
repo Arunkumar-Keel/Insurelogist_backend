@@ -1,5 +1,5 @@
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
-import { Inject, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../../prisma-service/prisma.service";
 import { ResponseFactory } from "@app/shared";
 import { KeyValueStore } from "../key-value-store/interface/key-value-store.interface";
@@ -8,63 +8,152 @@ import { buildQueryOptions } from "@app/shared/utils/query-utils";
 import { HttpService } from "@nestjs/axios";
 import { lastValueFrom } from "rxjs";
 import { safe } from "@app/shared/utils/safe-execute";
-import type { Logger } from 'pino';
-import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 
 @Injectable()
 export class LeadService {
+  private readonly repo: RepositoryService;
 
   constructor(
+    private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
-    private readonly repo: RepositoryService,
     private readonly httpService: HttpService,
-    private readonly auditHelper: AuditPublisher,
-    @Inject('LOGGER') private readonly logger: Logger,
-  ) { }
+  ) {
+    this.repo = new RepositoryService(prisma);
+  }
+  private getPospUrl(pospType: string, pospId: string): string {
+    const baseUrl = process.env.POSP_API_URL;
 
-  async getPospData(pospId?: string, token?: string) {
-    if (!pospId) return null;
+    switch (pospType) {
+      case "posp":
+        return `${baseUrl}/posp/${pospId}/`;
 
-    const url = `${process.env.POSP_API_URL}/${pospId}/`;
+      case "insposp":
+        return `${baseUrl}/parent/${pospId}/`;
+
+      case "inschildposp":
+        return `${baseUrl}/child/${pospId}/`;
+
+      default:
+        throw ResponseFactory.badRequest(`Invalid pospType: ${pospType}`);
+    }
+  }
+
+  async getPospData(pospId?: string, pospType?: string, token?: string) {
+    if (!pospId || !pospType) return null;
+
+    const url = this.getPospUrl(pospType, pospId);
+
     try {
       const response = await lastValueFrom(
         this.httpService.get(url, {
           headers: token ? { Authorization: token } : undefined,
-        })
+        }),
       );
+
       return response?.data?.data ?? null;
     } catch (error) {
       return null;
     }
   }
 
-  async validatePospId(pospId?: string, token?: string) {
-    if (!pospId) return;
+  async validatePospId(pospId?: string, pospType?: string, token?: string) {
+    if (!pospId || !pospType) return;
 
-    const url = `${process.env.POSP_API_URL}/${pospId}/`;
+    const url = this.getPospUrl(pospType, pospId);
+
     try {
       const response = await lastValueFrom(
         this.httpService.get(url, {
           headers: token ? { Authorization: token } : undefined,
-        })
+        }),
       );
+
       const posp = response?.data?.data;
       if (!posp?.id) {
-        return ResponseFactory.notFound(`POSP ID ${pospId} not found`);
+        return ResponseFactory.notFound(
+          `${pospType.toUpperCase()} ID ${pospId} not found`,
+        );
       }
 
       return response.data;
     } catch (error) {
-      throw ResponseFactory.badRequest(`Failed to validate POSP ID ${pospId}`);
+      throw ResponseFactory.badRequest(
+        `Failed to validate ${pospType.toUpperCase()} ID ${pospId}`,
+      );
+    }
+  }
+
+  // private mapPosp(posps: any, pospType: string) {
+  //   if (!posps) return null;
+
+  //   return {
+  //     id: posps.id,
+  //     code: posps.code || posps.parent_id || posps.child_id,
+  //     name:
+  //       [posps.first_name, posps.last_name].filter(Boolean).join(" ") ||
+  //       posps.branch_name ||
+  //       posps.institution_name,
+  //     email:
+  //       posps.email || posps.reporting_to_details?.email || posps.email_address,
+  //     mobile:
+  //       posps.mobile ||
+  //       posps.reporting_to_details?.contact_number ||
+  //       posps.contact_number,
+  //   };
+  // }
+
+  private mapPosp(posps: any, pospType: string) {
+    if (!posps) return null;
+
+    // console.log("Mapping POSP:", posps, pospType);
+
+    switch (pospType) {
+      case "posp":
+        return {
+          id: String(posps.id),
+          code: posps.code,
+          name: [posps.first_name, posps.last_name].filter(Boolean).join(" "),
+          email: posps.email ?? "",
+          mobile: posps.mobile ?? "",
+        };
+
+      case "insposp":
+        return {
+          id: String(posps.id),
+          code: posps.parent_id,
+          name: posps.institution_name,
+          email: posps.email_address,
+          mobile: posps.contact_number,
+        };
+
+      case "inschildposp":
+        return {
+          id: String(posps.id),
+          code: posps.child_id,
+          name: posps.branch_name,
+          email: "",
+          mobile: "",
+        };
+
+      default:
+        return {
+          id: String(posps.id),
+          code: posps.code ?? "",
+          name: "",
+          email: "",
+          mobile: "",
+        };
     }
   }
 
   async createLead(dto: any, meta?: any) {
     try {
-      if (dto.pospId) {
-        await this.validatePospId(dto.pospId, dto.authToken);
+      // if (dto.pospId) {
+      //   await this.validatePospId(dto.pospId, dto.authToken);
+      // }
+      if (dto.pospId && dto.pospType) {
+        await this.validatePospId(dto.pospId, dto.pospType, dto.authToken);
       }
-
       let statusId = dto.statusId;
       let sourceTypeId = dto.sourceTypeId;
 
@@ -82,7 +171,7 @@ export class LeadService {
       if (!statusId) {
         const statusKv = await this.repo.findFirst<KeyValueStore>(
           "keyValueStore",
-          { code: "NEW", isDeleted: false }
+          { code: "NEW", isDeleted: false },
         );
         if (!statusKv) {
           return ResponseFactory.notFound("Default Status key value not found");
@@ -111,7 +200,7 @@ export class LeadService {
           "GetGeneralKeyValueStore",
           { id: dto.gProductId },
           "general Key Value Store",
-          { returnData: false }
+          { returnData: false },
         );
       }
 
@@ -121,7 +210,7 @@ export class LeadService {
           "GetGeneralKeyValueStore",
           { id: dto.gSubProductId },
           "general Key Value Store",
-          { returnData: false }
+          { returnData: false },
         );
       }
 
@@ -136,8 +225,8 @@ export class LeadService {
                 "GetGeneralCity",
                 { id: addr.gCityId },
                 "general city",
-                { returnData: false }
-              )
+                { returnData: false },
+              ),
             );
           }
 
@@ -148,8 +237,8 @@ export class LeadService {
                 "GetGeneralPincode",
                 { id: addr.gPincodeId },
                 "general pincode",
-                { returnData: false }
-              )
+                { returnData: false },
+              ),
             );
           }
           let addressType: any = null;
@@ -159,11 +248,11 @@ export class LeadService {
               {
                 id: addr.addressTypeId,
                 isDeleted: false,
-              }
+              },
             );
             if (!addressType) {
               return ResponseFactory.notFound(
-                `Address Type with id ${addr.addressTypeId} not found`
+                `Address Type with id ${addr.addressTypeId} not found`,
               );
             }
           }
@@ -180,6 +269,7 @@ export class LeadService {
           : null,
         sourceTypeId,
         pospId: dto.pospId,
+        pospType: dto.pospType,
         statusId,
         gProductId: dto.gProductId,
         gSubProductId: dto.gSubProductId,
@@ -217,7 +307,7 @@ export class LeadService {
               latitude: parseFloat(addr.latitude),
               longitude: parseFloat(addr.longitude),
               createdBy: meta?.createdBy,
-            }
+            },
           );
 
           await this.repo.create("addressMapping", {
@@ -244,27 +334,7 @@ export class LeadService {
 
         await this.repo.createMany("contact", contacts);
       }
-      await this.auditHelper
-        .log({
-          entityTypeId: 'lead',
-          entityId: dto.id,
-          actionDesc: 'CREATE',
-          sourceService: 'insurelogist-svc',
-          severity: 'INFO',
-          deltaData: {
-            ...lead,
-            sourceType,
-            status,
-            contacts,
-          },
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-          performedByName: meta?.username,
-          performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
-        })
+
       return {
         ...lead,
         sourceType,
@@ -272,24 +342,6 @@ export class LeadService {
         contacts,
       };
     } catch (error) {
-      await this.auditHelper
-        .log({
-          entityTypeId: 'lead',
-          actionDesc: 'CREATE',
-          sourceService: 'insurelogist-svc',
-          severity: 'ERROR',
-          metadata: { error: error.message, stack: error.stack },
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-          performedByName: meta?.username,
-          performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
-        })
-        .catch((err) =>
-          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
-        );
       console.error("Lead creation failed:", error);
       throw error;
     }
@@ -314,7 +366,7 @@ export class LeadService {
       if (!statusId) {
         const statusKv = await this.repo.findFirst<KeyValueStore>(
           "keyValueStore",
-          { code: "NEW", isDeleted: false }
+          { code: "NEW", isDeleted: false },
         );
         if (!statusKv) {
           return ResponseFactory.notFound("Default Status key value not found");
@@ -343,7 +395,7 @@ export class LeadService {
           "GetGeneralKeyValueStore",
           { id: dto.gProductId },
           "general Key Value Store",
-          { returnData: false }
+          { returnData: false },
         );
       }
 
@@ -353,7 +405,7 @@ export class LeadService {
           "GetGeneralKeyValueStore",
           { id: dto.gSubProductId },
           "general Key Value Store",
-          { returnData: false }
+          { returnData: false },
         );
       }
 
@@ -368,8 +420,8 @@ export class LeadService {
                 "GetGeneralCity",
                 { id: addr.gCityId },
                 "general city",
-                { returnData: false }
-              )
+                { returnData: false },
+              ),
             );
           }
 
@@ -380,8 +432,8 @@ export class LeadService {
                 "GetGeneralPincode",
                 { id: addr.gPincodeId },
                 "general pincode",
-                { returnData: false }
-              )
+                { returnData: false },
+              ),
             );
           }
 
@@ -397,6 +449,7 @@ export class LeadService {
           : null,
         sourceTypeId,
         pospId: dto.pospId,
+        pospType: dto.pospType,
         statusId,
         gProductId: dto.gProductId,
         gSubProductId: dto.gSubProductId,
@@ -433,7 +486,7 @@ export class LeadService {
               latitude: parseFloat(addr.latitude),
               longitude: parseFloat(addr.longitude),
               createdBy: meta?.createdBy,
-            }
+            },
           );
 
           await this.repo.create("addressMapping", {
@@ -481,7 +534,13 @@ export class LeadService {
       });
       if (!existingLead) return ResponseFactory.notFound("Lead not found");
 
-      if (dto.pospId) await this.validatePospId(dto.pospId, dto.authToken);
+      // if (dto.pospId) await this.validatePospId(dto.pospId, dto.authToken);
+      const finalPospId = dto.pospId ?? existingLead.pospId;
+      const finalPospType = dto.pospType ?? existingLead.pospType;
+
+      if (finalPospId && finalPospType) {
+        await this.validatePospId(finalPospId, finalPospType, dto.authToken);
+      }
 
       if (dto.dispositionId) {
         const disposition = await this.repo.findFirst("keyValueStore", {
@@ -517,7 +576,7 @@ export class LeadService {
               "GetGeneralCity",
               { id: addr.gCityId },
               "general city",
-              { returnData: false }
+              { returnData: false },
             );
           }
           if (addr.gPincodeId) {
@@ -526,7 +585,7 @@ export class LeadService {
               "GetGeneralPincode",
               { id: addr.gPincodeId },
               "general pincode",
-              { returnData: false }
+              { returnData: false },
             );
           }
           if (addr.addressTypeId) {
@@ -536,7 +595,7 @@ export class LeadService {
             });
             if (!addressType) {
               return ResponseFactory.notFound(
-                `Address Type ${addr.addressTypeId} not found`
+                `Address Type ${addr.addressTypeId} not found`,
               );
             }
           }
@@ -554,6 +613,7 @@ export class LeadService {
             : existingLead.dateOfBirth,
           sourceTypeId: dto.sourceTypeId ?? existingLead.sourceTypeId,
           pospId: dto.pospId ?? existingLead.pospId,
+          pospType: dto.pospType ?? existingLead.pospType,
           statusId: dto.statusId ?? existingLead.statusId,
           gProductId: dto.gProductId ?? existingLead.gProductId,
           gSubProductId: dto.gSubProductId ?? existingLead.gSubProductId,
@@ -562,7 +622,7 @@ export class LeadService {
           isActive: dto.isActive ?? existingLead.isActive,
           updatedAt: new Date(),
           updatedBy: meta?.createdBy,
-        }
+        },
       );
 
       const updatedAddresses: any[] = [];
@@ -596,7 +656,7 @@ export class LeadService {
             address = await this.repo.update(
               "address",
               { id: addr.id },
-              updateData
+              updateData,
             );
           } else {
             address = await this.repo.create("address", {
@@ -619,7 +679,7 @@ export class LeadService {
               entityId: id,
               entityTypeId,
               isDeleted: false,
-            }
+            },
           );
 
           if (!mappingExists) {
@@ -650,7 +710,7 @@ export class LeadService {
                 isActive: c.isActive ?? true,
                 updatedAt: new Date(),
                 updatedBy: meta?.createdBy,
-              }
+              },
             );
           } else {
             contact = await this.repo.create("contact", {
@@ -666,55 +726,13 @@ export class LeadService {
           updatedContacts.push(contact);
         }
       }
-      await this.auditHelper
-        .log({
-          entityTypeId: 'lead',
-          entityId: id,
-          actionDesc: 'UPDATE',
-          sourceService: 'insurelogist-svc',
-          severity: 'INFO',
-          fullAfterData: {
-            ...updatedLead,
-            addresses: updatedAddresses,
-            contacts: updatedContacts,
-          },
-          fullBeforeData: existingLead,
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-          performedByName: meta?.username,
-          performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
-        })
-        .catch((err) =>
-          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
-        );
+
       return {
         ...updatedLead,
         addresses: updatedAddresses,
         contacts: updatedContacts,
       };
     } catch (error) {
-      await this.auditHelper
-        .log({
-          entityTypeId: 'lead',
-          entityId: id,
-          actionDesc: 'UPDATE',
-          sourceService: 'insurelogist-svc',
-          severity: 'ERROR',
-          metadata: { error: error.message, stack: error.stack },
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-          performedByName: meta?.username,
-          performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
-        })
-        .catch((err) =>
-          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
-        );
       console.error("Lead update failed:", error);
       throw error;
     }
@@ -722,46 +740,38 @@ export class LeadService {
 
   async getLead(id: string, meta?: any) {
     try {
-      const lead = await this.repo.findActiveById<any>("lead",
-        id,
-      );
+      const lead = await this.repo.findActiveById<any>("lead", id);
 
       if (!lead) {
         return ResponseFactory.notFound("Lead not found");
       }
-
       const posps = lead.pospId
-        ? await this.getPospData(lead.pospId, meta?.authorization)
+        ? await this.getPospData(
+            lead.pospId,
+            lead.pospType,
+            meta?.authorization,
+          )
         : null;
-
-      const posp = posps
-        ? {
-          id: posps.id,
-          code: posps.code,
-          name: [posps.first_name, posps.last_name].filter(Boolean).join(" "),
-          email: posps.email,
-          mobile: posps.mobile,
-        }
-        : null;
+      const posp = this.mapPosp(posps, lead.pospType);
 
       const [sourceType, status, disposition] = await Promise.all([
         lead.sourceTypeId
           ? this.repo.findFirst<any>("keyValueStore", {
-            id: lead.sourceTypeId,
-            isDeleted: false,
-          })
+              id: lead.sourceTypeId,
+              isDeleted: false,
+            })
           : null,
         lead.statusId
           ? this.repo.findFirst<any>("keyValueStore", {
-            id: lead.statusId,
-            isDeleted: false,
-          })
+              id: lead.statusId,
+              isDeleted: false,
+            })
           : null,
         lead.dispositionId
           ? this.repo.findFirst<any>("keyValueStore", {
-            id: lead.statusId,
-            isDeleted: false,
-          })
+              id: lead.dispositionId,
+              isDeleted: false,
+            })
           : null,
       ]);
 
@@ -769,25 +779,25 @@ export class LeadService {
       const [gProduct, gSubProduct] = await Promise.all([
         lead.gProductId
           ? safe(
-            this.grpcValidator.verify(
-              "masters",
-              "GetGeneralKeyValueStore",
-              { id: lead.gProductId },
-              "product",
-              { returnData: true }
+              this.grpcValidator.verify(
+                "masters",
+                "GetGeneralKeyValueStore",
+                { id: lead.gProductId },
+                "product",
+                { returnData: true },
+              ),
             )
-          )
           : null,
         lead.gSubProductId
           ? safe(
-            this.grpcValidator.verify(
-              "masters",
-              "GetGeneralKeyValueStore",
-              { id: lead.gSubProductId },
-              "product",
-              { returnData: true }
+              this.grpcValidator.verify(
+                "masters",
+                "GetGeneralKeyValueStore",
+                { id: lead.gSubProductId },
+                "product",
+                { returnData: true },
+              ),
             )
-          )
           : null,
       ]);
 
@@ -816,31 +826,31 @@ export class LeadService {
         const [gCity, gPincode, addressType] = await Promise.all([
           addr.gCityId
             ? safe(
-              this.grpcValidator.verify(
-                "masters",
-                "GetGeneralCity",
-                { id: addr.gCityId },
-                "city",
-                { returnData: true }
+                this.grpcValidator.verify(
+                  "masters",
+                  "GetGeneralCity",
+                  { id: addr.gCityId },
+                  "city",
+                  { returnData: true },
+                ),
               )
-            )
             : null,
           addr.gPincodeId
             ? safe(
-              this.grpcValidator.verify(
-                "masters",
-                "GetGeneralPincode",
-                { id: addr.gPincodeId },
-                "pincode",
-                { returnData: true }
+                this.grpcValidator.verify(
+                  "masters",
+                  "GetGeneralPincode",
+                  { id: addr.gPincodeId },
+                  "pincode",
+                  { returnData: true },
+                ),
               )
-            )
             : null,
           addr.addressTypeId
             ? this.repo.findFirst<KeyValueStore>("keyValueStore", {
-              id: addr.addressTypeId,
-              isDeleted: false,
-            })
+                id: addr.addressTypeId,
+                isDeleted: false,
+              })
             : null,
         ]);
 
@@ -868,46 +878,8 @@ export class LeadService {
       const contacts = await this.repo.findAll<any>("contact", {
         where: { entityId: id, entityTypeId: entity.id, isDeleted: false },
       });
-      if (meta?.authorization) {
-        await this.auditHelper.log({
-          entityTypeId: 'lead',
-          entityId: id,
-          actionDesc: 'VIEW',
-          sourceService: 'insurelogist-svc',
-          severity: 'INFO',
-          deltaData: {
-            id: lead.id,
-            firstName: lead.firstName,
-            lastName: lead.lastName,
-            dateOfBirth: lead.dateOfBirth,
-            pospId: lead.pospId,
-            posp,
-            dispositionId: lead.dispositionId,
-            disposition,
-            sourceTypeId: lead.sourceTypeId,
-            statusId: lead.statusId,
-            gProductId: lead.gProductId,
-            gSubProductId: lead.gSubProductId,
-            remarks: lead.remarks,
-            isActive: lead.isActive,
-            createdAt: lead.createdAt,
-            updatedAt: lead.updatedAt,
-            sourceType,
-            status,
-            gProduct,
-            gSubProduct,
-            addresses,
-            contacts,
-          },
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-          performedByName: meta?.username,
-          performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
-        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      } return {
+
+      return {
         id: lead.id,
         firstName: lead.firstName,
         lastName: lead.lastName,
@@ -932,31 +904,6 @@ export class LeadService {
         contacts,
       };
     } catch (error) {
-      if (meta?.authorization) {
-        await this.auditHelper
-          .log({
-            entityTypeId: 'lead',
-            entityId: id,
-            actionDesc: 'VIEW',
-            sourceService: 'insurelogist-svc',
-            severity: 'ERROR',
-            metadata: { error: error.message, stack: error.stack },
-            requestId: meta?.requestId,
-            correlationId: meta?.correlationId,
-            ipAddress: meta?.ipAddress,
-            userAgent: meta?.userAgent,
-            performedByName: meta?.username,
-            performedBy: meta?.createdBy,
-            eventCategory: 'DOMAIN',
-          })
-          .catch((err) =>
-            this.logger.error({
-              action: 'AUDIT_LOG_FAILED',
-              error: err.message,
-            })
-          );
-      }
-
       console.error("Get lead failed:", error);
       throw error;
     }
@@ -1000,9 +947,9 @@ export class LeadService {
 
       const addressMappings = entityTypeId
         ? await this.repo.findAll<any>("addressMapping", {
-          where: { entityId: { in: leadIds }, entityTypeId },
-          include: { address: true },
-        })
+            where: { entityId: { in: leadIds }, entityTypeId },
+            include: { address: true },
+          })
         : [];
 
       const validItems: any[] = [];
@@ -1012,7 +959,7 @@ export class LeadService {
          ADDRESS VALIDATION (COMMON FOR DROPDOWN & NORMAL)
       ===================================================== */
         const leadAddresses = addressMappings.filter(
-          (m) => m.entityId === lead.id && m.address
+          (m) => m.entityId === lead.id && m.address,
         );
 
         let invalidLead = false;
@@ -1027,7 +974,7 @@ export class LeadService {
                 "GetGeneralCity",
                 { id: addr.gCityId },
                 "city",
-                { returnData: false }
+                { returnData: false },
               );
             }
 
@@ -1037,7 +984,7 @@ export class LeadService {
                 "GetGeneralPincode",
                 { id: addr.gPincodeId },
                 "pincode",
-                { returnData: false }
+                { returnData: false },
               );
             }
           } catch {
@@ -1058,7 +1005,7 @@ export class LeadService {
               "GetGeneralKeyValueStore",
               { id: lead.gProductId },
               "product",
-              { returnData: false }
+              { returnData: false },
             );
           }
 
@@ -1068,7 +1015,7 @@ export class LeadService {
               "GetGeneralKeyValueStore",
               { id: lead.gSubProductId },
               "sub product",
-              { returnData: false }
+              { returnData: false },
             );
           }
         } catch {
@@ -1094,59 +1041,64 @@ export class LeadService {
         const [sourceType, status, disposition] = await Promise.all([
           lead.sourceTypeId
             ? this.repo.findFirst<any>("keyValueStore", {
-              id: lead.sourceTypeId,
-              isDeleted: false,
-            })
+                id: lead.sourceTypeId,
+                isDeleted: false,
+              })
             : null,
           lead.statusId
             ? this.repo.findFirst<any>("keyValueStore", {
-              id: lead.statusId,
-              isDeleted: false,
-            })
+                id: lead.statusId,
+                isDeleted: false,
+              })
             : null,
           lead.dispositionId
             ? this.repo.findFirst<any>("keyValueStore", {
-              id: lead.dispositionId,
-              isDeleted: false,
-            })
+                id: lead.dispositionId,
+                isDeleted: false,
+              })
             : null,
         ]);
 
         const [gProduct, gSubProduct] = await Promise.all([
           lead.gProductId
             ? safe(
-              this.grpcValidator.verify(
-                "masters",
-                "GetGeneralKeyValueStore",
-                { id: lead.gProductId },
-                "product",
-                { returnData: true }
+                this.grpcValidator.verify(
+                  "masters",
+                  "GetGeneralKeyValueStore",
+                  { id: lead.gProductId },
+                  "product",
+                  { returnData: true },
+                ),
               )
-            )
             : null,
 
           lead.gSubProductId
             ? safe(
-              this.grpcValidator.verify(
-                "masters",
-                "GetGeneralKeyValueStore",
-                { id: lead.gSubProductId },
-                "sub product",
-                { returnData: true }
+                this.grpcValidator.verify(
+                  "masters",
+                  "GetGeneralKeyValueStore",
+                  { id: lead.gSubProductId },
+                  "sub product",
+                  { returnData: true },
+                ),
               )
-            )
             : null,
         ]);
 
         const contacts = entityTypeId
           ? await this.repo.findAll<any>("contact", {
-            where: { entityId: lead.id, entityTypeId, isDeleted: false },
-          })
+              where: { entityId: lead.id, entityTypeId, isDeleted: false },
+            })
           : [];
 
-        const posps = lead.pospId
-          ? await this.getPospData(lead.pospId, meta?.authorization)
-          : null;
+        const posps =
+          lead.pospId && lead.pospType
+            ? await this.getPospData(
+                lead.pospId,
+                lead.pospType,
+                meta?.authorization,
+              )
+            : null;
 
         const validAddresses: any[] = [];
 
@@ -1156,31 +1108,31 @@ export class LeadService {
           const [gCity, gPincode, addressType] = await Promise.all([
             addr.gCityId
               ? safe(
-                this.grpcValidator.verify(
-                  "masters",
-                  "GetGeneralCity",
-                  { id: addr.gCityId },
-                  "city",
-                  { returnData: true }
+                  this.grpcValidator.verify(
+                    "masters",
+                    "GetGeneralCity",
+                    { id: addr.gCityId },
+                    "city",
+                    { returnData: true },
+                  ),
                 )
-              )
               : null,
             addr.gPincodeId
               ? safe(
-                this.grpcValidator.verify(
-                  "masters",
-                  "GetGeneralPincode",
-                  { id: addr.gPincodeId },
-                  "pincode",
-                  { returnData: true }
+                  this.grpcValidator.verify(
+                    "masters",
+                    "GetGeneralPincode",
+                    { id: addr.gPincodeId },
+                    "pincode",
+                    { returnData: true },
+                  ),
                 )
-              )
               : null,
             addr.addressTypeId
               ? this.repo.findFirst<any>("keyValueStore", {
-                id: addr.addressTypeId,
-                isDeleted: false,
-              })
+                  id: addr.addressTypeId,
+                  isDeleted: false,
+                })
               : null,
           ]);
 
@@ -1200,6 +1152,10 @@ export class LeadService {
           });
         }
 
+        const posp =
+          posps && lead.pospType ? this.mapPosp(posps, lead.pospType) : null;
+
+
         validItems.push({
           ...lead,
           sourceType,
@@ -1209,17 +1165,7 @@ export class LeadService {
           gSubProduct,
           addresses: validAddresses,
           contacts,
-          posp: posps
-            ? {
-              id: posps.id,
-              code: posps.code,
-              name: [posps.first_name, posps.last_name]
-                .filter(Boolean)
-                .join(" "),
-              email: posps.email,
-              mobile: posps.mobile,
-            }
-            : null,
+          posp: posp
         });
       }
 
@@ -1244,9 +1190,9 @@ export class LeadService {
         ? ids.filter(Boolean)
         : typeof ids === "string"
           ? ids
-            .split(",")
-            .map((id) => id.trim())
-            .filter(Boolean)
+              .split(",")
+              .map((id) => id.trim())
+              .filter(Boolean)
           : [];
 
       const existingLeads = await this.repo.findAll<any>("lead", {
@@ -1255,7 +1201,7 @@ export class LeadService {
 
       if (!existingLeads.length) {
         return ResponseFactory.notFound(
-          `Leads with IDs ${idArray.join(", ")} not found or already deleted`
+          `Leads with IDs ${idArray.join(", ")} not found or already deleted`,
         );
       }
 
@@ -1264,7 +1210,7 @@ export class LeadService {
 
       if (notFoundIds.length > 0) {
         return ResponseFactory.notFound(
-          `Leads with IDs ${notFoundIds.join(", ")} not found or already deleted`
+          `Leads with IDs ${notFoundIds.join(", ")} not found or already deleted`,
         );
       }
 
@@ -1276,46 +1222,15 @@ export class LeadService {
           deletedAt: new Date(),
           deletedBy: meta?.createdBy,
           updatedAt: new Date(),
-        }
-      );
-      await this.auditHelper.log({
-        entityTypeId: 'lead',
-        entityId: foundIds.join(','),
-        actionDesc: 'DELETE',
-        sourceService: 'insurelogist-svc',
-        severity: 'INFO',
-        deltaData: { deletedIds: foundIds },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      return ResponseFactory.success(
-        { deletedIds: foundIds },
-        "Lead deleted successfully"
+        },
       );
 
+      return ResponseFactory.success(
+        { deletedIds: foundIds },
+        "Lead deleted successfully",
+      );
     } catch (error) {
-      await this.auditHelper.log({
-        entityTypeId: 'lead',
-        entityId: Array.isArray(ids) ? ids.join(',') : ids,
-        actionDesc: 'DELETE',
-        sourceService: 'insurelogist-svc',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       throw error;
     }
   }
-
 }
