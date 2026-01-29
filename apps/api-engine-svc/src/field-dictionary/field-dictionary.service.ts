@@ -338,6 +338,7 @@ export class FieldDictionaryService {
         widgetType,
         fieldCategory,
       };
+      console.log(responseData,"mappedApiRegistry")
       if (meta?.authorization) {
         await this.auditHelper.log({
           entityTypeId: 'fieldDictionary',
