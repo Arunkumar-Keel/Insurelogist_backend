@@ -16,12 +16,13 @@ export class InsurerModelService {
 
   constructor(
     private readonly prisma: PrismaService,
-          private readonly repo: RepositoryService,
+    private readonly repo: RepositoryService,
 
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
 
-  ) {}
+  ) {
+  }
 
   private async fetchInsurersInBatch(ids: string[]): Promise<Map<string, any>> {
     if (ids.length === 0) return new Map();
@@ -180,48 +181,82 @@ export class InsurerModelService {
     return chunks;
   }
 
-async createModel(dto: CreateInsurerModelDto) {
+ async createModel(dto: CreateInsurerModelDto, meta?: any) {
   try {
     const { insurer, motorModel, insurerMake } =
       await this.validateRelatedEntities(dto);
 
-    const createData: CreateInsurerModelDto = {
+    const existing = await this.repo.findFirst("insurerModel", {
+      gInsurerId: dto.gInsurerId,
+      mModelId: dto.mModelId,
+      isDeleted: false,
+    });
+
+    if (existing) {
+      throw ResponseFactory.conflict(
+        "Insurer model already exists for this insurer and motor model"
+      );
+    }
+
+    const createData = {
       gInsurerId: dto.gInsurerId,
       mModelId: dto.mModelId,
       iMakeId: dto.iMakeId,
       code: dto.code,
       name: dto.name,
       isActive: dto.isActive,
+      createdBy: meta?.createdBy ?? null,
     };
-const existing = await this.repo.findFirst("insurerModel", {
-  
-    gInsurerId: dto.gInsurerId,
-    mModelId: dto.mModelId,
-    isDeleted: false,
-  
-});
 
-if (existing) {
-  throw ResponseFactory.conflict(
-    "Insurer model already exists for this insurer and motor model"
-  );
-}
-const created = await this.repo.create<any, any>(      "insurerModel",
-      createData
-    );
+    const created = await this.repo.create("insurerModel", createData) as any;
+
+    await this.auditHelper.log({
+      entityTypeId: 'insurerModel',
+      entityId: created.id,
+      actionDesc: "CREATE",
+      sourceService: "motor-insurance-svc",
+      severity: "INFO",
+      deltaData: {
+        ...created,
+        gInsurerName: insurer.companyName || null,
+        mModelName: motorModel.name || null,
+        iMakeName: insurerMake.name || null,
+      },
+      requestId: meta?.requestId,
+      correlationId: meta?.correlationId,
+      ipAddress: meta?.ipAddress,
+      userAgent: meta?.userAgent,
+      performedByName: meta?.username,
+      performedBy: meta?.createdBy,
+      eventCategory: 'DOMAIN',
+    }).catch(err => this.logger.error("Audit log failed", err));
 
     return {
       ...created,
       gInsurerName: insurer.companyName || null,
       mModelName: motorModel.name || null,
       iMakeName: insurerMake.name || null,
-      createdBy: insurerMake.createdBy || "user001",
     };
+
   } catch (error) {
-    ResponseFactory.error(error.message);
+    await this.auditHelper.log({
+      entityTypeId: 'insurerModel',
+      actionDesc: "CREATE",
+      sourceService: "motor-insurance-svc",
+      severity: "ERROR",
+      metadata: { error: error.message, stack: error.stack },
+      requestId: meta?.requestId,
+      correlationId: meta?.correlationId,
+      ipAddress: meta?.ipAddress,
+      userAgent: meta?.userAgent,
+      performedByName: meta?.username,
+      performedBy: meta?.createdBy,
+      eventCategory: 'DOMAIN',
+    }).catch(err => this.logger.error("Audit log failed", err));
+
+    throw error; 
   }
 }
-
 
 
   async getModel(id: string, meta?: any) {

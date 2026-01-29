@@ -19,6 +19,32 @@ export class CityService {
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
   ) { }
+private mapcountry(item: any) {
+    return {
+      id: item?.id,
+      districtId: item?.districtId,
+      name: item?.name,
+      displayName: item?.displayName,
+      isActive: item.isActive,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+      district:item?.district?{
+       id:item?.district?.id,
+       name:item?.district?.name,
+       displayName:item?.district?.displayName,
+       state:item?.district?.state?{
+   id:item?.district?.state?.id,
+      name:item?.district?.state?.name,
+   displayName:item?.district?.state?.displayName,
+
+       }:null
+
+      }:null,
+      createdBy:item?.createdBy,
+      updatedBy:item?.updatedBy,
+    }
+
+  }
 
   async createGeneralCity(dto: CreateGeneralCityDto, meta?: any) {
     try {
@@ -199,6 +225,7 @@ export class CityService {
           userAgent: meta?.userAgent,
         }).catch(err => console.error('Audit log failed', err));
       }
+      console.log(result,"result")
       return result;
     } catch (error) {
       this.logger.error(

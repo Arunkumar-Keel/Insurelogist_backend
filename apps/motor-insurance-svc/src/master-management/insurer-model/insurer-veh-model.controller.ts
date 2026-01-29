@@ -8,14 +8,15 @@ export class InsurerVehicleModelController {
   constructor(private readonly insurerModelService: InsurerModelService) {}
 
   @GrpcMethod('MotorInsuranceService', 'CreateInsurerModel')
-  async createInsurerModel(data: CreateInsurerModelDto ) {
+  async createInsurerModel(data: CreateInsurerModelDto & { meta?: any }) {
     const create = await this.insurerModelService.createModel(data);
     return {model : create}
   }
 
   @GrpcMethod('MotorInsuranceService', 'GetInsurerModel')
-  async getInsurerModel({ id }: { id: string }) {
-    const getById = await this.insurerModelService.getModel(id);
+  async getInsurerModel(payload: { id: string,meta?:any }) {
+        const { id, meta } = payload;
+    const getById = await this.insurerModelService.getModel(id,meta);
     return {model : getById}
 
   }

@@ -1,6 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CreateGeneralCountryDto, UpdateGeneralCountryDto } from './dto/country.dto';
-import { PrismaService } from '../../prisma/prisma.service';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { GeneralCountry } from './interface/country.interface';
@@ -14,13 +13,28 @@ import type { Logger } from 'pino';
 export class CountryService {
 
   constructor(
-    private readonly prisma: PrismaService,
     private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     private readonly fileUploadService: FileUploadService,
     @Inject('LOGGER') private readonly logger: Logger,
 
-  ) {}
+  ) { }
+
+  private mapcountry(item: any) {
+    return {
+      id: item?.id,
+      name: item?.name,
+      code: item?.code,
+      displayName: item?.displayName,
+      logo: item?.logo,
+      isActive: item.isActive,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+      createdBy:item?.createdBy,
+      updatedBy:item?.updatedBy,
+    }
+
+  }
 
   async createGeneralCountry(dto: CreateGeneralCountryDto, meta?: any) {
     try {
@@ -78,8 +92,9 @@ export class CountryService {
         requestId: meta?.requestId,
 
       });
+      const mappedCountry = this.mapcountry(newCountry);
 
-      return newCountry;
+      return mappedCountry;
     } catch (error) {
       await this.auditHelper.log({
         entityTypeId: 'generalCountry',
@@ -130,7 +145,9 @@ export class CountryService {
           userAgent: meta?.userAgent,
         }).catch(err => console.error('Audit log failed', err));
       }
-      return country;
+            const mappedCountry = this.mapcountry(country);
+
+      return mappedCountry;
     }
     catch (error) {
       this.logger.error(
@@ -203,8 +220,10 @@ export class CountryService {
       ]);
 
       const totalPages = Math.ceil(total / limit);
+      const mappedItems = items?.map(item => this.mapcountry(item)) ?? [];
+
       return {
-        items,
+        items:mappedItems,
         total,
         currentPage: page,
         totalPages,
@@ -268,7 +287,7 @@ export class CountryService {
 
       const finalName = dto.name ?? existing.name;
       const finalCode = dto.code ?? existing.code;
-      const displayName = finalCode ? `${finalName} - ${finalCode}` : finalName;
+      const displayName = finalCode ? `${finalName} (${finalCode})` : finalName;
 
       const updated = await this.repo.update<GeneralCountry, Partial<GeneralCountry>>(
         'generalCountry',
@@ -310,7 +329,9 @@ export class CountryService {
 
         })
         .catch(err => console.error('Audit log failed', err));
-      return updated;
+          const mappedCountry = this.mapcountry(updated);
+
+        return mappedCountry;
     }
     catch (error) {
 

@@ -1497,6 +1497,7 @@ message apiRegistry{
   string id=1;
   string name=2;
   string code=3;
+  string iRegistryId=4;
 }
 
 message updateApiEndPointRequest {
