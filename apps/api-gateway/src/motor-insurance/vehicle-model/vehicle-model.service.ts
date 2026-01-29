@@ -28,7 +28,8 @@ export class InsVehModelService implements OnModuleInit {
   }
 
   async createInsModel(dto: CreateInsurerModelDto, meta?: Record<string, any>) {
-    return await firstValueFrom(this.grpcService.CreateInsurerModel(dto, meta));
+    const payload = { ...dto, meta };
+    return await firstValueFrom(this.grpcService.CreateInsurerModel(payload));
   }
 
   async findById(id: string, meta?: Record<string, any>) {

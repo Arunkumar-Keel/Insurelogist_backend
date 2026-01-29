@@ -21,23 +21,34 @@ export class ApiOperationService {
     if (!item) return null;
 
     return {
-      id: item.id,
-      operationCode: item.operationCode,
-      pathTemplate: item.pathTemplate,
-      soapAction: item.soapAction,
-      version: item.version,
-      isActive: item.isActive,
-      headersConfig: item.headersConfig ? JSON.stringify(item.headersConfig) : null,
-      payloadExample: item.payloadExample ? JSON.stringify(item.payloadExample) : null,
-      apiRegistry: item.apiRegistry
-        ? { id: item.apiRegistry.id, name: item.apiRegistry.name, code: item.apiRegistry.code }
+      id: item?.id,
+      apiRegistryId:item?.apiRegistryId,
+      apiEndpointId:item?.apiEndpointId,
+      operationCode: item?.operationCode,
+      apiCategoryId:item.apiCategoryId,
+        apiRegistry: item.apiRegistry
+        ? { id: item?.apiRegistry.id, name: item?.apiRegistry.name, code: item.apiRegistry?.code ,iRegistryId:item?.iRegistryId}
         : null,
-      endpoint: item.endpoint
+          endpoint: item.endpoint
         ? { id: item.endpoint.id, endpointUrl: item.endpoint.endpointUrl }
         : null,
       apiCategory: item.apiCategory
         ? { id: item.apiCategory.id, keyName: item.apiCategory.keyName, code: item.apiCategory.code }
         : null,
+      protocolId:item?.protocolId,
+      httpMethodId:item?.httpMethodId,
+      pathTemplate: item.pathTemplate,
+      graphqlOperationTypeId:item?.graphqlOperationTypeId,
+      soapAction: item.soapAction,
+      version: item.version,
+      isActive: item.isActive,
+      requestSchemaId:item?.requestSchemaId,
+      responseSchemaId:item?.responseSchemaId,
+      notificationSchemaId:item?.notificationSchemaId,
+      headersConfig: item.headersConfig ? JSON.stringify(item.headersConfig) : null,
+      payloadExample: item.payloadExample ? JSON.stringify(item.payloadExample) : null,
+    
+    
       httpMethod: item.httpMethod
         ? { id: item.httpMethod.id, keyName: item.httpMethod.keyName }
         : null,

@@ -923,7 +923,7 @@ message CreateInsModelRequest {
   string name = 4;
   string iMakeId = 5;
   bool isActive = 6;
-    RequestMetadata meta =7;
+  optional RequestMetadata meta =7;
 
 }
 message UpdateInsModelRequest {

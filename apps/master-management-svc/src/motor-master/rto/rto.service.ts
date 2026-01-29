@@ -56,7 +56,7 @@ export class RtoService {
           name: dto.name,
           rtoCode: dto.rtoCode,
           cityId: dto.cityId,
-          displayName: `${dto.name} - ${city.name}`,
+          displayName: `${dto.name}- ${dto.rtoCode} - ${city.name}`,
           rtoRegionId: dto.rtoRegionId,
           rtoZoneId: dto.rtoZoneId,
           isActive: dto.isActive ?? true,
@@ -441,7 +441,7 @@ export class RtoService {
         return ResponseFactory.notFound(ResponseMessages.GENERAL_CITY.NOT_FOUND);
       }
 
-      const updatedDisplayName = `${dto.name ?? existing.name} - ${city.name}`;
+      const updatedDisplayName = `${dto.name ?? existing.name} -${dto.rtoCode ?? existing.rtoCode} - ${city.name}`;
 
       const updateData: Partial<any> = {
         name: dto.name ?? existing.name,
