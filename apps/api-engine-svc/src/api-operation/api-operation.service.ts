@@ -147,8 +147,9 @@ export class ApiOperationService {
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
       }).catch(err => console.error('Audit log failed', err));
+      const mappedApiOperation = this.mapApiOperation(newApiOperation);
 
-      return newApiOperation;
+      return mappedApiOperation;
     } catch (error) {
       this.logger.error({ action: 'CREATE_API_ENDPOINT_ERROR', error: error.message, stack: error.stack });
 

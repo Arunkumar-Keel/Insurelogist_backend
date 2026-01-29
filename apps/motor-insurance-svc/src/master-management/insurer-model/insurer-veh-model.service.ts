@@ -180,64 +180,37 @@ export class InsurerModelService {
     return chunks;
   }
 
-  async createModel(dto: CreateInsurerModelDto, meta?: any) {
-    try {
-      const { insurer, motorModel, insurerMake } =
-        await this.validateRelatedEntities(dto);
+async createModel(dto: CreateInsurerModelDto) {
+  try {
+    const { insurer, motorModel, insurerMake } =
+      await this.validateRelatedEntities(dto);
 
-      const created: any = await this.repo.create("insurerModel", dto);
-      await this.auditHelper
-        .log({
-          entityTypeId: 'insurerModel',
-          entityId: created.id,
-          actionDesc: "CREATE",
-          sourceService: "motor-insurance-svc",
-          severity: "INFO",
-          deltaData: {
-            ...created,
-            gInsurerName: insurer.companyName || null,
-            mModelName: motorModel.name || null,
-            iMakeName: insurerMake.name || null,
-            createdBy: insurerMake.createdBy || "user001",
-          },
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-          performedByName: meta?.username,
-          performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
-        })
-        .catch((err) => console.error("Audit log failed", err));
+    const createData: CreateInsurerModelDto = {
+      gInsurerId: dto.gInsurerId,
+      mModelId: dto.mModelId,
+      iMakeId: dto.iMakeId,
+      code: dto.code,
+      name: dto.name,
+      isActive: dto.isActive,
+    };
 
-      return {
-        ...created,
-        gInsurerName: insurer.companyName || null,
-        mModelName: motorModel.name || null,
-        iMakeName: insurerMake.name || null,
-        createdBy: insurerMake.createdBy || "user001",
-      };
-    } catch (error) {
-      await this.auditHelper
-        .log({
-          entityTypeId: 'insurerModel',
-          actionDesc: "CREATE",
-          sourceService: "motor-insurance-svc",
-          severity: "ERROR",
-          metadata: { error: error.message, stack: error.stack },
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-          performedByName: meta?.username,
-          performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
-        })
-        .catch((err) => console.error("Audit log failed", err));
+const created = await this.repo.create<any, any>(      "insurerModel",
+      createData
+    );
 
-      ResponseFactory.error(error.message);
-    }
+    return {
+      ...created,
+      gInsurerName: insurer.companyName || null,
+      mModelName: motorModel.name || null,
+      iMakeName: insurerMake.name || null,
+      createdBy: insurerMake.createdBy || "user001",
+    };
+  } catch (error) {
+    ResponseFactory.error(error.message);
   }
+}
+
+
 
   async getModel(id: string, meta?: any) {
     try {

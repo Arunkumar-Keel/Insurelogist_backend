@@ -24,7 +24,51 @@ export class ApiRegistryService {
     private readonly repo: RepositoryService,
 
     @Inject("LOGGER") private readonly logger: Logger
-  ) {}
+  ) { }
+
+  private mapApiRegistry(item: any) {
+    if (!item) return null;
+
+    return {
+      id: item?.id,
+      iRegistryId: item?.iRegistryId,
+      name: item?.name,
+      code: item?.code,
+      description: item?.description,
+      gProductId: item?.gProductId,
+      gSubProductId: item?.gSubProductId,
+      apiStatusId: item?.apiStatusId,
+      isActive: item?.isActive,
+      createdBy: item?.createdBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+      insurerRegistry: item?.insurerRegistry
+        ? {
+          id: item?.insurerRegistry?.id,
+          name: item?.insurerRegistry?.name,
+          code: item?.insurerRegistry?.code,
+        }
+        : null,
+
+      productDetails: item.productDetails
+        ? {
+          id: item?.productDetails?.id,
+          keyName: item?.productDetails?.keyName,
+        }
+        : null,
+      apiStatus: item?.apiStatus ? {
+        id: item?.apiStatus?.id,
+        keyName: item?.apiStatus?.keyName
+
+      } : null,
+      subproductDetails: item?.subproductDetails
+        ? {
+          id: item?.subproductDetails?.id,
+          keyName: item?.subproductDetails?.keyName,
+        }
+        : null,
+    };
+  }
 
   async createApiRegistry(
     payload: { meta?: any } & CreateApiRegistryDto
@@ -85,7 +129,7 @@ export class ApiRegistryService {
           ResponseMessages.API_REGISTRY.ALREADY_EXISTS
         );
       }
-      const newSchemaBinding = await this.repo.create<
+      const apiRegistry = await this.repo.create<
         ApiRegistry,
         Partial<ApiRegistry>
       >("apiRegistry", {
@@ -101,17 +145,17 @@ export class ApiRegistryService {
       });
 
       this.logger.info(
-        `Api Registry created successfully: ${newSchemaBinding.id}`
+        `Api Registry created successfully: ${apiRegistry.id}`
       );
       await this.auditHelper
         .log({
           entityTypeId: 'apiRegistry',
-          entityId: newSchemaBinding.id,
+          entityId: apiRegistry.id,
           actionDesc: "CREATE",
           sourceService: 'api-engine-svc',
           severity: "INFO",
           fullBeforeData: null,
-          deltaData: newSchemaBinding,
+          deltaData: apiRegistry,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
@@ -121,8 +165,9 @@ export class ApiRegistryService {
           eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
+      const mappedApiRegistry = this.mapApiRegistry(apiRegistry);
 
-      return newSchemaBinding;
+      return mappedApiRegistry;
     } catch (error) {
       this.logger.error({
         action: "CREATE_API_REGISTRY_ERROR",
@@ -218,7 +263,8 @@ export class ApiRegistryService {
         })
           .catch((err) => console.error("Audit log failed", err));
       }
-      return responseData;
+      const mappedApiRegistry = this.mapApiRegistry(responseData);
+      return mappedApiRegistry;
     } catch (error) {
       this.logger.error({
         action: "GET_API_REGISTRY_ERROR",
@@ -366,8 +412,9 @@ export class ApiRegistryService {
           eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
+      const mappedApiRegistry = this.mapApiRegistry(updatedRegistry);
 
-      return updatedRegistry;
+      return mappedApiRegistry;
     } catch (error) {
       this.logger.error({
         action: "UPDATE_API_REGISTRY_ERROR",
@@ -536,9 +583,9 @@ export class ApiRegistryService {
         }));
 
       const total = responseItems.length;
-
+      const mappedItems = responseItems?.map(item => this.mapApiRegistry(item)) ?? [];
       return {
-        items: responseItems,
+        items: mappedItems,
         total,
         page,
         limit,
