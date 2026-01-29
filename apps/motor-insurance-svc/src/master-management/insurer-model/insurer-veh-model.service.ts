@@ -193,7 +193,19 @@ async createModel(dto: CreateInsurerModelDto) {
       name: dto.name,
       isActive: dto.isActive,
     };
+const existing = await this.repo.findFirst("insurerModel", {
+  
+    gInsurerId: dto.gInsurerId,
+    mModelId: dto.mModelId,
+    isDeleted: false,
+  
+});
 
+if (existing) {
+  throw ResponseFactory.conflict(
+    "Insurer model already exists for this insurer and motor model"
+  );
+}
 const created = await this.repo.create<any, any>(      "insurerModel",
       createData
     );
