@@ -27,7 +27,7 @@ export class ApiOperationService {
       operationCode: item?.operationCode,
       apiCategoryId:item.apiCategoryId,
         apiRegistry: item.apiRegistry
-        ? { id: item?.apiRegistry.id, name: item?.apiRegistry.name, code: item.apiRegistry?.code ,iRegistryId:item?.iRegistryId}
+        ? { id: item?.apiRegistry.id, name: item?.apiRegistry.name, code: item.apiRegistry?.code ,iRegistryId:item?.apiRegistry?.iRegistryId}
         : null,
           endpoint: item.endpoint
         ? { id: item.endpoint.id, endpointUrl: item.endpoint.endpointUrl }
@@ -228,7 +228,6 @@ export class ApiOperationService {
         return ResponseFactory.notFound(ResponseMessages.API_OPERATION.NOT_FOUND);
       }
       const mappedApiOperation = this.mapApiOperation(apiOperation);
-
       if (meta?.authorization) {
         await this.auditHelper.log({
           entityTypeId: 'apiOperation',
