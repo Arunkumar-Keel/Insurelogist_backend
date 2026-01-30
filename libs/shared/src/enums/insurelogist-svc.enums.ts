@@ -8,3 +8,7 @@ export enum ContactType {
   website = 'website',
   other = 'other',
 }
+
+export enum RcDataSource {
+  AZLOGICS = 'AZLOGICS',
+}
