@@ -1,6 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { PrismaService } from '../prisma/prisma.service';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { ResponseFactory } from '@app/shared';
 import { WorkflowStepDependency, WorkflowStepDependencyWithRelations } from './interface/workFlow-stepDependency.interface'
@@ -13,13 +12,48 @@ import type { Logger } from "pino";
 export class WorkflowStepDependencyService {
 
   constructor(
-          private readonly repo: RepositoryService,
+    private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     @Inject("LOGGER") private readonly logger: Logger
 
 
-  ) {}
+  ) { }
 
+  private WorkflowStepDependencyResponse(item) {
+    return {
+      id: item?.id,
+      stepId: item?.stepId,
+      dependsOnStepId: item?.dependsOnStepId,
+      dependencyTypeId: item?.dependencyTypeId,
+      conditionExpression: item?.conditionExpression,
+      description: item?.description,
+      isActive: item?.isActive,
+      isDeleted: item?.isDeleted,
+      createdBy: item?.createdBy,
+      updatedBy: item?.updatedBy,
+      deletedBy: item?.deletedBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+      deletedAt: item?.deletedAt,
+      step: item?.step ? {
+        id: item?.step?.id,
+        stepCode: item?.step?.stepCode,
+        stepName: item?.step?.stepName,
+        stepType: item?.step?.stepType,
+        stepOrder: item?.step?.stepOrder,
+        isOptional: item?.step?.isOptional,
+      } : null,
+      dependsOnStep: item?.dependsOnStep ? {
+        id: item?.dependsOnStep?.id,
+        stepCode: item?.dependsOnStep?.stepCode,
+        stepName: item?.dependsOnStep?.stepName,
+        stepType: item?.dependsOnStep?.stepType,
+        stepOrder: item?.dependsOnStep?.stepOrder,
+        isOptional: item?.dependsOnStep?.isOptional,
+      } : null,
+      dependencyType: item?.dependencyType,
+    }
+  }
 
   async createWorkflowStepDependency(data: any, meta?: any) {
 
@@ -56,7 +90,7 @@ export class WorkflowStepDependencyService {
       });
 
       if (existingDependency) {
-        throw ResponseFactory.conflict('This dependency relationship already exists');
+        return ResponseFactory.conflict('This dependency relationship already exists');
       }
 
 
@@ -87,7 +121,7 @@ export class WorkflowStepDependencyService {
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
         );
-      return workflowStepDependency;
+      return this.WorkflowStepDependencyResponse(workflowStepDependency);
     } catch (error) {
       console.error('Error in createWorkflowStepDependency:', error);
       await this.auditHelper
@@ -158,7 +192,7 @@ export class WorkflowStepDependencyService {
             this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
           );
       }
-      return workflowStepDependency;
+      return this.WorkflowStepDependencyResponse(workflowStepDependency);
     } catch (error) {
       if (meta?.authorization) {
         await this.auditHelper.log({
@@ -267,7 +301,7 @@ export class WorkflowStepDependencyService {
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
         );
-      return updated;
+      return this.WorkflowStepDependencyResponse(updated);
     } catch (error) {
       await this.auditHelper
         .log({
@@ -354,7 +388,7 @@ export class WorkflowStepDependencyService {
         await this.repo.count('workflowStepDependency', finalWhere),
       ]);
       return {
-        items: deps,
+        items: deps?.map(item => this.WorkflowStepDependencyResponse(item)) ?? [],
         total,
         page,
         limit,

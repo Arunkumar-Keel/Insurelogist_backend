@@ -1,6 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
-import { PrismaService } from "../prisma/prisma.service";
 import { buildQueryOptions } from "@app/shared/utils/query-utils";
 import { ResponseFactory } from "@app/shared";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
@@ -18,6 +17,44 @@ export class WorkflowStepService {
     @Inject("LOGGER") private readonly logger: Logger
 
   ) { }
+
+  private WorkflowStepResponse(item) {
+    if (!item) return null;
+    return {
+      id: item?.id,
+      workflowDictionaryId: item?.workflowDictionaryId,
+      stepCode: item?.stepCode,
+      stepName: item?.stepName,
+      stepTypeId: item?.stepTypeId,
+      stepOrder: item?.stepOrder,
+      isParallel: item?.isParallel,
+      isOptional: item?.isOptional,
+      config: item?.config,
+      schemaId: item?.schemaId,
+      isActive: item?.isActive,
+      isDeleted: item?.isDeleted,
+      createdBy: item?.createdBy,
+      updatedBy: item?.updatedBy,
+      deletedBy: item?.deletedBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+      deletedAt: item?.deletedAt,
+      workflowDefinition: item?.workflowDefinition ? {
+        id: item?.workflowDefinition?.id,
+        code: item?.workflowDefinition?.code,
+        name: item?.workflowDefinition?.name,
+      } : null,
+      stepType: item?.stepType ? {
+        id: item?.stepType?.id,
+        keyName: item?.stepType?.keyName,
+      } : null,
+      schema: item?.schema ? {
+        id: item?.schema?.id,
+        name: item?.schema?.name,
+        version: item?.schema?.version,
+      } : null,
+    }
+  }
 
   async createWorkflowStep(data: any, meta?: any) {
     try {
@@ -100,7 +137,7 @@ export class WorkflowStepService {
         eventCategory: 'DOMAIN',
       }).catch((err) => this.logger.error("Audit log failed", err));
 
-      const protoMessage = this.toProtoMessage(workflowStep);
+      const protoMessage = this.WorkflowStepResponse(workflowStep);
       return protoMessage;
     } catch (error) {
       await this.auditHelper.log({
@@ -180,7 +217,7 @@ export class WorkflowStepService {
           eventCategory: 'DOMAIN',
         }).catch((err) => this.logger.error("Audit log failed", err));
       }
-      return result;
+      return this.WorkflowStepResponse(result);
     } catch (error) {
       if (meta?.authorization) {
         await this.auditHelper.log({
@@ -306,7 +343,7 @@ export class WorkflowStepService {
         eventCategory: 'DOMAIN',
       }).catch((err) => this.logger.error("Audit log failed", err));
 
-      return this.toProtoMessage(updated);
+      return this.WorkflowStepResponse(updated);
     } catch (error) {
       await this.auditHelper.log({
         entityTypeId: 'workflowStep',
@@ -415,9 +452,10 @@ export class WorkflowStepService {
           return { ...step, schema };
         })
       );
+      const mappedItems = enrichedSteps?.map(item => this.WorkflowStepResponse(item)) ?? [];
 
       return {
-        items: enrichedSteps,
+        items: mappedItems,
         total,
         page,
         limit,
@@ -513,29 +551,5 @@ export class WorkflowStepService {
   }
 
 
-  // Convert Prisma model to proto WorkflowStep message (camelCase)
-  private toProtoMessage(step: any) {
-    return {
-      id: step.id,
-      workflowDictionaryId: step.workflowDictionaryId,
-      stepTypeId: step.stepTypeId,
-      stepCode: step.stepCode,
-      stepName: step.stepName,
-      workflowDictionary: step.workflowDefinition,
-      stepType: step.stepType,
-      stepOrder: step.stepOrder,
-      isParallel: step.isParallel,
-      isOptional: step.isOptional,
-      config: step.config ? JSON.stringify(step.config) : null, // Proto expects string
-      schemaId: step.schemaId || undefined,
-      isActive: step.isActive,
-      isDeleted: step.isDeleted,
-      createdBy: step.createdBy || undefined,
-      updatedBy: step.updatedBy || undefined,
-      deletedBy: step.deletedBy || undefined,
-      createdAt: step.createdAt?.toISOString() || '',
-      updatedAt: step.updatedAt?.toISOString() || '',
-      deletedAt: step.deletedAt?.toISOString() || undefined,
-    };
-  }
+
 }

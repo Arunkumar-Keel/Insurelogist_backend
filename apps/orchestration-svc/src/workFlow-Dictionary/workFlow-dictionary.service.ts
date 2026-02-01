@@ -13,13 +13,55 @@ export class WorkflowDictionaryService {
 
   constructor(
     private readonly prisma: PrismaService,
-          private readonly repo: RepositoryService,
+    private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     private readonly grpcValidator: DynamicGrpcValidationService,
     @Inject("LOGGER") private readonly logger: Logger
 
-  ) {}
+  ) { }
 
+  private WorkflowDictionaryResponse(item) {
+    return {
+      id: item?.id,
+      code: item?.code,
+      name: item?.name,
+      description: item?.description,
+      version: item?.version,
+      gProductId: item?.gProductId,
+      iRegistryId: item?.iRegistryId,
+      workflowCategoryId: item?.workflowCategoryId,
+      steps: item?.steps,
+      effectiveFrom: item?.effectiveFrom,
+      effectiveTo: item?.effectiveTo,
+      isActive: item?.isActive,
+      createdBy: item?.createdBy,
+      updatedBy: item?.updatedBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+      insurer: item?.insurer ? {
+        id: item?.insurer?.id,
+        gInsurerId: item?.insurer?.gInsurerId,
+        gInsurerName: item?.insurer?.gInsurerName,
+      } : null,
+      workflowCategory: item?.workflowCategory ? {
+        id: item?.workflowCategory?.id,
+        keyName: item?.workflowCategory?.keyName,
+      } : null,
+      gSubProductId: item?.gSubProductId,
+      subproduct: item?.subproduct ? {
+        id: item?.subproduct?.id,
+        keyName: item?.subproduct?.keyName,
+      } : null,
+      product: item?.product ? {
+        id: item?.product?.id,
+        keyName: item?.product?.keyName,
+      } : null,
+      gSubProduct: item?.gSubProduct ? {
+        id: item?.gSubProduct?.id,
+        keyName: item?.gSubProduct?.keyName,
+      } : null,
+    }
+  }
   async createWorkflowDictionary(data: any, meta?: any) {
     try {
       if (data.gProductId) {
@@ -131,7 +173,7 @@ export class WorkflowDictionaryService {
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
         );
 
-      return workflow;
+      return this.WorkflowDictionaryResponse(workflow);
     } catch (error) {
       await this.auditHelper
         .log({
@@ -261,13 +303,14 @@ export class WorkflowDictionaryService {
             this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
           );
       }
-      return {
+      let result = {
         ...workflow,
         product: productDetails,
         subproduct: subproductDetails,
         insurer: insurerDetails,
         workflowCategory,
       };
+      return this.WorkflowDictionaryResponse(result)
     } catch (error) {
       if (meta?.authorization) {
         await this.auditHelper.log({
@@ -433,7 +476,8 @@ export class WorkflowDictionaryService {
       }).catch((err) =>
         this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
       );
-      return await this.repo.update("workflowDictionary", { id }, updateData);
+      let result = await this.repo.update("workflowDictionary", { id }, updateData);
+      return this.WorkflowDictionaryResponse(result)
     } catch (error) {
       await this.auditHelper.log({
         entityTypeId: 'workflowDictionary',
@@ -735,7 +779,7 @@ export class WorkflowDictionaryService {
         },
       },
     });
-    return workflowDefinition;
+    return this.WorkflowDictionaryResponse(workflowDefinition);
   }
 
 

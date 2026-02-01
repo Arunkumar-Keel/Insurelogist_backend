@@ -1,6 +1,5 @@
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { Inject, Injectable } from "@nestjs/common";
-import { PrismaService } from "../prisma/prisma.service";
 import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 import type { Logger } from "pino";
 import {
@@ -17,11 +16,42 @@ import { safe } from "@app/shared/utils/safe-execute";
 @Injectable()
 export class WorkflowStepFieldMappingService {
   constructor(
-      private readonly repo: RepositoryService,
+    private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     private readonly grpcValidator: DynamicGrpcValidationService,
     @Inject("LOGGER") private readonly logger: Logger
   ) {
+  }
+  private WorkflowStepFieldMappingResponse(item) {
+    return {
+      id: item?.id,
+      workflowStepId: item?.workflowStepId,
+      workflowStep: item?.workflowStep ? {
+        id: item?.workflowStep?.id,
+        stepCode: item?.workflowStep?.stepCode,
+        stepName: item?.workflowStep?.stepName,
+        stepTypeId: item?.workflowStep?.stepTypeId,
+        stepOrder: item?.workflowStep?.stepOrder,
+      } : null,
+      fieldId: item?.fieldId,
+      field: item?.field ? {
+        id: item?.field?.id,
+        name: item?.field?.name,
+        label: item?.field?.label,
+      } : null,
+      externalField: item?.externalField,
+      dataDirectionId: item?.dataDirectionId,
+      mappingConfig: item?.mappingConfig,
+      isActive: item?.isActive,
+      createdBy: item?.createdBy,
+      updatedBy: item?.updatedBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+      dataDirection: item?.dataDirection ? {
+        id: item?.dataDirection?.id,
+        keyName: item?.dataDirection?.keyName
+      } : null,
+    }
   }
 
   async createWorkflowStepFieldMapping(
@@ -56,10 +86,12 @@ export class WorkflowStepFieldMappingService {
           ResponseMessages.FIELD_DICTIONARY.NOT_FOUND
         );
       }
+      console.log( dto.dataDirectionId," dto.dataDirectionId")
       const dataExists = await this.repo.findFirst("orchestKeyValueStore", {
         id: dto.dataDirectionId,
         isDeleted: false,
       });
+      console.log(dataExists,"dataExists")
       if (!dataExists) {
         this.logger.warn(
           `field not found for dataDirectionId: ${dto.dataDirectionId}`
@@ -121,7 +153,7 @@ export class WorkflowStepFieldMappingService {
         })
         .catch((err) => console.error("Audit log failed", err));
 
-      return newWorkflowBinding;
+      return this.WorkflowStepFieldMappingResponse(newWorkflowBinding);
     } catch (error) {
       this.logger.error({
         action: "CREATE_WORKFLOW_BINDING_ERROR",
@@ -234,7 +266,7 @@ export class WorkflowStepFieldMappingService {
           this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
         );
       }
-      return result;
+      return this.WorkflowStepFieldMappingResponse(result);
     } catch (error) {
       this.logger.error(
         {
@@ -397,7 +429,7 @@ export class WorkflowStepFieldMappingService {
           this.logger.error({ action: "AUDIT_LOG_FAILED", err: err.message })
         );
 
-      return updatedWorkflow;
+      return this.WorkflowStepFieldMappingResponse(updatedWorkflow);
     } catch (error) {
       this.logger.error(
         {
@@ -643,7 +675,7 @@ export class WorkflowStepFieldMappingService {
 
       const total = responseItems.length;
       return {
-        items: responseItems,
+        items: responseItems?.map(item => this.WorkflowStepFieldMappingResponse(item)),
         total,
         page,
         limit,

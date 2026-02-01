@@ -15,10 +15,39 @@ import type { Logger } from 'pino';
 @Injectable()
 export class GeneralKeyValueStoreService {
   constructor(private readonly prisma: PrismaService,
-      private readonly repo: RepositoryService,
+    private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {}
+  ) { }
+
+  private keyvaluestoreToResponse(item: any): any {
+    return {
+      id: item?.id,
+      categoryId: item?.categoryId,
+      keyName: item?.keyName,
+      parentKeyId: item?.parentKeyId,
+      sortOrder: item?.sortOrder,
+      categoryName: item?.categoryName,
+      code: item?.code,
+      isActive: item?.isActive,
+      parentCategoryId: item?.parentCategoryId,
+      category: item?.category ? {
+        id: item?.category?.id,
+        categoryName: item?.category?.categoryName,
+        code: item?.category?.code
+      } : null,
+      parent: item?.parent ? {
+        id: item?.parent?.id,
+        keyName: item?.parent?.keyName,
+        isActive: item?.parent?.isActive
+
+      } : null,
+      createdBy: item?.createdBy,
+      updatedBy: item?.updatedBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt
+    };
+  }
 
   async createGeneralKeyValueStore(payload: { meta?: any } & CreateGeneralKeyValueStoreDto) {
     const { meta, ...dto } = payload;
@@ -105,7 +134,7 @@ export class GeneralKeyValueStoreService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      return newStore;
+      return this.keyvaluestoreToResponse(newStore);
     } catch (error) {
       this.logger.error({
         action: 'CREATE_GENERAL_KEY_VALUE_STORE_ERROR',
@@ -136,61 +165,26 @@ export class GeneralKeyValueStoreService {
     try {
       const store = await this.repo.findActiveById<GeneralKeyValueStore>(
         'generalKeyValueStore',
-        id,
+         id,     
+        undefined,                     
+        {                               
+          category: { select: { id: true, categoryName: true, description: true, code: true } },
+          parent: { select: { id: true, keyName: true, sortOrder: true, isActive: true } },
+        }
       );
+
 
       if (!store) {
         this.logger.warn(
           { action: 'GET_KEY_VALUE_STORE', storeId: id },
           `Key value store with ID ${id} not found`,
         );
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: ResponseMessages.KEY_VALUE.NOT_FOUND,
-        });
+          return     ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND)
+
       }
 
-      const category = await this.repo.findFirst<GeneralKeyValueCategory>(
-        'generalKeyValueCategory',
-        { id: store.categoryId, isDeleted: false }
-      );
-      this.logger.info(
-        { action: 'GET_KEY_VALUE_STORE_SUCCESS', storeId: id },
-        'key value store fetched successfully',
-      );
-      let parent: GeneralKeyValueStore | null = null;
-      if (store.parentKeyId) {
-        parent = await this.repo.findFirst<GeneralKeyValueStore>(
-          'generalKeyValueStore',
-          { id: store.parentKeyId, isDeleted: false }
-        );
-      }
-      const result = {
-        id: store.id,
-        categoryId: store.categoryId,
-        keyName: store.keyName,
-        parentKeyId: store.parentKeyId,
-        sortOrder: store.sortOrder,
-        isActive: store.isActive,
-        createdAt: store.createdAt?.toISOString() ?? '',
-        updatedAt: store.updatedAt?.toISOString() ?? '',
-        category: category
-          ? {
-            id: category.id,
-            categoryName: category.categoryName,
-            description: category.description ?? '',
-          }
-          : null,
-        parent: parent
-          ? {
-            id: parent.id,
-            keyName: parent.keyName,
-            sortOrder: parent.sortOrder,
-            isActive: parent.isActive,
-          }
-          : null,
-        keyValues: [],
-      };
+      const result = this.keyvaluestoreToResponse(store);
+
       if (meta?.authorization) {
         await this.auditHelper.log({
           entityTypeId: 'generalKeyValueStore',
@@ -207,12 +201,15 @@ export class GeneralKeyValueStoreService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      } return result
+      }
+
+      return result;
     } catch (error) {
       this.logger.error(
         { action: 'GET_KEY_VALUE_STORE_ERROR', storeId: id, error: error.message },
         'Failed to fetch key value store',
       );
+
       if (meta?.authorization) {
         await this.auditHelper.log({
           entityTypeId: 'generalKeyValueStore',
@@ -228,9 +225,12 @@ export class GeneralKeyValueStoreService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      } throw error;
+      }
+
+      throw error;
     }
   }
+
 
   async listGeneralKeyValueStoreAll(
 
@@ -577,7 +577,7 @@ export class GeneralKeyValueStoreService {
         eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
-      return updated;
+      return this.keyvaluestoreToResponse(updated);
     } catch (error) {
       this.logger.error(
         { action: 'UPDATE_GENERAL_KEY_VALUE_STORE_ERROR', storeId: id, error: error.message },

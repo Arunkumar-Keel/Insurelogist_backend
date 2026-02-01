@@ -32,8 +32,7 @@ export class MotorBodyTypeController {
     return ResponseFactory.created(bodyType, ResponseMessages.BODY_TYPE.CREATE_SUCCESS);
   }
 
-  @ApiBearerAuth('access-token')
-  @UseGuards(JwtTokenGuard)
+
   @Get("motor/body-type/:id")
   @ApiOperation({ summary: "Get a body type by ID" })
   @ApiTags('Vehicle Body Type')
@@ -45,7 +44,8 @@ export class MotorBodyTypeController {
     return ResponseFactory.success(bodyType, ResponseMessages.BODY_TYPE.FETCH_SUCCESS);
   }
 
- 
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Put("motor/body-type/:id")
   @ApiOperation({ summary: "Update a body style by ID" })
   @ApiTags('Vehicle Body Type')

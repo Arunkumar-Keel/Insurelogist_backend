@@ -320,17 +320,21 @@ message VariantResponse {
   string createdAt = 16;
   string updatedAt = 17;
 
-  KeyValue fuelType = 18;
+  KeyValueStoreValue fuelType = 18;
   KeyValue bodyType = 19;
   KeyValue bodyStyle = 20;
   KeyValue motorModel = 21;
   KeyValueStoreValue motorCategory = 22;
-}message MakeListResponse { repeated MakeResponse items = 1; }
+}message MakeListResponse { repeated MakeResponse items = 1;int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4; }
 message KeyValue {
   string id = 1;
   string name = 2;
 }
-message VariantListResponse { repeated VariantResponse items = 1; }
+message VariantListResponse { repeated VariantResponse items = 1; int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;}
 message ListMakesRequest {
  optional int32 page = 1;
  optional int32 limit = 2;
@@ -740,7 +744,7 @@ message ListRTOResponse {
   int32 page = 3;
   int32 limit = 4;
 }
-message RTOResponse {string id = 1;string cityId = 2;string displayName = 3;bool isActive = 4;bool isDeleted = 5;CityValue city = 6;DistrictValue district = 7;StateValue state = 8;KeyValueStoreValue rtoRegion = 9;KeyValueStoreValue rtoZone = 10;string name=11;string createAt=12;string updatedAt=13;string rtocode=14;}
+message RTOResponse {string id = 1;string cityId = 2;string displayName = 3;bool isActive = 4;bool isDeleted = 5;CityValue city = 6;DistrictValue district = 7;StateValue state = 8;KeyValueStoreValue rtoRegion = 9;KeyValueStoreValue rtoZone = 10;string name=11;string createdAt=12;string updatedAt=13;string rtocode=14;}
 message KeyValueStoreValue {string id = 1;string keyName = 2;string displayName = 3;}
 
 message CreateGeneralKeyValueCategoryRequest {string categoryName = 1;optional string description = 2;bool isActive = 4;optional string parentCategoryId=5;string code=6;RequestMetadata meta =7;}
@@ -1273,8 +1277,6 @@ message GeneralCoverage {
   string policyTypeId = 14;         
   Product product = 15;
   PolicyType policyType = 16;
-  string gInsurerName = 17;
-  string gInsurerCoverageName = 18;
 }
 message CoverageType {
   string id = 1;

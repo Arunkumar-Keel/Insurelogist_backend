@@ -26,6 +26,16 @@ export class MmvService {
     @Inject('LOGGER') private readonly logger: Logger,
   ) { }
 
+  private makeResponse(item: any): any {
+    return {
+      id: item?.id,
+      name: item?.name,
+      logo: item?.logo,
+      isActive: item?.isActive,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt
+    }
+  }
   async createMake(payload: { meta?: any } & CreateMakeDto) {
     const { meta, ...dto } = payload;
     try {
@@ -33,7 +43,7 @@ export class MmvService {
       if (existingMake) {
         this.logger.warn({ action: 'CREATE_MAKE_DUPLICATE', name: dto.name });
 
-        ResponseFactory.conflict(ResponseMessages.MAKE.ALREADY_EXISTS)
+       return ResponseFactory.conflict(ResponseMessages.MAKE.ALREADY_EXISTS)
       }
 
       const make = await this.repo.create<MotorMake, Partial<MotorMake>>('motorMake', {
@@ -58,7 +68,7 @@ export class MmvService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
-      return make;
+      return this.makeResponse(make);
     } catch (error) {
       this.logger.error({ action: 'CREATE_MAKE_ERROR', error });
       await this.auditHelper.log({
@@ -113,7 +123,7 @@ export class MmvService {
           eventCategory: 'DOMAIN',
         }).catch(err => console.error('Audit log failed', err));
       }
-      return make
+      return this.makeResponse(make)
     } catch (error) {
       this.logger.error({
         action: 'GET_MAKE_ERROR',
@@ -212,7 +222,7 @@ export class MmvService {
           eventCategory: 'DOMAIN',
         })
         .catch(err => console.error('Audit log failed', err));
-      return updatedMake;
+      return this.makeResponse(updatedMake);
 
     } catch (error) {
       this.logger.error({
@@ -295,8 +305,9 @@ export class MmvService {
       ]);
 
       const totalPages = Math.ceil(totalItems / limit);
+      const responseItems = items.map((item) => this.makeResponse(item));
 
-      return { items, totalItems, totalPages, currentPage: page, limit };
+      return { items: responseItems, totalItems, totalPages, currentPage: page, limit };
     } catch (error) {
       this.logger.error(
         {
@@ -431,6 +442,26 @@ export class MmvService {
     }
   }
 
+  private modelResponse(item) {
+    return {
+      id: item?.id,
+      name: item?.name,
+      motorCategoryId: item?.motorCategoryId,
+      motorMakeId: item?.motorMakeId,
+      isActive: item?.isActive,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+      make: item?.make ? {
+        id: item?.make?.id,
+        name: item?.make?.name,
+      } : null,
+      motorCategory: item?.motorCategory ? {
+        id: item?.motorCategory?.id,
+        keyName: item?.motorCategory?.keyName,
+      } : null
+    };
+
+  }
 
   async createModel(payload: { meta?: any } & CreateModelDto) {
     const { meta, ...dto } = payload;
@@ -500,7 +531,7 @@ export class MmvService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
-      return model;
+      return this.makeResponse(model);
 
     } catch (error) {
       this.logger.error(
@@ -538,7 +569,7 @@ export class MmvService {
 
       if (!model) {
         this.logger.warn({ action: 'GET_MODEL_NOT_FOUND', id });
-        ResponseFactory.notFound(ResponseMessages.MODEL.NOT_FOUND
+       return ResponseFactory.notFound(ResponseMessages.MODEL.NOT_FOUND
         );
       }
       this.logger.info({
@@ -563,25 +594,7 @@ export class MmvService {
           eventCategory: 'DOMAIN',
         }).catch(err => console.error('Audit log failed', err));
       }
-      return {
-        id: model.id,
-        name: model.name,
-        motorCategoryId: model.motorCategoryId,
-        motorMakeId: model.motorMakeId,
-        isActive: model.isActive,
-        createdBy: model.createdBy,
-        updatedBy: model.updatedBy,
-        createdAt: model.createdAt,
-        updatedAt: model.updatedAt,
-        make: model.make ? {
-          id: model.make.id,
-          name: model.make.name,
-        } : null,
-        motorCategory: model.motorCategory ? {
-          id: model.motorCategory.id,
-          keyName: model.motorCategory.keyName,
-        } : null
-      };
+      return this.modelResponse(model)
     } catch (error) {
       this.logger.error({
         action: 'GET_MODEL_ERROR',
@@ -693,7 +706,7 @@ export class MmvService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
-      return updatedModel;
+      return this.modelResponse(updatedModel);
 
     } catch (error) {
       this.logger.error({
@@ -803,10 +816,14 @@ export class MmvService {
         }),
         await this.repo.count('motorModel', repoQuery.where),
       ]);
+      const responseItems = dropdown
+        ? items
+        : items.map(i => this.modelResponse(i));
+
       const totalPages = limit > 0 ? Math.ceil(totalItems / limit) : 1;
 
       return {
-        items,
+        items: responseItems,
         totalItems,
         totalPages,
         currentPage: page,
@@ -910,6 +927,49 @@ export class MmvService {
       }).catch(err => console.error('Audit log failed', err));
       throw error;
 
+    }
+  }
+
+  private variantResponse(item) {
+    return {
+      id: item?.id,
+      name: item?.name,
+      motorCategoryId: item?.motorCategoryId,
+      motorModelId: item?.motorModelId,
+      normalizedMmv: item?.normalizedMmv,
+      fuelTypeId: item?.fuelTypeId,
+      bodyTypeId: item?.bodyTypeId,
+      bodyStyleId: item?.bodyStyleId,
+      engineCapacity: item?.engineCapacity,
+      seatCapacity: item?.seatCapacity,
+      carryingCapacity: item?.carryingCapacity,
+      iibCode: item?.iibCode,
+      wheels: item?.wheels,
+      launchYear: item?.launchYear,
+      isActive: item?.isActive,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+      fuelType: item?.fuelType ? {
+        id: item?.fuelType?.id,
+        keyName: item?.fuelType?.keyName
+      } : null,
+      bodyType: item?.bodyType ? {
+        id: item?.bodyType?.id,
+        name: item?.bodyType?.name
+
+      } : null,
+      bodyStyle: item?.bodyStyle ? {
+        id: item?.bodyStyle?.id,
+        name: item?.bodyStyle?.name
+      } : null,
+      motorModel: item?.motorModel ? {
+        id: item?.motorModel?.id,
+        name: item?.motorModel?.name
+      } : null,
+      motorCategory: item?.motorCategory ? {
+        id: item?.motorCategory?.id,
+        keyName: item?.motorCategory?.keyName
+      } : null,
     }
   }
 
@@ -1023,7 +1083,7 @@ export class MmvService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
-      return createdVariant;
+      return this.variantResponse(createdVariant);
     }
     catch (error) {
       this.logger.error({ action: 'CREATE_VARIANT_ERROR', error: error.message, stack: error.stack });
@@ -1064,43 +1124,7 @@ export class MmvService {
         return ResponseFactory.notFound(`Variant with ID '${id}' not found`);
       }
 
-      const response = {
-        id: variant.id,
-        name: variant.name,
-        motorModelId: variant.motorModelId,
-        motorCategoryId: variant.motorCategoryId,
-        fuelTypeId: variant.fuelTypeId,
-        bodyTypeId: variant.bodyTypeId,
-        bodyStyleId: variant.bodyStyleId ?? '',
-        engineCapacity: variant.engineCapacity,
-        seatCapacity: variant.seatCapacity,
-        carryingCapacity: variant.carryingCapacity,
-        iibCode: variant.iibCode,
-        wheels: variant.wheels,
-        launchYear: variant.launchYear,
-        normalizedMmv: variant.normalizedMmv,
-        isActive: variant.isActive,
-        createdBy: variant.createdBy,
-        updatedBy: variant.updatedBy,
-        createdAt: variant.createdAt,
-        updatedAt: variant.updatedAt,
-
-        motorModel: variant.model
-          ? { id: variant.model.id, name: variant.model.name }
-          : null,
-        motorCategory: variant.motorCategory
-          ? { id: variant.motorCategory.id, keyName: variant.motorCategory.keyName }
-          : null,
-        fuelType: variant.fuelType
-          ? { id: variant.fuelType.id, name: variant.fuelType.keyName }
-          : null,
-        bodyType: variant.bodyType
-          ? { id: variant.bodyType.id, name: variant.bodyType.name }
-          : null,
-        bodyStyle: variant.bodyStyle
-          ? { id: variant.bodyStyle.id, name: variant.bodyStyle.name }
-          : null,
-      };
+      const response = this.variantResponse(variant)
       this.logger.info({ action: 'GET_VARIANT_SUCCESS', id });
       if (meta?.authorization) {
         await this.auditHelper.log({
@@ -1164,7 +1188,7 @@ export class MmvService {
       if (!existing) {
         this.logger.warn({ action: 'UPDATE_VARIANT_NOT_FOUND', id: dto.id });
 
-        ResponseFactory.notFound(ResponseMessages.VARIANT.NOT_FOUND,
+        return ResponseFactory.notFound(ResponseMessages.VARIANT.NOT_FOUND,
         );
       }
 
@@ -1186,7 +1210,7 @@ export class MmvService {
         if (!newMotorModel) {
           this.logger.warn({ action: 'UPDATE_VARIANT_MODEL_NOT_FOUND', modelId: dto.motorModelId });
 
-          ResponseFactory.notFound(ResponseMessages.MODEL.NOT_FOUND,
+         return ResponseFactory.notFound(ResponseMessages.MODEL.NOT_FOUND,
           );
         }
 
@@ -1218,7 +1242,7 @@ export class MmvService {
         if (!fuel) {
           this.logger.warn({ action: 'UPDATE_VARIANT_FUEL_TYPE_NOT_FOUND', fuelTypeId: dto.fuelTypeId });
 
-          ResponseFactory.notFound(
+          return ResponseFactory.notFound(
             ResponseMessages.FUEL_TYPE.NOT_FOUND,
           );
         }
@@ -1235,7 +1259,7 @@ export class MmvService {
         if (duplicate) {
           this.logger.warn({ action: 'UPDATE_VARIANT_DUPLICATE', name: dto.name });
 
-          ResponseFactory.conflict(ResponseMessages.VARIANT.ALREADY_EXISTS,
+          return ResponseFactory.conflict(ResponseMessages.VARIANT.ALREADY_EXISTS,
           );
         }
       }
@@ -1288,7 +1312,7 @@ export class MmvService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
-      return updatedVariant;
+      return this.variantResponse(updatedVariant);
 
     } catch (error) {
       this.logger.error({ action: 'UPDATE_VARIANT_ERROR', error: error.message, stack: error.stack });
@@ -1378,7 +1402,6 @@ export class MmvService {
         this.repo.getModel('motorVariant').findMany(prismaOptions),
         this.repo.count<VehicleVariant>('motorVariant', repoWhere),
       ]);
-
       if (!items.length) {
         return {
           items: [],
@@ -1390,36 +1413,8 @@ export class MmvService {
       }
 
       const formattedItems = dropdown
-        ? items
-        : items.map(v => ({
-          id: v.id,
-          name: v.name,
-          motorModelId: v.motorModelId,
-          motorCategoryId: v.motorCategoryId,
-          fuelTypeId: v.fuelTypeId,
-          bodyTypeId: v.bodyTypeId,
-          bodyStyleId: v.bodyStyleId ?? '',
-          engineCapacity: v.engineCapacity,
-          seatCapacity: v.seatCapacity,
-          carryingCapacity: v.carryingCapacity,
-          iibCode: v.iibCode,
-          wheels: v.wheels,
-          launchYear: v.launchYear,
-          normalizedMmv: v.normalizedMmv,
-          isActive: v.isActive,
-          createdBy: v.createdBy,
-          updatedBy: v.updatedBy,
-          createdAt: v.createdAt,
-          updatedAt: v.updatedAt,
-          motorModel: v.model ? { id: v.model.id, name: v.model.name } : null,
-          motorCategory: v.motorCategory
-            ? { id: v.motorCategory.id, keyName: v.motorCategory.keyName }
-            : null,
-          fuelType: v.fuelType ? { id: v.fuelType.id, name: v.fuelType.keyName } : null,
-          bodyType: v.bodyType ? { id: v.bodyType.id, name: v.bodyType.name } : null,
-          bodyStyle: v.bodyStyle ? { id: v.bodyStyle.id, name: v.bodyStyle.name } : null,
-        }));
-
+        ? items 
+        : items.map(v => this.variantResponse(v));
       return {
         items: formattedItems,
         totalItems,

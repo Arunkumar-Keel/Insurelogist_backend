@@ -18,6 +18,35 @@ export class KeyValueStoreService {
     @Inject('LOGGER') private readonly logger: Logger,
   ) {}
 
+   private keyvaluestoreToResponse(item: any): any {
+    return {
+      id: item?.id,
+      categoryId: item?.categoryId,
+      keyName: item?.keyName,
+      parentKeyId: item?.parentKeyId,
+      sortOrder: item?.sortOrder,
+      categoryName: item?.categoryName,
+      code: item?.code,
+      isActive: item?.isActive,
+      parentCategoryId: item?.parentCategoryId,
+      category: item?.category ? {
+        id: item?.category?.id,
+        categoryName: item?.category?.categoryName,
+        code: item?.category?.code
+      } : null,
+      parent: item?.parent ? {
+        id: item?.parent?.id,
+        keyName: item?.parent?.keyName,
+        isActive: item?.parent?.isActive
+
+      } : null,
+      createdBy: item?.createdBy,
+      updatedBy: item?.updatedBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt
+    };
+  }
+
   async createKeyValueStore(payload: { meta?: any } & CreateKeyValueStoreDto) {
     const { meta, ...dto } = payload;
     try {
@@ -104,7 +133,7 @@ export class KeyValueStoreService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      return newStore;
+      return this.keyvaluestoreToResponse(newStore);
     } catch (error) {
       this.logger.error({
         action: 'CREATE_KEY_VALUE_STORE_ERROR',
@@ -137,7 +166,13 @@ export class KeyValueStoreService {
       const store = await this.repo.findActiveById<KeyValueStore>(
         'keyValueStore',
         id,
+       undefined,
+        {
+          category: { select: { id: true, categoryName: true, description: true, code: true } },
+          parent: { select: { id: true, keyName: true, sortOrder: true, isActive: true } },
+        }
       );
+
 
       if (!store) {
         this.logger.warn(
@@ -149,55 +184,8 @@ export class KeyValueStoreService {
         );
       }
 
-      const category = await this.repo.findFirst<KeyValueCategory>(
-        'keyValueCategory',
-        { id: store.categoryId, isDeleted: false }
-      );
-      this.logger.info(
-        { action: 'GET_KEY_VALUE_STORE_SUCCESS', storeId: id },
-        'key value store fetched successfully',
-      );
-      if (!category) {
-        this.logger.warn(
-          { action: 'GET_KEY_VALUE_STORE', storeId: id },
-          `Category for key value store ID ${id} not found`
-        );
-        return ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND);
-      }
-      let parent: KeyValueStore | null = null;
-      if (store.parentKeyId) {
-        parent = await this.repo.findFirst<KeyValueStore>(
-          'keyValueStore',
-          { id: store.parentKeyId, isDeleted: false }
-        );
-      }
-      const result = {
-        id: store.id,
-        categoryId: store.categoryId,
-        keyName: store.keyName,
-        code: store.code,
-        parentKeyId: store.parentKeyId,
-        sortOrder: store.sortOrder,
-        isActive: store.isActive,
-        createdAt: store.createdAt?.toISOString() ?? '',
-        updatedAt: store.updatedAt?.toISOString() ?? '',
-        category: category
-          ? {
-            id: category.id,
-            categoryName: category.categoryName,
-            description: category.description ?? '',
-          }
-          : null,
-        parent: parent
-          ? {
-            id: parent.id,
-            keyName: parent.keyName,
-            sortOrder: parent.sortOrder,
-            isActive: parent.isActive,
-          }
-          : null,
-        keyValues: [],
-      };
+          const result = this.keyvaluestoreToResponse(store);
+
       if (meta?.authorization) {
         await this.auditHelper.log({
           entityTypeId: 'keyValueStore',
@@ -457,8 +445,6 @@ private mapStores(stores: any[]) {
 }
 
 
-
-
   async updateKeyValueStore(id: string, dto: UpdateKeyValueStoreDto, meta?: any) {
     try {
       const existing = await this.repo.findFirst<KeyValueStore>('keyValueStore', {
@@ -559,7 +545,7 @@ private mapStores(stores: any[]) {
         userAgent: meta?.userAgent,
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
-      return updated;
+      return this.keyvaluestoreToResponse(updated);
     } catch (error) {
       this.logger.error(
         { action: 'UPDATE_KEY_VALUE_STORE_ERROR', storeId: id, error: error.message },

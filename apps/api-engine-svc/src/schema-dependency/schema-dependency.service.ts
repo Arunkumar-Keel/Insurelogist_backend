@@ -19,6 +19,30 @@ export class SchemaDependencyService {
 
   ) { }
 
+  private SchemaDependencyResponse(item) {
+    return {
+      id: item?.id,
+      schemaId: item?.schemaId,
+      dependsOnSchemaId: item?.dependsOnSchemaId,
+      dependencyTypeId: item?.dependencyTypeId,
+      versionConstraint: item?.versionConstraint,
+      isRequired: item?.isRequired,
+      isActive: item?.isActive,
+      schema: item?.schema ? {
+        id: item?.schema?.id,
+        name: item?.schema?.name,
+      } : null,
+      dependsOnSchema: item?.dependsOnSchema ? {
+        id: item?.dependsOnSchema?.id,
+        name: item?.dependsOnSchema?.name,
+      } : null,
+      dependencyType: item?.dependencyType ? {
+        id: item?.dependencyType?.id,
+        keyName: item?.dependencyType?.keyName
+      } : null,
+    }
+  }
+
   async createSchemaDependency(payload: { meta?: any } & CreateSchemaDependencyDto): Promise<any> {
     const { meta, ...dto } = payload;
     try {
@@ -102,7 +126,7 @@ export class SchemaDependencyService {
         eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
-      return newDependency;
+      return this.SchemaDependencyResponse(newDependency);
     } catch (error) {
       this.logger.error({ action: 'CREATE_SCHEMA_DEPENDENCY_ERROR', error: error.message, stack: error.stack });
 
@@ -181,7 +205,7 @@ export class SchemaDependencyService {
           eventCategory: 'DOMAIN',
         }).catch(err => console.error('Audit log failed', err));
       } this.logger.info(`Schema Dependency fetched successfully: ${dependency.id}`);
-      return dependency;
+      return this.SchemaDependencyResponse(dependency);
 
     } catch (error) {
       this.logger.error({ action: 'GET_API_ENDPOINT_ERROR', error: error.message, stack: error.stack });
@@ -311,7 +335,7 @@ export class SchemaDependencyService {
         eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error('Audit log failed', err));
 
-      return updated;
+      return this.SchemaDependencyResponse(updated);
     } catch (error) {
       this.logger.error(
         {
@@ -488,7 +512,7 @@ export class SchemaDependencyService {
       ]);
 
       return {
-        items,
+        items: (items || []).map(item => this.SchemaDependencyResponse(item)),
         total,
         page,
         totalPages: Math.ceil(total / (limit || 1)),

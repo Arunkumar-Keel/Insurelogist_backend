@@ -4,7 +4,6 @@ import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
-import { PrismaService } from '../../prisma-service/prisma.service';
 import { CategoryRelation, KeyValueCategory } from './interface/key-value-category.interface';
 import type { Logger } from 'pino';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
@@ -17,6 +16,28 @@ export class KeyValueCategoryService {
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
   ) { }
+
+  private keyvaluecategoryToResponse(item: any): any {
+    return {
+      id: item?.id,
+      categoryName: item?.categoryName,
+      code: item?.code,
+      description: item?.description,
+      isActive: item?.isActive,
+      parentCategoryId: item?.parentCategoryId,
+      parent: item?.parent ? {
+        id: item?.parent?.id,
+        categoryName: item?.parent?.categoryName,
+        description: item?.parent?.description,
+        isActive: item?.parent?.isActive
+
+      } : null,
+      createdBy: item?.createdBy,
+      updatedBy: item?.updateBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt
+    };
+  }
 
   async createKeyValueCategory(payload: { meta?: any } & CreateKeyValueCategoryDto) {
     const { meta, ...dto } = payload;
@@ -140,7 +161,7 @@ export class KeyValueCategoryService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      return newCategory
+      return this.keyvaluecategoryToResponse(newCategory);
     } catch (error) {
       this.logger.error(
         { action: 'CREATE_CATEGORY_ERROR', error: error.message },
@@ -189,41 +210,14 @@ export class KeyValueCategoryService {
           { id: parentRelation.parentCategoryId, isDeleted: false }
         );
       }
-      const childRelations = await this.repo.findAll<CategoryRelation>(
-        'CategoryRelation',
-        { where: { parentCategoryId: id, isActive: true, isDeleted: false } }
-      );
 
-      const children = await Promise.all(
-        childRelations.map((rel) =>
-          this.repo.findFirst<KeyValueCategory>(
-            'keyValueCategory',
-            { id: rel.childCategoryId, isDeleted: false }
-          )
-        )
-      );
-
-      const result = {
-        id: category.id,
-        categoryName: category.categoryName,
-        code: category.code,
-        description: category.description,
-        isActive: category.isActive,
-        isDeleted: category.isDeleted,
-        createdAt: category.createdAt?.toISOString?.() || '',
-        updatedAt: category.updatedAt?.toISOString?.() || '',
+      const item = {
+        ...category,
         parentCategoryId: parentCategory?.id || null,
-        parent: parentCategory
-          ? {
-            id: parentCategory.id,
-            categoryName: parentCategory.categoryName,
-          }
-          : null,
-        children: children.map((c) => ({
-          id: c?.id,
-          categoryName: c?.categoryName,
-        })),
+        parent: parentCategory || null,
       };
+      const result = this.keyvaluecategoryToResponse(item);
+
       this.logger.info({
         action: 'GET_KEY_VALUE_CATEGORY_SUCCESS',
         categoryId: id,
@@ -292,128 +286,140 @@ export class KeyValueCategoryService {
         dropdown = false,
       } = pagination;
 
+      const safeLimit = Math.min(limit, 100);
+      const safePage = Math.max(page, 1);
+
       const { parentCategoryId, ...otherFilters } = filters;
       let childIds: string[] | undefined;
 
+      /* ---------------- Parent filter ---------------- */
       if (parentCategoryId) {
-        const parentRelations = await this.repo.findAll<CategoryRelation>(
-          'categoryRelation',
-          { where: { parentCategoryId, isActive: true, isDeleted: false } }
-        );
+        const parentRelations =
+          await this.repo.findAll<CategoryRelation>('categoryRelation', {
+            where: {
+              parentCategoryId,
+              isActive: true,
+              isDeleted: false,
+            },
+          });
 
-        childIds = parentRelations.map((r) => r.childCategoryId);
+        childIds = parentRelations.map(r => r.childCategoryId);
+
         if (childIds.length === 0) {
-          return { items: [], total: 0, page, totalPages: 0, limit };
+          return {
+            items: [],
+            total: 0,
+            page: safePage,
+            totalPages: 0,
+            limit: safeLimit,
+          };
         }
       }
 
+      /* ---------------- Build query ---------------- */
       const { where, orderBy, take, skip, select } = buildQueryOptions({
-        entityName: 'keyvaluecategory',
+        entityName: 'keyValueCategory',
         filters: otherFilters,
         searchTerm,
         sortBy,
         sortOrder,
-        page,
-        limit,
+        page: safePage,
+        limit: safeLimit,
         dropdown,
         deletedField: 'isDeleted',
       });
 
       where.isDeleted = false;
-
-      if (childIds) {
-        where.id = { in: childIds };
-      }
+      if (childIds) where.id = { in: childIds };
 
       const query: any = { where, orderBy };
       if (select && Object.keys(select).length > 0) query.select = select;
-
       if (!dropdown) {
         if (take) query.take = take;
         if (skip) query.skip = skip;
       }
 
+      /* ---------------- Fetch data ---------------- */
       const [items, total] = await Promise.all([
         this.repo.findAll<KeyValueCategory>('keyValueCategory', query),
         this.repo.count<KeyValueCategory>('keyValueCategory', where),
       ]);
 
+      /* ---------------- Dropdown ---------------- */
       if (dropdown) {
         return {
-          items: items.map((i) => ({ id: i.id, categoryName: i.categoryName })),
+          items: items.map(i => ({
+            id: i.id,
+            categoryName: i.categoryName,
+          })),
           total,
-          page,
-          totalPages: Math.ceil(total / limit),
-          limit,
+          page: safePage,
+          totalPages: Math.ceil(total / safeLimit),
+          limit: safeLimit,
         };
       }
 
-      const parentRelations = await this.repo.findAll<CategoryRelation>(
-        'categoryRelation',
-        {
-          where: {
-            childCategoryId: { in: items.map((i) => i.id) },
-            isActive: true,
-            isDeleted: false,
-          },
-        }
-      );
+      /* ---------------- Relations ---------------- */
+      const itemIds = items.map(i => i.id);
 
-      const parentIds = parentRelations.map((r) => r.parentCategoryId);
-      const parentCategories = parentIds.length
-        ? await this.repo.findAll<KeyValueCategory>('keyValueCategory', {
-          where: { id: { in: parentIds }, isDeleted: false },
-        })
-        : [];
+      const relations =
+        itemIds.length > 0
+          ? await this.repo.findAll<CategoryRelation>('categoryRelation', {
+            where: {
+              childCategoryId: { in: itemIds },
+              isActive: true,
+              isDeleted: false,
+            },
+          })
+          : [];
 
-      const parentMap = Object.fromEntries(parentCategories.map((p) => [p.id, p]));
+      const parentIds = [...new Set(relations.map(r => r.parentCategoryId))];
 
-      const itemsWithRelations = await Promise.all(
-        items.map(async (item) => {
-          const relation = parentRelations.find((r) => r.childCategoryId === item.id);
-          const parent = relation ? parentMap[relation.parentCategoryId] : null;
+      const parentCategories =
+        parentIds.length > 0
+          ? await this.repo.findAll<KeyValueCategory>('keyValueCategory', {
+            where: {
+              id: { in: parentIds },
+              isDeleted: false,
+            },
+          })
+          : [];
 
-          const childRelations = await this.repo.findAll<CategoryRelation>(
-            'categoryRelation',
-            { where: { parentCategoryId: item.id, isActive: true, isDeleted: false } }
-          );
+      const parentMap = new Map(parentCategories.map(p => [p.id, p]));
 
-          const children = await Promise.all(
-            childRelations.map((rel) =>
-              this.repo.findFirst<KeyValueCategory>('KeyValueCategory', {
-                id: rel.childCategoryId,
-                isDeleted: false,
-              })
-            )
-          );
+      /* ---------------- Map response ---------------- */
+      const result = items.map(item => {
+        const relation = relations.find(r => r.childCategoryId === item.id);
+        const parent = relation
+          ? parentMap.get(relation.parentCategoryId)
+          : null;
 
-          return {
-            ...item,
-            parentCategoryId: parent?.id || null,
-            parent: parent ? { id: parent.id, categoryName: parent.categoryName } : null,
-            children: children.map((c) => ({ id: c?.id, categoryName: c?.categoryName })),
-          };
-        })
-      );
+        return {
+          ...item,
+          parentCategoryId: parent?.id ?? null,
+          parentCategory: parent
+            ? { id: parent.id, categoryName: parent.categoryName }
+            : null,
+        };
+      });
 
       return {
-        items: itemsWithRelations,
+        items: result,
         total,
-        page,
-        totalPages: Math.ceil(total / limit),
-        limit,
+        page: safePage,
+        totalPages: Math.ceil(total / safeLimit),
+        limit: safeLimit,
       };
     } catch (error) {
       this.logger.error(
         {
-          action: "LIST_KEY_VALUE_CATEGORY_ERROR",
+          action: 'LIST_KEY_VALUE_CATEGORY_ERROR',
+          method: 'listKeyValueCategory',
           error: error.message,
           stack: error.stack,
-
         },
-        "Error occurred while listing key value category"
+        'Error occurred while listing key value category',
       );
-
       throw error;
     }
   }
@@ -561,7 +567,7 @@ export class KeyValueCategoryService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      return updated
+      return this.keyvaluecategoryToResponse(updated)
     } catch (error) {
       this.logger.error(
         { action: 'UPDATE_CATEGORY_ERROR', error: error.message },

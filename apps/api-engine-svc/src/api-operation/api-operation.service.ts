@@ -22,33 +22,33 @@ export class ApiOperationService {
 
     return {
       id: item?.id,
-      apiRegistryId:item?.apiRegistryId,
-      apiEndpointId:item?.apiEndpointId,
+      apiRegistryId: item?.apiRegistryId,
+      apiEndpointId: item?.apiEndpointId,
       operationCode: item?.operationCode,
-      apiCategoryId:item.apiCategoryId,
-        apiRegistry: item.apiRegistry
-        ? { id: item?.apiRegistry.id, name: item?.apiRegistry.name, code: item.apiRegistry?.code ,iRegistryId:item?.apiRegistry?.iRegistryId}
+      apiCategoryId: item.apiCategoryId,
+      apiRegistry: item.apiRegistry
+        ? { id: item?.apiRegistry.id, name: item?.apiRegistry.name, code: item.apiRegistry?.code, iRegistryId: item?.apiRegistry?.iRegistryId }
         : null,
-          endpoint: item.endpoint
+      endpoint: item.endpoint
         ? { id: item.endpoint.id, endpointUrl: item.endpoint.endpointUrl }
         : null,
       apiCategory: item.apiCategory
         ? { id: item.apiCategory.id, keyName: item.apiCategory.keyName, code: item.apiCategory.code }
         : null,
-      protocolId:item?.protocolId,
-      httpMethodId:item?.httpMethodId,
+      protocolId: item?.protocolId,
+      httpMethodId: item?.httpMethodId,
       pathTemplate: item.pathTemplate,
-      graphqlOperationTypeId:item?.graphqlOperationTypeId,
+      graphqlOperationTypeId: item?.graphqlOperationTypeId,
       soapAction: item.soapAction,
       version: item.version,
       isActive: item.isActive,
-      requestSchemaId:item?.requestSchemaId,
-      responseSchemaId:item?.responseSchemaId,
-      notificationSchemaId:item?.notificationSchemaId,
+      requestSchemaId: item?.requestSchemaId,
+      responseSchemaId: item?.responseSchemaId,
+      notificationSchemaId: item?.notificationSchemaId,
       headersConfig: item.headersConfig ? JSON.stringify(item.headersConfig) : null,
       payloadExample: item.payloadExample ? JSON.stringify(item.payloadExample) : null,
-    
-    
+
+
       httpMethod: item.httpMethod
         ? { id: item.httpMethod.id, keyName: item.httpMethod.keyName }
         : null,
@@ -295,10 +295,12 @@ export class ApiOperationService {
         }
       );
       if (!apiOperation) {
-        ResponseFactory.notFound(ResponseMessages.API_OPERATION.NOT_FOUND)
+        return ResponseFactory.notFound(ResponseMessages.API_OPERATION.NOT_FOUND)
 
       }
-      return apiOperation;
+
+
+      return this.mapApiOperation(apiOperation);
     } catch (error) {
       this.logger.error({ action: 'GET_API_OPERATION_ERROR', error: error.message, stack: error.stack });
 
@@ -327,11 +329,11 @@ export class ApiOperationService {
         }
       );
       if (!apiOperation) {
-        ResponseFactory.notFound(ResponseMessages.API_OPERATION.NOT_FOUND)
+        return ResponseFactory.notFound(ResponseMessages.API_OPERATION.NOT_FOUND)
 
       }
 
-      return apiOperation;
+      return this.mapApiOperation(apiOperation);
     } catch (error) {
       this.logger.error({ action: 'GET_API_OPERATION_ERROR', error: error.message, stack: error.stack });
 
@@ -626,14 +628,8 @@ export class ApiOperationService {
 
   async deleteApiOperation(ids: string[] | string, meta?: any) {
     try {
-      let idArray: string[] = [];
 
-      if (Array.isArray(ids)) {
-        idArray = ids.filter(Boolean);
-      } else if (typeof ids === 'string') {
-        idArray = ids.split(',').map(id => id.trim()).filter(Boolean);
-      }
-
+      const idArray = typeof ids === 'string' ? ids.split(',').map(id => id.trim()).filter(Boolean) : [];
       const existingApiOperation = await this.repo.findAll<ApiOperationValue>('apiOperation', {
         where: { id: { in: idArray }, isDeleted: false },
       });

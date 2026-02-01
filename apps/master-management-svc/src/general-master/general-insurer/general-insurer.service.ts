@@ -1,7 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CreateInsurerDto, UpdateInsurerDto } from '../../motor-master/dtos/insurer-master.dto';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { PrismaService } from '../../prisma/prisma.service';
 import { ResponseFactory } from '@app/shared';
 import { GeneralInsurer } from './interface/general-insurer.interface';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
@@ -12,11 +11,33 @@ import type { Logger } from 'pino';
 export class GeneralInsurerService {
 
   constructor(
-    private readonly prisma: PrismaService,
       private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
   ) {}
+
+   private insurerResponse(item: any) {
+    return {
+      id: item?.id,
+      companyName: item?.companyName,
+      companyCode: item?.companyCode,
+      companyType: item?.companyType,
+      websiteUrl: item?.websiteUrl,
+      sortOrder: item?.sortOrder,
+      isActive: item?.isActive,
+      createdBy: item?.createdBy,
+      updatedBy: item?.updatedBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+      logo: item?.logo,
+    
+    };
+  }
+
+  private transformListToResponse(items: any[]): any[] {
+  return items.map(item => this.insurerResponse(item));
+}
+
 
   async createInsurerMaster(payload: { meta?: any } & CreateInsurerDto) {
     const { meta, ...dto } = payload;
@@ -74,8 +95,7 @@ export class GeneralInsurerService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
-
-      return newInsurer;
+      return this.insurerResponse(newInsurer);
     } catch (error) {
       this.logger.error(
         { action: 'CREATE_INSURER_ERROR', error: error.message },
@@ -136,7 +156,8 @@ export class GeneralInsurerService {
           eventCategory: 'DOMAIN',
         }).catch(err => console.error('Audit log failed', err));
       }
-      return insurer;
+      return this.insurerResponse(insurer);
+
     } catch (error) {
       this.logger.error(
         { action: 'GET_INSURER_ERROR', insurerId: id, error: error.message },
@@ -216,7 +237,8 @@ export class GeneralInsurerService {
         eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
-      return updated;
+      return this.insurerResponse(updated);
+
     } catch (error) {
       this.logger.error(
         { action: 'UPDATE_INSURER_ERROR', error: error.message },
@@ -304,7 +326,7 @@ export class GeneralInsurerService {
       }
 
       return {
-        items,
+        items:this.transformListToResponse(items),
         totalItems: total,
         currentPage: dropdown ? 0 : page,
         totalPages: dropdown ? 0 : Math.ceil(total / limit),

@@ -46,6 +46,9 @@ export class ApiOperationController {
   async getApiSchema(payload: { requestSchemaId: string; apiCategoryId: string }) {
     const { requestSchemaId, apiCategoryId } = payload;
     const apiOperation = await this.apiOperationService.getApiOperationSchema(requestSchemaId, apiCategoryId);
+    if (!apiOperation) {
+      throw new Error('API Operation not found');
+    }
     return {
       ...apiOperation,
       headersConfig: JSON.stringify(apiOperation.headersConfig),
@@ -58,6 +61,9 @@ export class ApiOperationController {
   async getApiSchemaResponse(payload: { responseSchemaId: string; apiCategoryId: string }) {
     const { responseSchemaId, apiCategoryId } = payload;
     const apiOperation = await this.apiOperationService.getApiOperationResponseSchema(responseSchemaId, apiCategoryId);
+     if (!apiOperation) {
+      throw new Error('API Operation not found');
+    }
     return {
       ...apiOperation,
       headersConfig: JSON.stringify(apiOperation.headersConfig),
