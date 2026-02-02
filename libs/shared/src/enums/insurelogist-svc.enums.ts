@@ -12,3 +12,9 @@ export enum ContactType {
 export enum RcDataSource {
   AZLOGICS = 'AZLOGICS',
 }
+
+export enum MmvAliasSource {
+  VAHAN = 'VAHAN',
+  AZLOGICS = 'AZLOGICS',
+  SYSTEM = 'SYSTEM',
+}

@@ -317,6 +317,27 @@ model RawRc {
   @@map("rc_raw")
 }
 
+enum MmvAliasSource {
+  VAHAN
+  AZLOGICS
+  SYSTEM
+}
+
+model MmvVariantAlias {
+  id         String          @id @default(uuid())
+  mVariantId String          @map("m_variant_id")
+  aliasText  String          @map("alias_text")
+  source     MmvAliasSource? @default(AZLOGICS)
+  confidence Decimal         @default(1.0)
+  isActive   Boolean         @default(true) @map("is_active")
+  isDeleted  Boolean         @default(false) @map("is_deleted")
+  createdAt  DateTime        @default(now()) @map("created_at")
+  updatedAt  DateTime        @updatedAt @map("updated_at")
+
+  @@index([mVariantId])
+  @@map("mmv_variant_alias")
+}
+
 model Lead {
   id              String    @id @default(uuid())
   firstName       String    @map("first_name")
