@@ -15,7 +15,70 @@ export class RtoService {
     private readonly auditHelper: AuditPublisher,
     private readonly repo: RepositoryService,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {}
+  ) { }
+
+  private rtoResponse(item: any) {
+    if (!item) return null;
+    return {
+      id: item?.id,
+      cityId: item?.cityId,
+      displayName: item?.displayName,
+      name: item?.name,
+      rtoCode: item?.rtoCode,
+      isActive: item?.isActive,
+      isDeleted: item?.isDeleted,
+      rtoRegionId: item?.rtoRegionId,
+      rtoZoneId: item?.rtoZoneId,
+      createdBy: item?.createdBy,
+      updatedBy: item?.updatedBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+
+      city: item.city
+        ? {
+          id: item.city.id,
+          name: item.city.name,
+          displayName: item.city.displayName,
+          district: item.city.district
+            ? {
+              id: item.city.district.id,
+              name: item.city.district.name,
+              displayName: item.city.district.displayName,
+              state: item.city.district.state
+                ? {
+                  id: item.city.district.state.id,
+                  name: item.city.district.state.name,
+                  displayName: item.city.district.state.displayName,
+                  country: item.city.district.state.country
+                    ? {
+                      id: item.city.district.state.country.id,
+                      name: item.city.district.state.country.name,
+                      displayName: item.city.district.state.country.displayName,
+                    }
+                    : null,
+                }
+                : null,
+            }
+            : null,
+        }
+        : null,
+
+      rtoRegion: item.rtoRegion
+        ? {
+          id: item.rtoRegion.id,
+          keyName: item.rtoRegion.keyName,
+        }
+        : null,
+
+      rtoZone: item.rtoZone
+        ? {
+          id: item.rtoZone.id,
+          keyName: item.rtoZone.keyName,
+        }
+        : null,
+    };
+  }
+
 
   async createRTO(payload: { meta?: any } & CreateRTODto) {
     const { meta, ...dto } = payload;
@@ -80,7 +143,7 @@ export class RtoService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       });
-      return rto;
+      return this.rtoResponse(rto);
     } catch (error) {
       this.logger.error({ action: 'CREATE_RTO_ERROR', error: error.message }, 'Error creating RTO');
       await this.auditHelper.log({
@@ -157,68 +220,12 @@ export class RtoService {
         return ResponseFactory.notFound(ResponseMessages.MOTOR_RTO.NOT_FOUND);
       }
 
-      const result = {
-        id: rto.id,
-        name: rto.name,
-        displayName: rto.displayName,
-        rtocode: rto.rtoCode,
-        isActive: rto.isActive,
-        isDeleted: rto.isDeleted,
-        createdAt: rto.createdAt,
-        updatedAt: rto.updatedAt,
-        rtoRegionId: rto.rtoRegionId,
-        rtoZoneId: rto.rtoZoneId,
-        cityId: rto.cityId,
-
-        city: rto.city
-          ? {
-            id: rto.city.id,
-            name: rto.city.name,
-            displayName: rto.city.displayName,
-            district: rto.city.district
-              ? {
-                id: rto.city.district.id,
-                name: rto.city.district.name,
-                displayName: rto.city.district.displayName,
-                state: rto.city.district.state
-                  ? {
-                    id: rto.city.district.state.id,
-                    name: rto.city.district.state.name,
-                    displayName: rto.city.district.state.displayName,
-                    country: rto.city.district.state.country
-                      ? {
-                        id: rto.city.district.state.country.id,
-                        name: rto.city.district.state.country.name,
-                        displayName:
-                          rto.city.district.state.country.displayName,
-                      }
-                      : null,
-                  }
-                  : null,
-              }
-              : null,
-          }
-          : null,
-
-        rtoRegion: rto.rtoRegion
-          ? {
-            id: rto.rtoRegion.id,
-            keyName: rto.rtoRegion.keyName,
-          }
-          : null,
-
-        rtoZone: rto.rtoZone
-          ? {
-            id: rto.rtoZone.id,
-            keyName: rto.rtoZone.keyName,
-          }
-          : null,
-      };
+      const result = this.rtoResponse(rto);
       this.logger.info({ action: 'GET_RTO_SUCCESS', id });
       if (meta?.authorization) {
         await this.auditHelper.log({
           entityTypeId: 'motorRto',
-          entityId: result.id,
+          entityId: result?.id,
           actionDesc: 'VIEW',
           sourceService: 'master-management-svc',
           severity: 'INFO',
@@ -336,71 +343,7 @@ export class RtoService {
       const total = dropdown ? items.length : await this.repo.count('motorRto', where);
 
       // Format response
-      const responseItems = items.map((rto) => {
-        if (dropdown) return rto;
-
-        return {
-          id: rto.id,
-          displayName: rto.displayName,
-          name: rto.name,
-          rtoCode: rto.rtoCode,
-          isActive: rto.isActive,
-          deleted: rto.isDeleted,
-          iplRtoId: rto.iplRtoId,
-          iplCityId: rto.iplCityId,
-          rtoRegionId: rto.rtoRegionId,
-          rtoZoneId: rto.rtoZoneId,
-          createdBy: rto.createdBy,
-          updatedBy: rto.updatedBy,
-          createdAt: rto.createdAt,
-          updatedAt: rto.updatedAt,
-
-          city: rto.city
-            ? {
-              id: rto.city.id,
-              name: rto.city.name,
-              displayName: rto.city.displayName,
-              district: rto.city.district
-                ? {
-                  id: rto.city.district.id,
-                  name: rto.city.district.name,
-                  displayName: rto.city.district.displayName,
-                  state: rto.city.district.state
-                    ? {
-                      id: rto.city.district.state.id,
-                      name: rto.city.district.state.name,
-                      displayName: rto.city.district.state.displayName,
-                      country: rto.city.district.state.country
-                        ? {
-                          id: rto.city.district.state.country.id,
-                          name: rto.city.district.state.country.name,
-                          displayName:
-                            rto.city.district.state.country.displayName,
-                        }
-                        : null,
-                    }
-                    : null,
-                }
-                : null,
-            }
-            : null,
-
-          rtoRegion: rto.rtoRegion
-            ? {
-              id: rto.rtoRegion.id,
-              keyName: rto.rtoRegion.keyName,
-            }
-            : null,
-
-          rtoZone: rto.rtoZone
-            ? {
-              id: rto.rtoZone.id,
-              keyName: rto.rtoZone.keyName,
-            }
-            : null,
-        };
-      });
-
+      const responseItems = items.map(rto => (dropdown ? rto : this.rtoResponse(rto)));
       return {
         items: responseItems,
         total,
@@ -479,7 +422,7 @@ export class RtoService {
       });
 
 
-      return updatedRTO
+      return this.rtoResponse(updatedRTO)
     }
     catch (error) {
       this.logger.error(

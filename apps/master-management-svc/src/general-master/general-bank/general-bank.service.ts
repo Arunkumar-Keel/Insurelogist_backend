@@ -13,9 +13,22 @@ export class GeneralBankService {
 
   constructor(
     private readonly auditHelper: AuditPublisher,
-      private readonly repo: RepositoryService,
+    private readonly repo: RepositoryService,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {}
+  ) { }
+
+  private mapBank(item: any) {
+    return {
+      id: item?.id,
+      name: item?.name,
+      logo: item?.logo,
+      isActive: item?.isActive,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+      createdBy: item?.createdBy,
+      updatedBy: item?.updatedBy
+    };
+  }
 
   async createGeneralBank(payload: { meta?: any } & CreateGeneralBankDto) {
     const { meta, ...dto } = payload;
@@ -67,7 +80,7 @@ export class GeneralBankService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      return newBank;
+      return this.mapBank(newBank);
     } catch (error) {
       this.logger.error(
         { action: 'CREATE_BANK_ERROR', bankName: dto.name, error: error.message, stack: error.stack },
@@ -127,7 +140,8 @@ export class GeneralBankService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      } return generalBank;
+      }
+      return this.mapBank(generalBank);
     } catch (error) {
       this.logger.error(
         { action: 'GET_BANK_ERROR', bankId: id, error: error.message, stack: error.stack },
@@ -202,8 +216,7 @@ export class GeneralBankService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-
-      return updatedBank;
+      return this.mapBank(updatedBank);
     } catch (error) {
       this.logger.error(
         { action: 'UPDATE_BANK_ERROR', bankId: id, error: error.message, stack: error.stack },
@@ -256,12 +269,12 @@ export class GeneralBankService {
 
       const items = await this.repo.findAll<GeneralBank>('generalBank', { where, orderBy, take, skip, select });
       const totalItems = await this.repo.count<GeneralBank>('generalBank', where);
-
+      const limit = payload.limit || totalItems || 0;
       return {
-        items,
+        items: items.map(i => this.mapBank(i)),
         totalItems,
-        currentPage: payload.page,
-        totalPages: Math.ceil(totalItems / payload.limit),
+        currentPage: payload.page ,
+        totalPages: Math.ceil(totalItems / limit),
       };
     } catch (error) {
       this.logger.error(

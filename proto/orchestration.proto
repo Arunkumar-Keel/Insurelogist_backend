@@ -213,6 +213,8 @@ message WorkflowDictionary {
   product workflowCategory=20;
   string gSubProductId=21;
   product gSubProduct=22;
+  product gProduct=23;
+
 }
 
 message insurer {
@@ -586,6 +588,7 @@ message ListWorkflowStepsRequest {
   optional bool isOptional = 12;
   optional string schemaId = 13;
   optional bool isActive = 14;
+  optional string stepTypeId=15;
 }
 
 message ListWorkflowStepsResponse {

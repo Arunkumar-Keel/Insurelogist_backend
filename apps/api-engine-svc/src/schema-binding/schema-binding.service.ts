@@ -16,8 +16,43 @@ export class SchemaBindingService {
 
     @Inject('LOGGER') private readonly logger: Logger,
 
-  ) {}
-
+  ) { }
+  private SchemaBindingResponse(item) {
+    return {
+      id: item?.id,
+      schemaId: item?.schemaId,
+      schema: item?.schema ? {
+        id: item?.schema?.id,
+        name: item?.schema?.name
+      } : null,
+      bindingContextId: item?.bindingContextId,
+      bindingTargetId: item?.bindingTargetId,
+      bindingTargetTypeId: item?.bindingTargetTypeId,
+      apiEngineKeyValueStoreId: item?.apiEngineKeyValueStoreId,
+      apiCategory: item?.apiCategory ? {
+        id: item?.apiCategory?.id,
+        keyName: item?.apiCategory?.keyName,
+      } : null,
+      environmentId: item?.environmentId,
+      versionPinned: item?.versionPinned,
+      isActive: item?.isActive,
+      createdBy: item?.createdBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+      bindingContext: item?.bindingContext ? {
+        id: item?.bindingContext?.id,
+        keyName: item?.bindingContext?.keyName,
+      } : null,
+      bindingTargetType: item?.bindingTargetType ? {
+        id: item?.bindingTargetType?.id,
+        keyName: item?.bindingTargetType?.keyName,
+      } : null,
+      environment: item?.environment ? {
+        id: item?.environment?.id,
+        keyName: item?.environment?.keyName,
+      } : null,
+    }
+  }
   async createSchemaBinding(payload: { meta?: any } & CreateSchemaBindingDto): Promise<any> {
     const { meta, ...dto } = payload;
 
@@ -117,7 +152,7 @@ export class SchemaBindingService {
         eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
-      return newSchemaBinding;
+      return this.SchemaBindingResponse(newSchemaBinding);
     } catch (error) {
       this.logger.error({ action: 'CREATE_SCHEMA_BINDING_ERROR', error: error.message, stack: error.stack });
 
@@ -196,7 +231,7 @@ export class SchemaBindingService {
           eventCategory: 'DOMAIN',
         }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       }
-      return field;
+      return this.SchemaBindingResponse(field);
     } catch (error) {
       this.logger.error(
         { action: 'GET_SCHEMA_BINDING_ERROR', id, error: error.message, stack: error.stack },
@@ -355,7 +390,7 @@ export class SchemaBindingService {
         })
         .catch(err => this.logger.error('Audit log failed', err));
 
-      return updated;
+      return this.SchemaBindingResponse(updated);
     } catch (error) {
       this.logger.error(
         { action: 'UPDATE_SCHEMA_BINDING_ERROR', error: error.message, stack: error.stack },
@@ -523,7 +558,7 @@ export class SchemaBindingService {
 
 
       return {
-        items: items,
+        items: items.map(item => this.SchemaBindingResponse(item)),
         total,
         page,
         totalPages: Math.ceil(total / (limit || 1)),

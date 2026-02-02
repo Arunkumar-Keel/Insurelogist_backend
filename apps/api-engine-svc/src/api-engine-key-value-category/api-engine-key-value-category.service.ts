@@ -14,8 +14,28 @@ export class ApiEngineKeyValueCategoryService {
     private readonly auditHelper: AuditPublisher,
     private readonly repo: RepositoryService,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {}
-  
+  ) { }
+  private keyvaluecategoryToResponse(item: any): any {
+    return {
+      id: item?.id,
+      categoryName: item?.categoryName,
+      code: item?.code,
+      description: item?.description,
+      isActive: item?.isActive,
+      parentCategoryId: item?.parentCategoryId,
+      parent: item?.parent ? {
+        id: item?.parent?.id,
+        categoryName: item?.parent?.categoryName,
+        description: item?.parent?.description,
+        isActive: item?.parent?.isActive
+
+      } : null,
+      createdBy: item?.createdBy,
+      updatedBy: item?.updateBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt
+    };
+  }
   async createApiEngineKeyValueCategory(payload: { meta?: any } & CreateApiEngineKeyValueCategoryDto) {
     const { meta, ...dto } = payload;
     try {
@@ -132,7 +152,7 @@ export class ApiEngineKeyValueCategoryService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      return newCategory
+      return this.keyvaluecategoryToResponse(newCategory);
     } catch (error) {
       this.logger.error(
         { action: 'CREATE_CATEGORY_ERROR', error: error.message },
@@ -156,149 +176,129 @@ export class ApiEngineKeyValueCategoryService {
     }
   }
 
- async getApiEngineKeyValueCategory(id: string, meta?: any) {
-  try {
-    const category =
-      await this.repo.findFirst<ApiEngineKeyValueCategory>(
-        'apiEngineKeyValueCategory',
-        { id, isDeleted: false }
-      );
-
-    if (!category) {
-      return ResponseFactory.notFound(
-        ResponseMessages.CATEGORY.NOT_FOUND
-      );
-    }
-
-    const parentRelation =
-      await this.repo.findFirst<ApiEngineCategoryRelation>(
-        'apiEngineCategoryRelation',
-        {
-          childCategoryId: id,
-          isActive: true,
-          isDeleted: false,
-        }
-      );
-
-    let parentCategory: ApiEngineKeyValueCategory | null = null;
-
-    if (
-      parentRelation?.parentCategoryId &&
-      parentRelation.parentCategoryId !== id
-    ) {
-      parentCategory =
-        await this.repo.findFirst<ApiEngineKeyValueCategory>(
+  async getApiEngineKeyValueCategory(id: string, meta?: any) {
+    try {
+      const category =
+        await this.repo.findActiveById<ApiEngineKeyValueCategory>(
           'apiEngineKeyValueCategory',
+          id
+        );
+
+      if (!category) {
+        return ResponseFactory.notFound(
+          ResponseMessages.CATEGORY.NOT_FOUND
+        );
+      }
+
+      const parentRelation =
+        await this.repo.findFirst<ApiEngineCategoryRelation>(
+          'apiEngineCategoryRelation',
           {
-            id: parentRelation.parentCategoryId,
+            childCategoryId: id,
+            isActive: true,
             isDeleted: false,
           }
         );
-    }
 
-   
-   
-    
+      let parentCategory: ApiEngineKeyValueCategory | null = null;
 
-    const result = {
-      id: category.id,
-      categoryName: category.categoryName ?? '',
-      description: category.description ?? '',
-      code: category.code ?? '',
-      isActive: Boolean(category.isActive),
-      isDeleted: Boolean(category.isDeleted),
+      if (
+        parentRelation?.parentCategoryId &&
+        parentRelation.parentCategoryId !== id
+      ) {
+        parentCategory =
+          await this.repo.findFirst<ApiEngineKeyValueCategory>(
+            'apiEngineKeyValueCategory',
+            {
+              id: parentRelation.parentCategoryId,
+              isDeleted: false,
+            }
+          );
+      }
 
-      createdAt: category.createdAt
-        ? category.createdAt.toISOString()
-        : '',
-      updatedAt: category.updatedAt
-        ? category.updatedAt.toISOString()
-        : '',
+      const item = {
+        ...category,
+        parentCategoryId: parentCategory?.id || null,
+        parent: parentCategory || null,
+      };
 
-      parentCategoryId: parentCategory?.id ?? null,
-      parentCategory: parentCategory
-        ? {
-            id: parentCategory.id,
-            categoryName: parentCategory.categoryName ?? '',
-          }
-        : null,
+      const result = this.keyvaluecategoryToResponse(item);
 
-    };
 
-    if (meta?.authorization) {
-      this.auditHelper
-        .log({
-          entityTypeId: 'apiEngineKeyValueCategory',
-          entityId: id,
-          actionDesc: 'VIEW',
-          sourceService: 'api-engine-svc',
-          severity: 'INFO',
-          deltaData: result,
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-          performedByName: meta?.username,
-          performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
-        })
-        .catch((err) =>
-          this.logger.error({
-            action: 'AUDIT_LOG_FAILED',
-            error: err.message,
+      if (meta?.authorization) {
+        this.auditHelper
+          .log({
+            entityTypeId: 'apiEngineKeyValueCategory',
+            entityId: id,
+            actionDesc: 'VIEW',
+            sourceService: 'api-engine-svc',
+            severity: 'INFO',
+            deltaData: result,
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+            performedByName: meta?.username,
+            performedBy: meta?.createdBy,
+            eventCategory: 'DOMAIN',
           })
-        );
+          .catch((err) =>
+            this.logger.error({
+              action: 'AUDIT_LOG_FAILED',
+              error: err.message,
+            })
+          );
+      }
+
+      this.logger.info(
+        {
+          action: 'GET_GENERAL_KEY_VALUE_CATEGORY_SUCCESS',
+          categoryId: id,
+        },
+        'Successfully fetched category'
+      );
+
+      return result;
+    } catch (error) {
+      this.logger.error(
+        {
+          action: 'GET_GENERAL_KEY_VALUE_CATEGORY_ERROR',
+          categoryId: id,
+          error: error.message,
+          stack: error.stack,
+        },
+        'Error fetching category'
+      );
+
+      if (meta?.authorization) {
+        this.auditHelper
+          .log({
+            entityTypeId: 'apiEngineKeyValueCategory',
+            entityId: id,
+            actionDesc: 'VIEW',
+            sourceService: 'api-engine-svc',
+            severity: 'ERROR',
+            metadata: {
+              error: error.message,
+              stack: error.stack,
+            },
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+            performedByName: meta?.username,
+            performedBy: meta?.createdBy,
+            eventCategory: 'DOMAIN',
+          })
+          .catch(() => { });
+      }
+
+      throw error;
     }
-
-    this.logger.info(
-      {
-        action: 'GET_GENERAL_KEY_VALUE_CATEGORY_SUCCESS',
-        categoryId: id,
-      },
-      'Successfully fetched category'
-    );
-
-    return result;
-  } catch (error) {
-    this.logger.error(
-      {
-        action: 'GET_GENERAL_KEY_VALUE_CATEGORY_ERROR',
-        categoryId: id,
-        error: error.message,
-        stack: error.stack,
-      },
-      'Error fetching category'
-    );
-
-    if (meta?.authorization) {
-      this.auditHelper
-        .log({
-          entityTypeId: 'apiEngineKeyValueCategory',
-          entityId: id,
-          actionDesc: 'VIEW',
-          sourceService: 'api-engine-svc',
-          severity: 'ERROR',
-          metadata: {
-            error: error.message,
-            stack: error.stack,
-          },
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-          performedByName: meta?.username,
-          performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
-        })
-        .catch(() => {});
-    }
-
-    throw error;
   }
-}
 
 
-async listApiEngineKeyValueCategory(pagination: {
+ async listApiEngineKeyValueCategory(pagination: {
   page?: number;
   limit?: number;
   filters?: Record<string, any>;
@@ -308,7 +308,6 @@ async listApiEngineKeyValueCategory(pagination: {
   dropdown?: boolean;
 }) {
   try {
-   
     const {
       page = 1,
       limit = 10,
@@ -317,26 +316,18 @@ async listApiEngineKeyValueCategory(pagination: {
       sortOrder = 'desc',
       searchTerm,
       dropdown = false,
-    } = pagination || {};
+    } = pagination;
 
-    const { parentCategoryId, ...otherFilters } = filters || {};
+    const safeLimit = Math.min(limit, 100);
+    const safePage = Math.max(page, 1);
 
-   
-    const cleanedFilters =
-      otherFilters && typeof otherFilters === 'object'
-        ? Object.fromEntries(
-            Object.entries(otherFilters).filter(
-              ([_, v]) => v !== '' && v !== null && v !== undefined
-            )
-          )
-        : {};
-
+    const { parentCategoryId, ...otherFilters } = filters;
     let childIds: string[] | undefined;
 
-   
+    /* ---------------- Parent filter ---------------- */
     if (parentCategoryId) {
       const parentRelations =
-        (await this.repo.findAll<ApiEngineCategoryRelation>(
+        await this.repo.findAll<ApiEngineCategoryRelation>(
           'apiEngineCategoryRelation',
           {
             where: {
@@ -344,188 +335,151 @@ async listApiEngineKeyValueCategory(pagination: {
               isDeleted: false,
             },
           }
-        )) || [];
+        );
 
-      childIds = parentRelations
-        .map(r => r?.childCategoryId)
-        .filter(Boolean) as string[];
+      childIds = parentRelations.map(r => r.childCategoryId);
 
-      if (!childIds.length) {
+      if (childIds.length === 0) {
         return {
           items: [],
           total: 0,
-          page,
+          page: safePage,
           totalPages: 0,
-          limit,
+          limit: safeLimit,
         };
       }
     }
 
-   
-    const queryOptions =
+    /* ---------------- Build query ---------------- */
+    const { where, orderBy, take, skip, select } =
       buildQueryOptions({
         entityName: 'apiEngineKeyValueCategory',
-        filters: cleanedFilters,
+        filters: otherFilters,
         searchTerm,
         sortBy,
         sortOrder,
-        page,
-        limit,
+        page: safePage,
+        limit: safeLimit,
         dropdown,
         deletedField: 'isDeleted',
-      }) || {};
+      });
 
-    let {
-      where = {},
-      orderBy,
-      take,
-      skip,
-      select,
-    } = queryOptions as any;
+    where.isDeleted = false;
+    if (childIds) where.id = { in: childIds };
 
-    // Always enforce non-deleted data
-    where = {
-      ...(where || {}),
-      isDeleted: false,
-    };
+    const query: any = { where, orderBy };
 
-    if (childIds) {
-      where.id = { in: childIds };
-    }
-
-    const query: any = {
-      where,
-      orderBy,
-    };
-
-    if (select && Object.keys(select).length) query.select = select;
-
+    if (select && Object.keys(select).length > 0) query.select = select;
     if (!dropdown) {
-      if (typeof take === 'number') query.take = take;
-      if (typeof skip === 'number') query.skip = skip;
+      if (take) query.take = take;
+      if (skip) query.skip = skip;
     }
 
-  
-    const items =
-      (await this.repo.findAll<ApiEngineKeyValueCategory>(
+    /* ---------------- Fetch data ---------------- */
+    const [items, total] = await Promise.all([
+      this.repo.findAll<ApiEngineKeyValueCategory>(
         'apiEngineKeyValueCategory',
         query
-      )) || [];
-
-  
-    const total =
-      (await this.repo.count<ApiEngineKeyValueCategory>(
+      ),
+      this.repo.count<ApiEngineKeyValueCategory>(
         'apiEngineKeyValueCategory',
         where
-      )) || 0;
+      ),
+    ]);
 
-    
+    /* ---------------- Dropdown ---------------- */
     if (dropdown) {
       return {
         items: items.map(i => ({
-          id: i?.id ?? null,
-          categoryName: i?.categoryName ?? null,
+          id: i.id,
+          categoryName: i.categoryName,
+          code: i.code,
         })),
         total,
-        page,
-        totalPages: Math.ceil(total / limit),
-        limit,
+        page: safePage,
+        totalPages: Math.ceil(total / safeLimit),
+        limit: safeLimit,
       };
     }
 
-   
-    const itemIds = items.map(i => i?.id).filter(Boolean) as string[];
+    /* ---------------- Parent relations ---------------- */
+    const itemIds = items.map(i => i.id);
 
     const relations =
-      itemIds.length
-        ? (await this.repo.findAll<ApiEngineCategoryRelation>(
+      itemIds.length > 0
+        ? await this.repo.findAll<ApiEngineCategoryRelation>(
             'apiEngineCategoryRelation',
             {
               where: {
+                childCategoryId: { in: itemIds },
                 isDeleted: false,
-                OR: [
-                  { childCategoryId: { in: itemIds } },
-                  { parentCategoryId: { in: itemIds } },
-                ],
               },
             }
-          )) || []
+          )
         : [];
 
-   
-    const relatedCategoryIds = new Set<string>();
+    const parentIds = [
+      ...new Set(relations.map(r => r.parentCategoryId)),
+    ];
 
-    relations.forEach(r => {
-      if (r?.parentCategoryId) relatedCategoryIds.add(r.parentCategoryId);
-      if (r?.childCategoryId) relatedCategoryIds.add(r.childCategoryId);
-    });
-
-   
-    const relatedCategories =
-      relatedCategoryIds.size
-        ? (await this.repo.findAll<ApiEngineKeyValueCategory>(
+    const parentCategories =
+      parentIds.length > 0
+        ? await this.repo.findAll<ApiEngineKeyValueCategory>(
             'apiEngineKeyValueCategory',
             {
               where: {
-                id: { in: Array.from(relatedCategoryIds) },
+                id: { in: parentIds },
                 isDeleted: false,
               },
             }
-          )) || []
+          )
         : [];
 
-    const categoryMap = Object.fromEntries(
-      relatedCategories.map(c => [c.id, c])
+    const parentMap = new Map(
+      parentCategories.map(p => [p.id, p])
     );
 
-    
+    /* ---------------- Map response ---------------- */
     const result = items.map(item => {
-      const parentRel = relations.find(
-        r => r?.childCategoryId === item?.id
+      const relation = relations.find(
+        r => r.childCategoryId === item.id
       );
-
-      const childRels = relations.filter(
-        r => r?.parentCategoryId === item?.id
-      );
+      const parent = relation
+        ? parentMap.get(relation.parentCategoryId)
+        : null;
 
       return {
         ...item,
-        parentCategoryId: parentRel?.parentCategoryId ?? null,
-        parentCategory: parentRel
+        parentCategoryId: parent?.id ?? null,
+        parentCategory: parent
           ? {
-              id: parentRel.parentCategoryId,
-              categoryName:
-                categoryMap[parentRel.parentCategoryId]?.categoryName ?? null,
+              id: parent.id,
+              categoryName: parent.categoryName,
             }
           : null,
-        children: childRels.map(r => ({
-          id: r?.childCategoryId ?? null,
-          categoryName:
-            categoryMap[r?.childCategoryId]?.categoryName ?? null,
-        })),
       };
     });
 
-   
     return {
       items: result,
       total,
-      page,
-      totalPages: Math.ceil(total / limit),
-      limit,
+      page: safePage,
+      totalPages: Math.ceil(total / safeLimit),
+      limit: safeLimit,
     };
   } catch (error) {
-    this.logger?.error?.(
+    this.logger.error(
       {
         action: 'LIST_API_ENGINE_KEYVALUE_CATEGORY_ERROR',
-        error: error?.message,
-        stack: error?.stack,
+        error: error.message,
+        stack: error.stack,
       },
-      'Error occurred while listing api engine key value category'
+      'Error listing api engine key value category'
     );
     throw error;
   }
 }
+
 
 
   async updateApiEngineKeyValueCategory(
@@ -669,7 +623,7 @@ async listApiEngineKeyValueCategory(pagination: {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      return updated
+      return this.keyvaluecategoryToResponse(updated)
     } catch (error) {
       this.logger.error(
         { action: 'UPDATE_CATEGORY_ERROR', error: error.message },

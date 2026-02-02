@@ -13,8 +13,20 @@ export class BodyTypeService {
     private readonly auditHelper: AuditPublisher,
     private readonly repo: RepositoryService,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {}
+  ) { }
 
+  private bodyTypeResponse(item) {
+    return {
+      id: item?.id,
+      name: item?.name,
+      isActive: item?.isActive,
+      createdBy: item?.createdBy,
+      updatedBy: item?.updatedBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+
+    }
+  }
   async createBodyType(payload: { meta?: any } & CreateBodyTypeDto) {
     const { meta, ...dto } = payload;
     try {
@@ -63,7 +75,8 @@ export class BodyTypeService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
-      return newBodyType;
+
+      return this.bodyTypeResponse(newBodyType);
 
     } catch (error) {
       this.logger.error({
@@ -126,7 +139,7 @@ export class BodyTypeService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         }).catch(err => console.error('Audit log failed', err));
-      } return bodyType
+      } return this.bodyTypeResponse(bodyType)
     } catch (error) {
       this.logger.error({
         action: 'GET_BODY_TYPE_ERROR',
@@ -220,7 +233,7 @@ export class BodyTypeService {
         eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
-      return updated
+      return this.bodyTypeResponse(updated)
     } catch (error) {
       this.logger.error({
         action: 'UPDATE_BODY_TYPE_ERROR',
@@ -302,9 +315,10 @@ export class BodyTypeService {
         });
         total = await this.repo.count<MotorBodyType>('motorBodyType', where);
       }
+      const formattedItems = items.map(item => this.bodyTypeResponse(item));
 
       return {
-        items,
+        items: formattedItems,
         total,
         currentPage: dropdown ? 0 : page,
         totalPages: dropdown ? 0 : Math.ceil(total / limit),

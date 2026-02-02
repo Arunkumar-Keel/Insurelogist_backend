@@ -31,14 +31,14 @@ export class GeneralFinancerListMasterService {
      */
     private transformToResponse(financer: GeneralFinancerList): any {
         return {
-            id: financer.id,
-            name: financer.name,
-            logo: this.buildFinancerLogoUrl(financer.logo),
-            sortOrder: financer.sortOrder,
-            isActive: financer.isActive as boolean,
-            isDeleted: financer.isDeleted ?? false,
-            createdAt: financer.createdAt as Date,
-            updatedAt: financer.updatedAt as Date,
+            id: financer?.id,
+            name: financer?.name,
+            logo: this.buildFinancerLogoUrl(financer?.logo),
+            sortOrder: financer?.sortOrder,
+            isActive: financer?.isActive as boolean,
+            isDeleted: financer?.isDeleted ?? false,
+            createdAt: financer?.createdAt as Date,
+            updatedAt: financer?.updatedAt as Date,
         };
     }
 

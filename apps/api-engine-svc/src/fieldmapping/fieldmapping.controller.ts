@@ -37,7 +37,7 @@ export class FieldmappingController {
    @GrpcMethod('ApiEngineService', 'GetFieldMap')
 async getFieldMap(payload: { iRegistryId: string, apiCategoryId: string,dataDirectionId:string }) {
   const { iRegistryId, apiCategoryId,dataDirectionId } = payload;
-
+console.log(payload,"paylooaddddd")
   const mappings = await this.fieldmappingService.getFieldMap(
     iRegistryId,
     apiCategoryId,

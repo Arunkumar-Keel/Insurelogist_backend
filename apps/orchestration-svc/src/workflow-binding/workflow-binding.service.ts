@@ -1,6 +1,5 @@
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { Inject, Injectable } from "@nestjs/common";
-import { PrismaService } from "../prisma/prisma.service";
 import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 import type { Logger } from "pino";
 import {
@@ -22,11 +21,57 @@ import { DynamicBindingValidatorService } from "./validators/dynamic-binding-val
 export class WorkflowBindingService {
   constructor(
     private readonly auditHelper: AuditPublisher,
-          private readonly repo: RepositoryService,
+    private readonly repo: RepositoryService,
     private readonly grpc: DynamicGrpcValidationService,
     private readonly bindingValidator: DynamicBindingValidatorService,
     @Inject("LOGGER") private readonly logger: Logger
-  ) {}
+  ) { }
+
+  private WorkflowBindingResponse(item) {
+    return {
+      id: item?.id,
+      workflowStepId: item?.workflowStepId,
+      workflowStep: item?.workflowStep,
+      bindingTypeId: item?.bindingTypeId,
+      bindingId: item?.bindingId,
+      bindingConfig: item?.bindingConfig,
+      environmentId: item?.environmentId,
+      isActive: item?.isActive,
+      createdBy: item?.createdBy,
+      updatedBy: item?.updatedBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+      bindingType: item?.bindingType ? {
+        id: item?.bindingType?.id,
+        keyName: item?.bindingType?.keyName,
+      } : null,
+      environment: item?.environment ? {
+        id: item?.environment?.id,
+        keyName: item?.environment?.keyName,
+      } : null,
+      bindingData: item?.bindingData ? {
+        id: item?.bindingData?.id,
+        gInsurerId: item?.bindingData?.gInsurerId,
+        gInsurerName: item?.bindingData?.gInsurerName,
+        lastCheckedAt: item?.bindingData?.lastCheckedAt,
+        apiRegistryId: item?.bindingData?.apiRegistryId,
+        apiEndpointId: item?.bindingData?.apiEndpointId,
+        operationCode: item?.bindingData?.operationCode,
+        apiCategoryId: item?.bindingData?.apiCategoryId,
+        apiRegistry: item?.bindingData?.apiRegistry ? {
+          id: item?.bindingData?.apiRegistry?.id,
+          name: item?.bindingData?.apiRegistry?.name,
+          code: item?.bindingData?.apiRegistry?.code,
+        } : null,
+        endpoint: item?.bindingData?.endpoint ? {
+          id: item?.bindingData?.endpoint?.id,
+          apiRegistryId: item?.bindingData?.endpoint?.apiRegistryId,
+          apiRegistry: item?.bindingData?.endpoint?.apiRegistry,
+        } : null,
+      } : null,
+
+    }
+  }
 
   async createWorkflowBinding(
     payload: { meta?: any } & CreateWorkflowBindingDto
@@ -109,7 +154,7 @@ export class WorkflowBindingService {
       }).catch((err) => this.logger.error("Audit log failed", err));
 
       this.logger.info(`Workflow Binding created successfully: ${newWorkflowBinding.id}`);
-      return newWorkflowBinding;
+      return this.WorkflowBindingResponse(workflowbindingExists);
 
     } catch (error) {
       this.logger.error({
@@ -155,10 +200,19 @@ export class WorkflowBindingService {
         );
       }
 
-      const bindingData = await this.bindingValidator.fetch(
-        workflowBinding.bindingType?.keyName,
-        workflowBinding.bindingId
-      );
+      let bindingData = null;
+      try {
+        bindingData = await this.bindingValidator.fetch(
+          workflowBinding.bindingType?.keyName,
+          workflowBinding.bindingId
+        );
+      } catch (err) {
+        this.logger.warn(
+          { id, type: workflowBinding.bindingType?.keyName },
+          'Unsupported binding type, skipping bindingData'
+        );
+      }
+
 
       const response = { ...workflowBinding, bindingData };
 
@@ -181,7 +235,7 @@ export class WorkflowBindingService {
         });
       }
       this.logger.info(`WorkflowBinding fetched successfully: ${workflowBinding.id}`);
-      return response;
+      return this.WorkflowBindingResponse(response);
 
     } catch (error) {
       this.logger.error({
@@ -278,7 +332,7 @@ export class WorkflowBindingService {
       });
 
       this.logger.info(`WorkflowBinding updated successfully: ${id}`);
-      return updated;
+      return this.WorkflowBindingResponse(updated);;
 
     } catch (error) {
       this.logger.error({
@@ -467,9 +521,10 @@ export class WorkflowBindingService {
           return { ...item, bindingData };
         })
       );
+      const mappedItems = itemsWithBindingData?.map(item => this.WorkflowBindingResponse(item)) ?? [];
 
       return {
-        items: itemsWithBindingData,
+        items: mappedItems,
         total,
         page,
         totalPages: Math.ceil(total / (limit || 1)),

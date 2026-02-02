@@ -20,7 +20,55 @@ export class FieldDictionaryService {
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
     @Inject("LOGGER") private readonly logger: Logger
-  ) {}
+  ) { }
+
+  private fieldDictionaryResponse(item) {
+    return {
+      id: item?.id,
+      name: item?.name,
+      label: item?.label,
+      dataTypeId: item?.dataTypeId,
+      constraints: item?.constraints,
+      widgetTypeId: item?.widgetTypeId,
+      widgetOptions: item?.widgetOptions,
+      fieldCategoryId: item?.fieldCategoryId,
+      isRequired: item?.isRequired,
+      gProductId: item?.gProductId,
+      description: item?.description,
+      isActive: item?.isActive,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+      widgetType: item?.widgetType ? {
+        id: item?.widgetType?.id,
+        keyName: item?.widgetType?.keyName,
+        categoryId: item?.widgetType?.categoryId,
+
+      } : null,
+      fieldCategory: item?.fieldCategory ? {
+        id: item?.fieldCategory?.id,
+        keyName: item?.fieldCategory?.keyName,
+        categoryId: item?.fieldCategory?.categoryId,
+      } : null,
+      dataType: item?.dataType ? {
+        id: item?.dataType?.id,
+        keyName: item?.dataType?.keyName,
+        categoryId: item?.dataType?.categoryId,
+      } : null,
+      product: item?.product ? {
+        id: item?.product?.id,
+        keyName: item?.product?.keyName,
+        categoryId: item?.product?.categoryId,
+      } : null,
+      gSubProductId: item?.gSubProductId,
+      subproduct: item?.subproduct ? {
+        id: item?.subproduct?.id,
+        keyName: item?.subproduct?.keyName,
+        categoryId: item?.subproduct?.categoryId,
+      } : null,
+      dataSourceType: item?.dataSourceType,
+      dataSourceConfig: item?.dataSourceConfig,
+    }
+  }
 
   async createFieldDictionary(payload: { meta?: any } & FieldDictionaryDto) {
     const { meta, ...dto } = payload;
@@ -212,7 +260,7 @@ export class FieldDictionaryService {
           })
         );
 
-      return newField;
+      return this.fieldDictionaryResponse(newField);
     } catch (error) {
       this.logger.error(
         {
@@ -338,7 +386,8 @@ export class FieldDictionaryService {
         widgetType,
         fieldCategory,
       };
-      console.log(responseData,"mappedApiRegistry")
+      let result = this.fieldDictionaryResponse(responseData);
+
       if (meta?.authorization) {
         await this.auditHelper.log({
           entityTypeId: 'fieldDictionary',
@@ -368,7 +417,7 @@ export class FieldDictionaryService {
         "Field Dictionary fetched successfully"
       );
 
-      return responseData;
+      return result;
     } catch (error) {
       this.logger.error(
         {
@@ -618,7 +667,7 @@ export class FieldDictionaryService {
         fieldCategory,
         product,
       };
-
+      let responsedata = this.fieldDictionaryResponse(result)
       await this.auditHelper
         .log({
           entityTypeId: 'fieldDictionary',
@@ -645,7 +694,7 @@ export class FieldDictionaryService {
         "Field Dictionary updated successfully"
       );
 
-      return result;
+      return responsedata;
     } catch (error) {
       this.logger.error(
         {
@@ -764,55 +813,64 @@ export class FieldDictionaryService {
     }
   }
 
-  async listFieldDictionary(pagination: {
-    page?: number;
-    limit?: number;
-    filters?: Record<string, any>;
-    sortBy?: string;
-    sortOrder?: "asc" | "desc";
-    searchTerm?: string;
-    dropdown?: boolean;
-  }) {
-    try {
-      const {
-        page = 1,
-        limit = 10,
-        filters = {},
-        sortBy = "createdAt",
-        sortOrder = "desc",
-        searchTerm,
-        dropdown = false,
-      } = pagination;
+ async listFieldDictionary(pagination: {
+  page?: number;
+  limit?: number;
+  filters?: Record<string, any>;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  searchTerm?: string;
+  dropdown?: boolean;
+}) {
+  try {
+    const {
+      page = 1,
+      limit = 10,
+      filters = {},
+      sortBy = "createdAt",
+      sortOrder = "desc",
+      searchTerm,
+      dropdown = false,
+    } = pagination;
 
-      const { where, orderBy, take, skip } = buildQueryOptions({
-        entityName: "fielddictionary",
-        filters,
-        searchTerm,
-        sortBy,
-        sortOrder,
-        page,
-        limit,
-        dropdown: false,
-        deletedField: "isDeleted",
-      });
+    const { where, orderBy, take, skip } = buildQueryOptions({
+      entityName: "fieldDictionary", 
+      filters,
+      searchTerm,
+      sortBy,
+      sortOrder,
+      page,
+      limit,
+      dropdown: false,
+      deletedField: "isDeleted",
+    });
 
-      where.isDeleted = false;
+    where.isDeleted = false;
 
-      const query: any = { where, orderBy, include: { dataType: true, widgetType: true, fieldCategory: true } };
+    const query: any = {
+      where,
+      orderBy,
+      skip,
+      take,
+      include: {
+        dataType: true,
+        widgetType: true,
+        fieldCategory: true,
+      },
+    };
 
+    const [items, totalItems] = await Promise.all([
+      this.repo.findAll<FieldDictionary>("fieldDictionary", query),
+      this.repo.count<FieldDictionary>("fieldDictionary", where),
+    ]);
 
-      const [items] = await Promise.all([
-        this.repo.findAll<any>("fieldDictionary", query),
-        this.repo.count<any>("fieldDictionary", where),
-      ]);
-
-      const validatedItems = (
-        await Promise.all(
-          items.map(async (item) => {
-            try {
-              const [product, subproduct] = await Promise.all([
-                item.gProductId
-                  ? safe(
+    const validatedItems = (
+      await Promise.all(
+        items.map(async (item) => {
+          try {
+            const [product, subproduct] = await Promise.all([
+              item.gProductId
+                ? safe(
                     this.grpcValidator.verify(
                       "masters",
                       "GetGeneralKeyValueStore",
@@ -821,9 +879,9 @@ export class FieldDictionaryService {
                       { returnData: true }
                     )
                   )
-                  : null,
-                item.gSubProductId
-                  ? safe(
+                : null,
+              item.gSubProductId
+                ? safe(
                     this.grpcValidator.verify(
                       "masters",
                       "GetGeneralKeyValueStore",
@@ -832,88 +890,62 @@ export class FieldDictionaryService {
                       { returnData: true }
                     )
                   )
-                  : null,
-              ]);
+                : null,
+            ]);
 
-              const [dataType, widgetType, fieldCategory] = await Promise.all([
-                item.dataTypeId
-                  ? this.repo.findFirst("apiEngineKeyValueStore", { id: item.dataTypeId, isDeleted: false })
-                  : null,
-                item.widgetTypeId
-                  ? this.repo.findFirst("apiEngineKeyValueStore", { id: item.widgetTypeId, isDeleted: false })
-                  : null,
-                item.fieldCategoryId
-                  ? this.repo.findFirst("apiEngineKeyValueStore", { id: item.fieldCategoryId, isDeleted: false })
-                  : null,
-              ]);
-
-              if (
-                (item.gProductId && !product) ||
-                (item.gSubProductId && !subproduct) ||
-                (item.dataTypeId && !dataType) ||
-                (item.widgetTypeId && !widgetType) ||
-                (item.fieldCategoryId && !fieldCategory)
-              ) {
-                this.logger.warn(
-                  {
-                    fieldDictionaryId: item.id,
-                    gProductId: item.gProductId,
-                    gSubProductId: item.gSubProductId,
-                    dataTypeId: item.dataTypeId,
-                    widgetTypeId: item.widgetTypeId,
-                    fieldCategoryId: item.fieldCategoryId,
-                  },
-                  "Skipping fieldDictionary due to missing dependencies"
-                );
-                return null;
-              }
-
-              return {
-                ...item,
-                product: product ? { id: product.id, keyName: product.keyName } : null,
-                subproduct: subproduct ? { id: subproduct.id, keyName: subproduct.keyName } : null,
-                dataType,
-                widgetType,
-                fieldCategory,
-              };
-            } catch (err) {
-              this.logger.warn(
-                { fieldDictionaryId: item.id, error: err.message },
-                "Skipping fieldDictionary due to validation error"
-              );
+            if (
+              (item.gProductId && !product) ||
+              (item.gSubProductId && !subproduct)
+            ) {
               return null;
             }
-          })
-        )
-      ).filter(Boolean);
 
-      const responseItems = dropdown
-        ? validatedItems.map((i) => ({ id: i.id, label: i.label, name: i.name }))
-        : validatedItems;
+            /**  SINGLE RESPONSE FORMAT */
+            return this.fieldDictionaryResponse({
+              ...item,
+              product,
+              subproduct,
+            });
+          } catch (err) {
+            this.logger.warn(
+              { fieldDictionaryId: item.id, error: err.message },
+              "Skipping fieldDictionary due to validation error"
+            );
+            return null;
+          }
+        })
+      )
+    ).filter(Boolean);
 
-      const total = responseItems.length;
+    const responseItems = dropdown
+      ? validatedItems.map((i) => ({
+          id: i?.id,
+          name: i?.name,
+          label: i?.label,
+        }))
+      : validatedItems;
+      const mappedItems = responseItems?.map(item => this.fieldDictionaryResponse(item)) ?? [];
 
-      return {
-        items: responseItems,
-        total,
-        page,
-        limit,
-        totalPages: limit > 0 ? Math.ceil(total / limit) : 1,
-      };
-    } catch (error) {
-      this.logger.error(
-        {
-          action: "LIST_FIELD_DICTIONARY_ERROR",
-          error: error.message,
-          stack: error.stack,
-
-        },
-        "Error occurred while listing field dictionary"
-      );
-
-      throw error;
-    }
+    return {
+      items: mappedItems,
+      totalItems,
+      page,
+      limit,
+      totalPages: limit > 0 ? Math.ceil(totalItems / limit) : 1,
+    };
+  } catch (error) {
+    this.logger.error(
+      {
+        action: "LIST_FIELD_DICTIONARY_ERROR",
+        error: error.message,
+        stack: error.stack,
+      },
+      "Error occurred while listing field dictionary"
+    );
+    throw error;
   }
+}
+
 
 
 }

@@ -16,7 +16,71 @@ export class GeneralDiscountService {
     private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {}
+  ) { }
+
+  private mapDiscount(item: any) {
+    return {
+      id: item?.id,
+      name: item?.name,
+      description: item?.description,
+      maxLimit: item?.maxLimit,
+      autoApply: item?.autoApply,
+      mandatory: item?.mandatory,
+      isActive: item?.isActive,
+      createdBy: item?.createdBy,
+      updatedBy: item?.updatedBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+      productId: item?.productId,
+      policyTypeId: item?.policyTypeId,
+      product: item?.product ? {
+        id: item?.product?.id,
+        keyName: item?.product?.keyName,
+        categoryId: item?.product?.categoryId,
+        category: item?.product?.category ? {
+          id: item?.product?.category?.id,
+          categoryName: item?.product?.category?.categoryName,
+          description: item?.product?.category?.description,
+          isActive: item?.product?.category?.isActive,
+        } : null
+      } : null,
+      policyType: item?.policyType ? {
+        id: item?.policyType?.id,
+        keyName: item?.policyType?.keyName
+      } : null
+    };
+  }
+
+  private async getRawDiscountById(discountId: string) {
+    return this.repo.findFirst(
+      'generalDiscount',
+      { id: discountId, isDeleted: false },
+      undefined,
+      {
+        productMappings: {
+          where: { isDeleted: false },
+          include: {
+            product: {
+              include: { category: true },
+            },
+            policyType: true,
+          },
+        },
+      }
+    );
+  }
+
+  private normalizeDiscount(rawAddon: any) {
+    const mapping = rawAddon?.productMappings?.[0];
+
+    return {
+      ...rawAddon,
+      productId: mapping?.productId ?? null,
+      policyTypeId: mapping?.policyTypeId ?? null,
+      product: mapping?.product ?? null,
+      policyType: mapping?.policyType ?? null,
+    };
+  }
 
   async createGeneralDiscount(payload: { meta?: any } & CreateGeneralDiscountDto) {
     const { meta, ...dto } = payload;
@@ -115,7 +179,7 @@ export class GeneralDiscountService {
         eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
-      return discount;
+      return this.mapDiscount(discount);
     }
     catch (error) {
       this.logger.error(
@@ -144,37 +208,15 @@ export class GeneralDiscountService {
 
   async getGeneralDiscount(id: string, meta?: any) {
     try {
-      const discount = await this.repo.findActiveById<GeneralDiscount>('generalDiscount',
-        id,
-      );
+      const discount = await this.getRawDiscountById(id);
 
       if (!discount) {
         return ResponseFactory.notFound(ResponseMessages.GENERAL_DISCOUNT.NOT_FOUND);
       }
 
-      let product: GeneralKeyValueStore | null = null;
-      let policyType: GeneralKeyValueStore | null = null;
-
-      const mapping = await this.repo.findFirst<GeneralProductDiscountMap>(
-        'generalProductDiscountMap',
-        { discountId: discount.id, isDeleted: false }
+      const response = this.mapDiscount(
+        this.normalizeDiscount(discount)
       );
-
-      if (mapping) {
-        if (mapping.productId) {
-          product = await this.repo.findFirst<GeneralKeyValueStore>(
-            'generalKeyValueStore',
-            { id: mapping.productId, isDeleted: false }
-          );
-        }
-
-        if (mapping.policyTypeId) {
-          policyType = await this.repo.findFirst<GeneralKeyValueStore>(
-            'generalKeyValueStore',
-            { id: mapping.policyTypeId, isDeleted: false }
-          );
-        }
-      }
       this.logger.info({ action: 'GET_DISCOUNT_SUCCESS', discountId: id });
       if (meta?.authorization) {
         await this.auditHelper.log({
@@ -193,22 +235,7 @@ export class GeneralDiscountService {
           eventCategory: 'DOMAIN',
         }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       }
-      return {
-        ...discount,
-        product: product
-          ? {
-            id: product.id,
-            keyName: product.keyName,
-            categoryId: product.categoryId ?? null,
-          }
-          : null,
-        policyType: policyType
-          ? {
-            id: policyType.id,
-            keyName: policyType.keyName,
-          }
-          : null,
-      };
+      return response
     } catch (error) {
       this.logger.error({
         action: 'GET_GENERAL_DISCOUNT_FAILED',
@@ -349,16 +376,14 @@ export class GeneralDiscountService {
         const product = mapping ? products.find(p => p.id === mapping.productId) : null;
         const policyType = mapping ? policyTypes.find(p => p.id === mapping.policyTypeId) : null;
 
-        return {
-          ...discount,
-          productId: mapping?.productId ?? null,
-          policyTypeId: mapping?.policyTypeId ?? null,
-          product: product
-            ? { id: product.id, keyName: product.keyName, categoryId: product.categoryId ?? null }
-            : null,
-          policyType: policyType ? { id: policyType.id, keyName: policyType.keyName } : null,
-        };
+       return this.mapDiscount({
+        ...discount,
+        productId: mapping?.productId ?? null,
+        policyTypeId: mapping?.policyTypeId ?? null,
+        product,
+        policyType,
       });
+    });
 
       return {
         items,
@@ -485,7 +510,7 @@ export class GeneralDiscountService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      return updatedDiscount;
+      return this.mapDiscount(updatedDiscount);;
     } catch (error) {
       this.logger.error(
         { action: 'UPDATE_DISCOUNT_ERROR', id, error: error.message, stack: error.stack },

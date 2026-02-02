@@ -5,7 +5,6 @@ import { GeneralAddon, GeneralProductAddonMap } from '../general-coverage/interf
 import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { GeneralKeyValueStore } from '../general-key-value-store/interface/general-key-value-store.interface';
-import { GeneralKeyValueCategory } from '../general-key-value-category/interface/general-key-value-category.interface';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
 
@@ -17,6 +16,70 @@ export class GeneralAddonsService {
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
   ) { }
+
+  private mapAddons(item: any) {
+    return {
+      id: item?.id,
+      name: item?.name,
+      description: item?.description,
+      autoApply: item?.autoApply,
+      mandatory: item?.mandatory,
+      sortOrder: item?.sortOrder,
+      isActive: item?.isActive,
+      createdBy: item?.createdBy,
+      updatedBy: item?.updatedBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+      productId: item?.productId,
+      policyTypeId: item?.policyTypeId,
+      product: item?.product ? {
+        id: item?.product?.id,
+        keyName: item?.product?.keyName,
+        categoryId: item?.product?.categoryId,
+        category: item?.product?.category ? {
+          id: item?.product?.category?.id,
+          categoryName: item?.product?.category?.categoryName,
+          description: item?.product?.category?.description,
+          isActive: item?.product?.category?.isActive,
+        } : null
+      } : null,
+      policyType: item?.policyType ? {
+        id: item?.policyType?.id,
+        keyName: item?.policyType?.keyName
+      } : null
+    };
+  }
+
+  private async getRawAddonById(addonId: string) {
+    return this.repo.findFirst(
+      'generalAddon',
+      { id: addonId, isDeleted: false },
+      undefined,
+      {
+        productMappings: {
+          where: { isDeleted: false },
+          include: {
+            product: {
+              include: { category: true },
+            },
+            policyType: true,
+          },
+        },
+      }
+    );
+  }
+
+  private normalizeAddon(rawAddon: any) {
+    const mapping = rawAddon?.productMappings?.[0];
+
+    return {
+      ...rawAddon,
+      productId: mapping?.productId ?? null,
+      policyTypeId: mapping?.policyTypeId ?? null,
+      product: mapping?.product ?? null,
+      policyType: mapping?.policyType ?? null,
+    };
+  }
 
   async createGeneralAddons(payload: { meta?: any } & CreateAddonsDto) {
     const { meta, ...dto } = payload;
@@ -109,7 +172,7 @@ export class GeneralAddonsService {
         eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
-      return addon
+      return this.mapAddons(addon);
 
     } catch (error) {
       this.logger.error(
@@ -138,84 +201,17 @@ export class GeneralAddonsService {
 
   async getGeneralAddons(id: string, meta?: any) {
     try {
-      const addon = await this.repo.findActiveById<GeneralAddon>('generalAddon',
-        id,
-      );
-
+      const addon = await this.getRawAddonById(id);
       if (!addon) {
         this.logger.warn(
           { action: 'VIEW', addonId: id },
           `Addon with ID ${id} not found`
         );
-
-
-
         return ResponseFactory.notFound(`Addon with ID ${id} not found`);
       }
-      const mapping = await this.repo.findFirst<GeneralProductAddonMap>(
-        'generalProductAddonMap',
-        { addonId: id }
+      const response = this.mapAddons(
+        this.normalizeAddon(addon)
       );
-
-      let product: any = null;
-      let category: any = null;
-      if (mapping?.productId) {
-        product = await this.repo.findFirst<GeneralKeyValueStore>(
-          'generalKeyValueStore',
-          { id: mapping?.productId, isDeleted: false }
-        );
-
-        if (product?.categoryId) {
-          category = await this.repo.findFirst<GeneralKeyValueCategory>(
-            'generalKeyValueCategory',
-            { id: product?.categoryId, isDeleted: false }
-          );
-        }
-      }
-
-      let policyType: any = null;
-      if (mapping?.policyTypeId) {
-        policyType = await this.repo.findFirst<GeneralKeyValueStore>(
-          'generalKeyValueStore',
-          { id: mapping?.policyTypeId, isDeleted: false }
-        );
-      }
-
-      const response = {
-        id: addon?.id,
-        name: addon?.name,
-        description: addon?.description,
-        autoApply: addon?.autoApply,
-        mandatory: addon?.mandatory,
-        isActive: addon?.isActive,
-        createdBy: addon?.createdBy,
-        updatedBy: addon?.updatedBy,
-        createdAt: addon?.createdAt,
-        updatedAt: addon?.updatedAt,
-        productId: mapping?.productId || null,
-        policyTypeId: mapping?.policyTypeId || null,
-        product: product
-          ? {
-            id: product?.id,
-            keyName: product?.keyName,
-            categoryId: product?.categoryId,
-            category: category
-              ? {
-                id: category?.id,
-                categoryName: category?.categoryName,
-                description: category?.description,
-                keyValues: category?.keyValues,
-              }
-              : null,
-          }
-          : null,
-        policyType: policyType
-          ? {
-            id: policyType?.id,
-            keyName: policyType?.keyName,
-          }
-          : null,
-      };
       this.logger.info(
         { action: 'GET_ADDON_SUCCESS', addonId: addon.id },
         `Fetched addon successfully`
@@ -338,25 +334,9 @@ export class GeneralAddonsService {
         },
       });
 
-      const items = paginatedAddons.map(addon => {
-        const mapping = Array.isArray(addon.productMappings) ? addon.productMappings[0] : undefined;
-        return {
-          id: addon?.id,
-          name: addon?.name,
-          description: addon?.description,
-          autoApply: addon?.autoApply,
-          mandatory: addon?.mandatory,
-          isActive: addon?.isActive,
-          createdBy: addon?.createdBy,
-          updatedBy: addon?.updatedBy,
-          createdAt: addon?.createdAt,
-          updatedAt: addon?.updatedAt,
-          productId: mapping?.productId ?? null,
-          policyTypeId: mapping?.policyTypeId ?? null,
-          product: mapping?.product ?? null,
-          policyType: mapping?.policyType ?? null,
-        };
-      });
+      const items = paginatedAddons.map(addon =>
+        this.mapAddons(this.normalizeAddon(addon))
+      );
 
       return {
         items,
@@ -427,7 +407,7 @@ export class GeneralAddonsService {
           mandatory: dto.mandatory ?? existing.mandatory,
           isActive: dto.isActive ?? existing.isActive,
           updatedAt: new Date(),
-          updatedBy: meta.createdBy
+          updatedBy: meta?.createdBy
         }
       );
       if (dto.productId || dto.policyTypeId) {
@@ -495,7 +475,7 @@ export class GeneralAddonsService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      return updatedAddon;
+      return this.mapAddons(updatedAddon);
     } catch (error) {
       this.logger.error(
         { action: 'UPDATE_ADDON_ERROR', addonId: id, error: error.message, stack: error.stack },
@@ -612,7 +592,6 @@ export class GeneralAddonsService {
       throw error;
     }
   }
-
 
 
 

@@ -17,6 +17,35 @@ export class SchemaOverlayService {
     @Inject('LOGGER') private readonly logger: Logger,
 
   ) { }
+  private SchemaOverlayResponse(item) {
+    return {
+      id: item?.id,
+      baseSchemaId: item?.baseSchemaId,
+      iRegistryId: item?.iRegistryId,
+      overlayName: item?.overlayName,
+      overlaySchema: item?.overlaySchema,
+      apiVersion: item?.apiVersion,
+      description: item?.description,
+      isActive: item?.isActive,
+      createdBy: item?.createdBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+      overlayTypeId: item?.overlayTypeId,
+      baseSchema: item?.baseSchema ? {
+        id: item?.baseSchema?.id,
+        name: item?.baseSchema?.name,
+      } : null,
+      insurerRegistry: item?.insurerRegistry ? {
+        id: item?.insurerRegistry?.id,
+        gInsurerId: item?.insurerRegistry?.gInsurerId
+      } : null,
+      overlayType: item?.overlayType ? {
+        id: item?.overlayType?.id,
+        keyName: item?.overlayType?.keyName,
+      } : null,
+      priority: item?.priority,
+    }
+  }
 
   async createSchemaOverlay(payload: { meta?: any } & CreateSchemaOverlayDto) {
     const { meta, ...dto } = payload;
@@ -103,7 +132,7 @@ export class SchemaOverlayService {
         eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
-      return overlay;
+      return this.SchemaOverlayResponse(overlay);
     } catch (error) {
       this.logger.error({ action: 'CREATE_API_ENDPOINT_ERROR', error: error.message, stack: error.stack });
 
@@ -189,7 +218,7 @@ export class SchemaOverlayService {
           eventCategory: 'DOMAIN',
         }).catch(err => console.error('Audit log failed', err));
       }
-      return overlay;
+      return this.SchemaOverlayResponse(overlay);
     } catch (error) {
       this.logger.error(
         {
@@ -321,7 +350,7 @@ export class SchemaOverlayService {
         eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error('Audit log failed', err));
 
-      return updatedOverlay;
+      return this.SchemaOverlayResponse(updatedOverlay);
     } catch (error) {
       this.logger.error(
         { action: 'UPDATE_SCHEMA_OVERLAY_ERROR', error: error.message, stack: error.stack },
@@ -493,7 +522,7 @@ export class SchemaOverlayService {
 
 
       return {
-        items: items,
+        items:  (items || []).map(item => this.SchemaOverlayResponse(item)),
         total,
         page,
         totalPages: Math.ceil(total / limit),

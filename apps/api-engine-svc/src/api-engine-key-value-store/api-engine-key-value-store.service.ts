@@ -18,6 +18,35 @@ export class ApiEngineKeyValueStoreService {
     @Inject('LOGGER') private readonly logger: Logger,
   ) { }
 
+  private keyvaluestoreToResponse(item: any): any {
+    return {
+      id: item?.id,
+      categoryId: item?.categoryId,
+      keyName: item?.keyName,
+      parentKeyId: item?.parentKeyId,
+      sortOrder: item?.sortOrder,
+      categoryName: item?.categoryName,
+      code: item?.code,
+      isActive: item?.isActive,
+      parentCategoryId: item?.parentCategoryId,
+      category: item?.category ? {
+        id: item?.category?.id,
+        categoryName: item?.category?.categoryName,
+        code: item?.category?.code
+      } : null,
+      parent: item?.parent ? {
+        id: item?.parent?.id,
+        keyName: item?.parent?.keyName,
+        isActive: item?.parent?.isActive
+
+      } : null,
+      createdBy: item?.createdBy,
+      updatedBy: item?.updatedBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt
+    };
+  }
+
   async createApiEngineKeyValueStore(
     payload: { meta?: any } & CreateApiEngineKeyValueStoreDto
   ) {
@@ -119,7 +148,7 @@ export class ApiEngineKeyValueStoreService {
           })
         );
 
-      return newStore;
+      return this.keyvaluestoreToResponse(newStore);
     } catch (error) {
       this.logger.error(
         {
@@ -164,65 +193,19 @@ export class ApiEngineKeyValueStoreService {
       const store = await this.repo.findActiveById<ApiEngineKeyValueStore>(
         'apiEngineKeyValueStore',
         id,
+        undefined,
+        {
+          category: { select: { id: true, categoryName: true, description: true, code: true } },
+          parent: { select: { id: true, keyName: true, sortOrder: true, isActive: true } },
+        }
       );
 
       if (!store) {
 
-        ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND)
+        return ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND)
+      }
+      const result = this.keyvaluestoreToResponse(store);
 
-      }
-
-      const category = await this.repo.findActiveById<ApiEngineKeyValueCategory>(
-        'apiEngineKeyValueCategory',
-        store.categoryId,
-      );
-      this.logger.info(
-        { action: 'GET_KEY_VALUE_STORE_SUCCESS', storeId: id },
-        'key value store fetched successfully',
-      );
-      if (!category) {
-        this.logger.warn({
-          action: 'KEY_VALUE_CATEGORY_NOT_FOUND',
-          storeId: id,
-          categoryId: store.categoryId,
-        });
-        return ResponseFactory.notFound(
-          ResponseMessages.CATEGORY.NOT_FOUND,
-        );
-      }
-      let parent: ApiEngineKeyValueStore | null = null;
-      if (store.parentKeyId) {
-        parent = await this.repo.findFirst<ApiEngineKeyValueStore>(
-          'apiEngineKeyValueStore',
-          { id: store.parentKeyId, isDeleted: false }
-        );
-      }
-      const result = {
-        id: store.id,
-        categoryId: store.categoryId,
-        code: store.code,
-        metadata: store.metadata,
-        keyName: store.keyName,
-        parentKeyId: store.parentKeyId,
-        isActive: store.isActive,
-        createdAt: store.createdAt?.toISOString() ?? '',
-        updatedAt: store.updatedAt?.toISOString() ?? '',
-        category: category
-          ? {
-            id: category.id,
-            categoryName: category.categoryName,
-            description: category.description ?? '',
-          }
-          : null,
-        parent: parent
-          ? {
-            id: parent.id,
-            keyName: parent.keyName,
-            isActive: parent.isActive,
-          }
-          : null,
-        keyValues: [],
-      };
       if (meta?.authorization) {
         await this.auditHelper.log({
           entityTypeId: 'apiEngineKeyValueStore',
@@ -582,7 +565,7 @@ export class ApiEngineKeyValueStoreService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      return updated;
+      return this.keyvaluestoreToResponse(updated);
     } catch (error) {
       this.logger.error(
         { action: 'UPDATE_API_ENGINE_KEY_VALUE_STORE_ERROR', storeId: id, error: error.message },

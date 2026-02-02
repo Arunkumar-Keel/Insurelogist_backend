@@ -18,6 +18,41 @@ export class FieldmappingService {
 
   ) { }
 
+  private fieldMappingResponse(item) {
+    return {
+      id: item?.id,
+      fieldId: item?.fieldId,
+      iRegistryId: item?.iRegistryId,
+      apiCategoryId: item?.apiCategoryId,
+      externalFieldPath: item?.externalFieldPath,
+      dataDirectionId: item?.dataDirectionId,
+      transformFnId: item?.transformFnId,
+      mappingConfig: item?.mappingConfig,
+      version: item?.version,
+      isActive: item?.isActive,
+      createdAt: item?.createdAt,
+      UpdateLeadAddressDto: item?.UpdateLeadAddressDto,
+      fieldDictionary: item?.fieldDictionary ? {
+        id: item.fieldDictionary.id,
+        name: item.fieldDictionary.name,
+        label: item.fieldDictionary.label,
+      } : null,
+      insurerRegistry: item?.insurerRegistry ? {
+        id: item?.insurerRegistry?.id,
+        gInsurerId: item?.insurerRegistry?.gInsurerId
+      } : null,
+      apiCategory: item?.apiCategory ? {
+        id: item?.apiCategory?.id,
+        keyName: item?.apiCategory?.keyName,
+      } : null,
+      dataDirection: item?.dataDirection ? {
+        id: item?.dataDirection?.id,
+        keyName: item?.dataDirection?.keyName,
+      } : null,
+      isExternalOnlyField: item?.isExternalOnlyField,
+
+    }
+  }
 
   async createFieldMapping(payload: { meta?: any } & CreateFieldMappingDto) {
     const { meta, ...dto } = payload;
@@ -177,7 +212,7 @@ export class FieldmappingService {
         'Field mapping created successfully',
       );
 
-      return newStore;
+      return this.fieldMappingResponse(newStore);
     } catch (error) {
       this.logger.error(
         {
@@ -285,7 +320,7 @@ export class FieldmappingService {
             }),
           );
       }
-      return field
+      return this.fieldMappingResponse(field);
 
     } catch (error) {
       this.logger.error(
@@ -504,6 +539,7 @@ export class FieldmappingService {
         apiCategory,
         transformFns,
       };
+      let response = this.fieldMappingResponse(result)
       await this.auditHelper
         .log({
           entityTypeId: 'fieldMapping',
@@ -530,7 +566,7 @@ export class FieldmappingService {
         'Field Mapping updated successfully',
       );
 
-      return result
+      return response
     } catch (error) {
       this.logger.error(
         {
@@ -749,9 +785,11 @@ export class FieldmappingService {
         this.repo.findAll<any>('fieldMapping', query),
         this.repo.count<any>('fieldMapping', finalWhere),
       ]);
-
+      const mappedItems = dropdown
+        ? items
+        : items.map(item => this.fieldMappingResponse(item));
       return {
-        items,
+        items: mappedItems,
         total,
         page,
         totalPages: Math.ceil(total / limit),

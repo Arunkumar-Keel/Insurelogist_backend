@@ -7,8 +7,6 @@ import { GeneralCity } from './interface/city.interface';
 import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { GeneralDistrict } from '../district/interface/district.interface';
-import { GeneralState } from '../state/interface/state.interface';
-import { GeneralCountry } from '../country/interface/country.interface';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
 @Injectable()
@@ -19,7 +17,8 @@ export class CityService {
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
   ) { }
-private mapcountry(item: any) {
+
+  private mapcity(item: any) {
     return {
       id: item?.id,
       districtId: item?.districtId,
@@ -28,20 +27,25 @@ private mapcountry(item: any) {
       isActive: item.isActive,
       createdAt: item?.createdAt,
       updatedAt: item?.updatedAt,
-      district:item?.district?{
-       id:item?.district?.id,
-       name:item?.district?.name,
-       displayName:item?.district?.displayName,
-       state:item?.district?.state?{
-   id:item?.district?.state?.id,
-      name:item?.district?.state?.name,
-   displayName:item?.district?.state?.displayName,
+      district: item?.district ? {
+        id: item?.district?.id,
+        name: item?.district?.name,
+        displayName: item?.district?.displayName,
+        state: item?.district?.state ? {
+          id: item?.district?.state?.id,
+          name: item?.district?.state?.name,
+          displayName: item?.district?.state?.displayName,
+          country: item?.district?.state?.country ? {
+            id: item?.district?.state?.id,
+            name: item?.district?.state?.name,
+            displayName: item?.district?.state?.displayName,
+          } : null
 
-       }:null
+        } : null
 
-      }:null,
-      createdBy:item?.createdBy,
-      updatedBy:item?.updatedBy,
+      } : null,
+      createdBy: item?.createdBy,
+      updatedBy: item?.updatedBy,
     }
 
   }
@@ -109,8 +113,9 @@ private mapcountry(item: any) {
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
       }).catch(err => console.error('Audit log failed', err));
+      const mappedCity = this.mapcity(newCity);
 
-      return newCity;
+      return mappedCity;
     } catch (error) {
       this.logger.error(
         { action: 'CREATE_CITY_ERROR', error: error.message },
@@ -138,9 +143,38 @@ private mapcountry(item: any) {
 
   async getCity(id: string, meta?: any) {
     try {
-      const city = await this.repo.findActiveById<GeneralCity>('generalCity',
-        id,
+      const city = await this.repo.findFirst<any>(
+        'generalCity',
+        {
+          id,
+          isDeleted: false,
+          district: {
+            isDeleted: false,
+            state: {
+              isDeleted: false,
+              country: {
+                isDeleted: false,
+              },
+            },
+          },
+        },
+        undefined,
+        {
+          district: {
+            include: {
+              state: {
+                include: {
+                  country: true,
+                },
+              },
+            },
+          },
+        }
       );
+
+
+
+
       if (!city) {
         this.logger.warn(
           { action: 'GET_CITY_NOT_FOUND', cityId: id },
@@ -150,59 +184,8 @@ private mapcountry(item: any) {
 
         return ResponseFactory.notFound(`City with ID ${id} not found`);
       }
-      const district = city.districtId
-        ? await this.repo.findFirst<GeneralDistrict>('generalDistrict', {
-          id: city.districtId,
-          isDeleted: false,
-        })
-        : undefined;
+      const mappedCity = this.mapcity(city);
 
-      const state = district?.stateId
-        ? await this.repo.findFirst<GeneralState>('generalState', {
-          id: district.stateId,
-          isDeleted: false,
-        })
-        : undefined;
-
-      const country = state?.countryId
-        ? await this.repo.findFirst<GeneralCountry>('generalCountry', {
-          id: state.countryId,
-          isDeleted: false,
-        })
-        : undefined;
-
-      const result = {
-        id: city.id,
-        districtId: city.districtId,
-        name: city.name,
-        displayName: city.displayName,
-        isActive: city.isActive,
-        createdBy: city.createdBy,
-        updatedBy: city.updatedBy,
-        createdAt: city.createdAt,
-        updatedAt: city.updatedAt,
-        district: district
-          ? {
-            id: district.id,
-            name: district.name,
-            displayName: district.displayName,
-            state: state
-              ? {
-                id: state.id,
-                name: state.name,
-                displayName: state.displayName,
-                country: country
-                  ? {
-                    id: country.id,
-                    name: country.name,
-                    displayName: country.displayName,
-                  }
-                  : null,
-              }
-              : null,
-          }
-          : null,
-      };
 
       this.logger.info(
         { action: 'GET_CITY_SUCCESS', cityId: id },
@@ -218,15 +201,14 @@ private mapcountry(item: any) {
           eventCategory: 'DOMAIN',
           sourceService: 'master-management-svc',
           severity: 'INFO',
-          deltaData: result,
+          deltaData: mappedCity,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
         }).catch(err => console.error('Audit log failed', err));
       }
-      console.log(result,"result")
-      return result;
+      return mappedCity;
     } catch (error) {
       this.logger.error(
         { action: 'GET_CITY_ERROR', error: error.message, cityId: id },
@@ -368,11 +350,12 @@ private mapcountry(item: any) {
         }),
         this.repo.count<GeneralCity>("generalCity", where),
       ]);
+      const mappedItems = items?.map(item => this.mapcity(item)) ?? [];
 
       const totalPages = Math.ceil(total / parsedLimit);
 
       return {
-        items,
+        items: mappedItems,
         total,
         currentPage: parsedPage,
         totalPages,
@@ -467,7 +450,8 @@ private mapcountry(item: any) {
         eventCategory: 'DOMAIN',
 
       }).catch(err => console.error('Audit log failed', err));
-      return updated
+      const mappedCity = this.mapcity(updated);
+      return mappedCity
     } catch (error) {
 
       this.logger.error(

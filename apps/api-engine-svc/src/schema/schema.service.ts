@@ -18,7 +18,47 @@ export class SchemaService {
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
 
-  ) {}
+  ) { }
+
+  private schemaResponse(item) {
+    return {
+      id: item?.id,
+      name: item?.name,
+      lobId: item?.lobId,
+      apiCategoryId: item?.apiCategoryId,
+      gProductId: item?.gProductId,
+      schemaTypeId: item?.schemaTypeId,
+      version: item?.version,
+      jsonSchema: item?.jsonSchema,
+      compatibilityModeId: item?.compatibilityModeId,
+      effectiveFrom: item?.effectiveFrom,
+      effectiveTo: item?.effectiveTo,
+      isActive: item?.isActive,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+      apiCategory: item?.apiCategory ? {
+        id: item?.apiCategory?.id,
+        keyName: item?.apiCategory?.keyName
+      } : null,
+      product: item?.product ? {
+        id: item?.product?.id,
+        keyName: item?.product?.keyName
+      } : null,
+      compatibilityMode: item?.compatibilityMode ? {
+        id: item?.compatibilityMode?.id,
+        keyName: item?.compatibilityMode?.keyName
+      } : null,
+      schemaType: item?.schemaType ? {
+        id: item?.schemaType?.id,
+        keyName: item?.schemaType?.keyName
+      } : null,
+      gSubProductId: item?.gSubProductId,
+      subproduct: item?.subproduct ? {
+        id: item?.subproduct?.id,
+        keyName: item?.subproduct?.keyName
+      } : null,
+    }
+  }
 
   async createSchema(payload: { meta?: any } & CreateSchemaDto): Promise<any> {
     const { meta, ...dto } = payload;
@@ -138,7 +178,7 @@ export class SchemaService {
         eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
-      return newSchema;
+      return this.schemaResponse(newSchema);
     } catch (error) {
       this.logger.error({ action: 'CREATE_SCHEMA_ERROR', error: error.message, stack: error.stack });
       await this.auditHelper.log({
@@ -226,7 +266,7 @@ export class SchemaService {
           eventCategory: "DOMAIN",
         }).catch((err) => this.logger.error("Audit log failed", err));
       }
-      return result;
+      return this.schemaResponse(result);
     } catch (error) {
       this.logger.error({ action: 'CREATE_SCHEMA_ERROR', error: error.message, stack: error.stack });
       if (meta?.authorization) {
@@ -293,7 +333,7 @@ export class SchemaService {
         compatibilityMode,
       };
 
-      return result;
+      return this.schemaResponse(result);
     } catch (error) {
       throw error;
     }
@@ -396,7 +436,7 @@ export class SchemaService {
         eventCategory: "DOMAIN",
       });
 
-      return updated;
+      return this.schemaResponse(updated);
     } catch (error) {
       this.logger.error({ action: 'CREATE_SCHEMA_ERROR', error: error.message, stack: error.stack });
 
@@ -603,12 +643,12 @@ export class SchemaService {
               return null;
             }
 
-            return {
-              ...item,
-              product,
-              subproduct,
-            };
-          })
+          return this.schemaResponse({
+            ...item,
+            product,
+            subproduct,
+          });
+        })
         )
       ).filter(Boolean);
 

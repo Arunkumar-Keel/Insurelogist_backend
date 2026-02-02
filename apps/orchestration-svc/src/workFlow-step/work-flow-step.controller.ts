@@ -15,7 +15,7 @@ export class WorkflowStepGrpcController {
     const workflowstep = await this.workflowStepService.createWorkflowStep(parsedData);
     const response = {
       ...workflowstep,
-      config: JSON.stringify(workflowstep.config),
+      config: JSON.stringify(workflowstep?.config),
 
     };
 
@@ -26,10 +26,10 @@ export class WorkflowStepGrpcController {
   @GrpcMethod('OrchestrationService', 'GetWorkflowStep')
   async getWorkflowStep(data: { id: string; meta?: any }) {
         const { id, meta } = data;
-    const workflowStep = await this.workflowStepService.getWorkflowStep(data.id,meta);
+    const workflowStep = await this.workflowStepService.getWorkflowStep(id,meta);
     return {
       ...workflowStep,
-      config: JSON.stringify(workflowStep.config),
+      config: JSON.stringify(workflowStep?.config),
 
     };
   }
@@ -38,7 +38,13 @@ export class WorkflowStepGrpcController {
   async updateWorkflowStep(data: { id: string; meta?: any } & any) {
     const { id, meta, ...dto } = data;
     const workflowStep = await this.workflowStepService.updateWorkflowStep(id, dto,meta);
-    return workflowStep;
+     const response = {
+      ...workflowStep,
+      config: JSON.stringify(workflowStep?.config),
+
+    };
+
+    return response;
 
   }
 
@@ -89,7 +95,7 @@ async listWorkflowSteps(payload: any): Promise<{
   });
    const items = result.items.map((workflowstep) => ({
       ...workflowstep,
-      config: JSON.stringify(workflowstep.config),
+      config: JSON.stringify(workflowstep?.config),
 
     }));
  return {

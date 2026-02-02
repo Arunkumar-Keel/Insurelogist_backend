@@ -36,10 +36,10 @@ export class WorkflowStepController {
     const data = await this.workflowStepService.createWorkflowStep(dto, meta);
     const parsedResponse = {
       ...data,
-      config: typeof data.config === "string"
-        ? JSON.parse(JSON.parse(data.config))
-        : data.config
-
+      config:
+        typeof data.config === 'string'
+          ? JSON.parse(data.config)
+          : data.config,
     };
 
     const response = ResponseFactory.created(
@@ -90,10 +90,10 @@ export class WorkflowStepController {
     }, meta);
     const parsedResponse = {
       ...data,
-      config: typeof data.config === "string"
-        ? JSON.parse(JSON.parse(data.config))
-        : data.config
-
+      config:
+        typeof data.config === 'string'
+          ? JSON.parse(data.config)
+          : data.config,
     };
     const response = ResponseFactory.success(
       parsedResponse,

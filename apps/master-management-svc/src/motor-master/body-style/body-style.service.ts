@@ -13,7 +13,30 @@ export class BodyStyleService {
     private readonly auditHelper: AuditPublisher,
     private readonly repo: RepositoryService,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {}
+  ) { }
+
+  private bodyStyleResponse(item: any) {
+    return {
+      id: item?.id,
+      name: item.name,
+      motorBodyTypeId: item.motorBodyTypeId,
+      isActive: item.isActive,
+      createdBy: item?.createdBy,
+      updatedBy: item?.updatedBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+      bodyType: item?.bodyType ? {
+        id: item?.bodyType?.id,
+        name: item?.bodyType?.name,
+        isActive: item?.bodyType?.isActive,
+        createdBy: item?.bodyType?.createdBy,
+        updatedBy: item?.bodyType?.updatedBy,
+        createdAt: item?.bodyType?.createdAt,
+        updatedAt: item?.bodyType?.updatedAt,
+
+      } : null
+    }
+  }
 
   async createBodyStyle(payload: { meta?: any } & CreateBodyStyleDto) {
     const { meta, ...dto } = payload;
@@ -80,7 +103,7 @@ export class BodyStyleService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
-      return newBodyStyle;
+      return this.bodyStyleResponse(newBodyStyle);
     } catch (error) {
       this.logger.error({
         action: 'CREATE_BODY_STYLE_ERROR',
@@ -150,10 +173,10 @@ export class BodyStyleService {
           eventCategory: 'DOMAIN',
         }).catch(err => console.error('Audit log failed', err));
       }
-      return {
+      return this.bodyStyleResponse({
         ...bodyStyle,
         bodyType: bodyType ? { id: bodyType.id, name: bodyType.name } : null,
-      };
+      });
     } catch (error) {
       this.logger.error({
         action: 'GET_BODY_STYLE_ERROR',
@@ -265,7 +288,7 @@ export class BodyStyleService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
-      return updated;
+      return this.bodyStyleResponse(updated);
     }
     catch (error) {
       this.logger.error({
@@ -368,9 +391,10 @@ export class BodyStyleService {
         }),
         await this.repo.count<MotorBodyStyle>('motorBodyStyle', repoQuery.where),
       ]);
+      const formattedItems = items.map(item => this.bodyStyleResponse(item));
 
       return {
-        items,
+        items: formattedItems,
         totalItems,
         currentPage: page,
         totalPages: Math.ceil(totalItems / limit),

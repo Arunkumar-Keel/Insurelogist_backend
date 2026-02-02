@@ -109,8 +109,8 @@ export class GeneralBankController {
   ): Promise<BaseResponse<any>> {
 
     const {
-      page = 1,
-      limit = 10,
+      page = 0,
+      limit = 0,
       sortBy = 'createdAt',
       sortOrder = 'desc',
       dropdown = false,
@@ -118,8 +118,8 @@ export class GeneralBankController {
     } = query;
 
     const result = await this.vehicleService.listGeneralBank({
-      page: Number(page) || 1,
-      limit: Number(limit) || 10,
+      page: Number(page) || 0,
+      limit: Number(limit) || 0,
       sortBy,
       sortOrder,
       dropdown,

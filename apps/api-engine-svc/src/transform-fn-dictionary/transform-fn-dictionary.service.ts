@@ -14,7 +14,22 @@ export class TransformFnDictionaryService {
 
   ) {
   }
-
+  private TransformFnDictionaryResponse(item) {
+    return {
+      id: item?.id,
+      code: item?.code,
+      name: item?.name,
+      description: item?.description,
+      category: item?.category,
+      sampleInput: item?.sampleInput,
+      sampleOutput: item?.sampleOutput,
+      configSchema: item?.configSchema,
+      isActive: item?.isActive,
+      createdBy: item?.createdBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+    }
+  }
   async getTransformFnDictionary(id: string, meta?: any) {
     try {
       const record = await this.repo.findActiveById<any>('transformFnDictionary',
@@ -52,7 +67,7 @@ export class TransformFnDictionaryService {
         action: 'GET_TRANSFORM_FN_DICTIONARY_SUCCESS',
         transformFnDictionaryId: id
       });
-      return record;
+      return this.TransformFnDictionaryResponse(record);
 
     } catch (error) {
       this.logger.error(
@@ -148,7 +163,7 @@ export class TransformFnDictionaryService {
       ]);
 
       return {
-        items,
+        items: (items || []).map(item => this.TransformFnDictionaryResponse(item)),
         total,
         page,
         totalPages: Math.ceil(total / (limit || 1)),
