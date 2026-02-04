@@ -477,7 +477,7 @@ export class FieldmappingService {
         );
       }
       const duplicate = await this.repo.findFirst('fieldMapping', {
-        where: {
+       
           id: { not: id },
           iRegistryId: dto.iRegistryId ?? existing.iRegistryId,
           apiCategoryId: dto.apiCategoryId ?? existing.apiCategoryId,
@@ -486,7 +486,7 @@ export class FieldmappingService {
           version: dto.version ?? existing.version,
           isDeleted: false,
         },
-      });
+      );
 
       if (duplicate) {
         return ResponseFactory.conflict(
