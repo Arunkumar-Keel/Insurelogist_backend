@@ -133,7 +133,7 @@ service MasterManagementService  {
  
     //-------------------------- branch + address -----------------------------------------------------------
   rpc CreateBranch(CreateBranchRequest) returns (BranchResponse);
-  rpc GetBranch(GetBranchRequest) returns (BranchResponse);
+  rpc GetBranch(GetBranchRequest) returns (BranchWithAddress);
   rpc UpdateBranch(UpdateBranchRequest) returns (BranchResponse);
   rpc DeleteBranch(DeleteBranchRequest) returns (Empty);
     rpc ListBranches(ListPaginationRequest) returns (BranchListResponse);
@@ -407,7 +407,7 @@ message DeleteBodyTypeRequest { string ids = 1;RequestMetadata meta =2; }
 
 
 message ParseVehicleRequest { string query = 1; int32 top_k = 2; }
-message ParsrdMmv { string make = 1; string model = 2; string variant = 3; double confidence = 4; }
+message ParsrdMmv { string make = 1; string model = 2; string variant = 3; double confidence = 4;string variantId=5; }
 message ParseVehicleResposnse { repeated ParsrdMmv mmvs = 1; }
 
 message CreateKeyValueCategoryRequest {
@@ -948,8 +948,8 @@ message Address {
  optional double longitude = 11;
  optional string createdBy = 12;
  optional string updatedBy = 13;
- optional PinCode pinCode = 14;
- optional City city = 15;
+ optional PincodeValue pinCode = 14;
+ optional CityValue city = 15;
  optional EntityType entityType = 16;
 }
 message PinCode {

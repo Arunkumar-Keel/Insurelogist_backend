@@ -25,6 +25,8 @@ service InsurelogistService  {
   rpc SendVerification (SendVerificationRequest) returns (SendVerificationResponse);
   rpc OtpVerification  (OtpVerificationRequest)  returns (Empty);
   rpc ResendOtp (ResendOtp) returns (SendVerificationResponse);
+
+  rpc CreateRto (CreateRtoRequest) returns (RawRcResponse);
 }
 
 
@@ -335,4 +337,19 @@ message OtpVerificationRequest {
 }
 
 
+message CreateRtoRequest {
+  string registrationNo = 1;
+  string raw = 2;     
+  bool isActive = 3;
+  RequestMetadata meta = 4;
+}
+
+message RawRcResponse {
+  string id = 1;
+  string registrationNo = 2;
+  string source = 3;
+  string raw = 4;    
+  bool isActive = 5;
+  string createdAt = 6;
+}
 

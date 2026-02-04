@@ -4,10 +4,11 @@ import { InsurelogistSvcService } from './insurelogist-svc.service';
 import { CrmModule } from './crm/crm.module';
 import { VerificationModule } from './verification/verification.module';
 import { PrismaModule } from './prisma-service/prisma.module';
+import { RcModule } from './rc/rc.module';
 
 
 @Module({
-  imports: [CrmModule, VerificationModule,PrismaModule],
+  imports: [CrmModule, VerificationModule,PrismaModule, RcModule],
   controllers: [InsurelogistSvcController],
   providers: [InsurelogistSvcService],
 })

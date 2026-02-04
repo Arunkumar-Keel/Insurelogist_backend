@@ -399,6 +399,11 @@ LEAD: {
 
   WORKFLOW_RESULT:{
     FETCH_SUCCESS: 'Workflow result retrieved successfully.',
+  },
+  RTO:{
+        CREATESUCCESS : 'RTO Created Successfully',
+        ALREADY_EXISTS:'RTO Registration No already Exist'
+
   }
 
 };

@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Req, Query, Put, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Req, Query, Put, UseGuards } from '@nestjs/common';
 import { LeadService } from './lead.service';
 import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
