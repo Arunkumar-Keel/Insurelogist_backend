@@ -94,7 +94,7 @@ export class WorkflowOrchestratorService {
       this.logger.debug('No insurer ID provided, using default workflow definition');
     }
 
-      // Step 1: Load workflow definition from database (with insurer override if applicable)
+      // Step 1: Load workflow definition from database (with insurer specific merge if applicable)
       const workflowDefinition = await this.loadWorkflowDefinition(
         request.workflowCode,
         request.insurerRegistryId
@@ -365,39 +365,64 @@ return mergedWorkflow;
   /**
    * Load base workflow definition from WorkflowDictionary
    */
-  private async loadBaseWorkflowDefinition(workflowCode: string): Promise<any> {
-    
-    const workflow = await this.prisma.workflowDictionary.findFirst({
-      where: {
-        code: workflowCode,
-        isActive: true,
-        isDeleted: false
-      },
-      include: {
-        steps: {
-          where: { isActive: true, isDeleted: false },
-          include: {
-            stepType: true,
-            dependencies: {
-              where: { isActive: true, isDeleted: false },
-              include: { dependencyType: true }
+/**
+ * Update your loadBaseWorkflowDefinition method to include dependencies
+ */
+
+private async loadBaseWorkflowDefinition(workflowCode: string): Promise<any> {
+  const workflow = await this.prisma.workflowDictionary.findFirst({
+    where: {
+      code: workflowCode,
+      isActive: true,
+      isDeleted: false
+    },
+    include: {
+      steps: {
+        where: { isActive: true, isDeleted: false },
+        include: {
+          stepType: true,
+          dependencies: {
+            where: { isActive: true, isDeleted: false },
+            include: {
+              dependencyType: true,
+              dependsOnStep: {
+                select: {
+                  id: true,
+                  stepCode: true,
+                  stepName: true
+                }
+              }
             }
-          },
-          orderBy: { stepOrder: 'asc' }
+          }
         },
-        workflowCategory: true
-      }
-    });
-    
-
-    if (!workflow) {
-      ResponseFactory.notFound(
-        `Base workflow definition not found: ${workflowCode}`
-      );
+        orderBy: { stepOrder: 'asc' }
+      },
+      workflowCategory: true
     }
+  });
 
-    return workflow;
+  if (!workflow) {
+    ResponseFactory.notFound(
+      `Base workflow definition not found: ${workflowCode}`
+    );
   }
+
+  // Log dependency information for debugging
+  workflow.steps.forEach(step => {
+    if (step.dependencies && step.dependencies.length > 0) {
+      this.logger.debug('Step has dependencies', {
+        stepCode: step.stepCode,
+        dependencies: step.dependencies.map(d => ({
+          dependsOn: d.dependsOnStep.stepCode,
+          type: d.dependencyType.keyName,
+          condition: d.conditionExpression
+        }))
+      });
+    }
+  });
+
+  return workflow;
+}
 
   /**
    * Load insurer-specific workflow configurations

@@ -1,6 +1,6 @@
 import { ResponseFactory } from '@app/shared';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { Logger } from 'pino';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
@@ -1167,218 +1167,27 @@ export class StatusService {
   /**
    * Get detailed result for a specific workflow step
    */
-  async getWorkflowStepResult(payload: {
-    workflowInstanceId: string;
-    stepCode: string;
-    meta?: any;
-  }) {
-    const { workflowInstanceId, stepCode, meta } = payload;
-    console.log('payloadddddddd', payload);
+async getWorkflowStepResult(payload: {
+  workflowInstanceId: string;
+  stepCode: string;
+  meta?: any;
+}) {
+  const { workflowInstanceId, stepCode, meta } = payload;
+  console.log('payloadddddddd', payload);
 
-    try {
-      // Step 1: Verify workflow instance exists
-      const workflowInstance = await this.repo.findFirst<any>(
-        'workflowInstance',
-        { id: workflowInstanceId, isDeleted: false },
-      );
+  try {
+    // Step 1: Verify workflow instance exists
+    const workflowInstance = await this.repo.findFirst<any>(
+      'workflowInstance',
+      { id: workflowInstanceId, isDeleted: false },
+    );
 
-      if (!workflowInstance) {
-        this.logger.warn(
-          { workflowInstanceId, stepCode, meta },
-          'Workflow instance not found',
-        );
+    console.log('workflowInstanceworkflowInstance', workflowInstance);
 
-        await this.auditHelper
-          .log({
-            actionDesc: 'VIEW_STEP_RESULT',
-            sourceService: 'orchestration-svc',
-            severity: 'ERROR',
-            metadata: {
-              error: 'Workflow instance not found',
-              workflowInstanceId,
-              stepCode,
-            },
-            requestId: meta?.requestId,
-            correlationId: meta?.correlationId,
-            ipAddress: meta?.ipAddress,
-            userAgent: meta?.userAgent,
-          })
-          .catch((err) =>
-            this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
-          );
-
-        return ResponseFactory.notFound('Workflow instance not found');
-      }
-
-      // Step 2: Find the specific step definition
-      const stepDefinition = await this.repo.findFirst<any>(
-        'workflowStep',
-        {
-          workflowDictionaryId: workflowInstance.workflowDictionaryId,
-          stepCode: stepCode,
-          isDeleted: false,
-        },
-      );
-
-      if (!stepDefinition) {
-        this.logger.warn(
-          { workflowInstanceId, stepCode },
-          'Step definition not found',
-        );
-
-        await this.auditHelper
-          .log({
-            actionDesc: 'VIEW_STEP_RESULT',
-            sourceService: 'orchestration-svc',
-            severity: 'ERROR',
-            metadata: {
-              error: 'Step not found in workflow definition',
-              workflowInstanceId,
-              stepCode,
-            },
-            requestId: meta?.requestId,
-            correlationId: meta?.correlationId,
-            ipAddress: meta?.ipAddress,
-            userAgent: meta?.userAgent,
-          })
-          .catch((err) =>
-            this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
-          );
-
-        return ResponseFactory.notFound(
-          `Step '${stepCode}' not found in workflow definition`,
-        );
-      }
-      console.log('it went towards step 3');
-
-      // Step 3: Find the step instance (execution record)
-      const stepInstance = await this.repo.findFirst<any>(
-        'workflowStepInstance',
-        {
-          workflowInstanceId: workflowInstanceId,
-          workflowStepId: stepDefinition.id,
-          isDeleted: false,
-        },
-        undefined,
-        {
-          step: {
-            select: {
-              stepCode: true,
-              stepName: true,
-              stepOrder: true,
-              stepType: { select: { keyName: true, code: true } },
-              config: true,
-            },
-          },
-          stepStatus: { select: { keyName: true, code: true } },
-        },
-      );
-      console.log('stepInstancestepInstance', stepInstance);
-
-      if (!stepInstance) {
-        this.logger.warn(
-          { workflowInstanceId, stepCode },
-          'Step instance not found - step may not have been executed yet',
-        );
-
-        await this.auditHelper
-          .log({
-            actionDesc: 'VIEW_STEP_RESULT',
-            sourceService: 'orchestration-svc',
-            severity: 'WARN',
-            metadata: {
-              error: 'Step not yet executed',
-              workflowInstanceId,
-              stepCode,
-            },
-            requestId: meta?.requestId,
-            correlationId: meta?.correlationId,
-            ipAddress: meta?.ipAddress,
-            userAgent: meta?.userAgent,
-          })
-          .catch((err) =>
-            this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
-          );
-
-        return ResponseFactory.notFound(
-          `Step '${stepCode}' has not been executed yet`,
-        );
-      }
-
-      // Step 4: Calculate execution duration
-      const executionDuration = this.calculateStepDuration(
-        stepInstance.startedAt,
-        stepInstance.completedAt,
-      );
-
-      // Step 5: Build comprehensive step result
-      const result = {
-        workflowInstanceId: workflowInstanceId,
-        workflowStatus: workflowInstance.workflowStatus,
-        step: {
-          workflowStepId: stepInstance.id,
-          stepCode: stepInstance.step.stepCode,
-          stepName: stepInstance.step.stepName,
-          stepOrder: stepInstance.step.stepOrder,
-          stepType: stepInstance.step.stepType?.keyName ?? null,
-          stepTypeCode: stepInstance.step.stepType?.code ?? null,
-          config: stepInstance.step.config,
-        },
-        execution: {
-          status: stepInstance.status?.code ?? null,
-          statusName: stepInstance.status?.keyName ?? null,
-          startedAt: stepInstance.startedAt?.toISOString() ?? null,
-          completedAt: stepInstance.completedAt?.toISOString() ?? null,
-          executionDuration: executionDuration,
-          retryCount: stepInstance.retryCount ?? 0,
-        },
-        data: {
-          inputData: stepInstance.inputData ?? null,
-          outputData: stepInstance.outputData ?? null,
-        },
-        error: stepInstance.errorMessage
-          ? {
-            errorMessage: stepInstance.errorMessage,
-            errorCode: this.errorMapper.extractErrorCode(
-              stepInstance.errorMessage,
-            ),
-            userFriendlyMessage: this.errorMapper.getUserFriendlyMessage(
-              this.errorMapper.extractErrorCode(stepInstance.errorMessage),
-            ),
-          }
-          : null,
-        metadata: {
-          createdAt: stepInstance.createdAt?.toISOString() ?? null,
-          updatedAt: stepInstance.updatedAt?.toISOString() ?? null,
-        },
-      };
-
-      this.logger.info(
-        { workflowInstanceId, stepCode, result },
-        'Step result retrieved successfully',
-      );
-
-      await this.auditHelper
-        .log({
-          entityId: stepInstance.id,
-          actionDesc: 'VIEW_STEP_RESULT',
-          sourceService: 'orchestration-svc',
-          severity: 'INFO',
-          fullAfterData: result,
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-        })
-        .catch((err) =>
-          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
-        );
-
-      return result;
-    } catch (error) {
-      this.logger.error(
-        { workflowInstanceId, stepCode, err: error },
-        'getWorkflowStepResult failed',
+    if (!workflowInstance) {
+      this.logger.warn(
+        { workflowInstanceId, stepCode, meta },
+        'Workflow instance not found',
       );
 
       await this.auditHelper
@@ -1387,8 +1196,7 @@ export class StatusService {
           sourceService: 'orchestration-svc',
           severity: 'ERROR',
           metadata: {
-            error: error.message,
-            stack: error.stack,
+            error: 'Workflow instance not found',
             workflowInstanceId,
             stepCode,
           },
@@ -1401,10 +1209,213 @@ export class StatusService {
           this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
         );
 
-      // Return error response instead of throwing for gRPC compatibility
-      return ResponseFactory.internalError('Failed to retrieve workflow step result');
+      throw new NotFoundException('Workflow instance not found');
     }
+
+    // Step 2: Find the specific step definition
+    const stepDefinition = await this.repo.findFirst<any>(
+      'workflowStep',
+      {
+        workflowDictionaryId: workflowInstance.workflowDictionaryId,
+        stepCode: stepCode,
+        isDeleted: false,
+      },
+    );
+
+    if (!stepDefinition) {
+      this.logger.warn(
+        { workflowInstanceId, stepCode },
+        'Step definition not found',
+      );
+
+      await this.auditHelper
+        .log({
+          actionDesc: 'VIEW_STEP_RESULT',
+          sourceService: 'orchestration-svc',
+          severity: 'ERROR',
+          metadata: {
+            error: 'Step not found in workflow definition',
+            workflowInstanceId,
+            stepCode,
+          },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) =>
+          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+        );
+
+      throw new NotFoundException(
+        `Step '${stepCode}' not found in workflow definition`,
+      );
+    }
+
+    console.log('it went towards step 3');
+console.log('testttttttttt',    workflowInstanceId,
+         stepDefinition.id,
+        );
+
+    // Step 3: Find the step instance (execution record)
+    // ✅ FIXED: Removed stepStatus from include since it's an enum field, not a relation
+    const stepInstance = await this.repo.findFirst<any>(
+      'workflowStepInstance',
+      {
+        workflowInstanceId: workflowInstanceId,
+        workflowStepId: stepDefinition.id,
+        isDeleted: false,
+      },
+      undefined,
+      {
+        step: {
+          include: {
+            stepType: true,  // Include the full stepType relation
+          },
+        },
+      },
+    );
+
+    console.log('stepInstancestepInstance', stepInstance);
+
+    if (!stepInstance) {
+      this.logger.warn(
+        { workflowInstanceId, stepCode },
+        'Step instance not found - step may not have been executed yet',
+      );
+
+      await this.auditHelper
+        .log({
+          actionDesc: 'VIEW_STEP_RESULT',
+          sourceService: 'orchestration-svc',
+          severity: 'WARN',
+          metadata: {
+            error: 'Step not yet executed',
+            workflowInstanceId,
+            stepCode,
+          },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) =>
+          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+        );
+
+      throw new NotFoundException(
+        `Step '${stepCode}' has not been executed yet`,
+      );
+    }
+
+    // Step 4: Calculate execution duration
+    const executionDuration = this.calculateStepDuration(
+      stepInstance.startedAt,
+      stepInstance.completedAt,
+    );
+
+    // Step 5: Build comprehensive step result
+    // ✅ FIXED: Access stepStatus directly from stepInstance (it's an enum field)
+    const result = {
+      workflowInstanceId: workflowInstanceId,
+      workflowStatus: workflowInstance.workflowStatus,
+      step: {
+        workflowStepId: stepInstance.id,
+        stepCode: stepInstance.step.stepCode,
+        stepName: stepInstance.step.stepName,
+        stepOrder: stepInstance.step.stepOrder,
+        stepType: stepInstance.step.stepType?.keyName ?? null,
+        stepTypeCode: stepInstance.step.stepType?.code ?? null,
+        config: stepInstance.step.config,
+      },
+      execution: {
+        status: stepInstance.stepStatus ?? null,  // ✅ Direct access to enum
+        statusName: stepInstance.stepStatus ?? null,  // ✅ Use enum value directly
+        startedAt: stepInstance.startedAt?.toISOString() ?? null,
+        completedAt: stepInstance.completedAt?.toISOString() ?? null,
+        executionDuration: executionDuration,
+        retryCount: stepInstance.retryCount ?? 0,
+      },
+      data: {
+        inputData: stepInstance.inputData ?? null,
+        outputData: stepInstance.outputData ?? null,
+      },
+      error: stepInstance.errorMessage
+        ? {
+          errorMessage: stepInstance.errorMessage,
+          errorCode: this.errorMapper.extractErrorCode(
+            stepInstance.errorMessage,
+          ),
+          userFriendlyMessage: this.errorMapper.getUserFriendlyMessage(
+            this.errorMapper.extractErrorCode(stepInstance.errorMessage),
+          ),
+        }
+        : null,
+      metadata: {
+        createdAt: stepInstance.createdAt?.toISOString() ?? null,
+        updatedAt: stepInstance.updatedAt?.toISOString() ?? null,
+      },
+    };
+
+    this.logger.info(
+      { workflowInstanceId, stepCode, result },
+      'Step result retrieved successfully',
+    );
+
+    await this.auditHelper
+      .log({
+        entityId: stepInstance.id,
+        actionDesc: 'VIEW_STEP_RESULT',
+        sourceService: 'orchestration-svc',
+        severity: 'INFO',
+        fullAfterData: result,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      })
+      .catch((err) =>
+        this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+      );
+
+    return result;
+  } catch (error) {
+    this.logger.error(
+      { workflowInstanceId, stepCode, err: error },
+      'getWorkflowStepResult failed',
+    );
+
+    await this.auditHelper
+      .log({
+        actionDesc: 'VIEW_STEP_RESULT',
+        sourceService: 'orchestration-svc',
+        severity: 'ERROR',
+        metadata: {
+          error: error.message,
+          stack: error.stack,
+          workflowInstanceId,
+          stepCode,
+        },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      })
+      .catch((err) =>
+        this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+      );
+
+    // ✅ FIXED: Throw exceptions instead of returning ResponseFactory
+    // This allows NestJS to handle them properly for gRPC
+    if (error instanceof NotFoundException) {
+      throw error;
+    }
+    
+    throw new InternalServerErrorException(
+      'Failed to retrieve workflow step result',
+    );
   }
+}
 
   /**
    * Helper method to calculate step execution duration

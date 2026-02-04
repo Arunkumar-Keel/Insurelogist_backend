@@ -8,6 +8,7 @@ export interface ApiOperationConfig {
   httpMethodId?: string;
   graphqlOperationTypeId?: string;
   soapAction?: string;
+  reqTemplate?: string;
   pathTemplate?: string;
   requestSchemaId?: string;
   responseSchemaId?: string;
@@ -47,6 +48,7 @@ export interface HttpResponse {
   duration: number;
   retryCount?: number;
   metadata?: Record<string, any>;
+  isSoapFault?: boolean;
 }
 
 export interface WorkflowStepInstance {
