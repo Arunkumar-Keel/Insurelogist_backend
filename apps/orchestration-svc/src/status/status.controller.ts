@@ -1,6 +1,6 @@
-import { Controller } from '@nestjs/common';
+import { Controller, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { StatusService } from './status.service';
-import { GrpcMethod } from '@nestjs/microservices';
+import { GrpcMethod, RpcException } from '@nestjs/microservices';
 import { WorkflowCancel, WorkflowPause, WorkflowResume } from './dto/workflow-pause.dto';
 @Controller('status')
 export class StatusController {
@@ -86,40 +86,56 @@ export class StatusController {
   }
 
 
-  @GrpcMethod('OrchestrationService', 'GetWorkflowStepResult')
+@GrpcMethod('OrchestrationService', 'GetWorkflowStepResult')
 async getWorkflowStepResult(data: {
   workflowInstanceId: string;
   stepCode: string;
   meta?: string;
 }) {
-  const parsedMeta = data.meta ? JSON.parse(data.meta) : undefined;
+  try {
+    const parsedMeta = data.meta ? JSON.parse(data.meta) : undefined;
+    console.log('request came');
 
-  const result = await this.statusService.getWorkflowStepResult({
-    workflowInstanceId: data.workflowInstanceId,
-    stepCode: data.stepCode,
-    meta: parsedMeta,
-  });
-
-  // Handle error responses (ResponseFactory returns with statusCode property)
-  if ('statusCode' in result || 'message' in result) {
-    return {
+    const result = await this.statusService.getWorkflowStepResult({
       workflowInstanceId: data.workflowInstanceId,
-      workflowStatus: null,
-      step: null,
-      execution: null,
-      data: null,
-      error: JSON.stringify(result),
-      metadata: null,
+      stepCode: data.stepCode,
+      meta: parsedMeta,
+    });
+
+    console.log('resultresultresult', result);
+
+    return {
+      workflowInstanceId: result.workflowInstanceId,
+      workflowStatus: result.workflowStatus,
+      step: JSON.stringify(result.step),
+      execution: JSON.stringify(result.execution),
+      data: JSON.stringify(result.data),
+      error: result.error ? JSON.stringify(result.error) : null,
+      metadata: JSON.stringify(result.metadata),
     };
+  } catch (error) {
+    console.log('Error in gRPC controller:', error);
+
+    // Map NestJS exceptions to gRPC RpcExceptions
+    if (error instanceof NotFoundException) {
+      throw new RpcException({
+        code: 5, // NOT_FOUND
+        message: error.message,
+      });
+    }
+
+    if (error instanceof InternalServerErrorException) {
+      throw new RpcException({
+        code: 13, // INTERNAL
+        message: error.message,
+      });
+    }
+
+    // Default error handling
+    throw new RpcException({
+      code: 2, // UNKNOWN
+      message: error.message || 'An unexpected error occurred',
+    });
   }
-  return {
-    workflowInstanceId: result.workflowInstanceId,
-    workflowStatus: result.workflowStatus,
-    step: JSON.stringify(result.step),
-    execution: JSON.stringify(result.execution),
-    data: JSON.stringify(result.data),
-    error: result.error ? JSON.stringify(result.error) : null,
-    metadata: JSON.stringify(result.metadata),
-  };
 }
 }

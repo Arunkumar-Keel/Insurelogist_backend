@@ -46,7 +46,7 @@ export class ApiOperationService {
       responseSchemaId: item?.responseSchemaId,
       notificationSchemaId: item?.notificationSchemaId,
       headersConfig: item.headersConfig ? JSON.stringify(item.headersConfig) : null,
-      payloadExample: item.payloadExample ? JSON.stringify(item.payloadExample) : null,
+      reqTemplate: item.reqTemplate ? JSON.stringify(item.reqTemplate) : null,
 
 
       httpMethod: item.httpMethod
@@ -137,7 +137,7 @@ export class ApiOperationService {
           responseSchemaId: dto.responseSchemaId,
           notificationSchemaId: dto.notificationSchemaId,
           headersConfig: dto.headersConfig,
-          payloadExample: dto.payloadExample,
+          reqTemplate: dto.reqTemplate,
           version: dto.version,
           isActive: dto.isActive ?? true,
           createdBy: meta?.createdBy
@@ -204,7 +204,7 @@ export class ApiOperationService {
           graphqlOperationType: true,
           requestSchema: true,
           responseSchema: true,
-          notificationSchema: true,
+          notificationSchema: true
         }
       );
       if (!apiOperation) {
@@ -448,10 +448,10 @@ export class ApiOperationService {
             ? JSON.parse(dto.headersConfig)
             : dto.headersConfig,
 
-        payloadExample:
-          typeof dto.payloadExample === 'string'
-            ? JSON.parse(dto.payloadExample)
-            : dto.payloadExample,
+        reqTemplate:
+          typeof dto.reqTemplate === 'string'
+            ? JSON.parse(dto.reqTemplate)
+            : dto.reqTemplate,
       };
 
       const updated = await this.repo.update<ApiOperationValue, Partial<ApiOperationValue>>(

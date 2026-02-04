@@ -112,17 +112,18 @@ export class StatusService {
   }
 
 
-   async getWorkflowStepResult(
-    workflowInstanceId: string,
-    stepCode: string,
-    meta?: Record<string, any>,
-  ): Promise<ParsedWorkflowStepResult> {
-    const payload: GetWorkflowStepResultRequest = {
-      workflowInstanceId,
-      stepCode,
-      meta: meta ? JSON.stringify(meta) : undefined,
-    };
+async getWorkflowStepResult(
+  workflowInstanceId: string,
+  stepCode: string,
+  meta?: Record<string, any>,
+): Promise<ParsedWorkflowStepResult> {
+  const payload: GetWorkflowStepResultRequest = {
+    workflowInstanceId,
+    stepCode,
+    meta: meta ? JSON.stringify(meta) : undefined,
+  };
 
+  try {
     const response: GetWorkflowStepResultResponse = await firstValueFrom(
       this.grpcService.getWorkflowStepResult(payload),
     );
@@ -137,5 +138,10 @@ export class StatusService {
       error: response.error ? JSON.parse(response.error) : undefined,
       metadata: response.metadata ? JSON.parse(response.metadata) : undefined,
     };
+  } catch (error) {
+    // gRPC errors will be caught here and re-thrown
+    console.error('gRPC error in getWorkflowStepResult:', error);
+    throw error;
   }
+}
 }

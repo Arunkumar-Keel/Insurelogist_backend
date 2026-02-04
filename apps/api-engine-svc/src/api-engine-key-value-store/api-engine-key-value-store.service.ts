@@ -196,7 +196,7 @@ export class ApiEngineKeyValueStoreService {
         undefined,
         {
           category: { select: { id: true, categoryName: true, description: true, code: true } },
-          parent: { select: { id: true, keyName: true, sortOrder: true, isActive: true } },
+          parent: { select: { id: true, keyName: true,  isActive: true } },
         }
       );
 

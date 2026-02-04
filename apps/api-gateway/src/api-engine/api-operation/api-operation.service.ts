@@ -33,7 +33,7 @@ export class ApiOperationService {
     const payload = {
        ...dto,
        headersConfig: JSON.stringify(dto.headersConfig), 
-       payloadExample: JSON.stringify(dto.payloadExample), 
+       reqTemplate: JSON.stringify(dto.reqTemplate), 
        meta,
    
      };      return await firstValueFrom(this.grpcService.createApiOperation(payload));
@@ -47,7 +47,7 @@ export class ApiOperationService {
    const payload = {
        ...dto,
        headersConfig: JSON.stringify(dto.headersConfig), 
-       payloadExample: JSON.stringify(dto.payloadExample), 
+       reqTemplate: JSON.stringify(dto.reqTemplate), 
        meta,
    
      };    
