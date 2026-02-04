@@ -30,7 +30,6 @@ export class GeneralBankBranchService {
 
   async createBranch(dto: CreateBranchWithAddressDto,meta?: Record<string, any>) {
     const grpcRequest: CreateBranchRequestDto = { branchWithAddress: dto,meta };
-    console.log(grpcRequest,"grpcRequest")
     return await firstValueFrom(this.grpcService.createBranch(grpcRequest));
   }
 

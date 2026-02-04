@@ -133,7 +133,7 @@ service MasterManagementService  {
  
     //-------------------------- branch + address -----------------------------------------------------------
   rpc CreateBranch(CreateBranchRequest) returns (BranchResponse);
-  rpc GetBranch(GetBranchRequest) returns (BranchResponse);
+  rpc GetBranch(GetBranchRequest) returns (BranchWithAddress);
   rpc UpdateBranch(UpdateBranchRequest) returns (BranchResponse);
   rpc DeleteBranch(DeleteBranchRequest) returns (Empty);
     rpc ListBranches(ListPaginationRequest) returns (BranchListResponse);
@@ -948,8 +948,8 @@ message Address {
  optional double longitude = 11;
  optional string createdBy = 12;
  optional string updatedBy = 13;
- optional PinCode pinCode = 14;
- optional City city = 15;
+ optional PincodeValue pinCode = 14;
+ optional CityValue city = 15;
  optional EntityType entityType = 16;
 }
 message PinCode {
