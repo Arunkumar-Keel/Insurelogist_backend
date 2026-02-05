@@ -29,7 +29,7 @@ export class WorkflowExecutorService {
       });
       
       let currentStepInput = workFlowInPut;
-      let lastStepOutput: any = null;
+      let aggregatedOutput: Record<string, any> = {};
       const executionContext: Record<string, any> = {
         workflowInstanceId: workflowInstance.id,
         insurerRegistryId: workflowInstance.iRegistryId
@@ -92,13 +92,14 @@ export class WorkflowExecutorService {
             };
           }
 
-          // Update input for next batch
+          // Update input for next batch and aggregate output
           if (result.success && result.outputData) {
             currentStepInput = {
               ...currentStepInput,
               ...result.outputData
             };
-            lastStepOutput = result.outputData;
+          // ✅ Store step output with stepCode as key
+            aggregatedOutput[step.stepCode] = result.outputData;
             executionContext[step.stepCode] = result.outputData;
           }
         } else {
@@ -118,7 +119,7 @@ export class WorkflowExecutorService {
             };
           }
 
-          // Merge all outputs from parallel steps
+          // Merge all outputs from parallel steps into aggregatedOutput
           if (batchResult.outputs) {
             for (const [stepCode, output] of Object.entries(batchResult.outputs)) {
               if (output) {
@@ -126,27 +127,24 @@ export class WorkflowExecutorService {
                   ...currentStepInput,
                   ...output
                 };
+                aggregatedOutput[stepCode] = output;
                 executionContext[stepCode] = output;
               }
-            }
-            // Use the last successful output as the batch output
-            const successfulOutputs = Object.values(batchResult.outputs).filter(o => o !== null);
-            if (successfulOutputs.length > 0) {
-              lastStepOutput = successfulOutputs[successfulOutputs.length - 1];
             }
           }
         }
       }
  
-      this.logger.log('Workflow execution completed successfully', {
+   this.logger.log('Workflow execution completed successfully', {
         workflowInstanceId: workflowInstance.id,
         totalSteps: orderedSteps.length,
-        totalBatches: executionBatches.length
+        totalBatches: executionBatches.length,
+        outputStepCount: Object.keys(aggregatedOutput).length // ✅ Log output count
       });
  
       return {
         success: true,
-        outputData: lastStepOutput,
+        outputData: aggregatedOutput,
         error: null
       };
  
@@ -242,7 +240,6 @@ private async executeParallelSteps(
 
   try {
     // STEP 1: Create ALL step instances FIRST
-    // This ensures instances exist for dependency checking
     const stepInstances = await Promise.all(
       steps.map(async (step) => {
         const instance = await this.createStepInstance(workflowInstanceId, step.id);
@@ -255,7 +252,6 @@ private async executeParallelSteps(
     );
 
     // STEP 2: Evaluate dependencies for each step
-    // Now all instances exist, so dependency checks can find them
     const dependencyChecks = await Promise.all(
       stepInstances.map(async ({ step, instance }) => {
         const dependencyResult = await this.dependencyEvaluator.evaluateStepDependencies(
@@ -398,7 +394,8 @@ private async executeParallelSteps(
       totalSteps: steps.length,
       executedSteps: stepsToExecute.length,
       successfulSteps: results.filter(r => r.result.success).length,
-      optionalFailures: results.filter(r => !r.result.success && r.step.isOptional).length
+      optionalFailures: results.filter(r => !r.result.success && r.step.isOptional).length,
+       outputStepCodes: Object.keys(outputs) 
     });
 
     return {

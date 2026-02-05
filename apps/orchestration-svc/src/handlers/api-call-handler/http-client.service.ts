@@ -904,170 +904,217 @@ export class HttpClientService {
   /**
    * Parse SOAP XML response to JSON object
    */
-  private parseSoapResponseToJson(xml: string): Record<string, any> {
-    try {
-      this.logger.debug("Parsing SOAP response", {
-        xmlLength: xml.length,
-        xmlPreview: xml.substring(0, 200),
+ private parseSoapResponseToJson(xml: string): Record<string, any> {
+  try {
+    this.logger.debug("Parsing SOAP response", {
+      xmlLength: xml.length,
+      xmlPreview: xml.substring(0, 200),
+    });
+
+    // Parse outer SOAP XML to JSON
+    const parsed = this.xmlParser.parse(xml);
+
+    console.log("=== SOAP RESPONSE PARSING DEBUG ===");
+    console.log("Parsed keys:", Object.keys(parsed));
+
+    // Find SOAP Envelope
+    let envelope = null;
+    for (const key of Object.keys(parsed)) {
+      if (key === "Envelope" || key.endsWith(":Envelope")) {
+        envelope = parsed[key];
+        break;
+      }
+    }
+
+    if (!envelope) {
+      this.logger.error("SOAP envelope not found", {
+        availableKeys: Object.keys(parsed),
       });
+      ResponseFactory.internalError("Invalid SOAP response: No envelope found");
+    }
 
-      // Parse XML to JSON
-      const parsed = this.xmlParser.parse(xml);
-
-      console.log("=== SOAP RESPONSE PARSING DEBUG ===");
-      console.log("Parsed keys:", Object.keys(parsed));
-      console.log("Parsed structure:", JSON.stringify(parsed, null, 2));
-
-      // Handle different SOAP envelope namespaces dynamically
-      // Look for any key that ends with ":Envelope" or is exactly "Envelope"
-      let envelope = null;
-      for (const key of Object.keys(parsed)) {
-        if (key === "Envelope" || key.endsWith(":Envelope")) {
-          envelope = parsed[key];
-          break;
-        }
+    // Find SOAP Body
+    let body = null;
+    for (const key of Object.keys(envelope)) {
+      if (key === "Body" || key.endsWith(":Body")) {
+        body = envelope[key];
+        break;
       }
+    }
 
-      if (!envelope) {
-        this.logger.error("SOAP envelope not found", {
-          availableKeys: Object.keys(parsed),
-          xmlPreview: xml.substring(0, 500),
-        });
-        ResponseFactory.internalError(
-          "Invalid SOAP response: No envelope found",
-        );
+    if (!body) {
+      this.logger.error("SOAP body not found");
+      ResponseFactory.internalError("Invalid SOAP response: No body found");
+    }
+
+    // Check for SOAP Fault
+    let fault: any = null;
+    for (const key of Object.keys(body)) {
+      if (key === "Fault" || key.endsWith(":Fault")) {
+        fault = body[key];
+        break;
       }
+    }
 
-      // Extract Body - look for any key ending with ":Body" or exactly "Body"
-      let body = null;
-      for (const key of Object.keys(envelope)) {
-        if (key === "Body" || key.endsWith(":Body")) {
-          body = envelope[key];
-          break;
-        }
-      }
+    if (fault) {
+      const faultCode =
+        (typeof fault.faultcode === "object"
+          ? fault.faultcode["#text"]
+          : fault.faultcode) ||
+        (typeof fault.Code === "object" ? fault.Code["#text"] : fault.Code) ||
+        "UNKNOWN";
 
-      if (!body) {
-        this.logger.error("SOAP body not found", {
-          envelopeKeys: Object.keys(envelope),
-        });
-        ResponseFactory.internalError("Invalid SOAP response: No body found");
-      }
+      const faultString =
+        (typeof fault.faultstring === "object"
+          ? fault.faultstring["#text"]
+          : fault.faultstring) ||
+        (typeof fault.Reason === "object"
+          ? fault.Reason["#text"]
+          : fault.Reason) ||
+        "Unknown SOAP fault";
 
-      // Check for SOAP Fault - look for any key ending with ":Fault" or exactly "Fault"
-      let fault: any = null;
-      for (const key of Object.keys(body)) {
-        if (key === "Fault" || key.endsWith(":Fault")) {
-          fault = body[key];
-          break;
-        }
-      }
-
-      if (fault) {
-        const faultCode =
-          (typeof fault.faultcode === "object"
-            ? fault.faultcode["#text"]
-            : fault.faultcode) ||
-          (typeof fault.Code === "object" ? fault.Code["#text"] : fault.Code) ||
-          "UNKNOWN";
-
-        const faultString =
-          (typeof fault.faultstring === "object"
-            ? fault.faultstring["#text"]
-            : fault.faultstring) ||
-          (typeof fault.Reason === "object"
-            ? fault.Reason["#text"]
-            : fault.Reason) ||
-          "Unknown SOAP fault";
-
-        const faultDetail = fault.detail || fault.Detail;
-
-        this.logger.error("SOAP Fault received", {
-          faultCode,
-          faultString,
-          faultDetail,
-        });
-
-        return {
-          success: false,
-          error: {
-            type: "SOAP_FAULT",
-            code: faultCode,
-            message: faultString,
-            details: faultDetail,
-          },
-        };
-      }
-
-      // Find the response element by excluding namespace attributes and known SOAP elements
-      // Instead of hardcoding prefixes, we filter out xmlns attributes and look for actual content
-      const responseKey = Object.keys(body).find((key) => {
-        // Skip namespace declarations
-        if (key.startsWith("@_xmlns")) return false;
-
-        // Skip other XML attributes
-        if (key.startsWith("@_")) return false;
-
-        // Skip known SOAP fault elements (already handled above)
-        const lowerKey = key.toLowerCase();
-        if (lowerKey.includes("fault")) return false;
-
-        // This should be our response element
-        return true;
-      });
-
-      if (!responseKey) {
-        this.logger.warn("No response element found in SOAP body", {
-          bodyKeys: Object.keys(body),
-        });
-        return {}; // Return empty object instead of null
-      }
-
-      const responseData = body[responseKey];
-
-      this.logger.debug("SOAP response parsed successfully", {
-        responseKey,
-        dataKeys:
-          typeof responseData === "object"
-            ? Object.keys(responseData)
-            : "primitive",
-      });
-
-      // Return the response data as JSON
-      // Handle both object and primitive responses
-      if (typeof responseData === "object" && responseData !== null) {
-        return this.cleanParsedXml(responseData);
-      }
-
-      // If response is primitive, wrap it
-      return { value: responseData };
-    } catch (error) {
-      this.logger.error("Failed to parse SOAP response", {
-        error: error.message,
-        stack: error.stack,
-        xmlPreview: xml.substring(0, 500),
-      });
-
-      console.error("XML Parsing Error Details:", {
-        errorMessage: error.message,
-        errorName: error.name,
-        xmlLength: xml.length,
-        xmlPreview: xml.substring(0, 500),
-      });
       return {
         success: false,
         error: {
-          type: "PARSE_ERROR",
-          code: "XML_PARSE_FAILED",
-          message: error.message,
-          details: {
-            errorType: error.name,
-            xmlPreview: xml.substring(0, 500),
-          },
+          type: "SOAP_FAULT",
+          code: faultCode,
+          message: faultString,
+          details: fault.detail || fault.Detail,
         },
       };
     }
+
+    // Find response element
+    const responseKey = Object.keys(body).find((key) => {
+      if (key.startsWith("@_")) return false;
+      if (key.toLowerCase().includes("fault")) return false;
+      return true;
+    });
+
+    if (!responseKey) {
+      this.logger.warn("No response element found in SOAP body");
+      return {};
+    }
+
+    const responseData = body[responseKey];
+
+    // Clean parsed XML (remove @ attributes)
+    let cleanedResponse =
+      typeof responseData === "object" && responseData !== null
+        ? this.cleanParsedXml(responseData)
+        : { value: responseData };
+
+    console.log("cleanedResponse (before inner XML parsing):", cleanedResponse);
+
+    // **NEW: Parse inner XML strings to JSON**
+    cleanedResponse = this.parseInnerXmlStrings(cleanedResponse);
+
+    console.log("SOAP Parsed JSON Response:", JSON.stringify(cleanedResponse, null, 2));
+
+    return cleanedResponse;
+  } catch (error) {
+    this.logger.error("Failed to parse SOAP response", {
+      error: error.message,
+      stack: error.stack,
+    });
+
+    return {
+      success: false,
+      error: {
+        type: "PARSE_ERROR",
+        code: "XML_PARSE_FAILED",
+        message: error.message,
+        details: {
+          errorType: error.name,
+          xmlPreview: xml.substring(0, 500),
+        },
+      },
+    };
   }
+}
+/**
+ * Recursively parse any inner XML strings to JSON objects
+ */
+private parseInnerXmlStrings(obj: any): any {
+  if (typeof obj === "string") {
+    // Check if this string is XML (plain or HTML-encoded)
+    if (this.looksLikeXml(obj)) {
+      try {
+        // Decode HTML entities if present
+        const decodedXml = this.decodeHtmlEntities(obj);
+        
+        console.log("🔍 Detected inner XML string, parsing...");
+        console.log("Original:", obj.substring(0, 100));
+        console.log("Decoded:", decodedXml.substring(0, 100));
+        
+        // Parse the inner XML
+        const parsedInnerXml = this.xmlParser.parse(decodedXml);
+        
+        // Clean and recursively parse
+        const cleaned = this.cleanParsedXml(parsedInnerXml);
+        const result = this.parseInnerXmlStrings(cleaned);
+        
+        console.log("✅ Parsed inner XML:", JSON.stringify(result, null, 2));
+        
+        return result;
+      } catch (error) {
+        console.warn("⚠️ Failed to parse inner XML, returning as string:", error.message);
+        return obj; // Return original string if parsing fails
+      }
+    }
+    return obj;
+  }
+
+  if (Array.isArray(obj)) {
+    return obj.map((item) => this.parseInnerXmlStrings(item));
+  }
+
+  if (obj !== null && typeof obj === "object") {
+    const result: any = {};
+    for (const [key, value] of Object.entries(obj)) {
+      result[key] = this.parseInnerXmlStrings(value);
+    }
+    return result;
+  }
+
+  return obj;
+}
+
+/**
+ * Check if a string looks like XML
+ */
+private looksLikeXml(str: string): boolean {
+  if (typeof str !== "string") return false;
+  
+  const trimmed = str.trim();
+  
+  // Check for HTML-encoded XML: &lt;Root&gt; or &lt;root&gt;
+  if (trimmed.includes("&lt;") && trimmed.includes("&gt;")) {
+    return true;
+  }
+  
+  // Check for plain XML: <Root> or <root>
+  if (trimmed.startsWith("<") && trimmed.endsWith(">")) {
+    return true;
+  }
+  
+  return false;
+}
+
+
+/**
+ * Decode HTML entities in a string
+ */
+private decodeHtmlEntities(str: string): string {
+  return str
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&apos;/g, "'");
+}
+
 
   /**
    * Clean parsed XML data by removing XML artifacts
