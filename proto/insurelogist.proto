@@ -26,7 +26,8 @@ service InsurelogistService  {
   rpc OtpVerification  (OtpVerificationRequest)  returns (Empty);
   rpc ResendOtp (ResendOtp) returns (SendVerificationResponse);
 
-  rpc CreateRto (CreateRtoRequest) returns (RawRcResponse);
+  rpc CreateRto(CreateRtoRequest) returns (RawRcResponse);
+  rpc GetRcVehicle (GetRcVehicleRequest) returns (GetRcVehicleResponse);
 }
 
 
@@ -339,7 +340,7 @@ message OtpVerificationRequest {
 
 message CreateRtoRequest {
   string registrationNo = 1;
-  string raw = 2;     
+ optional string raw = 2;     
   bool isActive = 3;
   RequestMetadata meta = 4;
 }
@@ -351,5 +352,125 @@ message RawRcResponse {
   string raw = 4;    
   bool isActive = 5;
   string createdAt = 6;
+   // RcVehicle info
+  string vehicleId = 7;
+  string rawRcId = 8;
+
+  // Owner & Address
+  string ownerName = 9;
+  string fatherName = 10;
+  string permanentAddress = 11;
+  string presentAddress = 12;
+
+  // Registration & RTO
+  string registrationLocation = 13;
+  string rtoCodeExternal = 14;
+  string stateCode = 15;
+  string stateName = 16;
+  string registrationDate = 17;
+
+  // MMV normalized data
+  string mMakeName = 18;
+  string mModelName = 19;
+  string mVariantName = 20;
+
+  // Vahan labels (from RC)
+  string makeNameVahan = 21;
+  string modelNameVahan = 22;
+  string bodyTypeDescription = 23;
+  string fuelDescription = 24;
+  string vehicleType = 25;
+  string vehicleCategory = 26;
+  string vehicleClassDescription = 27;
+  string vehicleColor = 28;
+
+  // Vehicle Specs
+  int32 manufactureMonth = 29;
+  int32 manufactureYear = 30;
+  int32 cubicCapacity = 31;
+  int32 grossWeight = 32;
+  int32 unladenWeight = 33;
+  int32 wheelbase = 34;
+  int32 seatingCapacity = 35;
+  int32 sleeperCapacity = 36;
+  int32 standCapacity = 37;
+  int32 numberOfCylinders = 38;
+
+  // Engine / chassis
+  string engineNumber = 39;
+  string chassisNumber = 40;
+
+  // Insurance
+  string insuranceCompany = 41;
+  string insurancePolicyNumber = 42;
+  string insuranceExpiryDate = 43;
+
+  // Fitness / PUCC
+  string rcExpiryDate = 44;
+  string rcFitUpto = 45;
+  string pucNo = 46;
+  string pucExpiryDate = 47;
+
+  // Status / misc
+  string rcStatus = 48;
+  string normsDescription = 49;
+  string financerName = 50;
+  string vehicleAgeText = 51;
+
+  // Extra
+  string extra = 52; 
 }
 
+message GetRcVehicleRequest {
+  string registrationNo = 1; 
+}
+
+message GetRcVehicleResponse {
+  string id = 1;
+  string registrationNo = 2;
+  string ownerName = 3;
+  string fatherName = 4;
+  string permanentAddress = 5;
+  string presentAddress = 6;
+
+  string registrationLocation = 7;
+  string rtoCodeExternal = 8;
+  string stateCode = 9;
+  string stateName = 10;
+
+  string mMakeName = 11;
+  string mModelName = 12;
+  string mVariantName = 13;
+
+  string makeNameVahan = 14;
+  string modelNameVahan = 15;
+  string bodyTypeDescription = 16;
+  string fuelDescription = 17;
+  string vehicleType = 18;
+  string vehicleCategory = 19;
+  string vehicleClassDescription = 20;
+  string vehicleColor = 21;
+
+  int32 manufactureMonth = 22;
+  int32 manufactureYear = 23;
+  int32 cubicCapacity = 24;
+  int32 grossWeight = 25;
+  int32 unladenWeight = 26;
+  int32 wheelbase = 27;
+  int32 seatingCapacity = 28;
+  int32 sleeperCapacity = 29;
+  int32 standCapacity = 30;
+  int32 numberOfCylinders = 31;
+
+  string engineNumber = 32;
+  string chassisNumber = 33;
+
+  string insuranceCompany = 34;
+  string insurancePolicyNumber = 35;
+  string rcStatus = 36;
+  string vehicleAgeText = 37;
+
+  string financerName = 38;
+
+  string error = 39; 
+}

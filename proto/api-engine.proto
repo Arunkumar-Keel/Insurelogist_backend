@@ -608,6 +608,8 @@ message FieldMappingResponse {
   apiCategory apiCategory=15;
   product dataDirection=16;
   optional bool isExternalOnlyField=17;
+    TransformFn transformFn = 18;
+
 
   
 }
@@ -644,8 +646,10 @@ message FieldDictionaryForConfig {
 }
 
 message TransformFn {
-  string code = 1;                 
-  string category = 2;
+  string id=1;
+  string code = 2;
+  string name=3;                 
+  string category = 4;
 }
 
 
@@ -658,6 +662,7 @@ message fieldDictionary{
 message insurerRegistry{
   string id =1;
   string gInsurerId=2;
+  string gInsurerName=3;
 }
 
 message apiCategory{

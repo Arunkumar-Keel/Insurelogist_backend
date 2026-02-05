@@ -130,7 +130,11 @@ export class InsurerRegistryService {
           isDeleted: false,
         },
       });
-
+      if (registry) {
+        throw ResponseFactory.conflict(
+          'Insurer registry already exists for this insurer.'
+        );
+      }
       // Create registry if doesn't exist
       if (!registry) {
         registry = await this.prisma.insurerRegistry.create({

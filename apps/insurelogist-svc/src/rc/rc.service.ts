@@ -36,53 +36,54 @@ export class RcService {
       .replace(/\s+/g, " ")
       .trim();
   }
-  
-private async resolveAlias(vehicleQuery?: string) {
-  if (!vehicleQuery) return null;
 
-  const normalizedQuery = this.normalizeForSearch(vehicleQuery);
-  if (!normalizedQuery) return null;
+  private async resolveAlias(vehicleQuery?: string) {
+    if (!vehicleQuery) return null;
 
-  const alias = await this.repo.findFirst<any>(
-    'MmvVariantAlias',
-    {
+    const normalizedQuery = this.normalizeForSearch(vehicleQuery);
+    if (!normalizedQuery) return null;
+
+    //  GLOBAL alias lookup
+    const alias = await this.repo.findFirst<any>(
+      'MmvVariantAlias',
+      {
+        aliasText: normalizedQuery,
+        isActive: true,
+        isDeleted: false,
+      }
+    );
+
+    if (alias) {
+      return alias;
+    }
+
+    const mmvResponse = await this.grpcValidator.verify(
+      'masters',
+      'ParseVehicle',
+      { query: vehicleQuery, top_k: 1 },
+      'ParseVehicle',
+      { returnData: true }
+    );
+
+    const best = mmvResponse?.mmvs?.[0];
+    const confidence = Number(best?.confidence) || 0;
+
+    if (!best || confidence < 0.3) return null;
+
+    return this.repo.create('MmvVariantAlias', {
       aliasText: normalizedQuery,
+      mVariantId: best.variantId,
+
+      confidence,
+      source: 'AZLOGICS',
       isActive: true,
       isDeleted: false,
-    }
-  );
-
-  if (alias) {
-    return alias; // ✅ reuse for ALL vehicle numbers
+    });
   }
 
-  // 2️⃣ Create ONLY if alias does not exist
-  const mmvResponse = await this.grpcValidator.verify(
-    'masters',
-    'ParseVehicle',
-    { query: vehicleQuery, top_k: 1 },
-    'ParseVehicle',
-    { returnData: true }
-  );
-
-  const best = mmvResponse?.mmvs?.[0];
-  const confidence = Number(best?.confidence) || 0;
-
-  if (!best || confidence < 0.3) return null;
-
-  return this.repo.create('MmvVariantAlias', {
-    aliasText: normalizedQuery,
-    mVariantId: best.variantId,
-    confidence,
-    source: 'AZLOGICS',
-    isActive: true,
-    isDeleted: false,
-  });
-}
-
   async createRto(payload: { meta?: any } & RawRCDto) {
+    const { meta, ...dto } = payload;
     try {
-      const { meta, ...dto } = payload;
 
       const existingRc = await this.repo.findFirst<RawRC>(
         'rawRc',
@@ -101,13 +102,13 @@ private async resolveAlias(vehicleQuery?: string) {
       if (existingVehicle) {
         return ResponseFactory.conflict('Vehicle already exists');
       }
-
-      // const rcResponse = await this.externalRcApiService.fetchRc(dto.registrationNo);
-      // const rcData = rcResponse?.data ?? {};
-      const rcData = { "rc_blacklist_status": null, "body_type_description": "SEDAN", "rc_chassis_number": "MAKDF559EP4401042", "father_name": "PRABAKARAN", "financer": "BANK OF BARODA", "insurance": { "company": "IFFCO Tokio General Insurance Co. Ltd.", "expiry_date": "06-Jun-2026", "policy_number": "83185473" }, "national_permit_expiry_date": "", "national_permit_issued_by": "", "national_permit_number": "", "norms_description": "BHARAT STAGE VI", "vehicle_owner_number": "1", "user_permanent_address": "Chennai, 600097", "rc_engine_number": "L12B47818095", "rc_expiry_date": "08-Jun-2038", "rc_fit_upto": "", "rc_noc_details": "BHARAT STAGE VI", "rc_permit_expiry_date": "", "rc_permit_issued_date": "", "rc_permit_number": "", "rc_permit_start_date": "", "rc_permit_type": "", "rc_pucc_expiry_date": "08-Jun-2024", "rc_pucc_no": "Newv4", "rc_registration_date": "09-Jun-2023", "rc_registration_location": "SHOLINGANALLUR RTO, Tamil Nadu", "rc_registration_number": "TN14AE1109", "rc_state_code": "TN", "rc_status": "ACTIVE", "rc_status_as_on": "", "rc_tax_upto": "", "rc_source": "", "user_name": "RAVISHANKAR P", "user_present_address": "Chennai, 600097 Tamil Nadu ", "vehicle_category": "LMV", "vehicle_class_description": "Motor Car(LMV)(LMV)", "vehicle_color": "LUNAR SILVER METALLI", "vehicle_cubic_capacity": "1199", "vehicle_fuel_description": "PETROL", "vehicle_gross_weight": "1309", "vehicle_make_model": "AMAZE RDE VX MT (I-VTEC)", "vehicle_maker_description": "HONDA CARS INDIA LTD", "vehicle_manufactured_date": "5/2023", "vehicle_number_of_cylinders": "4", "vehicle_seating_capacity": "5", "vehicle_sleeper_capacity": "0", "vehicle_stand_capacity": "0", "vehicle_unladen_weight": "934", "vehicle_wheelbase": "2470", "vehicle_type": "", "rc_commercial_status": "", "rc_rto_code": "TN-14", "vehicle_financed": "", "month_year_remaining_for_insurance_exp": "", "insurance_expired": "06-Jun-2026", "vehicle_fitness_expired": "", "vehicle_age": "2 years 7 months", "city": "", "state": "Tamil Nadu", "vehicle_category_description": "LMV", "invoice_info": { "purchase_date": "", "purchase_amount": "", "dealer_name": "", "dealer_address": "" } }
-      const alias = await this.resolveAlias(
-      rcData.vehicle_make_model
-    );
+      const rcResponse = await this.externalRcApiService.fetchRc(dto.registrationNo);
+      const rcData = rcResponse?.data ?? {};
+      // const rcData = { "rc_blacklist_status": null, "body_type_description": "SEDAN", "rc_chassis_number": "MAKDF559EP4401042", "father_name": "PRABAKARAN", "financer": "BANK OF BARODA", "insurance": { "company": "IFFCO Tokio General Insurance Co. Ltd.", "expiry_date": "06-Jun-2026", "policy_number": "83185473" }, "national_permit_expiry_date": "", "national_permit_issued_by": "", "national_permit_number": "", "norms_description": "BHARAT STAGE VI", "vehicle_owner_number": "1", "user_permanent_address": "Chennai, 600097", "rc_engine_number": "L12B47818095", "rc_expiry_date": "08-Jun-2038", "rc_fit_upto": "", "rc_noc_details": "BHARAT STAGE VI", "rc_permit_expiry_date": "", "rc_permit_issued_date": "", "rc_permit_number": "", "rc_permit_start_date": "", "rc_permit_type": "", "rc_pucc_expiry_date": "08-Jun-2024", "rc_pucc_no": "Newv4", "rc_registration_date": "09-Jun-2023", "rc_registration_location": "SHOLINGANALLUR RTO, Tamil Nadu", "rc_registration_number": "TN14AE1109", "rc_state_code": "TN", "rc_status": "ACTIVE", "rc_status_as_on": "", "rc_tax_upto": "", "rc_source": "", "user_name": "RAVISHANKAR P", "user_present_address": "Chennai, 600097 Tamil Nadu ", "vehicle_category": "LMV", "vehicle_class_description": "Motor Car(LMV)(LMV)", "vehicle_color": "LUNAR SILVER METALLI", "vehicle_cubic_capacity": "1199", "vehicle_fuel_description": "PETROL", "vehicle_gross_weight": "1309", "vehicle_make_model": "AMAZE RDE VX MT (I-VTEC)", "vehicle_maker_description": "HONDA CARS INDIA LTD", "vehicle_manufactured_date": "5/2023", "vehicle_number_of_cylinders": "4", "vehicle_seating_capacity": "5", "vehicle_sleeper_capacity": "0", "vehicle_stand_capacity": "0", "vehicle_unladen_weight": "934", "vehicle_wheelbase": "2470", "vehicle_type": "", "rc_commercial_status": "", "rc_rto_code": "TN-14", "vehicle_financed": "", "month_year_remaining_for_insurance_exp": "", "insurance_expired": "06-Jun-2026", "vehicle_fitness_expired": "", "vehicle_age": "2 years 7 months", "city": "", "state": "Tamil Nadu", "vehicle_category_description": "LMV", "invoice_info": { "purchase_date": "", "purchase_amount": "", "dealer_name": "", "dealer_address": "" } }
+      const alias = await this.resolveAlias(rcData.vehicle_make_model);
+      if (!alias) {
+        this.logger.warn({ msg: 'Vehicle alias not found', vehicle: rcData.vehicle_make_model });
+      }
       const newRc = await this.repo.create<RawRC, Partial<RawRC>>('rawRc', {
         registrationNo: dto.registrationNo,
         raw: rcData,
@@ -118,90 +119,11 @@ private async resolveAlias(vehicleQuery?: string) {
       let mMakeName: string | undefined;
       let mModelName: string | undefined;
       let mVariantName: string | undefined;
-      let mVariantId: string | undefined;
-      let confidence = 0;
+
 
       const vehicleQuery = rcData.vehicle_make_model?.trim();
       const normalizedQuery = this.normalizeForSearch(vehicleQuery);
 
-     
-      // if (normalizedQuery) {
-      //   const alias = await this.repo.findFirst<any>(
-      //     'MmvVariantAlias',
-      //     {
-      //       aliasText: normalizedQuery,
-      //       isActive: true,
-      //       isDeleted: false,
-      //     }
-      //   );
-
-      //   if (alias) {
-      //     mVariantId = alias.mVariantId;
-      //     mMakeName = alias.makeName;
-      //     mModelName = alias.modelName;
-      //     mVariantName = alias.variantName;
-      //     confidence = Number(alias.confidence) || 1;
-
-      //     this.logger.info({
-      //       action: 'MMV_ALIAS_HIT',
-      //       query: vehicleQuery,
-      //       normalizedQuery,
-      //       confidence,
-      //     });
-      //   }
-      // }
-    
-
-      // ---------- 2️⃣ GRPC FUZZY (ONLY IF NO ALIAS) ----------
-      // if (vehicleQuery && !mVariantName) {
-      //   try {
-      //     const mmvResponse = await this.grpcValidator.verify(
-      //       'masters',
-      //       'ParseVehicle',
-      //       { query: vehicleQuery, top_k: 1 },
-      //       'ParseVehicle',
-      //       { returnData: true }
-      //     );
-
-      //     if (mmvResponse?.mmvs?.length) {
-      //       const best = mmvResponse.mmvs[0];
-      //       confidence = Number(best.confidence) || 0;
-
-      //       if (confidence >= 0.3) {
-      //         mVariantId = best.variantId;
-      //         mMakeName = best.make;
-      //         mModelName = best.model;
-      //         mVariantName = best.variant;
-      //         await this.repo.create('MmvVariantAlias', {
-      //           aliasText: normalizedQuery,
-      //           mVariantId,
-      //           confidence,
-      //           source: 'AZLOGICS',
-      //           isActive: true,
-      //           isDeleted: false,
-      //         });
-
-      //         this.logger.info({
-      //           action: 'MMV_ALIAS_CREATED',
-      //           query: vehicleQuery,
-      //           confidence,
-      //         });
-      //       } else {
-      //         this.logger.warn({
-      //           action: 'MMV_LOW_CONFIDENCE',
-      //           query: vehicleQuery,
-      //           confidence,
-      //         });
-      //       }
-      //     }
-      //   } catch (err) {
-      //     this.logger.warn({
-      //       action: 'MMV_PARSE_ERROR',
-      //       query: vehicleQuery,
-      //       error: err.message,
-      //     });
-      //   }
-      // }
       const vehicleData: Partial<RcVehicle> = {
         registrationNo: dto.registrationNo,
         rawRcId: newRc.id,
@@ -293,8 +215,34 @@ private async resolveAlias(vehicleQuery?: string) {
           },
         },
       });
+      await this.auditHelper
+        .log({
+          entityTypeId: 'rawRc',
+          entityId: newRc?.id,
+          actionDesc: 'CREATE',
+          sourceService: 'insurelogist-svc',
+          severity: 'INFO',
+          deltaData: newRc,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) =>
+          this.logger.error({
+            action: 'AUDIT_LOG_FAILED',
+            error: err.message,
+          })
+        );
+      return {
+        rawRc: this.mapRawRc(newRc),
+        vehicle: createdVehicle,
+      };
 
-      return this.mapRawRc(newRc);
+      // return this.mapRawRc(newRc);
 
     } catch (error) {
       this.logger.error({
@@ -305,6 +253,27 @@ private async resolveAlias(vehicleQuery?: string) {
         message: error?.message,
         stack: error?.stack,
       });
+      await this.auditHelper
+        .log({
+          entityTypeId: 'rawRc',
+          actionDesc: 'CREATE',
+          sourceService: 'insurelogist-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) =>
+          this.logger.error({
+            action: 'AUDIT_LOG_FAILED',
+            error: err.message,
+          })
+        );
 
       if (error?.response?.status === 401) {
         return ResponseFactory.unauthorized('RC API authentication failed');
@@ -314,6 +283,20 @@ private async resolveAlias(vehicleQuery?: string) {
     }
   }
 
+  async getByRegistrationNo(registrationNo: string): Promise<RcVehicle | null> {
+    try {
+      let result = await this.repo.findFirst<RcVehicle>(
+        'RcVehicle',
+        {
+          registrationNo,
+
+        }
+      );
+      return result
+    } catch (error) {
+      throw error
+    }
+  }
 
 }
 
