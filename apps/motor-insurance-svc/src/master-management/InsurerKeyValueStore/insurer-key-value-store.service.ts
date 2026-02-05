@@ -27,8 +27,81 @@ export class InsuranceKeyValueStoreService {
   ) {
   }
 
+  private async resolveBaseKvs(baseKvsId?: string) {
+    if (!baseKvsId) return null;
+
+    // Try GENERAL KVS
+    try {
+      const general = await this.grpcValidator.verify(
+        "masters",
+        "GetGeneralKeyValueStore",
+        { id: baseKvsId },
+        "general key value store",
+        { returnData: true }
+      );
+      if (general) {
+        return {
+          source: "GENERAL",
+          id: general.id,
+          keyName: general.keyName,
+          category: general.category,
+          value: general.value,
+        };
+      }
+    } catch (_) { }
+
+    // Try MOTOR KVS
+    try {
+      const motor = await this.grpcValidator.verify(
+        "masters",
+        "GetKeyValueStore",
+        { id: baseKvsId },
+        "motor key value store",
+        { returnData: true }
+      );
+
+      if (motor) {
+        return {
+          source: "MOTOR",
+          id: motor.id,
+          keyName: motor.keyName,
+          category: motor.category,
+          value: motor.value,
+        };
+      }
+    } catch (_) { }
+
+    return null;
+  }
+
+  private async resolveBaseKvsForList(items: any[]) {
+    const uniqueIds = [
+      ...new Set(items.map(i => i.baseKvsId).filter(Boolean)),
+    ];
+
+    const map: Record<string, any> = {};
+
+    await Promise.all(
+      uniqueIds.map(async (id) => {
+        try {
+          map[id] = await this.resolveBaseKvs(id);
+        } catch {
+          map[id] = null;
+        }
+      })
+    );
+
+    return map;
+  }
+
   private async enrichStoreData(store: any) {
-    const [gInsurerExists, categoryData, parentData] = await Promise.all([
+    const [
+      gInsurerExists,
+      baseKeyValue,
+      categoryData,
+      parentData,
+    ] = await Promise.all([
+      // Insurer
       this.grpcValidator
         .verify(
           "masters",
@@ -38,28 +111,71 @@ export class InsuranceKeyValueStoreService {
           { returnData: true }
         )
         .catch(() => null),
+
+      this.resolveBaseKvs(store.baseKvsId),
+
+      // Category
       this.prisma.insurerKeyValueCategory
         .findUnique({
           where: { id: store.categoryId, isDeleted: false },
           select: { categoryName: true },
         })
         .catch(() => null),
+
+      // Parent
       store.parentKeyId
-        ? this.prisma.insurerKeyValueStore
-          .findUnique({
-            where: { id: store.parentKeyId },
-            select: { keyName: true },
-          })
-          .catch(() => null)
+        ? this.prisma.insurerKeyValueStore.findUnique({
+          where: { id: store.parentKeyId },
+          select: { keyName: true },
+        }).catch(() => null)
         : Promise.resolve(null),
     ]);
+
     return {
       ...store,
       gInsurerName: gInsurerExists?.companyName || null,
+
+      baseKeyValue,
+
       iKeyValueCategory: categoryData?.categoryName || null,
       iStoreParentKey: parentData?.keyName || null,
     };
   }
+
+  private async validateBaseKvs(baseKvsId?: string) {
+    if (!baseKvsId) return null;
+
+    try {
+      const general = await this.grpcValidator.verify(
+        "masters",
+        "GetGeneralKeyValueStore",
+        { id: baseKvsId },
+        "general key value store",
+        { returnData: true }
+      );
+      if (general) {
+        return { source: "GENERAL", id: general.id };
+      }
+    } catch (_) { }
+
+    try {
+      const motor = await this.grpcValidator.verify(
+        "masters",
+        "GetKeyValueStore",
+        { id: baseKvsId },
+        "motor key value store",
+        { returnData: true }
+      );
+      if (motor) {
+        return { source: "MOTOR", id: motor.id };
+      }
+    } catch (_) { }
+
+    throw ResponseFactory.notFound(
+      `Base Key Value Store with ID ${baseKvsId} not found`
+    );
+  }
+
 
   async createStore(payload: { meta?: any } & CreateInsurerKeyValueStoreDto) {
     const { meta, ...dto } = payload;
@@ -99,7 +215,9 @@ export class InsuranceKeyValueStoreService {
           );
         }
       }
-
+      if (dto.baseKvsId) {
+        await this.validateBaseKvs(dto.baseKvsId);
+      }
       const create: any = await this.repo.create("insurerKeyValueStore", {
         gInsurerId: dto.gInsurerId,
         categoryId: dto.categoryId,
@@ -215,7 +333,6 @@ export class InsuranceKeyValueStoreService {
       if (enriched.iKeyValueCategory === null) {
         throw ResponseFactory.notFound(`Category with ID ${id} not found or deleted`);
       }
-
       return enriched;
     } catch (error) {
       this.logger.error(
@@ -292,7 +409,11 @@ export class InsuranceKeyValueStoreService {
           );
         }
       }
-
+      if (dto.baseKvsId !== undefined) {
+        if (dto.baseKvsId) {
+          await this.validateBaseKvs(dto.baseKvsId);
+        }
+      }
       const updated = await this.repo.update(
         "insurerKeyValueStore",
         { id: dto.id },
@@ -470,12 +591,14 @@ export class InsuranceKeyValueStoreService {
             },
           }
         );
-
+        const baseKvsMap = await this.resolveBaseKvsForList(paginated.data);
         const responseItems = paginated.data.map((store: any) => ({
           id: store.id,
           keyName: store.keyName,
           categoryId: store.categoryId,
           sortOrder: store.sortOrder,
+          baseKvsId: store.baseKvsId,
+          baseKeyValue: baseKvsMap[store.baseKvsId] || null,
           isActive: store.isActive,
           createdBy: store.createdBy,
           updatedBy: store.updatedBy,
@@ -578,6 +701,7 @@ export class InsuranceKeyValueStoreService {
           }
         })
       );
+      const baseKvsMap = await this.resolveBaseKvsForList(items);
 
       const responseItems = items.map((store) => ({
         id: store.id,
@@ -585,6 +709,8 @@ export class InsuranceKeyValueStoreService {
         keyName: store.keyName,
         parentKeyId: store.parentKeyId,
         gInsurerId: store.gInsurerId,
+        baseKvsId: store.baseKvsId,
+        baseKeyValue: baseKvsMap[store.baseKvsId] || null,
         gInsurerName: insurerMap[store.gInsurerId] || null,
         sortOrder: store.sortOrder,
         isActive: store.isActive,
