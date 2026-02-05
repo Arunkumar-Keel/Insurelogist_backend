@@ -155,128 +155,159 @@ export class StatusController {
 
 
 
-  //  @Get('workflows/:instanceId/result')
-  // @ApiOperation({ summary: 'Get workflow result by instance ID' })
-  // @ApiQuery({ name: 'includeStepDetails', required: false, type: Boolean })
-  // @ApiQuery({ name: 'includeContextData', required: false, type: Boolean })
-  // @ApiResponse({
-  //   status: 200,
-  //   description: ResponseMessages.WORKFLOW_RESULT.FETCH_SUCCESS,
-  //   type: BaseResponse<any>,
-  // })
-  // async getWorkflowResult(
-  //   @Param('instanceId') instanceId: string,
-  //   @Query('includeStepDetails') includeStepDetails?: string,
-  //   @Query('includeContextData') includeContextData?: string,
-  //   @Req() req: ExpressRequest,
-  // ): Promise<BaseResponse<any>> {
-  //   const meta = extractMeta(req);
+   @Get('workflows/:instanceId/result')
+  @ApiOperation({ summary: 'Get workflow result by instance ID' })
+  @ApiQuery({ name: 'includeStepDetails', required: false, type: Boolean })
+  @ApiQuery({ name: 'includeContextData', required: false, type: Boolean })
+  @ApiResponse({
+    status: 200,
+    description: ResponseMessages.WORKFLOW_RESULT.FETCH_SUCCESS,
+    type: BaseResponse<any>,
+  })
+  async getWorkflowResult(
+    @Param('instanceId') instanceId: string,
+    @Query('includeStepDetails') includeStepDetails?: string,
+    @Query('includeContextData') includeContextData?: string,
+    @Req() req?: ExpressRequest,
+  ): Promise<BaseResponse<any>> {
+    const meta = extractMeta(req);
 
-  //   const result = await this.statusService.getWorkflowResult(
-  //     instanceId,
-  //     includeStepDetails === 'true',
-  //     includeContextData === 'true',
-  //     meta,
-  //   );
+    const result = await this.statusService.getWorkflowResult(
+      instanceId,
+      includeStepDetails === 'true',
+      includeContextData === 'true',
+      meta,
+    );
 
-  //   return ResponseFactory.success(
-  //     result,
-  //     ResponseMessages.WORKFLOW_RESULT.FETCH_SUCCESS,
-  //   );
-  // }
+    return ResponseFactory.success(
+      result,
+      ResponseMessages.WORKFLOW_RESULT.FETCH_SUCCESS,
+    );
+  }
 
 
-  // @Get(':instanceId/steps/:stepCode/result')
-  // @ApiOperation({ summary: 'Get detailed result for a specific workflow step' })
-  // @ApiParam({
-  //   name: 'instanceId',
-  //   description: 'Workflow instance ID',
-  //   example: 'wf-instance-123',
-  // })
-  // @ApiParam({
-  //   name: 'stepCode',
-  //   description: 'Step code to get result for',
-  //   example: 'VALIDATE_CUSTOMER',
-  // })
-  // @ApiResponse({
-  //   status: 200,
-  //   description: 'Step result retrieved successfully',
-  //   schema: {
-  //     example: {
-  //       success: true,
-  //       message: 'Step result retrieved successfully',
-  //       data: {
-  //         workflowInstanceId: 'wf-instance-123',
-  //         workflowStatus: 'running',
-  //         step: {
-  //           stepId: 'step-456',
-  //           stepCode: 'VALIDATE_CUSTOMER',
-  //           stepName: 'Validate Customer',
-  //           stepOrder: 2,
-  //           stepType: 'service-task',
-  //           stepTypeCode: 'SERVICE_TASK',
-  //           config: {
-  //             serviceUrl: 'https://api.example.com/validate',
-  //             timeout: 30000,
-  //           },
-  //         },
-  //         execution: {
-  //           status: 'COMPLETED',
-  //           statusName: 'Completed',
-  //           startedAt: '2025-01-08T10:00:00Z',
-  //           completedAt: '2025-01-08T10:00:05Z',
-  //           executionDuration: 5000,
-  //           retryCount: 0,
-  //         },
-  //         data: {
-  //           inputData: {
-  //             customerId: '12345',
-  //             documentType: 'passport',
-  //           },
-  //           outputData: {
-  //             isValid: true,
-  //             validationScore: 95,
-  //           },
-  //         },
-  //         error: null,
-  //         metadata: {
-  //           createdAt: '2025-01-08T09:59:58Z',
-  //           updatedAt: '2025-01-08T10:00:05Z',
-  //         },
-  //       },
-  //     },
-  //   },
-  // })
-  // @ApiResponse({
-  //   status: 404,
-  //   description: 'Workflow instance or step not found',
-  //   schema: {
-  //     example: {
-  //       success: false,
-  //       message: 'Workflow instance not found',
-  //       error: {
-  //         statusCode: 404,
-  //         message: 'Workflow instance not found',
-  //       },
-  //     },
-  //   },
-  // })
-  // async getWorkflowStepResult(
-  //   @Param('instanceId') instanceId: string,
-  //   @Param('stepCode') stepCode: string,
-  //   @Req() req?: ExpressRequest,
-  // ): Promise<BaseResponse<ParsedWorkflowStepResult>> {
-  //   const meta = extractMeta(req);
+@Get(':instanceId/steps/:stepCode/result')
+@ApiOperation({ summary: 'Get detailed result for a specific workflow step' })
+@ApiParam({
+  name: 'instanceId',
+  description: 'Workflow instance ID',
+  example: '0105d273-a17c-46d7-aba3-e74013479c93',
+})
+@ApiParam({
+  name: 'stepCode',
+  description: 'Step code to get result for',
+  example: 'SBI_QUOTE_API_CALL',
+})
+@ApiResponse({
+  status: 200,
+  description: 'Step result retrieved successfully',
+  schema: {
+    example: {
+      success: true,
+      message: 'Step result retrieved successfully',
+      data: {
+        workflowInstanceId: '0105d273-a17c-46d7-aba3-e74013479c93',
+        workflowStatus: 'completed',
+        step: {
+          workflowStepId: 'step-uuid-456',
+          stepCode: 'SBI_QUOTE_API_CALL',
+          stepName: 'SBI Quote API Call',
+          stepOrder: 2,
+          stepType: 'service-task',
+          stepTypeCode: 'SERVICE_TASK',
+          config: {
+            serviceUrl: 'https://api.example.com/validate',
+            timeout: 30000,
+          },
+        },
+        execution: {
+          status: 'COMPLETED',
+          statusName: 'Completed',
+          startedAt: '2026-01-08T10:00:00.000Z',
+          completedAt: '2026-01-08T10:00:05.000Z',
+          executionDuration: '5.00 seconds',
+          retryCount: 0,
+        },
+        data: {
+          inputData: {
+            customerId: '12345',
+            documentType: 'passport',
+          },
+          outputData: {
+            isValid: true,
+            validationScore: 95,
+          },
+        },
+        error: null,
+        metadata: {
+          createdAt: '2026-01-08T09:59:58.000Z',
+          updatedAt: '2026-01-08T10:00:05.000Z',
+        },
+      },
+      timestamp: '2026-01-30T08:55:28.123Z',
+    },
+  },
+})
+@ApiResponse({
+  status: 404,
+  description: 'Workflow instance or step not found',
+  schema: {
+    example: {
+      success: false,
+      message: "Step 'SBI_QUOTE_API_CALL' has not been executed yet",
+      data: null,
+      error: {
+        statusCode: 404,
+        message: "Step 'SBI_QUOTE_API_CALL' has not been executed yet",
+      },
+      timestamp: '2026-01-30T08:55:28.123Z',
+    },
+  },
+})
+@ApiResponse({
+  status: 500,
+  description: 'Internal server error',
+  schema: {
+    example: {
+      success: false,
+      message: 'Failed to retrieve workflow step result',
+      data: null,
+      error: {
+        statusCode: 500,
+        message: 'Failed to retrieve workflow step result',
+      },
+      timestamp: '2026-01-30T08:55:28.123Z',
+    },
+  },
+})
+async getWorkflowStepResult(
+  @Param('instanceId') instanceId: string,
+  @Param('stepCode') stepCode: string,
+  @Req() req?: ExpressRequest,
+): Promise<BaseResponse<ParsedWorkflowStepResult>> {
+  try {
+    const meta = extractMeta(req);
 
-  //   const result = await this.statusService.getWorkflowStepResult(
-  //     instanceId,
-  //     stepCode,
-  //     meta,
-  //   );
+    const result = await this.statusService.getWorkflowStepResult(
+      instanceId,
+      stepCode,
+      meta,
+    );
 
-  //   return ResponseFactory.success(
-  //     result,
-  //     'Step result retrieved successfully',
-  //   );
-  // }  
+    return ResponseFactory.success(
+      result,
+      'Step result retrieved successfully',
+    );
+  } catch (error) {
+    // Handle gRPC errors that bubble up
+    if (error.code === 5) { // NOT_FOUND
+      return ResponseFactory.notFound(error.message || error.details);
+    } else if (error.code === 13) { // INTERNAL
+      return ResponseFactory.internalError(error.message || error.details);
+    }
+    
+    // Re-throw if it's not a gRPC error
+    throw error;
+  }
+} 
 }

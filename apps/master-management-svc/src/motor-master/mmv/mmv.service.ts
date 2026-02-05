@@ -43,7 +43,7 @@ export class MmvService {
       if (existingMake) {
         this.logger.warn({ action: 'CREATE_MAKE_DUPLICATE', name: dto.name });
 
-       return ResponseFactory.conflict(ResponseMessages.MAKE.ALREADY_EXISTS)
+        return ResponseFactory.conflict(ResponseMessages.MAKE.ALREADY_EXISTS)
       }
 
       const make = await this.repo.create<MotorMake, Partial<MotorMake>>('motorMake', {
@@ -569,7 +569,7 @@ export class MmvService {
 
       if (!model) {
         this.logger.warn({ action: 'GET_MODEL_NOT_FOUND', id });
-       return ResponseFactory.notFound(ResponseMessages.MODEL.NOT_FOUND
+        return ResponseFactory.notFound(ResponseMessages.MODEL.NOT_FOUND
         );
       }
       this.logger.info({
@@ -1210,7 +1210,7 @@ export class MmvService {
         if (!newMotorModel) {
           this.logger.warn({ action: 'UPDATE_VARIANT_MODEL_NOT_FOUND', modelId: dto.motorModelId });
 
-         return ResponseFactory.notFound(ResponseMessages.MODEL.NOT_FOUND,
+          return ResponseFactory.notFound(ResponseMessages.MODEL.NOT_FOUND,
           );
         }
 
@@ -1413,7 +1413,7 @@ export class MmvService {
       }
 
       const formattedItems = dropdown
-        ? items 
+        ? items
         : items.map(v => this.variantResponse(v));
       return {
         items: formattedItems,
@@ -1552,20 +1552,18 @@ export class MmvService {
   LIMIT $2;
 `;
 
-
     const rows: any[] = await this.prisma.$queryRawUnsafe(
       sql,
       normalized,
       topK
     );
-
     const mmvs = rows.map((r) => ({
+      variantId: r.variant_id,
       make: r.make,
       model: r.model,
       variant: r.variant,
       confidence: parseFloat(r.score) || 0,
     }));
-
     return { mmvs: mmvs };
   }
 

@@ -12,7 +12,7 @@ export class ApiOperationController {
     const parsedData = {
       ...data,
       headersConfig: data.headersConfig ? JSON.parse(data.headersConfig) : {},
-      payloadExample: data.payloadExample ? JSON.parse(data.payloadExample) : {},
+      reqTemplate: data.reqTemplate ? JSON.parse(data.reqTemplate) : {},
 
 
     };
@@ -20,7 +20,7 @@ export class ApiOperationController {
     const response = {
       ...apiOperation,
       headersConfig: JSON.stringify(apiOperation.headersConfig),
-      payloadExample: JSON.stringify(apiOperation.payloadExample),
+      reqTemplate: JSON.stringify(apiOperation.reqTemplate),
 
     };
 
@@ -36,7 +36,7 @@ export class ApiOperationController {
     return {
       ...apiOperation,
       headersConfig: JSON.stringify(apiOperation.headersConfig),
-      payloadExample: JSON.stringify(apiOperation.payloadExample),
+      reqTemplate: JSON.stringify(apiOperation.reqTemplate),
 
     };
   };
@@ -52,7 +52,7 @@ export class ApiOperationController {
     return {
       ...apiOperation,
       headersConfig: JSON.stringify(apiOperation.headersConfig),
-      payloadExample: JSON.stringify(apiOperation.payloadExample),
+      reqTemplate: JSON.stringify(apiOperation.reqTemplate),
 
     };
   };
@@ -67,7 +67,7 @@ export class ApiOperationController {
     return {
       ...apiOperation,
       headersConfig: JSON.stringify(apiOperation.headersConfig),
-      payloadExample: JSON.stringify(apiOperation.payloadExample),
+      reqTemplate: JSON.stringify(apiOperation.reqTemplate),
 
     };
   };
@@ -79,7 +79,7 @@ export class ApiOperationController {
     const parsedDto = {
       ...dto,
       headersConfig: typeof dto.headersConfig === 'string' ? JSON.parse(dto.headersConfig) : dto.headersConfig,
-      payloadExample: typeof dto.payloadExample === 'string' ? JSON.parse(dto.payloadExample) : dto.payloadExample,
+      reqTemplate: typeof dto.reqTemplate === 'string' ? JSON.parse(dto.reqTemplate) : dto.reqTemplate,
 
     };
 
@@ -88,7 +88,7 @@ export class ApiOperationController {
     return {
       ...apiOperation,
       headersConfig: typeof apiOperation.headersConfig === 'object' ? JSON.stringify(apiOperation.headersConfig) : apiOperation.headersConfig,
-      payloadExample: typeof apiOperation.payloadExample === 'object' ? JSON.stringify(apiOperation.payloadExample) : apiOperation.payloadExample,
+      reqTemplate: typeof apiOperation.reqTemplate === 'object' ? JSON.stringify(apiOperation.reqTemplate) : apiOperation.reqTemplate,
 
     };
   }
@@ -143,7 +143,7 @@ export class ApiOperationController {
     const items = result.items.map(apiOperation => ({
       ...apiOperation,
       headersConfig: JSON.stringify(apiOperation?.headersConfig ?? {}),
-      payloadExample: JSON.stringify(apiOperation?.payloadExample ?? {}),
+      reqTemplate: JSON.stringify(apiOperation?.reqTemplate ?? {}),
     }));
 
     return {

@@ -102,13 +102,19 @@ export class CreateApiOperationDto {
     @IsObject()
     headersConfig?: string;
 
-    @ApiPropertyOptional({
-        description: 'Example payload for this operation',
-        example: { name: 'John Doe', email: 'john@example.com', password: 'secret' }
-    })
+ @ApiPropertyOptional({
+    description: 'SOAP request template with placeholder support ({{variableName}})',
+    example: { 
+        "soapenv:Envelope": { 
+            "soapenv:Body": { 
+                "Operation": { "Field": "{{value}}" } 
+            } 
+        } 
+    }
+})
     @IsOptional()
     @IsObject()
-    payloadExample?: string;
+    reqTemplate?: string;
 
     @ApiProperty({
         description: 'Version of the operation',
@@ -237,14 +243,19 @@ export class UpdateApiOperationDto {
     @IsObject()
     headersConfig?: string;
 
-    @ApiPropertyOptional({
-        type: Object,
-        description: 'Example payload for this operation',
-        example: { name: 'John Doe', email: 'john@example.com', password: 'secret' },
-    })
+ @ApiPropertyOptional({
+    description: 'SOAP request template with placeholder support ({{variableName}})',
+    example: { 
+        "soapenv:Envelope": { 
+            "soapenv:Body": { 
+                "Operation": { "Field": "{{value}}" } 
+            } 
+        } 
+    }
+})
     @IsOptional()
     @IsObject()
-    payloadExample?: string;
+    reqTemplate?: string;
 
     @ApiPropertyOptional({
         type: String,

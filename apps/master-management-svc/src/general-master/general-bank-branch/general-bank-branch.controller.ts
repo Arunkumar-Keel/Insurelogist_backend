@@ -31,9 +31,7 @@ export class GeneralBankBranchController {
   @GrpcMethod('MasterManagementService', 'GetBranch')
   async getBranch(data: { id: string, meta?: any }) {
     const branchWithAddress = await this.generalBankBranchService.getBranchWithAddress(data.id,data.meta);
-    return {
-      branch: branchWithAddress,
-    };
+    return branchWithAddress
   }
 
  @GrpcMethod('MasterManagementService', 'UpdateBranch')

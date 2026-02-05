@@ -294,6 +294,19 @@ message InsKeyValStoreResponse {
   ParentKeyValue parent = 19;
   repeated InsKeyValStoreResponse keyValues = 20;
   string categoryName=21;
+  baseKeyValue baseKeyValue=22;
+}
+message baseKeyValue{
+string source=1;
+string id=2;
+string keyName=3;
+category category=4;
+}
+message category{
+ string id=1;
+ string categoryName=2;
+ string code=3;
+
 }
 message KeyValueCategory {
   string id = 1;

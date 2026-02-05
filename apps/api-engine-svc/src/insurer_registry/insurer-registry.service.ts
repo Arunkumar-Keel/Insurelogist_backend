@@ -102,7 +102,7 @@ export class InsurerRegistryService {
         throw ResponseFactory.badRequest(
           "Missing required field 'gInsurerId'."
         );
-      }
+      }      
 
       if (
         !dto.products ||
@@ -130,7 +130,11 @@ export class InsurerRegistryService {
           isDeleted: false,
         },
       });
-
+      if (registry) {
+        throw ResponseFactory.conflict(
+          'Insurer registry already exists for this insurer.'
+        );
+      }
       // Create registry if doesn't exist
       if (!registry) {
         registry = await this.prisma.insurerRegistry.create({
@@ -180,17 +184,12 @@ export class InsurerRegistryService {
         }
 
         // Process environments array
-        const environments = productConfig.environments || [
-          {
-            environmentId: "ENV_DEV",
-            integrationStatusId: "STATUS_PENDING",
-          },
-        ];
+        const environments = productConfig.environments || [];
 
         for (const envConfig of environments) {
-          const environmentId = envConfig.environmentId || "ENV_DEV";
+          const environmentId = envConfig.environmentId;
           const integrationStatusId =
-            envConfig.integrationStatusId || "STATUS_PENDING";
+            envConfig.integrationStatusId;
 
           // Check if environment already exists for this product
           const existingEnv =
@@ -223,7 +222,7 @@ export class InsurerRegistryService {
       }
 
       // Fetch complete registry with all products
-      const completeRegistry = await this.getCompleteRegistry(registry.id);
+      const completeRegistry = await this.getCompleteRegistry(registry.id);      
       await this.auditHelper.log({
         entityTypeId: 'insurerRegistry',
         entityId: dto.id,
@@ -891,7 +890,7 @@ export class InsurerRegistryService {
           },
         },
       },
-    });
+    });    
     const mappedRegistry = await this.mapRegistryToResponse(registry);
 
     const companyName = await this.getInsurerCompanyName(registry.gInsurerId);

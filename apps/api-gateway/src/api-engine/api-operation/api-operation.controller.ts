@@ -34,9 +34,9 @@ export class ApiOperationController {
       headersConfig: typeof field.headersConfig === 'string'
         ? JSON.parse(field.headersConfig)
         : field.headersConfig,
-      payloadExample: typeof field.payloadExample === 'string'
-        ? JSON.parse(field.payloadExample)
-        : field.payloadExample,
+      reqTemplate: typeof field.reqTemplate === 'string'
+        ? JSON.parse(field.reqTemplate)
+        : field.reqTemplate,
     };
     return ResponseFactory.created(parsedResponse, ResponseMessages.API_OPERATION.CREATE_SUCCESS);
   }
@@ -61,9 +61,9 @@ export class ApiOperationController {
       headersConfig: typeof apioperation.headersConfig === 'string'
         ? JSON.parse(apioperation.headersConfig)
         : apioperation.headersConfig,
-      payloadExample: typeof apioperation.payloadExample === 'string'
-        ? JSON.parse(apioperation.payloadExample)
-        : apioperation.payloadExample,
+      reqTemplate: typeof apioperation.reqTemplate === 'string'
+        ? JSON.parse(apioperation.reqTemplate)
+        : apioperation.reqTemplate,
 
     }, ResponseMessages.API_OPERATION.FETCH_SUCCESS);
   }
@@ -94,10 +94,10 @@ export class ApiOperationController {
         typeof dto.headersConfig === "string"
           ? JSON.parse(dto.headersConfig)
           : dto.headersConfig,
-      payloadExample:
-        typeof dto.payloadExample === "string"
-          ? JSON.parse(dto.payloadExample)
-          : dto.payloadExample,
+      reqTemplate:
+        typeof dto.reqTemplate === "string"
+          ? JSON.parse(dto.reqTemplate)
+          : dto.reqTemplate,
 
     };
 
@@ -112,10 +112,10 @@ export class ApiOperationController {
         typeof field.headersConfig === "string"
           ? JSON.parse(field.headersConfig)
           : field.headersConfig,
-      payloadExample:
-        typeof field.payloadExample === "string"
-          ? JSON.parse(field.payloadExample)
-          : field.payloadExample,
+      reqTemplate:
+        typeof field.reqTemplate === "string"
+          ? JSON.parse(field.reqTemplate)
+          : field.reqTemplate,
 
     };
 
@@ -171,9 +171,9 @@ export class ApiOperationController {
       headersConfig: typeof apioperation.headersConfig === 'string'
         ? JSON.parse(apioperation.headersConfig)
         : apioperation.headersConfig,
-      payloadExample: typeof apioperation.payloadExample === 'string'
-        ? JSON.parse(apioperation.payloadExample)
-        : apioperation.payloadExample,
+      reqTemplate: typeof apioperation.reqTemplate === 'string'
+        ? JSON.parse(apioperation.reqTemplate)
+        : apioperation.reqTemplate,
 
     }));
     return ResponseFactory.success(

@@ -133,7 +133,7 @@ service MasterManagementService  {
  
     //-------------------------- branch + address -----------------------------------------------------------
   rpc CreateBranch(CreateBranchRequest) returns (BranchResponse);
-  rpc GetBranch(GetBranchRequest) returns (BranchResponse);
+  rpc GetBranch(GetBranchRequest) returns (BranchWithAddress);
   rpc UpdateBranch(UpdateBranchRequest) returns (BranchResponse);
   rpc DeleteBranch(DeleteBranchRequest) returns (Empty);
     rpc ListBranches(ListPaginationRequest) returns (BranchListResponse);
@@ -407,7 +407,7 @@ message DeleteBodyTypeRequest { string ids = 1;RequestMetadata meta =2; }
 
 
 message ParseVehicleRequest { string query = 1; int32 top_k = 2; }
-message ParsrdMmv { string make = 1; string model = 2; string variant = 3; double confidence = 4; }
+message ParsrdMmv { string make = 1; string model = 2; string variant = 3; double confidence = 4;string variantId=5; }
 message ParseVehicleResposnse { repeated ParsrdMmv mmvs = 1; }
 
 message CreateKeyValueCategoryRequest {
@@ -665,7 +665,7 @@ message ListGeneralPincodeRequest {optional int32 page = 1;optional int32 limit 
   string sortOrder = 13;
   string searchTerm = 14;
   bool dropdown = 15;}
-message PincodeValue {string id = 1;string cityId = 2;string districtId = 3;string stateId = 4;string countryId = 5;string pincode = 6;bool isActive = 7;CityValue city = 8;DistrictValue district = 9;StateValue state = 10;CountryValue country = 11;string createdAt = 12;string updatedAt = 13;}
+message PincodeValue {string id = 1;string cityId = 2;string districtId = 3;string stateId = 4;string countryId = 5;string pincode = 6;bool isActive = 7;CityValue city = 8;DistrictValue district = 9;StateValue state = 10;CountryValue country = 11;string createdAt = 12;string updatedAt = 13;string code=14;}
 message ListGeneralPincodeResponse {repeated PincodeValue items = 1;int32 total = 2;}
 message GeneralPincodeResponse {string id = 1;string cityId = 2;string districtId = 3;string stateId = 4;string countryId = 5;string pincode = 6;bool isActive = 7;CityValue city = 8;DistrictValue district = 9;StateValue state = 10;CountryValue country = 11;string createdAt = 12;string updatedAt = 13;}
 message GeneralPincodeRequest {int32 page = 1;int32 limit = 2;string search = 3; }
@@ -948,8 +948,8 @@ message Address {
  optional double longitude = 11;
  optional string createdBy = 12;
  optional string updatedBy = 13;
- optional PinCode pinCode = 14;
- optional City city = 15;
+ optional PincodeValue pinCode = 14;
+ optional CityValue city = 15;
  optional EntityType entityType = 16;
 }
 message PinCode {
