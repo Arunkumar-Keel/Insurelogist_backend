@@ -1552,13 +1552,11 @@ export class MmvService {
   LIMIT $2;
 `;
 
-
     const rows: any[] = await this.prisma.$queryRawUnsafe(
       sql,
       normalized,
       topK
     );
-
     const mmvs = rows.map((r) => ({
       variantId: r.variant_id,
       make: r.make,

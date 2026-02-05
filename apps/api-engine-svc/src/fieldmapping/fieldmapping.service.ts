@@ -8,17 +8,26 @@ import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
 import { FieldMapping } from './interface/fieldmapping.interface';
+import { DynamicGrpcValidationService } from '@app/shared/grpc/validation/dynamic-grpc-validation.service';
 
 @Injectable()
 export class FieldmappingService {
   constructor(private readonly prisma: PrismaService,
     private readonly repo: RepositoryService,
+    private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
 
   ) { }
 
-  private fieldMappingResponse(item) {
+ private async fieldMappingResponse(item) {
+  let insurerName: string | null = null;
+
+  if (item?.insurerRegistry?.gInsurerId) {
+    insurerName = await this.getInsurerName(
+      item.insurerRegistry.gInsurerId
+    );
+  }
     return {
       id: item?.id,
       fieldId: item?.fieldId,
@@ -39,7 +48,8 @@ export class FieldmappingService {
       } : null,
       insurerRegistry: item?.insurerRegistry ? {
         id: item?.insurerRegistry?.id,
-        gInsurerId: item?.insurerRegistry?.gInsurerId
+        gInsurerId: item?.insurerRegistry?.gInsurerId,
+        gInsurerName:insurerName
       } : null,
       apiCategory: item?.apiCategory ? {
         id: item?.apiCategory?.id,
@@ -50,9 +60,34 @@ export class FieldmappingService {
         keyName: item?.dataDirection?.keyName,
       } : null,
       isExternalOnlyField: item?.isExternalOnlyField,
+      transformFn:item?.dataDirection ? {
+        id: item?.transformFns?.id,
+        name: item?.transformFns?.name,
+        code: item?.transformFns?.code,
+        category:item?.transformFns?.category,
+
+      } : null,
 
     }
   }
+private async getInsurerName(gInsurerId: string): Promise<string | null> {
+  try {
+    const insurer = await this.grpcValidator.verify(
+      'masters',
+      'GetInsurer',
+      { id: gInsurerId },
+      'insurer master',
+      { returnData: true }
+    );
+    return insurer?.companyName || insurer?.data?.companyName || null;
+  } catch (err) {
+    this.logger.warn(
+      { gInsurerId },
+      'Failed to fetch insurer name'
+    );
+    return null;
+  }
+}
 
   async createFieldMapping(payload: { meta?: any } & CreateFieldMappingDto) {
     const { meta, ...dto } = payload;
@@ -320,6 +355,7 @@ export class FieldmappingService {
             }),
           );
       }
+      console.log(field,"fieldddd")
       return this.fieldMappingResponse(field);
 
     } catch (error) {
@@ -785,9 +821,12 @@ export class FieldmappingService {
         this.repo.findAll<any>('fieldMapping', query),
         this.repo.count<any>('fieldMapping', finalWhere),
       ]);
-      const mappedItems = dropdown
-        ? items
-        : items.map(item => this.fieldMappingResponse(item));
+    const mappedItems = dropdown
+  ? items
+  : await Promise.all(
+      items.map(item => this.fieldMappingResponse(item))
+    );
+
       return {
         items: mappedItems,
         total,

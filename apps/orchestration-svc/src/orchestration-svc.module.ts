@@ -13,6 +13,7 @@ import { WorkflowStepFieldMappingModule } from './workflow-step-field-mapping/wo
 import { WorkflowBindingModule } from './workflow-binding/workflow-binding.module';
 import { StatusModule } from './status/status.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { VaahanModule } from './handlers/vaahan-fetch-handler/vaahan.module';
 
 @Module({
   imports: [
@@ -27,7 +28,8 @@ import { PrismaModule } from './prisma/prisma.module';
     WorkflowStepFieldMappingModule,
     WorkflowBindingModule,
     StatusModule,
-    PrismaModule
+    PrismaModule,
+    VaahanModule
 
   ],
   providers: [PrismaService],

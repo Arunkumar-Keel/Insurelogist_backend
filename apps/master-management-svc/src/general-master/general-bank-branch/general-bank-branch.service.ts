@@ -317,7 +317,7 @@ export class GeneralBankBranchService {
               pinCode: address.pinCode
                 ? {
                     id: address.pinCode.id,
-                    code: address.pinCode.pincode,
+                    code: address?.pinCode?.pincode,
                     city: address.pinCode.city
                       ? {
                           id: address.pinCode.city.id,

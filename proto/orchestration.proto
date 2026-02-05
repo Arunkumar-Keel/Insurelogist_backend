@@ -64,6 +64,8 @@ rpc CreateWorkflowStepDependency(CreateWorkflowStepDependencyRequest) returns (W
   rpc GetWorkflowResult(GetWorkflowResultRequest) returns (GetWorkflowResultResponse);
   rpc GetWorkflowStepResult(GetWorkflowStepResultRequest) returns (GetWorkflowStepResultResponse);
 
+  rpc CreateVaahan(CreateVaahan) returns (GetRcVehicleResponse);
+
 }
 
 message ExecuteApiCallRequest {
@@ -1110,4 +1112,59 @@ message StepError {
 message StepMetadata {
   string createdAt = 1;
   string updatedAt = 2; 
+}
+
+message CreateVaahan{
+  string workflowInstanceId=1;
+  string workflowDictionaryId=2;
+}
+
+message GetRcVehicleResponse {
+  string id = 1;
+  string registrationNo = 2;
+  string ownerName = 3;
+  string fatherName = 4;
+  string permanentAddress = 5;
+  string presentAddress = 6;
+
+  string registrationLocation = 7;
+  string rtoCodeExternal = 8;
+  string stateCode = 9;
+  string stateName = 10;
+
+  string mMakeName = 11;
+  string mModelName = 12;
+  string mVariantName = 13;
+
+  string makeNameVahan = 14;
+  string modelNameVahan = 15;
+  string bodyTypeDescription = 16;
+  string fuelDescription = 17;
+  string vehicleType = 18;
+  string vehicleCategory = 19;
+  string vehicleClassDescription = 20;
+  string vehicleColor = 21;
+
+  int32 manufactureMonth = 22;
+  int32 manufactureYear = 23;
+  int32 cubicCapacity = 24;
+  int32 grossWeight = 25;
+  int32 unladenWeight = 26;
+  int32 wheelbase = 27;
+  int32 seatingCapacity = 28;
+  int32 sleeperCapacity = 29;
+  int32 standCapacity = 30;
+  int32 numberOfCylinders = 31;
+
+  string engineNumber = 32;
+  string chassisNumber = 33;
+
+  string insuranceCompany = 34;
+  string insurancePolicyNumber = 35;
+  string rcStatus = 36;
+  string vehicleAgeText = 37;
+
+  string financerName = 38;
+
+  string error = 39; 
 }

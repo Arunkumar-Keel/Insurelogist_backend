@@ -11,12 +11,25 @@ export class RcController {
   async createRto(data: RawRCDto & { meta?: any }) {
     const rc = await this.rcService.createRto(data);
 
-    const response = {
-      ...rc,
-      raw: JSON.stringify(rc.raw),
-    };
-
+    // const response = {
+    //   ...rc,
+    //   raw: JSON.stringify(rc.raw),
+    // };
+ const response = {
+    ...rc.vehicle,             
+    raw: JSON.stringify(rc.rawRc.raw),  
+  };
     return response;
+  }
+
+  @GrpcMethod('InsurelogistService', 'GetRcVehicle')
+  async getRcVehicle(payload: { registrationNo: string }) {
+    const { registrationNo } = payload;
+    const vehicle = await this.rcService.getByRegistrationNo(registrationNo);
+    if (!vehicle) {
+    return {};
+  }
+    return vehicle;
   }
 
 }
