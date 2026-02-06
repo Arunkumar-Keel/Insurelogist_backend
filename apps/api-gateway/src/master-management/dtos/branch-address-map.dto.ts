@@ -44,14 +44,14 @@ export class CreateAddressDto {
   landmark?: string;
 
   @ApiProperty({ example: '0ec08aa8-4e4a-4db9-b229-100ba2f3f4d6', description: 'Pin code ID' })
- @IsString()
+  @IsString()
   pinCodeId: string;
 
   @ApiProperty({ example: 'addc5711-8c63-48a6-9362-13022bcf2be4', description: 'City ID' })
   @IsString()
   cityId: string;
 
-  
+
 
   @ApiProperty({ example: 12.9716, description: 'Latitude', required: false })
   @IsOptional()
@@ -63,7 +63,7 @@ export class CreateAddressDto {
   @IsNumber()
   longitude?: number;
 
- 
+
 }
 
 export class CreateBranchWithAddressDto {
@@ -87,7 +87,7 @@ export class CreateBranchRequestDto {
   @ValidateNested()
   @Type(() => CreateBranchWithAddressDto)
   branchWithAddress: CreateBranchWithAddressDto;
-   meta?: Record<string, any>;
+  meta?: Record<string, any>;
 }
 
 
@@ -98,8 +98,11 @@ export class CreateBranchRequestDto {
 
 
 export class UpdateBranchDto {
- 
 
+  @ApiProperty({ example: 'c46cd642-7360-4b4a-9ec9-935b5961e6a8', description: 'Bank UUID' })
+  @IsOptional()
+  @IsUUID()
+  bankId: string;
   @ApiProperty({ example: 'Updated Branch Name', description: 'Updated name', required: false })
   @IsOptional()
   @IsString()
@@ -118,7 +121,7 @@ export class UpdateBranchDto {
 
 export class UpdateAddressDto {
 
-   @ApiProperty({ example: 'uuid', description: 'Updated address uuid', required: false })
+  @ApiProperty({ example: 'uuid', description: 'Updated address uuid', required: false })
   @IsOptional()
   @IsString()
   id?: string;
@@ -149,7 +152,7 @@ export class UpdateAddressDto {
   @IsString()
   cityId: string;
 
- 
+
 
   @ApiProperty({ example: 12.9716, description: 'Latitude', required: false })
   @IsOptional()
@@ -162,14 +165,14 @@ export class UpdateAddressDto {
   longitude?: number;
 }
 export class CreateContactDto {
-  
+
 
   @ApiProperty({ example: 'user@example.com', description: 'Contact value (phone, email, etc.)' })
   @IsString()
   value: string;
- 
- @ApiProperty({ enum: ContactType, example: ContactType.email, description: 'Type of contact' })
-  @IsEnum(ContactType) 
+
+  @ApiProperty({ enum: ContactType, example: ContactType.email, description: 'Type of contact' })
+  @IsEnum(ContactType)
   contactType: ContactType;
 
   @ApiPropertyOptional({ example: true, description: 'Whether this is the primary contact', default: false })
@@ -185,8 +188,8 @@ export class CreateContactDto {
 
 
 export class UpdateContactDto {
- 
- @ApiPropertyOptional({ example: 'uuid', description: 'Updated contact uuid', required: false })
+
+  @ApiPropertyOptional({ example: 'uuid', description: 'Updated contact uuid', required: false })
   @IsOptional()
   @IsString()
   id?: string;
@@ -251,6 +254,6 @@ export class ListInsurerBankBranchDto extends PaginationDto {
   @IsString()
   cityId?: string;
 
-  
+
 
 }

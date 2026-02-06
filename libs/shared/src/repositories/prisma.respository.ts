@@ -1,11 +1,10 @@
 // src/common/services/repository.service.ts
-import { Injectable } from "@nestjs/common";
 import {
   FindManyArgs,
   PaginationResult,
   BulkOperationResult,
 } from "../interfaces/prisma-repo.interface";
-import { Inject } from "@nestjs/common";
+import { Inject,Injectable } from "@nestjs/common";
 import type { PrismaAdapter } from "../prisma/prisma-adapter";
 import  { PRISMA_ADAPTER } from "../prisma/prisma.token";
 
