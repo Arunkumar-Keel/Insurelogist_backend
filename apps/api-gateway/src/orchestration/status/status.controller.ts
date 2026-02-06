@@ -170,13 +170,12 @@ export class StatusController {
     @Query('includeContextData') includeContextData?: string,
     @Req() req?: ExpressRequest,
   ): Promise<BaseResponse<any>> {
-    const meta = extractMeta(req);
+    // const meta = extractMeta(req);
 
     const result = await this.statusService.getWorkflowResult(
       instanceId,
       includeStepDetails === 'true',
       includeContextData === 'true',
-      meta,
     );
 
     return ResponseFactory.success(
@@ -283,7 +282,7 @@ export class StatusController {
 async getWorkflowStepResult(
   @Param('instanceId') instanceId: string,
   @Param('stepCode') stepCode: string,
-  @Req() req?: ExpressRequest,
+  @Req() req: ExpressRequest, // remove the ?
 ): Promise<BaseResponse<ParsedWorkflowStepResult>> {
   try {
     const meta = extractMeta(req);
@@ -299,15 +298,13 @@ async getWorkflowStepResult(
       'Step result retrieved successfully',
     );
   } catch (error) {
-    // Handle gRPC errors that bubble up
-    if (error.code === 5) { // NOT_FOUND
+    if (error.code === 5) {
       return ResponseFactory.notFound(error.message || error.details);
-    } else if (error.code === 13) { // INTERNAL
+    } else if (error.code === 13) {
       return ResponseFactory.internalError(error.message || error.details);
     }
-    
-    // Re-throw if it's not a gRPC error
     throw error;
   }
-} 
+}
+
 }
