@@ -256,12 +256,12 @@ message  GetInsurerRegistryByInsurerIdResponse {
 
 message UpdateInsurerRegistryRequest {
   string id = 1;
-  string gInsurerId = 2;
+ optional string gInsurerId = 2;
   repeated ProductConfig products = 3;
-  bool isActive = 4;
-  google.protobuf.Timestamp lastCheckedAt = 5;
-  string updatedBy = 6;
-    RequestMetadata meta =7;
+ optional bool isActive = 4;
+ optional string lastCheckedAt = 5;
+ optional string updatedBy = 6;
+  optional  RequestMetadata meta =7;
 
 }
 message UpdateInsurerRegistryResponse {
