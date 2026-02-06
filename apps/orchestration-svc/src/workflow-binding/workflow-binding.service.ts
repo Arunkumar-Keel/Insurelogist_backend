@@ -63,10 +63,15 @@ export class WorkflowBindingService {
           name: item?.bindingData?.apiRegistry?.name,
           code: item?.bindingData?.apiRegistry?.code,
         } : null,
+        apiCategory: item?.bindingData?.apiCategory ? {
+          id: item?.bindingData?.apiCategory?.id,
+          keyName: item?.bindingData?.apiCategory?.keyName,
+        } : null,
         endpoint: item?.bindingData?.endpoint ? {
           id: item?.bindingData?.endpoint?.id,
           apiRegistryId: item?.bindingData?.endpoint?.apiRegistryId,
           apiRegistry: item?.bindingData?.endpoint?.apiRegistry,
+          endpointUrl: item?.bindingData?.endpoint?.endpointUrl,
         } : null,
       } : null,
 
@@ -199,11 +204,26 @@ export class WorkflowBindingService {
           ResponseMessages.WORKFLOW_BINDING.NOT_FOUND
         );
       }
-
+      let environment: any = null;
       let bindingData = null;
+      if (workflowBinding.environmentId) {
+        try {
+          environment = await this.grpc.verify(
+            "api_engine",
+            "GetApiEngineKeyValueStore",
+            { id: workflowBinding.environmentId },
+            "environment",
+            { returnData: true },
+          ) as OrchestrationKeyValueStore;
+        } catch {
+          return ResponseFactory.notFound(
+            `Environment with id ${workflowBinding.environmentId} does not exist`,
+          );
+        }
+      }
       try {
         bindingData = await this.bindingValidator.fetch(
-          workflowBinding.bindingType?.keyName,
+          workflowBinding.bindingType?.code,
           workflowBinding.bindingId
         );
       } catch (err) {
@@ -214,7 +234,7 @@ export class WorkflowBindingService {
       }
 
 
-      const response = { ...workflowBinding, bindingData };
+      const response = { ...workflowBinding, bindingData, environment };
 
       if (meta?.authorization) {
         await this.auditHelper.log({
@@ -511,14 +531,24 @@ export class WorkflowBindingService {
       const itemsWithBindingData = await Promise.all(
         items.map(async (item) => {
           let bindingData = null;
-          if (item.bindingType?.keyName) {
+          let environment: any = null;
+          if (item.bindingType?.code) {
             try {
-              bindingData = await this.bindingValidator.fetch(item.bindingType.keyName, item.bindingId);
+              bindingData = await this.bindingValidator.fetch(item.bindingType.code, item.bindingId);
             } catch (err) {
-              this.logger.error(`Failed to fetch binding data for ${item.bindingType.keyName} id: ${item.bindingId}`, err);
+              this.logger.error(`Failed to fetch binding data for ${item.bindingType.code} id: ${item.bindingId}`, err);
             }
           }
-          return { ...item, bindingData };
+          if (item.environmentId) {
+            environment = await this.grpc.verify(
+              "api_engine",
+              "GetApiEngineKeyValueStore",
+              { id: item.environmentId },
+              "environment",
+              { returnData: true },
+            )
+          }
+          return { ...item, bindingData, environment };
         })
       );
       const mappedItems = itemsWithBindingData?.map(item => this.WorkflowBindingResponse(item)) ?? [];
