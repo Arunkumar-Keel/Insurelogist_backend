@@ -125,11 +125,6 @@ CREATE UNIQUE INDEX general_contact_value_unique
 ON general_contact (entity_type_id, entity_id, contact_type, "value")
 WHERE is_deleted = false;
 
-DROP INDEX IF EXISTS general_contact_entitytypeid_entityid_contacttype_primary_isdeleted_key;
-CREATE UNIQUE INDEX general_contact_primary_unique
-ON general_contact (entity_type_id, entity_id, contact_type, "primary")
-WHERE is_deleted = false;
-
 -- GeneralCategoryRelation
 DROP INDEX IF EXISTS general_category_relation_childcategoryid_parentcategoryid_isdeleted_key;
 CREATE UNIQUE INDEX general_category_relation_unique
