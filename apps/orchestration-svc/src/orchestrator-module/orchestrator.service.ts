@@ -602,7 +602,7 @@ private mergeConfig(
    */
   private async updateWorkflowInstance(
     workflowInstanceId: string,
-    statusName: string,
+    statusName: any,
     executionResult: any
   ): Promise<void> {
     try {
@@ -610,8 +610,7 @@ private mergeConfig(
       await this.prisma.workflowInstance.update({
         where: { id: workflowInstanceId },
         data: {
-          workflowStatus: "completed",
-          contextData: executionResult.outputData || undefined,
+          workflowStatus:  statusName,
           errorMessage: executionResult.error?.message || null,
           completedAt: new Date()
         }
