@@ -409,7 +409,6 @@ export class GeneralBankBranchService {
   async updateBranch(dto: any, meta?: any) {
     try {
       const payload = dto.branchWithAddress ?? dto;
-      console.log(payload, "payloadddd")
       const branchId = payload.branch?.id;
 
       if (!branchId) {
@@ -544,7 +543,6 @@ export class GeneralBankBranchService {
             'generalContact',
             c.id
           );
-          console.log(existingContact, "existingggg")
           if (existingContact && existingContact.id !== c.id) {
             return ResponseFactory.conflict(
               ResponseMessages.BANK.BRANCH_CONTACT_ALREADY_EXIST
@@ -571,9 +569,7 @@ export class GeneralBankBranchService {
 
 
           let contact: Contact;
-            console.log(c.id,"c.iffff")
 
-          // 3️⃣ UPDATE
         if (c.id) {
   contact = await this.repo.update(
     'generalContact',
