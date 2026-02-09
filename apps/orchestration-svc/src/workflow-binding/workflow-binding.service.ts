@@ -106,7 +106,7 @@ export class WorkflowBindingService {
         );
       }
 
-      await this.bindingValidator.validate(bindingTypeExists.keyName, dto.bindingId);
+      await this.bindingValidator.validate(bindingTypeExists.code, dto.bindingId);
       const environmentExists = await this.bindingValidator.validate(
         "environment",
         dto.environmentId
@@ -316,7 +316,7 @@ export class WorkflowBindingService {
           ResponseMessages.WORKFLOW_BINDING.BINDING_TYPE_NOT_FOUND
         );
 
-        await this.bindingValidator.validate(bindingType.keyName, bindingId);
+        await this.bindingValidator.validate(bindingType.code, bindingId);
 
         if (dto.environmentId) {
           await this.bindingValidator.validate("environment", dto.environmentId);
