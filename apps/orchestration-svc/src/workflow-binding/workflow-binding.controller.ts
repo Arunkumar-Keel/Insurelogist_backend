@@ -31,7 +31,7 @@ export class WorkflowBindingController {
     const workflowbinding = await this.workflowBindingService.getWorkflowBinding(id, meta);
     return {
       ...workflowbinding,
-      bindingConfig: JSON.stringify(workflowbinding.bindingConfig),
+      bindingConfig: JSON.stringify(workflowbinding?.bindingConfig),
 
     };
   };
@@ -47,10 +47,12 @@ export class WorkflowBindingController {
     };
 
     const workflowbinding = await this.workflowBindingService.updateWorkflowBinding(id, parsedDto, meta);
-
+    if (!workflowbinding) {
+      return null;
+    }
     return {
       ...workflowbinding,
-      bindingConfig: typeof workflowbinding.bindingConfig === 'object' ? JSON.stringify(workflowbinding.bindingConfig) : workflowbinding.bindingConfig,
+      bindingConfig: typeof workflowbinding?.bindingConfig === 'object' ? JSON.stringify(workflowbinding.bindingConfig) : workflowbinding.bindingConfig,
 
     };
   }
@@ -84,7 +86,7 @@ export class WorkflowBindingController {
 
     } = payload;
 
-    const filters = { isActive, createdBy, updatedBy, workflowStepId, bindingId,environmentId,bindingTypeId };
+    const filters = { isActive, createdBy, updatedBy, workflowStepId, bindingId, environmentId, bindingTypeId };
 
     const result = await this.workflowBindingService.listWorkflowBinding({
       page,
@@ -99,7 +101,7 @@ export class WorkflowBindingController {
 
     const items = result.items.map((workflowbinding) => ({
       ...workflowbinding,
-      bindingConfig: JSON.stringify(workflowbinding.bindingConfig),
+      bindingConfig: JSON.stringify(workflowbinding?.bindingConfig),
 
     }));
     return {

@@ -16,6 +16,7 @@ import { buildQueryOptions } from "@app/shared/utils/query-utils";
 import { OrchestrationKeyValueStore } from "../orchestration-key-value-store/interface/orchestration-key-value-store.interface";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 import { DynamicBindingValidatorService } from "./validators/dynamic-binding-validator.service";
+import { safe } from "@app/shared/utils/safe-execute";
 
 @Injectable()
 export class WorkflowBindingService {
@@ -28,6 +29,7 @@ export class WorkflowBindingService {
   ) { }
 
   private WorkflowBindingResponse(item) {
+    if (!item) return null;
     return {
       id: item?.id,
       workflowStepId: item?.workflowStepId,
@@ -206,21 +208,27 @@ export class WorkflowBindingService {
       }
       let environment: any = null;
       let bindingData = null;
+
       if (workflowBinding.environmentId) {
-        try {
-          environment = await this.grpc.verify(
+        const envResponse = await safe(
+          this.grpc.verify(
             "api_engine",
             "GetApiEngineKeyValueStore",
             { id: workflowBinding.environmentId },
             "environment",
             { returnData: true },
-          ) as OrchestrationKeyValueStore;
-        } catch {
+          )
+        );
+
+        if (!envResponse) {
           return ResponseFactory.notFound(
-            `Environment with id ${workflowBinding.environmentId} does not exist`,
+            `Environment with id ${workflowBinding.environmentId} does not exist`
           );
         }
+
+        environment = envResponse;
       }
+
       try {
         bindingData = await this.bindingValidator.fetch(
           workflowBinding.bindingType?.code,
@@ -528,34 +536,69 @@ export class WorkflowBindingService {
         this.repo.count<any>("workflowBinding", where),
       ]);
 
-      const itemsWithBindingData = await Promise.all(
-        items.map(async (item) => {
-          let bindingData = null;
-          let environment: any = null;
-          if (item.bindingType?.code) {
-            try {
-              bindingData = await this.bindingValidator.fetch(item.bindingType.code, item.bindingId);
-            } catch (err) {
-              this.logger.error(`Failed to fetch binding data for ${item.bindingType.code} id: ${item.bindingId}`, err);
-            }
-          }
-          if (item.environmentId) {
-            environment = await this.grpc.verify(
-              "api_engine",
-              "GetApiEngineKeyValueStore",
-              { id: item.environmentId },
-              "environment",
-              { returnData: true },
-            )
-          }
-          return { ...item, bindingData, environment };
-        })
-      );
-      const mappedItems = itemsWithBindingData?.map(item => this.WorkflowBindingResponse(item)) ?? [];
+      const itemsWithBindingData = (
+        await Promise.all(
+          items.map(async (item) => {
+            let bindingData: any = null;
+            let environment: any = null;
 
+            if (item.bindingType?.code) {
+              try {
+                bindingData = await this.bindingValidator.fetch(
+                  item.bindingType.code,
+                  item.bindingId
+                );
+              } catch (err) {
+                this.logger.error(
+                  `Failed to fetch binding data for ${item.bindingType.code} id: ${item.bindingId}`,
+                  err
+                );
+              }
+            }
+
+            if (item.environmentId) {
+              environment = await safe(
+                this.grpc.verify(
+                  "api_engine",
+                  "GetApiEngineKeyValueStore",
+                  { id: item.environmentId },
+                  "environment",
+                  { returnData: true }
+                )
+              );
+            }
+
+            if (!environment) {
+              this.logger.warn(
+                {
+                  workflowBindingId: item.id,
+                  environmentId: item.environmentId,
+                },
+                "Skipping workflow binding due to missing environment"
+              );
+              return null; // ✅ IMPORTANT
+            }
+
+            return {
+              ...item,
+              bindingData,
+              environment,
+            };
+          })
+        )
+      ).filter(
+        (item): item is NonNullable<typeof item> => item !== null
+      );
+
+      const mappedItems =
+        itemsWithBindingData.map((item) =>
+          this.WorkflowBindingResponse(item)
+        ) ?? [];
+
+      const actualTotal = mappedItems.length;
       return {
         items: mappedItems,
-        total,
+        total: actualTotal,
         page,
         totalPages: Math.ceil(total / (limit || 1)),
         limit,

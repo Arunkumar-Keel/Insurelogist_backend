@@ -11,7 +11,7 @@ services:
       target: development
     command: pnpm run start:dev api-gateway
     ports:
-      - "3050:3000"
+      - "3000:3000"
     restart: always
     volumes:
       - ./apps/api-gateway:/usr/src/ipl/apps/api-gateway
