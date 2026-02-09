@@ -8,25 +8,25 @@
 -- GeneralCountry
 DROP INDEX IF EXISTS general_country_name_code_isdeleted_key;
 CREATE UNIQUE INDEX general_country_name_code_unique
-ON general_country (name, code)
+ON general_country ("name", code)
 WHERE is_deleted = false;
 
 -- GeneralState
 DROP INDEX IF EXISTS general_state_countryid_name_code_isdeleted_key;
 CREATE UNIQUE INDEX general_state_country_name_code_unique
-ON general_state (country_id, name, code)
+ON general_state (country_id, "name", code)
 WHERE is_deleted = false;
 
 -- GeneralDistrict
 DROP INDEX IF EXISTS general_district_stateid_name_isdeleted_key;
 CREATE UNIQUE INDEX general_district_state_name_unique
-ON general_district (state_id, name)
+ON general_district (state_id, "name")
 WHERE is_deleted = false;
 
 -- GeneralCity
 DROP INDEX IF EXISTS general_city_districtid_name_isdeleted_key;
 CREATE UNIQUE INDEX general_city_district_name_unique
-ON general_city (district_id, name)
+ON general_city (district_id, "name")
 WHERE is_deleted = false;
 
 -- GeneralPincode
@@ -38,19 +38,19 @@ WHERE is_deleted = false;
 -- GeneralEntityType
 DROP INDEX IF EXISTS general_entity_type_name_isdeleted_key;
 CREATE UNIQUE INDEX general_entity_type_name_unique
-ON general_entity_type (name)
+ON general_entity_type ("name")
 WHERE is_deleted = false;
 
 -- GeneralBank
 DROP INDEX IF EXISTS general_bank_name_isdeleted_key;
 CREATE UNIQUE INDEX general_bank_name_unique
-ON general_bank (name)
+ON general_bank ("name")
 WHERE is_deleted = false;
 
 -- GeneralBankBranch
 DROP INDEX IF EXISTS general_bank_branch_bankid_name_code_isdeleted_key;
 CREATE UNIQUE INDEX general_bank_branch_name_code_unique
-ON general_bank_branch (bank_id, name, code)
+ON general_bank_branch (bank_id, "name", code)
 WHERE is_deleted = false;
 
 -- GeneralKeyValueCategory
@@ -74,25 +74,25 @@ WHERE is_deleted = false;
 -- GeneralFinancerList
 DROP INDEX IF EXISTS general_financer_list_name_isdeleted_key;
 CREATE UNIQUE INDEX general_financer_list_name_unique
-ON general_financer_list (name)
+ON general_financer_list ("name")
 WHERE is_deleted = false;
 
 -- GeneralAddon
 DROP INDEX IF EXISTS general_addon_name_isdeleted_key;
 CREATE UNIQUE INDEX general_addon_name_unique
-ON general_addon (name)
+ON general_addon ("name")
 WHERE is_deleted = false;
 
 -- GeneralCoverage
 DROP INDEX IF EXISTS general_coverage_name_coveragetypeid_isdeleted_key;
 CREATE UNIQUE INDEX general_coverage_name_type_unique
-ON general_coverage (name, coverage_type_id)
+ON general_coverage ("name", coverage_type_id)
 WHERE is_deleted = false;
 
 -- GeneralDiscount
 DROP INDEX IF EXISTS general_discount_name_isdeleted_key;
 CREATE UNIQUE INDEX general_discount_name_unique
-ON general_discount (name)
+ON general_discount ("name")
 WHERE is_deleted = false;
 
 -- GeneralProductCoverageMap
@@ -122,7 +122,7 @@ WHERE is_deleted = false;
 -- GeneralContact
 DROP INDEX IF EXISTS general_contact_entitytypeid_entityid_contacttype_value_isdeleted_key;
 CREATE UNIQUE INDEX general_contact_value_unique
-ON general_contact (entity_type_id, entity_id, contact_type, value)
+ON general_contact (entity_type_id, entity_id, contact_type, "value")
 WHERE is_deleted = false;
 
 DROP INDEX IF EXISTS general_contact_entitytypeid_entityid_contacttype_primary_isdeleted_key;
@@ -139,31 +139,31 @@ WHERE is_deleted = false;
 -- MotorMake
 DROP INDEX IF EXISTS motor_make_name_isdeleted_key;
 CREATE UNIQUE INDEX motor_make_name_unique
-ON motor_make (name)
+ON motor_make ("name")
 WHERE is_deleted = false;
 
 -- MotorModel
 DROP INDEX IF EXISTS motor_model_name_motormakeid_motorcategoryid_isdeleted_key;
 CREATE UNIQUE INDEX motor_model_name_make_category_unique
-ON motor_model (name, motor_make_id, motor_category_id)
+ON motor_model ("name", motor_make_id, motor_category_id)
 WHERE is_deleted = false;
 
 -- MotorVariant
 DROP INDEX IF EXISTS motor_variant_name_motormodelid_isdeleted_key;
 CREATE UNIQUE INDEX motor_variant_name_model_unique
-ON motor_variant (name, motor_model_id)
+ON motor_variant ("name", motor_model_id)
 WHERE is_deleted = false;
 
 -- MotorBodyType
 DROP INDEX IF EXISTS motor_body_type_name_isdeleted_key;
 CREATE UNIQUE INDEX motor_body_type_name_unique
-ON motor_body_type (name)
+ON motor_body_type ("name")
 WHERE is_deleted = false;
 
 -- MotorBodyStyle
 DROP INDEX IF EXISTS motor_body_style_name_motorbodytypeid_isdeleted_key;
 CREATE UNIQUE INDEX motor_body_style_name_bodytype_unique
-ON motor_body_style (name, motor_body_type_id)
+ON motor_body_style ("name", motor_body_type_id)
 WHERE is_deleted = false;
 
 -- MotorKeyValueCategory
@@ -187,5 +187,5 @@ WHERE is_deleted = false;
 -- MotorRto
 DROP INDEX IF EXISTS motor_rto_name_rtocode_isdeleted_key;
 CREATE UNIQUE INDEX motor_rto_name_code_unique
-ON motor_rto (name, rto_code)
+ON motor_rto ("name", rto_code)
 WHERE is_deleted = false;
