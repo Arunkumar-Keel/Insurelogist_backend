@@ -281,55 +281,55 @@ export class InsurerRegistryService {
 
       const completeRegistry = await this.getCompleteRegistry(registry.id);
       console.log(completeRegistry, "completeRegistry")
-      if (completeRegistry?.gInsurerId && !completeRegistry?.gInsurerName) {
-        return ResponseFactory.notFound(
-          `InsurerRegistry with ID ${id} not found.`
-        );
-      }
-      if (completeRegistry.products && Array.isArray(completeRegistry.products)) {
-        for (const product of completeRegistry.products) {
-          if (product.gLobId && !product.gLobName) {
-            throw ResponseFactory.badRequest(
-              `Related LOB data not found for LOB ID: ${product.gLobId}`
-            );
-          }
+      // if (completeRegistry?.gInsurerId && !completeRegistry?.gInsurerName) {
+      //   return ResponseFactory.notFound(
+      //     `InsurerRegistry with ID ${id} not found.`
+      //   );
+      // }
+      // if (completeRegistry.products && Array.isArray(completeRegistry.products)) {
+      //   for (const product of completeRegistry.products) {
+      //     if (product.gLobId && !product.gLobName) {
+      //       throw ResponseFactory.badRequest(
+      //         `Related LOB data not found for LOB ID: ${product.gLobId}`
+      //       );
+      //     }
 
-          if (product.gProductId && !product.gProductName) {
-            throw ResponseFactory.badRequest(
-              `Related product data not found for product ID: ${product.gProductId}`
-            );
-          }
+      //     if (product.gProductId && !product.gProductName) {
+      //       throw ResponseFactory.badRequest(
+      //         `Related product data not found for product ID: ${product.gProductId}`
+      //       );
+      //     }
 
-          if (product.gSubProductId && !product.gSubProductName) {
-            throw ResponseFactory.badRequest(
-              `Related sub-product data not found for sub-product ID: ${product.gSubProductId}`
-            );
-          }
+      //     if (product.gSubProductId && !product.gSubProductName) {
+      //       throw ResponseFactory.badRequest(
+      //         `Related sub-product data not found for sub-product ID: ${product.gSubProductId}`
+      //       );
+      //     }
 
-          if (product.gVehicleCategoryId && !product.gVehicleCategoryName) {
-            throw ResponseFactory.badRequest(
-              `Related vehicle category data not found for category ID: ${product.gVehicleCategoryId}`
-            );
-          }
+      //     if (product.gVehicleCategoryId && !product.gVehicleCategoryName) {
+      //       throw ResponseFactory.badRequest(
+      //         `Related vehicle category data not found for category ID: ${product.gVehicleCategoryId}`
+      //       );
+      //     }
 
-          // Check environment related data
-          if (product.environments && Array.isArray(product.environments)) {
-            for (const env of product.environments) {
-              if (env.environmentId && !env.environmentName) {
-                throw ResponseFactory.badRequest(
-                  `Related environment data not found for environment ID: ${env.environmentId}`
-                );
-              }
+      //     // Check environment related data
+      //     if (product.environments && Array.isArray(product.environments)) {
+      //       for (const env of product.environments) {
+      //         if (env.environmentId && !env.environmentName) {
+      //           throw ResponseFactory.badRequest(
+      //             `Related environment data not found for environment ID: ${env.environmentId}`
+      //           );
+      //         }
 
-              if (env.integrationStatusId && !env.integrationStatusName) {
-                throw ResponseFactory.badRequest(
-                  `Related integration status data not found for status ID: ${env.integrationStatusId}`
-                );
-              }
-            }
-          }
-        }
-      }
+      //         if (env.integrationStatusId && !env.integrationStatusName) {
+      //           throw ResponseFactory.badRequest(
+      //             `Related integration status data not found for status ID: ${env.integrationStatusId}`
+      //           );
+      //         }
+      //       }
+      //     }
+      //   }
+      // }
       if (meta?.authorization) {
         await this.auditHelper.log({
           entityTypeId: 'insurerRegistry',
@@ -705,28 +705,28 @@ export class InsurerRegistryService {
             // Validate product data
             if (mappedRegistry.products && Array.isArray(mappedRegistry.products)) {
               for (const product of mappedRegistry.products) {
-                if (product.gLobId && !product.gLobName) {
-                  throw new Error(`LOB data missing for ID ${product.gLobId}`);
-                }
-                if (product.gProductId && !product.gProductName) {
-                  throw new Error(`Product data missing for ID ${product.gProductId}`);
-                }
-                if (product.gSubProductId && !product.gSubProductName) {
-                  throw new Error(`Sub-product data missing for ID ${product.gSubProductId}`);
-                }
-                if (product.gVehicleCategoryId && !product.gVehicleCategoryName) {
-                  throw new Error(`Vehicle category data missing for ID ${product.gVehicleCategoryId}`);
-                }
+                // if (product.gLobId && !product.gLobName) {
+                //   throw new Error(`LOB data missing for ID ${product.gLobId}`);
+                // }
+                // if (product.gProductId && !product.gProductName) {
+                //   throw new Error(`Product data missing for ID ${product.gProductId}`);
+                // }
+                // if (product.gSubProductId && !product.gSubProductName) {
+                //   throw new Error(`Sub-product data missing for ID ${product.gSubProductId}`);
+                // }
+                // if (product.gVehicleCategoryId && !product.gVehicleCategoryName) {
+                //   throw new Error(`Vehicle category data missing for ID ${product.gVehicleCategoryId}`);
+                // }
 
                 // Validate environment data
                 if (product.environments && Array.isArray(product.environments)) {
                   for (const env of product.environments) {
-                    if (env.environmentId && !env.environmentName) {
-                      throw new Error(`Environment data missing for ID ${env.environmentId}`);
-                    }
-                    if (env.integrationStatusId && !env.integrationStatusName) {
-                      throw new Error(`Integration status data missing for ID ${env.integrationStatusId}`);
-                    }
+                    // if (env.environmentId && !env.environmentName) {
+                    //   throw new Error(`Environment data missing for ID ${env.environmentId}`);
+                    // }
+                    // if (env.integrationStatusId && !env.integrationStatusName) {
+                    //   throw new Error(`Integration status data missing for ID ${env.integrationStatusId}`);
+                    // }
                   }
                 }
               }
