@@ -280,7 +280,6 @@ export class InsurerRegistryService {
       }
 
       const completeRegistry = await this.getCompleteRegistry(registry.id);
-      console.log(completeRegistry, "completeRegistry")
       // if (completeRegistry?.gInsurerId && !completeRegistry?.gInsurerName) {
       //   return ResponseFactory.notFound(
       //     `InsurerRegistry with ID ${id} not found.`
