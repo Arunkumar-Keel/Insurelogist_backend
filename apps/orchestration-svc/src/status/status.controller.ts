@@ -9,7 +9,17 @@ export class StatusController {
  @GrpcMethod('OrchestrationService', 'GetStatus')
   async getStatus(data: { id: string;meta?: any }) {
    const store = await this.statusService.getStatus(data.id,data.meta);
-    return store
+    return {...store,
+        currentStep: store?.currentStep
+      ? {
+          ...store.currentStep,
+          outputData: store.currentStep.outputData
+            ? JSON.stringify(store.currentStep.outputData)
+            : null,
+        
+        }
+      : null,
+    }
    
  }
 

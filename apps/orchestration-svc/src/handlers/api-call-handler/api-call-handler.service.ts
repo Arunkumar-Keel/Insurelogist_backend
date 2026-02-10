@@ -82,243 +82,243 @@ export class ApiCallHandler implements IApiCallHandler {
       console.log("workFlowInPutworkFlowInPut", workFlowInPut);
 
       // Step 5: Transform Request
-      // const transformedRequest =
-      //   await this.fieldMappingService.transformRequest(
-      //     workFlowInPut,
-      //     apiOperation?.apiRegistry?.iRegistryId,
-      //     apiOperation.apiCategoryId,
-      //     apiOperation.requestSchemaId ?? "",
-      //   );
+      const transformedRequest =
+        await this.fieldMappingService.transformRequest(
+          workFlowInPut,
+          apiOperation?.apiRegistry?.iRegistryId,
+          apiOperation.apiCategoryId,
+          apiOperation.requestSchemaId ?? "",
+        );
 
-      let transformedRequest : any = {
-  "Root": {
-    "Uid": "86519619186768875",
-    "VendorCode": "Webagg",
-    "VendorUserId": "Webagg",
-    "PolicyHeader": {
-      "PolicyStartDate": "28/03/2025",
-      "PolicyEndDate": "27/03/2026",
-      "AgentCode": "60001464",
-      "BranchCode": "10",
-      "MajorClass": "MOT",
-      "ContractType": "FCV",
-      "METHOD": "ENQ",
-      "PolicyIssueType": "I",
-      "PolicyNo": "",
-      "ClientID": "",
-      "ReceiptNo": ""
-    },
-    "POS_MISP": {
-      "Type": "",
-      "PanNo": ""
-    },
-    "Client": {
-      "ClientCategory": "",
-      "ClientType": "I",
-      "CreationType": "C",
-      "Salutation": "",
-      "FirstName": "",
-      "LastName": "",
-      "DOB": "",
-      "Gender": "",
-      "MaritalStatus": "",
-      "Occupation": "",
-      "PANNo": "",
-      "GSTIN": "",
-      "AadharNo": "",
-      "EIANo": "",
-      "CKYCNo": "",
-      "CKYCRefNo": "",
-      "Address1": {
-        "AddrLine1": "",
-        "AddrLine2": "",
-        "Landmark": "",
-        "Pincode": "",
-        "City": "",
-        "State": "",
-        "Country": "",
-        "AddressType": "",
-        "HomeTelNo": "",
-        "OfficeTelNo": "",
-        "FAXNO": "",
-        "MobileNo": "",
-        "EmailAddr": ""
-      },
-      "Address2": {
-        "AddrLine1": "",
-        "AddrLine2": "",
-        "AddrLine3": "",
-        "Landmark": "",
-        "Pincode": "",
-        "City": "",
-        "State": "",
-        "Country": "",
-        "AddressType": "",
-        "HomeTelNo": "",
-        "OfficeTelNo": "",
-        "FAXNO": "",
-        "MobileNo": "",
-        "EmailAddr": ""
-      },
-      "VIPFlag": "N",
-      "VIPCategory": ""
-    },
-    "Receipt": {
-      "UniqueTranKey": "",
-      "CheckType": "",
-      "BSBCode": "",
-      "TransactionDate": "",
-      "ReceiptType": "",
-      "Amount": "",
-      "TCSAmount": "",
-      "TranRefNo": "",
-      "TranRefNoDate": "",
-      "PGType": ""
-    },
-    "Risk": {
-      "RiskType": "FPC",
-      "Zone": "A",
-      "Cover": "CO",
-      "Vehicle": {
-        "TypeOfVehicle": "",
-        "VehicleClass": "CB",
-        "RTOCode": "MH07",
-        "Make": "BAJAJ AUTO",
-        "ModelCode": "BA0275",
-        "RegistrationNo": "",
-        "RegistrationDate": "27/03/2025",
-        "ManufacturingYear": "2025",
-        "FuelType": "L",
-        "CNGOrLPG": {
-          "InbuiltKit": "Y",
-          "IVDOfCNGOrLPG": ""
-        },
-        "EngineNo": "",
-        "ChassiNo": "",
-        "CubicCapacity": "200",
-        "SeatingCapacity": "4",
-        "IDV": "0",
-        "GrossWeigh": "698",
-        "CarriageCapacityFlag": "",
-        "ValidPUC": "N",
-        "TrailerTowedBy": "",
-        "TrailerRegNo": "",
-        "NoOfTrailer": "",
-        "TrailerValLimPaxIDVDays": "",
-        "TrailerChassisNo": "",
-        "TrailerMfgYear": "",
-        "SchoolBusFlag": "",
-        "BancaSegment": ""
-      },
-      "InterestParty": {
-        "Code": "",
-        "BankName": ""
-      },
-      "AdditionalBenefit": {
-        "Discount": "",
-        "ElectricalAccessoriesValues": "10000",
-        "NonElectricalAccessoriesValues": "10000",
-        "FibreGlassTank": "",
-        "GeographicalArea": "",
-        "PACoverForUnnamedPassengers": "",
-        "LegalLiabilitytoPaidDriver": "1",
-        "LegalLiabilityForOtherEmployees": "",
-        "LegalLiabilityForNonFarePayingPassengers": "",
-        "UseForHandicap": "",
-        "AntiThiefDevice": "",
-        "NCB": "0",
-        "RestrictedTPPD": "",
-        "PrivateCommercialUsage": "",
-        "CPAYear": "",
-        "CPADisc": "",
-        "IMT23": "",
-        "CPAReq": "Y",
-        "CPA": {
-          "CPANomName": "Dummy Name",
-          "CPANomAge": "30",
-          "CPANomAgeDet": "Y",
-          "CPANomPerc": "100",
-          "CPARelation": "SPOU",
-          "CPAAppointeeName": "Dummy Name",
-          "CPAAppointeRel": "WIFE"
-        },
-        "NPAReq": "",
-        "NPA": {
-          "NPAName": "",
-          "NPALimit": "",
-          "NPANomName": "",
-          "NPANomAge": "",
-          "NPANomAgeDet": "",
-          "NPARel": "",
-          "NPAAppinteeName": "",
-          "NPAAppinteeRel": ""
-        },
-        "ExistingPACover": "N",
-        "PA": {
-          "InsurerName": "",
-          "ExistingPAPolicyNo": "",
-          "ExistingPASumInsured": "",
-          "AlternatePolicyExpiryDate": "",
-          "ValidLicense": ""
-        },
-        "ZIMT34ID": ""
-      },
-      "AddonReq": "",
-      "Addon": {
-        "CoverCode": ""
-      },
-      "PreviousTPInsDtls": {
-        "PreviousInsurer": "",
-        "TPPolicyNumber": "",
-        "TPPolicyEffdate": "",
-        "TPPolicyExpiryDate": ""
-      },
-      "PreviousInsDtls": {
-        "UsedCar": "N",
-        "UsedCarList": {
-          "PurchaseDate": "",
-          "InspectionRptNo": "",
-          "InspectionDt": ""
-        },
-        "RollOver": "N",
-        "RollOverList": {
-          "PolicyNo": "",
-          "InsuredName": "",
-          "PreviousPolExpDt": "",
-          "ClientCode": "",
-          "Address1": "",
-          "Address2": "",
-          "Address3": "",
-          "Address4": "",
-          "Address5": "",
-          "PinCode": "400002",
-          "InspectionRptNo": "",
-          "InspectionDt": "",
-          "NCBDeclartion": "",
-          "ClaimInExpiringPolicy": "",
-          "NCBInExpiringPolicy": "",
-          "PreviousPolStartDt": "",
-          "TypeOfDoc": "",
-          "NoOfClaims": ""
-        },
-        "NewVehicle": "Y",
-        "NewVehicleList": {
-          "InspectionRptNo": "",
-          "InspectionDt": ""
-        }
-      },
-      "ZLLOTFLG": "",
-      "GARAGE": "",
-      "ZREFRA": "",
-      "ZREFRB": "",
-      "ZIDVBODY": "",
-      "COVERNT": "",
-      "CNTISS": "",
-      "ZCVNTIME": "",
-      "AddressSeqNo": ""
-    }
-  }
-}
+//       let transformedRequest : any = {
+//   "Root": {
+//     "Uid": "86519619186768875",
+//     "VendorCode": "Webagg",
+//     "VendorUserId": "Webagg",
+//     "PolicyHeader": {
+//       "PolicyStartDate": "28/03/2025",
+//       "PolicyEndDate": "27/03/2026",
+//       "AgentCode": "60001464",
+//       "BranchCode": "10",
+//       "MajorClass": "MOT",
+//       "ContractType": "FCV",
+//       "METHOD": "ENQ",
+//       "PolicyIssueType": "I",
+//       "PolicyNo": "",
+//       "ClientID": "",
+//       "ReceiptNo": ""
+//     },
+//     "POS_MISP": {
+//       "Type": "",
+//       "PanNo": ""
+//     },
+//     "Client": {
+//       "ClientCategory": "",
+//       "ClientType": "I",
+//       "CreationType": "C",
+//       "Salutation": "",
+//       "FirstName": "",
+//       "LastName": "",
+//       "DOB": "",
+//       "Gender": "",
+//       "MaritalStatus": "",
+//       "Occupation": "",
+//       "PANNo": "",
+//       "GSTIN": "",
+//       "AadharNo": "",
+//       "EIANo": "",
+//       "CKYCNo": "",
+//       "CKYCRefNo": "",
+//       "Address1": {
+//         "AddrLine1": "",
+//         "AddrLine2": "",
+//         "Landmark": "",
+//         "Pincode": "",
+//         "City": "",
+//         "State": "",
+//         "Country": "",
+//         "AddressType": "",
+//         "HomeTelNo": "",
+//         "OfficeTelNo": "",
+//         "FAXNO": "",
+//         "MobileNo": "",
+//         "EmailAddr": ""
+//       },
+//       "Address2": {
+//         "AddrLine1": "",
+//         "AddrLine2": "",
+//         "AddrLine3": "",
+//         "Landmark": "",
+//         "Pincode": "",
+//         "City": "",
+//         "State": "",
+//         "Country": "",
+//         "AddressType": "",
+//         "HomeTelNo": "",
+//         "OfficeTelNo": "",
+//         "FAXNO": "",
+//         "MobileNo": "",
+//         "EmailAddr": ""
+//       },
+//       "VIPFlag": "N",
+//       "VIPCategory": ""
+//     },
+//     "Receipt": {
+//       "UniqueTranKey": "",
+//       "CheckType": "",
+//       "BSBCode": "",
+//       "TransactionDate": "",
+//       "ReceiptType": "",
+//       "Amount": "",
+//       "TCSAmount": "",
+//       "TranRefNo": "",
+//       "TranRefNoDate": "",
+//       "PGType": ""
+//     },
+//     "Risk": {
+//       "RiskType": "FPC",
+//       "Zone": "A",
+//       "Cover": "CO",
+//       "Vehicle": {
+//         "TypeOfVehicle": "",
+//         "VehicleClass": "CB",
+//         "RTOCode": "MH07",
+//         "Make": "BAJAJ AUTO",
+//         "ModelCode": "BA0275",
+//         "RegistrationNo": "",
+//         "RegistrationDate": "27/03/2025",
+//         "ManufacturingYear": "2025",
+//         "FuelType": "L",
+//         "CNGOrLPG": {
+//           "InbuiltKit": "Y",
+//           "IVDOfCNGOrLPG": ""
+//         },
+//         "EngineNo": "",
+//         "ChassiNo": "",
+//         "CubicCapacity": "200",
+//         "SeatingCapacity": "4",
+//         "IDV": "0",
+//         "GrossWeigh": "698",
+//         "CarriageCapacityFlag": "",
+//         "ValidPUC": "N",
+//         "TrailerTowedBy": "",
+//         "TrailerRegNo": "",
+//         "NoOfTrailer": "",
+//         "TrailerValLimPaxIDVDays": "",
+//         "TrailerChassisNo": "",
+//         "TrailerMfgYear": "",
+//         "SchoolBusFlag": "",
+//         "BancaSegment": ""
+//       },
+//       "InterestParty": {
+//         "Code": "",
+//         "BankName": ""
+//       },
+//       "AdditionalBenefit": {
+//         "Discount": "",
+//         "ElectricalAccessoriesValues": "10000",
+//         "NonElectricalAccessoriesValues": "10000",
+//         "FibreGlassTank": "",
+//         "GeographicalArea": "",
+//         "PACoverForUnnamedPassengers": "",
+//         "LegalLiabilitytoPaidDriver": "1",
+//         "LegalLiabilityForOtherEmployees": "",
+//         "LegalLiabilityForNonFarePayingPassengers": "",
+//         "UseForHandicap": "",
+//         "AntiThiefDevice": "",
+//         "NCB": "0",
+//         "RestrictedTPPD": "",
+//         "PrivateCommercialUsage": "",
+//         "CPAYear": "",
+//         "CPADisc": "",
+//         "IMT23": "",
+//         "CPAReq": "Y",
+//         "CPA": {
+//           "CPANomName": "Dummy Name",
+//           "CPANomAge": "30",
+//           "CPANomAgeDet": "Y",
+//           "CPANomPerc": "100",
+//           "CPARelation": "SPOU",
+//           "CPAAppointeeName": "Dummy Name",
+//           "CPAAppointeRel": "WIFE"
+//         },
+//         "NPAReq": "",
+//         "NPA": {
+//           "NPAName": "",
+//           "NPALimit": "",
+//           "NPANomName": "",
+//           "NPANomAge": "",
+//           "NPANomAgeDet": "",
+//           "NPARel": "",
+//           "NPAAppinteeName": "",
+//           "NPAAppinteeRel": ""
+//         },
+//         "ExistingPACover": "N",
+//         "PA": {
+//           "InsurerName": "",
+//           "ExistingPAPolicyNo": "",
+//           "ExistingPASumInsured": "",
+//           "AlternatePolicyExpiryDate": "",
+//           "ValidLicense": ""
+//         },
+//         "ZIMT34ID": ""
+//       },
+//       "AddonReq": "",
+//       "Addon": {
+//         "CoverCode": ""
+//       },
+//       "PreviousTPInsDtls": {
+//         "PreviousInsurer": "",
+//         "TPPolicyNumber": "",
+//         "TPPolicyEffdate": "",
+//         "TPPolicyExpiryDate": ""
+//       },
+//       "PreviousInsDtls": {
+//         "UsedCar": "N",
+//         "UsedCarList": {
+//           "PurchaseDate": "",
+//           "InspectionRptNo": "",
+//           "InspectionDt": ""
+//         },
+//         "RollOver": "N",
+//         "RollOverList": {
+//           "PolicyNo": "",
+//           "InsuredName": "",
+//           "PreviousPolExpDt": "",
+//           "ClientCode": "",
+//           "Address1": "",
+//           "Address2": "",
+//           "Address3": "",
+//           "Address4": "",
+//           "Address5": "",
+//           "PinCode": "400002",
+//           "InspectionRptNo": "",
+//           "InspectionDt": "",
+//           "NCBDeclartion": "",
+//           "ClaimInExpiringPolicy": "",
+//           "NCBInExpiringPolicy": "",
+//           "PreviousPolStartDt": "",
+//           "TypeOfDoc": "",
+//           "NoOfClaims": ""
+//         },
+//         "NewVehicle": "Y",
+//         "NewVehicleList": {
+//           "InspectionRptNo": "",
+//           "InspectionDt": ""
+//         }
+//       },
+//       "ZLLOTFLG": "",
+//       "GARAGE": "",
+//       "ZREFRA": "",
+//       "ZREFRB": "",
+//       "ZIDVBODY": "",
+//       "COVERNT": "",
+//       "CNTISS": "",
+//       "ZCVNTIME": "",
+//       "AddressSeqNo": ""
+//     }
+//   }
+// }
 
 
       console.log("transformedRequesttransformedRequest", transformedRequest);

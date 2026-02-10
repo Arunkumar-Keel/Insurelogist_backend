@@ -30,7 +30,19 @@ export class StatusController {
   ): Promise<BaseResponse<any>> {
     const meta = extractMeta(req);
     const category = await this.statusService.getStatus(id, meta);
-    return ResponseFactory.success(category, ResponseMessages.STATUS.FETCH_SUCCESS);
+    return ResponseFactory.success({
+      ...category,
+      currentStep: category.currentStep
+        ? {
+          ...category.currentStep,
+          outputData:
+            typeof category.currentStep.outputData === 'string'
+              ? JSON.parse(category.currentStep.outputData)
+              : category.currentStep.outputData,
+        
+        }
+        : null,
+    }, ResponseMessages.STATUS.FETCH_SUCCESS);
   }
 
   @ApiTags('CurrentStep')
