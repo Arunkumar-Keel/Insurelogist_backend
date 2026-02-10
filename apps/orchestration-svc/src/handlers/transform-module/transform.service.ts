@@ -574,10 +574,7 @@ export class TransformService {
     //   }
     // }
     console.log("FINAL OUTPUT:", output);
-console.log(
-  "VEHICLEsssss:",
-  JSON.stringify(output.Root.Risk.Vehicle, null, 2)
-);
+
     return output;
   }
 }
