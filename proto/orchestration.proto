@@ -956,6 +956,8 @@ message GetStatusResponse{
   int32 estimatedTime=12;
   string errors=13;
   string currentStepName=14;
+  StepStatus currentStep=15;
+
 }
 
 message GetStepResponse {

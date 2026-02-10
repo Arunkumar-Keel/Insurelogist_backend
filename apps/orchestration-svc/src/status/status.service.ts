@@ -59,6 +59,7 @@ export class StatusService {
         {
           step: { select: { id: true, stepCode: true, stepName: true, stepOrder: true } },
           stepStatus: true,
+          outputData: true,
         }
       );
 
@@ -122,6 +123,7 @@ export class StatusService {
             stepName: currentStep.stepName,
             stepOrder: currentStep.stepOrder,
             stepStatus: currentStepInstance?.stepStatus ?? null,
+            outputData: currentStepInstance?.outputData ?? null,
           }
           : null,
         nextAction,
@@ -151,7 +153,6 @@ export class StatusService {
         .catch((err) =>
           this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
         );
-
       return result;
     } catch (error) {
       this.logger.error({ instanceId, err: error }, 'getStatus failed');
