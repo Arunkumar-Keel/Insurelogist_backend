@@ -169,297 +169,300 @@ export class TransformService {
         TRANSFORM FUNCTION
   ======================== */
   async transformData(internalData: any, mappings: any) {
-  //       internalData = {
-  //   "Uid": "CORR-123456",
-  //   "VendorCode": "Webnew",
-  //   "VendorUserId": "webagg",
-  //   "PolicyHeader": {
-  //     "PolicyStartDate": "30/12/2026",
-  //     "PolicyEndDate": "29/12/2029",
-  //     "AgentCode": "60001464",
-  //     "BranchCode": "10",
-  //     "MajorClass": "MOT",
-  //     "ContractType": "P13",
-  //     "METHOD": "ENQ",
-  //     "PolicyIssueType": "I",
-  //     "PolicyNo": "",
-  //     "ClientID": "",
-  //     "ReceiptNo":1
-  //   },
-  // "Vehicle": {
-  //     "TypeOfVehicle": "car",
-  //     "VehicleClass": "private",
-  //     "RTOCode": "DL01",
-  //     "Make": "01726330-4527-429e-a8d6-77f78f36ba2a",
-  //     "ModelCode": "4c6748f0-cac3-4352-a9c7-931420a41afc",
-  //     "RegistrationNo": "",
-  //     "RegistrationDate": "30/12/2024",
-  //     "ManufacturingYear": "2024",
-  //     "FuelType": "D"
-  //   }
-  
-      
-  // }
-
-
-
-    //     internalData = `<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
-    //   <soap:Body>
-    //     <CustomerResponse>
-    //       <internalData>
-    //         <CorrelationId>CORR-123456</CorrelationId>
-    //         <BusinessType>New Business</BusinessType>
-    //         <DealId>DEAL-001</DealId>
-
-    //         <MakeId>01726330-4527-429e-a8d6-77f78f36ba2a</MakeId>
-    //         <ModelId>4c6748f0-cac3-4352-a9c7-931420a41afc</ModelId>
-    //         <VariantId>06bf9bfb-f0dd-4d45-835f-b3a836f58969</VariantId>
-    //         <RTOLocationId>001a6957-0dbd-4a93-a7fd-497efc2de10f</RTOLocationId>
-
-    //         <ExShowRoomPrice>1000000</ExShowRoomPrice>
-    //         <ManufacturingYear>2023</ManufacturingYear>
-    //         <DeliveryOrRegistrationDate>2025-01-01</DeliveryOrRegistrationDate>
-    //       </internalData>
-    //     </CustomerResponse>
-    //   </soap:Body>
-    // </soap:Envelope>
-
-    //     `
-    // Use real incoming internalData in prod; here we assume it's passed in
-    // Parse SOAP if required and validate required fields
+ 
     internalData = parseInput(internalData);
-    internalData=
-    {
-  "Root": {
-    "Uid": "86519619186768875",
-    "VendorCode": "Webagg",
-    "VendorUserId": "Webagg",
-    "PolicyHeader": {
-      "PolicyStartDate": "28/03/2025",
-      "PolicyEndDate": "27/03/2026",
-      "AgentCode": "60001464",
-      "BranchCode": "10",
-      "MajorClass": "MOT",
-      "ContractType": "FCV",
-      "METHOD": "ENQ",
-      "PolicyIssueType": "I",
-      "PolicyNo": "",
-      "ClientID": "",
-      "ReceiptNo": ""
-    },
-    "POS_MISP": {
-      "Type": "",
-      "PanNo": ""
-    },
-    "Client": {
-      "ClientCategory": "",
-      "ClientType": "I",
-      "CreationType": "C",
-      "Salutation": "",
-      "FirstName": "",
-      "LastName": "",
-      "DOB": "",
-      "Gender": "",
-      "MaritalStatus": "",
-      "Occupation": "",
-      "PANNo": "",
-      "GSTIN": "",
-      "AadharNo": "",
-      "EIANo": "",
-      "CKYCNo": "",
-      "CKYCRefNo": "",
-      "Address1": {
-        "AddrLine1": "",
-        "AddrLine2": "",
-        "Landmark": "",
-        "Pincode": "",
-        "City": "",
-        "State": "",
-        "Country": "",
-        "AddressType": "",
-        "HomeTelNo": "",
-        "OfficeTelNo": "",
-        "FAXNO": "",
-        "MobileNo": "",
-        "EmailAddr": ""
-      },
-      "Address2": {
-        "AddrLine1": "",
-        "AddrLine2": "",
-        "AddrLine3": "",
-        "Landmark": "",
-        "Pincode": "",
-        "City": "",
-        "State": "",
-        "Country": "",
-        "AddressType": "",
-        "HomeTelNo": "",
-        "OfficeTelNo": "",
-        "FAXNO": "",
-        "MobileNo": "",
-        "EmailAddr": ""
-      },
-      "VIPFlag": "N",
-      "VIPCategory": ""
-    },
-    "Receipt": {
-      "UniqueTranKey": "",
-      "CheckType": "",
-      "BSBCode": "",
-      "TransactionDate": "",
-      "ReceiptType": "",
-      "Amount": "",
-      "TCSAmount": "",
-      "TranRefNo": "",
-      "TranRefNoDate": "",
-      "PGType": ""
-    },
-    "Risk": {
-      "RiskType": "FPC",
-      "Zone": "A",
-      "Cover": "CO",
-      "Vehicle": {
-        "TypeOfVehicle": "",
-        "VehicleClass": "CB",
-        "RTOCode": "MH07",
-        "Make": "5f399a56-26fa-4be5-982c-523d5a057dcb",
-        "ModelCode": "BA0275",
-        "RegistrationNo": "",
-        "RegistrationDate": "27/03/2025",
-        "ManufacturingYear": "2025",
-        "FuelType": "L",
-        "CNGOrLPG": {
-          "InbuiltKit": "Y",
-          "IVDOfCNGOrLPG": ""
-        },
-        "EngineNo": "",
-        "ChassiNo": "",
-        "CubicCapacity": "200",
-        "SeatingCapacity": "4",
-        "IDV": "0",
-        "GrossWeigh": "698",
-        "CarriageCapacityFlag": "",
-        "ValidPUC": "N",
-        "TrailerTowedBy": "",
-        "TrailerRegNo": "",
-        "NoOfTrailer": "",
-        "TrailerValLimPaxIDVDays": "",
-        "TrailerChassisNo": "",
-        "TrailerMfgYear": "",
-        "SchoolBusFlag": "",
-        "BancaSegment": ""
-      },
-      "InterestParty": {
-        "Code": "",
-        "BankName": ""
-      },
-      "AdditionalBenefit": {
-        "Discount": "",
-        "ElectricalAccessoriesValues": "10000",
-        "NonElectricalAccessoriesValues": "10000",
-        "FibreGlassTank": "",
-        "GeographicalArea": "",
-        "PACoverForUnnamedPassengers": "",
-        "LegalLiabilitytoPaidDriver": "1",
-        "LegalLiabilityForOtherEmployees": "",
-        "LegalLiabilityForNonFarePayingPassengers": "",
-        "UseForHandicap": "",
-        "AntiThiefDevice": "",
-        "NCB": "0",
-        "RestrictedTPPD": "",
-        "PrivateCommercialUsage": "",
-        "CPAYear": "",
-        "CPADisc": "",
-        "IMT23": "",
-        "CPAReq": "Y",
-        "CPA": {
-          "CPANomName": "Dummy Name",
-          "CPANomAge": "30",
-          "CPANomAgeDet": "Y",
-          "CPANomPerc": "100",
-          "CPARelation": "SPOU",
-          "CPAAppointeeName": "Dummy Name",
-          "CPAAppointeRel": "WIFE"
-        },
-        "NPAReq": "",
-        "NPA": {
-          "NPAName": "",
-          "NPALimit": "",
-          "NPANomName": "",
-          "NPANomAge": "",
-          "NPANomAgeDet": "",
-          "NPARel": "",
-          "NPAAppinteeName": "",
-          "NPAAppinteeRel": ""
-        },
-        "ExistingPACover": "N",
-        "PA": {
-          "InsurerName": "",
-          "ExistingPAPolicyNo": "",
-          "ExistingPASumInsured": "",
-          "AlternatePolicyExpiryDate": "",
-          "ValidLicense": ""
-        },
-        "ZIMT34ID": ""
-      },
-      "AddonReq": "",
-      "Addon": {
-        "CoverCode": ""
-      },
-      "PreviousTPInsDtls": {
-        "PreviousInsurer": "",
-        "TPPolicyNumber": "",
-        "TPPolicyEffdate": "",
-        "TPPolicyExpiryDate": ""
-      },
-      "PreviousInsDtls": {
-        "UsedCar": "N",
-        "UsedCarList": {
-          "PurchaseDate": "",
-          "InspectionRptNo": "",
-          "InspectionDt": ""
-        },
-        "RollOver": "N",
-        "RollOverList": {
-          "PolicyNo": "",
-          "InsuredName": "",
-          "PreviousPolExpDt": "",
-          "ClientCode": "",
-          "Address1": "",
-          "Address2": "",
-          "Address3": "",
-          "Address4": "",
-          "Address5": "",
-          "PinCode": "400002",
-          "InspectionRptNo": "",
-          "InspectionDt": "",
-          "NCBDeclartion": "",
-          "ClaimInExpiringPolicy": "",
-          "NCBInExpiringPolicy": "",
-          "PreviousPolStartDt": "",
-          "TypeOfDoc": "",
-          "NoOfClaims": ""
-        },
-        "NewVehicle": "Y",
-        "NewVehicleList": {
-          "InspectionRptNo": "",
-          "InspectionDt": ""
-        }
-      },
-      "ZLLOTFLG": "",
-      "GARAGE": "",
-      "ZREFRA": "",
-      "ZREFRB": "",
-      "ZIDVBODY": "",
-      "COVERNT": "",
-      "CNTISS": "",
-      "ZCVNTIME": "",
-      "AddressSeqNo": ""
-    }
-  }
-}
+//     internalData=
+//     {
+//   "Root": {
+//     "Uid": "86519619186768875",
+//     "VendorCode": "Webagg",
+//     "VendorUserId": "Webagg",
+//     "PolicyHeader": {
+//       "PolicyStartDate": "28/03/2025",
+//       "PolicyEndDate": "27/03/2026",
+//       "AgentCode": "60001464",
+//       "BranchCode": "10",
+//       "MajorClass": "MOT",
+//       "ContractType": "FCV",
+//       "METHOD": "ENQ",
+//       "PolicyIssueType": "I",
+//       "PolicyNo": "",
+//       "ClientID": "",
+//       "ReceiptNo": ""
+//     },
+//     "POS_MISP": {
+//       "Type": "",
+//       "PanNo": ""
+//     },
+//     "Client": {
+//       "ClientCategory": "",
+//       "ClientType": "I",
+//       "CreationType": "C",
+//       "Salutation": "",
+//       "FirstName": "",
+//       "LastName": "",
+//       "DOB": "",
+//       "Gender": "",
+//       "MaritalStatus": "",
+//       "Occupation": "",
+//       "PANNo": "",
+//       "GSTIN": "",
+//       "AadharNo": "",
+//       "EIANo": "",
+//       "CKYCNo": "",
+//       "CKYCRefNo": "",
+//       "Address1": {
+//         "AddrLine1": "",
+//         "AddrLine2": "",
+//         "Landmark": "",
+//         "Pincode": "",
+//         "City": "",
+//         "State": "",
+//         "Country": "",
+//         "AddressType": "",
+//         "HomeTelNo": "",
+//         "OfficeTelNo": "",
+//         "FAXNO": "",
+//         "MobileNo": "",
+//         "EmailAddr": ""
+//       },
+//       "Address2": {
+//         "AddrLine1": "",
+//         "AddrLine2": "",
+//         "AddrLine3": "",
+//         "Landmark": "",
+//         "Pincode": "",
+//         "City": "",
+//         "State": "",
+//         "Country": "",
+//         "AddressType": "",
+//         "HomeTelNo": "",
+//         "OfficeTelNo": "",
+//         "FAXNO": "",
+//         "MobileNo": "",
+//         "EmailAddr": ""
+//       },
+//       "VIPFlag": "N",
+//       "VIPCategory": ""
+//     },
+//     "Receipt": {
+//       "UniqueTranKey": "",
+//       "CheckType": "",
+//       "BSBCode": "",
+//       "TransactionDate": "",
+//       "ReceiptType": "",
+//       "Amount": "",
+//       "TCSAmount": "",
+//       "TranRefNo": "",
+//       "TranRefNoDate": "",
+//       "PGType": ""
+//     },
+//     "Risk": {
+//       "RiskType": "FPC",
+//       "Zone": "A",
+//       "Cover": "CO",
+//       "Vehicle": {
+//         "TypeOfVehicle": "",
+//         "VehicleClass": "CB",
+//         "RTOCode": "MH07",
+//         "Make": "5f399a56-26fa-4be5-982c-523d5a057dcb",
+//         "ModelCode": "BA0275",
+//         "RegistrationNo": "",
+//         "RegistrationDate": "27/03/2025",
+//         "ManufacturingYear": "2025",
+//         "FuelType": "L",
+//         "CNGOrLPG": {
+//           "InbuiltKit": "Y",
+//           "IVDOfCNGOrLPG": ""
+//         },
+//         "EngineNo": "",
+//         "ChassiNo": "",
+//         "CubicCapacity": "200",
+//         "SeatingCapacity": "4",
+//         "IDV": "0",
+//         "GrossWeigh": "698",
+//         "CarriageCapacityFlag": "",
+//         "ValidPUC": "N",
+//         "TrailerTowedBy": "",
+//         "TrailerRegNo": "",
+//         "NoOfTrailer": "",
+//         "TrailerValLimPaxIDVDays": "",
+//         "TrailerChassisNo": "",
+//         "TrailerMfgYear": "",
+//         "SchoolBusFlag": "",
+//         "BancaSegment": ""
+//       },
+//       "InterestParty": {
+//         "Code": "",
+//         "BankName": ""
+//       },
+//       "AdditionalBenefit": {
+//         "Discount": "",
+//         "ElectricalAccessoriesValues": "10000",
+//         "NonElectricalAccessoriesValues": "10000",
+//         "FibreGlassTank": "",
+//         "GeographicalArea": "",
+//         "PACoverForUnnamedPassengers": "",
+//         "LegalLiabilitytoPaidDriver": "1",
+//         "LegalLiabilityForOtherEmployees": "",
+//         "LegalLiabilityForNonFarePayingPassengers": "",
+//         "UseForHandicap": "",
+//         "AntiThiefDevice": "",
+//         "NCB": "0",
+//         "RestrictedTPPD": "",
+//         "PrivateCommercialUsage": "",
+//         "CPAYear": "",
+//         "CPADisc": "",
+//         "IMT23": "",
+//         "CPAReq": "Y",
+//         "CPA": {
+//           "CPANomName": "Dummy Name",
+//           "CPANomAge": "30",
+//           "CPANomAgeDet": "Y",
+//           "CPANomPerc": "100",
+//           "CPARelation": "SPOU",
+//           "CPAAppointeeName": "Dummy Name",
+//           "CPAAppointeRel": "WIFE"
+//         },
+//         "NPAReq": "",
+//         "NPA": {
+//           "NPAName": "",
+//           "NPALimit": "",
+//           "NPANomName": "",
+//           "NPANomAge": "",
+//           "NPANomAgeDet": "",
+//           "NPARel": "",
+//           "NPAAppinteeName": "",
+//           "NPAAppinteeRel": ""
+//         },
+//         "ExistingPACover": "N",
+//         "PA": {
+//           "InsurerName": "",
+//           "ExistingPAPolicyNo": "",
+//           "ExistingPASumInsured": "",
+//           "AlternatePolicyExpiryDate": "",
+//           "ValidLicense": ""
+//         },
+//         "ZIMT34ID": ""
+//       },
+//       "AddonReq": "",
+//       "Addon": {
+//         "CoverCode": ""
+//       },
+//       "PreviousTPInsDtls": {
+//         "PreviousInsurer": "",
+//         "TPPolicyNumber": "",
+//         "TPPolicyEffdate": "",
+//         "TPPolicyExpiryDate": ""
+//       },
+//       "PreviousInsDtls": {
+//         "UsedCar": "N",
+//         "UsedCarList": {
+//           "PurchaseDate": "",
+//           "InspectionRptNo": "",
+//           "InspectionDt": ""
+//         },
+//         "RollOver": "N",
+//         "RollOverList": {
+//           "PolicyNo": "",
+//           "InsuredName": "",
+//           "PreviousPolExpDt": "",
+//           "ClientCode": "",
+//           "Address1": "",
+//           "Address2": "",
+//           "Address3": "",
+//           "Address4": "",
+//           "Address5": "",
+//           "PinCode": "400002",
+//           "InspectionRptNo": "",
+//           "InspectionDt": "",
+//           "NCBDeclartion": "",
+//           "ClaimInExpiringPolicy": "",
+//           "NCBInExpiringPolicy": "",
+//           "PreviousPolStartDt": "",
+//           "TypeOfDoc": "",
+//           "NoOfClaims": ""
+//         },
+//         "NewVehicle": "Y",
+//         "NewVehicleList": {
+//           "InspectionRptNo": "",
+//           "InspectionDt": ""
+//         }
+//       },
+//       "ZLLOTFLG": "",
+//       "GARAGE": "",
+//       "ZREFRA": "",
+//       "ZREFRB": "",
+//       "ZIDVBODY": "",
+//       "COVERNT": "",
+//       "CNTISS": "",
+//       "ZCVNTIME": "",
+//       "AddressSeqNo": ""
+//     }
+//   }
+// }
+//  internalData=
+//   {
+//   "Root": {
+//     "Client": {
+//       "Status": "Successful",
+//       "ClientId": "59181900",
+//       "QuotationNo": "0000548206",
+//       "ErrorMessage": ""
+//     },
+//     "Receipt": {
+//       "Status": "Successful",
+//       "ReceiptNo": "",
+//       "ErrorMessage": ""
+//     },
+//     "Policy": {
+//       "Status": "Successful",
+//       "PolicyNo": "",
+//       "ErrorMessage": "Success",
+//       "NewDataSet": {
+//         "Table": [
+//           {
+//             "LdrErrLvl": 0,
+//             "PolNo": "Successful"
+//           }
+//         ],
+//         "Table1": [
+//           { "RskNo": 1, "Code": "IDV", "Description": "IDV", "Type": "OD", "BOValue": 22783.09, "DBValue": 0 },
+//           { "RskNo": 1, "Code": "PrmDue", "Description": "PrmDue", "Type": "OD", "BOValue": 40916.1578, "DBValue": 0 },
+//           { "RskNo": 1, "Code": "STRSA", "Description": "Standalone RSA", "Type": "OD", "BOValue": 250.00, "DBValue": 0 },
+//           { "RskNo": 1, "Code": "OD", "Description": "Less : Total Special Discount", "Type": "OD", "BOValue": 14809.01, "DBValue": 0 },
+//           { "RskNo": 1, "Code": "STZDP", "Description": "Zero Depreciation Cap", "Type": "OD", "BOValue": 2450.51, "DBValue": 0 },
+//           { "RskNo": 1, "Code": "OD", "Description": "Total Basic OD Premium", "Type": "OD", "BOValue": 7974.08, "DBValue": 0 },
+//           { "RskNo": 1, "Code": "PrmDue", "Description": "PrmDue", "Type": "TP", "BOValue": 30285.88, "DBValue": 0 },
+//           { "RskNo": 1, "Code": "ZDCNS", "Description": "Zero Dep. + Consumable", "Type": "OD", "BOValue": 2715.43, "DBValue": 0 },
+//           { "RskNo": 1, "Code": "CNG", "Description": "Total CNG Kit Fittings Premium (IMT25)", "Type": "OD", "BOValue": 400.00, "DBValue": 0 },
+//           { "RskNo": 1, "Code": "ZDCNE", "Description": "Zero Dep.+ Cons + Engi Prote", "Type": "OD", "BOValue": 3179.04, "DBValue": 0 },
+//           { "RskNo": 1, "Code": "ZDCNT", "Description": "Zero Dep. + Consumable + Tyre", "Type": "OD", "BOValue": 3510.18, "DBValue": 0 },
+//           { "RskNo": 1, "Code": "ZDCET", "Description": "Zero Dep.+Cons+Engi Prote+Tyre", "Type": "OD", "BOValue": 3973.79, "DBValue": 0 },
+//           { "RskNo": 1, "Code": "ZCETR", "Description": "Zero Dep+Con+Eng+Tyre+RTI", "Type": "OD", "BOValue": 5099.70, "DBValue": 0 },
+//           { "RskNo": 1, "Code": "STNCB", "Description": "NCB Protection", "Type": "OD", "BOValue": 1721.98, "DBValue": 0 },
+//           { "RskNo": 1, "Code": "STINC", "Description": "Inconvenience Allowance", "Type": "OD", "BOValue": 3400.00, "DBValue": 0 },
+//           { "RskNo": 1, "Code": "Gross Premium", "Description": "Gross Premium", "Type": "OD", "BOValue": 34674.71, "DBValue": 0 },
+//           { "RskNo": 1, "Code": "ServTax", "Description": "ServTax", "Type": "OD", "BOValue": 6241.4478, "DBValue": 0 },
+//           { "RskNo": 1, "Code": "TP", "Description": "Total Basic TP  Premium (TP)", "Type": "TP", "BOValue": 24596.00, "DBValue": 0 },
+//           { "RskNo": 1, "Code": "CNG", "Description": "Total CNG Kit Fittings Premium (IMT25)", "Type": "TP", "BOValue": 180.00, "DBValue": 0 },
+//           { "RskNo": 1, "Code": "CPA", "Description": "CPA", "Type": "TP", "BOValue": 890.00, "DBValue": 0 },
+//           { "RskNo": 1, "Code": "Gross Premium", "Description": "Gross Premium", "Type": "TP", "BOValue": 25666.00, "DBValue": 0 },
+//           { "RskNo": 1, "Code": "ServTax", "Description": "ServTax", "Type": "TP", "BOValue": 4619.88, "DBValue": 0 },
+//           { "RskNo": 1, "Code": "TOTALADDON", "Description": "Total ADDON Premium", "Type": "OD", "BOValue": 26300.63, "DBValue": 0 },
+//           { "RskNo": 1, "Code": "DISCPERC", "Description": "DISCPERC", "Type": "OD", "BOValue": -65.00, "DBValue": 0 }
+//         ]
+//       },
+//       "VehicleIDV": 662299,
+//       "AppliedDiscount": "",
+//       "ProductUINNo": ""
+//     }
+//   }
+// }
 
-    console.log(internalData,"nbnbbhbhb")
+
+
+    // console.log(internalData,"nbnbbhbhb")
     const schemaRes = await this.safeCall<SchemaResponse>(
       () =>
         mappings.dataDirection === "request"

@@ -251,21 +251,66 @@ function resolveConditionalLogic(
 /* =========================
    TRANSFORM FUNCTION
 ========================= */
-function applyTransformFn(value: any, transformFn?: string): any {
+function applyTransformFn(value: any, transformFn?: string | { type: string, format?: string }): any {
   if (value === null || value === undefined || !transformFn) return value;
+  if (typeof transformFn === 'string') {
+    switch (transformFn) {
+      case 'to_upper': return typeof value === 'string' ? value.toUpperCase() : value;
+      case 'to_lower': return typeof value === 'string' ? value.toLowerCase() : value;
+      case 'trim': return typeof value === 'string' ? value.trim() : value;
+      case 'number': return Number(value);
+      case 'string': return String(value);
+      default: return value;
+    }
+  } else if (typeof transformFn === 'object') {
+    switch (transformFn.type) {
+      case 'date_format':
+        return formatDate(value, transformFn.format); 
+      default:
+        return value;
+    }
+  }
 
-  switch (transformFn) {
-    case 'to_upper':
-      return typeof value === 'string' ? value.toUpperCase() : value;
-    case 'to_lower':
-      return typeof value === 'string' ? value.toLowerCase() : value;
-    case 'trim':
-      return typeof value === 'string' ? value.trim() : value;
-    case 'number':
-      return Number(value);
-    case 'string':
-      return String(value);
+  return value;
+}
+
+function formatDate(value: any, format?: string): string | null {
+  if (!value) return null;
+
+  let date: Date;
+
+  // If value is already a Date
+  if (value instanceof Date) {
+    date = value;
+  } else if (typeof value === 'string') {
+    // Detect DD/MM/YYYY
+    const parts = value.split('/');
+    if (parts.length === 3 && parts[2].length === 4) {
+      // DD/MM/YYYY
+      const day = parseInt(parts[0], 10);
+      const month = parseInt(parts[1], 10) - 1; // month is 0-indexed
+      const year = parseInt(parts[2], 10);
+      date = new Date(year, month, day);
+    } else {
+      // fallback for other formats
+      date = new Date(value);
+    }
+  } else {
+    return null;
+  }
+
+  if (isNaN(date.getTime())) return null;
+
+  const pad = (n: number) => n.toString().padStart(2, '0');
+
+  switch (format) {
+    case 'YYYY-MM-DD':
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    case 'DD/MM/YYYY':
+      return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+    case 'MM-DD-YYYY':
+      return `${pad(date.getMonth() + 1)}-${pad(date.getDate())}-${date.getFullYear()}`;
     default:
-      return value;
+      return date.toISOString();
   }
 }
