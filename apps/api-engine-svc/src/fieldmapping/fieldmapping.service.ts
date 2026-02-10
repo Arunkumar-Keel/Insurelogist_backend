@@ -355,7 +355,6 @@ private async getInsurerName(gInsurerId: string): Promise<string | null> {
             }),
           );
       }
-      console.log(field,"fieldddd")
       return this.fieldMappingResponse(field);
 
     } catch (error) {
