@@ -973,6 +973,14 @@ export class MmvService {
     }
   }
 
+  private normalizeForSearch(s: string): string {
+    return (s || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9 ]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
   async createVariant(payload: { meta?: any } & CreateVariantDto) {
     const { meta, ...dto } = payload;
     try {
@@ -1046,8 +1054,11 @@ export class MmvService {
       // Generate normalized MMV
       const makeName = motorModel.make?.name || '';
       const modelName = motorModel.name;
-      const normalizedMmv = [makeName, modelName, dto.name, bodyStyle?.name].filter(Boolean).join(' ');
+      const rawMmv = [makeName, modelName, dto.name, bodyStyle?.name]
+        .filter(Boolean)
+        .join(' ');
 
+      const normalizedMmv = this.normalizeForSearch(rawMmv);
       const variantData: any = {
         name: dto.name,
         launchYear: dto.launchYear,
@@ -1268,8 +1279,8 @@ export class MmvService {
       const makeName = motorModel.make?.name || '';
       const modelName = motorModel.name;
       const variantName = dto.name || existing.name;
-      const normalizedMmv = `${makeName} ${modelName} ${variantName}`.trim();
-
+      const rawMmv = `${makeName} ${modelName} ${variantName}`.trim();
+      const normalizedMmv = this.normalizeForSearch(rawMmv);
       // Prepare update data
       const updateData: any = {
         ...(dto.name && { name: dto.name }),
@@ -1551,7 +1562,6 @@ export class MmvService {
   ORDER BY score DESC
   LIMIT $2;
 `;
-
     const rows: any[] = await this.prisma.$queryRawUnsafe(
       sql,
       normalized,

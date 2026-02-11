@@ -28,6 +28,60 @@ export class RcService {
       createdAt: rc.createdAt,
     };
   }
+  private extractModelAndVariant(modelRaw?: string): {
+    model?: string;
+    variant?: string;
+  } {
+    if (!modelRaw) return {};
+
+    const cleaned = modelRaw.trim().toLowerCase();
+
+    // Split by space
+    const parts = cleaned.split(/\s+/);
+
+    if (parts.length === 1) {
+      return {
+        model: this.capitalize(parts[0]),
+      };
+    }
+
+    // First word = model
+    const model = this.capitalize(parts[0]);
+
+    // Rest = variant
+    const variant = parts
+      .slice(1)
+      .map(p => this.capitalize(p))
+      .join(' ');
+
+    return { model, variant };
+  }
+
+  private capitalize(word: string): string {
+    return word.charAt(0).toUpperCase() + word.slice(1);
+  }
+
+  private cleanMakeName(make?: string): string | undefined {
+    if (!make) return undefined;
+
+    let cleaned = make.toLowerCase();
+
+    cleaned = cleaned.replace(
+      /\b(ltd|limited|pvt|private|inc|corp|corporation|motors|motor|auto|cars|india|co|company|llp)\b/g,
+      ''
+    );
+
+    cleaned = cleaned.replace(/[&]/g, ' ');
+    cleaned = cleaned.replace(/\s+/g, ' ').trim();
+
+    if (!cleaned) return undefined;
+
+    return cleaned
+      .split(' ')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ');
+  }
+
 
   private normalizeForSearch(s: string): string {
     return (s || "")
@@ -81,6 +135,8 @@ export class RcService {
     });
   }
 
+
+
   async createRto(payload: { meta?: any } & RawRCDto) {
     const { meta, ...dto } = payload;
     try {
@@ -104,10 +160,77 @@ export class RcService {
       }
       const rcResponse = await this.externalRcApiService.fetchRc(dto.registrationNo);
       const rcData = rcResponse?.data ?? {};
-      // const rcData = { "rc_blacklist_status": null, "body_type_description": "SEDAN", "rc_chassis_number": "MAKDF559EP4401042", "father_name": "PRABAKARAN", "financer": "BANK OF BARODA", "insurance": { "company": "IFFCO Tokio General Insurance Co. Ltd.", "expiry_date": "06-Jun-2026", "policy_number": "83185473" }, "national_permit_expiry_date": "", "national_permit_issued_by": "", "national_permit_number": "", "norms_description": "BHARAT STAGE VI", "vehicle_owner_number": "1", "user_permanent_address": "Chennai, 600097", "rc_engine_number": "L12B47818095", "rc_expiry_date": "08-Jun-2038", "rc_fit_upto": "", "rc_noc_details": "BHARAT STAGE VI", "rc_permit_expiry_date": "", "rc_permit_issued_date": "", "rc_permit_number": "", "rc_permit_start_date": "", "rc_permit_type": "", "rc_pucc_expiry_date": "08-Jun-2024", "rc_pucc_no": "Newv4", "rc_registration_date": "09-Jun-2023", "rc_registration_location": "SHOLINGANALLUR RTO, Tamil Nadu", "rc_registration_number": "TN14AE1109", "rc_state_code": "TN", "rc_status": "ACTIVE", "rc_status_as_on": "", "rc_tax_upto": "", "rc_source": "", "user_name": "RAVISHANKAR P", "user_present_address": "Chennai, 600097 Tamil Nadu ", "vehicle_category": "LMV", "vehicle_class_description": "Motor Car(LMV)(LMV)", "vehicle_color": "LUNAR SILVER METALLI", "vehicle_cubic_capacity": "1199", "vehicle_fuel_description": "PETROL", "vehicle_gross_weight": "1309", "vehicle_make_model": "AMAZE RDE VX MT (I-VTEC)", "vehicle_maker_description": "HONDA CARS INDIA LTD", "vehicle_manufactured_date": "5/2023", "vehicle_number_of_cylinders": "4", "vehicle_seating_capacity": "5", "vehicle_sleeper_capacity": "0", "vehicle_stand_capacity": "0", "vehicle_unladen_weight": "934", "vehicle_wheelbase": "2470", "vehicle_type": "", "rc_commercial_status": "", "rc_rto_code": "TN-14", "vehicle_financed": "", "month_year_remaining_for_insurance_exp": "", "insurance_expired": "06-Jun-2026", "vehicle_fitness_expired": "", "vehicle_age": "2 years 7 months", "city": "", "state": "Tamil Nadu", "vehicle_category_description": "LMV", "invoice_info": { "purchase_date": "", "purchase_amount": "", "dealer_name": "", "dealer_address": "" } }
-      const alias = await this.resolveAlias(rcData.vehicle_make_model);
+      // const rcData =
+      // {
+      //   "client_id": "rc_HmzcKKTqmUuLshDbVRHn",
+      //   "rc_number": "TN02BA5197",
+      //   "fit_up_to": "2029-10-23",
+      //   "registration_date": "2014-10-24",
+      //   "owner_name": "SRINIVASAN R",
+      //   "father_name": "",
+      //   "present_address": "O NO 5 N NO 8, THIRUVADUDURAI ADHINAM STREET, ARUMBAKKAM CHENNAI, , Tamil Nadu, 600106",
+      //   "permanent_address": "O NO 5 N NO 8, THIRUVADUDURAI ADHINAM STREET, ARUMBAKKAM CHENNAI, , Tamil Nadu, 600106",
+      //   "mobile_number": "",
+      //   "vehicle_category": "2WN",
+      //   "vehicle_chasi_number": "MD2A57BZ2EWC19120",
+      //   "vehicle_engine_number": "PAZWEC03998",
+      //   "maker_description": "BAJAJ AUTO LTD",
+      //   "maker_model": "DISCOVER 125",
+      //   "body_type": "SOLO WITH PILLION",
+      //   "fuel_type": "PETROL",
+      //   "color": "RED",
+      //   "norms_type": "Not Available",
+      //   "financer": "HDFC BANK LTD",
+      //   "financed": true,
+      //   "insurance_company": "Acko General Insurance Limited",
+      //   "insurance_policy_number": "ABTA00454639505/00",
+      //   "insurance_upto": "2022-12-14",
+      //   "manufacturing_date": "7/2014",
+      //   "manufacturing_date_formatted": "2014-07",
+      //   "registered_at": "RTO CHENNAI (NORTH WEST), Tamil Nadu",
+      //   "latest_by": "2026-02-11",
+      //   "less_info": true,
+      //   "tax_upto": "2029-10-23",
+      //   "tax_paid_upto": "2029-10-23",
+      //   "cubic_capacity": "124.00",
+      //   "vehicle_gross_weight": "119",
+      //   "no_cylinders": "1",
+      //   "seat_capacity": "2",
+      //   "sleeper_capacity": "0",
+      //   "standing_capacity": "0",
+      //   "wheelbase": "1305",
+      //   "unladen_weight": "119",
+      //   "vehicle_category_description": "M-Cycle/Scooter(2WN)",
+      //   "pucc_number": "",
+      //   "pucc_upto": null,
+      //   "permit_number": "",
+      //   "permit_issue_date": null,
+      //   "permit_valid_from": null,
+      //   "permit_valid_upto": null,
+      //   "permit_type": "",
+      //   "national_permit_number": "",
+      //   "national_permit_upto": null,
+      //   "national_permit_issued_by": null,
+      //   "non_use_status": null,
+      //   "non_use_from": null,
+      //   "non_use_to": null,
+      //   "blacklist_status": "",
+      //   "noc_details": "",
+      //   "owner_number": "1",
+      //   "rc_status": "ACTIVE",
+      //   "masked_name": false,
+      //   "challan_details": null,
+      //   "variant": null,
+      //   "rto_code": "",
+      //   "response_metadata": {
+      //       "masked_chassis": false,
+      //       "masked_engine": false,
+      //       "masked_owner_name": false
+      //   }
+      // }
+      const alias = await this.resolveAlias(rcData.maker_model);
       if (!alias) {
-        this.logger.warn({ msg: 'Vehicle alias not found', vehicle: rcData.vehicle_make_model });
+        this.logger.warn({ msg: 'Vehicle alias not found', vehicle: rcData.maker_model });
       }
       const newRc = await this.repo.create<RawRC, Partial<RawRC>>('rawRc', {
         registrationNo: dto.registrationNo,
@@ -121,81 +244,161 @@ export class RcService {
       let mVariantName: string | undefined;
 
 
-      const vehicleQuery = rcData.vehicle_make_model?.trim();
-      const normalizedQuery = this.normalizeForSearch(vehicleQuery);
+      // const vehicleQuery = rcData.vehicle_make_model?.trim();
+      // const normalizedQuery = this.normalizeForSearch(vehicleQuery);
+      const cleanMake = this.cleanMakeName(rcData.maker_description);
 
+      const { model: cleanModel, variant: cleanVariant } =
+        this.extractModelAndVariant(rcData.maker_model);
       const vehicleData: Partial<RcVehicle> = {
         registrationNo: dto.registrationNo,
         rawRcId: newRc.id,
 
-        // Owner & address
-        ownerName: rcData.user_name,
-        fatherName: rcData.father_name,
-        permanentAddress: rcData.user_permanent_address,
-        presentAddress: rcData.user_present_address,
+        /* ---------------- Owner ---------------- */
+        ownerName: rcData.owner_name,
+        fatherName: rcData.father_name || undefined,
+        permanentAddress: rcData.permanent_address,
+        presentAddress: rcData.present_address,
 
-        // Registration & RTO
-        registrationDate: rcData.rc_registration_date ? new Date(rcData.rc_registration_date) : undefined,
-        registrationLocation: rcData.rc_registration_location,
-        rtoCodeExternal: rcData.rc_rto_code,
-        stateCode: rcData.rc_state_code,
-        stateName: rcData.state,
+        /* ---------------- Registration ---------------- */
+        registrationDate: rcData.registration_date
+          ? new Date(rcData.registration_date)
+          : undefined,
 
-        // Normalized internal MMV codes (parsed from our master data)
-        mMakeName: mMakeName,
-        mModelName: mModelName,
-        mVariantName: mVariantName,
+        registrationLocation: rcData.registered_at,
+        rtoCodeExternal: rcData.rto_code || undefined,
 
-        // Vahan labels (original from RC data)
-        makeNameVahan: rcData.vehicle_maker_description,
-        modelNameVahan: rcData.vehicle_make_model,
-        bodyTypeDescription: rcData.body_type_description,
-        fuelDescription: rcData.vehicle_fuel_description,
-        vehicleType: rcData.vehicle_type,
+        // stateName: rcData.registered_at?.includes(',')
+        //   ? rcData.registered_at.split(',').pop()?.trim()
+        //   : undefined,
+
+        /* ---------------- Make / Model ---------------- */
+        makeNameVahan: rcData.maker_description,
+        modelNameVahan: rcData.maker_model,
+        mMakeName: cleanMake,
+        mModelName: cleanModel,
+        mVariantName: rcData.variant ?? cleanVariant,
+        /* ---------------- Vehicle Details ---------------- */
+        bodyTypeDescription: rcData.body_type,
+        fuelDescription: rcData.fuel_type,
         vehicleCategory: rcData.vehicle_category,
-        vehicleClassDescription: rcData.vehicle_class_description,
-        vehicleColor: rcData.vehicle_color,
+        vehicleClassDescription: rcData.vehicle_category_description,
+        vehicleColor: rcData.color,
 
-        // Specs
-        manufactureMonth: rcData.vehicle_manufactured_date ? parseInt(rcData.vehicle_manufactured_date.split('/')[0]) : undefined,
-        manufactureYear: rcData.vehicle_manufactured_date ? parseInt(rcData.vehicle_manufactured_date.split('/')[1]) : undefined,
-        cubicCapacity: rcData.vehicle_cubic_capacity ? parseInt(rcData.vehicle_cubic_capacity) : undefined,
-        grossWeight: rcData.vehicle_gross_weight ? parseInt(rcData.vehicle_gross_weight) : undefined,
-        unladenWeight: rcData.vehicle_unladen_weight ? parseInt(rcData.vehicle_unladen_weight) : undefined,
-        wheelbase: rcData.vehicle_wheelbase ? parseInt(rcData.vehicle_wheelbase) : undefined,
-        seatingCapacity: rcData.vehicle_seating_capacity ? parseInt(rcData.vehicle_seating_capacity) : undefined,
-        sleeperCapacity: rcData.vehicle_sleeper_capacity ? parseInt(rcData.vehicle_sleeper_capacity) : undefined,
-        standCapacity: rcData.vehicle_stand_capacity ? parseInt(rcData.vehicle_stand_capacity) : undefined,
-        numberOfCylinders: rcData.vehicle_number_of_cylinders ? parseInt(rcData.vehicle_number_of_cylinders) : undefined,
+        /* ---------------- Manufacturing ---------------- */
+        manufactureMonth: rcData.manufacturing_date
+          ? parseInt(rcData.manufacturing_date.split('/')[0])
+          : undefined,
 
-        // Engine / chassis
-        engineNumber: rcData.rc_engine_number,
-        chassisNumber: rcData.rc_chassis_number,
+        manufactureYear: rcData.manufacturing_date
+          ? parseInt(rcData.manufacturing_date.split('/')[1])
+          : undefined,
 
-        // Insurance (from RC)
-        insuranceCompany: rcData.insurance?.company,
-        insurancePolicyNumber: rcData.insurance?.policy_number,
-        insuranceExpiryDate: rcData.insurance?.expiry_date ? new Date(rcData.insurance.expiry_date) : undefined,
+        /* ---------------- Technical Specs ---------------- */
+        cubicCapacity: rcData.cubic_capacity
+          ? parseFloat(rcData.cubic_capacity)
+          : undefined,
 
-        // Fitness / PUCC
-        rcExpiryDate: rcData.rc_expiry_date ? new Date(rcData.rc_expiry_date) : undefined,
-        rcFitUpto: rcData.rc_fit_upto ? new Date(rcData.rc_fit_upto) : undefined,
-        pucNo: rcData.rc_pucc_no,
-        pucExpiryDate: rcData.rc_pucc_expiry_date ? new Date(rcData.rc_pucc_expiry_date) : undefined,
+        grossWeight: rcData.vehicle_gross_weight
+          ? parseInt(rcData.vehicle_gross_weight)
+          : undefined,
 
-        // Status / misc
+        unladenWeight: rcData.unladen_weight
+          ? parseInt(rcData.unladen_weight)
+          : undefined,
+
+        wheelbase: rcData.wheelbase
+          ? parseInt(rcData.wheelbase)
+          : undefined,
+
+        seatingCapacity: rcData.seat_capacity
+          ? parseInt(rcData.seat_capacity)
+          : undefined,
+
+        sleeperCapacity: rcData.sleeper_capacity
+          ? parseInt(rcData.sleeper_capacity)
+          : undefined,
+
+        standCapacity: rcData.standing_capacity
+          ? parseInt(rcData.standing_capacity)
+          : undefined,
+
+        numberOfCylinders: rcData.no_cylinders
+          ? parseInt(rcData.no_cylinders)
+          : undefined,
+
+        /* ---------------- Engine / Chassis ---------------- */
+        engineNumber: rcData.vehicle_engine_number,
+        chassisNumber: rcData.vehicle_chasi_number,
+
+        /* ---------------- Insurance ---------------- */
+        insuranceCompany: rcData.insurance_company,
+        insurancePolicyNumber: rcData.insurance_policy_number,
+        insuranceExpiryDate: rcData.insurance_upto
+          ? new Date(rcData.insurance_upto)
+          : undefined,
+
+        /* ---------------- Fitness / Tax ---------------- */
+        rcFitUpto: rcData.fit_up_to
+          ? new Date(rcData.fit_up_to)
+          : undefined,
+
+        rcExpiryDate: rcData.tax_upto
+          ? new Date(rcData.tax_upto)
+          : undefined,
+
+        /* ---------------- PUCC ---------------- */
+        pucNo: rcData.pucc_number,
+        pucExpiryDate: rcData.pucc_upto
+          ? new Date(rcData.pucc_upto)
+          : undefined,
+
+        /* ---------------- Status ---------------- */
         rcStatus: rcData.rc_status,
-        // blacklistStatus: rcData.rc_blacklist_status,
-        normsDescription: rcData.norms_description,
+        normsDescription: rcData.norms_type,
         financerName: rcData.financer,
-        vehicleAgeText: rcData.vehicle_age,
 
-        // Extra data
-        extra: rcData.invoice_info || {},
+        extra: {
+          clientId: rcData.client_id,
+          ownerNumber: rcData.owner_number,
+          financed: rcData.financed,
+          mobileNumber: rcData.mobile_number,
+          latestUpdatedAt: rcData.latest_by,
+          lessInfo: rcData.less_info,
+          taxPaidUpto: rcData.tax_paid_upto,
+
+          permitDetails: {
+            permitNumber: rcData.permit_number,
+            permitIssueDate: rcData.permit_issue_date,
+            permitValidFrom: rcData.permit_valid_from,
+            permitValidUpto: rcData.permit_valid_upto,
+            permitType: rcData.permit_type,
+          },
+
+          nationalPermitDetails: {
+            number: rcData.national_permit_number,
+            upto: rcData.national_permit_upto,
+            issuedBy: rcData.national_permit_issued_by,
+          },
+
+          nonUseDetails: {
+            status: rcData.non_use_status,
+            from: rcData.non_use_from,
+            to: rcData.non_use_to,
+          },
+
+          blacklistStatus: rcData.blacklist_status,
+          nocDetails: rcData.noc_details,
+          variant: rcData.variant,
+          challanDetails: rcData.challan_details,
+          responseMetadata: rcData.response_metadata,
+        },
 
         isActive: dto.isActive ?? true,
         createdBy: meta?.createdBy,
       };
+
+
 
       const createdVehicle = await this.repo.create<RcVehicle, Partial<RcVehicle>>('RcVehicle', vehicleData);
 
@@ -205,15 +408,16 @@ export class RcService {
         vehicleId: createdVehicle.id,
         mmv: {
           normalized: {
-            make: mMakeName,
-            model: mModelName,
-            variant: mVariantName,
+            make: cleanMake,
+            model: cleanModel,
+            variant: rcData.variant ?? cleanVariant,
           },
           vahan: {
-            make: rcData.vehicle_maker_description,
-            model: rcData.vehicle_make_model,
+            make: rcData.maker_description,
+            model: rcData.maker_model,
           },
         },
+
       });
       await this.auditHelper
         .log({
