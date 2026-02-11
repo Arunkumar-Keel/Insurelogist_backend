@@ -112,4 +112,37 @@ export class WorkflowBindingController {
     };
   }
 
+
+  @GrpcMethod('OrchestrationService', 'GetWorkflowBindingData')
+async getWorkflowBindingData(payload: { 
+  bindingTypeId: string,
+  page?: number,
+  limit?: number,
+  sortBy?: string,
+  sortOrder?: 'asc' | 'desc',
+  searchTerm?: string,
+  dropdown?: boolean
+}) {
+  const { bindingTypeId, page = 1, limit = 10, sortBy, sortOrder, searchTerm, dropdown = false } = payload;
+
+  const workflowBinding = await this.workflowBindingService.getWorkflowBindingData(bindingTypeId, {
+    page,
+    limit,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+  });
+
+  return {
+    bindingTypeId: workflowBinding.bindingTypeId,
+    code: workflowBinding.code,
+    items: workflowBinding.items,
+    total: workflowBinding.total,
+    page: workflowBinding.page,
+    limit: workflowBinding.limit,
+    totalPages: workflowBinding.totalPages,
+  };
+}
+
 }
