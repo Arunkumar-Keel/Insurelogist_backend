@@ -11,17 +11,12 @@ export class ApiOperationController {
   async createApiOperation(data: any & { meta?: any }) {
     const parsedData = {
       ...data,
-      headersConfig: data.headersConfig ? JSON.parse(data.headersConfig) : {},
-      reqTemplate: data.reqTemplate ? JSON.parse(data.reqTemplate) : {},
-
-
+      headersConfig: data.headersConfig ? JSON.parse(data.headersConfig) : {}
     };
     const apiOperation = await this.apiOperationService.createApiOperation(parsedData);
     const response = {
       ...apiOperation,
-      headersConfig: JSON.stringify(apiOperation.headersConfig),
-      reqTemplate: JSON.stringify(apiOperation.reqTemplate),
-
+      headersConfig: JSON.stringify(apiOperation.headersConfig)
     };
 
     return response;
@@ -35,9 +30,7 @@ export class ApiOperationController {
     if (!apiOperation) return apiOperation;
     return {
       ...apiOperation,
-      headersConfig: JSON.stringify(apiOperation.headersConfig),
-      reqTemplate: JSON.stringify(apiOperation.reqTemplate),
-
+      headersConfig: JSON.stringify(apiOperation.headersConfig)
     };
   };
 
@@ -52,8 +45,6 @@ export class ApiOperationController {
     return {
       ...apiOperation,
       headersConfig: JSON.stringify(apiOperation.headersConfig),
-      reqTemplate: JSON.stringify(apiOperation.reqTemplate),
-
     };
   };
 
@@ -66,9 +57,7 @@ export class ApiOperationController {
     }
     return {
       ...apiOperation,
-      headersConfig: JSON.stringify(apiOperation.headersConfig),
-      reqTemplate: JSON.stringify(apiOperation.reqTemplate),
-
+      headersConfig: JSON.stringify(apiOperation.headersConfig)
     };
   };
 
@@ -78,18 +67,14 @@ export class ApiOperationController {
     const { id, meta, ...dto } = data;
     const parsedDto = {
       ...dto,
-      headersConfig: typeof dto.headersConfig === 'string' ? JSON.parse(dto.headersConfig) : dto.headersConfig,
-      reqTemplate: typeof dto.reqTemplate === 'string' ? JSON.parse(dto.reqTemplate) : dto.reqTemplate,
-
+      headersConfig: typeof dto.headersConfig === 'string' ? JSON.parse(dto.headersConfig) : dto.headersConfig
     };
 
     const apiOperation = await this.apiOperationService.updateApiOperation(id, parsedDto, meta);
 
     return {
       ...apiOperation,
-      headersConfig: typeof apiOperation.headersConfig === 'object' ? JSON.stringify(apiOperation.headersConfig) : apiOperation.headersConfig,
-      reqTemplate: typeof apiOperation.reqTemplate === 'object' ? JSON.stringify(apiOperation.reqTemplate) : apiOperation.reqTemplate,
-
+      headersConfig: typeof apiOperation.headersConfig === 'object' ? JSON.stringify(apiOperation.headersConfig) : apiOperation.headersConfig
     };
   }
 
@@ -142,9 +127,8 @@ export class ApiOperationController {
 
     const items = result.items.map(apiOperation => ({
       ...apiOperation,
-      headersConfig: JSON.stringify(apiOperation?.headersConfig ?? {}),
-      reqTemplate: JSON.stringify(apiOperation?.reqTemplate ?? {}),
-    }));
+      headersConfig: JSON.stringify(apiOperation?.headersConfig ?? {})
+        }));
 
     return {
       items: items,

@@ -33,11 +33,8 @@ export class ApiOperationController {
       ...field,
       headersConfig: typeof field.headersConfig === 'string'
         ? JSON.parse(field.headersConfig)
-        : field.headersConfig,
-      reqTemplate: typeof field.reqTemplate === 'string'
-        ? JSON.parse(field.reqTemplate)
-        : field.reqTemplate,
-    };
+        : field.headersConfig
+          };
     return ResponseFactory.created(parsedResponse, ResponseMessages.API_OPERATION.CREATE_SUCCESS);
   }
 
@@ -60,11 +57,7 @@ export class ApiOperationController {
       ...apioperation,
       headersConfig: typeof apioperation.headersConfig === 'string'
         ? JSON.parse(apioperation.headersConfig)
-        : apioperation.headersConfig,
-      reqTemplate: typeof apioperation.reqTemplate === 'string'
-        ? JSON.parse(apioperation.reqTemplate)
-        : apioperation.reqTemplate,
-
+        : apioperation.headersConfig
     }, ResponseMessages.API_OPERATION.FETCH_SUCCESS);
   }
   @Put("api-engine/api-operation/:id")
@@ -93,12 +86,7 @@ export class ApiOperationController {
       headersConfig:
         typeof dto.headersConfig === "string"
           ? JSON.parse(dto.headersConfig)
-          : dto.headersConfig,
-      reqTemplate:
-        typeof dto.reqTemplate === "string"
-          ? JSON.parse(dto.reqTemplate)
-          : dto.reqTemplate,
-
+          : dto.headersConfig
     };
 
     const field = await this.apiOperationService.updateApiOperation(
@@ -111,12 +99,7 @@ export class ApiOperationController {
       headersConfig:
         typeof field.headersConfig === "string"
           ? JSON.parse(field.headersConfig)
-          : field.headersConfig,
-      reqTemplate:
-        typeof field.reqTemplate === "string"
-          ? JSON.parse(field.reqTemplate)
-          : field.reqTemplate,
-
+          : field.headersConfig
     };
 
     return ResponseFactory.success(
@@ -170,11 +153,7 @@ export class ApiOperationController {
       ...apioperation,
       headersConfig: typeof apioperation.headersConfig === 'string'
         ? JSON.parse(apioperation.headersConfig)
-        : apioperation.headersConfig,
-      reqTemplate: typeof apioperation.reqTemplate === 'string'
-        ? JSON.parse(apioperation.reqTemplate)
-        : apioperation.reqTemplate,
-
+        : apioperation.headersConfig
     }));
     return ResponseFactory.success(
       {
