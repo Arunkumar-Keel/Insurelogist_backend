@@ -23,6 +23,7 @@ rpc GetWorkflowBinding(GetRequest) returns (WorkflowBindingResponse);
 rpc UpdateWorkflowBinding(updateWorkflowBindingRequest) returns (WorkflowBindingResponse);
 rpc DeleteWorkflowBinding(DeleteRequest) returns (Empty);
 rpc ListWorkflowBinding(ListWorkflowBindingRequest) returns (WorkflowBindingListResponse);
+rpc GetWorkflowBindingData(GetWorkflowBindingRequest) returns (GetWorkflowBindingDataResponse);
 
 
 rpc CreateWorkflowStep(CreateWorkflowStepRequest) returns (WorkflowStep);
@@ -1121,7 +1122,24 @@ message CreateVaahan{
   string workflowInstanceId=1;
   string workflowDictionaryId=2;
 }
-
+message GetWorkflowBindingRequest{
+  string bindingTypeId=1;
+ optional  int32 page = 2;
+ optional int32 limit = 3;
+ optional string sortBy = 4;
+  optional string sortOrder = 5;
+  optional bool dropdown = 6;
+  optional string searchTerm = 7;
+}
+message GetWorkflowBindingDataResponse {
+  string bindingTypeId = 1;
+  string code = 2;
+  repeated bindingData items = 3;
+  int32 total = 4;
+  int32 page = 5;
+  int32 limit = 6;
+  int32 totalPages = 7;
+}
 message GetRcVehicleResponse {
   string id = 1;
   string registrationNo = 2;

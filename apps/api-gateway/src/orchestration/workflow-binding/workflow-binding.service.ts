@@ -17,6 +17,13 @@ interface IApiEngineServiceGrpc {
         currentPage: number;
         page: number;
     }>;
+    getWorkflowBindingData(data: { bindingTypeId: string }): Observable<{
+        items: WorkflowBinding[];
+        total: number;
+        currentPage: number;
+        page: number;
+    }>;
+
 }
 @Injectable()
 export class WorkflowBindingService {
@@ -99,5 +106,48 @@ export class WorkflowBindingService {
             limit,
         };
     }
+
+  async getWorkflowBindingData(
+  bindingTypeId: string,
+  pagination: {
+    page?: number;
+    limit?: number;
+    sortBy?: string;
+    sortOrder?: "asc" | "desc";
+    searchTerm?: string;
+    dropdown?: boolean;
+  } = {}
+) {
+  const {
+    page = 1,
+    limit = 10,
+    sortBy = "createdAt",
+    sortOrder = "desc",
+    searchTerm,
+    dropdown = false,
+  } = pagination;
+
+  const grpcPayload: any = {
+    bindingTypeId,
+    page,
+    limit,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+  };
+
+  const res = await firstValueFrom(this.grpcService.getWorkflowBindingData(grpcPayload));
+
+  const total = res.total ?? 0;
+  return {
+    items: res.items || [],
+    total,
+    page: res.page ?? page,
+    totalPages: res.page ? Math.ceil(total / limit) : 0,
+    limit,
+  };
+}
+
 
 }
