@@ -619,4 +619,85 @@ export class WorkflowBindingService {
   }
 
 
+ async getWorkflowBindingData(
+  bindingTypeId: string,
+  options?: {
+    page?: number;
+    limit?: number;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    searchTerm?: string;
+    dropdown?: boolean;
+  }
+) {
+  try {
+    const bindingType = await this.repo.findFirst<OrchestrationKeyValueStore>(
+      "orchestKeyValueStore",
+      { id: bindingTypeId, isDeleted: false }
+    );
+
+    if (!bindingType) {
+      return ResponseFactory.notFound(
+        `BindingType with id ${bindingTypeId} not found`
+      );
+    }
+
+    const code = bindingType.code;
+
+    const grpcMap: Record<
+      string,
+      { service: string; method: string; responseKey: string }
+    > = {
+      API_OPERATION: { service: "api_engine", method: "listApiOperation", responseKey: "apiOperation" },
+      INSURER_REGISTRY: { service: "api_engine", method: "ListInsurerRegistries", responseKey: "insurerRegistry" },
+    };
+
+    const grpcConfig = grpcMap[code];
+
+    if (!grpcConfig) {
+      this.logger.warn(`Unsupported binding type code: ${code}`);
+      return { bindingTypeId, code, items: [], total: 0, page: 1, limit: 10, totalPages: 1 };
+    }
+
+    const data: any = await this.grpc.verify(
+      grpcConfig.service,
+      grpcConfig.method,
+      {
+        page: options?.page,
+        limit: options?.limit,
+        sortBy: options?.sortBy,
+        sortOrder: options?.sortOrder,
+        searchTerm: options?.searchTerm,
+        dropdown: options?.dropdown,
+      },
+      grpcConfig.responseKey,
+      { returnData: true }
+    );
+
+    const items = data?.items ?? data?.[grpcConfig.responseKey] ?? [];
+    const total = data?.total ?? items.length;
+    const page = options?.page ?? 1;
+    const limit = options?.limit ?? 10;
+
+    return {
+      bindingTypeId,
+      code,
+      items,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
+  } catch (error) {
+    this.logger.error({
+      action: "GET_WORKFLOW_BINDING_DATA_BY_TYPE_ERROR",
+      error: error.message,
+      stack: error.stack,
+    });
+    throw error;
+  }
+}
+
+
+
 }

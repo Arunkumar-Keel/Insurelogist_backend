@@ -7,6 +7,7 @@ import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { ApiOperationRelation, ApiOperationValue } from './interface/api-operation.interface';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
+import { log } from 'console';
 
 @Injectable()
 export class ApiOperationService {
@@ -46,7 +47,7 @@ export class ApiOperationService {
       responseSchemaId: item?.responseSchemaId,
       notificationSchemaId: item?.notificationSchemaId,
       headersConfig: item.headersConfig ? JSON.stringify(item.headersConfig) : null,
-      reqTemplate: item.reqTemplate ? JSON.stringify(item.reqTemplate) : null,
+      reqTemplate: item.reqTemplate ,
 
 
       httpMethod: item.httpMethod
@@ -119,6 +120,7 @@ export class ApiOperationService {
         this.logger.warn(`ApiOperation already exists for apiRegistryId: ${dto.apiRegistryId}, apiEndpoint: ${dto.apiEndpointId}, operationCode: ${dto.operationCode},protocol: ${dto.protocolId},version: ${dto.version}`);
         return ResponseFactory.conflict(ResponseMessages.API_OPERATION.ALREADY_EXISTS);
       }
+console.log('testtttttttttttt',  dto.reqTemplate);
 
 
       const newApiOperation = await this.repo.create<ApiOperationValue, Partial<ApiOperationValue>>(
@@ -440,20 +442,17 @@ export class ApiOperationService {
           return ResponseFactory.conflict(ResponseMessages.API_OPERATION.ALREADY_EXISTS);
         }
       }
-
+      console.log('dtoooooooooooo', dto);
+      
       const parsedDto: Partial<ApiOperationValue> = {
         ...dto,
         headersConfig:
           typeof dto.headersConfig === 'string'
             ? JSON.parse(dto.headersConfig)
-            : dto.headersConfig,
-
-        reqTemplate:
-          typeof dto.reqTemplate === 'string'
-            ? JSON.parse(dto.reqTemplate)
-            : dto.reqTemplate,
+            : dto.headersConfig
       };
-
+   console.log('parsedDtoparsedDtoparsedDto', parsedDto);
+   
       const updated = await this.repo.update<ApiOperationValue, Partial<ApiOperationValue>>(
         'apiOperation',
         { id },

@@ -14,7 +14,7 @@ export class ApiOperationValue{
     responseSchemaId?:string;
     notificationSchemaId?:string;
     headersConfig?:Record<string, any>;
-    reqTemplate?:Record<string, any>;
+    reqTemplate?:string;
     version:string;
     isActive:boolean;
     isDeleted:boolean;
