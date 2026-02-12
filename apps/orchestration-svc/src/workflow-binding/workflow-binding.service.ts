@@ -58,7 +58,11 @@ export class WorkflowBindingService {
         lastCheckedAt: item?.bindingData?.lastCheckedAt,
         apiRegistryId: item?.bindingData?.apiRegistryId,
         apiEndpointId: item?.bindingData?.apiEndpointId,
-        operationCode: item?.bindingData?.operationCode,
+        name:
+          item?.bindingData?.operationCode ??
+          item?.bindingData?.name ??
+          item?.bindingData?.gInsurerName ??
+          null,
         apiCategoryId: item?.bindingData?.apiCategoryId,
         apiRegistry: item?.bindingData?.apiRegistry ? {
           id: item?.bindingData?.apiRegistry?.id,
@@ -676,7 +680,6 @@ export class WorkflowBindingService {
       );
 
       let items = data?.items ?? data?.[grpcConfig.responseKey] ?? [];
-      console.log(items, "hbbhhbhbhb")
       if (code === "API_OPERATION") {
         items = items.map(({ operationCode, ...rest }: any) => ({
           ...rest,

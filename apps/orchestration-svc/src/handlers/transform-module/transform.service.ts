@@ -487,6 +487,7 @@ console.log(internalData,"internaldataaaa")
         : schemaRes.responseSchemaId || mappings.responseSchemaId;
 
     const schema = await this.safeCall<any>(() => this.getSchema(schemaId), "SCHEMA", schemaId);
+    console.log(schema,"schemaschemaschema")
     if ("stage" in schema) return schema;
 
     if (schema?.jsonSchema && typeof schema.jsonSchema === "string") {
@@ -578,4 +579,6 @@ console.log("FINAL OUTPUT:\n", JSON.stringify(output, null, 2));
 
     return output;
   }
+
+  
 }
