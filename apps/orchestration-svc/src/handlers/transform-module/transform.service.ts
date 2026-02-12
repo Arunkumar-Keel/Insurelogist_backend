@@ -459,7 +459,7 @@ export class TransformService {
 //     }
 //   }
 // }
-
+console.log(internalData,"internaldataaaa")
 
 
     // console.log(internalData,"nbnbbhbhb")
@@ -574,6 +574,7 @@ export class TransformService {
     //   }
     // }
     console.log("FINAL OUTPUT:", output);
+console.log("FINAL OUTPUT:\n", JSON.stringify(output, null, 2));
 
     return output;
   }
