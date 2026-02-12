@@ -464,6 +464,7 @@ message WorkflowBindingResponse{
   product bindingType = 13;
   product environment = 14;
    bindingData bindingData = 15;
+   
 }
 
 message bindingData{
@@ -474,10 +475,20 @@ message bindingData{
  string apiRegistryId=5;
  string apiEndpointId=6;
  string operationCode=7;
- string apiCategoryId=8;
- apiRegistry apiRegistry=9;
- endpoint endpoint=10;
- ParentKeyValue apiCategory=11;
+ string name=8;
+ string apiCategoryId=9;
+ apiRegistry apiRegistry=10;
+ endpoint endpoint=11;
+ ParentKeyValue apiCategory=12;
+  string gProductId = 16;
+  string schemaTypeId = 17;
+  string version = 18;
+  string jsonSchema = 19;
+  string effectiveFrom = 20;
+
+
+  ParentKeyValue product = 24;
+  ParentKeyValue schemaType = 25;
 }
 
 message apiRegistry{
