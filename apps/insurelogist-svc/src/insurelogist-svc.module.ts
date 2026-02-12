@@ -5,10 +5,28 @@ import { CrmModule } from './crm/crm.module';
 import { VerificationModule } from './verification/verification.module';
 import { PrismaModule } from './prisma-service/prisma.module';
 import { RcModule } from './rc/rc.module';
+import { GrpcHealthModule } from '@app/shared/health-check/health-check.module';
+import { ConfigService } from '@nestjs/config';
 
 
 @Module({
-  imports: [CrmModule, VerificationModule,PrismaModule, RcModule],
+  imports: [
+    CrmModule,
+    VerificationModule,
+    PrismaModule,
+    RcModule,
+    GrpcHealthModule.registerAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        port: Number(config.getOrThrow("GRPC_INSURELOGIST_PORT")),
+        serviceName: config.getOrThrow("GRPC_INSURELOGIST_NAME"),
+        // checkIntervalMs: config.get<number>("GRPC_CHECK_INTERVAL"),
+        // maxFailures: config.get<number>("GRPC_MAX_FAILURES"),
+        // timeoutMs: config.get<number>("GRPC_TIMEOUT"),
+        // initialDelayMs: config.get<number>("GRPC_INITIAL_DELAY"),
+      }),
+    }),
+  ],
   controllers: [InsurelogistSvcController],
   providers: [InsurelogistSvcService],
 })

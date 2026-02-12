@@ -14,10 +14,13 @@ import { WorkflowBindingModule } from './workflow-binding/workflow-binding.modul
 import { StatusModule } from './status/status.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { VaahanModule } from './handlers/vaahan-fetch-handler/vaahan.module';
+import { GrpcHealthModule } from '@app/shared/health-check/health-check.module';
+import { ConfigService } from '@nestjs/config';
 
 @Module({
   imports: [
-    ApiCallHandlerModule, AppConfigModule,
+    ApiCallHandlerModule,
+    AppConfigModule,
     workFlowDictionaryModule,
     OrchestrationKeyValueCategoryModule,
     AppLoggerModule,
@@ -29,9 +32,19 @@ import { VaahanModule } from './handlers/vaahan-fetch-handler/vaahan.module';
     WorkflowBindingModule,
     StatusModule,
     PrismaModule,
-    VaahanModule
-
+    VaahanModule,
+    GrpcHealthModule.registerAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        port: Number(config.getOrThrow("GRPC_ORCHESTRATION_SVC_PORT")),
+        serviceName: config.getOrThrow("GRPC_ORCHESTRATION_SVC_NAME"),
+        // checkIntervalMs: config.get<number>("GRPC_CHECK_INTERVAL"),
+        // maxFailures: config.get<number>("GRPC_MAX_FAILURES"),
+        // timeoutMs: config.get<number>("GRPC_TIMEOUT"),
+        // initialDelayMs: config.get<number>("GRPC_INITIAL_DELAY"),
+      }),
+    }),
   ],
   providers: [PrismaService],
 })
-export class OrchestrationModule { }
+export class OrchestrationModule {}
