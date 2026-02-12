@@ -77,16 +77,21 @@ export class MappingHandler {
     const output: any = {};
     const consumedPaths = new Set<string>();
     const fieldDictMap = new Map<string, any>();
+        const sortedMappings = [...mappingRes].sort((a, b) => {
+      // Example: sort by depth of path or specific field priority
+      const aDepth = a.externalFieldPath?.split('.').length || 0;
+      const bDepth = b.externalFieldPath?.split('.').length || 0;
+      return aDepth - bDepth; // Process parent paths first
+    });
     for (const fd of fieldDicts) fieldDictMap.set(fd.id, fd);
 
-    for (const record of mappingRes) {
+    for (const record of sortedMappings) {
       const { fieldId, externalFieldPath, transformFnId, mappingConfig } = record;
       if (!externalFieldPath) continue;
 
       const targetPath = externalFieldPath;
 
       let value = this.extractValue(internalData, externalFieldPath);
-
       if (fieldId && value !== undefined && value !== null && value !== "") {
         const fieldDict = fieldDictMap.get(fieldId);
         if (fieldDict?.dataTypeId) {
@@ -118,7 +123,6 @@ export class MappingHandler {
         );
         if (fnResp?.code) value = await this.dataTransformer.transform(value, fnResp.code, {});
       }
-
       this.setNestedValue(output, targetPath, value ?? "");
       consumedPaths.add(externalFieldPath);
       consumedPaths.add(targetPath);

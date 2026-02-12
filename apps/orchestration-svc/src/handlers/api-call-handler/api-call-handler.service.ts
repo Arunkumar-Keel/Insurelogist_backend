@@ -321,7 +321,10 @@ export class ApiCallHandler implements IApiCallHandler {
 // }
 
 
-      console.log("transformedRequesttransformedRequest", transformedRequest);
+console.log(
+  "transformedRequesttransformedRequest",
+  JSON.stringify(transformedRequest, null, 2)
+);
 
       this.logger.debug(`Transformed request`, {
         inputKeys: Object.keys(workFlowInPut),

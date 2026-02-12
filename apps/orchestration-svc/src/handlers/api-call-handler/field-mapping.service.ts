@@ -30,7 +30,7 @@ export class FieldMappingService {
   ): Promise<Record<string, any>> {
 
     this.logger.error("Transform input debug", {
-  dataType: typeof workFlowInPut,
+  data:  workFlowInPut,
   insurerRegistryId,
   apiCategoryId,
   requestSchemaId
@@ -126,7 +126,7 @@ export class FieldMappingService {
             : config.responseSchemaId,
         inputDataKeys: Object.keys(data),
       });
-
+      
       const mappings = {
         iRegistryId: config.insurerRegistryId,
         apiCategoryId: config.apiCategoryId,
