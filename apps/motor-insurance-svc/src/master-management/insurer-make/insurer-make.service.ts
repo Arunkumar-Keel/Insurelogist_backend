@@ -162,6 +162,35 @@ export class InsurerMakeService {
     }
   }
 
+ async getByInsurerAndMakeId(gInsurerId: string, makeId: string) {
+  try {
+    const make = await this.repo.findFirst("insurerMake", { gInsurerId, mMakeId:makeId });
+
+    // Not found check
+    if (!make) {
+      return ResponseFactory.notFound(
+        `Insurer Make not found for gInsurerId: ${gInsurerId}, mMakeId: ${makeId}`
+      );
+    }
+
+    // Enrich the data
+    const enriched = await this.enrichMake(make);
+
+    // Check if essential fields exist
+    if (!enriched.gInsurerName || !enriched.gVehicleMake) {
+      return ResponseFactory.notFound(
+        `Insurer Make data incomplete for gInsurerId: ${gInsurerId}, mMakeId: ${makeId}`
+      );
+    }
+
+    return enriched;
+  } catch (error) {
+    // Optionally log the error before throwing
+    console.error("Error fetching insurer make:", error);
+    throw error;
+  }
+}
+
   async listMakes(filters: {
     page: number;
     limit: number;

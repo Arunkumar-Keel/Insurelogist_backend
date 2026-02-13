@@ -137,8 +137,6 @@ console.log(
           response.body,
         );
       }
-
-// Response transformation 
       const insurerRegistryId =
         apiOperation?.apiRegistry?.iRegistryId;
       if (!insurerRegistryId) {
@@ -147,6 +145,9 @@ console.log(
         );
       } 
 
+      console.log('response.body response.body',  JSON.stringify(response.body, null, 2));
+      
+      
       // Step 9: Transform Response 
       const transformedResponse =
         await this.fieldMappingService.transformResponse(

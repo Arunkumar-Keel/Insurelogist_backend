@@ -13,7 +13,7 @@
             "skipFiles": [
                 "<node_internals>/**"
             ],
-            "program": "${workspaceFolder}\\apps\\orchestration-svc\\src\\orchestrator-module\\orchestrator.service.ts",
+            "program": "${workspaceFolder}\\apps\\orchestration-svc\\src\\handlers\\transform-module\\transform.service.ts",
             "preLaunchTask": "tsc: build - tsconfig.json",
             "outFiles": [
                 "${workspaceFolder}/dist/**/*.js"

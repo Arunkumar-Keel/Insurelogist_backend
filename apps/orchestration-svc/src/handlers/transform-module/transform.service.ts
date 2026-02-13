@@ -2,15 +2,21 @@ import { Injectable } from "@nestjs/common";
 import { MappingHandler } from "../transform/mapping.handler";
 import {
   parseInput,
+  validateRequiredFields,
 } from "../transform/schema.handler";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 import { DataTransformerService } from "@app/shared/data-transformers/data-tranformer.service";
 import { ValidationHandler } from "../validation-handler/validation.handler";
-
+import moment from "moment"
 /* ======= TYPES ======= */
 interface SchemaResponse {
   requestSchemaId?: string;
   responseSchemaId?: string;
+}
+
+interface SchemaOverlayResponse {
+  baseSchemaId?: string;
+  iRegistryId?: string;
 }
 
 interface KeyValueStoreItem {
@@ -50,7 +56,7 @@ export class TransformService {
   constructor(
     private readonly grpc: DynamicGrpcValidationService,
     private readonly dataTransformer: DataTransformerService,
-    private readonly validator: ValidationHandler
+    private readonly validator: ValidationHandler,
   ) {
     this.mappingHandler = new MappingHandler(
       this.dataTransformer,
@@ -101,6 +107,17 @@ export class TransformService {
     );
   }
 
+  private async getInsurerRegistry(id: string) {
+    return this.grpc.verify(
+      "api_engine",
+      "GetInsurerRegistry",
+      { id },
+      "InsurerRegistry",
+      { returnData: true }
+    );
+  }
+
+
   private async getFieldDictionary(id: string) {
     return this.grpc.verify(
       "api_engine",
@@ -125,15 +142,7 @@ export class TransformService {
     );
   }
 
-  private async getApiEngineKeyValueStore(id: string) {
-    return this.grpc.verify(
-      "api_engine",
-      "getApiEngineKeyValueStore",
-      { id },
-      "getApiEngineKeyValueStore",
-      { returnData: true }
-    );
-  }
+
 
   private async getApiEngineKeyValueStoreKeyName(keyName: string) {
     return this.grpc.verify(
@@ -165,338 +174,233 @@ export class TransformService {
     );
   }
 
+
+
+
+  private async getSchemaOverlay(
+    baseSchemaId: string,
+    iRegistryId: string
+  ) {
+    return this.grpc.verify(
+      "api_engine",
+      "GetSchemaOverlayTransform",
+      { baseSchemaId, iRegistryId },
+      "schemaOverlay",
+      { returnData: true }
+    );
+  }
+
+  private async getgeneralkeyvaluestore(id: string) {
+    return this.grpc.verify(
+      "masters",
+      "GetGeneralKeyValueStore",
+      { id },
+      "general product",
+      { returnData: true }
+    );
+  }
+  // private async getinsurerkeyvaluestore(id: string) {
+  //   return this.grpc.verify(
+  //     "masters",
+  //     "GetKeyValueStore",
+  //     { id },
+  //     "motor product",
+  //     { returnData: true }
+  //   );
+  // }
+  private async getInsurerKeyValueStore(policyTypeId: string, insurerId: string) {
+    return this.grpc.verify(
+      "motor_insurer",
+      "GetInsurerKeyValueByPolicy",
+      { baseKvsId: policyTypeId, insurerId },
+      "insurer product",
+      { returnData: true }
+    );
+  }
+
+  private async getcategory(categoryId: string) {
+    return this.grpc.verify(
+      "masters",
+      "getGeneralKeyValueStoreCategory",
+      { categoryId },
+      "key value store",
+      { returnData: true }
+    );
+  }
+  // ===================== BUILD NESTED OVERLAY =====================
+  private buildNestedOverlay(flatOrder: Record<string, string[]>): any {
+    const result: any = {};
+
+    for (const path of Object.keys(flatOrder)) {
+      const keys = path.split(".");
+      let current = result;
+
+      keys.forEach((key, index) => {
+        if (!current[key]) {
+          current[key] = {};
+        }
+
+        if (index === keys.length - 1) {
+          // Final node → attach __order array
+          current[key].__order = flatOrder[path];
+        } else {
+          current = current[key];
+        }
+      });
+    }
+
+    return result;
+  }
+
+
+
+  // ===================== REORDER FUNCTION =====================
+  private reorderByOverlay(data: any, template: any): any {
+    if (!data || typeof data !== "object") return data;
+
+    if (Array.isArray(data)) {
+      return data.map((item) =>
+        this.reorderByOverlay(item, template)
+      );
+    }
+
+    const ordered: any = {};
+    const orderKeys: string[] = template?.__order || [];
+
+    //  Apply overlay order first
+    for (const key of orderKeys) {
+      if (data.hasOwnProperty(key)) {
+        ordered[key] = this.reorderByOverlay(
+          data[key],
+          template?.[key] || {}
+        );
+      }
+    }
+
+    //  Append remaining keys
+    for (const key of Object.keys(data)) {
+      if (!ordered.hasOwnProperty(key)) {
+        ordered[key] = this.reorderByOverlay(
+          data[key],
+          template?.[key] || {}
+        );
+      }
+    }
+
+    return ordered;
+  }
+
+
+
+
+  /* =======================
+        POLICY DATE HELPERS
+  ======================== */
+  private getPolicyDates(years: number, tpExpiryDate?: string) {
+    const startDate = tpExpiryDate
+      ? moment(tpExpiryDate, "DD-MM-YYYY").add(1, "days")
+      : moment();
+
+    const policyStartDate = startDate.format("DD/MM/YYYY");
+    const policyEndDate = startDate.clone().add(years, "years").subtract(1, "days").format("DD/MM/YYYY");
+
+    return { PolicyStartDate: policyStartDate, PolicyEndDate: policyEndDate };
+  }
+
+  private calculateOneYrPolicyDates(tpExpiryDate?: string) {
+    return this.getPolicyDates(1, tpExpiryDate);
+  }
+
+  private calculateThreeYrPolicyDates(tpExpiryDate?: string) {
+    return this.getPolicyDates(3, tpExpiryDate);
+  }
+
+  private calculateFiveYrPolicyDates(tpExpiryDate?: string) {
+    return this.getPolicyDates(5, tpExpiryDate);
+  }
+
+
+
   /* =======================
         TRANSFORM FUNCTION
   ======================== */
   async transformData(internalData: any, mappings: any) {
- 
-    internalData = parseInput(internalData);
-//     internalData=
-//     {
-//   "Root": {
-//     "Uid": "86519619186768875",
-//     "VendorCode": "Webagg",
-//     "VendorUserId": "Webagg",
-//     "PolicyHeader": {
-//       "PolicyStartDate": "28/03/2025",
-//       "PolicyEndDate": "27/03/2026",
-//       "AgentCode": "60001464",
-//       "BranchCode": "10",
-//       "MajorClass": "MOT",
-//       "ContractType": "FCV",
-//       "METHOD": "ENQ",
-//       "PolicyIssueType": "I",
-//       "PolicyNo": "",
-//       "ClientID": "",
-//       "ReceiptNo": ""
-//     },
-//     "POS_MISP": {
-//       "Type": "",
-//       "PanNo": ""
-//     },
-//     "Client": {
-//       "ClientCategory": "",
-//       "ClientType": "I",
-//       "CreationType": "C",
-//       "Salutation": "",
-//       "FirstName": "",
-//       "LastName": "",
-//       "DOB": "",
-//       "Gender": "",
-//       "MaritalStatus": "",
-//       "Occupation": "",
-//       "PANNo": "",
-//       "GSTIN": "",
-//       "AadharNo": "",
-//       "EIANo": "",
-//       "CKYCNo": "",
-//       "CKYCRefNo": "",
-//       "Address1": {
-//         "AddrLine1": "",
-//         "AddrLine2": "",
-//         "Landmark": "",
-//         "Pincode": "",
-//         "City": "",
-//         "State": "",
-//         "Country": "",
-//         "AddressType": "",
-//         "HomeTelNo": "",
-//         "OfficeTelNo": "",
-//         "FAXNO": "",
-//         "MobileNo": "",
-//         "EmailAddr": ""
-//       },
-//       "Address2": {
-//         "AddrLine1": "",
-//         "AddrLine2": "",
-//         "AddrLine3": "",
-//         "Landmark": "",
-//         "Pincode": "",
-//         "City": "",
-//         "State": "",
-//         "Country": "",
-//         "AddressType": "",
-//         "HomeTelNo": "",
-//         "OfficeTelNo": "",
-//         "FAXNO": "",
-//         "MobileNo": "",
-//         "EmailAddr": ""
-//       },
-//       "VIPFlag": "N",
-//       "VIPCategory": ""
-//     },
-//     "Receipt": {
-//       "UniqueTranKey": "",
-//       "CheckType": "",
-//       "BSBCode": "",
-//       "TransactionDate": "",
-//       "ReceiptType": "",
-//       "Amount": "",
-//       "TCSAmount": "",
-//       "TranRefNo": "",
-//       "TranRefNoDate": "",
-//       "PGType": ""
-//     },
-//     "Risk": {
-//       "RiskType": "FPC",
-//       "Zone": "A",
-//       "Cover": "CO",
-//       "Vehicle": {
-//         "TypeOfVehicle": "",
-//         "VehicleClass": "CB",
-//         "RTOCode": "MH07",
-//         "Make": "5f399a56-26fa-4be5-982c-523d5a057dcb",
-//         "ModelCode": "BA0275",
-//         "RegistrationNo": "",
-//         "RegistrationDate": "27/03/2025",
-//         "ManufacturingYear": "2025",
-//         "FuelType": "L",
-//         "CNGOrLPG": {
-//           "InbuiltKit": "Y",
-//           "IVDOfCNGOrLPG": ""
-//         },
-//         "EngineNo": "",
-//         "ChassiNo": "",
-//         "CubicCapacity": "200",
-//         "SeatingCapacity": "4",
-//         "IDV": "0",
-//         "GrossWeigh": "698",
-//         "CarriageCapacityFlag": "",
-//         "ValidPUC": "N",
-//         "TrailerTowedBy": "",
-//         "TrailerRegNo": "",
-//         "NoOfTrailer": "",
-//         "TrailerValLimPaxIDVDays": "",
-//         "TrailerChassisNo": "",
-//         "TrailerMfgYear": "",
-//         "SchoolBusFlag": "",
-//         "BancaSegment": ""
-//       },
-//       "InterestParty": {
-//         "Code": "",
-//         "BankName": ""
-//       },
-//       "AdditionalBenefit": {
-//         "Discount": "",
-//         "ElectricalAccessoriesValues": "10000",
-//         "NonElectricalAccessoriesValues": "10000",
-//         "FibreGlassTank": "",
-//         "GeographicalArea": "",
-//         "PACoverForUnnamedPassengers": "",
-//         "LegalLiabilitytoPaidDriver": "1",
-//         "LegalLiabilityForOtherEmployees": "",
-//         "LegalLiabilityForNonFarePayingPassengers": "",
-//         "UseForHandicap": "",
-//         "AntiThiefDevice": "",
-//         "NCB": "0",
-//         "RestrictedTPPD": "",
-//         "PrivateCommercialUsage": "",
-//         "CPAYear": "",
-//         "CPADisc": "",
-//         "IMT23": "",
-//         "CPAReq": "Y",
-//         "CPA": {
-//           "CPANomName": "Dummy Name",
-//           "CPANomAge": "30",
-//           "CPANomAgeDet": "Y",
-//           "CPANomPerc": "100",
-//           "CPARelation": "SPOU",
-//           "CPAAppointeeName": "Dummy Name",
-//           "CPAAppointeRel": "WIFE"
-//         },
-//         "NPAReq": "",
-//         "NPA": {
-//           "NPAName": "",
-//           "NPALimit": "",
-//           "NPANomName": "",
-//           "NPANomAge": "",
-//           "NPANomAgeDet": "",
-//           "NPARel": "",
-//           "NPAAppinteeName": "",
-//           "NPAAppinteeRel": ""
-//         },
-//         "ExistingPACover": "N",
-//         "PA": {
-//           "InsurerName": "",
-//           "ExistingPAPolicyNo": "",
-//           "ExistingPASumInsured": "",
-//           "AlternatePolicyExpiryDate": "",
-//           "ValidLicense": ""
-//         },
-//         "ZIMT34ID": ""
-//       },
-//       "AddonReq": "",
-//       "Addon": {
-//         "CoverCode": ""
-//       },
-//       "PreviousTPInsDtls": {
-//         "PreviousInsurer": "",
-//         "TPPolicyNumber": "",
-//         "TPPolicyEffdate": "",
-//         "TPPolicyExpiryDate": ""
-//       },
-//       "PreviousInsDtls": {
-//         "UsedCar": "N",
-//         "UsedCarList": {
-//           "PurchaseDate": "",
-//           "InspectionRptNo": "",
-//           "InspectionDt": ""
-//         },
-//         "RollOver": "N",
-//         "RollOverList": {
-//           "PolicyNo": "",
-//           "InsuredName": "",
-//           "PreviousPolExpDt": "",
-//           "ClientCode": "",
-//           "Address1": "",
-//           "Address2": "",
-//           "Address3": "",
-//           "Address4": "",
-//           "Address5": "",
-//           "PinCode": "400002",
-//           "InspectionRptNo": "",
-//           "InspectionDt": "",
-//           "NCBDeclartion": "",
-//           "ClaimInExpiringPolicy": "",
-//           "NCBInExpiringPolicy": "",
-//           "PreviousPolStartDt": "",
-//           "TypeOfDoc": "",
-//           "NoOfClaims": ""
-//         },
-//         "NewVehicle": "Y",
-//         "NewVehicleList": {
-//           "InspectionRptNo": "",
-//           "InspectionDt": ""
-//         }
-//       },
-//       "ZLLOTFLG": "",
-//       "GARAGE": "",
-//       "ZREFRA": "",
-//       "ZREFRB": "",
-//       "ZIDVBODY": "",
-//       "COVERNT": "",
-//       "CNTISS": "",
-//       "ZCVNTIME": "",
-//       "AddressSeqNo": ""
-//     }
-//   }
-// }
-//  internalData=
-//   {
-//   "Root": {
-//     "Client": {
-//       "Status": "Successful",
-//       "ClientId": "59181900",
-//       "QuotationNo": "0000548206",
-//       "ErrorMessage": ""
-//     },
-//     "Receipt": {
-//       "Status": "Successful",
-//       "ReceiptNo": "",
-//       "ErrorMessage": ""
-//     },
-//     "Policy": {
-//       "Status": "Successful",
-//       "PolicyNo": "",
-//       "ErrorMessage": "Success",
-//       "NewDataSet": {
-//         "Table": [
-//           {
-//             "LdrErrLvl": 0,
-//             "PolNo": "Successful"
-//           }
-//         ],
-//         "Table1": [
-//           { "RskNo": 1, "Code": "IDV", "Description": "IDV", "Type": "OD", "BOValue": 22783.09, "DBValue": 0 },
-//           { "RskNo": 1, "Code": "PrmDue", "Description": "PrmDue", "Type": "OD", "BOValue": 40916.1578, "DBValue": 0 },
-//           { "RskNo": 1, "Code": "STRSA", "Description": "Standalone RSA", "Type": "OD", "BOValue": 250.00, "DBValue": 0 },
-//           { "RskNo": 1, "Code": "OD", "Description": "Less : Total Special Discount", "Type": "OD", "BOValue": 14809.01, "DBValue": 0 },
-//           { "RskNo": 1, "Code": "STZDP", "Description": "Zero Depreciation Cap", "Type": "OD", "BOValue": 2450.51, "DBValue": 0 },
-//           { "RskNo": 1, "Code": "OD", "Description": "Total Basic OD Premium", "Type": "OD", "BOValue": 7974.08, "DBValue": 0 },
-//           { "RskNo": 1, "Code": "PrmDue", "Description": "PrmDue", "Type": "TP", "BOValue": 30285.88, "DBValue": 0 },
-//           { "RskNo": 1, "Code": "ZDCNS", "Description": "Zero Dep. + Consumable", "Type": "OD", "BOValue": 2715.43, "DBValue": 0 },
-//           { "RskNo": 1, "Code": "CNG", "Description": "Total CNG Kit Fittings Premium (IMT25)", "Type": "OD", "BOValue": 400.00, "DBValue": 0 },
-//           { "RskNo": 1, "Code": "ZDCNE", "Description": "Zero Dep.+ Cons + Engi Prote", "Type": "OD", "BOValue": 3179.04, "DBValue": 0 },
-//           { "RskNo": 1, "Code": "ZDCNT", "Description": "Zero Dep. + Consumable + Tyre", "Type": "OD", "BOValue": 3510.18, "DBValue": 0 },
-//           { "RskNo": 1, "Code": "ZDCET", "Description": "Zero Dep.+Cons+Engi Prote+Tyre", "Type": "OD", "BOValue": 3973.79, "DBValue": 0 },
-//           { "RskNo": 1, "Code": "ZCETR", "Description": "Zero Dep+Con+Eng+Tyre+RTI", "Type": "OD", "BOValue": 5099.70, "DBValue": 0 },
-//           { "RskNo": 1, "Code": "STNCB", "Description": "NCB Protection", "Type": "OD", "BOValue": 1721.98, "DBValue": 0 },
-//           { "RskNo": 1, "Code": "STINC", "Description": "Inconvenience Allowance", "Type": "OD", "BOValue": 3400.00, "DBValue": 0 },
-//           { "RskNo": 1, "Code": "Gross Premium", "Description": "Gross Premium", "Type": "OD", "BOValue": 34674.71, "DBValue": 0 },
-//           { "RskNo": 1, "Code": "ServTax", "Description": "ServTax", "Type": "OD", "BOValue": 6241.4478, "DBValue": 0 },
-//           { "RskNo": 1, "Code": "TP", "Description": "Total Basic TP  Premium (TP)", "Type": "TP", "BOValue": 24596.00, "DBValue": 0 },
-//           { "RskNo": 1, "Code": "CNG", "Description": "Total CNG Kit Fittings Premium (IMT25)", "Type": "TP", "BOValue": 180.00, "DBValue": 0 },
-//           { "RskNo": 1, "Code": "CPA", "Description": "CPA", "Type": "TP", "BOValue": 890.00, "DBValue": 0 },
-//           { "RskNo": 1, "Code": "Gross Premium", "Description": "Gross Premium", "Type": "TP", "BOValue": 25666.00, "DBValue": 0 },
-//           { "RskNo": 1, "Code": "ServTax", "Description": "ServTax", "Type": "TP", "BOValue": 4619.88, "DBValue": 0 },
-//           { "RskNo": 1, "Code": "TOTALADDON", "Description": "Total ADDON Premium", "Type": "OD", "BOValue": 26300.63, "DBValue": 0 },
-//           { "RskNo": 1, "Code": "DISCPERC", "Description": "DISCPERC", "Type": "OD", "BOValue": -65.00, "DBValue": 0 }
-//         ]
-//       },
-//       "VehicleIDV": 662299,
-//       "AppliedDiscount": "",
-//       "ProductUINNo": ""
-//     }
-//   }
-// }
-console.log(internalData,"internaldataaaa")
+    let insurer = await this.getInsurerRegistry(mappings.iRegistryId)
+    let insurerId = insurer?.insurerRegistry?.gInsurerId
+    let cover = await this.getInsurerKeyValueStore(internalData?.policyTypeId, insurerId)
+    const coverCode = cover?.code;
+    const business = await this.getInsurerKeyValueStore(internalData?.businessTypeId, insurerId);
+    const businessKeyName = business?.keyName;
+    if (!businessKeyName) throw new Error(`Business type not found for businessTypeId ${internalData?.businessTypeId}`);
 
 
-    // console.log(internalData,"nbnbbhbhb")
-    const schemaRes = await this.safeCall<SchemaResponse>(
-      () =>
-        mappings.dataDirection === "request"
-          ? this.getSchemaResponse(mappings.requestSchemaId, mappings.apiCategoryId)
-          : this.grpc.verify(
-            "api_engine",
-            "getApiSchemaResponse",
-            { responseSchemaId: mappings.responseSchemaId, apiCategoryId: mappings.apiCategoryId },
-            "apiOperation",
-            { returnData: true }
-          ),
-      "SCHEMA",
-      mappings.dataDirection === "request" ? mappings.requestSchemaId : mappings.responseSchemaId
-    );
-    console.log(schemaRes,"nbnbbhbhb")
+    let vehicleType = await this.getInsurerKeyValueStore(internalData?.subproductid, insurerId)
+    let vehicleTypeCode = vehicleType?.code;
+    let contractType;
+    let riskType;
+    let policyDates;
+    let cpaYear;
 
-    if ("stage" in schemaRes) return schemaRes;
-
-    const schemaId =
-      mappings.dataDirection === "request"
-        ? schemaRes.requestSchemaId || mappings.requestSchemaId
-        : schemaRes.responseSchemaId || mappings.responseSchemaId;
-
-    const schema = await this.safeCall<any>(() => this.getSchema(schemaId), "SCHEMA", schemaId);
-    console.log(schema,"schemaschemaschema")
-    if ("stage" in schema) return schema;
-
-    if (schema?.jsonSchema && typeof schema.jsonSchema === "string") {
-      schema.jsonSchema = JSON.parse(schema.jsonSchema);
+    if (vehicleTypeCode === 'O' && coverCode === 'CO') {
+      if (businessKeyName === 'New Business') {
+        policyDates = this.calculateThreeYrPolicyDates(internalData?.tpExpiryDate);
+        contractType = 'P13';
+        riskType = 'F13';
+        cpaYear = 3;
+      } else {
+        policyDates = this.calculateOneYrPolicyDates(internalData?.tpExpiryDate);
+        contractType = 'PPV';
+        riskType = 'FPV';
+        cpaYear = 1;
+      }
+    } else if (vehicleTypeCode === 'O' && coverCode === 'LO') {
+      policyDates = this.calculateOneYrPolicyDates(internalData?.tpExpiryDate);
+      contractType = 'PPV';
+      riskType = 'FPV';
+      cpaYear = 1;
+    } else if (vehicleTypeCode === 'O' && coverCode === 'OD') {
+      policyDates = this.calculateOneYrPolicyDates(internalData?.odExpiryDate);
+      contractType = 'PVO';
+      riskType = 'FVO';
+      cpaYear = 1;
+    } else if (vehicleTypeCode === 'T' && coverCode === 'CO') {
+      if (businessKeyName === 'New Business') {
+        policyDates = this.calculateFiveYrPolicyDates(internalData?.tpExpiryDate);
+        contractType = 'P15';
+        riskType = 'F15';
+        cpaYear = 5;
+      } else {
+        policyDates = this.calculateOneYrPolicyDates(internalData?.tpExpiryDate);
+        contractType = 'PTW';
+        riskType = 'FTW';
+        cpaYear = 5;
+      }
+    } else if (vehicleType === 'T' && coverCode === 'LO') {
+      policyDates = this.calculateOneYrPolicyDates(internalData?.tpExpiryDate);
+      contractType = 'PTW';
+      riskType = 'FTW';
+      cpaYear = 5;
+    } else if (vehicleType === 'T' && coverCode === 'OD') {
+      policyDates = this.calculateOneYrPolicyDates(internalData?.odExpiryDate);
+      contractType = 'PWO';
+      riskType = 'TWO';
+      cpaYear = 5;
     }
-
-
-
-    // validateRequiredFields(schema, internalData,);
+    internalData.contractTypeResolved = contractType;
+    internalData.riskTypeResolved = riskType;
+    internalData.cpaYear = cpaYear;
+    internalData.PolicyStartDate = policyDates?.PolicyStartDate
+    internalData.PolicyEndDate = policyDates?.PolicyEndDate
+    internalData.cover=coverCode
+    const contextData = {
+      ...internalData,
+      gInsurerId: insurerId, 
+    };
+    // // Attach computed fields to output
+    // output.policyDates = policyDates;
+    // output.contractType = contractType;
+    // output.riskType = riskType;
+    // output.cpaYear = cpaYear;
 
     const directionKey = mappings.dataDirection === "request" ? "Inbound" : "Outbound";
     const keyName = await this.safeCall<KeyValueStoreResponse>(
@@ -551,8 +455,8 @@ console.log(internalData,"internaldataaaa")
         )
       )
     ).filter((f) => f && !("stage" in f)) as FieldDictionary[];
-
-    let output = await this.mappingHandler.applyMappings(internalData, mappingRes.items,fieldDicts, schema);
+    console.log(contextData, "contextDatacontextData")
+    let output = await this.mappingHandler.applyMappings(contextData, mappingRes.items, fieldDicts);
 
     // for (const fd of fieldDicts) {
     //   if (!fd.dataTypeId) continue;
@@ -574,11 +478,79 @@ console.log(internalData,"internaldataaaa")
     //     current[parts[parts.length - 1]] = null;
     //   }
     // }
-    console.log("FINAL OUTPUT:", output);
-console.log("FINAL OUTPUT:\n", JSON.stringify(output, null, 2));
+    const schemaRes = await this.safeCall<SchemaResponse>(
+      () =>
+        mappings.dataDirection === "request"
+          ? this.getSchemaResponse(mappings.requestSchemaId, mappings.apiCategoryId)
+          : this.grpc.verify(
+            "api_engine",
+            "getApiSchemaResponse",
+            { responseSchemaId: mappings.responseSchemaId, apiCategoryId: mappings.apiCategoryId },
+            "apiOperation",
+            { returnData: true }
+          ),
+      "SCHEMA",
+      mappings.dataDirection === "request" ? mappings.requestSchemaId : mappings.responseSchemaId
+    );
+    if ("stage" in schemaRes) return schemaRes;
+    const baseSchemaId =
+      mappings.dataDirection === "request"
+        ? schemaRes.requestSchemaId
+        : schemaRes.responseSchemaId;
+    const schemaOverlayRes = await this.safeCall<SchemaOverlayResponse>(
+      () =>
+        this.getSchemaOverlay(
+          baseSchemaId!,
+          mappings.iRegistryId
+        ),
+      "SCHEMA_OVERLAY",
+      baseSchemaId
+    ) as any;
+    const overlayRaw = schemaOverlayRes?.overlaySchema;
+    const overlayParsed = typeof overlayRaw === "string" ? JSON.parse(overlayRaw) : overlayRaw;
+
+    if (overlayParsed?.order) {
+      const nestedOrder = this.buildNestedOverlay(overlayParsed.order);
+      output = this.reorderByOverlay(output, nestedOrder);
+    }
+
+    //  const schemaRes = await this.safeCall<SchemaResponse>(
+    //       () =>
+    //         mappings.dataDirection === "request"
+    //           ? this.getSchemaResponse(mappings.requestSchemaId, mappings.apiCategoryId)
+    //           : this.grpc.verify(
+    //             "api_engine",
+    //             "getApiSchemaResponse",
+    //             { responseSchemaId: mappings.responseSchemaId, apiCategoryId: mappings.apiCategoryId },
+    //             "apiOperation",
+    //             { returnData: true }
+    //           ),
+    //       "SCHEMA",
+    //       mappings.dataDirection === "request" ? mappings.requestSchemaId : mappings.responseSchemaId
+    //     );
+
+    if ("stage" in schemaRes) return schemaRes;
+
+    const schemaId =
+      mappings.dataDirection === "request"
+        ? schemaRes.requestSchemaId || mappings.requestSchemaId
+        : schemaRes.responseSchemaId || mappings.responseSchemaId;
+    const schema = await this.safeCall<any>(() => this.getSchema(schemaId), "SCHEMA", schemaId);
+    if ("stage" in schema) return schema;
+
+    if (schema?.jsonSchema && typeof schema.jsonSchema === "string") {
+      schema.jsonSchema = JSON.parse(schema.jsonSchema);
+    }
+
+
+
+    validateRequiredFields(schema, output,);
+    console.log("FINAL OUTPUT:\n", JSON.stringify(output, null, 2));
 
     return output;
   }
 
-  
+
+
+
 }

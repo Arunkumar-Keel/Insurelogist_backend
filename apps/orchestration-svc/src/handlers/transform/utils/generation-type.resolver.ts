@@ -15,7 +15,6 @@ export async function resolveBySourceType(
 ): Promise<any> {
 
   let config: any;
-
   if (typeof mappingConfig === 'string') {
     try {
       config = JSON.parse(mappingConfig);
@@ -73,13 +72,39 @@ export async function resolveBySourceType(
         return null;
       }
       try {
+      const grpcParams: Record<string, any> = {};
+
+if (Array.isArray(resolver.params)) {
+  for (const param of resolver.params) {
+    let val;
+
+    // 1️⃣ Look for full internal data first
+    val = getNestedValue(contextData, param);
+
+    // 2️⃣ If not found, fallback to inputValue object
+    if (val === undefined && inputValue && typeof inputValue === 'object') {
+      val = inputValue[param];
+    }
+
+    // 3️⃣ If still undefined and only 1 param, take inputValue as single value
+    if (val === undefined && resolver.params.length === 1) {
+      val = inputValue;
+    }
+
+    grpcParams[param] = val;
+  }
+} else if (resolver.param) {
+  grpcParams[resolver.param] = inputValue;
+}
+
         const res = await grpc.verify(
           resolver.service,
           resolver.method,
-          { [resolver.param]: inputValue },
+          grpcParams,
           resolver.method,
           { returnData: true }
         );
+console.log(res,"jnjnjnjjnjn")
         resolvedValue = resolver.responseKey
           ? res?.[resolver.responseKey]
           : res;
@@ -251,28 +276,30 @@ function resolveConditionalLogic(
 /* =========================
    TRANSFORM FUNCTION
 ========================= */
-function applyTransformFn(value: any, transformFn?: string | { type: string, format?: string }): any {
+function applyTransformFn(
+  value: any,
+  transformFn?: { type: string; format?: string }
+): any {
   if (value === null || value === undefined || !transformFn) return value;
-  if (typeof transformFn === 'string') {
-    switch (transformFn) {
-      case 'to_upper': return typeof value === 'string' ? value.toUpperCase() : value;
-      case 'to_lower': return typeof value === 'string' ? value.toLowerCase() : value;
-      case 'trim': return typeof value === 'string' ? value.trim() : value;
-      case 'number': return Number(value);
-      case 'string': return String(value);
-      default: return value;
-    }
-  } else if (typeof transformFn === 'object') {
-    switch (transformFn.type) {
-      case 'date_format':
-        return formatDate(value, transformFn.format); 
-      default:
-        return value;
-    }
-  }
 
-  return value;
+  switch (transformFn.type) {
+    case 'to_upper':
+      return typeof value === 'string' ? value.toUpperCase() : value;
+    case 'to_lower':
+      return typeof value === 'string' ? value.toLowerCase() : value;
+    case 'trim':
+      return typeof value === 'string' ? value.trim() : value;
+    case 'number':
+      return Number(value);
+    case 'string':
+      return String(value);
+    case 'date_format':
+      return formatDate(value, transformFn.format);
+    default:
+      return value;
+  }
 }
+
 
 function formatDate(value: any, format?: string): string | null {
   if (!value) return null;

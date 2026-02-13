@@ -1,7 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CreateGeneralKeyValueStoreDto, UpdateGeneralKeyValueStoreDto } from './dto/general-key-value-store.dto';
-import { RpcException } from '@nestjs/microservices';
-import { status } from '@grpc/grpc-js';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { GeneralCategoryRelation, GeneralKeyValueCategory } from '../general-key-value-category/interface/general-key-value-category.interface';
@@ -165,9 +163,9 @@ export class GeneralKeyValueStoreService {
     try {
       const store = await this.repo.findActiveById<GeneralKeyValueStore>(
         'generalKeyValueStore',
-         id,     
-        undefined,                     
-        {                               
+        id,
+        undefined,
+        {
           category: { select: { id: true, categoryName: true, description: true, code: true } },
           parent: { select: { id: true, keyName: true, sortOrder: true, isActive: true } },
         }
@@ -179,7 +177,7 @@ export class GeneralKeyValueStoreService {
           { action: 'GET_KEY_VALUE_STORE', storeId: id },
           `Key value store with ID ${id} not found`,
         );
-          return     ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND)
+        return ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND)
 
       }
 
@@ -227,6 +225,44 @@ export class GeneralKeyValueStoreService {
         }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       }
 
+      throw error;
+    }
+  }
+
+  async getGeneralKeyValueStoreCategory(categoryId: string, meta?: any) {
+    try {
+      const allCategoryStores = await this.repo.findAll<GeneralKeyValueStore>(
+        'generalKeyValueStore',
+        {
+          where: { categoryId, isActive: true, isDeleted: false },
+          include: {
+            category: { select: { id: true, categoryName: true, code: true } },
+            parent: { select: { id: true, keyName: true } },
+          },
+          orderBy: { sortOrder: 'asc' },
+        }
+      );
+
+      const items = allCategoryStores.map((item) =>
+        this.keyvaluestoreToResponse(item)
+      );
+
+      return {
+        items,
+        total: items.length,
+        page: 1,
+        limit: items.length,
+      };
+
+    } catch (error) {
+      this.logger.error(
+        {
+          action: 'GET_STORE_WITH_CATEGORY_MATCHES_ERROR',
+          categoryId,
+          error: error.message,
+        },
+        'Failed to fetch store with category matches'
+      );
       throw error;
     }
   }

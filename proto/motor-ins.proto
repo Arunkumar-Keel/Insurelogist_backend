@@ -11,6 +11,7 @@ service MotorInsuranceService {
   rpc DeleteInsurerKeyValueCategory(DeleteInsKeyValCatRequest) returns (Empty);
 
   rpc CreateInsurerKeyValueStore(CreateInsKeyValStoreRequest) returns (InsKeyValStoreResponse);
+  rpc GetInsurerKeyValueByPolicy(GetInsKeyValStorePolicyRequest) returns (InsKeyValStoreResponse);
   rpc GetInsurerKeyValueStore(GetInsKeyValStoreRequest) returns (InsKeyValStoreResponse);
   rpc ListInsurerKeyValueStores(ListKeyValueStoreRequest) returns (InsKeyValStoreListResponse);
   rpc UpdateInsurerKeyValueStore(UpdateInsKeyValStoreRequest) returns (InsKeyValStoreResponse);
@@ -86,13 +87,15 @@ service MotorInsuranceService {
   rpc ListInsurerMakes(ListPaginationRequest) returns (InsMakeListResponse);
   rpc UpdateInsurerMake(UpdateInsMakeRequest) returns (InsMakeResponse);
   rpc DeleteInsurerMake(DeleteInsMakeRequest) returns (Empty);
+  rpc GetInsurerMakeByInsurerAndMakeId(GetMakeRequest) returns (InsMake);
 
   rpc CreateInsurerModel(CreateInsModelRequest) returns (InsModelResponse);
   rpc GetInsurerModel(GetInsModelRequest) returns (InsModelResponse);
   rpc ListInsurerModels(ListPaginationRequest) returns (InsModelListResponse);
   rpc UpdateInsurerModel(UpdateInsModelRequest) returns (InsModelResponse);
   rpc DeleteInsurerModel(DeleteInsModelRequest) returns (Empty);
-
+  rpc GetByInsurerAndModelId(GetModelRequest) returns (InsModel);
+  
   rpc CreateInsurerVariant(CreateInsVariantRequest) returns (InsVariantResponse);
   rpc GetInsurerVariant(GetInsVariantRequest) returns (InsVariantResponse);
   rpc ListInsurerVariants(ListPaginationRequest) returns (InsVariantListResponse);
@@ -271,7 +274,10 @@ message UpdateInsKeyValStoreRequest {
 }
 message DeleteInsKeyValStoreRequest {repeated string ids = 1;  RequestMetadata meta =2;
  }
-
+message GetInsKeyValStorePolicyRequest{
+  string baseKvsId=1;
+  string insurerId=2;
+}
 message InsKeyValStoreResponse {
   string id = 1;
   string gInsurerId = 2;
@@ -907,6 +913,7 @@ message DeleteInsMakeRequest {repeated string ids = 1;   RequestMetadata meta =2
 }
 message GetInsMakeRequest { string id = 1;  RequestMetadata meta =2;
  }
+ message GetMakeRequest{string gInsurerId=1;string makeId=2;}
 message InsMake {
   string id = 1;
   string gInsurerId = 2;
@@ -953,6 +960,7 @@ message DeleteInsModelRequest { repeated string ids = 1;  RequestMetadata meta =
  }
 message GetInsModelRequest { string id = 1;   RequestMetadata meta =2;
 }
+message GetModelRequest{string gInsurerId=1;string modelId=2;}
 message InsModel {
   string id = 1;
   string gInsurerId = 2;
