@@ -10,7 +10,7 @@
     "format": "prettier --write \"apps/**/*.ts\" \"libs/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start --watch",
-    "start:dev:all": "concurrently --kill-others-on-fail \"pnpm run start:dev:api-gateway\" \"pnpm run start:dev:master-management-svc\" \"pnpm run start:dev:motor-insurance-svc\"  \"pnpm run start:dev:api-engine-svc\" \"pnpm run start:dev:audit-svc\" \"pnpm run start:dev:orchestration-svc\" \"pnpm run start:dev:insurelogist-svc\"",
+    "start:dev:all": "concurrently --kill-others-on-fail \"pnpm run start:dev:api-gateway\" \"pnpm run start:dev:master-management-svc\" \"pnpm run start:dev:motor-insurance-svc\"  \"pnpm run start:dev:api-engine-svc\" \"pnpm run start:dev:audit-svc\" \"pnpm run start:dev:orchestration-svc\" \"pnpm run start:dev:insurelogist-svc\" \"pnpm run start:dev:queue-svc\"",
     "start:dev:api-gateway": "cross-env SERVICE=api-gateway NODE_ENV=development LOCAL=true pnpm run start:dev api-gateway",
     "start:dev:master-management-svc": "cross-env SERVICE=master-management-svc NODE_ENV=development LOCAL=true pnpm run start:dev master-management-svc",
     "start:dev:motor-insurance-svc": "cross-env SERVICE=motor-insurance-svc NODE_ENV=development LOCAL=true pnpm run start:dev motor-insurance-svc",
