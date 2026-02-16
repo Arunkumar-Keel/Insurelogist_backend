@@ -9,9 +9,9 @@
     "prisma:reset": "prisma migrate reset",
     "prisma:seed": "prisma db seed"
   },
-"prisma": {
+  "prisma": {
     "seed": "ts-node -r tsconfig-paths/register prisma/seed.ts"
-},
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",

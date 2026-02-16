@@ -1,5 +1,5 @@
-import { Controller, Post, Body, ValidationPipe } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Post, Body, ValidationPipe, Get, Param } from '@nestjs/common';
+import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { OrchestratorService } from './workFlowOrchestrator.service';
@@ -47,5 +47,146 @@ export class OrchestratorController {
       response,
       ResponseMessages.WORKFLOWORCHESTRATOR.CREATESUCCESS,
     );
+  }
+
+
+
+
+
+
+
+  /**
+   * Get workflow completion status (for polling)
+   */
+  @Get('workflows/:id/completion')
+  @ApiOperation({
+    summary: 'Get workflow completion status',
+    description: 'Poll for workflow execution status including progress, timing, and step details. Use this endpoint to track async workflow execution.',
+  })
+  @ApiParam({
+    name: 'id',
+    description: 'Workflow instance ID',
+    type: String,
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Workflow completion status retrieved successfully',
+    schema: {
+      example: {
+        success: true,
+        data: {
+          workflowInstanceId: 'wf-123-456',
+          status: 'running',
+          isComplete: false,
+          progress: {
+            total: 10,
+            completed: 7,
+            failed: 0,
+            pending: 2,
+            running: 1,
+            percentage: 70,
+          },
+          timing: {
+            startedAt: '2024-02-15T10:00:00Z',
+            completedAt: null,
+            duration: 45000,
+            estimatedCompletion: '2024-02-15T10:02:30Z',
+          },
+          steps: [
+            {
+              stepCode: 'VALIDATE_CUSTOMER',
+              stepName: 'Validate Customer',
+              stepOrder: 1,
+              stepStatus: 'completed',
+              startedAt: '2024-02-15T10:00:00Z',
+              completedAt: '2024-02-15T10:00:05Z',
+              duration: 5000,
+              hasError: false,
+              errorMessage: null,
+            },
+          ],
+          nextAction: {
+            type: 'poll',
+            message: '3 step(s) still processing - continue polling',
+            pollAfterMs: 2000,
+          },
+        },
+        message: 'Workflow status retrieved',
+      },
+    },
+  })
+  async getWorkflowCompletion(
+    @Param('id') workflowInstanceId: string,
+  ): Promise<BaseResponse<any>> {
+    const response = await this.workFlowOrchestratorSvc.getWorkflowCompletion(
+      workflowInstanceId,
+    );
+
+    return ResponseFactory.success(response, 'Workflow completion status retrieved');
+  }
+
+  @Get('workflows/:id/summary')
+  @ApiOperation({
+    summary: 'Get workflow summary',
+    description: 'Get a quick summary of workflow execution status without detailed step information.',
+  })
+  @ApiParam({
+    name: 'id',
+    description: 'Workflow instance ID',
+    type: String,
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Workflow summary retrieved successfully',
+  })
+  async getWorkflowSummary(
+    @Param('id') workflowInstanceId: string,
+  ): Promise<BaseResponse<any>> {
+   try {
+    const response = await this.workFlowOrchestratorSvc.getWorkflowCompletion(
+      workflowInstanceId,
+    );
+
+    return ResponseFactory.success(response, 'Workflow completion status retrieved');
+  } catch (error) {
+
+    if (error.message?.includes('not found')) {
+      return ResponseFactory.notFound(
+        `Workflow not found: ${workflowInstanceId}`
+      );
+    }
+
+    return ResponseFactory.internalError(
+      `Failed to retrieve workflow status: ${error.message}`
+    );
+  }
+
+  }
+
+  /**
+   * Check if workflow is complete
+   */
+  @Get('workflows/:id/is-complete')
+  @ApiOperation({
+    summary: 'Check if workflow is complete',
+    description: 'Quick endpoint to check if a workflow has finished executing.',
+  })
+  @ApiParam({
+    name: 'id',
+    description: 'Workflow instance ID',
+    type: String,
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Workflow completion check performed',
+  })
+  async isWorkflowComplete(
+    @Param('id') workflowInstanceId: string,
+  ): Promise<BaseResponse<any>> {
+    const response = await this.workFlowOrchestratorSvc.isWorkflowComplete(
+      workflowInstanceId,
+    );
+
+    return ResponseFactory.success(response, 'Workflow completion status checked');
   }
 }

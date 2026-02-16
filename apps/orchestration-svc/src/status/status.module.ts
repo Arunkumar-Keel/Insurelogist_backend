@@ -8,5 +8,6 @@ import { WorkflowErrorMapper } from './mappers/workflow-error.mapper';
   imports:[AuditModule],
   controllers: [StatusController],
   providers: [StatusService, WorkflowErrorMapper],
+   exports: [StatusService]
 })
 export class StatusModule {}
