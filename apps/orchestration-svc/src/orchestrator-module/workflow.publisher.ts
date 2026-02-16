@@ -56,6 +56,6 @@ export class WorkflowPublisher {
 
   async onModuleInit() {
     await this.workflowQueue.connect();
-    this.logger.log('✅ Connected to workflow queue');
+    this.logger.log('Connected to workflow queue');
   }
 }
