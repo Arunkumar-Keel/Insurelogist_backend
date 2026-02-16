@@ -16,6 +16,8 @@ import { PrismaModule } from './prisma/prisma.module';
 import { VaahanModule } from './handlers/vaahan-fetch-handler/vaahan.module';
 import { GrpcHealthModule } from '@app/shared/health-check/health-check.module';
 import { ConfigService } from '@nestjs/config';
+import { ConfigModule } from '@nestjs/config';
+import { OrchestrationGrpcModule } from './orchestration-grpc/orchestration-grpc.module';
 
 @Module({
   imports: [
@@ -44,6 +46,7 @@ import { ConfigService } from '@nestjs/config';
         // initialDelayMs: config.get<number>("GRPC_INITIAL_DELAY"),
       }),
     }),
+    OrchestrationGrpcModule
   ],
   providers: [PrismaService],
 })

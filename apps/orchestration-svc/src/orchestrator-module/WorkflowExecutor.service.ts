@@ -1,7 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { StepExecutorService } from './step-executor.service';
 import { PrismaService } from '../prisma/prisma.service';
- import { DependencyEvaluationService } from './dependency-evaluation.service'; // ✅ ADD THIS
+import { DependencyEvaluationService } from './dependency-evaluation.service';
+import { WorkflowPublisher } from './workflow.publisher';
 
 @Injectable()
 export class WorkflowExecutorService {
@@ -10,8 +11,8 @@ export class WorkflowExecutorService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly stepExecutor: StepExecutorService,
-   private readonly dependencyEvaluator: DependencyEvaluationService // ✅ ADD THIS
-
+    private readonly dependencyEvaluator: DependencyEvaluationService,
+    private readonly workflowPublisher: WorkflowPublisher,
   ) {}
  
   /**
@@ -30,6 +31,10 @@ export class WorkflowExecutorService {
       
       let currentStepInput = workFlowInPut;
       let aggregatedOutput: Record<string, any> = {};
+     let hasAsyncSteps = false; // Track if any async steps
+    let totalQueuedSteps = 0;
+
+    
       const executionContext: Record<string, any> = {
         workflowInstanceId: workflowInstance.id,
         insurerRegistryId: workflowInstance.iRegistryId
@@ -68,12 +73,6 @@ export class WorkflowExecutorService {
 
       // Execute batches sequentially, but steps within each batch run in parallel
       for (const batch of executionBatches) {
-        this.logger.debug('Executing batch', {
-          stepCount: batch.length,
-          isParallel: batch.length > 1,
-          stepCodes: batch.map(s => s.stepCode)
-        });
-
         if (batch.length === 1) {
           // Single step - execute normally
           const step = batch[0];
@@ -98,12 +97,12 @@ export class WorkflowExecutorService {
               ...currentStepInput,
               ...result.outputData
             };
-          // ✅ Store step output with stepCode as key
+            //  Store step output with stepCode as key
             aggregatedOutput[step.stepCode] = result.outputData;
             executionContext[step.stepCode] = result.outputData;
           }
         } else {
-          // Multiple steps - execute in parallel
+          // Multiple steps - execute in parallel (using RabbitMQ)
           const batchResult = await this.executeParallelSteps(
             batch,
             workflowInstance.id,
@@ -119,33 +118,30 @@ export class WorkflowExecutorService {
             };
           }
 
-          // Merge all outputs from parallel steps into aggregatedOutput
-          if (batchResult.outputs) {
-            for (const [stepCode, output] of Object.entries(batchResult.outputs)) {
-              if (output) {
-                currentStepInput = {
-                  ...currentStepInput,
-                  ...output
-                };
-                aggregatedOutput[stepCode] = output;
-                executionContext[stepCode] = output;
-              }
-            }
-          }
+       if (batchResult.metadata?.mode === 'async') {
+          hasAsyncSteps = true;
+          totalQueuedSteps += batchResult.metadata.queuedSteps;
         }
       }
+    }
  
-   this.logger.log('Workflow execution completed successfully', {
-        workflowInstanceId: workflowInstance.id,
-        totalSteps: orderedSteps.length,
-        totalBatches: executionBatches.length,
-        outputStepCount: Object.keys(aggregatedOutput).length // ✅ Log output count
-      });
- 
+     this.logger.log('Workflow execution completed', {
+      workflowInstanceId: workflowInstance.id,
+      hasAsyncSteps,
+      totalQueuedSteps,
+    });
+
       return {
         success: true,
         outputData: aggregatedOutput,
-        error: null
+        error: null,
+          metadata: hasAsyncSteps ? {
+        mode: 'async',
+        queuedSteps: totalQueuedSteps,
+        totalSteps: orderedSteps.length,
+      } : {
+        mode: 'sync',
+      }
       };
  
     } catch (error) {
@@ -168,19 +164,6 @@ export class WorkflowExecutorService {
 
   /**
    * Group consecutive steps with isParallel=true together into batches
-   * 
-   * Example Input:
-   *   Step 1: isParallel=true
-   *   Step 2: isParallel=true  
-   *   Step 3: isParallel=true
-   *   Step 4: isParallel=false
-   *   Step 5: isParallel=true
-   *   Step 6: isParallel=true
-   * 
-   * Output Batches:
-   *   Batch 1: [Step 1, Step 2, Step 3]  <- Parallel
-   *   Batch 2: [Step 4]                   <- Sequential
-   *   Batch 3: [Step 5, Step 6]           <- Parallel
    */
   private groupStepsForParallelExecution(steps: any[]): any[][] {
     if (!steps || steps.length === 0) {
@@ -220,204 +203,182 @@ export class WorkflowExecutorService {
     return batches;
   }
 
-/**
- * Execute multiple steps in parallel
- */
-private async executeParallelSteps(
-  steps: any[],
-  workflowInstanceId: string,
-  currentStepInput: Record<string, any>,
-  executionContext: Record<string, any>
-): Promise<{
-  success: boolean;
-  outputs?: Record<string, any>;
-  error?: any;
-}> {
-  this.logger.log('Executing steps in parallel', {
-    stepCount: steps.length,
-    stepCodes: steps.map(s => s.stepCode)
-  });
+  /**
+   * Execute multiple steps in parallel using RabbitMQ
+   */
+  private async executeParallelSteps(
+    steps: any[],
+    workflowInstanceId: string,
+    currentStepInput: Record<string, any>,
+    executionContext: Record<string, any>
+  ): Promise<{
+    success: boolean;
+    outputs?: Record<string, any>;
+    error?: any;
+     metadata?: {
+    mode: 'async' | 'sync';
+    queuedSteps: number;
+    totalSteps: number;
+    stepCodes: string[];
+    message: string;
+  };
+  }> {
+    this.logger.log('🚀 Queueing steps for parallel execution via RabbitMQ', {
+      stepCount: steps.length,
+      stepCodes: steps.map(s => s.stepCode)
+    });
 
-  try {
-    // STEP 1: Create ALL step instances FIRST
-    const stepInstances = await Promise.all(
-      steps.map(async (step) => {
-        const instance = await this.createStepInstance(workflowInstanceId, step.id);
-        this.logger.debug('Step instance created for parallel execution', {
-          stepCode: step.stepCode,
-          stepInstanceId: instance.id
-        });
-        return { step, instance };
-      })
-    );
-
-    // STEP 2: Evaluate dependencies for each step
-    const dependencyChecks = await Promise.all(
-      stepInstances.map(async ({ step, instance }) => {
-        const dependencyResult = await this.dependencyEvaluator.evaluateStepDependencies(
-          step,
-          workflowInstanceId,
-          executionContext
-        );
-        return { step, instance, dependencyResult };
-      })
-    );
-
-    // STEP 3: Filter out steps with unmet dependencies
-    const stepsToExecute: any[] = [];
-    const skippedSteps: any[] = [];
-
-    for (const { step, instance, dependencyResult } of dependencyChecks) {
-      if (!dependencyResult.canExecute) {
-        this.logger.warn('Skipping step in parallel execution - dependencies not met', {
-          stepCode: step.stepCode,
-          reason: dependencyResult.reason,
-          failedDependencies: dependencyResult.failedDependencies
-        });
-
-        if (!step.isOptional) {
-          // Required step can't execute - this is a failure
-          skippedSteps.push({
-            step,
-            instance,
-            error: {
-              code: 'DEPENDENCIES_NOT_MET',
-              message: dependencyResult.reason || `Dependencies not met for step: ${step.stepCode}`,
-              details: dependencyResult.failedDependencies
-            }
+    try {
+      // STEP 1: Create ALL step instances FIRST
+      const stepInstances = await Promise.all(
+        steps.map(async (step) => {
+          const instance = await this.createStepInstance(workflowInstanceId, step.id);
+          this.logger.debug('Step instance created for parallel execution', {
+            stepCode: step.stepCode,
+            stepInstanceId: instance.id
           });
-        } else {
-          // Optional step - mark as skipped but don't fail
-          await this.updateStepInstance(instance.id, {
-            success: true,
-            outputData: null,
-            metadata: { skipped: true, reason: 'Dependencies not met (optional)' }
-          });
-        }
-      } else {
-        // Dependencies satisfied - can execute
-        stepsToExecute.push({ step, instance });
-      }
-    }
-
-    // Check if any required steps failed dependency checks
-    if (skippedSteps.length > 0) {
-      this.logger.error('Parallel step execution failed - dependencies not met', {
-        failedSteps: skippedSteps.map(s => ({
-          stepCode: s.step.stepCode,
-          error: s.error
-        }))
-      });
-
-      // Update failed instances
-      await Promise.all(
-        skippedSteps.map(({ instance, error }) =>
-          this.updateStepInstance(instance.id, {
-            success: false,
-            outputData: null,
-            error
-          })
-        )
+          return { step, instance };
+        })
       );
 
-      return {
-        success: false,
-        error: {
-          code: 'PARALLEL_EXECUTION_FAILED',
-          message: `${skippedSteps.length} required step(s) failed dependency checks`,
-          failures: skippedSteps.map(s => ({
+      // STEP 2: Evaluate dependencies for each step
+      const dependencyChecks = await Promise.all(
+        stepInstances.map(async ({ step, instance }) => {
+          const dependencyResult = await this.dependencyEvaluator.evaluateStepDependencies(
+            step,
+            workflowInstanceId,
+            executionContext
+          );
+          return { step, instance, dependencyResult };
+        })
+      );
+
+      // STEP 3: Filter out steps with unmet dependencies and prepare messages
+      const messagesToPublish: any[] = [];
+      const skippedSteps: any[] = [];
+
+      for (const { step, instance, dependencyResult } of dependencyChecks) {
+        if (!dependencyResult.canExecute) {
+          this.logger.warn('Skipping step in parallel execution - dependencies not met', {
+            stepCode: step.stepCode,
+            reason: dependencyResult.reason,
+            failedDependencies: dependencyResult.failedDependencies
+          });
+
+          if (!step.isOptional) {
+            // Required step can't execute - this is a failure
+            skippedSteps.push({
+              step,
+              instance,
+              error: {
+                code: 'DEPENDENCIES_NOT_MET',
+                message: dependencyResult.reason || `Dependencies not met for step: ${step.stepCode}`,
+                details: dependencyResult.failedDependencies
+              }
+            });
+          } else {
+            // Optional step - mark as skipped but don't fail
+            await this.updateStepInstance(instance.id, {
+              success: true,
+              outputData: null,
+              metadata: { skipped: true, reason: 'Dependencies not met (optional)' }
+            });
+          }
+        } else {
+          // Dependencies satisfied - prepare message for RabbitMQ
+          messagesToPublish.push({
+            workflowInstanceId,
+            stepId: step.id,
+            stepInstanceId: instance.id,
+            stepCode: step.stepCode,
+            stepType: step.stepType?.code,
+            input: currentStepInput,
+            executionContext,
+            config: step.config,
+            isOptional: step.isOptional || false,
+          });
+        }
+      }
+
+      // Check if any required steps failed dependency checks
+      if (skippedSteps.length > 0) {
+        this.logger.error('Parallel step execution failed - dependencies not met', {
+          failedSteps: skippedSteps.map(s => ({
             stepCode: s.step.stepCode,
             error: s.error
           }))
-        }
+        });
+
+        // Update failed instances
+        await Promise.all(
+          skippedSteps.map(({ instance, error }) =>
+            this.updateStepInstance(instance.id, {
+              success: false,
+              outputData: null,
+              error
+            })
+          )
+        );
+
+        return {
+          success: false,
+          error: {
+            code: 'PARALLEL_EXECUTION_FAILED',
+            message: `${skippedSteps.length} required step(s) failed dependency checks`,
+            failures: skippedSteps.map(s => ({
+              stepCode: s.step.stepCode,
+              error: s.error
+            }))
+          }
+        };
+      }
+
+      // STEP 4: Publish all messages to RabbitMQ
+      if (messagesToPublish.length > 0) {
+        await this.workflowPublisher.publishBatchSteps(messagesToPublish);
+
+        this.logger.log('✅ Steps successfully queued to RabbitMQ', {
+          count: messagesToPublish.length,
+          stepCodes: messagesToPublish.map(m => m.stepCode),
+        });
+      }
+
+      // ✅ Return immediately - Worker will process steps asynchronously
+      // Client should poll for results using workflow status endpoint
+      this.logger.log('Parallel steps queued - execution will continue in background', {
+        totalSteps: steps.length,
+        queuedSteps: messagesToPublish.length,
+        skippedSteps: skippedSteps.length,
+      });
+
+      return {
+        success: true,
+        outputs: {}, // Empty for now - worker will update DB with actual results
+        metadata: {
+        mode: 'async',
+        queuedSteps: messagesToPublish.length,
+        totalSteps: steps.length,
+        stepCodes: messagesToPublish.map(m => m.stepCode),
+        message: `${messagesToPublish.length} step(s) queued for background processing. Poll /workflows/${workflowInstanceId}/completion for status.`,
+      },
       };
-    }
 
-    // STEP 4: Execute all steps that passed dependency checks
-    const executionPromises = stepsToExecute.map(({ step, instance }) =>
-      this.stepExecutor.executeStep(
-        instance,
-        step,
-        currentStepInput,
-        executionContext
-      )
-        .then(async (result) => {
-          await this.updateStepInstance(instance.id, result);
-          return { step, instance, result };
-        })
-        .catch(async (error) => {
-          const errorResult = {
-            success: false,
-            outputData: null,
-            error: { code: 'STEP_EXECUTION_ERROR', message: error.message }
-          };
-          await this.updateStepInstance(instance.id, errorResult);
-          return { step, instance, result: errorResult };
-        })
-    );
-
-    const results = await Promise.all(executionPromises);
-
-    // Check for failures in required (non-optional) steps
-    const failures = results.filter(r => !r.result.success && !r.step.isOptional);
-
-    if (failures.length > 0) {
-      this.logger.error('Parallel step execution failed', {
-        failedSteps: failures.map(f => ({
-          stepCode: f.step.stepCode,
-          error: f.result.error
-        }))
+    } catch (error) {
+      this.logger.error('Failed to queue parallel steps to RabbitMQ', {
+        error: error.message,
+        stack: error.stack
       });
 
       return {
         success: false,
         error: {
-          code: 'PARALLEL_EXECUTION_FAILED',
-          message: `${failures.length} required step(s) failed`,
-          failures: failures.map(f => ({
-            stepCode: f.step.stepCode,
-            error: f.result.error
-          }))
+          code: 'QUEUE_ERROR',
+          message: error.message
         }
       };
     }
-
-    // Collect outputs from successful steps
-    const outputs: Record<string, any> = {};
-    for (const { step, result } of results) {
-      if (result.success && result.outputData) {
-        outputs[step.stepCode] = result.outputData;
-      }
-    }
-
-    this.logger.log('Parallel steps completed successfully', {
-      totalSteps: steps.length,
-      executedSteps: stepsToExecute.length,
-      successfulSteps: results.filter(r => r.result.success).length,
-      optionalFailures: results.filter(r => !r.result.success && r.step.isOptional).length,
-       outputStepCodes: Object.keys(outputs) 
-    });
-
-    return {
-      success: true,
-      outputs
-    };
-
-  } catch (error) {
-    this.logger.error('Parallel execution error', {
-      error: error.message,
-      stack: error.stack
-    });
-
-    return {
-      success: false,
-      error: {
-        code: 'PARALLEL_EXECUTION_ERROR',
-        message: error.message
-      }
-    };
   }
-}
+
   /**
    * Execute a single step (with dependency checking)
    */
@@ -473,7 +434,7 @@ private async executeParallelSteps(
       };
     }
 
-    //  Create step instance now that dependencies are satisfied
+    // Create step instance now that dependencies are satisfied
     const stepInstance = await this.createStepInstance(workflowInstanceId, step.id);
 
     this.logger.debug('Step instance created', {
@@ -533,7 +494,7 @@ private async executeParallelSteps(
   /**
    * Update step instance with result
    */
- private async updateStepInstance(stepInstanceId: string, result: any) {
+  private async updateStepInstance(stepInstanceId: string, result: any) {
     try {
       await this.prisma.workflowStepInstance.update({
         where: { id: stepInstanceId },

@@ -18,6 +18,8 @@ export class WorkflowOrchestratorService {
    * Main entry point - Create and execute workflow orchestration
    */
   async createExecuteWorkFlow(request: any): Promise<any> {
+    console.log('request same to me ', request);
+    
     try {
       this.logger.log('Starting workflow orchestration', {
         workflowCode: request.workflowCode,
@@ -38,7 +40,7 @@ export class WorkflowOrchestratorService {
 
       // Validate entity type if provided
       if (request.entityTypeId && !['quote', 'proposal', 'claim', 'policy', 'customer'].includes(request.entityTypeId)) {
-        ResponseFactory.validationError(
+      throw  ResponseFactory.validationError(
           [{ code: 'INVALID_ENTITY_TYPE', message: 'Entity type must be one of: quote, proposal, claim, policy, customer' }],
           'Invalid entity type'
         );
@@ -76,19 +78,11 @@ export class WorkflowOrchestratorService {
           insurerRegistryId
         });
       } catch (error) {
-        this.logger.error('Failed to fetch insurer registry', {
+     this.logger.error('Failed to fetch insurer registry', {
           insurerId: request.insurerId,
-          error: error.message
+          error: error.message,
         });
-        
-        // If it's already a formatted error, re-throw
-        if (error.error) {
-          throw error;
-        }
-        
-        return ResponseFactory.internalError(
-          `Failed to fetch insurer registry: ${error.message}`
-        );
+        throw error; 
       }
     } else {
       this.logger.debug('No insurer ID provided, using default workflow definition');
@@ -126,11 +120,50 @@ export class WorkflowOrchestratorService {
       });
 
       // Step 3: Execute workflow
-      const executionResult = await this.workflowExecutor.executeWorkflow(
+      const executionResult : any = await this.workflowExecutor.executeWorkflow(
         workflowInstance,
         workflowDefinition,
         request.workFlowInPut
       );
+
+      console.log('executionResultexecutionResult', executionResult);
+      
+
+const hasAsyncSteps = executionResult.metadata?.mode === 'async';
+
+if (hasAsyncSteps) {
+  this.logger.log('Workflow has async steps - returning immediate response', {
+    workflowInstanceId: workflowInstance.id,
+    queuedSteps: executionResult.metadata.queuedSteps,
+    totalSteps: executionResult.metadata.totalSteps,
+    stepCodes: executionResult.metadata.stepCodes || []
+  });
+
+  return ResponseFactory.success(
+    {
+      workflowInstanceId: workflowInstance.id,
+      status: 'processing',
+      mode: executionResult.metadata.mode || 'async',
+      message: executionResult.metadata.message || 'Workflow steps are being processed in background',
+      queuedSteps: executionResult.metadata.queuedSteps || 0,
+      totalSteps: executionResult.metadata.totalSteps || 0,
+      stepCodes: executionResult.metadata.stepCodes || [],
+      pollUrl: `/orchestration/workflows/${workflowInstance.id}/completion`,
+      outputData: executionResult.outputData || {},
+      details: {
+        queuedSteps: executionResult.metadata.queuedSteps || 0,
+        totalSteps: executionResult.metadata.totalSteps || 0,
+        stepCodes: executionResult.metadata.stepCodes || [],
+        message: executionResult.metadata.message || 'Steps queued for processing'
+      }
+    },
+    'Workflow execution initiated - poll for completion status',
+    201 
+  );
+}
+
+
+console.log('executionResultexecutionResult', executionResult);
 
       // Step 4: Update workflow instance with final status
       await this.updateWorkflowInstance(
@@ -147,6 +180,8 @@ export class WorkflowOrchestratorService {
       return ResponseFactory.success(
         {
           workflowInstanceId: workflowInstance.id,
+           status: executionResult.success ? 'completed' : 'failed',
+           mode: 'sync',
           success: executionResult.success,
           outputData: executionResult.outputData,
           error: executionResult.error
@@ -160,12 +195,12 @@ export class WorkflowOrchestratorService {
         stack: error.stack
       });
 
-      // Re-throw if already an RpcException
-      if (error.name === 'RpcException') {
-        throw error;
-      }
+    // Re-throw if already formatted
+     if (error.error || error.name === 'RpcException') {
+      throw error;
+    }
 
-      ResponseFactory.internalError(
+    throw  ResponseFactory.internalError(
         `Workflow orchestration failed: ${error.message}`
       );
     }
@@ -352,21 +387,19 @@ return mergedWorkflow;
         error: error.message
       });
 
-      if (error.name === 'RpcException') {
-        throw error;
-      }
+      if (error.error) {
+      throw error;
+    }
 
-      ResponseFactory.internalError(
+      throw ResponseFactory.internalError(
         `Failed to load workflow definition: ${error.message}`
       );
     }
   }
 
-  /**
-   * Load base workflow definition from WorkflowDictionary
-   */
+
 /**
- * Update your loadBaseWorkflowDefinition method to include dependencies
+ * Load loadBaseWorkflowDefinition include dependencies
  */
 
 private async loadBaseWorkflowDefinition(workflowCode: string): Promise<any> {
@@ -402,8 +435,8 @@ private async loadBaseWorkflowDefinition(workflowCode: string): Promise<any> {
   });
 
   if (!workflow) {
-    ResponseFactory.notFound(
-      `Base workflow definition not found: ${workflowCode}`
+  throw  ResponseFactory.notFound(
+      `Workflow definition not found: ${workflowCode}`
     );
   }
 
@@ -591,7 +624,7 @@ private mergeConfig(
         error: error.message
       });
 
-      ResponseFactory.internalError(
+     throw ResponseFactory.internalError(
         `Failed to create workflow instance: ${error.message}`
       );
     }

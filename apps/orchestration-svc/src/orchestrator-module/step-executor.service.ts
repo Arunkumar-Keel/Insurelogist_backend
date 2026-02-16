@@ -17,8 +17,6 @@ export class StepExecutorService {
     workFlowInPut: Record<string, any>,
     executionContext: Record<string, any>
   ) {
-
-    console.log('stepstepstepstep:', step , 'stepInstance:', stepInstance ,'executionContextexecutionContext:', executionContext);
     
     try {
       this.logger.log(`Executing step: ${step.stepCode}`, {
@@ -32,7 +30,6 @@ export class StepExecutorService {
         ? JSON.parse(step.config) 
         : step.config || {};
 
-        console.log('configconfig',config);
         
       
       // Route to appropriate handler based on step type

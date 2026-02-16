@@ -1,10 +1,10 @@
 process.on("unhandledRejection", (reason) => {
-  console.error("[API_ENGINE] UNHANDLED REJECTION", reason);
+console.error("[ORCHESTRATION_SVC] UNHANDLED REJECTION", reason);
   process.exit(1);
 });
 
 process.on("uncaughtException", (error) => {
-  console.error("[API_ENGINE] UNCAUGHT EXCEPTION", error);
+  console.error("[ORCHESTRATION_SVC] UNCAUGHT EXCEPTION", error);
   process.exit(1);
 });
 

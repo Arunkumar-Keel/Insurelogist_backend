@@ -1,13 +1,15 @@
 import { Controller, Logger } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
 import { WorkflowOrchestratorService } from './orchestrator.service';
+import { WorkflowCompletionService } from './workflow-completion.service';
 
 @Controller()
 export class WorkflowOrchestratorGrpcController {
   private readonly logger = new Logger(WorkflowOrchestratorGrpcController.name);
 
   constructor(
-    private readonly workflowOrchestratorService: WorkflowOrchestratorService
+    private readonly workflowOrchestratorService: WorkflowOrchestratorService,
+    private readonly completionService: WorkflowCompletionService,
   ) {}
 
   /**
@@ -31,24 +33,35 @@ export class WorkflowOrchestratorGrpcController {
         workFlowInPut: data.workFlowInPut ? JSON.parse(data.workFlowInPut) : {},
         metadata: data.metadata ? JSON.parse(data.metadata) : undefined
       };
-
+      console.log('im passing hereeeeeeeee');
+      
       const result = await this.workflowOrchestratorService.createExecuteWorkFlow(request);
 
       this.logger.log('gRPC: Workflow execution completed', {
         workflowInstanceId: result.data?.workflowInstanceId,
         success: result.success
       });
-
-      return {
-        workflow: {
-          workflowInstanceId: result.data?.workflowInstanceId,
-          success: result.data?.success,
-          outputData: result.data?.outputData ? JSON.stringify(result.data.outputData) : null,
-          error: result.data?.error
-        },
+    return {
+      workflow: {
+        workflowInstanceId: result.data?.workflowInstanceId || '',
         success: result.success,
-        message: result.message
-      };
+        outputData: JSON.stringify(result.data?.outputData || {}),
+        error: result.data?.error ? {
+          code: result.data.error.code,
+          message: result.data.error.message
+        } : null,
+        status: result.data?.status || '',
+        mode: result.data?.mode || '',
+        queuedSteps: result.data?.queuedSteps || 0,
+        totalSteps: result.data?.totalSteps || 0,
+        pollUrl: result.data?.pollUrl || '',
+          stepCodes: result.data?.stepCodes || [],            
+    detailsMessage: result.data?.message || '',
+      },
+      success: result.success,
+      message: result.message,
+      error: null
+    };
     } catch (error) {
       this.logger.error('gRPC: Workflow execution failed', {
         workflowCode: data.workflowCode,
@@ -59,6 +72,7 @@ export class WorkflowOrchestratorGrpcController {
       return {
         workflow: null,
         success: false,
+        message: 'Workflow execution failed',
         error: {
           code: error.error?.code || 'WORKFLOW_EXECUTION_ERROR',
           message: error.message || error.error?.message
@@ -66,6 +80,144 @@ export class WorkflowOrchestratorGrpcController {
       };
     }
   }
+
+   /**
+   * Get workflow completion status
+   */
+  @GrpcMethod('OrchestrationService', 'GetWorkflowCompletion')
+  async getWorkflowCompletion(data: { workflowInstanceId: string }) {
+    try {
+      this.logger.debug('gRPC: Getting workflow completion', {
+        workflowInstanceId: data.workflowInstanceId,
+      });
+
+      const result = await this.completionService.getWorkflowCompletionStatus(
+        data.workflowInstanceId,
+      );
+
+      return {
+        workflowInstanceId: result.workflowInstanceId,
+        status: result.status,
+        isComplete: result.isComplete,
+        progress: {
+          total: result.progress.total,
+          completed: result.progress.completed,
+          failed: result.progress.failed,
+          pending: result.progress.pending,
+          running: result.progress.running,
+          percentage: result.progress.percentage,
+        },
+        timing: {
+          startedAt: result.timing.startedAt?.toISOString() || null,
+          completedAt: result.timing.completedAt?.toISOString() || null,
+          duration: result.timing.duration || 0,
+          estimatedCompletion: result.timing.estimatedCompletion?.toISOString() || null,
+        },
+        steps: result.steps.map((step) => ({
+          stepCode: step.stepCode,
+          stepName: step.stepName,
+          stepOrder: step.stepOrder,
+          stepStatus: step.stepStatus,
+          startedAt: step.startedAt?.toISOString() || null,
+          completedAt: step.completedAt?.toISOString() || null,
+          duration: step.duration || 0,
+          hasError: step.hasError,
+          errorMessage: step.errorMessage || null,
+          outputData: step.outputData ? JSON.stringify(step.outputData) : null,
+        })),
+        nextAction: result.nextAction
+          ? {
+              type: result.nextAction.type,
+              message: result.nextAction.message,
+              pollAfterMs: result.nextAction.pollAfterMs || 0,
+            }
+          : null,
+      };
+    } catch (error) {
+      this.logger.error('gRPC: Failed to get workflow completion', {
+        workflowInstanceId: data.workflowInstanceId,
+        error: error.message,
+      });
+
+      throw error;
+    }
+  }
+
+  /**
+   * Get workflow summary
+   */
+  @GrpcMethod('OrchestrationService', 'GetWorkflowSummary')
+  async getWorkflowSummary(data: { workflowInstanceId: string }) {
+    try {
+      this.logger.debug('gRPC: Getting workflow summary', {
+        workflowInstanceId: data.workflowInstanceId,
+      });
+
+      const result = await this.completionService.getWorkflowSummary(
+        data.workflowInstanceId,
+      );
+
+      return {
+        workflowInstanceId: result.workflowInstanceId,
+        status: result.status,
+        isComplete: result.isComplete,
+        completionPercentage: result.completionPercentage,
+        totalSteps: result.totalSteps,
+        completedSteps: result.completedSteps,
+        failedSteps: result.failedSteps,
+        pendingSteps: result.pendingSteps,
+        runningSteps: result.runningSteps,
+      };
+    } catch (error) {
+      this.logger.error('gRPC: Failed to get workflow summary', {
+        workflowInstanceId: data.workflowInstanceId,
+        error: error.message,
+      });
+
+      throw error;
+    }
+  }
+
+  /**
+   * Check if workflow is complete
+   */
+  @GrpcMethod('OrchestrationService', 'IsWorkflowComplete')
+  async isWorkflowComplete(data: { workflowInstanceId: string }) {
+    try {
+      this.logger.debug('gRPC: Checking if workflow is complete', {
+        workflowInstanceId: data.workflowInstanceId,
+      });
+
+      const result = await this.completionService.checkAndUpdateWorkflowCompletion(
+        data.workflowInstanceId,
+      );
+
+      return {
+        workflowInstanceId: data.workflowInstanceId,
+        isComplete: result.isComplete,
+        status: result.status,
+        progress: {
+          total: result.totalSteps,
+          completed: result.completedSteps,
+          failed: result.failedSteps,
+          pending: result.pendingSteps,
+          running: result.totalSteps - result.completedSteps - result.failedSteps - result.pendingSteps,
+          percentage:
+            result.totalSteps > 0
+              ? Math.round((result.completedSteps / result.totalSteps) * 100)
+              : 0,
+        },
+      };
+    } catch (error) {
+      this.logger.error('gRPC: Failed to check workflow completion', {
+        workflowInstanceId: data.workflowInstanceId,
+        error: error.message,
+      });
+
+      throw error;
+    }
+  }
+
 
   /**
    * Retry failed workflow step via gRPC

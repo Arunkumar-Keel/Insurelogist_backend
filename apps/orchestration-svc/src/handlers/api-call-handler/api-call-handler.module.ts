@@ -9,7 +9,9 @@ import { AuditModule } from "@app/shared/audit-log/audit.module";
 import { PrismaModule } from "../../prisma/prisma.module";
 
 @Module({
-  imports: [GrpcValidationModule, forwardRef(() => TransformModule) , AuditModule,PrismaModule],
+  imports: [GrpcValidationModule,
+     forwardRef(() => TransformModule) ,
+      AuditModule, PrismaModule],
   providers: [
     ApiCallHandler,
     FieldMappingService,

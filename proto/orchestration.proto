@@ -4,13 +4,18 @@ package orchestration_svc;
 import "google/protobuf/struct.proto";
 service OrchestrationService  {
  rpc TransformData (TransformRequest) returns (TransformResponse);
-  rpc WorkFlowOrchestrator(ExecuteApiCallRequest) returns (WorkFlowOrchestratorResponse);
+ rpc WorkFlowOrchestrator(ExecuteApiCallRequest) returns (WorkFlowOrchestratorResponse);
 
-    rpc GetWorkflowStatus (GetWorkflowStatusRequest) returns (GetWorkflowStatusResponse);
+  rpc GetStepStatus(StepStatusRequest) returns (StepStatusResponse);
+  rpc GetWorkflowStatus (GetWorkflowStatusRequest) returns (GetWorkflowStatusResponse);
   rpc ListWorkflows (ListWorkflowsRequest) returns (ListWorkflowsResponse);
   rpc ListWorkflowInstancesByEntity (ListWorkflowInstancesByEntityRequest) returns (ListWorkflowInstancesResponse);
   rpc CancelWorkflow (CancelWorkflowRequest) returns (CancelWorkflowResponse);
   rpc RetryWorkflowStep (RetryWorkflowStepRequest) returns (RetryWorkflowStepResponse);
+
+  rpc GetWorkflowCompletion(GetWorkflowCompletionRequest) returns (GetWorkflowCompletionResponse);
+rpc GetWorkflowSummary(GetWorkflowSummaryRequest) returns (GetWorkflowSummaryResponse);
+rpc IsWorkflowComplete(IsWorkflowCompleteRequest) returns (IsWorkflowCompleteResponse);
 
   rpc CreateWorkflowStepFieldMapping(createWorkflowStepFieldMappingRequest) returns (WorkflowStepFieldMappingResponse);
 rpc GetWorkflowStepFieldMapping(GetRequest) returns (WorkflowStepFieldMappingResponse);
@@ -66,6 +71,7 @@ rpc CreateWorkflowStepDependency(CreateWorkflowStepDependencyRequest) returns (W
   rpc GetWorkflowStepResult(GetWorkflowStepResultRequest) returns (GetWorkflowStepResultResponse);
 
   rpc CreateVaahan(CreateVaahan) returns (GetRcVehicleResponse);
+  rpc ExecuteWorkflowStep(ExecuteStepRequest) returns (ExecuteStepResponse);
 
 }
 
@@ -98,10 +104,19 @@ message WorkFlowOrchestratorResponse{
   Error error = 4;
   }
  message WorkflowExecution {
-  string workflowInstanceId = 1;
+   string workflowInstanceId = 1;
   bool success = 2;
   string outputData = 3; // JSON string
   Error error = 4;
+  
+  string status = 5; 
+  string mode = 6;
+  int32 queuedSteps = 7; 
+  int32 totalSteps = 8; 
+  string pollUrl = 9; 
+   repeated string stepCodes = 10;
+    string detailsMessage = 11;
+
 }
  
 
@@ -1199,4 +1214,131 @@ message GetRcVehicleResponse {
   string financerName = 38;
 
   string error = 39; 
+}
+
+
+message ExecuteStepRequest {
+  string workflow_instance_id = 1;
+  string step_id = 2;
+  string step_instance_id = 3;
+  string step_code = 4;
+  string step_type = 5;
+  string input_json = 6;
+  string execution_context_json = 7;
+  string config_json = 8;
+  bool is_optional = 9;
+  int32 retry_count = 10;
+}
+
+message ExecuteStepResponse {
+  bool success = 1;
+  string output_data_json = 2;
+  StepExecutionError error = 3;
+  StepExecutionMetadata metadata = 4;
+}
+
+message StepExecutionError {
+  string code = 1;
+  string message = 2;
+  string user_message = 3;
+  bool retryable = 4;
+  string details_json = 5;
+}
+
+message StepExecutionMetadata {
+  int64 duration_ms = 1;
+  int32 retry_count = 2;
+  int32 status_code = 3;
+  string timestamp = 4;
+}
+
+message StepStatusRequest {
+  string step_instance_id = 1;
+}
+
+message StepStatusResponse {
+  string status = 1;
+  string output_data_json = 2;
+  string error_message = 3;
+  string started_at = 4;
+  string completed_at = 5;
+}
+
+
+//Workflow Completion Messages
+
+message GetWorkflowCompletionRequest {
+  string workflowInstanceId = 1;
+}
+
+message GetWorkflowCompletionResponse {
+  string workflowInstanceId = 1;
+  string status = 2;
+  bool isComplete = 3;
+  CompletionProgressInfo progress = 4;
+  CompletionTimingInfo timing = 5;
+  repeated CompletionStepInfo steps = 6;
+  NextActionInfo nextAction = 7;
+}
+
+message CompletionProgressInfo {
+  int32 total = 1;
+  int32 completed = 2;
+  int32 failed = 3;
+  int32 pending = 4;
+  int32 running = 5;
+  int32 percentage = 6;
+}
+
+message CompletionTimingInfo {
+  string startedAt = 1;
+  string completedAt = 2;
+  int64 duration = 3;
+  string estimatedCompletion = 4;
+}
+
+message CompletionStepInfo {
+  string stepCode = 1;
+  string stepName = 2;
+  int32 stepOrder = 3;
+  string stepStatus = 4;
+  string startedAt = 5;
+  string completedAt = 6;
+  int64 duration = 7;
+  bool hasError = 8;
+  string errorMessage = 9;
+  string outputData = 10;
+}
+
+message NextActionInfo {
+  string type = 1;
+  string message = 2;
+  int32 pollAfterMs = 3;
+}
+
+message GetWorkflowSummaryRequest {
+  string workflowInstanceId = 1;
+}
+
+message GetWorkflowSummaryResponse {
+  string workflowInstanceId = 1;
+  string status = 2;
+  bool isComplete = 3;
+  int32 completionPercentage = 4;
+  int32 totalSteps = 5;
+  int32 completedSteps = 6;
+  int32 failedSteps = 7;
+  int32 pendingSteps = 8;
+  int32 runningSteps = 9;
+}
+
+message IsWorkflowCompleteRequest {
+  string workflowInstanceId = 1;
+}
+
+message IsWorkflowCompleteResponse {
+  string workflowInstanceId = 1;
+  bool isComplete = 2;
+  string status = 3;
+  CompletionProgressInfo progress = 4;
 }
