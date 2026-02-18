@@ -123,7 +123,7 @@ export class WorkflowOrchestratorService {
       const executionResult : any = await this.workflowExecutor.executeWorkflow(
         workflowInstance,
         workflowDefinition,
-        request.workFlowInPut
+        workflowInstance.contextData
       );
 
       console.log('executionResultexecutionResult', executionResult);
@@ -616,6 +616,9 @@ private mergeConfig(
           startedAt: new Date()
         }
       });
+
+      console.log('instanceinstanceinstanceinstance', instance);
+      
 
       return instance;
     } catch (error) {
