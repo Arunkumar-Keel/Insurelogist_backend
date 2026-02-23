@@ -101,12 +101,14 @@ service MotorInsuranceService {
   rpc ListInsurerVariants(ListPaginationRequest) returns (InsVariantListResponse);
   rpc UpdateInsurerVariant(UpdateInsVariantRequest) returns (InsVariantResponse);
   rpc DeleteInsurerVariant(DeleteInsVariantRequest) returns (Empty);
+  rpc GetInsurerVariantByInsurer(GetVariantRequest) returns (InsVariantResponse);
 
   rpc CreateInsVehBodyType(CreateInsVehBodyTypeRequest) returns (InsVehBodyTypeResponse);
   rpc GetInsVehBodyType(GetInsVechBodyTypeRequest) returns (InsVehBodyTypeResponse);
   rpc ListInsVehBodyTypes(ListPaginationRequest) returns (InsVehBodyTypeListResponse);
   rpc UpdateInsVehBodyType(UpdateInsvechBodyTypeRequest) returns (InsVehBodyTypeResponse);
   rpc DeleteInsVehBodyType(DeleteInsvehBodyTypeRequest) returns (Empty);
+  rpc GetInsurerBodyType(GetBodyTypeRequest) returns (InsVehBodyType);
 
   rpc CreateInsVehBodyStyle(CreateInsVehBodyStyleRequest) returns (InsVehBodyStyleResponse);
   rpc GetInsVehBodyStyle(GetInsVechBodyStyleRequest) returns (InsVehBodyStyleResponse);
@@ -276,7 +278,7 @@ message DeleteInsKeyValStoreRequest {repeated string ids = 1;  RequestMetadata m
  }
 message GetInsKeyValStorePolicyRequest{
   string baseKvsId=1;
-  string insurerId=2;
+  string gInsurerId=2;
 }
 message InsKeyValStoreResponse {
   string id = 1;
@@ -1026,6 +1028,7 @@ message DeleteInsVariantRequest { repeated string ids = 1;  RequestMetadata meta
  }
 message GetInsVariantRequest { string id = 1;  RequestMetadata meta =2;
  }
+ message GetVariantRequest {string variantId=1;string gInsurerId=2;}
 message InsVariant {
   string id = 1;
   string gInsurerId = 2;
@@ -1085,6 +1088,7 @@ message DeleteInsvehBodyTypeRequest { repeated string ids = 1;  RequestMetadata 
  }
 message GetInsVechBodyTypeRequest { string id = 1;  RequestMetadata meta =2;
  }
+ message GetBodyTypeRequest {string id=1;string gInsurerId = 2;}
 message InsVehBodyType {
   string id = 1;
   string gInsurerId = 2;

@@ -3,7 +3,7 @@ import axios from 'axios';
 import { DynamicGrpcValidationService } from '@app/shared/grpc/validation/dynamic-grpc-validation.service';
 import { ValidationHandler } from '../../validation-handler/validation.handler';
 import { ValidationStage } from '../../validation-handler/validation.types';
-import { getValue as getNestedValue } from '../utils/path-utils'; // helper to get nested field values
+import { getValue as getNestedValue } from '../utils/path-utils'; 
 
 export async function resolveBySourceType(
   inputValue: any,
@@ -13,7 +13,6 @@ export async function resolveBySourceType(
   fieldPath?: string,
   contextData?: any // entire internal data, used for COMPUTED_FIELD dependencies
 ): Promise<any> {
-
   let config: any;
   if (typeof mappingConfig === 'string') {
     try {
@@ -78,10 +77,8 @@ if (Array.isArray(resolver.params)) {
   for (const param of resolver.params) {
     let val;
 
-    // 1️⃣ Look for full internal data first
     val = getNestedValue(contextData, param);
 
-    // 2️⃣ If not found, fallback to inputValue object
     if (val === undefined && inputValue && typeof inputValue === 'object') {
       val = inputValue[param];
     }
@@ -104,7 +101,6 @@ if (Array.isArray(resolver.params)) {
           resolver.method,
           { returnData: true }
         );
-console.log(res,"jnjnjnjjnjn")
         resolvedValue = resolver.responseKey
           ? res?.[resolver.responseKey]
           : res;

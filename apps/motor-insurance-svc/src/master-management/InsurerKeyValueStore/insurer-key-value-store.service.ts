@@ -366,22 +366,22 @@ export class InsuranceKeyValueStoreService {
     }
   }
 
-  async getPolicy(baseKvsId: string, insurerId?: string) {
+  async getPolicy(baseKvsId: string, gInsurerId?: string) {
     try {
       const store = await this.repo.findFirst("insurerKeyValueStore", {
         baseKvsId,
-        gInsurerId: insurerId,
+        gInsurerId,
       });
       if (!store) {
         this.logger.warn(
-          { action: "GET_KEY_VALUE_STORE", baseKvsId, insurerId },
-          `Key value store not found for policyTypeId ${baseKvsId} and insurerId ${insurerId}`
+          { action: "GET_KEY_VALUE_STORE", baseKvsId, gInsurerId },
+          `Key value store not found for policyTypeId ${baseKvsId} and insurerId ${gInsurerId}`
         );
         throw ResponseFactory.notFound(`Store not found for policyTypeId ${baseKvsId}`);
       }
       const enriched = await this.enrichStoreData(store);
       if (enriched.gInsurerId && !enriched.gInsurerName) {
-        throw ResponseFactory.notFound(`Insurer with ID ${insurerId} not found`);
+        throw ResponseFactory.notFound(`Insurer with ID ${gInsurerId} not found`);
       }
 
       if (enriched.iKeyValueCategory === null) {

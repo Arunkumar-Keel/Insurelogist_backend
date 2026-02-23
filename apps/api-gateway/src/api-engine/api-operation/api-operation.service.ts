@@ -61,7 +61,6 @@ export class ApiOperationService {
     dto: UpdateApiOperationDto & { id: string },
     meta?: Record<string, any>,
   ) {
-    console.log('dtodtodtodto in gateway', dto);
     
     const payload = {
       ...dto,

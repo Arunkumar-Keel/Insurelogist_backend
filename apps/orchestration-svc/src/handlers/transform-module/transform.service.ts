@@ -8,6 +8,8 @@ import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynami
 import { DataTransformerService } from "@app/shared/data-transformers/data-tranformer.service";
 import { ValidationHandler } from "../validation-handler/validation.handler";
 import moment from "moment"
+import { json } from "stream/consumers";
+import { log } from "@grpc/grpc-js/build/src/logging";
 /* ======= TYPES ======= */
 interface SchemaResponse {
   requestSchemaId?: string;
@@ -208,12 +210,23 @@ export class TransformService {
   //     { returnData: true }
   //   );
   // }
-  private async getInsurerKeyValueStore(policyTypeId: string, insurerId: string) {
+  private async getInsurerKeyValueStore(policyTypeId: string, gInsurerId: string) {
     return this.grpc.verify(
       "motor_insurer",
       "GetInsurerKeyValueByPolicy",
-      { baseKvsId: policyTypeId, insurerId },
+      { baseKvsId: policyTypeId, gInsurerId },
       "insurer product",
+      { returnData: true }
+    );
+  }
+
+
+  private async getInsurerVariant(variantId: string, gInsurerId: string) {
+    return this.grpc.verify(
+      "motor_insurer",
+      "GetInsurerVariantByInsurer",
+      { variantId, gInsurerId },
+      "insurer Variant",
       { returnData: true }
     );
   }
@@ -227,6 +240,28 @@ export class TransformService {
       { returnData: true }
     );
   }
+
+  private async getRcVehicle(registrationNo: string) {
+    return this.grpc.verify(
+      "insurelogist",
+      "GetRcVehicle",
+      { registrationNo },
+      "RcVehicle",
+      { returnData: true }
+    );
+  }
+
+  private async getInsurerBodyType(iBodyTypeId: string, gInsurerId: string) {
+    return this.grpc.verify(
+      "motor_insurer",
+      "GetInsurerBodyType",
+      { id: iBodyTypeId, gInsurerId },
+      "insurer Body Type",
+      { returnData: true }
+    );
+  }
+
+
   // ===================== BUILD NESTED OVERLAY =====================
   private buildNestedOverlay(flatOrder: Record<string, string[]>): any {
     const result: any = {};
@@ -325,17 +360,115 @@ export class TransformService {
         TRANSFORM FUNCTION
   ======================== */
   async transformData(internalData: any, mappings: any) {
+    const vehicleNo = internalData?.registrationNo;
+
+    if (vehicleNo) {
+      const rcVehicle = await this.safeCall<any>(
+        () => this.getRcVehicle(vehicleNo),
+        "RC_FETCH",
+        vehicleNo
+      );
+      if (!("stage" in rcVehicle) && rcVehicle?.registrationDate) {
+
+        internalData.registrationDate = rcVehicle.registrationDate
+        internalData.engineNumber = rcVehicle.engineNumber;
+        internalData.chassisNumber = rcVehicle.chassisNumber;
+        internalData.manufactureYear = rcVehicle.manufactureYear;
+        internalData.fuelType = rcVehicle.fuelDescription;
+      }
+    }
     let insurer = await this.getInsurerRegistry(mappings.iRegistryId)
-    let insurerId = insurer?.insurerRegistry?.gInsurerId
-    let cover = await this.getInsurerKeyValueStore(internalData?.policyTypeId, insurerId)
-    const coverCode = cover?.code;
-    const business = await this.getInsurerKeyValueStore(internalData?.businessTypeId, insurerId);
-    const businessKeyName = business?.keyName;
-    if (!businessKeyName) throw new Error(`Business type not found for businessTypeId ${internalData?.businessTypeId}`);
+    let gInsurerId = insurer?.insurerRegistry?.gInsurerId
+    // let variant = await this.getInsurerVariant(internalData?.variantId, gInsurerId)
+    let variant: any = null;
+
+    if (internalData?.variantId && gInsurerId) {
+      variant = await this.getInsurerVariant(
+        internalData.variantId,
+        gInsurerId
+      );
+    }
+    // let bodyType = await this.getInsurerBodyType(variant?.variant?.iBodyTypeId, variant?.variant?.gInsurerId)
+    // let bodytypecode = bodyType?.code
+    let bodytypecode: string | null = null;
+
+    if (variant?.variant?.iBodyTypeId && variant?.variant?.gInsurerId) {
+      const bodyType = await this.safeCall<any>(
+        () =>
+          this.getInsurerBodyType(
+            variant.variant.iBodyTypeId,
+            variant.variant.gInsurerId
+          ),
+        "INSURER_BODY_TYPE",
+        variant.variant.iBodyTypeId
+      );
+
+      if (!("stage" in bodyType)) {
+        bodytypecode = bodyType?.code || null;
+      }
+    }
+    // let cover = await this.getInsurerKeyValueStore(internalData?.policyTypeId, gInsurerId)
+    // const coverCode = cover?.code;
+    let coverCode: string | null = null;
+
+    if (internalData?.policyTypeId && gInsurerId) {
+      const coverRes = await this.safeCall<{ code?: string }>(
+        () =>
+          this.getInsurerKeyValueStore(
+            internalData.policyTypeId,
+            gInsurerId
+          ),
+        "INSURER_COVER",
+        internalData.policyTypeId
+      );
+
+      if (!("stage" in coverRes)) {
+        coverCode = coverRes?.code || null;
+      }
+    }
+    let businessKeyName: string | null = null;
+
+    if (internalData?.businessTypeId && gInsurerId) {
+      const businessRes = await this.safeCall<{ keyName?: string }>(
+        () =>
+          this.getInsurerKeyValueStore(
+            internalData.businessTypeId,
+            gInsurerId
+          ),
+        "INSURER_BUSINESS",
+        internalData.businessTypeId
+      );
+
+      if (!("stage" in businessRes)) {
+        businessKeyName = businessRes?.keyName || null;
+      }
+    }
 
 
-    let vehicleType = await this.getInsurerKeyValueStore(internalData?.subproductid, insurerId)
-    let vehicleTypeCode = vehicleType?.code;
+
+    let vehicleType: any = null;
+    let vehicleclass: string | null = null;
+    let vehicleTypeCode: string | null = null;
+
+    if (internalData?.subproductid && gInsurerId) {
+      const vehicleRes = await this.safeCall<any>(
+        () =>
+          this.getInsurerKeyValueStore(
+            internalData.subproductid,
+            gInsurerId
+          ),
+        "INSURER_VEHICLE_TYPE",
+        internalData.subproductid
+      );
+
+      if (!("stage" in vehicleRes)) {
+        vehicleType = vehicleRes;
+        vehicleclass = vehicleRes?.keyName || null;
+        vehicleTypeCode = vehicleRes?.code || null;
+      }
+    }
+
+
     let contractType;
     let riskType;
     let policyDates;
@@ -391,10 +524,22 @@ export class TransformService {
     internalData.cpaYear = cpaYear;
     internalData.PolicyStartDate = policyDates?.PolicyStartDate
     internalData.PolicyEndDate = policyDates?.PolicyEndDate
-    internalData.cover=coverCode
+    internalData.bodyType = bodytypecode
+    internalData.cover = coverCode
+    internalData.CubicCapacity = variant?.variant?.engineCapacity || 0
+    internalData.SeatingCapacity = variant?.variant?.seatCapacity || 0
+    internalData.CarryingCapacity = variant?.variant?.carryingCapacity || 0
+    internalData.RollOver = businessKeyName === "New Business" ? "N" : "Y";
+    const isCpaApplicable = cpaYear && cpaYear > 0;
+    internalData.CPAReq = isCpaApplicable ? "Y" : "N";
+
+
+
+    // Example ValidPUC logic
+    internalData.ValidPUC = businessKeyName === 'New Business' ? 'N' : 'Y'
     const contextData = {
       ...internalData,
-      gInsurerId: insurerId, 
+      gInsurerId,
     };
     // // Attach computed fields to output
     // output.policyDates = policyDates;
@@ -445,6 +590,7 @@ export class TransformService {
       "MAPPING",
       dataDirectionItem.id
     );
+    
     if ("stage" in mappingRes || !mappingRes.items?.length) return mappingRes;
     const mappingsWithFieldId = mappingRes.items.filter((item) => item.fieldId);
 
@@ -455,7 +601,6 @@ export class TransformService {
         )
       )
     ).filter((f) => f && !("stage" in f)) as FieldDictionary[];
-    console.log(contextData, "contextDatacontextData")
     let output = await this.mappingHandler.applyMappings(contextData, mappingRes.items, fieldDicts);
 
     // for (const fd of fieldDicts) {
@@ -508,7 +653,6 @@ export class TransformService {
     ) as any;
     const overlayRaw = schemaOverlayRes?.overlaySchema;
     const overlayParsed = typeof overlayRaw === "string" ? JSON.parse(overlayRaw) : overlayRaw;
-
     if (overlayParsed?.order) {
       const nestedOrder = this.buildNestedOverlay(overlayParsed.order);
       output = this.reorderByOverlay(output, nestedOrder);

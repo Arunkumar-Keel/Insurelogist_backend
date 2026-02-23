@@ -132,7 +132,6 @@ export class MappingHandler {
 ) {
   const output: any = {};
   const fieldDictMap = new Map<string, any>();
-console.log(internalData,"contextDatacontextDatacontextData")
   // Map fieldId → fieldDict
   for (const fd of fieldDicts) fieldDictMap.set(fd.id, fd);
 
@@ -143,23 +142,38 @@ console.log(internalData,"contextDatacontextDatacontextData")
     const targetPath = externalFieldPath;
 
     // Extract value dynamically from internalData
-    let value: any = undefined;
-    if (fieldId) {
-      const fieldDict = fieldDictMap.get(fieldId);
-      if (fieldDict) {
-        // Look for flat key first (fieldDict.name)
-        value = internalData[fieldDict.name];
+//     let value: any = undefined;
+//     if (fieldId) {
+//       const fieldDict = fieldDictMap.get(fieldId);
+//       if (fieldDict) {
+//         // Look for flat key first (fieldDict.name)
+//         // value = internalData[fieldDict.name];
+// value = internalData[fieldDict.name];
 
-        // If not found, fallback to recursive search in internalData
-        if (value === undefined || value === null) {
-          const lastKey = targetPath.split(".").at(-1) || "";
-          value = this.findValueRecursive(internalData, lastKey);
-        }
-      }
-    }
 
+//         // If not found, fallback to recursive search in internalData
+//         if (value === undefined || value === null) {
+//           const lastKey = targetPath.split(".").at(-1) || "";
+//           value = this.findValueRecursive(internalData, lastKey);
+//         }
+//       }
+//     }
+let value: any = undefined;
+
+value = this.extractValue(internalData, externalFieldPath);
+
+if ((value === undefined || value === null) && fieldId) {
+  const fieldDict = fieldDictMap.get(fieldId);
+  if (fieldDict?.name) {
+    value = internalData[fieldDict.name];
+  }
+}
+
+if (value === undefined || value === null) {
+  const lastKey = externalFieldPath.split(".").at(-1) || "";
+  value = this.findValueRecursive(internalData, lastKey);
+}
     value = await resolveBySourceType(value, mappingConfig, this.grpcService, this.validator, targetPath,internalData);
-
     // Apply transform function if configured
     if (transformFnId) {
       const fnResp: any = await this.grpcService.verify(
@@ -171,7 +185,6 @@ console.log(internalData,"contextDatacontextDatacontextData")
       );
       if (fnResp?.code) value = await this.dataTransformer.transform(value, fnResp.code, {});
     }
-
     // Set nested value dynamically in output
     this.setNestedValue(output, targetPath, value ?? "");
   }

@@ -20,6 +20,13 @@ export class InsurerVariantController {
     return { variant: findById };
   }
 
+  @GrpcMethod('MotorInsuranceService', 'GetInsurerVariantByInsurer')
+  async getInsurerVariant(payload: { variantId: string, gInsurerId: string }) {
+    const { variantId, gInsurerId } = payload;
+    const findById = await this.variantService.getInsurerVariant(variantId, gInsurerId);
+    return { variant: findById };
+  }
+
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerVariant')
   async updateVariant(data: { id: string, meta?: any } & UpdateInsurerVariantDto) {
     const { id, meta, ...dto } = data;

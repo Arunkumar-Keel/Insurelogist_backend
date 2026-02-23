@@ -21,8 +21,8 @@ export class InsuranceKeyValueStoreController {
   }
 
   @GrpcMethod('MotorInsuranceService', 'GetInsurerKeyValueByPolicy')
-async getInsurerKeyValueStore(data: { baseKvsId: string; insurerId?: string }) {
-  return this.storeService.getPolicy(data.baseKvsId, data.insurerId);
+async getInsurerKeyValueStore(data: { baseKvsId: string; gInsurerId?: string }) {
+  return this.storeService.getPolicy(data.baseKvsId, data.gInsurerId);
   }
 
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerKeyValueStore')
