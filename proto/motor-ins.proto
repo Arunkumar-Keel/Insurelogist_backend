@@ -1055,6 +1055,7 @@ message InsVariant {
   string  iBodyStyleName = 23;
   string gInsurerName = 24;
   string mVariantName = 25;
+  string iFuelTypeCode=26;
   
 }
 message InsVariantResponse { InsVariant variant = 1; }

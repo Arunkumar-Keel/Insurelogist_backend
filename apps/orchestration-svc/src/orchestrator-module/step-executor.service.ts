@@ -1,40 +1,76 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ApiCallHandler } from '../handlers/api-call-handler/api-call-handler.service';
+import { VaahanFetchHandler } from '../handlers/vaahan-fetch-handler/vaahan.handler';
 
 @Injectable()
 export class StepExecutorService {
   private readonly logger = new Logger(StepExecutorService.name);
 
   constructor(
-    private readonly apiCallHandler: ApiCallHandler
-  ) {}
+    private readonly apiCallHandler: ApiCallHandler,
+    private readonly vaahanFetchHandler: VaahanFetchHandler,
+  ) { }
 
-  
-   // Execute a single workflow step
+  private async markStepInstanceSkipped(stepInstanceId: string) {
+    // Replace this with your ORM/Sequelize/TypeORM update
+    // Example using Sequelize:
+    // await StepInstance.update({ status: 'skipped' }, { where: { id: stepInstanceId } });
+
+    this.logger.debug(`Step instance ${stepInstanceId} marked as skipped`);
+  }
+
+  // Execute a single workflow step
   async executeStep(
     stepInstance: any,
     step: any,
     workFlowInPut: Record<string, any>,
     executionContext: Record<string, any>
   ) {
-    
+
     try {
       this.logger.log(`Executing step: ${step.stepCode}`, {
         stepInstanceId: stepInstance.id,
         stepType: step.stepType?.code
-      });      
-         console.log('stepstep in stepstep', step);
-         
+      });
+      // console.log('stepstep in stepstep', step);
+
       // Parse step config (stored as JSON in database)
-      const config = typeof step.config === 'string' 
-        ? JSON.parse(step.config) 
+      const config = typeof step.config === 'string'
+        ? JSON.parse(step.config)
         : step.config || {};
 
-        
-      
+ 
+
       // Route to appropriate handler based on step type
       const stepType = step.stepType?.code;
-      console.log('stepTypestepTypestepType', stepType);
+      // console.log('stepTypestepTypestepType', stepType);
+if (stepType === 'RC_VAAHAN_FETCH') {
+        const vehicleNo = workFlowInPut.registrationNo || workFlowInPut.vehicleNo;
+
+        if (!vehicleNo) {
+          this.logger.log(
+            `Skipping RC_VAAHAN_FETCH step because no vehicle number provided`,
+            { stepInstanceId: stepInstance.id }
+          );
+
+          // Mark the step instance as skipped in DB
+          await this.markStepInstanceSkipped(stepInstance.id);
+
+          return {
+            success: true,
+            outputData: null,
+            skipped: true,
+          };
+        }
+
+        // Only execute if vehicleNo exists
+        return await this.executeRcVaahanFetchStep(
+          stepInstance,
+          step,
+          workFlowInPut,
+          executionContext
+        );
+      }
 
       switch (stepType) {
         case 'API_CALL':
@@ -57,7 +93,36 @@ export class StepExecutorService {
 
         case 'webhook':
           return await this.executeWebhookStep(workFlowInPut, config);
+        // case 'RC_VAAHAN_FETCH':
+        //   return await this.executeRcVaahanFetchStep(
+        //     stepInstance,
+        //     step,
+        //     workFlowInPut,
+        //     executionContext
+        //   );
+    //      case 'RC_VAAHAN_FETCH':
+    // // Check if vehicleNo is present in workFlowInPut
+    // const vehicleNo =
+    //   workFlowInPut.registrationNo || workFlowInPut.vehicleNo;
 
+    // if (!vehicleNo) {
+    //   this.logger.log(
+    //     `Skipping RC_VAAHAN_FETCH step because no vehicle number provided`,
+    //     { stepInstanceId: stepInstance.id }
+    //   );
+    //   return {
+    //     success: true, // mark as success since skipping is intentional
+    //     outputData: null,
+    //     skipped: true // optional flag to track skipped steps
+    //   };
+    // }
+
+    // return await this.executeRcVaahanFetchStep(
+    //   stepInstance,
+    //   step,
+    //   workFlowInPut,
+    //   executionContext
+    // );
         default:
           throw new Error(`Unsupported step type: ${stepType}`);
       }
@@ -80,6 +145,58 @@ export class StepExecutorService {
     }
   }
 
+  private async executeRcVaahanFetchStep(
+  stepInstance: any,
+  step: any,
+  workFlowInput: Record<string, any>,
+  executionContext: Record<string, any>
+) {
+  //   console.log(stepInstance,"stepInstancestepInstance")
+  // console.log(step,"stepstepstepstepstepstepstep")
+
+  // console.log(workFlowInput,"workFlowInput")
+  // console.log(executionContext,"executionContext");
+  
+  try {
+    const workflowInstanceId =
+      executionContext.workflowInstanceId 
+    const workflowDictionaryId =
+      step.workflowDictionaryId ||
+      step.workflow_dictionary_id;
+console.log(workflowDictionaryId,"workflowDictionaryIdworkflowDictionaryId")
+
+    const vehicleNo =
+      workFlowInput.registrationNo ||
+      workFlowInput.vehicleNo ||
+      workFlowInput.registrationNo ||
+      workFlowInput.vehicleNo;
+    if (!workflowInstanceId || !workflowDictionaryId || !vehicleNo) {
+      throw new Error(
+        'Missing workflowInstanceId, workflowDictionaryId or vehicleNo'
+      );
+    }
+
+    const result = await this.vaahanFetchHandler.handleWorkstep({
+  workflowInstanceId,
+  workflowDictionaryId,
+  vehicleNo,
+});
+
+    return {
+      success: true,
+      outputData: result,
+    };
+  } catch (error) {
+    return {
+      success: false,
+      outputData: null,
+      error: {
+        code: 'RC_VAAHAN_FETCH_ERROR',
+        message: error.message,
+      },
+    };
+  }
+}
   /**
    * Execute API call step
    */
@@ -90,8 +207,8 @@ export class StepExecutorService {
     config: any,
     executionContext: Record<string, any>
   ) {
-    console.log('stepInstancestepInstance', stepInstance);
-    
+    // console.log('stepInstancestepInstance', stepInstance);
+
     try {
       this.logger.debug('Executing API call step', {
         stepCode: step.stepCode,
@@ -136,7 +253,7 @@ export class StepExecutorService {
 
     const requiredFields = config.requiredFields || [];
     const missingFields: string[] = [];
-    
+
     for (const field of requiredFields) {
       if (!workFlowInPut[field]) {
         missingFields.push(field);
@@ -173,7 +290,7 @@ export class StepExecutorService {
 
     // Simple decision logic based on config
     const condition = config.condition || 'true';
-    
+
     try {
       // Evaluate condition (you can use a safer evaluation library in production)
       const result = this.evaluateCondition(condition, {
@@ -267,7 +384,7 @@ export class StepExecutorService {
   ): boolean {
     // Simple string replacement for basic conditions
     // Example: "premium > 1000" or "status === 'approved'"
-    
+
     try {
       // Replace context variables
       let evaluableCondition = condition;

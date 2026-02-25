@@ -254,7 +254,7 @@ export class InsurerVariantService {
       undefined,
       {
         model: { select: { name: true, isDeleted: true } },
-        fuelType: { select: { keyName: true, isDeleted: true } },
+        fuelType: { select: { keyName: true,code:true, isDeleted: true } },
         bodyType: { select: { name: true, isDeleted: true } },
         bodyStyle: { select: { name: true, isDeleted: true } },
       }
@@ -318,11 +318,12 @@ export class InsurerVariantService {
         eventCategory: "DOMAIN",
       }).catch((err) => console.error("Audit log failed", err));
     }
-
+console.log(variant,"kmkmmkmkkmkm")
     return {
       ...variant,
       iModelName: variant.model?.name || null,
       iFuelTypeName: variant.fuelType?.keyName || null,
+      iFuelTypeCode:variant.fuelType?.code || null,
       iBodyTypeName: variant.bodyType?.name || null,
       iBodyStyleName: variant.bodyStyle?.name || null,
       gInsurerName: insurer?.companyName || null,

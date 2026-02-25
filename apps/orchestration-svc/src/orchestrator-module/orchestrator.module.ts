@@ -12,9 +12,10 @@ import { WorkflowExecutorService } from "./WorkflowExecutor.service";
 import { DependencyEvaluationService } from "./dependency-evaluation.service";
 import { WorkflowPublisher } from "./workflow.publisher";
 import { WorkflowCompletionService } from "./workflow-completion.service";
+import { VaahanModule } from "../handlers/vaahan-fetch-handler/vaahan.module";
 
 @Module({
-  imports: [GrpcValidationModule, ApiCallHandlerModule,
+  imports: [GrpcValidationModule, ApiCallHandlerModule,VaahanModule,
        ClientsModule.registerAsync([
       {
         name: "WORKFLOW_QUEUE",

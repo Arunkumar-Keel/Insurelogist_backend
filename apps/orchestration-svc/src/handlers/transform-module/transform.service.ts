@@ -261,7 +261,15 @@ export class TransformService {
     );
   }
 
-
+  private async getPreviousInsurer(prevInsurerId: string) {
+    return this.grpc.verify(
+      "masters",
+      "GetInsurer",
+      { id: prevInsurerId },
+      "previous insurer master",
+      { returnData: true }
+    );
+  }
   // ===================== BUILD NESTED OVERLAY =====================
   private buildNestedOverlay(flatOrder: Record<string, string[]>): any {
     const result: any = {};
@@ -360,8 +368,12 @@ export class TransformService {
         TRANSFORM FUNCTION
   ======================== */
   async transformData(internalData: any, mappings: any) {
+    
+    console.log(JSON.stringify(internalData, null, 2), "jnnjjnjj")
     const vehicleNo = internalData?.registrationNo;
-
+    if (internalData.RollOver === "Y" && internalData.prevInsurerId) {
+      await this.getPreviousInsurer(internalData.prevInsurerId);
+    }
     if (vehicleNo) {
       const rcVehicle = await this.safeCall<any>(
         () => this.getRcVehicle(vehicleNo),
@@ -387,7 +399,23 @@ export class TransformService {
         internalData.variantId,
         gInsurerId
       );
+      console.log(variant, "variantvariantvariantvariant")
     }
+    const v = variant?.variant;
+
+    if (v) {
+      internalData.manufactureYear = v.launchYear ?? internalData.manufactureYear ?? null;
+      internalData.fuelType = v.iFuelTypeCode ?? internalData.fuelType ?? null;
+
+      internalData.CubicCapacity = v.engineCapacity ?? 0;
+      internalData.SeatingCapacity = v.seatCapacity ?? 0;
+      internalData.CarryingCapacity = v.carryingCapacity ?? 0;
+    }
+
+    // engine & chassis cannot come from variant
+    internalData.engineNumber = internalData.engineNumber || null;
+    internalData.chassisNumber = internalData.chassisNumber || null;
+    internalData.idv = internalData?.idv ?? 0;
     // let bodyType = await this.getInsurerBodyType(variant?.variant?.iBodyTypeId, variant?.variant?.gInsurerId)
     // let bodytypecode = bodyType?.code
     let bodytypecode: string | null = null;
@@ -402,7 +430,7 @@ export class TransformService {
         "INSURER_BODY_TYPE",
         variant.variant.iBodyTypeId
       );
-
+      console.log(bodyType, "bodyType")
       if (!("stage" in bodyType)) {
         bodytypecode = bodyType?.code || null;
       }
@@ -529,10 +557,47 @@ export class TransformService {
     internalData.CubicCapacity = variant?.variant?.engineCapacity || 0
     internalData.SeatingCapacity = variant?.variant?.seatCapacity || 0
     internalData.CarryingCapacity = variant?.variant?.carryingCapacity || 0
-    internalData.RollOver = businessKeyName === "New Business" ? "N" : "Y";
+    const isNewBusiness = businessKeyName === "New Business";
+
+// Only set RollOver/NewVehicle if it's not already defined in input
+internalData.RollOver = internalData.RollOver ?? (isNewBusiness ? "N" : "Y");
+internalData.NewVehicle = internalData.NewVehicle ?? (isNewBusiness ? "Y" : "N");
+console.log("Received internalData:", JSON.stringify(internalData, null, 2));
+if (internalData.RollOver === "Y") {
+  const expiryDate = internalData.tpExpiryDate || internalData.odExpiryDate;
+if (expiryDate) {
+  // Let moment auto-detect the ISO format
+  const mExp = moment(expiryDate); // YYYY-MM-DD works fine
+
+  internalData.PreviousPolExpDt = mExp.format("DD/MM/YYYY");
+  internalData.PreviousPolStartDt = mExp
+    .clone()
+    .subtract(1, "year")
+    .add(1, "day")
+    .format("DD/MM/YYYY");
+}
+console.log(internalData.PreviousPolExpDt,"internalData.PreviousPolExpDtinternalData.PreviousPolExpDt")
+}   //   if (internalData.RollOver === "Y") {
+    //   const expiryDate = internalData.tpExpiryDate || internalData.odExpiryDate;
+
+    //   if (expiryDate) {
+    //     internalData.PreviousPolExpDt = expiryDate;
+    //     internalData.PreviousPolStartDt = moment(expiryDate, "DD/MM/YYYY")
+    //       .subtract(1, "year")
+    //       .add(1, "day")
+    //       .format("DD/MM/YYYY");
+
+    //     // === FIXED POLICY DATES ===
+    //     const policyStart = moment(expiryDate, "DD/MM/YYYY").add(1, "day");
+    //     const policyEnd = policyStart.clone().add(1, "year").subtract(1, "day");
+
+    //     internalData.PolicyStartDate = policyStart.format("DD/MM/YYYY");
+    //     internalData.PolicyEndDate = policyEnd.format("DD/MM/YYYY");
+    //   }
+   console.log(isNewBusiness,"isNewBusinessisNewBusiness")
+    // }
     const isCpaApplicable = cpaYear && cpaYear > 0;
     internalData.CPAReq = isCpaApplicable ? "Y" : "N";
-
 
 
     // Example ValidPUC logic
@@ -590,7 +655,7 @@ export class TransformService {
       "MAPPING",
       dataDirectionItem.id
     );
-    
+
     if ("stage" in mappingRes || !mappingRes.items?.length) return mappingRes;
     const mappingsWithFieldId = mappingRes.items.filter((item) => item.fieldId);
 

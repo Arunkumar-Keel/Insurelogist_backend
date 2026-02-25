@@ -33,3 +33,4 @@ a3773557-a389-478f-a92c-951331902217,,Type of Modifications,IN_TY_OF_MO_010,Vehi
 12998b16-20c7-47d1-a751-259addc741ad,,Geographical Extension,IN_GE_EX_012,Geographical coverage extension,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 e5b03f31-e82f-4302-8050-5f7bae08c385,,RTO Zone,IN_RT_ZO_013,RTO zone classification,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 01e07d2a-981c-4dd0-8f5c-6412892facdd,,RTO Region,IN_RT_RE_014,RTO regional classification,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+e9860ebf-deaf-4c6f-bba5-58730f505f80,,Policy Category,PC,Stores policy-related key values,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",

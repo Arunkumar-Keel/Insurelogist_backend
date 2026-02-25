@@ -1,0 +1,2 @@
+id,name,motorCategoryId,motorMakeId,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
+9b325e9f-06f8-42e7-b0c4-5afc1244030d,DISCOVER,b2e2d9b5-1c53-4c8b-9a77-8d7e3a202002,bb9fb2bb-0628-44c5-8de9-a8280e99ba25,TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",
