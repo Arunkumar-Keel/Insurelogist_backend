@@ -1,7 +1,7 @@
 id,apiRegistryId,environmentId,endpointUrl,protocolId,wsdlUrl,graphqlSchemaLocation,openapiSpecUrl,webhookUrl,operationsConfig,authTypeId,authConfig,timeoutMs,rateLimitConfig,retryPolicy,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
-845f9d31-241a-4922-99af-ad0add1fcc64,b2af7736-1293-4213-9323-8641aae4134f,18bbb0bb-828f-4bed-9d3e-cf9d1fb4d8bd,https://cldilbizapp02.cloudapp.net:9001,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,ab87d8fb-6e73-4701-a9cf-0afec32e4176,"{
+845f9d31-241a-4922-99af-ad0add1fcc64,b2af7736-1293-4213-9323-8641aae4134f,18bbb0bb-828f-4bed-9d3e-cf9d1fb4d8bd,https://uat-internal-apigw.futuregenerali.in:8243/MotorNB/1.0.0/GetQuote,73b0673b-877e-4cf0-8820-5e88679793c1,,,,,,ab87d8fb-6e73-4701-a9cf-0afec32e4176,"{
+  ""envKey"": ""INS_IL_DEV_TOKEN"",
   ""scheme"": ""Bearer"",
   ""headerName"": ""Authorization"",
-  ""tokenSource"": ""ENV"",
-  ""envKey"": ""INS_IL_DEV_TOKEN""
-}",15000,,,TRUE,FALSE,,,,"""2025-12-04T15:03:05.709Z""","""2025-12-04T15:03:05.709Z""",
+  ""tokenSource"": ""ENV""
+}",15000,,,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",

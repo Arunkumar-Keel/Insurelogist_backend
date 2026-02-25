@@ -120,7 +120,6 @@ export class ApiOperationService {
         this.logger.warn(`ApiOperation already exists for apiRegistryId: ${dto.apiRegistryId}, apiEndpoint: ${dto.apiEndpointId}, operationCode: ${dto.operationCode},protocol: ${dto.protocolId},version: ${dto.version}`);
         return ResponseFactory.conflict(ResponseMessages.API_OPERATION.ALREADY_EXISTS);
       }
-console.log('testtttttttttttt',  dto.reqTemplate);
 
 
       const newApiOperation = await this.repo.create<ApiOperationValue, Partial<ApiOperationValue>>(
@@ -442,7 +441,6 @@ console.log('testtttttttttttt',  dto.reqTemplate);
           return ResponseFactory.conflict(ResponseMessages.API_OPERATION.ALREADY_EXISTS);
         }
       }
-      console.log('dtoooooooooooo', dto);
       
       const parsedDto: Partial<ApiOperationValue> = {
         ...dto,
@@ -451,7 +449,6 @@ console.log('testtttttttttttt',  dto.reqTemplate);
             ? JSON.parse(dto.headersConfig)
             : dto.headersConfig
       };
-   console.log('parsedDtoparsedDtoparsedDto', parsedDto);
    
       const updated = await this.repo.update<ApiOperationValue, Partial<ApiOperationValue>>(
         'apiOperation',

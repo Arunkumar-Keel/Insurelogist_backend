@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Req } from '@nestjs/common';
+import { Controller, Post, Body, Req, Get, Param } from '@nestjs/common';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { BaseResponse, ResponseFactory } from '@app/shared';
@@ -29,4 +29,29 @@ export class VaahanController {
 
     return ResponseFactory.created(vahaan, ResponseMessages.WORKFLOW_BINDING.CREATE_SUCCESS);
   }
+
+    @Get('vaahan/:vehicleno')
+  @ApiOperation({ summary: 'Get vehicle by vehicle number' })
+  @ApiResponse({
+    status: 200,
+    description: 'Vehicle retrieved successfully',
+    type: BaseResponse<Vaahan>,
+  })
+  async getVaahanByVehicleNo(
+    @Param('vehicleno') vehicleno: string,
+    @Req() req: ExpressRequest,
+  ): Promise<BaseResponse<Vaahan>> {
+    const meta = extractMeta(req);
+
+    const data = await this.vahaanService.getVaahanByVehicleNo(
+      vehicleno,
+      meta,
+    );
+
+    return ResponseFactory.success(
+      data,
+      'Vehicle retrieved successfully',
+    );
+  }
+  
 }

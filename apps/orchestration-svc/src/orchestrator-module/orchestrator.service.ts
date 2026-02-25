@@ -18,7 +18,7 @@ export class WorkflowOrchestratorService {
    * Main entry point - Create and execute workflow orchestration
    */
   async createExecuteWorkFlow(request: any): Promise<any> {
-    console.log('request same to me ', request);
+    // console.log('request same to me ', request);
     
     try {
       this.logger.log('Starting workflow orchestration', {
@@ -94,7 +94,7 @@ export class WorkflowOrchestratorService {
         request.insurerRegistryId
       );
 
-      console.log('workflowDefinitionworkflowDefinition', workflowDefinition);
+      // console.log('workflowDefinitionworkflowDefinition', workflowDefinition);
       
 
       this.logger.debug('Workflow definition loaded', {
@@ -102,7 +102,7 @@ export class WorkflowOrchestratorService {
         stepCount: workflowDefinition.steps?.length || 0,
         hasInsurerOverride: !!request.insurerRegistryId
       });
-        console.log('insurerRegistryIdinsurerRegistryId', request.insurerRegistryId);
+        // console.log('insurerRegistryIdinsurerRegistryId', request.insurerRegistryId);
         
       // Step 2: Create workflow instance
       const workflowInstance = await this.createWorkflowInstance(
@@ -113,7 +113,7 @@ export class WorkflowOrchestratorService {
         request.entityTypeId,
         request.entityId
       );
-      console.log('workflowInstance in executor svc', workflowInstance);
+      // console.log('workflowInstance in executor svc', workflowInstance);
       
       this.logger.log('Workflow instance created', {
         workflowInstanceId: workflowInstance.id
@@ -126,7 +126,7 @@ export class WorkflowOrchestratorService {
         workflowInstance.contextData
       );
 
-      console.log('executionResultexecutionResult', executionResult);
+      // console.log('executionResultexecutionResult', executionResult);
       
 
 const hasAsyncSteps = executionResult.metadata?.mode === 'async';
@@ -163,7 +163,7 @@ if (hasAsyncSteps) {
 }
 
 
-console.log('executionResultexecutionResult', executionResult);
+// console.log('executionResultexecutionResult', executionResult);
 
       // Step 4: Update workflow instance with final status
       await this.updateWorkflowInstance(
@@ -353,7 +353,7 @@ console.log('executionResultexecutionResult', executionResult);
     try {
       // Step 1: Load base workflow definition
       const baseWorkflow = await this.loadBaseWorkflowDefinition(workflowCode);
-         console.log('baseWorkflowbaseWorkflow', baseWorkflow);
+        //  console.log('baseWorkflowbaseWorkflow', baseWorkflow);
          
       // Step 2: If no insurerRegistryId, return base workflow
       if (!insurerRegistryId) {
@@ -617,7 +617,7 @@ private mergeConfig(
         }
       });
 
-      console.log('instanceinstanceinstanceinstance', instance);
+      // console.log('instanceinstanceinstanceinstance', instance);
       
 
       return instance;

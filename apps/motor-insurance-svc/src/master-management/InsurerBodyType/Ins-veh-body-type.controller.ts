@@ -20,7 +20,12 @@ export class InsVehBodytypeController {
     return { bodyType: fetched }
 
   }
+ @GrpcMethod('MotorInsuranceService', 'GetInsurerBodyType')
+  async getInsurerBodyType(data: { id: string,gInsurerId:string }) {
+    const fetched = await this.bodyTypeService.getBodyType(data.id,data.gInsurerId);
+    return  fetched 
 
+  }
   @GrpcMethod('MotorInsuranceService', 'UpdateInsVehBodyType')
   async updateBodyType(data: { id: string } & UpdateInsurerVehBodyTypeDto) {
     const updated = await this.bodyTypeService.updateVehicleBodyType(data);

@@ -7,7 +7,7 @@ import { Vaahan } from './interface/vaahan.interface';
 interface IApiEngineServiceGrpc {
 
     createVaahan(data: CreateVaahanDto, meta?: Record<string, any>): Observable<Vaahan>;
-   
+    getVaahanByVehicleNo(data: { vehicleno: string },meta?: Record<string, any>,): Observable<Vaahan>;
 }
 @Injectable()
 export class VahaanService {
@@ -21,10 +21,11 @@ export class VahaanService {
 
 
     async createVaahan(dto: CreateVaahanDto, meta?: Record<string, any>) {
-      
         return await firstValueFrom(this.grpcService.createVaahan(dto));
     }
 
-   
+    async getVaahanByVehicleNo(vehicleno: string, meta?: Record<string, any>) {
+        return await firstValueFrom(this.grpcService.getVaahanByVehicleNo({ vehicleno }, meta));
+    }
 
 }

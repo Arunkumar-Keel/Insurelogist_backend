@@ -35,6 +35,17 @@ export class SchemaOverlayController {
     };
   }
 
+   @GrpcMethod('ApiEngineService', 'GetSchemaOverlayTransform')
+  async getschemaOverlaytransform(payload: { baseSchemaId: string;iRegistryId:string; meta?: any }) {
+    const { baseSchemaId,iRegistryId, meta } = payload;
+    const schema = await this.schemaOverlayService.getschemaOverlaytransform(baseSchemaId,iRegistryId,meta);
+    return {
+      ...schema,
+      overlaySchema: JSON.stringify(schema.overlaySchema),
+
+    };
+  }
+
   @GrpcMethod('ApiEngineService', 'UpdateSchemaOverlay')
   async updateSchema(data: { id: string } & UpdateSchemaOverlayDto,meta?:any) {
     const { id, ...dto } = data;

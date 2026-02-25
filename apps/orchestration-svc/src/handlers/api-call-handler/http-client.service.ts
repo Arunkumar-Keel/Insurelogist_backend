@@ -386,10 +386,10 @@ export class HttpClientService {
     const axios = require("axios");
     const startTime = Date.now();
 
-    console.log("=== SOAP REQUEST DATA DEBUG ===");
-    console.log("Operation template type:", typeof operation.reqTemplate);
-    console.log("Data received:", JSON.stringify(data, null, 2));
-    console.log("Data keys:", Object.keys(data));
+    // console.log("=== SOAP REQUEST DATA DEBUG ===");
+    // console.log("Operation template type:", typeof operation.reqTemplate);
+    // console.log("Data received:", JSON.stringify(data, null, 2));
+    // console.log("Data keys:", Object.keys(data));
 
     if (!operation.soapAction) {
       ResponseFactory.validationError(
@@ -423,16 +423,16 @@ export class HttpClientService {
       envelopeLength: soapEnvelope.length,
     });
 
-    console.log("SOAP Request Envelope:", soapEnvelope);
+    // console.log("SOAP Request Envelope:", soapEnvelope);
 
     const baseHeaders = this.buildHeaders(endpoint, operation, authTypeName);
     delete baseHeaders["Content-Type"];
 
-    console.log("SOAP Request Headers:", {
-      "Content-Type": "text/xml;charset=UTF-8",
-      SOAPAction: operation.soapAction.trim(),
-      ...baseHeaders,
-    });
+    // console.log("SOAP Request Headers:", {
+    //   "Content-Type": "text/xml;charset=UTF-8",
+    //   SOAPAction: operation.soapAction.trim(),
+    //   ...baseHeaders,
+    // });
 
     let lastError: any;
     const maxRetries = retryPolicy?.maxRetries || 3;
@@ -450,12 +450,12 @@ export class HttpClientService {
           validateStatus: () => true,
         });
 
-        console.log("SOAP Raw Response:", {
-          statusCode: response.status,
-          statusText: response.statusText,
-          headers: response.headers,
-          dataPreview: response.data?.substring(0, 500),
-        });
+        // console.log("SOAP Raw Response:", {
+        //   statusCode: response.status,
+        //   statusText: response.statusText,
+        //   headers: response.headers,
+        //   dataPreview: response.data?.substring(0, 500),
+        // });
 
         this.logger.log(`SOAP request completed`, {
           statusCode: response.status,
@@ -467,10 +467,10 @@ export class HttpClientService {
         let jsonBody: any;
         try {
           jsonBody = this.parseSoapResponseToJson(response.data);
-          console.log(
-            "✅ SOAP Parsed JSON Response:",
-            JSON.stringify(jsonBody, null, 2),
-          );
+          // console.log(
+          //   "✅ SOAP Parsed JSON Response:",
+          //   JSON.stringify(jsonBody, null, 2),
+          // );
         } catch (parseError) {
           console.error(" Failed to parse SOAP response to JSON:", {
             error: parseError.message,
@@ -633,10 +633,10 @@ export class HttpClientService {
     template: any,
     data: Record<string, any>,
   ): string {
-    console.log("=== TEMPLATE DEBUG ===");
-    console.log("1. Template type:", typeof template);
-    console.log("2. Incoming data keys:", Object.keys(data));
-    console.log("=====================");
+    // console.log("=== TEMPLATE DEBUG ===");
+    // console.log("1. Template type:", typeof template);
+    // console.log("2. Incoming data keys:", Object.keys(data));
+    // console.log("=====================");
 
     this.logger.debug("Building SOAP envelope from XML template", {
       templateType: typeof template,
@@ -656,10 +656,10 @@ export class HttpClientService {
         "Invalid SOAP template configuration",
       );
     }
-    console.log("cleaning templateeeeeeeee");
+    // console.log("cleaning templateeeeeeeee");
 
     const trimmed = this.cleanTemplate(template);
-    console.log("trimmedtrimmedtrimmed", trimmed);
+    // console.log("trimmedtrimmedtrimmed", trimmed);
 
     // Validate it's XML (starts with <)
     if (!trimmed.startsWith("<")) {
@@ -675,19 +675,19 @@ export class HttpClientService {
       );
     }
 
-    console.log("Template is XML STRING");
-    console.log("Template length:", trimmed.length);
-    console.log("Template preview:", trimmed.substring(0, 300));
+    // console.log("Template is XML STRING");
+    // console.log("Template length:", trimmed.length);
+    // console.log("Template preview:", trimmed.substring(0, 300));
 
     // Check if template has {{XmlContent}} placeholder
     if (!trimmed.includes("{{XmlContent}}")) {
-      console.log("No {{XmlContent}} placeholder found, using template as-is");
+      // console.log("No {{XmlContent}} placeholder found, using template as-is");
       return trimmed;
     }
 
-    console.log(
-      "Found {{XmlContent}} placeholder, generating XML from data...",
-    );
+    // console.log(
+    //   "Found {{XmlContent}} placeholder, generating XML from data...",
+    // );
 
     // Generate XML content from data
     let xmlContent: string;
@@ -699,26 +699,26 @@ export class HttpClientService {
       const rootKey = dataKeys[0];
       const rootData = data[rootKey];
       xmlContent = this.buildXmlContentFromData(rootData, rootKey);
-      console.log(
-        `Data has single root key "${rootKey}", generated XML with root element`,
-      );
+      // console.log(
+      //   `Data has single root key "${rootKey}", generated XML with root element`,
+      // );
     } else {
       // Data has multiple keys at top level: { "Uid": "...", "VendorCode": "...", ... }
       // Generate XML without wrapper
       xmlContent = this.buildXmlContentFromData(data, null);
-      console.log(
-        "Data has multiple top-level keys, generated XML without root wrapper",
-      );
+      // console.log(
+      //   "Data has multiple top-level keys, generated XML without root wrapper",
+      // );
     }
 
-    console.log("Generated XML content length:", xmlContent.length);
-    console.log("Generated XML content preview:", xmlContent.substring(0, 300));
+    // console.log("Generated XML content length:", xmlContent.length);
+    // console.log("Generated XML content preview:", xmlContent.substring(0, 300));
 
     // Replace {{XmlContent}} with generated XML
     const result = trimmed.replace("{{XmlContent}}", xmlContent);
 
-    console.log("Final envelope length:", result.length);
-    console.log("Final envelope preview:", result.substring(0, 500));
+    // console.log("Final envelope length:", result.length);
+    // console.log("Final envelope preview:", result.substring(0, 500));
 
     this.logger.debug("SOAP envelope built from XML template", {
       envelopeLength: result.length,
@@ -914,8 +914,8 @@ export class HttpClientService {
     // Parse outer SOAP XML to JSON
     const parsed = this.xmlParser.parse(xml);
 
-    console.log("=== SOAP RESPONSE PARSING DEBUG ===");
-    console.log("Parsed keys:", Object.keys(parsed));
+    // console.log("=== SOAP RESPONSE PARSING DEBUG ===");
+    // console.log("Parsed keys:", Object.keys(parsed));
 
     // Find SOAP Envelope
     let envelope = null;
@@ -1004,12 +1004,12 @@ export class HttpClientService {
         ? this.cleanParsedXml(responseData)
         : { value: responseData };
 
-    console.log("cleanedResponse (before inner XML parsing):", cleanedResponse);
+    // console.log("cleanedResponse (before inner XML parsing):", cleanedResponse);
 
     // **NEW: Parse inner XML strings to JSON**
     cleanedResponse = this.parseInnerXmlStrings(cleanedResponse);
 
-    console.log("SOAP Parsed JSON Response:", JSON.stringify(cleanedResponse, null, 2));
+    // console.log("SOAP Parsed JSON Response:", JSON.stringify(cleanedResponse, null, 2));
 
     return cleanedResponse;
   } catch (error) {
@@ -1043,9 +1043,9 @@ private parseInnerXmlStrings(obj: any): any {
         // Decode HTML entities if present
         const decodedXml = this.decodeHtmlEntities(obj);
         
-        console.log("🔍 Detected inner XML string, parsing...");
-        console.log("Original:", obj.substring(0, 100));
-        console.log("Decoded:", decodedXml.substring(0, 100));
+        // console.log("🔍 Detected inner XML string, parsing...");
+        // console.log("Original:", obj.substring(0, 100));
+        // console.log("Decoded:", decodedXml.substring(0, 100));
         
         // Parse the inner XML
         const parsedInnerXml = this.xmlParser.parse(decodedXml);
@@ -1054,7 +1054,7 @@ private parseInnerXmlStrings(obj: any): any {
         const cleaned = this.cleanParsedXml(parsedInnerXml);
         const result = this.parseInnerXmlStrings(cleaned);
         
-        console.log("✅ Parsed inner XML:", JSON.stringify(result, null, 2));
+        // console.log("✅ Parsed inner XML:", JSON.stringify(result, null, 2));
         
         return result;
       } catch (error) {

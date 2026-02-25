@@ -478,38 +478,29 @@ async executeStep(request: StepExecutionRequest): Promise<StepExecutionResponse>
   /**
    * Get workflow result
    */
-  async getWorkflowResult(
-    request: GetWorkflowResultRequest,
-  ): Promise<GetWorkflowResultResponseGrpc> {
-    try {
-      const meta = request.metaJson ? JSON.parse(request.metaJson) : undefined;
+ async getWorkflowResult(
+  request: GetWorkflowResultRequest,
+): Promise<GetWorkflowResultResponseGrpc> {
 
-      const result = await this.statusService.getWorkflowResult({
-        id: request.workflowInstanceId,
-        includeStepDetails: request.includeStepDetails,
-        includeContextData: request.includeContextData,
-        meta,
-      });
+  const meta = request.metaJson ? JSON.parse(request.metaJson) : undefined;
 
-      const response = new GetWorkflowResultResponseGrpc();
-      response.workflowInstanceId = result.workflowInstanceId;
-      response.workflowStatus = result.workflowStatus;
-      response.resultDataJson = result.resultData ? JSON.stringify(result.resultData) : undefined;
-      response.stepResultsJson = result.stepResults
-        ? JSON.stringify(result.stepResults)
-        : undefined;
-      response.errorJson = result.error ? JSON.stringify(result.error) : undefined;
-      response.metadataJson = JSON.stringify(result.metadata);
+  const result = await this.statusService.getWorkflowResult({
+    id: request.workflowInstanceId,
+    includeStepDetails: request.includeStepDetails,
+    includeContextData: request.includeContextData,
+    meta,
+  });
 
-      return response;
-    } catch (error) {
-      this.logger.error('Failed to get workflow result', {
-        workflowInstanceId: request.workflowInstanceId,
-        error: error instanceof Error ? error.message : String(error),
-      });
-      throw error;
-    }
-  }
+  const response = new GetWorkflowResultResponseGrpc();
+  response.workflowInstanceId = result.workflowInstanceId;
+  response.workflowStatus = result.workflowStatus;
+
+  response.resultDataJson = JSON.stringify(result.resultData ?? {});
+  response.stepResultsJson = JSON.stringify(result.stepResults ?? []);
+  response.errorJson = result.error ? JSON.stringify(result.error) : "";
+  response.metadataJson = JSON.stringify(result.metadata ?? {});
+  return response;
+}
 
   /**
    * Get workflow step result

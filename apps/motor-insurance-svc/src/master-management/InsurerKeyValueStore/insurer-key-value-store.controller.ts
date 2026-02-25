@@ -20,6 +20,11 @@ export class InsuranceKeyValueStoreController {
     return this.storeService.getStore(data.id,data.meta);
   }
 
+  @GrpcMethod('MotorInsuranceService', 'GetInsurerKeyValueByPolicy')
+async getInsurerKeyValueStore(data: { baseKvsId: string; gInsurerId?: string }) {
+  return this.storeService.getPolicy(data.baseKvsId, data.gInsurerId);
+  }
+
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerKeyValueStore')
   async updateStore(data: { id: string;meta?: any } & UpdateInsurerKeyValueStoreDto) {
     const { meta, ...dto } = data;

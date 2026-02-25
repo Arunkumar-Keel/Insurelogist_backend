@@ -159,7 +159,6 @@ export class WorkflowStepExecutionController {
     this.logger.debug('gRPC method invoked: GetWorkflowResult', {
       workflowInstanceId: request.workflowInstanceId,
     });
-
     return this.workflowStepExecutionService.getWorkflowResult(request);
   }
 
