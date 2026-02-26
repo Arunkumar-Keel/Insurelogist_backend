@@ -101,14 +101,36 @@ export class StatusService {
       this.grpcService.getWorkflowResult(payload),
     );
 
-    return {
-      workflowInstanceId: response.workflowInstanceId,
-      workflowStatus: response.workflowStatus,
-      resultData: response.resultData ? JSON.parse(response.resultData) : undefined,
-      stepResults: response.stepResults ? JSON.parse(response.stepResults) : undefined,
-      error: response.error ? JSON.parse(response.error) : undefined,
-      metadata: JSON.parse(response.metadata),
-    };
+    // return {
+    //   workflowInstanceId: response.workflowInstanceId,
+    //   workflowStatus: response.workflowStatus,
+    //   resultData: response.resultData ? JSON.parse(response.resultData) : undefined,
+    //   stepResults: response.stepResults ? JSON.parse(response.stepResults) : undefined,
+    //   error: response.error ? JSON.parse(response.error) : undefined,
+    //   metadata: JSON.parse(response.metadata),
+    // };
+    console.log( response," response.stepResults response.stepResults")
+
+   return {
+  workflowInstanceId: response.workflowInstanceId,
+  workflowStatus: response.workflowStatus,
+
+  resultData: response.resultDataJson
+    ? JSON.parse(response.resultDataJson)
+    : {},
+
+  stepResults: response.stepResultsJson
+    ? JSON.parse(response.stepResultsJson)
+    : [],
+
+  error: response.errorJson
+    ? JSON.parse(response.errorJson)
+    : null,
+
+  metadata: response.metadataJson
+    ? JSON.parse(response.metadataJson)
+    : {},
+};
   }
 
 

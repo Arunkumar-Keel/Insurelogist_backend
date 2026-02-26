@@ -11,4 +11,15 @@ export class VaanhanController {
     return store
    
  }
+ @GrpcMethod('OrchestrationService', 'GetVaahanByVehicleNo')
+  async getVaahanByVehicleNo(
+    data: { vehicleno: string } & { meta?: any },
+  ) {
+    const result = await this.vaahanService.getByVehicleNo(
+      data.vehicleno,
+      data.meta,
+    );
+
+    return result;
+  }
 }

@@ -20,6 +20,13 @@ export class InsurerMakeController {
     return { make :insurerMake };
   }
 
+  @GrpcMethod('MotorInsuranceService', 'GetInsurerMakeByInsurerAndMakeId')
+  async getByInsurerAndMakeId(payload: { gInsurerId: string ,makeId: string}) {
+    const { gInsurerId, makeId } = payload;
+    const insurerMake = await this.insurerMakeService.getByInsurerAndMakeId(gInsurerId,makeId);
+    return insurerMake ;
+  }
+
   @GrpcMethod('MotorInsuranceService', 'ListInsurerMakes')
   async listInsurerMakes(data: { page: number; limit: number ; filters?: Record<string, string>;  }) {
     const page = data.page || 1;

@@ -781,7 +781,6 @@ export class StatusService {
     meta?: any;
   }): Promise<GetWorkflowResultResponse> {
     const { id, includeStepDetails, includeContextData, meta } = payload;
-
     try {
       // Step 1: Fetch workflow instance
       const workflowInstance = await this.repo.findFirst<any>(
@@ -892,7 +891,7 @@ export class StatusService {
         .catch((err) =>
           this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
         );
-
+console.log(result,"hbbhbjbjbjbhb")
       return result;
     } catch (error) {
       this.logger.error({ instanceId: id, err: error }, 'getWorkflowResult failed');

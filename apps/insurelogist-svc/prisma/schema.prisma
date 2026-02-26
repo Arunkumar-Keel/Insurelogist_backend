@@ -213,14 +213,9 @@ model RcVehicle {
   // Registration & RTO
   registrationDate     DateTime? @map("registration_date")
   registrationLocation String?   @map("registration_location")
-  rtoCodeExternal      String?   @map("rto_code_external")
+  rtoCode              String?   @map("rto_code")
   stateCode            String?   @map("state_code")
   stateName            String?   @map("state_name")
-
-  // Normalized internal MMV codes (from your masters)
-  mMakeName    String? @map("m_make_name")
-  mModelName   String? @map("m_model_name")
-  mVariantName String? @map("m_variant_name")
 
   // Vahan labels
   makeNameVahan           String? @map("make_name_vahan")
@@ -248,8 +243,6 @@ model RcVehicle {
   engineNumber  String? @map("engine_number")
   chassisNumber String? @map("chassis_number")
 
-  gInsuranceComName String? @map("g_insurance_com_name")
-
   // Insurance (from RC)
   insuranceCompany      String?   @map("insurance_company")
   insurancePolicyNumber String?   @map("insurance_policy_number")
@@ -267,8 +260,15 @@ model RcVehicle {
   vehicleAgeText   String? @map("vehicle_age_text")
   normsDescription String? @map("norms_description")
 
-  gFincancerName String? @map("g_financer_name")
-  financerName   String? @map("financer_name")
+  financerName String? @map("financer_name")
+
+  // Normalized internal codes (from your masters) 
+  mRtoId           String? @map("m_rto_id")
+  gPrevInsuranceId String? @map("g_prev_insurance_id")
+  gFincancerId     String? @map("g_financer_id")
+  mMakeId          String? @map("m_make_id")
+  mModelId         String? @map("m_model_id")
+  mVariantId       String? @map("m_variant_id")
 
   extra Json? @map("extra")
 
@@ -284,21 +284,26 @@ model RcVehicle {
   rawRc RawRc? @relation(fields: [rawRcId], references: [id])
 
   @@index([registrationNo])
-  @@index([mMakeName, mModelName, mVariantName])
-  @@index([rtoCodeExternal, stateCode])
+  @@index([mRtoId])
+  @@index([gPrevInsuranceId])  
+  @@index([gFincancerId])
+  @@index([mMakeId])
+  @@index([mModelId])
+  @@index([mVariantId])
+  @@index([rtoCode, stateCode])
   @@index([isActive])
   @@index([isDeleted])
   @@map("rc_vehicle")
 }
 
 enum RcDataSource {
-  AZLOGICS
+  SUREPASS
 }
 
 model RawRc {
   id             String       @id @default(uuid())
   registrationNo String       @map("registration_no")
-  source         RcDataSource @default(AZLOGICS) @map("source")
+  source         RcDataSource @default(SUREPASS) @map("source")
   raw            Json         @map("raw")
   isActive       Boolean      @default(true) @map("is_active")
   isDeleted      Boolean      @default(false) @map("is_deleted")

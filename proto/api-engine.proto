@@ -65,6 +65,7 @@ service ApiEngineService {
  rpc UpdateSchemaOverlay(UpdateSchemaOverlayRequest) returns (SchemaOverlayResponse);
 rpc DeleteSchemaOverlay(DeleteRequest) returns (Empty);
 rpc ListSchemaOverlay(ListSchemaOverlayRequest) returns(SchemaOverlayList);
+rpc GetSchemaOverlayTransform(GetSchemaTransformRequest) returns (SchemaOverlayResponse);
 
 rpc CreateSchemaDependency(createSchemaDependencyRequest) returns(SchemaDependencyResponse);
 rpc GetSchemaDependency(GetRequest)returns (SchemaDependencyResponse);
@@ -927,6 +928,13 @@ message UpdateSchemaOverlayRequest {
  optional string effectiveTo=12; 
  optional int32 priority=13; 
    RequestMetadata meta =14;
+
+}
+
+message GetSchemaTransformRequest{
+  string baseSchemaId = 1;
+  string iRegistryId = 2;
+     RequestMetadata meta =3;
 
 }
 message SchemaOverlayResponse {

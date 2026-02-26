@@ -40,7 +40,7 @@ export class WorkflowExecutorService {
         insurerRegistryId: workflowInstance.iRegistryId
       };
 
-      console.log('executionContext', executionContext);
+      // console.log('executionContext', executionContext);
       
       // Sort steps by stepOrder to ensure correct execution sequence
       const orderedSteps = (workflowDefinition.steps || []).sort((a, b) => {

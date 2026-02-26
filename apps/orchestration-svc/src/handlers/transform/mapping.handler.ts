@@ -1,10 +1,8 @@
 import { getValue, normalizeFieldPath } from "./utils/path-utils";
-import { validateDataType } from "./utils/datatype.handler";
 import { DataTransformerService } from "@app/shared/data-transformers/data-tranformer.service";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 import { resolveBySourceType } from "./utils/generation-type.resolver";
 import { ValidationHandler } from "../validation-handler/validation.handler";
-import { ResponseFactory } from "@app/shared";
 
 export class MappingHandler {
   constructor(
@@ -68,66 +66,130 @@ export class MappingHandler {
     return this.findValueRecursive(internalData, lastKey);
   }
 
+  // async applyMappings(
+  //   internalData: any,
+  //   mappingRes: any[],
+  //   fieldDicts: any[],
+  //   // schema: any
+  // ) {
+  //   console.log(internalData,"internalDatainternalData")
+  //   const output: any = {};
+  //   const consumedPaths = new Set<string>();
+  //   const fieldDictMap = new Map<string, any>();
+  
+  //   for (const fd of fieldDicts) fieldDictMap.set(fd.id, fd);
+
+  //   for (const record of mappingRes) {
+  //     const { fieldId, externalFieldPath, transformFnId, mappingConfig } = record;
+  //     if (!externalFieldPath) continue;
+
+  //     const targetPath = externalFieldPath;
+
+  //     let value = this.extractValue(internalData, externalFieldPath);
+  //     if (fieldId && value !== undefined && value !== null && value !== "") {
+  //       const fieldDict = fieldDictMap.get(fieldId);
+  //       console.log(fieldDict,"fieldDictfieldDict")
+  //       if (fieldDict?.dataTypeId) {
+  //         const kvResp: any = await this.grpcService.verify(
+  //           "api_engine",
+  //           "getApiEngineKeyValueStore",
+  //           { id: fieldDict.dataTypeId },
+  //           "getApiEngineKeyValueStore",
+  //           { returnData: true }
+  //         );
+  //         const dataTypeCode = kvResp?.code || kvResp?.keyName;
+  //         if (dataTypeCode && !validateDataType(value, dataTypeCode)) {
+  //           return ResponseFactory.badRequest(
+  //             `Datatype validation failed for field "${targetPath}". Expected ${dataTypeCode}, received: ${JSON.stringify(value)}`
+  //           );
+  //         }
+  //       }
+  //     }
+
+  //     value = await resolveBySourceType(value, mappingConfig, this.grpcService, this.validator, targetPath);
+
+  //     if (transformFnId) {
+  //       const fnResp: any = await this.grpcService.verify(
+  //         "api_engine",
+  //         "getTransformFnDictionary",
+  //         { id: transformFnId },
+  //         "TransformFnDictionary",
+  //         { returnData: true }
+  //       );
+  //       if (fnResp?.code) value = await this.dataTransformer.transform(value, fnResp.code, {});
+  //     }
+  //     this.setNestedValue(output, targetPath, value ?? "");
+  //     consumedPaths.add(externalFieldPath);
+  //     consumedPaths.add(targetPath);
+  //   }
+
+  //   return output;
+  // }
   async applyMappings(
-    internalData: any,
-    mappingRes: any[],
-    fieldDicts: any[],
-    schema: any
-  ) {
-    const output: any = {};
-    const consumedPaths = new Set<string>();
-    const fieldDictMap = new Map<string, any>();
-        const sortedMappings = [...mappingRes].sort((a, b) => {
-      // Example: sort by depth of path or specific field priority
-      const aDepth = a.externalFieldPath?.split('.').length || 0;
-      const bDepth = b.externalFieldPath?.split('.').length || 0;
-      return aDepth - bDepth; // Process parent paths first
-    });
-    for (const fd of fieldDicts) fieldDictMap.set(fd.id, fd);
+  internalData: any,
+  mappingRes: any[],
+  fieldDicts: any[]
+) {
+  const output: any = {};
+  const fieldDictMap = new Map<string, any>();
+  // Map fieldId → fieldDict
+  for (const fd of fieldDicts) fieldDictMap.set(fd.id, fd);
 
-    for (const record of sortedMappings) {
-      const { fieldId, externalFieldPath, transformFnId, mappingConfig } = record;
-      if (!externalFieldPath) continue;
+  for (const record of mappingRes) {
+    const { fieldId, externalFieldPath, transformFnId, mappingConfig } = record;
+    if (!externalFieldPath) continue;
 
-      const targetPath = externalFieldPath;
+    const targetPath = externalFieldPath;
 
-      let value = this.extractValue(internalData, externalFieldPath);
-      if (fieldId && value !== undefined && value !== null && value !== "") {
-        const fieldDict = fieldDictMap.get(fieldId);
-        if (fieldDict?.dataTypeId) {
-          const kvResp: any = await this.grpcService.verify(
-            "api_engine",
-            "getApiEngineKeyValueStore",
-            { id: fieldDict.dataTypeId },
-            "getApiEngineKeyValueStore",
-            { returnData: true }
-          );
-          const dataTypeCode = kvResp?.code || kvResp?.keyName;
-          if (dataTypeCode && !validateDataType(value, dataTypeCode)) {
-            return ResponseFactory.badRequest(
-              `Datatype validation failed for field "${targetPath}". Expected ${dataTypeCode}, received: ${JSON.stringify(value)}`
-            );
-          }
-        }
-      }
+    // Extract value dynamically from internalData
+//     let value: any = undefined;
+//     if (fieldId) {
+//       const fieldDict = fieldDictMap.get(fieldId);
+//       if (fieldDict) {
+//         // Look for flat key first (fieldDict.name)
+//         // value = internalData[fieldDict.name];
+// value = internalData[fieldDict.name];
 
-      value = await resolveBySourceType(value, mappingConfig, this.grpcService, this.validator, targetPath);
 
-      if (transformFnId) {
-        const fnResp: any = await this.grpcService.verify(
-          "api_engine",
-          "getTransformFnDictionary",
-          { id: transformFnId },
-          "TransformFnDictionary",
-          { returnData: true }
-        );
-        if (fnResp?.code) value = await this.dataTransformer.transform(value, fnResp.code, {});
-      }
-      this.setNestedValue(output, targetPath, value ?? "");
-      consumedPaths.add(externalFieldPath);
-      consumedPaths.add(targetPath);
-    }
+//         // If not found, fallback to recursive search in internalData
+//         if (value === undefined || value === null) {
+//           const lastKey = targetPath.split(".").at(-1) || "";
+//           value = this.findValueRecursive(internalData, lastKey);
+//         }
+//       }
+//     }
+let value: any = undefined;
 
-    return output;
+value = this.extractValue(internalData, externalFieldPath);
+
+if ((value === undefined || value === null) && fieldId) {
+  const fieldDict = fieldDictMap.get(fieldId);
+  if (fieldDict?.name) {
+    value = internalData[fieldDict.name];
   }
+}
+
+if (value === undefined || value === null) {
+  const lastKey = externalFieldPath.split(".").at(-1) || "";
+  value = this.findValueRecursive(internalData, lastKey);
+}
+    value = await resolveBySourceType(value, mappingConfig, this.grpcService, this.validator, targetPath,internalData);
+    // Apply transform function if configured
+    if (transformFnId) {
+      const fnResp: any = await this.grpcService.verify(
+        "api_engine",
+        "getTransformFnDictionary",
+        { id: transformFnId },
+        "TransformFnDictionary",
+        { returnData: true }
+      );
+      if (fnResp?.code) value = await this.dataTransformer.transform(value, fnResp.code, {});
+    }
+    // Set nested value dynamically in output
+    this.setNestedValue(output, targetPath, value ?? "");
+  }
+
+  return output;
+}
+
 }

@@ -72,7 +72,7 @@ export function validateRequiredFields(schema: any, data: any) {
     return ResponseFactory.notFound(errors.join(' | '));
   }
 }
-function validateProperties(
+export function validateProperties(
   properties: any,
   data: any,
   parentPath: string,

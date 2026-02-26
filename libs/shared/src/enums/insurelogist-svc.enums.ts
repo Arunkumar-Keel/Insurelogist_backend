@@ -10,7 +10,7 @@ export enum ContactType {
 }
 
 export enum RcDataSource {
-  AZLOGICS = 'AZLOGICS',
+  SUREPASS = 'SUREPASS',
 }
 
 export enum MmvAliasSource {

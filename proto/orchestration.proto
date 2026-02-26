@@ -73,6 +73,8 @@ rpc CreateWorkflowStepDependency(CreateWorkflowStepDependencyRequest) returns (W
   rpc CreateVaahan(CreateVaahan) returns (GetRcVehicleResponse);
   rpc ExecuteWorkflowStep(ExecuteStepRequest) returns (ExecuteStepResponse);
 
+ rpc GetVaahanByVehicleNo(getVaahan) returns (GetRcVehicleResponse);
+
 }
 
 message ExecuteApiCallRequest {
@@ -1036,9 +1038,9 @@ message GetWorkflowResultRequest {
 message GetWorkflowResultResponse {
   string workflowInstanceId = 1;
   string workflowStatus = 2;
-  string resultData = 3; // JSON stringified WorkflowResultData
-  string stepResults = 4; // JSON stringified array of WorkflowStepResult
-  string error = 5; // JSON stringified WorkflowError
+  string resultDataJson = 3; // JSON stringified WorkflowResultData
+  string stepResultsJson  = 4; 
+  string errorJson = 5; // JSON stringified WorkflowError
   string metadata = 6; // JSON stringified WorkflowMetadata
 }
 
@@ -1214,7 +1216,9 @@ message GetRcVehicleResponse {
   string financerName = 38;
 
   string error = 39; 
+  string registrationDate=40;
 }
+
 
 
 message ExecuteStepRequest {
@@ -1341,4 +1345,8 @@ message IsWorkflowCompleteResponse {
   bool isComplete = 2;
   string status = 3;
   CompletionProgressInfo progress = 4;
+}
+
+message getVaahan{
+  string vehicleno=1;
 }

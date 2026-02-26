@@ -8,5 +8,6 @@ import { GrpcValidationModule } from '@app/shared';
   imports:[AuditModule,GrpcValidationModule],
   controllers: [VaanhanController],
   providers: [VaahanFetchHandler],
+  exports: [VaahanFetchHandler],
 })
 export class VaahanModule {}

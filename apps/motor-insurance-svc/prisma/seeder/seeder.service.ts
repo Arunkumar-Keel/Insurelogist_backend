@@ -21,7 +21,28 @@ export class MotorInsuranceSeederService extends BaseSeederService {
         const success = await this.genericInsert(moduleName, row);
         success ? inserted++ : skipped++;
       } catch (err) {
-        this.logger.error(`Seeder error → ${moduleName}`, err);
+        this.logger.error({
+        msg: `Seeder error → ${moduleName}`,
+        error: {
+          message: err.message,
+          stack: err.stack,
+          code: err.code,
+          meta: err.meta,
+          // For Prisma errors
+          cause: err.cause,
+          // For PostgreSQL errors
+          detail: err.detail,
+          constraint: err.constraint,
+          table: err.table,
+          column: err.column,
+          data: row // Log the problematic data
+        }
+      });
+      console.error(`[${moduleName}] Failed to insert:`, {
+        error: err.message,
+        row: row // This will show you which row is causing the issue
+      }); 
+        // this.logger.error(`Seeder error → ${moduleName}`, err);
         skipped++;
       }
     }

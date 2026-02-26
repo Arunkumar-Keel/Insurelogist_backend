@@ -63,7 +63,7 @@ export class ApiCallHandler implements IApiCallHandler {
 
       // Step 2: Load API Operation
       apiOperation = await this.loadApiOperationFromBinding(binding);
-        console.log('apiOperationapiOperation', apiOperation);
+        // console.log('apiOperationapiOperation', apiOperation);
         
       // Step 3: Load API Endpoint
       const apiEndpoint = await this.loadApiEndpoint(
@@ -79,7 +79,7 @@ export class ApiCallHandler implements IApiCallHandler {
         ? await this.resolveKeyValueName(apiEndpoint.authTypeId)
         : undefined;
 
-      console.log("workFlowInPutworkFlowInPut", workFlowInPut);
+      // console.log("workFlowInPutworkFlowInPut", workFlowInPut);
 
       // Step 5: Transform Request
       const transformedRequest =
@@ -91,10 +91,10 @@ export class ApiCallHandler implements IApiCallHandler {
         );
 
 
-console.log(
-  "transformedRequesttransformedRequest",
-  JSON.stringify(transformedRequest, null, 2)
-);
+// console.log(
+//   "transformedRequesttransformedRequest",
+//   JSON.stringify(transformedRequest, null, 2)
+// );
 
       this.logger.debug(`Transformed request`, {
         inputKeys: Object.keys(workFlowInPut),
@@ -119,7 +119,7 @@ console.log(
         authTypeName,
       );
 
-      console.log('responseresponseresponse', response);
+      // console.log('responseresponseresponse', response);
       
 
       retryCount = response.retryCount || 0;
@@ -137,8 +137,6 @@ console.log(
           response.body,
         );
       }
-
-// Response transformation 
       const insurerRegistryId =
         apiOperation?.apiRegistry?.iRegistryId;
       if (!insurerRegistryId) {
@@ -147,6 +145,9 @@ console.log(
         );
       } 
 
+      // console.log('response.body response.body',  JSON.stringify(response.body, null, 2));
+      
+      
       // Step 9: Transform Response 
       const transformedResponse =
         await this.fieldMappingService.transformResponse(
@@ -454,7 +455,7 @@ console.log(
         "API operation",
         { returnData: true },
       );
-      console.log('resultresultresult', result);
+      // console.log('resultresultresult', result);
       
 
       if (!result) {

@@ -7,6 +7,7 @@ import { StatusModule } from '../status/status.module';
 import { StepExecutorService } from '../orchestrator-module/step-executor.service';
 import { WorkflowStepExecutionController } from './workflow-step-execution.controller';
 import { WorkflowStepExecutionService } from './workflow-step-execution.service';
+import { VaahanModule } from '../handlers/vaahan-fetch-handler/vaahan.module';
 
 // Controllers
 
@@ -15,6 +16,7 @@ import { WorkflowStepExecutionService } from './workflow-step-execution.service'
     PrismaModule,
     ApiCallHandlerModule, 
     StatusModule,
+    VaahanModule
   ],
   controllers: [
     WorkflowStepExecutionController,
