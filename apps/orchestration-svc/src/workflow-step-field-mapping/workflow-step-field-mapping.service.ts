@@ -86,7 +86,6 @@ export class WorkflowStepFieldMappingService {
           ResponseMessages.FIELD_DICTIONARY.NOT_FOUND
         );
       }
-      console.log( dto.dataDirectionId," dto.dataDirectionId")
       const dataExists = await this.repo.findFirst("orchestKeyValueStore", {
         id: dto.dataDirectionId,
         isDeleted: false,

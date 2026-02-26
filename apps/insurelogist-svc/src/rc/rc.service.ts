@@ -165,7 +165,7 @@ export class RcService {
       'ParseVehicle',
       { returnData: true }
     );
-
+console.log(mmvResponse,"mmvResponsemmvResponse")
     const best = mmvResponse?.mmvs?.[0];
     const confidence = Number(best?.confidence) || 0;
 
@@ -275,6 +275,10 @@ export class RcService {
       //       "masked_owner_name": false
       //   }
       // }
+      const rtoCode =
+  rcData.rto_code && rcData.rto_code.trim() !== ""
+    ? rcData.rto_code
+    : dto.registrationNo?.substring(0, 4);
       const alias = await this.resolveAlias(rcData.maker_model);
       if (!alias) {
         this.logger.warn({ msg: 'Vehicle alias not found', vehicle: rcData.maker_model });
@@ -285,165 +289,112 @@ export class RcService {
         isActive: dto.isActive ?? true,
         createdBy: meta?.createdBy,
       });
+      console.log(newRc,"newRcnewRc")
 
-      let mMakeName: string | undefined;
-      let mModelName: string | undefined;
-      let mVariantName: string | undefined;
+     
 
 
       // const vehicleQuery = rcData.vehicle_make_model?.trim();
       // const normalizedQuery = this.normalizeForSearch(vehicleQuery);
       const cleanMake = this.cleanMakeName(rcData.maker_description);
-
+console.log(newRc?.id,"newRc?.idnewRc?.id")
       const { model: cleanModel, variant: cleanVariant } =
         this.extractModelAndVariant(rcData.maker_model);
-      const vehicleData: Partial<RcVehicle> = {
-        registrationNo: dto.registrationNo,
-        rawRcId: newRc.id,
+    const vehicleData: Partial<RcVehicle> = {
+  registrationNo: dto.registrationNo,
+  rawRc: {
+    connect: { id: newRc?.id }
+  } as any,
+  
+  // Owner & address
+  ownerName: rcData.owner_name,
+  fatherName: rcData.father_name || undefined,
+  permanentAddress: rcData.permanent_address,
+  presentAddress: rcData.present_address,
 
-        /* ---------------- Owner ---------------- */
-        ownerName: rcData.owner_name,
-        fatherName: rcData.father_name || undefined,
-        permanentAddress: rcData.permanent_address,
-        presentAddress: rcData.present_address,
+  // Registration & RTO
+  registrationDate: rcData.registration_date ? new Date(rcData.registration_date) : undefined,
+  registrationLocation: rcData.registered_at,
+  rtoCode: rtoCode,
+  stateName: rcData.registered_at?.split(',').pop()?.trim(),
+  stateCode: undefined,
 
-        /* ---------------- Registration ---------------- */
-        registrationDate: rcData.registration_date
-          ? new Date(rcData.registration_date)
-          : undefined,
+  // Make / Model - REMOVED mMakeName, mModelName, mVariantName
+  makeNameVahan: rcData.maker_description,
+  modelNameVahan: rcData.maker_model,
+  mMakeId: alias?.makeId,
+  mModelId:  alias?.modelId,
+  mVariantId: alias?.mVariantId,
+  bodyTypeDescription: rcData.body_type,
+  fuelDescription: rcData.fuel_type,
+  vehicleCategory: rcData.vehicle_category,
+  vehicleClassDescription: rcData.vehicle_category_description,
+  vehicleColor: rcData.color,
 
-        registrationLocation: rcData.registered_at,
-        rtoCodeExternal: rcData.rto_code || undefined,
+  // Specs
+  manufactureMonth: rcData.manufacturing_date ? parseInt(rcData.manufacturing_date.split('/')[0]) : undefined,
+  manufactureYear: rcData.manufacturing_date ? parseInt(rcData.manufacturing_date.split('/')[1]) : undefined,
+  cubicCapacity: rcData.cubic_capacity ? parseInt(rcData.cubic_capacity) : undefined,
+  grossWeight: rcData.vehicle_gross_weight ? parseInt(rcData.vehicle_gross_weight) : undefined,
+  unladenWeight: rcData.unladen_weight ? parseInt(rcData.unladen_weight) : undefined,
+  wheelbase: rcData.wheelbase ? parseInt(rcData.wheelbase) : undefined,
+  seatingCapacity: rcData.seat_capacity ? parseInt(rcData.seat_capacity) : undefined,
+  sleeperCapacity: rcData.sleeper_capacity ? parseInt(rcData.sleeper_capacity) : undefined,
+  standCapacity: rcData.standing_capacity ? parseInt(rcData.standing_capacity) : undefined,
+  numberOfCylinders: rcData.no_cylinders ? parseInt(rcData.no_cylinders) : undefined,
 
-        // stateName: rcData.registered_at?.includes(',')
-        //   ? rcData.registered_at.split(',').pop()?.trim()
-        //   : undefined,
+  engineNumber: rcData.vehicle_engine_number,
+  chassisNumber: rcData.vehicle_chasi_number,
 
-        /* ---------------- Make / Model ---------------- */
-        makeNameVahan: rcData.maker_description,
-        modelNameVahan: rcData.maker_model,
-        mMakeName: cleanMake,
-        mModelName: cleanModel,
-        mVariantName: rcData.variant ?? cleanVariant,
-        /* ---------------- Vehicle Details ---------------- */
-        bodyTypeDescription: rcData.body_type,
-        fuelDescription: rcData.fuel_type,
-        vehicleCategory: rcData.vehicle_category,
-        vehicleClassDescription: rcData.vehicle_category_description,
-        vehicleColor: rcData.color,
+  insuranceCompany: rcData.insurance_company,
+  insurancePolicyNumber: rcData.insurance_policy_number,
+  insuranceExpiryDate: rcData.insurance_upto ? new Date(rcData.insurance_upto) : undefined,
 
-        /* ---------------- Manufacturing ---------------- */
-        manufactureMonth: rcData.manufacturing_date
-          ? parseInt(rcData.manufacturing_date.split('/')[0])
-          : undefined,
+  rcFitUpto: rcData.fit_up_to ? new Date(rcData.fit_up_to) : undefined,
+  rcExpiryDate: rcData.tax_upto ? new Date(rcData.tax_upto) : undefined,
 
-        manufactureYear: rcData.manufacturing_date
-          ? parseInt(rcData.manufacturing_date.split('/')[1])
-          : undefined,
+  pucNo: rcData.pucc_number,
+  pucExpiryDate: rcData.pucc_upto ? new Date(rcData.pucc_upto) : undefined,
 
-        /* ---------------- Technical Specs ---------------- */
-        cubicCapacity: rcData.cubic_capacity
-          ? parseFloat(rcData.cubic_capacity)
-          : undefined,
+  rcStatus: rcData.rc_status,
+  normsDescription: rcData.norms_type,
+  financerName: rcData.financer,
 
-        grossWeight: rcData.vehicle_gross_weight
-          ? parseInt(rcData.vehicle_gross_weight)
-          : undefined,
+  extra: {
+    clientId: rcData.client_id,
+    ownerNumber: rcData.owner_number,
+    financed: rcData.financed,
+    mobileNumber: rcData.mobile_number,
+    latestUpdatedAt: rcData.latest_by,
+    lessInfo: rcData.less_info,
+    taxPaidUpto: rcData.tax_paid_upto,
+    permitDetails: {
+      permitNumber: rcData.permit_number,
+      permitIssueDate: rcData.permit_issue_date,
+      permitValidFrom: rcData.permit_valid_from,
+      permitValidUpto: rcData.permit_valid_upto,
+      permitType: rcData.permit_type,
+    },
+    nationalPermitDetails: {
+      number: rcData.national_permit_number,
+      upto: rcData.national_permit_upto,
+      issuedBy: rcData.national_permit_issued_by,
+    },
+    nonUseDetails: {
+      status: rcData.non_use_status,
+      from: rcData.non_use_from,
+      to: rcData.non_use_to,
+    },
+    blacklistStatus: rcData.blacklist_status,
+    nocDetails: rcData.noc_details,
+    variant: rcData.variant,
+    challanDetails: rcData.challan_details,
+    responseMetadata: rcData.response_metadata,
+  },
 
-        unladenWeight: rcData.unladen_weight
-          ? parseInt(rcData.unladen_weight)
-          : undefined,
-
-        wheelbase: rcData.wheelbase
-          ? parseInt(rcData.wheelbase)
-          : undefined,
-
-        seatingCapacity: rcData.seat_capacity
-          ? parseInt(rcData.seat_capacity)
-          : undefined,
-
-        sleeperCapacity: rcData.sleeper_capacity
-          ? parseInt(rcData.sleeper_capacity)
-          : undefined,
-
-        standCapacity: rcData.standing_capacity
-          ? parseInt(rcData.standing_capacity)
-          : undefined,
-
-        numberOfCylinders: rcData.no_cylinders
-          ? parseInt(rcData.no_cylinders)
-          : undefined,
-
-        /* ---------------- Engine / Chassis ---------------- */
-        engineNumber: rcData.vehicle_engine_number,
-        chassisNumber: rcData.vehicle_chasi_number,
-
-        /* ---------------- Insurance ---------------- */
-        insuranceCompany: rcData.insurance_company,
-        insurancePolicyNumber: rcData.insurance_policy_number,
-        insuranceExpiryDate: rcData.insurance_upto
-          ? new Date(rcData.insurance_upto)
-          : undefined,
-
-        /* ---------------- Fitness / Tax ---------------- */
-        rcFitUpto: rcData.fit_up_to
-          ? new Date(rcData.fit_up_to)
-          : undefined,
-
-        rcExpiryDate: rcData.tax_upto
-          ? new Date(rcData.tax_upto)
-          : undefined,
-
-        /* ---------------- PUCC ---------------- */
-        pucNo: rcData.pucc_number,
-        pucExpiryDate: rcData.pucc_upto
-          ? new Date(rcData.pucc_upto)
-          : undefined,
-
-        /* ---------------- Status ---------------- */
-        rcStatus: rcData.rc_status,
-        normsDescription: rcData.norms_type,
-        financerName: rcData.financer,
-
-        extra: {
-          clientId: rcData.client_id,
-          ownerNumber: rcData.owner_number,
-          financed: rcData.financed,
-          mobileNumber: rcData.mobile_number,
-          latestUpdatedAt: rcData.latest_by,
-          lessInfo: rcData.less_info,
-          taxPaidUpto: rcData.tax_paid_upto,
-
-          permitDetails: {
-            permitNumber: rcData.permit_number,
-            permitIssueDate: rcData.permit_issue_date,
-            permitValidFrom: rcData.permit_valid_from,
-            permitValidUpto: rcData.permit_valid_upto,
-            permitType: rcData.permit_type,
-          },
-
-          nationalPermitDetails: {
-            number: rcData.national_permit_number,
-            upto: rcData.national_permit_upto,
-            issuedBy: rcData.national_permit_issued_by,
-          },
-
-          nonUseDetails: {
-            status: rcData.non_use_status,
-            from: rcData.non_use_from,
-            to: rcData.non_use_to,
-          },
-
-          blacklistStatus: rcData.blacklist_status,
-          nocDetails: rcData.noc_details,
-          variant: rcData.variant,
-          challanDetails: rcData.challan_details,
-          responseMetadata: rcData.response_metadata,
-        },
-
-        isActive: dto.isActive ?? true,
-        createdBy: meta?.createdBy,
-      };
+  isActive: dto.isActive ?? true,
+  createdBy: meta?.createdBy,
+};
 
 
 
@@ -489,7 +440,6 @@ export class RcService {
           })
         );
       return {
-        rawRc: this.mapRawRc(newRc),
         vehicle: createdVehicle,
       };
 

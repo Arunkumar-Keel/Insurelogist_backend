@@ -3,7 +3,7 @@ import axios from 'axios';
 import { DynamicGrpcValidationService } from '@app/shared/grpc/validation/dynamic-grpc-validation.service';
 import { ValidationHandler } from '../../validation-handler/validation.handler';
 import { ValidationStage } from '../../validation-handler/validation.types';
-import { getValue as getNestedValue } from '../utils/path-utils'; 
+import { getValue as getNestedValue } from '../utils/path-utils';
 
 export async function resolveBySourceType(
   inputValue: any,
@@ -13,6 +13,7 @@ export async function resolveBySourceType(
   fieldPath?: string,
   contextData?: any // entire internal data, used for COMPUTED_FIELD dependencies
 ): Promise<any> {
+
   let config: any;
   if (typeof mappingConfig === 'string') {
     try {
@@ -60,6 +61,61 @@ export async function resolveBySourceType(
     /* =========================
        MASTER TABLE LOOKUP
     ========================== */
+    //     case 'MASTER_TABLE_LOOKUP':
+    //       if (!resolver) {
+    //         validator.addSimple(
+    //           ValidationStage.GENERATION,
+    //           'Missing resolver for MASTER_TABLE_LOOKUP',
+    //           fieldPath,
+    //           config
+    //         );
+    //         return null;
+    //       }
+    //       try {
+    //       const grpcParams: Record<string, any> = {};
+
+    // if (Array.isArray(resolver.params)) {
+    //   for (const param of resolver.params) {
+    //     let val;
+
+    //     val = getNestedValue(contextData, param);
+
+    //     if (val === undefined && inputValue && typeof inputValue === 'object') {
+    //       val = inputValue[param];
+    //     }
+
+    //     // 3️⃣ If still undefined and only 1 param, take inputValue as single value
+    //     if (val === undefined && resolver.params.length === 1) {
+    //       val = inputValue;
+    //     }
+
+    //     grpcParams[param] = val;
+    //   }
+    // } else if (resolver.param) {
+    //   grpcParams[resolver.param] = inputValue;
+    // }
+
+    //         const res = await grpc.verify(
+    //           resolver.service,
+    //           resolver.method,
+    //           grpcParams,
+    //           resolver.method,
+    //           { returnData: true }
+    //         );
+    //         resolvedValue = resolver.responseKey
+    //           ? res?.[resolver.responseKey]
+    //           : res;
+    //       } catch (err) {
+    //         validator.add({
+    //           stage: ValidationStage.GENERATION,
+    //           fieldPath,
+    //           message: 'MASTER_TABLE_LOOKUP GRPC failed',
+    //           value: inputValue,
+    //           meta: err,
+    //         });
+    //         return null;
+    //       }
+    //       break;
     case 'MASTER_TABLE_LOOKUP':
       if (!resolver) {
         validator.addSimple(
@@ -70,29 +126,27 @@ export async function resolveBySourceType(
         );
         return null;
       }
+
       try {
-      const grpcParams: Record<string, any> = {};
+        const grpcParams: Record<string, any> = {};
 
-if (Array.isArray(resolver.params)) {
-  for (const param of resolver.params) {
-    let val;
+        if (Array.isArray(resolver.params)) {
+          for (const param of resolver.params) {
+            let val = getNestedValue(contextData, param);
 
-    val = getNestedValue(contextData, param);
+            if (val === undefined && inputValue && typeof inputValue === 'object') {
+              val = inputValue[param];
+            }
 
-    if (val === undefined && inputValue && typeof inputValue === 'object') {
-      val = inputValue[param];
-    }
+            if (val === undefined && resolver.params.length === 1) {
+              val = inputValue;
+            }
 
-    // 3️⃣ If still undefined and only 1 param, take inputValue as single value
-    if (val === undefined && resolver.params.length === 1) {
-      val = inputValue;
-    }
-
-    grpcParams[param] = val;
-  }
-} else if (resolver.param) {
-  grpcParams[resolver.param] = inputValue;
-}
+            // 🔥 FIX HERE
+            const payloadKey = resolver.payloadKey || param;
+            grpcParams[payloadKey] = val;
+          }
+        }
 
         const res = await grpc.verify(
           resolver.service,
@@ -104,6 +158,7 @@ if (Array.isArray(resolver.params)) {
         resolvedValue = resolver.responseKey
           ? res?.[resolver.responseKey]
           : res;
+
       } catch (err) {
         validator.add({
           stage: ValidationStage.GENERATION,
@@ -114,8 +169,8 @@ if (Array.isArray(resolver.params)) {
         });
         return null;
       }
-      break;
 
+      break;
     /* =========================
        STATIC VALUE
     ========================== */
@@ -164,7 +219,7 @@ if (Array.isArray(resolver.params)) {
         const values: Record<string, any> = {};
         if (Array.isArray(dependsOn)) {
           for (const dep of dependsOn) {
-            values[dep] = getNestedValue(contextData, dep);
+             values[dep] = getNestedValue(contextData, dep) ?? 0;
           }
         }
         // Unsafe eval alternative: new Function
@@ -218,7 +273,39 @@ if (Array.isArray(resolver.params)) {
         return null;
       }
       break;
-
+    case 'ARRAY_FILTER':
+      console.log(config,"configconfig")
+      if (!config.arrayPath || !config.filters || !config.returnField) {
+        validator.addSimple(
+          ValidationStage.GENERATION,
+          'Missing arrayPath, filters, or returnField for ARRAY_FILTER',
+          fieldPath,
+          config
+        );
+        return null;
+      }
+      try {
+        const arr = getNestedValue(contextData, config.arrayPath);
+        if (Array.isArray(arr)) {
+          const item = arr.find((el: any) => {
+            return Object.entries(config.filters).every(([key, val]) => el[key] === val);
+          });
+          console.log(item,"itemmmm")
+          resolvedValue = item ? item[config.returnField] : null;
+        } else {
+          resolvedValue = null;
+        }
+      } catch (err) {
+        validator.add({
+          stage: ValidationStage.GENERATION,
+          fieldPath,
+          message: 'ARRAY_FILTER failed',
+          value: inputValue,
+          meta: err,
+        });
+        return null;
+      }
+      break;
     /* =========================
        UNKNOWN SOURCE TYPE
     ========================== */

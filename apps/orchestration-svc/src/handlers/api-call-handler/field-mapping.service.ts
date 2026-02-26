@@ -8,6 +8,7 @@ export interface TransformationConfig {
   dataDirection: "request" | "response";
   requestSchemaId?: string;
   responseSchemaId?: string;
+  workflowInstanceId?: string;
 }
 interface ValidationError {
   code: string;
@@ -20,28 +21,31 @@ export class FieldMappingService {
   constructor(
     @Inject(forwardRef(() => TransformService))
     private readonly transformService: TransformService
-  ) {}
+  ) { }
 
   async transformRequest(
     workFlowInPut: Record<string, any>,
     insurerRegistryId: string,
     apiCategoryId: string,
-    requestSchemaId: string
+    requestSchemaId: string,
+    workflowInstanceId:string,
   ): Promise<Record<string, any>> {
 
     this.logger.error("Transform input debug", {
-  data:  workFlowInPut,
-  insurerRegistryId,
-  apiCategoryId,
-  requestSchemaId
-});
+      data: workFlowInPut,
+      insurerRegistryId,
+      apiCategoryId,
+      requestSchemaId,
+      workflowInstanceId
+    });
 
     // Validate inputs
     this.validateTransformInputs(
       workFlowInPut,
       insurerRegistryId,
       apiCategoryId,
-      "request"
+      "request",
+      workflowInstanceId
     );
 
     return this.transform(workFlowInPut, {
@@ -49,6 +53,7 @@ export class FieldMappingService {
       apiCategoryId,
       requestSchemaId,
       dataDirection: "request",
+      workflowInstanceId
     });
   }
 
@@ -56,14 +61,16 @@ export class FieldMappingService {
     externalData: Record<string, any>,
     insurerRegistryId: string,
     apiCategoryId: string,
-    responseSchemaId: string
+    responseSchemaId: string,
+    workflowInstanceId:string
   ): Promise<Record<string, any>> {
     // Validate inputs
     this.validateTransformInputs(
       externalData,
       insurerRegistryId,
       apiCategoryId,
-      "response"
+      "response",
+      workflowInstanceId
     );
 
     return this.transform(externalData, {
@@ -71,6 +78,7 @@ export class FieldMappingService {
       apiCategoryId,
       responseSchemaId,
       dataDirection: "response",
+      workflowInstanceId
     });
   }
 
@@ -78,7 +86,8 @@ export class FieldMappingService {
     data: Record<string, any>,
     insurerRegistryId: string,
     apiCategoryId: string,
-    direction: string
+    direction: string,
+    workflowInstanceId:string
   ): void {
     const errors: ValidationError[] = [];
 
@@ -104,7 +113,7 @@ export class FieldMappingService {
     }
 
     if (errors.length > 0) {
-       ResponseFactory.validationError(
+      ResponseFactory.validationError(
         errors,
         `Invalid ${direction} transformation parameters`
       );
@@ -125,18 +134,21 @@ export class FieldMappingService {
             ? config.requestSchemaId
             : config.responseSchemaId,
         inputDataKeys: Object.keys(data),
+        workflowInstanceId: config.workflowInstanceId,
       });
-      
+
       const mappings = {
         iRegistryId: config.insurerRegistryId,
         apiCategoryId: config.apiCategoryId,
         dataDirection: config.dataDirection,
         requestSchemaId: config.requestSchemaId,
         responseSchemaId: config.responseSchemaId,
+        workflowInstanceId: config.workflowInstanceId,
+
       };
-      
+
       const output = await this.transformService.transformData(data, mappings);
-     
+
       // Validate output
       if (!output || typeof output !== "object") {
         throw new Error("Transform service returned invalid output");
@@ -152,7 +164,7 @@ export class FieldMappingService {
     } catch (error) {
       const validationErrors = error.error?.errors || error.errors || [];
 
-       this.logger.error(`Failed to transform ${config.dataDirection} data`, {
+      this.logger.error(`Failed to transform ${config.dataDirection} data`, {
         insurerRegistryId: config.insurerRegistryId,
         apiCategoryId: config.apiCategoryId,
         dataDirection: config.dataDirection,
@@ -162,7 +174,7 @@ export class FieldMappingService {
         stack: error.stack,
       });
 
-          if (validationErrors.length > 0) {
+      if (validationErrors.length > 0) {
         // Re-throw with validation errors attached
         const enhancedError: any = new Error(
           `Failed to transform ${config.dataDirection} data: ${error.message}`
@@ -173,7 +185,7 @@ export class FieldMappingService {
         throw enhancedError;
       }
 
-       
+
       ResponseFactory.internalError(
         `Failed to transform ${config.dataDirection} data: ${error.message}`
       );
