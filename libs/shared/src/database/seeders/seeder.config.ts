@@ -21,8 +21,9 @@ export const SEEDER_MAP = {
     motorKeyValueStore: { file: 'motorKeyValueStore', table: 'motorKeyValueStore' },
     motorVariant: { file: 'motorVariant', table: 'motorVariant' },
     generalBankBranch: { file: 'generalBankBranch', table: 'generalBankBranch' },
-    motorRto: { file: 'motorRto', table: 'motorRto' }
-
+    motorRto: { file: 'motorRto', table: 'motorRto' },
+    healthKeyValueCategory: { file: 'healthKeyValueCategory', table: 'healthKeyValueCategory' },
+    healthKeyValueStore: { file: 'healthKeyValueStore', table: 'healthKeyValueStore' },
   },
 
   apiengine: {
