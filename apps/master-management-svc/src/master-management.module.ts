@@ -7,6 +7,8 @@ import { BulkUploadModule } from './bulk-upload/bulk-upload.module';
 import { AppLoggerModule } from '@app/shared/logger';
 import { GrpcHealthModule } from '@app/shared/health-check/health-check.module';
 import { ConfigService } from '@nestjs/config';
+import { HealthKeyValueCategoryModule } from './health-master/health-key-value-category/health-key-value-category.module';
+import { HealthKeyValueStoreModule } from './health-master/health-key-value-store/health-key-value-store.module';
 @Module({
   imports: [
     AppConfigModule,
@@ -14,6 +16,8 @@ import { ConfigService } from '@nestjs/config';
     GeneralMasterModule,
     BulkUploadModule,
     AppLoggerModule,
+    HealthKeyValueCategoryModule,
+    HealthKeyValueStoreModule,
     GrpcHealthModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({

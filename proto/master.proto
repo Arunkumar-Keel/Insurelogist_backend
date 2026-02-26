@@ -54,6 +54,14 @@ service MasterManagementService  {
   rpc DeleteCategoryKeyValue(DeleteCategoryKeyValueRequest) returns (Empty);
   rpc GetGeneralKeyValueCategoryProduct(GetCategoryKeyValueProductRequest) returns (GetGeneralKeyValueCategoryProductResponse);
 
+
+  rpc CreateHealthKeyValueCategory (CreateHealthKeyValueCategoryRequest) returns (CreateHealthKeyValueCategoryResponse);
+  rpc ListHealthCategoryKeyValue(Empty) returns (CategoryKeyList);
+  rpc GetHealthCategoryKeyValue(GetHealthCategoryKeyValueRequest) returns (CreateHealthKeyValueCategoryResponse);
+  rpc ListHealthCategoryValue(ListHealthCategoryKeyValueRequest) returns (HealthCategoryKeyList);
+  rpc UpdateHealthCategoryKeyValue(HealthUpdateCategoryKeyValueRequest) returns (CreateHealthKeyValueCategoryResponse);
+  rpc DeleteHealthCategoryKeyValue(HealthDeleteCategoryKeyValueRequest) returns (Empty);
+
   rpc CreateKeyValueStore(CreateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
   rpc UpdateKeyValueStore(UpdateKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
   rpc GetKeyValueStore(GetKeyValueStoreRequest) returns (CreateKeyValueStoreResponse);
@@ -61,6 +69,14 @@ service MasterManagementService  {
   rpc ListKeyValueStorePaginated(ListKeyValueStoreRequest) returns (KeyValueStoreList); 
   rpc DeleteKeyValueStore(DeleteKeyValueStoreRequest) returns (Empty);
   rpc KeyValueStoreSearch(KeyValueStoreSearchRequest) returns (KeyValueStoreList);
+
+  rpc CreateHealthKeyValueStore(CreateHealthKeyValueStoreRequest) returns (CreateHealthKeyValueStoreResponse);
+  rpc UpdateHealthKeyValueStore(UpdateHealthKeyValueStoreRequest) returns (CreateHealthKeyValueStoreResponse);
+  rpc GetKeyHealthValueStore(GetHealthKeyValueStoreRequest) returns (CreateHealthKeyValueStoreResponse);
+  rpc ListKeyHealthValueStore(Empty) returns (HealthKeyValueStoreList);
+  rpc ListKeyHealthValueStorePaginated(ListHealthKeyValueStoreRequest) returns (HealthKeyValueStoreList); 
+  rpc DeleteHealthKeyValueStore(DeleteHealthKeyValueStoreRequest) returns (Empty);
+  rpc HealthKeyValueStoreSearch(HealthKeyValueStoreSearchRequest) returns (HealthKeyValueStoreList);
 
   rpc CreateGeneralCountry(CreateGeneralCountryRequest) returns (GeneralCountryResponse);
   rpc UpdateGeneralCountry(UpdateGeneralCountryRequest) returns (GeneralCountryResponse);
@@ -575,6 +591,180 @@ message KeyValueStoreSearchRequest {
   int32 limit = 2;
   string search = 3;
 }
+
+
+//----------------------------------------------------------
+
+
+message CreateHealthKeyValueCategoryRequest {
+  string categoryName = 1;
+  string description = 2;
+  bool isActive = 3;
+ optional string parentCategoryId =4;
+  string code=5;
+  RequestMetadata meta =6;
+
+}
+
+message CreateHealthKeyValueCategoryResponse {
+  string id = 1;
+  string categoryName = 2;
+  string description = 3;
+  bool isActive = 4;
+  bool isDeleted = 5;
+  string createdBy = 6;
+  string updatedBy = 7;
+  string createdAt = 8;
+  string updatedAt = 9;
+  CategoryParent parentCategory = 10;
+  string code=11;
+    
+
+}
+message HealthCategoryParent {
+  string id = 1;
+  string categoryName = 2;
+  string code=3;
+
+}
+message GetHealthCategoryKeyValueRequest {
+  string id = 1;
+  RequestMetadata meta =2;
+
+}
+
+message ListHealthCategoryKeyValueRequest {
+ optional int32 page = 1;
+ optional int32 limit = 2;
+ optional string categoryName = 3;
+ optional bool isActive = 4;
+optional  bool isDeleted = 5;
+ optional string createdBy = 6;
+ optional string updatedBy = 7;
+ optional string sortBy = 8;
+ optional string sortOrder = 9;
+ optional string searchTerm = 10;
+ optional bool dropdown = 11;
+ optional string parentCategoryId = 12;
+ optional string code=13;
+}
+
+
+message HealthCategoryKeyList { 
+  repeated CreateKeyValueCategoryResponse items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+
+message HealthUpdateCategoryKeyValueRequest {
+  optional string id = 1;
+optional  string categoryName = 2;
+optional  string description = 3;
+ optional string parentCategoryId = 4;
+ optional bool isActive = 5;
+ optional string code=6;
+ optional RequestMetadata meta =7;
+
+}
+
+message HealthDeleteCategoryKeyValueRequest { 
+  string ids = 1; 
+   RequestMetadata meta =2;
+}
+
+
+message CreateHealthKeyValueStoreRequest {
+  string categoryId = 1;
+  string keyName = 2;
+ optional string parentKeyId = 3;
+  int32 sortOrder = 4;
+  bool isActive = 5;
+  RequestMetadata meta =6;
+}
+
+message HealthKeyValueCategory {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  string categoryName=4;
+  string code =5;
+}
+
+message CreateHealthKeyValueStoreResponse {
+  string id = 1;
+  string categoryId = 2;
+  string keyName = 3;
+  string parentKeyId = 4;
+  int32 sortOrder = 5;
+  bool isActive = 6;
+  bool isDeleted = 7;                    
+  string createdBy = 8;                
+  string updatedBy = 9;               
+  string createdAt = 10;               
+  string updatedAt = 11;               
+  KeyValueCategory category = 12;
+  ParentKeyValue parent = 13;                    
+  repeated CreateHealthKeyValueStoreResponse keyValues = 14;
+  string categoryName=15;
+  string code=16;
+  
+}
+
+message UpdateHealthKeyValueStoreRequest {
+ optional string id = 1;
+ optional string categoryId = 2;
+ optional string keyName = 3;
+ optional string parentKeyId = 4;
+ optional int32 sortOrder = 5;
+ optional bool isActive = 6;
+ optional RequestMetadata meta =7;
+}
+
+message GetHealthKeyValueStoreRequest {
+  string id = 1;
+  RequestMetadata meta =2;
+}
+
+message ListHealthKeyValueStoreRequest {
+ optional int32 page = 1;
+ optional int32 limit = 2;
+optional  string categoryId = 3;
+ optional string keyName = 4;
+ optional bool isActive = 5;
+ optional string createdBy = 6;
+ optional string updatedBy = 7;
+ optional bool isDeleted = 8;
+ optional bool dropdown = 9;                  
+ optional string sortBy = 10;                  
+ optional string sortOrder = 11;               
+ optional string searchTerm = 12;  
+ optional bool parent =13;  
+ optional string parentKeyId=14;
+ optional string code=15;          
+}
+
+message HealthKeyValueStoreList {
+  repeated CreateHealthKeyValueStoreResponse items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+  int32 totalPages = 5;
+}
+
+message DeleteHealthKeyValueStoreRequest {
+  string ids = 1;
+  RequestMetadata meta =2;
+}
+
+message HealthKeyValueStoreSearchRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  string search = 3;
+}
+
+
+
 message RequestMetadata {
   string requestId = 1;
   string correlationId = 2;
