@@ -1,0 +1,67 @@
+import { PaginationDto } from '@app/shared/dtos/pagination.dto';
+import { ApiProperty } from '@nestjs/swagger';
+import { IsString, IsBoolean, IsNotEmpty, IsOptional, Matches } from 'class-validator';
+
+export class CreateHealthKeyValueCategoryDto {
+  @ApiProperty({ example: 'InsuranceType', description: 'Name of the category' })
+  @IsString()
+  @IsNotEmpty({ message: 'categoryName is required' })
+  categoryName: string;
+  @ApiProperty({ example: 'IT', description: 'code of the category' })
+  @IsString()
+  @IsNotEmpty({ message: 'code is required' })
+   @Matches(/^[A-Z_]+$/, {
+    message: 'code must contain only uppercase letters (A-Z) and underscores (_)',
+  })
+  code: string;
+  @ApiProperty({ example: 'Parent Id', description: 'ParentId', required: false })
+  @IsString()
+  @IsOptional()
+  parentCategoryId?: string;
+  @ApiProperty({ example: 'Types of insurance', description: 'Description of the category', required: false })
+  @IsString()
+  @IsOptional()
+  description?: string;
+  @ApiProperty({ example: true, description: 'ID format for the category' })
+  @IsBoolean()
+  @IsOptional()
+  isActive?: boolean;
+
+
+}
+
+export class ListCategoryFilterDto  extends PaginationDto{
+  
+  @ApiProperty({ description: 'ParentId', required: false })
+  @IsString()
+  @IsOptional()
+  parentCategoryId?: string;
+
+}
+export class UpdateHealthKeyValueCategoryDto {
+  @ApiProperty({ example: 'InsuranceType', description: 'Updated category name', required: false })
+  @IsString()
+  @IsOptional()
+  categoryName?: string;
+  @ApiProperty({ example: 'Parent Id', description: 'ParentId', required: false })
+  @IsString()
+  @IsOptional()
+  parentCategoryId?: string;
+  @ApiProperty({ example: 'Types of insurance policies', description: 'Updated description', required: false })
+  @IsString()
+  @IsOptional()
+  description?: string;
+  @ApiProperty({ example: 'IT', description: 'code of the category' })
+  @IsString()
+  @IsOptional()
+  @Matches(/^[A-Z_]+$/, {
+    message: 'code must contain only uppercase letters (A-Z) and underscores (_)',
+  })
+  code: string;
+
+  @ApiProperty({ example: true, description: 'Whether the category is active', required: false })
+  @IsBoolean()
+  @IsOptional()
+  isActive?: boolean;
+}
+

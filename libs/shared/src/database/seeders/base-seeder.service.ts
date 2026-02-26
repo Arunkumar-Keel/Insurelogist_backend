@@ -15,6 +15,13 @@ export abstract class BaseSeederService {
 
   getSeederConfig?(): Record<string, any>;
 
+  private readonly STRING_ONLY_FIELDS = new Set([
+  'version',
+  'scheduleExpression',
+  'cron',
+  'cronExpression',
+]);
+
 protected normalizeRow(row: any) {
   
   const newRow: any = { ...row };
@@ -63,7 +70,7 @@ protected normalizeRow(row: any) {
     }
 
     // version must stay string
-    if (key === 'version') {
+    if (this.STRING_ONLY_FIELDS.has(key)) {
       newRow[key] = val;
       continue;
     }

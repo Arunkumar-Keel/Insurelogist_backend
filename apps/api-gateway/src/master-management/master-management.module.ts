@@ -20,6 +20,8 @@ import { GeneralBankModule } from './general-bank/general-bank.module';
 import { MotorBodyTypeModule } from './motor-body-type/motor-body-type.module';
 import { generalInsurerMasterModule } from './general-insurer/general-insurer.module';
 import { BulkUploadModule } from './bulk-upload/bulk-upload.module';
+import { HealthKeyValueCategoryModule } from './health-key-value-category/health-key-value-category.module';
+import { HealthKeyValueStoreModule } from './health-key-value-store/health-key-value-store.module';
 
 @Module({
   imports: [
@@ -44,6 +46,8 @@ import { BulkUploadModule } from './bulk-upload/bulk-upload.module';
     MotorBodyTypeModule,
     generalInsurerMasterModule,
     BulkUploadModule,
+    HealthKeyValueCategoryModule,
+    HealthKeyValueStoreModule
   ]
 })
 export class MasterManagementModule {}
