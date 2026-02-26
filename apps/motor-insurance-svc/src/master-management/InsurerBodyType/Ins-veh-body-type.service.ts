@@ -205,6 +205,36 @@ export class InsurerVehicleBodyTypeService {
     }
   }
 
+
+   async getBodyType(id: string, gInsurerId: string) {
+    try {
+      const bodyType: any = await this.repo.findFirst("insurerBodyType", 
+       { id ,gInsurerId},
+      );
+      if (!bodyType) {
+        return ResponseFactory.notFound(
+          `Vehicle body type with ID ${id} not found`
+        );
+      }
+
+     
+      
+       return {
+        ...bodyType,
+       
+      };
+    } catch (error) {
+      this.logger.error({
+        action: "GET_BODY_TYPE_ERROR",
+        message: error.message,
+        stack: error.stack,
+        id,
+      });
+     
+      throw error;
+    }
+  }
+
   async updateVehicleBodyType(
     dto: { id: string } & UpdateInsurerVehBodyTypeDto,
     meta?: any

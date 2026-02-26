@@ -5,28 +5,37 @@ import { CreateInsurerModelDto, UpdateInsurerModelDto } from '../model/dtos/insu
 
 @Controller('insurer-vehicle-model')
 export class InsurerVehicleModelController {
-  constructor(private readonly insurerModelService: InsurerModelService) {}
+  constructor(private readonly insurerModelService: InsurerModelService) { }
 
   @GrpcMethod('MotorInsuranceService', 'CreateInsurerModel')
   async createInsurerModel(data: CreateInsurerModelDto & { meta?: any }) {
     const create = await this.insurerModelService.createModel(data);
-    return {model : create}
+    return { model: create }
   }
 
   @GrpcMethod('MotorInsuranceService', 'GetInsurerModel')
-  async getInsurerModel(payload: { id: string,meta?:any }) {
-        const { id, meta } = payload;
-    const getById = await this.insurerModelService.getModel(id,meta);
-    return {model : getById}
+  async getInsurerModel(payload: { id: string, meta?: any }) {
+    const { id, meta } = payload;
+    const getById = await this.insurerModelService.getModel(id, meta);
+    return { model: getById }
 
   }
+
+  @GrpcMethod('MotorInsuranceService', 'GetByInsurerAndModelId')
+  async getByInsurerAndModelId(payload: { gInsurerId: string, modelId: string }) {
+    const { gInsurerId, modelId } = payload;
+    const getById = await this.insurerModelService.getByInsurerAndModelId(gInsurerId, modelId);
+    console.log(getById, "getByIdgetById")
+    return getById;
+  }
+
 
   @GrpcMethod('MotorInsuranceService', 'ListInsurerModels')
   async listInsurerModels(data: { page: number; limit: number; filters?: Record<string, string>; }) {
     const page = data.page || 1;
     const limit = data.limit || 10;
     const filterMap = data.filters || {};
-    
+
     const servicePayload = {
       page,
       limit,
@@ -36,11 +45,11 @@ export class InsurerVehicleModelController {
       active: filterMap.active !== undefined ? filterMap.active === 'true' : undefined,
       deleted: filterMap.deleted ? filterMap.deleted === 'true' : false,
       dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
-      gInsurerId : filterMap.gInsurerId,
+      gInsurerId: filterMap.gInsurerId,
       createdBy: filterMap.createdBy,
       updatedBy: filterMap.updatedBy,
     };
-    
+
     const { items, totalItems } = await this.insurerModelService.listModel(servicePayload);
     const totalPages = Math.ceil(totalItems / limit);
 
@@ -53,10 +62,10 @@ export class InsurerVehicleModelController {
   }
 
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerModel')
-  async updateInsurerModel(data: { id: string } & UpdateInsurerModelDto ) {
+  async updateInsurerModel(data: { id: string } & UpdateInsurerModelDto) {
     const { id, ...dto } = data;
     const update = await this.insurerModelService.updateModel(id, dto);
-    return {model: update}
+    return { model: update }
   }
 
   @GrpcMethod('MotorInsuranceService', 'DeleteInsurerModel')

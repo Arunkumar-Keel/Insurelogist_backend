@@ -28,6 +28,53 @@ export class RcService {
       createdAt: rc.createdAt,
     };
   }
+  private mapToGrpc(vehicle: any) {
+  return {
+    id: vehicle.id ?? '',
+    registrationNo: vehicle.registrationNo ?? '',
+    ownerName: vehicle.ownerName ?? '',
+    fatherName: vehicle.fatherName ?? '',
+    permanentAddress: vehicle.permanentAddress ?? '',
+    presentAddress: vehicle.presentAddress ?? '',
+    registrationLocation: vehicle.registrationLocation ?? '',
+    rtoCodeExternal: vehicle.rtoCodeExternal ?? '',
+    stateCode: vehicle.stateCode ?? '',
+    stateName: vehicle.stateName ?? '',
+    mMakeName: vehicle.mMakeName ?? '',
+    mModelName: vehicle.mModelName ?? '',
+    mVariantName: vehicle.mVariantName ?? '',
+    makeNameVahan: vehicle.makeNameVahan ?? '',
+    modelNameVahan: vehicle.modelNameVahan ?? '',
+    bodyTypeDescription: vehicle.bodyTypeDescription ?? '',
+    fuelDescription: vehicle.fuelDescription ?? '',
+    vehicleType: vehicle.vehicleType ?? '',
+    vehicleCategory: vehicle.vehicleCategory ?? '',
+    vehicleClassDescription: vehicle.vehicleClassDescription ?? '',
+    vehicleColor: vehicle.vehicleColor ?? '',
+    manufactureMonth: vehicle.manufactureMonth ?? 0,
+    manufactureYear: vehicle.manufactureYear ?? 0,
+    cubicCapacity: vehicle.cubicCapacity ?? 0,
+    grossWeight: vehicle.grossWeight ?? 0,
+    unladenWeight: vehicle.unladenWeight ?? 0,
+    wheelbase: vehicle.wheelbase ?? 0,
+    seatingCapacity: vehicle.seatingCapacity ?? 0,
+    sleeperCapacity: vehicle.sleeperCapacity ?? 0,
+    standCapacity: vehicle.standCapacity ?? 0,
+    numberOfCylinders: vehicle.numberOfCylinders ?? 0,
+    engineNumber: vehicle.engineNumber ?? '',
+    chassisNumber: vehicle.chassisNumber ?? '',
+    insuranceCompany: vehicle.insuranceCompany ?? '',
+    insurancePolicyNumber: vehicle.insurancePolicyNumber ?? '',
+    rcStatus: vehicle.rcStatus ?? '',
+    vehicleAgeText: vehicle.vehicleAgeText ?? '',
+    financerName: vehicle.financerName ?? '',
+    error: '',
+    registrationDate: vehicle.registrationDate
+      ? vehicle.registrationDate.toISOString().split('T')[0]
+      : '',
+  };
+}
+
   private extractModelAndVariant(modelRaw?: string): {
     model?: string;
     variant?: string;
@@ -487,20 +534,21 @@ export class RcService {
     }
   }
 
-  async getByRegistrationNo(registrationNo: string): Promise<RcVehicle | null> {
-    try {
-      let result = await this.repo.findFirst<RcVehicle>(
-        'RcVehicle',
-        {
-          registrationNo,
+ async getByRegistrationNo(registrationNo: string) {
+  try {
+    const result = await this.repo.findFirst<any>(
+      'RcVehicle',
+      { registrationNo }
+    );
 
-        }
-      );
-      return result
-    } catch (error) {
-      throw error
-    }
+    if (!result) return null;
+
+    return this.mapToGrpc(result);
+  } catch (error) {
+    throw error;
   }
+}
+
 
 }
 

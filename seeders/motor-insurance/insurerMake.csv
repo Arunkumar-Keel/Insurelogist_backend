@@ -1,0 +1,2 @@
+id,gInsurerId,mMakeId,code,name,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
+1fd7229b-046b-406e-b7d7-a6f8ccb72bb7,f23a0720-4b87-4c41-a344-5a45c1ad52ef,bb9fb2bb-0628-44c5-8de9-a8280e99ba25,TATA,TATA,TRUE,FALSE,,,,"""2026-01-01 12:15:45.26""","""2026-01-01 12:15:45.26""",

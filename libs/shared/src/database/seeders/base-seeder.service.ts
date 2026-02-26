@@ -15,16 +15,139 @@ export abstract class BaseSeederService {
 
   getSeederConfig?(): Record<string, any>;
 
-  private readonly STRING_ONLY_FIELDS = new Set([
-  'version',
-  'scheduleExpression',
-  'cron',
-  'cronExpression',
-]);
-
-protected normalizeRow(row: any) {
+// protected normalizeRow(row: any) {
   
+//   const newRow: any = { ...row };
+//   for (const key of Object.keys(newRow)) {
+//     let val = newRow[key];
+
+//     // null / undefined
+//     if (val === null || val === undefined) {
+//       newRow[key] = null;
+//       continue;
+//     }
+
+//     // non-string (already parsed by csv/xlsx)
+//     if (typeof val !== 'string') {
+//       newRow[key] = val;
+//       continue;
+//     }
+
+//     // trim
+//     val = val.trim();
+
+//     // remove wrapping quotes FIRST ✅
+//     if (
+//       (val.startsWith('"') && val.endsWith('"')) ||
+//       (val.startsWith("'") && val.endsWith("'"))
+//     ) {
+//       val = val.slice(1, -1).trim();
+//     }
+
+//     // empty string → null
+//     if (val === '') {
+//       newRow[key] = null;
+//       continue;
+//     }
+
+//     const lower = val.toLowerCase();
+
+//     // boolean
+//     if (lower === 'true') {
+//       newRow[key] = true;
+//       continue;
+//     }
+//     if (lower === 'false') {
+//       newRow[key] = false;
+//       continue;
+//     }
+
+//     // version must stay string
+//     if (key === 'version') {
+//       newRow[key] = val;
+//       continue;
+//     }
+
+//     // number (pure integer)
+//     if (/^-?\d+$/.test(val)) {
+//       newRow[key] = Number(val);
+//       continue;
+//     }
+
+//     // ✅ yyyy-mm-dd HH:mm:ss(.SSS)
+//     const sqlDateRegex =
+//       /^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?$/;
+
+//     const sqlMatch = val.match(sqlDateRegex);
+//     if (sqlMatch) {
+//       const [, yyyy, mm, dd, hh, min, ss, ms = '0'] = sqlMatch;
+//       const date = new Date(
+//         Number(yyyy),
+//         Number(mm) - 1,
+//         Number(dd),
+//         Number(hh),
+//         Number(min),
+//         Number(ss),
+//         Number(ms)
+//       );
+//       if (!isNaN(date.getTime())) {
+//         newRow[key] = date;
+//         continue;
+//       }
+//     }
+
+//     // ISO date
+//     const iso = new Date(val);
+//     if (!isNaN(iso.getTime())) {
+//       newRow[key] = iso;
+//       continue;
+//     }
+
+//     // JSON
+//     if (
+//       (val.startsWith('{') && val.endsWith('}')) ||
+//       (val.startsWith('[') && val.endsWith(']'))
+//     ) {
+//       try {
+//         newRow[key] = JSON.parse(val);
+//         continue;
+//       } catch {}
+//     }
+
+//     newRow[key] = val;
+//   }
+
+//   return newRow;
+// }
+protected normalizeRow(row: any) {
   const newRow: any = { ...row };
+  
+  // Remove any empty key (like the trailing empty column)
+  if ('' in newRow) {
+    delete newRow[''];
+  }
+  
+  // Check for BOM in the first key and fix it
+  const keys = Object.keys(newRow);
+  if (keys.length > 0) {
+    const firstKey = keys[0];
+    // Check if the first key contains a BOM or other invisible characters
+    if (firstKey.charCodeAt(0) === 0xFEFF || // UTF-16 BOM
+        firstKey.charCodeAt(0) === 0xFFFE || // UTF-16 BOM (swapped)
+        firstKey.charCodeAt(0) === 0xEFBBBF || // Part of UTF-8 BOM
+        firstKey.includes('∩╗┐') || // The visible mojibake
+        /^[^\w]/.test(firstKey)) { // Starts with non-word character
+      
+      // Clean the key - remove any non-word characters from the start
+      const cleanedKey = firstKey.replace(/^[^\w]+/, '');
+      console.log(`[DEBUG] Fixed BOM in key: "${firstKey}" -> "${cleanedKey}"`);
+      
+      // Rename the key
+      newRow[cleanedKey] = newRow[firstKey];
+      delete newRow[firstKey];
+    }
+  }
+
   for (const key of Object.keys(newRow)) {
     let val = newRow[key];
 
@@ -43,12 +166,18 @@ protected normalizeRow(row: any) {
     // trim
     val = val.trim();
 
-    // remove wrapping quotes FIRST ✅
+    // remove wrapping quotes
     if (
       (val.startsWith('"') && val.endsWith('"')) ||
       (val.startsWith("'") && val.endsWith("'"))
     ) {
       val = val.slice(1, -1).trim();
+    }
+
+    // Handle the string "null" -> convert to actual null
+    if (val === 'null' || val === 'NULL') {
+      newRow[key] = null;
+      continue;
     }
 
     // empty string → null
@@ -70,21 +199,43 @@ protected normalizeRow(row: any) {
     }
 
     // version must stay string
-    if (this.STRING_ONLY_FIELDS.has(key)) {
-      newRow[key] = val;
-      continue;
-    }
+   const forceStringFields = ['version', 'apiVersion', 'scheduleExpression', 'cron' , 'cronExpression'];
 
-    // number (pure integer)
-    if (/^-?\d+$/.test(val)) {
+if (forceStringFields.includes(key)) {
+  newRow[key] = val;
+  continue;
+}
+
+    // number (pure integer or decimal)
+    if (/^-?\d+(\.\d+)?$/.test(val)) {
       newRow[key] = Number(val);
       continue;
     }
 
-    // ✅ yyyy-mm-dd HH:mm:ss(.SSS)
-    const sqlDateRegex =
-      /^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?$/;
+    // Handle date formats
+    // ISO date format
+    const isoDate = new Date(val);
+    if (!isNaN(isoDate.getTime()) && val.includes('-')) {
+      newRow[key] = isoDate;
+      continue;
+    }
 
+    // Handle the specific date format in your data: "2025-12-04 15:03:05.709"
+    if (val.match(/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d{3}$/)) {
+      const [datePart, timePart] = val.split(' ');
+      const [year, month, day] = datePart.split('-').map(Number);
+      const [time, ms] = timePart.split('.');
+      const [hour, minute, second] = time.split(':').map(Number);
+      
+      const date = new Date(year, month - 1, day, hour, minute, second, parseInt(ms));
+      if (!isNaN(date.getTime())) {
+        newRow[key] = date;
+        continue;
+      }
+    }
+
+    // SQL datetime format: "2025-12-04 15:03:05.709"
+    const sqlDateRegex = /^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?$/;
     const sqlMatch = val.match(sqlDateRegex);
     if (sqlMatch) {
       const [, yyyy, mm, dd, hh, min, ss, ms = '0'] = sqlMatch;
@@ -95,7 +246,7 @@ protected normalizeRow(row: any) {
         Number(hh),
         Number(min),
         Number(ss),
-        Number(ms)
+        Number(ms.padEnd(3, '0'))
       );
       if (!isNaN(date.getTime())) {
         newRow[key] = date;
@@ -103,14 +254,7 @@ protected normalizeRow(row: any) {
       }
     }
 
-    // ISO date
-    const iso = new Date(val);
-    if (!isNaN(iso.getTime())) {
-      newRow[key] = iso;
-      continue;
-    }
-
-    // JSON
+    // JSON - but only for fields that should contain JSON
     if (
       (val.startsWith('{') && val.endsWith('}')) ||
       (val.startsWith('[') && val.endsWith(']'))
@@ -126,7 +270,6 @@ protected normalizeRow(row: any) {
 
   return newRow;
 }
-
 
 
 

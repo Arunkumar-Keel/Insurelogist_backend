@@ -311,6 +311,28 @@ export class InsurerModelService {
     }
   }
 
+  async getByInsurerAndModelId(gInsurerId: string, modelId: string) {
+  try {
+    const model = await this.repo.findFirst("insurerModel", { gInsurerId, mModelId: modelId });
+    if (!model) {
+      return ResponseFactory.notFound(`Insurer Model with ID ${modelId} not found`);
+    }
+
+    // Enrich the model with names
+    const [enrichedModel] = await this.enrichItemsWithNames([model]);
+
+    if (!enrichedModel?.gInsurerName || !enrichedModel?.mModelName) {
+      return ResponseFactory.notFound(`Enriched Insurer Model with ID ${modelId} not found`);
+    }
+
+    return enrichedModel;
+
+  } catch (error) {
+    throw error;
+  }
+}
+
+
   async listModel(filters: {
     page: number;
     limit: number;

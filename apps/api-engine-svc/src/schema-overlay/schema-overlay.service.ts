@@ -253,6 +253,103 @@ export class SchemaOverlayService {
     }
   }
 
+    async getschemaOverlaytransform(baseSchemaId: string,iRegistryId:string, meta?: any): Promise<any> {
+    try {
+      const overlay = await this.repo.findFirst<any>(
+        'schemaOverlay',
+        {
+        baseSchemaId,
+        iRegistryId,
+        },
+        undefined,
+        {
+          baseSchema: true,
+          insurerRegistry: true, overlayType: true
+        }
+      );
+      if (!overlay) {
+        // this.logger.warn({
+        //   action: 'SCHEMA_OVERLAY_NOT_FOUND',
+        //   schemaOverlayId: id,
+        //   requestId: meta?.requestId,
+        // });
+
+        return ResponseFactory.notFound(
+          ResponseMessages.SCHEMA_OVERLAY.NOT_FOUND,
+        );
+      }
+
+      if (
+        overlay.baseSchema?.isDeleted ||
+        overlay.insurerRegistry?.isDeleted ||
+        overlay.overlayType?.isDeleted
+
+      ) {
+        // this.logger.warn({
+        //   action: 'SCHEMA_OVERLAY_REFERENCE_DELETED',
+        //   schemaOverlayId: id,
+        // });
+        return ResponseFactory.notFound(ResponseMessages.SCHEMA_OVERLAY.NOT_FOUND);
+
+      }
+
+      // this.logger.info({
+      //   action: 'GET_SCHEMA_OVERLAY_SUCCESS',
+      //   schemaOverlayId: id
+      // });
+      if (meta?.authorization) {
+
+        await this.auditHelper.log({
+          entityTypeId: 'schemaOverlay',
+          entityId: overlay?.id,
+          actionDesc: 'VIEW',
+          sourceService: 'api-engine-svc',
+          severity: 'INFO',
+          fullBeforeData: null,
+          deltaData: overlay,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => console.error('Audit log failed', err));
+      }
+      return this.SchemaOverlayResponse(overlay);
+    } catch (error) {
+      // this.logger.error(
+      //   {
+      //     action: 'GET_SCHEMA_OVERLAY_ERROR',
+      //     schemaOverlayId: id,
+      //     message: error.message,
+      //     requestId: meta?.requestId,
+      //     correlationId: meta?.correlationId,
+      //   },
+      //   error.stack,
+      // );
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'schemaOverlay',
+          // entityId: id,
+          actionDesc: 'VIEW',
+          sourceService: 'api-engine-svc',
+          severity: 'ERROR',
+          fullBeforeData: null,
+          fullAfterData: null,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          metadata: { error: error.message, stack: error.stack },
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => console.error('Audit log failed', err));
+      }
+      throw error;
+    }
+  }
   async updateSchemaOverlay(id: string, dto: Partial<UpdateSchemaOverlayDto>, meta?: any) {
     try {
       const overlay = await this.repo.findFirst<SchemaOverlay>(

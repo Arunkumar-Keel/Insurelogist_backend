@@ -14,7 +14,6 @@ private normalizeKey(key: string): string {
     return key;
   }
   async validate(key: string, id: string) {
-    console.log(key,"keyyyy")
     const normalizedKey = this.normalizeKey(key);
     const config = BINDING_CONFIG[normalizedKey];
     if (!config) {

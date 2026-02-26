@@ -469,8 +469,9 @@ message GetRcVehicleResponse {
   string insurancePolicyNumber = 35;
   string rcStatus = 36;
   string vehicleAgeText = 37;
-
+  string registrationDate = 40;
   string financerName = 38;
+  string createdAt = 41;
 
   string error = 39; 
 }

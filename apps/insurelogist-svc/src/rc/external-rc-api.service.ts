@@ -40,7 +40,6 @@ export class ExternalRcApiService {
       ),
     );
 
-    console.log(response.data, 'RC RESPONSE');
 
     return response.data;
   } catch (error) {

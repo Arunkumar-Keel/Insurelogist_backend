@@ -124,6 +124,7 @@ service MasterManagementService  {
   rpc ListGeneralKeyValueStoreAll(ListGeneralKeyValueStoreRequest) returns (GeneralKeyValueStoreList); 
   rpc DeleteGeneralKeyValueStore(DeleteGeneralKeyValueStoreRequest) returns (Empty);
   rpc GeneralKeyValueStoreSearch(GeneralKeyValueStoreSearchRequest) returns (GeneralKeyValueStoreList);
+  rpc GetGeneralKeyValueStoreCategory(categoryRequest)  returns (GeneralKeyValueStoreList);
 
   rpc CreateGeneralPincode (CreateGeneralPincodeRequest) returns (GeneralPincodeResponse);
   rpc UpdateGeneralPincode(UpdateGeneralPincodeRequest) returns (GeneralPincodeResponse);
@@ -1000,6 +1001,7 @@ message ParentKeyValue {
   string id = 1;
   string keyName = 2;
 }
+message categoryRequest {string categoryId=1;}
 message DeleteGeneralKeyValueStoreRequest {string ids = 1;RequestMetadata meta =2;}
 message GeneralKeyValueStoreSearchRequest {int32 page = 1;int32 limit = 2;string search = 3;}
 message BulkUploadRequest {

@@ -8,10 +8,10 @@ import { CreateWorkflowDto } from './dto/Orchestrator.dto';
 @ApiTags('Orchestrator')
 @Controller('orchestrator')
 export class OrchestratorController {
-  constructor(private readonly workFlowOrchestratorSvc: OrchestratorService) {}
+  constructor(private readonly workFlowOrchestratorSvc: OrchestratorService) { }
 
   @Post('workflow')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Execute workflow orchestration',
     description: 'Creates and executes a workflow based on the workflow code. Can be customized per insurer and tracked by entity.'
   })
@@ -33,18 +33,30 @@ export class OrchestratorController {
   ): Promise<BaseResponse<any>> {
     if (dto.entityTypeId && !dto.entityId) {
       return ResponseFactory.validationError(
-        [{ 
-          code: 'ENTITY_ID_REQUIRED', 
-          message: 'entityId is required when entityType is provided' 
+        [{
+          code: 'ENTITY_ID_REQUIRED',
+          message: 'entityId is required when entityType is provided'
         }],
         'Invalid request data'
       );
     }
 
-    const response = await this.workFlowOrchestratorSvc.createWorkFlowOrchestration(dto);
+    const response =
+      await this.workFlowOrchestratorSvc.createWorkFlowOrchestration(dto);
+    const workflow = response?.workflow;
+    const parsedData =
+      workflow?.outputData && typeof workflow.outputData === 'string'
+        ? JSON.parse(workflow.outputData)
+        : workflow?.outputData;
+    const finalOutput = {
+      workflowInstanceId: workflow?.workflowInstanceId,
+      success: workflow?.success,
+      outputData: parsedData,
+    };
+
 
     return ResponseFactory.created(
-      response,
+      finalOutput,
       ResponseMessages.WORKFLOWORCHESTRATOR.CREATESUCCESS,
     );
   }
