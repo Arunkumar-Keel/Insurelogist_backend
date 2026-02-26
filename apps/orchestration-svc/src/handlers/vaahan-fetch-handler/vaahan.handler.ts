@@ -65,7 +65,6 @@ async handleWorkstep(data: any) {
       { returnData: true }
     );
 
-    console.log('existingVehicleResponse:', existingVehicleResponse);
 
     // Extract correct structure
     let vehicleData =
@@ -80,7 +79,6 @@ async handleWorkstep(data: any) {
         { returnData: true }
       );
 
-      console.log('createVehicleResponse:', createVehicleResponse);
 
       vehicleData =
         createVehicleResponse?.data || createVehicleResponse || null;
@@ -90,13 +88,12 @@ async handleWorkstep(data: any) {
 
     const updatedContextData = {
       ...contextData,
-      rtoData: {
+      vaahanData: {
         ...(contextData.rtoData || {}),
         ...vehicleData,
       },
     };
 
-    console.log('Updated Context:', updatedContextData);
 
     await this.repo.update(
       'workflowInstance',

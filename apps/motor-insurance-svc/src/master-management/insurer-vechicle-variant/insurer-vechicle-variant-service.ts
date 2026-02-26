@@ -318,7 +318,6 @@ export class InsurerVariantService {
         eventCategory: "DOMAIN",
       }).catch((err) => console.error("Audit log failed", err));
     }
-console.log(variant,"kmkmmkmkkmkm")
     return {
       ...variant,
       iModelName: variant.model?.name || null,

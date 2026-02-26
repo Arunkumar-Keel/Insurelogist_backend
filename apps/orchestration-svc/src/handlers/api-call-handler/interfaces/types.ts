@@ -67,4 +67,5 @@ export interface WorkflowStep {
   stepName: string;
   stepTypeId: string;
   config?: any;
+  workflowInstanceId:string
 }
