@@ -109,7 +109,6 @@ export class StatusService {
     //   error: response.error ? JSON.parse(response.error) : undefined,
     //   metadata: JSON.parse(response.metadata),
     // };
-    console.log( response," response.stepResults response.stepResults")
 
    return {
   workflowInstanceId: response.workflowInstanceId,

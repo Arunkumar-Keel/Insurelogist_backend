@@ -1552,6 +1552,8 @@ export class MmvService {
     const sql = `
   SELECT 
     v.id AS variant_id, 
+    md.id AS model_id,     
+      mk.id AS make_id,
     v.name AS variant,
     md.name AS model, 
     mk.name AS make,
@@ -1567,8 +1569,11 @@ export class MmvService {
       normalized,
       topK
     );
+    console.log(rows, "rowssss")
     const mmvs = rows.map((r) => ({
       variantId: r.variant_id,
+      modelId: r.model_id,
+      makeId: r.make_id,
       make: r.make,
       model: r.model,
       variant: r.variant,

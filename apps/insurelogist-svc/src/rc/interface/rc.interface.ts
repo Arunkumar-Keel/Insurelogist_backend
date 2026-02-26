@@ -1,11 +1,11 @@
 export class RawRC {
-    id:string;
-    registrationNo: string;
-    source?:string;
-    raw: object;
-    isActive?: boolean;
-    createdAt?:Date;
-    createdBy?:string;
+  id: string;
+  registrationNo: string;
+  source?: string;
+  raw: object;
+  isActive?: boolean;
+  createdAt?: Date;
+  createdBy?: string;
 }
 
 
@@ -23,7 +23,7 @@ export interface RcVehicle {
   // Registration & RTO
   registrationDate?: Date;
   registrationLocation?: string;
-  rtoCodeExternal?: string;
+  rtoCode?: string;
   stateCode?: string;
   stateName?: string;
 
@@ -90,7 +90,9 @@ export interface RcVehicle {
   createdAt: Date;
   updatedAt: Date;
   deletedAt?: Date;
-
+  mMakeId?: string;
+  mModelId?: string;
+  mVariantId?: string;
   rawRc?: RawRC; // relation to raw RC data
 }
 

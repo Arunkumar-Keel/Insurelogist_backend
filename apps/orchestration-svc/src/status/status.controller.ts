@@ -104,7 +104,6 @@ async getWorkflowStepResult(data: {
 }) {
   try {
     const parsedMeta = data.meta ? JSON.parse(data.meta) : undefined;
-    console.log('request came');
 
     const result = await this.statusService.getWorkflowStepResult({
       workflowInstanceId: data.workflowInstanceId,
@@ -112,7 +111,6 @@ async getWorkflowStepResult(data: {
       meta: parsedMeta,
     });
 
-    console.log('resultresultresult', result);
 
     return {
       workflowInstanceId: result.workflowInstanceId,

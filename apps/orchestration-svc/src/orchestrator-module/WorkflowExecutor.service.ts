@@ -479,7 +479,6 @@ export class WorkflowExecutorService {
           startedAt: new Date()
         }
       });
- 
       return stepInstance;
     } catch (error) {
       this.logger.error('Failed to create step instance', {

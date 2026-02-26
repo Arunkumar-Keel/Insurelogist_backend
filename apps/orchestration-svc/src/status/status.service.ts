@@ -891,7 +891,6 @@ export class StatusService {
         .catch((err) =>
           this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
         );
-console.log(result,"hbbhbjbjbjbhb")
       return result;
     } catch (error) {
       this.logger.error({ instanceId: id, err: error }, 'getWorkflowResult failed');

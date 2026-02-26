@@ -25,7 +25,6 @@ export class InsurerVehicleModelController {
   async getByInsurerAndModelId(payload: { gInsurerId: string, modelId: string }) {
     const { gInsurerId, modelId } = payload;
     const getById = await this.insurerModelService.getByInsurerAndModelId(gInsurerId, modelId);
-    console.log(getById, "getByIdgetById")
     return getById;
   }
 

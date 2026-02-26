@@ -424,7 +424,7 @@ message DeleteBodyTypeRequest { string ids = 1;RequestMetadata meta =2; }
 
 
 message ParseVehicleRequest { string query = 1; int32 top_k = 2; }
-message ParsrdMmv { string make = 1; string model = 2; string variant = 3; double confidence = 4;string variantId=5; }
+message ParsrdMmv { string make = 1; string model = 2; string variant = 3; double confidence = 4;string variantId=5;string modelId=6;string makeId=7; }
 message ParseVehicleResposnse { repeated ParsrdMmv mmvs = 1; }
 
 message CreateKeyValueCategoryRequest {

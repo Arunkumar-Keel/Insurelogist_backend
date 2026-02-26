@@ -46,6 +46,10 @@ export class ApiCallHandler implements IApiCallHandler {
     let apiOperation: any = null;
 
     try {
+const workflowInstanceId =
+  workflowStepInstance.workflowInstanceId ||
+  workflowStep?.config?.executionContext?.workflowInstanceId;
+
       // Validate inputs
       this.validateExecuteInputs(
         workflowStepInstance,
@@ -56,6 +60,7 @@ export class ApiCallHandler implements IApiCallHandler {
       this.logger.log(`Executing API call for step: ${workflowStep.stepCode}`, {
         stepInstanceId: workflowStepInstance.id,
         stepCode: workflowStep.stepCode,
+        workflowInstanceId,
       });
 
       // Step 1: Load WorkflowBinding
@@ -88,17 +93,15 @@ export class ApiCallHandler implements IApiCallHandler {
           apiOperation?.apiRegistry?.iRegistryId,
           apiOperation.apiCategoryId,
           apiOperation.requestSchemaId ?? "",
+          workflowInstanceId
         );
 
 
-// console.log(
-//   "transformedRequesttransformedRequest",
-//   JSON.stringify(transformedRequest, null, 2)
-// );
 
       this.logger.debug(`Transformed request`, {
         inputKeys: Object.keys(workFlowInPut),
         transformedKeys: Object.keys(transformedRequest),
+        workflowInstanceId
       });
 
       // // Step 6: Validate Request Schema (if defined)
@@ -117,6 +120,7 @@ export class ApiCallHandler implements IApiCallHandler {
         apiEndpoint.retryPolicy,
         protocolName,
         authTypeName,
+        
       );
 
       // console.log('responseresponseresponse', response);
@@ -155,6 +159,7 @@ export class ApiCallHandler implements IApiCallHandler {
           insurerRegistryId,
           apiOperation.apiCategoryId,
           apiOperation.responseSchemaId ?? "",
+          workflowInstanceId
         );
 
     

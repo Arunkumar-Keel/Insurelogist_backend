@@ -17,7 +17,6 @@ export class RcController {
     // };
  const response = {
     ...rc.vehicle,             
-    raw: JSON.stringify(rc.rawRc.raw),  
   };
     return response;
   }

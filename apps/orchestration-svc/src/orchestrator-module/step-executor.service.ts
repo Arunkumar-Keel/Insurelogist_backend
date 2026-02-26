@@ -163,7 +163,6 @@ if (stepType === 'RC_VAAHAN_FETCH') {
     const workflowDictionaryId =
       step.workflowDictionaryId ||
       step.workflow_dictionary_id;
-console.log(workflowDictionaryId,"workflowDictionaryIdworkflowDictionaryId")
 
     const vehicleNo =
       workFlowInput.registrationNo ||
@@ -207,8 +206,7 @@ console.log(workflowDictionaryId,"workflowDictionaryIdworkflowDictionaryId")
     config: any,
     executionContext: Record<string, any>
   ) {
-    // console.log('stepInstancestepInstance', stepInstance);
-
+console.log(executionContext,"executionContext")
     try {
       this.logger.debug('Executing API call step', {
         stepCode: step.stepCode,
@@ -227,7 +225,6 @@ console.log(workflowDictionaryId,"workflowDictionaryIdworkflowDictionaryId")
         },
         workFlowInPut
       );
-
       return result;
 
     } catch (error) {
