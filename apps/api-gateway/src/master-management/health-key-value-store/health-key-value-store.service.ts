@@ -7,19 +7,18 @@ import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface IMasterManagementServiceGrpc {
 
-  createKeyValueStore(data: CreateHealthKeyValueStoreDto,meta?: Record<string, any>): Observable<KeyValueStore>;
-  getKeyValueStore(data: { id: string,meta?: Record<string, any> }): Observable<KeyValueStore>;
-  listKeyValueStorePaginated(data: { page: number; limit: number }): Observable<{
+  createHealthKeyValueStore(data: CreateHealthKeyValueStoreDto,meta?: Record<string, any>): Observable<KeyValueStore>;
+  getKeyHealthValueStore(data: { id: string,meta?: Record<string, any> }): Observable<KeyValueStore>;
+  listKeyHealthValueStorePaginated(data: { page: number; limit: number }): Observable<{
     items: ListHealthKeyValueStoreDto[];
     totalItems: number;
     currentPage: number;
     totalPages: number;
   }>;
 
-  updateKeyValueStore(data: { id: string,meta?: Record<string, any> } & UpdateHealthKeyValueStoreDto): Observable<KeyValueStore>;
-  deleteKeyValueStore(data: { ids: string[],meta?: Record<string, any> }): Observable<{}>;
-  keyValueStoreSearch(data: SearchCategoryDto): Observable<{ items: SearchCategoryDto[]; total: number }>;
-
+  updateHealthKeyValueStore(data: { id: string,meta?: Record<string, any> } & UpdateHealthKeyValueStoreDto): Observable<KeyValueStore>;
+  deleteHealthKeyValueStore(data: { ids: string[],meta?: Record<string, any> }): Observable<{}>;
+  healthKeyValueStoreSearch(data: SearchCategoryDto): Observable<{ items: SearchCategoryDto[]; total: number }>;
 }
 @Injectable()
 export class HealthKeyValueStoreService {
@@ -34,14 +33,14 @@ export class HealthKeyValueStoreService {
   async createKeyValueStore(dto: CreateHealthKeyValueStoreDto,meta?: Record<string, any>) {
    const payload = { ...dto, meta };  
 
-    return await firstValueFrom(this.grpcService.createKeyValueStore(payload));
+    return await firstValueFrom(this.grpcService.createHealthKeyValueStore(payload));
 
   }
 
  
 
   async getKeyValueStore(id: string,meta?: Record<string, any>) {
-    return await firstValueFrom(this.grpcService.getKeyValueStore({ id ,meta}));
+    return await firstValueFrom(this.grpcService.getKeyHealthValueStore({ id ,meta}));
   }
 
  async listKeyValueStorePaginated(pagination: ListKeyValueStoreParams) {
@@ -58,7 +57,7 @@ export class HealthKeyValueStoreService {
   const grpcPayload = { page, limit, sortBy, sortOrder, searchTerm, dropdown, ...filters };
 
   const res: any = await firstValueFrom(
-    this.grpcService.listKeyValueStorePaginated(grpcPayload)
+    this.grpcService.listKeyHealthValueStorePaginated(grpcPayload)
   );
 
   const total = res.total ?? 0;
@@ -74,18 +73,18 @@ export class HealthKeyValueStoreService {
 }
 
   async updateKeyValueStore(dto: UpdateHealthKeyValueStoreDto & { id: string },meta?: any) {
-    return await firstValueFrom(this.grpcService.updateKeyValueStore({ ...dto, meta }));
+    return await firstValueFrom(this.grpcService.updateHealthKeyValueStore({ ...dto, meta }));
   }
 
   async deleteKeyValueStore(dto: DeleteDto,meta?: Record<string, any>) {
     return await firstValueFrom(
-      this.grpcService.deleteKeyValueStore({ ids: dto.ids,meta })
+      this.grpcService.deleteHealthKeyValueStore({ ids: dto.ids,meta })
     );
   }
 
   async keyValueStoreSearch(searchDto: SearchCategoryDto) {
     return await firstValueFrom(
-      this.grpcService.keyValueStoreSearch(searchDto)
+      this.grpcService.healthKeyValueStoreSearch(searchDto)
     );
 
   }
