@@ -962,9 +962,14 @@ export class MmvService {
         id: item?.bodyStyle?.id,
         name: item?.bodyStyle?.name
       } : null,
-      motorModel: item?.motorModel ? {
-        id: item?.motorModel?.id,
-        name: item?.motorModel?.name
+      motorModel: item?.model ? {
+        id: item?.model?.id,
+        name: item?.model?.name,
+        makeId: item?.model?.motorMakeId,
+        make:item?.model?.make?{
+ id: item?.model?.make?.id,
+        name: item?.model?.make?.name,
+        }:null
       } : null,
       motorCategory: item?.motorCategory ? {
         id: item?.motorCategory?.id,
@@ -1122,7 +1127,11 @@ export class MmvService {
       const variant = await this.repo.getModel('motorVariant').findFirst({
         where: { id, isDeleted: false },
         include: {
-          model: true,
+          model: {
+            include: {
+              make: true,
+            },
+          },
           motorCategory: true,
           fuelType: true,
           bodyType: true,
