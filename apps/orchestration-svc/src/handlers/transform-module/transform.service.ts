@@ -6,6 +6,7 @@ import { ValidationHandler } from "../validation-handler/validation.handler";
 import moment from "moment";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { getValue } from "../transform/utils/path-utils";
+import { validateRequiredFields } from "../transform/schema.handler";
 
 /* ======= TYPES ======= */
 interface SchemaResponse {
@@ -125,6 +126,20 @@ interface StandardQuoteResponse {
   };
   coverages: CoverageItem[];
 }
+interface VariantData {
+  variant?: {
+    variantName?: string;
+    launchYear?: string;
+    iFuelTypeCode?: string;
+    engineCapacity?: number;
+    seatCapacity?: number;
+    carryingCapacity?: number;
+    iBodyTypeId?: string;
+    gInsurerId?: string;
+    idv?: number;
+    bodyType?: string;
+  };
+}
 
 @Injectable()
 export class TransformService {
@@ -227,6 +242,18 @@ export class TransformService {
     return this.grpc.verify("masters", "GetInsurer", { id: prevInsurerId }, "previous insurer master", { returnData: true });
   }
 
+  private async getMake(id: string) {
+  return this.grpc.verify("masters", "GetMake", { id }, "make", { returnData: true });
+}
+
+private async getModel(id: string) {
+  return this.grpc.verify("masters", "GetModel", { id }, "model", { returnData: true });
+}
+
+private async getVariantMaster(id: string) {
+  return this.grpc.verify("masters", "GetVariant", { id }, "variant", { returnData: true });
+}
+
   /* =======================
      BUILD NESTED OVERLAY
   ======================== */
@@ -274,6 +301,7 @@ export class TransformService {
      POLICY DATE HELPERS
   ======================== */
   private getPolicyDates(years: number, tpExpiryDate?: string) {
+
     const startDate = tpExpiryDate
       ? moment(tpExpiryDate, "DD-MM-YYYY").add(1, "days")
       : moment();
@@ -320,117 +348,279 @@ export class TransformService {
      Called for dataDirection === "response" to produce a
      normalized structure regardless of insurer API format.
   ============================================================ */
-  private buildStandardQuoteResponse(
-    mappedOutput: any,
-    internalData: any,
-    workflowContextData: any,
-    insurerMaster: any,
-    businessKeyName: string | null,
-    coverCode: string | null,
-    contractType: string | undefined,
-    riskType: string | undefined,
-    cpaYear: number | undefined,
-    variant: any,
-    previousInsurerMaster: any
-  ) {
-    const vaahanData = workflowContextData?.vaahanData || {};
+ private buildStandardQuoteResponse(
+  mappedOutput: any,
+  internalData: any,
+  workflowContextData: any,
+  insurerMaster: any,
+  businessKeyName: string | null,
+  coverCode: string | null,
+  contractType: string | undefined,
+  riskType: string | undefined,
+  cpaYear: number | undefined,
+  variant: any,
+  previousInsurerMaster: any,
+   makeMaster: any,
+    modelMaster: any,
+    variantMaster: any
 
-    // ----- Quote Number -----
-    const quoteNumber =
-      mappedOutput?.ProposalNumber ||
-      mappedOutput?.quoteNumber ||
-      workflowContextData?.insurancePolicyNumber ||
+) {
+  const vaahanData = workflowContextData?.vaahanData || {};
+
+  /* ===========================
+        QUOTE NUMBER
+  ============================ */
+  const quoteNumber =
+    mappedOutput?.ProposalNumber ??
+    mappedOutput?.quoteNumber ??
+    workflowContextData?.insurancePolicyNumber ??
+    null;
+
+  /* ===========================
+        POLICY DATES
+  ============================ */
+  const policyStartDate =
+    internalData?.PolicyStartDate ??
+    workflowContextData?.policyStartDate ??
+    moment().format("DD/MM/YYYY");
+
+  const policyEndDate =
+    internalData?.PolicyEndDate ??
+    workflowContextData?.policyEndDate ??
+    moment(policyStartDate, "DD/MM/YYYY")
+      .clone()
+      .add(1, "year")
+      .subtract(1, "day")
+      .format("DD/MM/YYYY");
+
+  /* ===========================
+        PREMIUM RESOLUTION
+        Priority:
+        1. mappedOutput
+        2. internalData (arrayConfigs)
+        3. workflowContextData
+  ============================ */
+
+const odPremium =
+  mappedOutput?.NetODPremium ??
+  mappedOutput?.odPremium ??
+  internalData?.odPremium ??
+  0;
+
+const tpPremium =
+  mappedOutput?.NetTPPremium ??
+  mappedOutput?.tpPremium ??
+  internalData?.tpPremium ??
+  0;
+
+const basicODPremium =
+  mappedOutput?.basicOdPremium ??   // note: lowercase 'd'
+  mappedOutput?.basicODPremium ??
+  internalData?.basicODPremium ??
+  0;
+
+const basicTPPremium =
+  mappedOutput?.basicTpPremium ??   
+  mappedOutput?.basicTPPremium ??
+  internalData?.basicTPPremium ??
+  0;
+
+  const grossODPremium =
+    mappedOutput?.grossODPremium ??
+    internalData?.grossODPremium ??
+    odPremium;
+
+  const grossTPPremium =
+    mappedOutput?.grossTPPremium ??
+    internalData?.grossTPPremium ??
+    tpPremium;
+
+  const addonPremium =
+    mappedOutput?.addonPremium ??
+    internalData?.addonPremium ??
+    0;
+
+  const discountAmount =
+    mappedOutput?.discountAmount ??
+    internalData?.discountAmount ??
+    0;
+
+ const toNum = (val: any): number => {
+  const n = Number(val);
+  return isNaN(n) ? 0 : n;
+};
+
+const sgst = toNum(mappedOutput?.SGST ?? mappedOutput?.sgst ?? internalData?.sgst);
+const cgst = toNum(mappedOutput?.CGST ?? mappedOutput?.cgst ?? internalData?.cgst);
+const igst = toNum(mappedOutput?.igst ?? internalData?.igst);
+  const totalTax =
+    mappedOutput?.totalTax ??
+    internalData?.totalTax ??
+    sgst + cgst + igst;
+
+  const totalPremium =
+    mappedOutput?.totalPremium ??
+    internalData?.totalPremium ??
+    grossODPremium +
+    grossTPPremium +
+    addonPremium +
+    totalTax -
+    discountAmount;
+
+  const idv =
+    mappedOutput?.idv ??
+    internalData?.idv ??
+    workflowContextData?.idv ??
+    variant?.variant?.idv ??
+    0;
+
+  const ncbAmount =
+    mappedOutput?.ncbAmount ??
+    internalData?.ncbAmount ??
+    0;
+
+  const ncbPercent =
+    mappedOutput?.ncbPercent ??
+    internalData?.ncbPercent ??
+    null;
+ const makeId = workflowContextData?.makeId ?? vaahanData?.mMakeId ?? null;
+    const modelId = workflowContextData?.modelId ?? vaahanData?.mModelId ?? null;
+    const variantId = workflowContextData?.variantId ?? vaahanData?.mVariantId ?? null;
+
+    // gRPC responses may nest data under a key — handle both flat and nested
+    const makeName =
+      makeMaster?.name ??
+      makeMaster?.make?.name ??
       null;
 
-    // ----- Policy Start/End Dates -----
-    const policyStartDate =
-      internalData?.PolicyStartDate ||
-      workflowContextData?.policyStartDate ||
-      moment().format("DD/MM/YYYY");
+    const modelName =
+      modelMaster?.name ??
+      modelMaster?.model?.name ??
+      null;
 
-    const policyEndDate =
-      internalData?.PolicyEndDate ||
-      workflowContextData?.policyEndDate ||
-      moment(policyStartDate, "DD/MM/YYYY")
-        .clone()
-        .add(1, "year")
-        .subtract(1, "day")
-        .format("DD/MM/YYYY");
+    const variantName =
+      variantMaster?.name ??
+      variantMaster?.variant?.name ??
+      variant?.variant?.variantName ??
+      null;
 
-    // ----- Risk Details -----
-    const riskDetails = {
-      vehicleNumber:  vaahanData?.registrationNo,
-      engineNumber: vaahanData?.engineNumber,
-      chassisNumber: internalData?.chassisNumber || vaahanData?.chassisNumber,
-      manufactureYear: internalData?.manufactureYear || variant?.variant?.launchYear,
-      fuelType: internalData?.fuelType || variant?.variant?.iFuelTypeCode,
-      seatingCapacity: internalData?.SeatingCapacity || variant?.variant?.seatCapacity,
-      cubicCapacity: internalData?.CubicCapacity || variant?.variant?.engineCapacity,
-      carryingCapacity: internalData?.CarryingCapacity || variant?.variant?.carryingCapacity,
-      bodyType: internalData?.bodyType || variant?.variant?.bodyType || null,
-      vehicleClass: internalData?.vehicleclass,
-      make:  workflowContextData.makeId || null,
-      model:  workflowContextData.model || null,
-      variant: variant?.variant?.variantName || null,
-      newVehicle: internalData?.NewVehicle || (businessKeyName === "New Business" ? "Y" : "N"),
-      rollOver: internalData?.RollOver,
-      previousInsurer: previousInsurerMaster?.name || null,
-      previousPolicyNumber: workflowContextData?.previousPolicyNumber || null,
-      previousPolicyStartDate: internalData?.PreviousPolStartDt || workflowContextData?.previousPolicyStartDate || null,
-      previousPolicyEndDate: internalData?.PreviousPolExpDt || workflowContextData?.previousPolicyEndDate || null,
-    };
 
-    // ----- Policy Details -----
-    const policyDetails = {
-      quoteNumber,
-      policyStartDate,
-      policyEndDate,
-      insurerName: insurerMaster?.name || null,
-      insurerLogo: insurerMaster?.logo || null,
-      contractType,
-      riskType,
-      cover: coverCode,
-      cpaRequired: internalData?.CPAReq || (cpaYear && cpaYear > 0 ? "Y" : "N"),
-      validPUC: internalData?.ValidPUC || (businessKeyName === "New Business" ? "N" : "Y"),
-      businessType: businessKeyName,
-    };
+  /* ===========================
+        RISK DETAILS
+  ============================ */
 
-    // ----- Premiums & Coverage (dynamic fallback) -----
-    const coveragePremiums = {
-      odPremium:
-        mappedOutput?.odPremium ||
-        workflowContextData?.odPremium ||
-        workflowContextData?.premium?.odPremium ||
-        0,
-      tpPremium:
-        mappedOutput?.tpPremium ||
-        workflowContextData?.tpPremium ||
-        workflowContextData?.premium?.tpPremium ||
-        0,
-      totalPremium:
-        mappedOutput?.totalPremium ||
-        workflowContextData?.totalPremium ||
-        (workflowContextData?.premium?.odPremium || 0) +
-        (workflowContextData?.premium?.tpPremium || 0),
-      idv:
-        mappedOutput?.idv ||
-        workflowContextData?.idv ||
-        vaahanData?.idv ||
-        variant?.variant?.idv ||
-        0,
-      ncb:
-        mappedOutput?.ncb ||
-        workflowContextData?.ncb ||
-        0,
-    };
+  const riskDetails = {
+    registrationNo: vaahanData?.registrationNo ?? null,
+   make: {
+        id: makeId,
+        name: makeName,
+      },
+      model: {
+        id: modelId,
+        name: modelName,
+      },
+      variant: {
+        id: variantId,
+        name: variantName,
+      },
+    fuelType:
+      internalData?.fuelType ??
+      variant?.variant?.iFuelTypeCode ??
+      null,
+    cubicCapacity:
+      internalData?.CubicCapacity ??
+      variant?.variant?.engineCapacity ??
+      null,
+    seatingCapacity:
+      internalData?.SeatingCapacity ??
+      variant?.variant?.seatCapacity ??
+      null,
+    carryingCapacity:
+      internalData?.CarryingCapacity ??
+      variant?.variant?.carryingCapacity ??
+      null,
+    bodyType:
+      internalData?.bodyType ??
+      variant?.variant?.bodyType ??
+      null,
+    manufactureYear:
+      internalData?.manufactureYear ??
+      variant?.variant?.launchYear ??
+      null,
+    registrationDate: vaahanData?.registrationDate ?? null,
+    engineNumber:
+      internalData?.engineNumber ??
+      vaahanData?.engineNumber ??
+      null,
+    chassisNumber:
+      internalData?.chassisNumber ??
+      vaahanData?.chassisNumber ??
+      null,
+    vehicleClass: internalData?.vehicleclass ?? null,
+    vehicleTypeCode: internalData?.vehicleType ?? null,
+    previousPolicNumber:
+      workflowContextData?.previousPolicyNumber ?? null,
+    previousInsurerName:
+      previousInsurerMaster?.name ?? null,
+  };
 
-    // ----- Combine -----
-    return {
-      policyDetails,
-      riskDetails,
-      coveragePremiums,
-    };
-  }
+  /* ===========================
+        POLICY DETAILS
+  ============================ */
+
+  const policyDetails = {
+    businessType: businessKeyName ?? null,
+    policyType: coverCode ?? null,
+    contractType: contractType ?? null,
+    riskType: riskType ?? null,
+    policyStartDate,
+    policyEndDate,
+    previousPolicyStartDate:
+      internalData?.PreviousPolStartDt ?? null,
+    previousPolicyEndDate:
+      internalData?.PreviousPolExpDt ?? null,
+    lowerIdv: idv,
+    higherIdv: idv,
+    recommendedIdv: idv,
+    selectedIdv: idv,
+    ncbPercent,
+    ncbAmount,
+    cpaYear: cpaYear ?? null,
+    cpaRequired:
+      internalData?.CPAReq ??
+      (cpaYear && cpaYear > 0 ? "Y" : "N"),
+    validPUC:
+      internalData?.ValidPUC ??
+      (businessKeyName === "New Business" ? "N" : "Y"),
+  };
+
+  /* ===========================
+        FINAL RESPONSE
+  ============================ */
+  return {
+    insurerName: mappedOutput?.insurerName ?? null,
+    logo: insurerMaster?.logo ?? null,
+    quoteNumber,
+    riskDetails,
+    policyDetails,
+    premium: {
+      netODPremium: odPremium,
+      netTPPremium: tpPremium,
+      basicODPremium,
+      basicTPPremium,
+      grossODPremium,
+      grossTPPremium,
+      addonPremium,
+      discountAmount,
+      sgst,
+      cgst,
+      igst,
+      totalTax,
+      totalPremium,
+    },
+    coverages: [], // dynamic if needed later
+  };
+}
 
   /* =======================
         TRANSFORM FUNCTION
@@ -438,7 +628,6 @@ export class TransformService {
   async transformData(internalData: any, mappings: any) {
     console.log(JSON.stringify(internalData, null, 2), "internalData");
     let workflowInstanceId = mappings?.workflowInstanceId;
-    console.log(workflowInstanceId, "workflowInstanceId");
 
     const workflowInstance = await this.repo.findFirst("workflowInstance", {
       id: workflowInstanceId,
@@ -486,12 +675,13 @@ export class TransformService {
 
     /* ---- Variant ---- */
     let variant: any = null;
-    if (internalData?.variantId && gInsurerId) {
-      variant = await this.getInsurerVariant(internalData.variantId, gInsurerId);
-    }
+const variantId = internalData?.variantId || workflowContextData?.vaahanData?.mVariantId;
+
+if (variantId && gInsurerId) {
+  variant = await this.getInsurerVariant(variantId, gInsurerId);
+}
 
     const v = variant?.variant;
-    console.log(v, "bvvvhvhhhhb")
     if (v) {
       internalData.manufactureYear = v.launchYear ?? internalData.manufactureYear ?? null;
       internalData.fuelType = v.iFuelTypeCode ?? internalData.fuelType ?? null;
@@ -566,14 +756,14 @@ export class TransformService {
 
     if (vehicleTypeCode === "O" && coverCode === "CO") {
       if (businessKeyName === "New Business") {
-        policyDates = this.calculateThreeYrPolicyDates(internalData?.tpExpiryDate);
+        policyDates = this.calculateThreeYrPolicyDates(internalData?.tpExpiryDate||workflowContextData?.tpExpiryDate);
         contractType = "P13"; riskType = "F13"; cpaYear = 3;
       } else {
-        policyDates = this.calculateOneYrPolicyDates(internalData?.tpExpiryDate);
+        policyDates = this.calculateOneYrPolicyDates(internalData?.tpExpiryDate||workflowContextData?.tpExpiryDate);
         contractType = "PPV"; riskType = "FPV"; cpaYear = 1;
       }
     } else if (vehicleTypeCode === "O" && coverCode === "LO") {
-      policyDates = this.calculateOneYrPolicyDates(internalData?.tpExpiryDate);
+      policyDates = this.calculateOneYrPolicyDates(internalData?.tpExpiryDate||workflowContextData?.tpExpiryDate);
       contractType = "PPV"; riskType = "FPV"; cpaYear = 1;
     } else if (vehicleTypeCode === "O" && coverCode === "OD") {
       policyDates = this.calculateOneYrPolicyDates(workflowContextData?.odExpiryDate);
@@ -593,8 +783,15 @@ export class TransformService {
       policyDates = this.calculateOneYrPolicyDates(workflowContextData?.odExpiryDate);
       contractType = "PWO"; riskType = "TWO"; cpaYear = 5;
     }
-
+if (policyDates) {
+  internalData.PolicyStartDate = policyDates.PolicyStartDate;
+  internalData.PolicyEndDate = policyDates.PolicyEndDate;
+}
     internalData.vehicleclass = vehicleclass;
+    internalData.variantId=variantId;
+    internalData.modelId=internalData?.modelId || workflowContextData?.vaahanData?.mModelId;
+        internalData.makeId=internalData?.makeId || workflowContextData?.vaahanData?.mMakeId;
+
     internalData.vehicleType = vehicleType?.code;
     internalData.contractTypeResolved = contractType;
     internalData.riskTypeResolved = riskType;
@@ -617,19 +814,33 @@ export class TransformService {
         internalData.PolicyStartDate = policyStart.format("DD/MM/YYYY");
         internalData.PolicyEndDate = policyEnd.format("DD/MM/YYYY");
       }
-    } else {
-      const policyStart = moment();
-      const policyEnd = policyStart.clone().add(1, "year").subtract(1, "day");
-      internalData.PolicyStartDate = policyStart.format("DD/MM/YYYY");
-      internalData.PolicyEndDate = policyEnd.format("DD/MM/YYYY");
-      internalData.PreviousPolExpDt = null;
-      internalData.PreviousPolStartDt = null;
-    }
+    } 
 
     const isCpaApplicable = cpaYear && cpaYear > 0;
     internalData.CPAReq = isCpaApplicable ? "Y" : "N";
     internalData.ValidPUC = businessKeyName === "New Business" ? "N" : "Y";
+// After variant is resolved, fetch make/model/variant master names
+let makeMaster: any = null;
+let modelMaster: any = null;
+let variantMaster: any = null;
 
+const makeId = internalData?.makeId || workflowContextData?.makeId || workflowContextData?.vaahanData?.mMakeId;
+const modelId = internalData?.modelId || workflowContextData?.modelId || workflowContextData?.vaahanData?.mModelId;
+const resolvedVariantId = variantId; // already resolved above
+if (makeId) {
+  const res = await this.safeCall(() => this.getMake(makeId), "MAKE_MASTER", makeId);
+  if (!("stage" in res)) makeMaster = res;
+}
+
+if (modelId) {
+  const res = await this.safeCall(() => this.getModel(modelId), "MODEL_MASTER", modelId);
+  if (!("stage" in res)) modelMaster = res;
+}
+
+if (resolvedVariantId) {
+  const res = await this.safeCall(() => this.getVariantMaster(resolvedVariantId), "VARIANT_MASTER", resolvedVariantId);
+  if (!("stage" in res)) variantMaster = res;
+}
     /* =======================
        DATA DIRECTION LOOKUP
     ======================== */
@@ -731,7 +942,10 @@ export class TransformService {
         riskType,
         cpaYear,
         variant,
-        previousInsurerMaster
+        previousInsurerMaster,
+         makeMaster,
+        modelMaster,
+        variantMaster
       );
 
       console.log("STANDARD QUOTE RESPONSE:\n", JSON.stringify(standardResponse, null, 2));
@@ -773,8 +987,8 @@ export class TransformService {
     if (schema?.jsonSchema && typeof schema.jsonSchema === "string") {
       schema.jsonSchema = JSON.parse(schema.jsonSchema);
     }
-
-    // console.log("FINAL REQUEST OUTPUT:\n", JSON.stringify(output, null, 2));
+    // validateRequiredFields(schema, output,);
+    console.log("FINAL REQUEST OUTPUT:\n", JSON.stringify(output, null, 2));
     return output;
   }
 }

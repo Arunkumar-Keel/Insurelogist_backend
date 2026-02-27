@@ -1217,6 +1217,9 @@ message GetRcVehicleResponse {
 
   string error = 39; 
   string registrationDate=40;
+   string mMakeId = 53;
+  string mModelId = 54;
+  string mVariantId = 55;
 }
 
 

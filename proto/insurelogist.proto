@@ -419,6 +419,9 @@ message RawRcResponse {
 
   // Extra
   string extra = 52; 
+  string mMakeId = 53;
+  string mModelId = 54;
+  string mVariantId = 55;
 }
 
 message GetRcVehicleRequest {
@@ -474,4 +477,7 @@ message GetRcVehicleResponse {
   string createdAt = 41;
 
   string error = 39; 
+  string mVariantId=42;
+  string mModelId=43;
+  string mMakeId=44;
 }
