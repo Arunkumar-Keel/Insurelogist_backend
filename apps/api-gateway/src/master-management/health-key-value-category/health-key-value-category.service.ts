@@ -7,17 +7,17 @@ import { ListGeneralCoverageParams } from '../coverage/interface/general-coverag
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface IMasterManagementServiceGrpc {
-  createKeyValueCategory(data: CreateHealthKeyValueCategoryDto,meta?: Record<string, any>): Observable<CategorykeyValue>;
-  listCategoryKeyValue(data: {}): Observable<{ items: CategorykeyValue[] }>;
-  getCategoryKeyValue(data: { id: string,meta?: Record<string, any> }): Observable<CategorykeyValue>;
-  listCategoryValue(data: { page: number; limit: number }): Observable<{
+  createHealthKeyValueCategory(data: CreateHealthKeyValueCategoryDto,meta?: Record<string, any>): Observable<CategorykeyValue>;
+  listHealthCategoryKeyValue(data: {}): Observable<{ items: CategorykeyValue[] }>;
+  getHealthCategoryKeyValue(data: { id: string,meta?: Record<string, any> }): Observable<CategorykeyValue>;
+  listHealthCategoryValue(data: { page: number; limit: number }): Observable<{
     items: CategorykeyValue[];
     total: number;
     currentPage: number;
     page: number;
   }>;
-  updateCategoryKeyValue(data: { id: string,meta?: Record<string, any> } & UpdateHealthKeyValueCategoryDto): Observable<CategorykeyValue>;
-  deleteCategoryKeyValue(data: { ids: string[],meta?: Record<string, any> }): Observable<{}>;
+  updateHealthCategoryKeyValue(data: { id: string,meta?: Record<string, any> } & UpdateHealthKeyValueCategoryDto): Observable<CategorykeyValue>;
+  deleteHealthCategoryKeyValue(data: { ids: string[],meta?: Record<string, any> }): Observable<{}>;
 
 }
 @Injectable()
@@ -33,12 +33,12 @@ export class HealthKeyValueCategoryService {
   async createCategory(dto: CreateHealthKeyValueCategoryDto,meta?: Record<string, any>) {
           const payload = { ...dto, meta };  
 
-    return await firstValueFrom(this.grpcService.createKeyValueCategory(payload));
+    return await firstValueFrom(this.grpcService.createHealthKeyValueCategory(payload));
 
   }
 
   async getCategoryKeyValue(id: string,meta?: Record<string, any>) {
-    return await firstValueFrom(this.grpcService.getCategoryKeyValue({ id ,meta}));
+    return await firstValueFrom(this.grpcService.getHealthCategoryKeyValue({ id ,meta}));
   }
 
 
@@ -47,7 +47,7 @@ export class HealthKeyValueCategoryService {
 
     const grpcPayload = { page, limit, sortBy, sortOrder, searchTerm, dropdown, ...filters };
 
-    const res = await firstValueFrom(this.grpcService.listCategoryValue(grpcPayload));
+    const res = await firstValueFrom(this.grpcService.listHealthCategoryValue(grpcPayload));
 
     const total = res.total ?? 0;
 
@@ -61,13 +61,13 @@ export class HealthKeyValueCategoryService {
   }
 
   async updateCategoryKeyValue(dto: UpdateHealthKeyValueCategoryDto & { id: string },meta?: any) {
-    return await firstValueFrom(this.grpcService.updateCategoryKeyValue({ ...dto, meta }));
+    return await firstValueFrom(this.grpcService.updateHealthCategoryKeyValue({ ...dto, meta }));
   }
 
 
   async deleteCategoryValue(dto: DeleteDto,meta?: Record<string, any>) {
     return await firstValueFrom(
-      this.grpcService.deleteCategoryKeyValue({ ids: dto.ids,meta})
+      this.grpcService.deleteHealthCategoryKeyValue({ ids: dto.ids,meta})
     );
   }
 
