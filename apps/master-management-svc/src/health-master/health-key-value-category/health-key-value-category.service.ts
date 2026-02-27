@@ -208,7 +208,7 @@ export class HealthKeyValueCategoryService {
       }
 
       const parentRelation = await this.repo.findAll<HealthCategoryRelation>(
-        'motorCategoryRelation',
+        'healthCategoryRelation',
         {
           where: {
             childCategoryId: id,
@@ -226,7 +226,7 @@ export class HealthKeyValueCategoryService {
 
         if (validRelation) {
           parentCategory = await this.repo.findFirst<HealthKeyValueCategory>(
-            'motorKeyValueCategory',
+            'healthKeyValueCategory',
             { id: validRelation.parentCategoryId, isDeleted: false }
           );
         }
@@ -261,14 +261,14 @@ export class HealthKeyValueCategoryService {
       return result;
     } catch (error) {
       this.logger.error({
-        action: 'GET_MOTOR_KEY_VALUE_CATEGORY_ERROR',
+        action: 'GET_HEALTH_KEY_VALUE_CATEGORY_ERROR',
         financerId: id,
         error: error.message,
         stack: error.stack,
       }, 'Error fetching health key value category details');
       if (meta?.authorization) {
         await this.auditHelper.log({
-          entityTypeId: 'motorKeyValueCategory',
+          entityTypeId: 'healthKeyValueCategory',
           entityId: id,
           actionDesc: 'VIEW',
           sourceService: 'master-management-svc',
@@ -297,6 +297,8 @@ export class HealthKeyValueCategoryService {
     dropdown?: boolean;
   }) {
     try {
+
+      
       const {
         page = 1,
         limit = 10,
@@ -313,7 +315,7 @@ export class HealthKeyValueCategoryService {
 
       if (parentCategoryId) {
         const relations = await this.repo.findAll<HealthCategoryRelation>(
-          'motorCategoryRelation',
+          'healthCategoryRelation',
           {
             where: {
               parentCategoryId,
@@ -337,7 +339,7 @@ export class HealthKeyValueCategoryService {
       }
 
       const options = buildQueryOptions({
-        entityName: 'motorKeyValueCategory',
+        entityName: 'healthKeyValueCategory',
         filters: childFilters,
         searchTerm,
         sortBy,
@@ -366,8 +368,8 @@ export class HealthKeyValueCategoryService {
       }
 
       const [items, total] = await Promise.all([
-        this.repo.findAll<HealthKeyValueCategory>('motorKeyValueCategory', query),
-        this.repo.count<HealthKeyValueCategory>('motorKeyValueCategory', where),
+        this.repo.findAll<HealthKeyValueCategory>('healthKeyValueCategory', query),
+        this.repo.count<HealthKeyValueCategory>('healthKeyValueCategory', where),
       ]);
 
       if (dropdown) {
@@ -384,7 +386,7 @@ export class HealthKeyValueCategoryService {
       }
 
       const relations = await this.repo.findAll<HealthCategoryRelation>(
-        'motorCategoryRelation',
+        'healthCategoryRelation',
         {
           where: {
             childCategoryId: { in: items.map(i => i.id) },
@@ -397,7 +399,7 @@ export class HealthKeyValueCategoryService {
       const parentIds = [...new Set(relations.map(r => r.parentCategoryId))];
 
       const parents = parentIds.length
-        ? await this.repo.findAll<HealthKeyValueCategory>('motorKeyValueCategory', {
+        ? await this.repo.findAll<HealthKeyValueCategory>('healthKeyValueCategory', {
           where: { id: { in: parentIds }, isDeleted: false },
         })
         : [];
@@ -428,7 +430,7 @@ export class HealthKeyValueCategoryService {
     } catch (error) {
       this.logger.error(
         {
-          action: 'LIST_MOTOR_KEY_VALUE_CATEGORY_ERROR',
+          action: 'LIST_HEALTH_KEY_VALUE_CATEGORY_ERROR',
           error: error.message,
           stack: error.stack,
         },
@@ -447,14 +449,14 @@ export class HealthKeyValueCategoryService {
     try {
       const existingCategory =
         await this.repo.findFirst<HealthKeyValueCategory>(
-          'motorKeyValueCategory',
+          'healthKeyValueCategory',
           { id, isDeleted: false }
         );
 
       if (!existingCategory) {
         this.logger.warn(
           {
-            action: 'UPDATE_MOTOR_KEY_VALUE_CATEGORY_NOT_FOUND',
+            action: 'UPDATE_HEALTH_KEY_VALUE_CATEGORY_NOT_FOUND',
             financerId: id,
           },
           'Health key value category not found for update'
@@ -466,7 +468,7 @@ export class HealthKeyValueCategoryService {
       if (dto.categoryName) {
         const existingWithName =
           await this.repo.findFirst<HealthKeyValueCategory>(
-            'motorKeyValueCategory',
+            'healthKeyValueCategory',
             {
               categoryName: dto.categoryName,
               isDeleted: false,
@@ -492,7 +494,7 @@ export class HealthKeyValueCategoryService {
 
         const parentExists =
           await this.repo.findFirst<HealthKeyValueCategory>(
-            'motorKeyValueCategory',
+            'healthKeyValueCategory',
             { id: dto.parentCategoryId, isDeleted: false }
           );
 
@@ -510,7 +512,7 @@ export class HealthKeyValueCategoryService {
           const currentId = queue.shift()!;
           const children =
             await this.repo.findAll<HealthCategoryRelation>(
-              'motorCategoryRelation',
+              'healthCategoryRelation',
               {
                 where: {
                   parentCategoryId: currentId,
@@ -536,7 +538,7 @@ export class HealthKeyValueCategoryService {
         /* ---------- RELATION UPSERT LOGIC ---------- */
         const existingRelation =
           await this.repo.findFirst<HealthCategoryRelation>(
-            'motorCategoryRelation',
+            'healthCategoryRelation',
             { childCategoryId: id, isActive: true }
           );
 
@@ -546,7 +548,7 @@ export class HealthKeyValueCategoryService {
             HealthCategoryRelation,
             Partial<HealthCategoryRelation>
           >(
-            'motorCategoryRelation',
+            'healthCategoryRelation',
             { childCategoryId: id, isActive: true },
             { parentCategoryId: dto.parentCategoryId }
           );
@@ -554,7 +556,7 @@ export class HealthKeyValueCategoryService {
           await this.repo.create<
             HealthCategoryRelation,
             Partial<HealthCategoryRelation>
-          >('motorCategoryRelation', {
+          >('healthCategoryRelation', {
             childCategoryId: id,
             parentCategoryId: dto.parentCategoryId,
             isActive: true,
@@ -564,7 +566,7 @@ export class HealthKeyValueCategoryService {
         /* ---------- REMOVE PARENT (DEACTIVATE RELATIONS) ---------- */
         const activeRelations =
           await this.repo.findAll<HealthCategoryRelation>(
-            'motorCategoryRelation',
+            'healthCategoryRelation',
             {
               where: { childCategoryId: id, isActive: true },
             }
@@ -576,7 +578,7 @@ export class HealthKeyValueCategoryService {
             HealthCategoryRelation,
             Partial<HealthCategoryRelation>
           >(
-            'motorCategoryRelation',
+            'healthCategoryRelation',
             {
               childCategoryId: relation.childCategoryId,
               parentCategoryId: relation.parentCategoryId,
@@ -592,7 +594,7 @@ export class HealthKeyValueCategoryService {
           HealthKeyValueCategory,
           Partial<HealthKeyValueCategory>
         >(
-          'motorKeyValueCategory',
+          'healthKeyValueCategory',
           { id },
           {
             categoryName:
@@ -610,7 +612,7 @@ export class HealthKeyValueCategoryService {
         );
 
       await this.auditHelper.log({
-        entityTypeId: 'motorKeyValueCategory',
+        entityTypeId: 'healthKeyValueCategory',
         entityId: updatedCategory.id,
         actionDesc: 'UPDATE',
         sourceService: 'master-management-svc',
@@ -634,7 +636,7 @@ export class HealthKeyValueCategoryService {
       );
 
       await this.auditHelper.log({
-        entityTypeId: 'motorKeyValueCategory',
+        entityTypeId: 'healthKeyValueCategory',
         entityId: id,
         actionDesc: 'UPDATE',
         sourceService: 'master-management-svc',
@@ -659,7 +661,7 @@ export class HealthKeyValueCategoryService {
       const idArray = Array.isArray(ids) ? ids : [ids];
 
       const existingCategories = await this.repo.findAll<HealthKeyValueCategory>(
-        'motorKeyValueCategory',
+        'healthKeyValueCategory',
         {
           where: {
             id: { in: idArray },
@@ -678,7 +680,7 @@ export class HealthKeyValueCategoryService {
 
       if (notFoundIds.length > 0) {
         this.logger.warn({
-          action: 'DELETE_MOTOR_KEY_VALUE_CATEGORY_PARTIAL_NOT_FOUND',
+          action: 'DELETE_HEALTH_KEY_VALUE_CATEGORY_PARTIAL_NOT_FOUND',
           notFoundIds,
         }, `Some key value category not found: ${notFoundIds.join(', ')}`);
 
@@ -688,7 +690,7 @@ export class HealthKeyValueCategoryService {
       }
 
       const mappedStores = await this.repo.findAll<{ categoryId: string }>(
-        'motorKeyValueStore',
+        'healthKeyValueStore',
         {
           where: {
             categoryId: { in: foundIds },
@@ -706,12 +708,12 @@ export class HealthKeyValueCategoryService {
         });
       }
       this.logger.info({
-        action: 'DELETE_MOTOR_KEY_VALUE_CATEGORY_SUCCESS',
+        action: 'DELETE_HEALTH_KEY_VALUE_CATEGORY_SUCCESS',
         deletedIds: foundIds,
       }, 'key value category soft deleted successfully');
 
       await this.repo.updateMany(
-        'motorCategoryRelation',
+        'healthCategoryRelation',
         {
           OR: [
             { parentCategoryId: { in: foundIds } },
@@ -727,7 +729,7 @@ export class HealthKeyValueCategoryService {
       );
 
       await this.repo.updateMany(
-        'motorKeyValueCategory',
+        'healthKeyValueCategory',
         { id: { in: foundIds } },
         {
           isDeleted: true,
@@ -736,11 +738,11 @@ export class HealthKeyValueCategoryService {
         }
       );
       this.logger.info({
-        action: 'DELETE_MOTOR_KEY_VALUE_CATEGORY_SUCCESS',
+        action: 'DELETE_HEALTH_KEY_VALUE_CATEGORY_SUCCESS',
         deletedIds: foundIds,
       }, 'Health key value category(s) soft deleted successfully');
       await this.auditHelper.log({
-        entityTypeId: 'motorKeyValueCategory',
+        entityTypeId: 'healthKeyValueCategory',
         entityId: foundIds.join(','),
         actionDesc: 'DELETE',
         sourceService: 'master-management-svc',
@@ -756,7 +758,7 @@ export class HealthKeyValueCategoryService {
       });
     } catch (error) {
       await this.auditHelper.log({
-        entityTypeId: 'motorKeyValueCategory',
+        entityTypeId: 'healthKeyValueCategory',
         entityId: Array.isArray(ids) ? ids.join(',') : ids,
         actionDesc: 'DELETE',
         sourceService: 'master-management-svc',
