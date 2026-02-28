@@ -284,6 +284,25 @@ export class InsurerRtoMasterService {
     }
   }
 
+ async getByInsurerAndRto(
+  gInsurerId: string,
+  rtoId: string
+) {
+  const rto = await this.repo.findFirst("insurerRto", {
+      gInsurerId,
+      mRtoId:rtoId,
+      isDeleted: false,
+   
+  });
+
+  if (!rto) {
+    throw ResponseFactory.notFound(
+      `RTO not found for insurer ${gInsurerId} and RTO ${rtoId}`
+    );
+  }
+
+  return await this.enrichRto(rto);
+}
   async listRto(filters: any) {
     try {
       const {

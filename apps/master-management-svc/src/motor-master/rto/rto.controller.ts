@@ -15,10 +15,16 @@ export class RtoController {
 
   @GrpcMethod('MasterManagementService', 'GetRTO')
   async getRTO(data: { id: string ;meta?: any}) {
+    console.log(data,"jnnjnjnjjn")
     const rto = await this.rtoService.getRTO(data.id,data.meta);
     return rto;
   }
-
+  
+@GrpcMethod('MasterManagementService', 'GetRTOByCode')
+  async getRTOByCode(data: { code: string}) {
+    const rto = await this.rtoService.getRTOByCode(data.code);
+    return rto;
+  }
   @GrpcMethod('MasterManagementService', 'ListRTO')
   async listRTO(dto: ListRTODTO): Promise<{
     items: any[];

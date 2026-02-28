@@ -33,7 +33,6 @@ export class WorkflowOrchestratorGrpcController {
         workFlowInPut: data.workFlowInPut ? JSON.parse(data.workFlowInPut) : {},
         metadata: data.metadata ? JSON.parse(data.metadata) : undefined
       };
-      console.log('im passing hereeeeeeeee');
       
       const result = await this.workflowOrchestratorService.createExecuteWorkFlow(request);
 

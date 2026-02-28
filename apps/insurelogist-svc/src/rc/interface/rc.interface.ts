@@ -26,7 +26,7 @@ export interface RcVehicle {
   rtoCode?: string;
   stateCode?: string;
   stateName?: string;
-
+  mRtoId?:string;
   // Normalized internal MMV codes
   mMakeName?: string;
   mModelName?: string;

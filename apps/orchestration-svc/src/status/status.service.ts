@@ -1172,7 +1172,6 @@ async getWorkflowStepResult(payload: {
   meta?: any;
 }) {
   const { workflowInstanceId, stepCode, meta } = payload;
-  console.log('payloadddddddd', payload);
 
   try {
     // Step 1: Verify workflow instance exists
@@ -1181,7 +1180,6 @@ async getWorkflowStepResult(payload: {
       { id: workflowInstanceId, isDeleted: false },
     );
 
-    console.log('workflowInstanceworkflowInstance', workflowInstance);
 
     if (!workflowInstance) {
       this.logger.warn(
@@ -1251,10 +1249,6 @@ async getWorkflowStepResult(payload: {
       );
     }
 
-    console.log('it went towards step 3');
-console.log('testttttttttt',    workflowInstanceId,
-         stepDefinition.id,
-        );
 
     // Step 3: Find the step instance (execution record)
     // ✅ FIXED: Removed stepStatus from include since it's an enum field, not a relation
@@ -1275,7 +1269,6 @@ console.log('testttttttttt',    workflowInstanceId,
       },
     );
 
-    console.log('stepInstancestepInstance', stepInstance);
 
     if (!stepInstance) {
       this.logger.warn(

@@ -263,7 +263,73 @@ export class RtoService {
       throw error;
     }
   }
+ async getRTOByCode(code: string) {
+    try {
 
+      const rto = await this.repo.findFirst<any>(
+        'motorRto',
+       {rtoCode: code, isDeleted: false},
+        {
+          id: true,
+          name: true,
+          displayName: true,
+          rtoCode: true,
+          isActive: true,
+          isDeleted: true,
+          createdAt: true,
+          updatedAt: true,
+          rtoRegionId: true,
+          rtoZoneId: true,
+          cityId: true,
+          city: {
+            select: {
+              id: true,
+              name: true,
+              displayName: true,
+              district: {
+                select: {
+                  id: true,
+                  name: true,
+                  displayName: true,
+                  state: {
+                    select: {
+                      id: true,
+                      name: true,
+                      displayName: true,
+                      country: {
+                        select: {
+                          id: true,
+                          name: true,
+                          displayName: true,
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          rtoRegion: { select: { id: true, keyName: true } },
+          rtoZone: { select: { id: true, keyName: true } },
+        }
+      );
+      if (!rto) {
+        this.logger.warn({ action: 'GET_RTO_NOT_FOUND', code });
+        return ResponseFactory.notFound(ResponseMessages.MOTOR_RTO.NOT_FOUND);
+      }
+
+      const result = this.rtoResponse(rto);
+      this.logger.info({ action: 'GET_RTO_SUCCESS', code });
+     return result
+    } catch (error) {
+      this.logger.error(
+        { action: 'VIEW_ERRoR', error: error.message },
+        'Failed to create rto',
+      );
+   
+      throw error;
+    }
+  }
   async listRTO(pagination: {
     page?: number;
     limit?: number;

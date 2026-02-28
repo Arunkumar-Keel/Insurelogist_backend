@@ -1220,6 +1220,7 @@ message GetRcVehicleResponse {
    string mMakeId = 53;
   string mModelId = 54;
   string mVariantId = 55;
+  string mRtoId=56;
 }
 
 
