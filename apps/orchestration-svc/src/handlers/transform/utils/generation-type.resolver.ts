@@ -155,6 +155,8 @@ export async function resolveBySourceType(
           resolver.method,
           { returnData: true }
         );
+                console.log(res,"resol")
+
         resolvedValue = resolver.responseKey
           ? res?.[resolver.responseKey]
           : res;
@@ -274,7 +276,6 @@ export async function resolveBySourceType(
       }
       break;
     case 'ARRAY_FILTER':
-      console.log(config,"configconfig")
       if (!config.arrayPath || !config.filters || !config.returnField) {
         validator.addSimple(
           ValidationStage.GENERATION,
@@ -286,15 +287,26 @@ export async function resolveBySourceType(
       }
       try {
         const arr = getNestedValue(contextData, config.arrayPath);
-        if (Array.isArray(arr)) {
-          const item = arr.find((el: any) => {
-            return Object.entries(config.filters).every(([key, val]) => el[key] === val);
-          });
-          console.log(item,"itemmmm")
-          resolvedValue = item ? item[config.returnField] : null;
-        } else {
-          resolvedValue = null;
-        }
+       if (Array.isArray(arr)) {
+      //  Filter all matches, then pick the one with highest BOValue
+      // This avoids picking discount/zero rows when multiple rows share the same Code
+      const matches = arr.filter((el: any) =>
+        Object.entries(config.filters).every(([key, val]) => el[key] === val)
+      );
+
+      let item: any = null;
+      if (matches.length === 1) {
+        item = matches[0];
+      } else if (matches.length > 1) {
+        // Pick the row with the highest BOValue to avoid zero/discount rows
+        item = matches.reduce((best: any, curr: any) =>
+          (curr[config.returnField] ?? 0) > (best[config.returnField] ?? 0) ? curr : best
+        );
+      }
+      resolvedValue = item ? item[config.returnField] : null;
+    } else {
+      resolvedValue = null;
+    }
       } catch (err) {
         validator.add({
           stage: ValidationStage.GENERATION,

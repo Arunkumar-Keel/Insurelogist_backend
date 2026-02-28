@@ -90,7 +90,6 @@ export class WorkflowStepFieldMappingService {
         id: dto.dataDirectionId,
         isDeleted: false,
       });
-      console.log(dataExists,"dataExists")
       if (!dataExists) {
         this.logger.warn(
           `field not found for dataDirectionId: ${dto.dataDirectionId}`

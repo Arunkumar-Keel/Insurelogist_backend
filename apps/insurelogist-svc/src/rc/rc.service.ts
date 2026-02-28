@@ -75,6 +75,7 @@ export class RcService {
       mMakeId: vehicle.mMakeId ?? '',
       mModelId: vehicle.mModelId ?? '',
       mVariantId: vehicle.mVariantId ?? '',
+      mRtoId:vehicle.mRtoId??''
     };
   }
 
@@ -151,7 +152,6 @@ export class RcService {
         'motor variant',
         { returnData: true }
       );
-      console.log(variantResponse, "variantResponsevariantResponse")
       // The variant data returned from gRPC
       return variantResponse ?? null;
     } catch (err) {
@@ -206,7 +206,28 @@ export class RcService {
     });
   }
 
+private async resolveRtoIdByCode(rtoCode?: string): Promise<string | undefined> {
+  if (!rtoCode) return undefined;
 
+  try {
+    const rto = await this.grpcValidator.verify(
+      'masters',
+      'GetRTOByCode',   
+      { code: rtoCode },
+      'motor rto',
+      { returnData: true }
+    );
+
+    return rto?.id;
+  } catch (error) {
+    this.logger.warn({
+      action: 'RTO_LOOKUP_FAILED',
+      rtoCode,
+      error: error.message,
+    });
+    return undefined;
+  }
+}
 
   async createRto(payload: { meta?: any } & RawRCDto) {
 
@@ -304,9 +325,10 @@ export class RcService {
         rcData.rto_code && rcData.rto_code.trim() !== ""
           ? rcData.rto_code
           : dto.registrationNo?.substring(0, 4);
+                  let mRtoId = await this.resolveRtoIdByCode(rtoCode);
+
       const alias = await this.resolveAlias(rcData.maker_model);
       const variantInfo = await this.fetchVariantById(alias?.mVariantId);
-      console.log(variantInfo, "nnjjjn")
       if (!alias) {
         this.logger.warn({ msg: 'Vehicle alias not found', vehicle: rcData.maker_model });
       }
@@ -316,7 +338,6 @@ export class RcService {
         isActive: dto.isActive ?? true,
         createdBy: meta?.createdBy,
       });
-      console.log(newRc, "newRcnewRc")
 
 
 
@@ -324,7 +345,6 @@ export class RcService {
       // const vehicleQuery = rcData.vehicle_make_model?.trim();
       // const normalizedQuery = this.normalizeForSearch(vehicleQuery);
       const cleanMake = this.cleanMakeName(rcData.maker_description);
-      console.log(newRc?.id, "newRc?.idnewRc?.id")
       const { model: cleanModel, variant: cleanVariant } =
         this.extractModelAndVariant(rcData.maker_model);
       const vehicleData: Partial<RcVehicle> = {
@@ -343,6 +363,7 @@ export class RcService {
         registrationDate: rcData.registration_date ? new Date(rcData.registration_date) : undefined,
         registrationLocation: rcData.registered_at,
         rtoCode: rtoCode,
+        mRtoId:mRtoId,
         stateName: rcData.registered_at?.split(',').pop()?.trim(),
         stateCode: undefined,
 
@@ -466,7 +487,6 @@ export class RcService {
             error: err.message,
           })
         );
-      console.log(createdVehicle, "createddddd")
       return {
         vehicle: createdVehicle,
       };
@@ -520,7 +540,6 @@ export class RcService {
       );
 
       if (!result) return null;
-      console.log(result, "result")
       return this.mapToGrpc(result);
     } catch (error) {
       throw error;

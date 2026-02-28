@@ -60,6 +60,7 @@ service MotorInsuranceService {
   rpc ListInsurerRtos(ListPaginationRequest) returns (ListInsurerRtoResponse);
   rpc UpdateInsurerRto(UpdateInsurerRtoRequest) returns (InsurerRtoResponse);
   rpc DeleteInsurerRto(DeleteInsurerRtoRequest) returns (Empty);
+  rpc GetByInsurerAndRto(GetRtoRequest) returns (InsurerRto);
 
   // Banks & branches
   rpc CreateInsurerBank(CreateInsBankRequest) returns (InsBankResponse);
@@ -745,6 +746,7 @@ message InsurerRto {
   string iRtoZoneName = 21;
   string iCityName = 22;
 }
+message GetRtoRequest{ string gInsurerId=1;string rtoId=2;}
 message InsurerRtoResponse { InsurerRto rto = 1; }
 message ListInsurerRtoResponse {
   repeated InsurerRto items = 1;

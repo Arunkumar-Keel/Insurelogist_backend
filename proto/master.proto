@@ -147,6 +147,7 @@ service MasterManagementService  {
   rpc ListRTO(ListRTORequest) returns (ListRTOResponse);
   rpc DeleteRTO(DeleteRTORequest) returns (Empty);
   rpc RTOSearch(SearchRTORequest) returns (ListRTOResponse);
+  rpc GetRTOByCode(GetRTOByCodeRequest) returns (RTOResponse);
  
     //-------------------------- branch + address -----------------------------------------------------------
   rpc CreateBranch(CreateBranchRequest) returns (BranchResponse);
@@ -895,6 +896,7 @@ message CreateRTORequest {string cityId = 1;string displayName = 2;bool isActive
 message UpdateRTORequest {optional string id = 1;optional string cityId = 2;optional string displayName = 3;optional bool isActive = 4;optional string updatedBy = 5;optional string rtoRegionId=6;optional string rtoZoneId=7;optional string name=8;optional string rtoCode=9;optional  RequestMetadata meta =10;}
 message GetRTORequest {string id = 1;  RequestMetadata meta =2;
 }
+message GetRTOByCodeRequest {string code=1;}
 message DeleteRTORequest {string ids = 1;  RequestMetadata meta =2;
 }
 message ListRTORequest {

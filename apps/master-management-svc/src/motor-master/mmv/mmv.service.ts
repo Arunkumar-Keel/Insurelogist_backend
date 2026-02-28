@@ -1578,7 +1578,6 @@ export class MmvService {
       normalized,
       topK
     );
-    console.log(rows, "rowssss")
     const mmvs = rows.map((r) => ({
       variantId: r.variant_id,
       modelId: r.model_id,
