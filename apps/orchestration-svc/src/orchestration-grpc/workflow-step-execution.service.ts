@@ -499,6 +499,11 @@ async executeStep(request: StepExecutionRequest): Promise<StepExecutionResponse>
   response.stepResultsJson = JSON.stringify(result.stepResults ?? []);
   response.errorJson = result.error ? JSON.stringify(result.error) : "";
   response.metadataJson = JSON.stringify(result.metadata ?? {});
+   response.completedStepOutputsJson = JSON.stringify(
+    result.completedStepOutputs ?? [],
+  );
+
+  
   return response;
 }
 

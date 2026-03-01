@@ -18,150 +18,344 @@ export class WorkflowExecutorService {
   /**
    * Execute workflow - runs steps in sequence or parallel based on isParallel flag
    */
-  async executeWorkflow(
-    workflowInstance: any,
-    workflowDefinition: any,
-    workFlowInPut: Record<string, any>
-  ) {
-    try {
-      this.logger.log('Starting workflow execution', {
-        workflowInstanceId: workflowInstance.id,
-        stepCount: workflowDefinition.steps?.length || 0
-      });
+
+   private shouldSkipStep(
+  step: any,
+  currentStepInput: Record<string, any>
+): { skip: boolean; reason?: string } {
+  
+  const stepType = step.stepType?.code;
+
+  // RC_VAAHAN_FETCH: skip if no vehicle number
+  if (stepType === 'RC_VAAHAN_FETCH') {
+    const vehicleNo = currentStepInput.registrationNo || currentStepInput.vehicleNo;
+    if (!vehicleNo) {
+      return { skip: true, reason: 'No vehicle number provided - skipping vaahan fetch' };
+    }
+  }
+
+  return { skip: false };
+}
+
+  // async executeWorkflow(
+  //   workflowInstance: any,
+  //   workflowDefinition: any,
+  //   workFlowInPut: Record<string, any>
+  // ) {
+  //   try {
+  //     this.logger.log('Starting workflow execution', {
+  //       workflowInstanceId: workflowInstance.id,
+  //       stepCount: workflowDefinition.steps?.length || 0
+  //     });
       
-      let currentStepInput = workFlowInPut;
-      let aggregatedOutput: Record<string, any> = {};
-     let hasAsyncSteps = false; 
-    let totalQueuedSteps = 0;
+  //     let currentStepInput = workFlowInPut;
+  //     let aggregatedOutput: Record<string, any> = {};
+  //    let hasAsyncSteps = false; 
+  //   let totalQueuedSteps = 0;
 
     
-      const executionContext: Record<string, any> = {
-        workflowInstanceId: workflowInstance.id,
-        insurerRegistryId: workflowInstance.iRegistryId
-      };
-
-      // console.log('executionContext', executionContext);
+  //     const executionContext: Record<string, any> = {
+  //       workflowInstanceId: workflowInstance.id,
+  //       insurerRegistryId: workflowInstance.iRegistryId
+  //     };
+  //     console.log('executionContext', executionContext);
       
-      // Sort steps by stepOrder to ensure correct execution sequence
-      const orderedSteps = (workflowDefinition.steps || []).sort((a, b) => {
-        const orderA = a.stepOrder ?? Number.MAX_SAFE_INTEGER;
-        const orderB = b.stepOrder ?? Number.MAX_SAFE_INTEGER;
-        return orderA - orderB;
-      });
+  //     // Sort steps by stepOrder to ensure correct execution sequence
+  //     const orderedSteps = (workflowDefinition.steps || []).sort((a, b) => {
+  //       const orderA = a.stepOrder ?? Number.MAX_SAFE_INTEGER;
+  //       const orderB = b.stepOrder ?? Number.MAX_SAFE_INTEGER;
+  //       return orderA - orderB;
+  //     });
 
-      this.logger.debug('Steps ordered for execution', {
-        stepCount: orderedSteps.length,
-        stepSequence: orderedSteps.map(s => ({
-          code: s.stepCode,
-          order: s.stepOrder,
-          type: s.stepType?.code,
-          isParallel: s.isParallel
-        }))
-      });
+  //     this.logger.debug('Steps ordered for execution', {
+  //       stepCount: orderedSteps.length,
+  //       stepSequence: orderedSteps.map(s => ({
+  //         code: s.stepCode,
+  //         order: s.stepOrder,
+  //         type: s.stepType?.code,
+  //         isParallel: s.isParallel
+  //       }))
+  //     });
 
-      // Group steps by execution batches (parallel groups)
-      const executionBatches = this.groupStepsForParallelExecution(orderedSteps);
+  //     // Group steps by execution batches (parallel groups)
+  //     const executionBatches = this.groupStepsForParallelExecution(orderedSteps);
 
-      this.logger.debug('Execution batches created', {
-        batchCount: executionBatches.length,
-        batches: executionBatches.map(batch => ({
-          stepCount: batch.length,
-          isParallel: batch.length > 1,
-          steps: batch.map(s => ({ code: s.stepCode, order: s.stepOrder, parallel: s.isParallel }))
-        }))
-      });
+  //     this.logger.debug('Execution batches created', {
+  //       batchCount: executionBatches.length,
+  //       batches: executionBatches.map(batch => ({
+  //         stepCount: batch.length,
+  //         isParallel: batch.length > 1,
+  //         steps: batch.map(s => ({ code: s.stepCode, order: s.stepOrder, parallel: s.isParallel }))
+  //       }))
+  //     });
 
-      // Execute batches sequentially, but steps within each batch run in parallel
-      for (const batch of executionBatches) {
-        if (batch.length === 1) {
-          // Single step - execute normally
-          const step = batch[0];
-          const result = await this.executeStep(
-            step,
-            workflowInstance.id,
-            currentStepInput,
-            executionContext
+  //     // Execute batches sequentially, but steps within each batch run in parallel
+  //     for (const batch of executionBatches) {
+  //       if (batch.length === 1) {
+  //         // Single step - execute normally
+  //         const step = batch[0];
+  //         const result = await this.executeStep(
+  //           step,
+  //           workflowInstance.id,
+  //           currentStepInput,
+  //           executionContext
+  //         );
+
+  //         if (!result.success && !step.isOptional) {
+  //           return {
+  //             success: false,
+  //             outputData: null,
+  //             error: result.error
+  //           };
+  //         }
+
+  //         // Update input for next batch and aggregate output
+  //         if (result.success && result.outputData) {
+  //           currentStepInput = {
+  //             ...currentStepInput,
+  //             ...result.outputData
+  //           };
+  //           //  Store step output with stepCode as key
+  //           aggregatedOutput[step.stepCode] = result.outputData;
+  //           executionContext[step.stepCode] = result.outputData;
+  //         }
+  //       } else {
+  //         // Multiple steps - execute in parallel (using RabbitMQ)
+  //         const batchResult = await this.executeParallelSteps(
+  //           batch,
+  //           workflowInstance.id,
+  //           currentStepInput,
+  //           executionContext
+  //         );
+
+  //         if (!batchResult.success) {
+  //           return {
+  //             success: false,
+  //             outputData: null,
+  //             error: batchResult.error
+  //           };
+  //         }
+
+  //      if (batchResult.metadata?.mode === 'async') {
+  //         hasAsyncSteps = true;
+  //         totalQueuedSteps += batchResult.metadata.queuedSteps;
+  //       }
+  //     }
+  //   }
+ 
+  //    this.logger.log('Workflow execution completed', {
+  //     workflowInstanceId: workflowInstance.id,
+  //     hasAsyncSteps,
+  //     totalQueuedSteps,
+  //   });
+
+  //     return {
+  //       success: true,
+  //       outputData: aggregatedOutput,
+  //       error: null,
+  //         metadata: hasAsyncSteps ? {
+  //       mode: 'async',
+  //       queuedSteps: totalQueuedSteps,
+  //       totalSteps: orderedSteps.length,
+  //     } : {
+  //       mode: 'sync',
+  //     }
+  //     };
+ 
+  //   } catch (error) {
+  //     this.logger.error('Workflow execution failed', {
+  //       workflowInstanceId: workflowInstance.id,
+  //       error: error.message,
+  //       stack: error.stack
+  //     });
+ 
+  //     return {
+  //       success: false,
+  //       outputData: null,
+  //       error: {
+  //         code: 'WORKFLOW_EXECUTION_ERROR',
+  //         message: error.message
+  //       }
+  //     };
+  //   }
+  // }
+async executeWorkflow(
+  workflowInstance: any,
+  workflowDefinition: any,
+  workFlowInPut: Record<string, any>
+) {
+  try {
+    this.logger.log('Starting workflow execution', {
+      workflowInstanceId: workflowInstance.id,
+    });
+
+    let currentStepInput = workFlowInPut;
+    let aggregatedOutput: Record<string, any> = {};
+    const completedSteps = new Map<string, any>();
+
+    const executionContext: Record<string, any> = {
+      workflowInstanceId: workflowInstance.id,
+      insurerRegistryId: workflowInstance.iRegistryId,
+    };
+
+    // ✅ FILTER STEPS BY INSURER
+    const filteredSteps = (workflowDefinition.steps || []).filter(
+      (step) => {
+        if (!step.iRegistryId) return true;
+        return step.iRegistryId === workflowInstance.iRegistryId;
+      }
+    );
+
+    if (filteredSteps.length === 0) {
+      throw new Error('No steps found for selected insurer');
+    }
+
+    // ✅ SORT STEPS
+    const orderedSteps = filteredSteps.sort((a, b) => {
+      const orderA = a.stepOrder ?? Number.MAX_SAFE_INTEGER;
+      const orderB = b.stepOrder ?? Number.MAX_SAFE_INTEGER;
+      return orderA - orderB;
+    });
+
+    // ✅ GROUP PARALLEL STEPS
+    const executionBatches = this.groupStepsForParallelExecution(orderedSteps);
+
+    for (const batch of executionBatches) {
+
+      if (batch.length === 1) {
+
+        const step = batch[0];
+
+        // ✅ DEPENDENCY CHECK
+        if (!this.areDependenciesSatisfied(step, completedSteps, workflowInstance)) {
+          throw new Error(
+            `Dependency not satisfied for step ${step.stepCode}`
           );
+        }
+
+        const result = await this.executeStep(
+          step,
+          workflowInstance.id,
+          currentStepInput,
+          executionContext
+        );
+
+        if (!result.success && !step.isOptional) {
+          return {
+            success: false,
+            outputData: null,
+            error: result.error,
+          };
+        }
+
+        if (result.success && result.outputData) {
+          currentStepInput = {
+            ...currentStepInput,
+            ...result.outputData,
+          };
+
+          aggregatedOutput[step.stepCode] = result.outputData;
+          executionContext[step.stepCode] = result.outputData;
+
+          completedSteps.set(step.stepCode, result.outputData);
+        }
+
+      } else {
+
+        // Parallel batch
+        const parallelResults = await Promise.all(
+          batch.map(async (step) => {
+
+            if (!this.areDependenciesSatisfied(step, completedSteps, workflowInstance)) {
+              throw new Error(
+                `Dependency not satisfied for step ${step.stepCode}`
+              );
+            }
+
+            return this.executeStep(
+              step,
+              workflowInstance.id,
+              currentStepInput,
+              executionContext
+            );
+          })
+        );
+
+        for (let i = 0; i < batch.length; i++) {
+          const step = batch[i];
+          const result = parallelResults[i];
 
           if (!result.success && !step.isOptional) {
             return {
               success: false,
               outputData: null,
-              error: result.error
+              error: result.error,
             };
           }
 
-          // Update input for next batch and aggregate output
           if (result.success && result.outputData) {
-            currentStepInput = {
-              ...currentStepInput,
-              ...result.outputData
-            };
-            //  Store step output with stepCode as key
             aggregatedOutput[step.stepCode] = result.outputData;
             executionContext[step.stepCode] = result.outputData;
+            completedSteps.set(step.stepCode, result.outputData);
           }
-        } else {
-          // Multiple steps - execute in parallel (using RabbitMQ)
-          const batchResult = await this.executeParallelSteps(
-            batch,
-            workflowInstance.id,
-            currentStepInput,
-            executionContext
-          );
-
-          if (!batchResult.success) {
-            return {
-              success: false,
-              outputData: null,
-              error: batchResult.error
-            };
-          }
-
-       if (batchResult.metadata?.mode === 'async') {
-          hasAsyncSteps = true;
-          totalQueuedSteps += batchResult.metadata.queuedSteps;
         }
       }
     }
- 
-     this.logger.log('Workflow execution completed', {
+
+    this.logger.log('Workflow execution completed', {
       workflowInstanceId: workflowInstance.id,
-      hasAsyncSteps,
-      totalQueuedSteps,
     });
 
-      return {
-        success: true,
-        outputData: aggregatedOutput,
-        error: null,
-          metadata: hasAsyncSteps ? {
-        mode: 'async',
-        queuedSteps: totalQueuedSteps,
-        totalSteps: orderedSteps.length,
-      } : {
-        mode: 'sync',
-      }
-      };
- 
-    } catch (error) {
-      this.logger.error('Workflow execution failed', {
-        workflowInstanceId: workflowInstance.id,
-        error: error.message,
-        stack: error.stack
-      });
- 
-      return {
-        success: false,
-        outputData: null,
-        error: {
-          code: 'WORKFLOW_EXECUTION_ERROR',
-          message: error.message
-        }
-      };
+    return {
+      success: true,
+      outputData: aggregatedOutput,
+      error: null,
+    };
+
+  } catch (error) {
+    this.logger.error('Workflow execution failed', {
+      workflowInstanceId: workflowInstance.id,
+      error: error.message,
+    });
+
+    return {
+      success: false,
+      outputData: null,
+      error: {
+        code: 'WORKFLOW_EXECUTION_ERROR',
+        message: error.message,
+      },
+    };
+  }
+}
+private areDependenciesSatisfied(
+  step: any,
+  completedSteps: Map<string, any>,
+  workflowInstance: any
+): boolean {
+
+  if (!step.dependencies || step.dependencies.length === 0) {
+    return true;
+  }
+
+  for (const dependency of step.dependencies) {
+
+    // 1️⃣ Ensure dependency belongs to same insurer
+    if (
+      dependency.iRegistryId &&
+      dependency.iRegistryId !== workflowInstance.iRegistryId
+    ) {
+      continue; // Ignore cross-insurer dependency
+    }
+
+    // 2️⃣ Ensure dependency step completed
+    if (!completedSteps.has(dependency.stepCode)) {
+      return false;
     }
   }
 
+  return true;
+}
   /**
    * Group consecutive steps with isParallel=true together into batches
    */
@@ -202,7 +396,35 @@ export class WorkflowExecutorService {
 
     return batches;
   }
+// private groupStepsForParallelExecution(steps: any[]): any[][] {
+//   if (!steps || steps.length === 0) return [];
 
+//   const batches: any[][] = [];
+//   let currentBatch: any[] = [];
+
+//   for (const step of steps) {
+//     const isParallel = step.isParallel ?? false;
+
+//     if (!isParallel) {
+//       // ✅ Sequential step: flush current parallel batch, then add as solo batch
+//       if (currentBatch.length > 0) {
+//         batches.push(currentBatch);
+//         currentBatch = [];
+//       }
+//       batches.push([step]); // Each sequential step is its own batch
+//     } else {
+//       // ✅ Parallel step: group together
+//       currentBatch.push(step);
+//     }
+//   }
+// console.log(currentBatch,"currentBatchcurrentBatchcurrentBatch")
+//   // Flush remaining parallel batch
+//   if (currentBatch.length > 0) {
+//     batches.push(currentBatch);
+//   }
+
+//   return batches;
+// }
   /**
    * Execute multiple steps in parallel using RabbitMQ
    */
@@ -230,17 +452,31 @@ export class WorkflowExecutorService {
 
     try {
       // STEP 1: Create ALL step instances FIRST
-      const stepInstances = await Promise.all(
-        steps.map(async (step) => {
-          const instance = await this.createStepInstance(workflowInstanceId, step.id);
-          this.logger.debug('Step instance created for parallel execution', {
-            stepCode: step.stepCode,
-            stepInstanceId: instance.id
-          });
-          return { step, instance };
-        })
-      );
-
+      // const stepInstances = await Promise.all(
+      //   steps.map(async (step) => {
+      //     const instance = await this.createStepInstance(workflowInstanceId, step.id);
+      //     this.logger.debug('Step instance created for parallel execution', {
+      //       stepCode: step.stepCode,
+      //       stepInstanceId: instance.id
+      //     });
+      //     return { step, instance };
+      //   })
+      // );
+const stepInstances = await Promise.all(
+  steps
+    .filter(step => {
+      const skipCheck = this.shouldSkipStep(step, currentStepInput);
+      if (skipCheck.skip) {
+        this.logger.log(`Skipping parallel step ${step.stepCode} - ${skipCheck.reason}`);
+        return false; 
+      }
+      return true;
+    })
+    .map(async (step) => {
+      const instance = await this.createStepInstance(workflowInstanceId, step.id);
+      return { step, instance };
+    })
+);
       // STEP 2: Evaluate dependencies for each step
       const dependencyChecks = await Promise.all(
         stepInstances.map(async ({ step, instance }) => {
@@ -396,6 +632,14 @@ export class WorkflowExecutorService {
       stepCode: step.stepCode,
       stepOrder: step.stepOrder
     });
+ const skipCheck = this.shouldSkipStep(step, currentStepInput);
+  if (skipCheck.skip) {
+    this.logger.log(`Skipping step ${step.stepCode} - ${skipCheck.reason}`, {
+      stepCode: step.stepCode,
+      stepType: step.stepType?.code,
+    });
+    return { success: true, outputData: null };
+  }
 
     // Check dependencies before creating instance
     const dependencyResult = await this.dependencyEvaluator.evaluateStepDependencies(

@@ -316,3 +316,65 @@ id,name,gProductId,apiCategoryId,version,jsonSchema,effectiveFrom,effectiveTo,is
   ""additionalProperties"": false
 }","""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
 00b398d1-abd4-498b-aed8-a4250ec8889c,CHOLA_QUOTE_REQ,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""",,"""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+00b398d1-abd4-498b-aed8-a4250ec88891,CHOLA_IDV_REQ,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8289,"""1.0""","{
+  ""type"": ""object"",
+  ""required"": [
+    ""user_code"",
+    ""make"",
+    ""model_variant"",
+    ""vehicle_model_code"",
+    ""rto_location_code"",
+    ""mobile_no"",
+    ""date_of_reg"",
+    ""product_id"",
+    ""sel_policy_type""
+  ],
+  ""properties"": {
+    ""user_code"": {
+      ""type"": ""string""
+    },
+    ""make"": {
+      ""type"": ""string""
+    },
+    ""model_variant"": {
+      ""type"": ""string""
+    },
+    ""vehicle_model_code"": {
+      ""type"": ""string""
+    },
+    ""frm_model_variant"": {
+      ""type"": ""string""
+    },
+    ""rto_location_code"": {
+      ""type"": ""string""
+    },
+    ""frm_rto"": {
+      ""type"": ""string""
+    },
+    ""mobile_no"": {
+      ""type"": ""string"",
+      ""pattern"": ""^[0-9]{10}$""
+    },
+    ""date_of_reg"": {
+      ""type"": ""string"",
+      ""pattern"": ""^(0[1-9]|[12][0-9]|3[01])-(0[1-9]|1[0-2])-[0-9]{4}$""
+    },
+    ""product_id"": {
+      ""type"": ""string""
+    },
+    ""sel_policy_type"": {
+      ""type"": ""string""
+    },
+    ""no_previous_insurer_chk"": {
+      ""type"": ""boolean""
+    },
+    ""no_prev_ins"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""IMDShortcode_Dev"": {
+      ""type"": ""string""
+    }
+  },
+  ""additionalProperties"": false
+}","""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,

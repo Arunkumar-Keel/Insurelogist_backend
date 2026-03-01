@@ -25,27 +25,31 @@ export class InsurerRtoMasterService {
 
 
   private async fetchExternalNames(gInsurerId: string, mRtoId: string) {
-    const [insurer, rto] = await Promise.all([
-      safe(this.grpcValidator.verify(
-        "masters",
-        "GetInsurer",
-        { id: gInsurerId },
-        "insurer master",
-        { returnData: true }
-      )),
-      safe(this.grpcValidator.verify(
-        "masters",
-        "GetRTO",
-        { id: mRtoId },
-        "motor rto",
-        { returnData: true }
-      )),
-    ]);
-    return {
-      gInsurerName: insurer?.companyName || null,
-      gRtoName: rto?.name || null,
-    };
-  }
+  const [insurer, rto] = await Promise.all([
+    safe(this.grpcValidator.verify(
+      "masters",
+      "GetInsurer",
+      { id: gInsurerId },
+      "insurer master",
+      { returnData: true }
+    )),
+    safe(this.grpcValidator.verify(
+      "masters",
+      "GetRTO",
+      { id: mRtoId },
+      "motor rto",
+      { returnData: true }
+    )),
+  ]);
+
+  return {
+    gInsurerName: insurer?.companyName || null,
+    gRtoName: rto?.name || null,
+
+    iDistrictName: rto?.city?.district?.name || null,
+    iStateName: rto?.city?.district?.state?.name || null,
+  };
+}
 
   private async fetchInternalNames(
     iRtoRegionId: string,

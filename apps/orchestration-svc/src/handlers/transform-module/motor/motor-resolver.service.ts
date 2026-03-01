@@ -9,16 +9,18 @@ export function buildMotorResolvedData(
   const { variant, coverCode, businessKeyName, vehicleTypeCode, vehicleclass,
     bodytypecode, contractType, riskType, cpaYear, policyDates } = motor;
   const vaahanData = contextData?.vaahanData || {};
-  const v = variant?.variant;
+  const v = variant;
   const isNew = businessKeyName === "New Business";
-
+  const isRollover =
+    businessKeyName === "Roll Over" ||
+    businessKeyName === "Rollover" ||
+    businessKeyName === "Renewal";
   // Derive rollover policy dates from expiry (rollover overrides calculated dates)
   let derivedPolicyStart: string | undefined;
   let derivedPolicyEnd: string | undefined;
   let previousPolStartDt: string | undefined;
   let previousPolExpDt: string | undefined;
 
-  const isRollover = contextData?.rollOver === "Y" || contextData?.RollOver === "Y" || !isNew;
   if (isRollover) {
     const expiryStr = contextData?.tpExpiryDate || contextData?.odExpiryDate;
     if (expiryStr) {
@@ -30,7 +32,6 @@ export function buildMotorResolvedData(
       derivedPolicyEnd = pStart.clone().add(1, "year").subtract(1, "day").format("DD/MM/YYYY");
     }
   }
-
   const PolicyStartDate = derivedPolicyStart ?? policyDates?.PolicyStartDate ?? contextData?.policyStartDate;
   const PolicyEndDate = derivedPolicyEnd ?? policyDates?.PolicyEndDate ?? contextData?.policyEndDate;
 
@@ -44,6 +45,7 @@ export function buildMotorResolvedData(
     modelId: contextData?.modelId ?? vaahanData?.mModelId ?? null,
     variantId: contextData?.variantId ?? vaahanData?.mVariantId ?? null,
     rtoId: contextData?.rtoId ?? vaahanData?.mRtoId ?? null,
+    businessKeyName,
     // Variant-derived fields
     manufactureYear: v?.launchYear ?? contextData?.manufactureYear ?? null,
     fuelType: v?.iFuelTypeCode ?? contextData?.fuelType ?? null,
@@ -53,7 +55,7 @@ export function buildMotorResolvedData(
     bodyType: bodytypecode ?? null,
 
     // Policy context — from contextData
-    idv: contextData?.idv ?? 0,
+    IDV: contextData?.IDV ?? 0,
     ncbPercent: contextData?.ncbPercent ?? null,
     policyTypeId: contextData?.policyTypeId ?? null,
     businessTypeId: contextData?.businessTypeId ?? null,
@@ -67,10 +69,10 @@ export function buildMotorResolvedData(
     cpaYear,
     CPAReq: cpaYear && cpaYear > 0 ? "Y" : "N",
     ValidPUC: isNew ? "N" : "Y",
-    RollOver: isRollover ? "Y" : "N",
-    NewVehicle: isNew ? "Y" : "N",
-
-    // Policy dates
+    RollOver: isRollover ? "Y" : "N", NewVehicle: isNew ? "Y" : "N",
+    no_previous_insurer_chk: isNew ? true : false,
+    no_prev_ins: isNew ? "Yes" : "No",
+    sel_policy_type: isNew ? "Long Term" : "Annual",
     PolicyStartDate,
     PolicyEndDate,
     PreviousPolStartDt: previousPolStartDt ?? null,

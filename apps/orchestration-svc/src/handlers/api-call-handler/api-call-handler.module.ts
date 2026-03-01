@@ -16,7 +16,7 @@ import { PrismaModule } from "../../prisma/prisma.module";
     ApiCallHandler,
     FieldMappingService,
     HttpClientService,
-    DynamicGrpcValidationService,
+    DynamicGrpcValidationService,    
   ],
   exports: [ApiCallHandler, FieldMappingService, HttpClientService],
 })

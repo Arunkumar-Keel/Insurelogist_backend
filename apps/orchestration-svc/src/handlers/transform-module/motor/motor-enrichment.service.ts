@@ -8,7 +8,7 @@ import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynami
 export class MotorEnrichmentService {
   constructor(
     private readonly grpc: DynamicGrpcValidationService,
-  ) {}
+  ) { }
 
   /* ================= GRPC METHODS ================= */
 
@@ -37,7 +37,7 @@ export class MotorEnrichmentService {
     this.grpc.verify("masters", "GetVariant", { id }, "variant", { returnData: true });
 
   private getRto = (id: string) =>
-    this.grpc.verify("masters","GetRTO", { id }, "RTO", { returnData: true } )
+    this.grpc.verify("masters", "GetRTO", { id }, "RTO", { returnData: true })
 
   /* ================= MAIN ENRICHMENT ================= */
 
@@ -59,8 +59,9 @@ export class MotorEnrichmentService {
     let previousInsurerMaster: any = null;
 
     const isRollover =
-      contextData?.rollOver === "Y" ||
-      contextData?.RollOver === "Y";
+  contextData?.rollOver === "Y" ||
+  contextData?.RollOver === "Y" ||
+  contextData?.PreviousInsDtls?.RollOver === "Y";
 
     if (isRollover && contextData?.prevInsurerId) {
       const res = await safeCall(
@@ -84,16 +85,15 @@ export class MotorEnrichmentService {
 
     /* ---- Body Type ---- */
     let bodytypecode: string | null = null;
-
-    if (variant?.variant?.iBodyTypeId) {
+    if (variant?.iBodyTypeId) {
       const res = await safeCall(
         () =>
           this.getInsurerBodyType(
-            variant.variant.iBodyTypeId,
+            variant.iBodyTypeId,
             gInsurerId,
           ),
         "INSURER_BODY_TYPE",
-        variant.variant.iBodyTypeId,
+        variant.iBodyTypeId,
       );
       if (!isSafeError(res)) {
         bodytypecode = (res as any)?.code ?? null;
@@ -101,49 +101,56 @@ export class MotorEnrichmentService {
     }
 
     /* ---- Cover / Business / Vehicle ---- */
-
-    const coverRes = contextData?.policyTypeId
-      ? await safeCall(
-          () =>
-            this.getInsurerKeyValueStore(
-              contextData.policyTypeId,
-              gInsurerId,
-            ),
-          "INSURER_COVER",
-          contextData.policyTypeId,
-        )
-      : null;
-
-    const coverCode =
-      coverRes && !isSafeError(coverRes)
-        ? (coverRes as any)?.code ?? null
-        : null;
-
     const businessRes = contextData?.businessTypeId
       ? await safeCall(
-          () =>
-            this.getInsurerKeyValueStore(
-              contextData.businessTypeId,
-              gInsurerId,
-            ),
-          "INSURER_BUSINESS",
-          contextData.businessTypeId,
-        )
+        () =>
+          this.getInsurerKeyValueStore(
+            contextData.businessTypeId,
+            gInsurerId,
+          ),
+        "INSURER_BUSINESS",
+        contextData.businessTypeId,
+      )
       : null;
+
     const businessKeyName =
       businessRes && !isSafeError(businessRes)
         ? (businessRes as any)?.keyName ?? null
         : null;
+
+    let coverCode: string | null = null;
+
+    if (contextData?.policyTypeId) {
+      const coverRes = await safeCall(
+        () =>
+          this.getInsurerKeyValueStore(
+            contextData.policyTypeId,
+            gInsurerId,
+          ),
+        "INSURER_COVER",
+        contextData.policyTypeId,
+      );
+
+      if (!isSafeError(coverRes)) {
+        coverCode = (coverRes as any)?.code ?? null;
+      }
+    }
+
+    const isNewBusiness = businessKeyName === "New Business";
+
+    if (!coverCode && isNewBusiness) {
+      coverCode = "CO";
+    }
     const vehicleRes = contextData?.subProductId
       ? await safeCall(
-          () =>
-            this.getInsurerKeyValueStore(
-              contextData.subProductId,
-              gInsurerId,
-            ),
-          "INSURER_VEHICLE_TYPE",
-          contextData.subProductId,
-        )
+        () =>
+          this.getInsurerKeyValueStore(
+            contextData.subProductId,
+            gInsurerId,
+          ),
+        "INSURER_VEHICLE_TYPE",
+        contextData.subProductId,
+      )
       : null;
 
     let vehicleTypeCode =
@@ -158,7 +165,6 @@ export class MotorEnrichmentService {
 
     if (vehicleTypeCode === "O") vehicleclass = "CA";
     if (vehicleTypeCode === "T") vehicleclass = "C4";
-
     /* ---- Contract Details ---- */
     const { contractType, riskType, cpaYear, policyDates } =
       resolveMotorContractDetails(
@@ -177,37 +183,35 @@ export class MotorEnrichmentService {
       contextData?.modelId ??
       contextData?.vaahanData?.mModelId;
 
-      const rtoId =
+    const rtoId =
       contextData?.rtoId ??
       contextData?.vaahanData?.mRtoId;
-console.log(rtoId,"rtoIdrtoId")
     let makeMaster: any = null;
     let modelMaster: any = null;
     let variantMaster: any = null;
-    let rtoMaster:any = null;
+    let rtoMaster: any = null;
 
     await Promise.all([
       makeId
         ? safeCall(() => this.getMake(makeId), "MAKE_MASTER", makeId)
-            .then(r => { if (!isSafeError(r)) makeMaster = r; })
+          .then(r => { if (!isSafeError(r)) makeMaster = r; })
         : Promise.resolve(),
 
       modelId
         ? safeCall(() => this.getModel(modelId), "MODEL_MASTER", modelId)
-            .then(r => { if (!isSafeError(r)) modelMaster = r; })
+          .then(r => { if (!isSafeError(r)) modelMaster = r; })
         : Promise.resolve(),
 
       variantId
         ? safeCall(() => this.getVariantMaster(variantId), "VARIANT_MASTER", variantId)
-            .then(r => { if (!isSafeError(r)) variantMaster = r; })
+          .then(r => { if (!isSafeError(r)) variantMaster = r; })
         : Promise.resolve(),
 
-            rtoId
+      rtoId
         ? safeCall(() => this.getRto(rtoId), "Rto_MASTER", rtoId)
-            .then(r => { if (!isSafeError(r)) rtoMaster = r; })
+          .then(r => { if (!isSafeError(r)) rtoMaster = r; })
         : Promise.resolve(),
     ]);
-console.log(rtoId,"rtoooo")
     return {
       contextData,
       gInsurerId,

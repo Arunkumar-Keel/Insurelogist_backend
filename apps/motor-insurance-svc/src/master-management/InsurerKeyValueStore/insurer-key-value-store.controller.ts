@@ -22,7 +22,8 @@ export class InsuranceKeyValueStoreController {
 
   @GrpcMethod('MotorInsuranceService', 'GetInsurerKeyValueByPolicy')
 async getInsurerKeyValueStore(data: { baseKvsId: string; gInsurerId?: string }) {
-  return this.storeService.getPolicy(data.baseKvsId, data.gInsurerId);
+  let result=await this.storeService.getPolicy(data.baseKvsId, data.gInsurerId);
+  return result
   }
 
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerKeyValueStore')
@@ -49,8 +50,8 @@ async getInsurerKeyValueStore(data: { baseKvsId: string; gInsurerId?: string }) 
     createdBy?: string;
     updatedBy?: string;
   }) {
-    const page = data.page && data.page > 0 ? data.page : 1;
-    const limit = data.limit && data.limit > 0 ? data.limit : 10;
+    const page = data.page && data.page > 0 ? data.page : 0;
+    const limit = data.limit && data.limit > 0 ? data.limit : 0;
 
     const result = await this.storeService.listStores(
       page,

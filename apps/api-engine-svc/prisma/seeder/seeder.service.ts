@@ -22,6 +22,7 @@ export class ApiEngineSeederService extends BaseSeederService {
       } catch (err) {
         this.logger.error(`Seeder error → ${moduleName}`, err);
         skipped++;
+        console.error('Full Error Object:', err); 
       }
     }
 

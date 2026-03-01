@@ -66,11 +66,9 @@ export class TransformService {
   /* ======================= MAIN TRANSFORM ======================== */
   async transformData(internalData: any, mappings: any) {
     /* ---- Load workflow instance — contextData is the single source of truth ---- */
-    const workflowInstance = await this.repo.findFirst("workflowInstance", {
-      id: mappings?.workflowInstanceId,
-      isDeleted: false,
-    }) as any;
-
+    const workflowInstance = await this.repo.findActiveById("workflowInstance", 
+       mappings?.workflowInstanceId,
+    ) as any;
     // contextData drives everything. internalData is only used for API-response
     // fields that come back from the insurer (not pre-existing context).
     const contextData: Record<string, any> = {
@@ -96,6 +94,7 @@ export class TransformService {
           gInsurerId,
         ); 
         resolvedData = buildMotorResolvedData(contextData, motorCtx);
+
     }
     /* ---- Array configs ---- */
     const arrayConfigs: ArrayConfig[] = mappings.arrayConfigs || [];
@@ -136,22 +135,36 @@ export class TransformService {
 
     const mappingContext = mappings.dataDirection === "response"
       ? { ...resolvedData, ...contextData, gInsurerId }  // contextData has  merged from internalData
-      : { ...resolvedData, gInsurerId };
+      : { ...resolvedData, ...contextData, gInsurerId };
     const mappedOutput = await this.mappingHandler.applyMappings(
       mappingContext,
       mappingResTyped.items,
       fieldDicts,
     );
 
-    /* ---- Response direction: return standard quote ---- */
+  //   /* ---- Response direction: return standard quote ---- */
     if (mappings.dataDirection === "response" && isMotor && motorCtx) {
+        const status   = mappedOutput?.Status;
+  const errMsg   = mappedOutput?.ErrorMessage;
+  const isFailed = typeof status === "string" &&
+    ["fail", "failure", "error"].includes(status.trim().toLowerCase());
+
+  if (isFailed) {
+    return {
+      success: false,
+      error: {
+        status:  status.trim(),
+        message: errMsg ?? "Insurer API returned a failure response",
+      },
+    };
+  }
       const standardResponse = buildStandardQuoteResponse(
         mappedOutput,
         resolvedData,
         contextData,
         motorCtx,
       );
-      console.log("STANDARD QUOTE RESPONSE:\n", JSON.stringify(standardResponse, null, 2));
+      // console.log("STANDARD QUOTE RESPONSE:\n", JSON.stringify(standardResponse, null, 2));
       return standardResponse;
     }
 

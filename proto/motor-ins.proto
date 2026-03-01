@@ -102,7 +102,7 @@ service MotorInsuranceService {
   rpc ListInsurerVariants(ListPaginationRequest) returns (InsVariantListResponse);
   rpc UpdateInsurerVariant(UpdateInsVariantRequest) returns (InsVariantResponse);
   rpc DeleteInsurerVariant(DeleteInsVariantRequest) returns (Empty);
-  rpc GetInsurerVariantByInsurer(GetVariantRequest) returns (InsVariantResponse);
+  rpc GetInsurerVariantByInsurer(GetVariantRequest) returns (InsVariant);
 
   rpc CreateInsVehBodyType(CreateInsVehBodyTypeRequest) returns (InsVehBodyTypeResponse);
   rpc GetInsVehBodyType(GetInsVechBodyTypeRequest) returns (InsVehBodyTypeResponse);
@@ -745,6 +745,8 @@ message InsurerRto {
   string iRtoRegionName = 20;
   string iRtoZoneName = 21;
   string iCityName = 22;
+  string iDistrictName=23;
+  string iStateName=24;
 }
 message GetRtoRequest{ string gInsurerId=1;string rtoId=2;}
 message InsurerRtoResponse { InsurerRto rto = 1; }

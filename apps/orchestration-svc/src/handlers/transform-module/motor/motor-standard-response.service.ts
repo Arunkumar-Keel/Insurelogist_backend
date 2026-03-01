@@ -130,8 +130,8 @@ export function buildStandardQuoteResponse(
   contextData: Record<string, any>,
   motor: MotorEnrichmentContext,
 ): StandardQuoteResponse {
-  const { insurerMaster, previousInsurerMaster, makeMaster, modelMaster,rtoMaster,
-    variantMaster, variant, coverCode, businessKeyName, contractType,
+  const { insurerMaster, previousInsurerMaster, makeMaster, modelMaster,
+    variantMaster, variant, coverCode, businessKeyName,
     riskType, cpaYear } = motor;
   const toNum = (val: any): number => { const n = Number(val); return isNaN(n) ? 0 : n; };
 
@@ -167,7 +167,7 @@ export function buildStandardQuoteResponse(
       make:                 { id: resolvedData.makeId, name: makeName },
       model:                { id: resolvedData.modelId, name: modelName },
       variant:              { id: resolvedData.variantId, name: variantName },
-      fuelType:             resolvedData.fuelType,
+      fuelType:             variantMaster?.fuelType,
       cubicCapacity:        resolvedData.CubicCapacity,
       seatingCapacity:      resolvedData.SeatingCapacity,
       carryingCapacity:     resolvedData.CarryingCapacity,
@@ -176,15 +176,12 @@ export function buildStandardQuoteResponse(
       registrationDate:     resolvedData.registrationDate,
       engineNumber:         resolvedData.engineNumber,
       chassisNumber:        resolvedData.chassisNumber,
-      vehicleClass:         resolvedData.vehicleclass ?? null,
-      vehicleTypeCode:      resolvedData.vehicleType ?? null,
       previousPolicNumber:  resolvedData.previousPolicyNumber,
       previousInsurerName:  previousInsurerMaster?.name ?? null,
     },
     policyDetails: {
       businessType:           businessKeyName ?? null,
       policyType:             coverCode ?? null,
-      contractType:           contractType ?? null,
       riskType:               riskType ?? null,
       policyStartDate:        resolvedData.PolicyStartDate ?? null,
       policyEndDate:          resolvedData.PolicyEndDate ?? null,
@@ -193,12 +190,9 @@ export function buildStandardQuoteResponse(
       lowerIdv:       idv,
       higherIdv:      idv,
       recommendedIdv: idv,
-      selectedIdv:    idv,
       ncbPercent,
       ncbAmount,
       cpaYear:    cpaYear ?? null,
-      cpaRequired: resolvedData.CPAReq,
-      validPUC:   resolvedData.ValidPUC,
     },
     premium: {
       netODPremium: odPremium,

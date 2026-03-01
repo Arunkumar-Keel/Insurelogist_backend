@@ -494,7 +494,6 @@ private mergeInsurerWorkflow(
   mergedWorkflow.steps.forEach(step => {
     stepMap.set(step.stepCode, step);
   });
-
   for (const config of insurerConfigs) {
     // Workflow-level config
     if (!config.workflowStepId) {

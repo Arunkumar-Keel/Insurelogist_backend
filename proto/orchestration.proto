@@ -970,23 +970,41 @@ message NextAction {
   string message = 3;
 }
 
-message GetStatusResponse{
-  string workflowInstanceId=1;
-  string workflowCode=2;
-  string workflowStatus=3;
-  string currentStepCode=4;
-  int32 currentStepOrder=5;
-  string currentStepStatus=6;
-  int32 totalSteps=7;
-  repeated StepStatus steps=8;
-  NextAction  nextAction=9;
-  int32 completionPercentage=10;
-  int32 elapsedTime=11;
-  int32 estimatedTime=12;
-  string errors=13;
-  string currentStepName=14;
-  StepStatus currentStep=15;
+message StepSummary {
+  int32 completed = 1;
+  int32 running = 2;
+  int32 failed = 3;
+  int32 pending = 4;
+}
 
+message GetStatusResponse{
+  string workflowInstanceId = 1;
+  string workflowCode = 2;
+  string workflowStatus = 3;
+
+  string currentStepCode = 4;
+  int32 currentStepOrder = 5;
+  string currentStepStatus = 6;
+
+  int32 totalSteps = 7;
+  repeated StepStatus steps = 8;
+
+  NextAction nextAction = 9;
+
+  int32 completionPercentage = 10;
+  int32 elapsedTime = 11;
+  int32 estimatedTime = 12;
+
+  string errors = 13;
+  string currentStepName = 14;
+  StepStatus currentStep = 15;
+
+  // ⭐ ADD THESE
+  string overallStatus = 16;
+  int32 totalExpectedQuotes = 17;
+  int32 readyQuoteCount = 18;
+  int32 lastResultSequence = 19;
+  StepSummary stepSummary = 20;
 }
 
 message GetStepResponse {
@@ -1042,6 +1060,7 @@ message GetWorkflowResultResponse {
   string stepResultsJson  = 4; 
   string errorJson = 5; // JSON stringified WorkflowError
   string metadata = 6; // JSON stringified WorkflowMetadata
+  string completedStepOutputsJson = 7;
 }
 
 // Note: These message types are for reference only

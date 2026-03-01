@@ -1,7 +1,57 @@
 id,apiRegistryId,environmentId,endpointUrl,protocolId,wsdlUrl,graphqlSchemaLocation,openapiSpecUrl,webhookUrl,operationsConfig,authTypeId,authConfig,timeoutMs,rateLimitConfig,retryPolicy,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
-845f9d31-241a-4922-99af-ad0add1fcc64,b2af7736-1293-4213-9323-8641aae4134f,18bbb0bb-828f-4bed-9d3e-cf9d1fb4d8bd,https://uat-internal-apigw.futuregenerali.in:8243/MotorNB/1.0.0/GetQuote,73b0673b-877e-4cf0-8820-5e88679793c1,,,,,,ab87d8fb-6e73-4701-a9cf-0afec32e4176,"{
-  ""envKey"": ""INS_IL_DEV_TOKEN"",
+845f9d31-241a-4922-99af-ad0add1fcc64,b2af7736-1293-4213-9323-8641aae4134f,18bbb0bb-828f-4bed-9d3e-cf9d1fb4d8bd,https://uat-internal-apigw.futuregenerali.in:8243/MotorNB/1.0.0/GetQuote,73b0673b-877e-4cf0-8820-5e88679793c1,,,,,,ab87d8fb-6e73-4701-a9cf-0afec32e4176,,15000,,,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",
+845f9d31-241a-4922-99af-ad0add1fcc66,b2af7736-1293-4213-9323-8641aae4136f,18bbb0bb-828f-4bed-9d3e-cf9d1fb4d8bd,https://developeruat.cholainsurance.com/endpoint/integration-services-comprehensive/v1.0.0/IDVWrapper,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,47c63b24-4ffb-47fb-a562-9d2b0cce6050,"{
+  ""body"": {
+    ""grant_type"": ""client_credentials""
+  },
+  ""method"": ""POST"",
   ""scheme"": ""Bearer"",
+  ""headers"": {
+    ""Content-Type"": ""application/x-www-form-urlencoded""
+  },
+  ""authMode"": ""BASIC"",
+  ""tokenUrl"": ""https://developeruat.cholainsurance.com/oauth2/token"",
+  ""grantType"": ""client_credentials"",
+  ""tokenPath"": ""access_token"",
+  ""basicToken"": ""R050SmZLUzE0amFGVWY1ekxoc3EzTGlnS3RVYTpsMUZ6QlpoWGUyNG9DTnh0TGpkQWdzVG5aM0Vh"",
   ""headerName"": ""Authorization"",
-  ""tokenSource"": ""ENV""
+  ""tokenSource"": ""OAUTH2"",
+  ""expiresInPath"": ""expires_in""
 }",15000,,,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",
+845f9d31-241a-4922-99af-ad0add1fcc67,b2af7736-1293-4213-9323-8641aae4137f,18bbb0bb-828f-4bed-9d3e-cf9d1fb4d8bd,https://developeruat.cholainsurance.com/endpoint/integration-services-comprehensive/v1.0.0/PremiumCalculationWrapper,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,47c63b24-4ffb-47fb-a562-9d2b0cce6050,"{
+  ""body"": {
+    ""grant_type"": ""client_credentials""
+  },
+  ""method"": ""POST"",
+  ""scheme"": ""Bearer"",
+  ""headers"": {
+    ""Content-Type"": ""application/x-www-form-urlencoded""
+  },
+  ""authMode"": ""BASIC"",
+  ""tokenUrl"": ""https://developeruat.cholainsurance.com/oauth2/token"",
+  ""grantType"": ""client_credentials"",
+  ""tokenPath"": ""access_token"",
+  ""basicToken"": ""R050SmZLUzE0amFGVWY1ekxoc3EzTGlnS3RVYTpsMUZ6QlpoWGUyNG9DTnh0TGpkQWdzVG5aM0Vh"",
+  ""headerName"": ""Authorization"",
+  ""tokenSource"": ""OAUTH2"",
+  ""expiresInPath"": ""expires_in""
+}",15000,,,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",
+845f9d31-241a-4922-99af-ad0add1fcc68,b2af7736-1293-4213-9323-8641aae4138f,18bbb0bb-828f-4bed-9d3e-cf9d1fb4d8bd,https://developeruat.cholainsurance.com/endpoint/integration-services-comprehensive/v1.0.0/QuoteWrapper,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,47c63b24-4ffb-47fb-a562-9d2b0cce6050,"{
+  ""body"": {
+    ""grant_type"": ""client_credentials""
+  },
+  ""method"": ""POST"",
+  ""scheme"": ""Bearer"",
+  ""headers"": {
+    ""Content-Type"": ""application/x-www-form-urlencoded""
+  },
+  ""authMode"": ""BASIC"",
+  ""tokenUrl"": ""https://developeruat.cholainsurance.com/oauth2/token"",
+  ""grantType"": ""client_credentials"",
+  ""tokenPath"": ""access_token"",
+  ""basicToken"": ""R050SmZLUzE0amFGVWY1ekxoc3EzTGlnS3RVYTpsMUZ6QlpoWGUyNG9DTnh0TGpkQWdzVG5aM0Vh"",
+  ""headerName"": ""Authorization"",
+  ""tokenSource"": ""OAUTH2"",
+  ""expiresInPath"": ""expires_in""
+}",15000,,,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",
+845f9d31-241a-4922-99af-ad0add1fcc99,b2af7736-1293-4213-9323-8641aae4136f,18bbb0bb-828f-4bed-9d3e-cf9d1fb4d8bd,"https://developeruatintra.cholainsurance.com/oauth2/token,",8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,,15000,,,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",

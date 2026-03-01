@@ -193,15 +193,36 @@ export class WorkflowMetadata {
   gProductId: string;
 }
 
-export class GetWorkflowResultResponse {
+// export class GetWorkflowResultResponse {
+//   workflowInstanceId: string;
+//   workflowStatus: string;
+//   resultData?: WorkflowResultData;
+//   stepResults?: WorkflowStepResult[];
+//   error?: WorkflowError;
+//   metadata: WorkflowMetadata;
+// }
+export interface GetWorkflowResultResponse {
   workflowInstanceId: string;
-  workflowStatus: string;
-  resultData?: WorkflowResultData;
-  stepResults?: WorkflowStepResult[];
-  error?: WorkflowError;
-  metadata: WorkflowMetadata;
-}
+  workflowStatus:     string;
 
+  // ✅ ADD THIS
+  completedStepOutputs?: Array<{
+    stepCode:    string | null;
+    stepName:    string | null;
+    stepOrder:   number | null;
+    completedAt: string | null;
+    outputData:  any;
+  }>;
+
+  resultData?: {
+    businessData: any;
+    entityType:   string | undefined;
+    entityId:     string;
+  };
+  metadata?:    WorkflowMetadata;
+  stepResults?: WorkflowStepResult[];
+  error?:       WorkflowError;   // used by buildErrorResponse
+}
 export class GetWorkflowResultResponseGrpc {
   workflowInstanceId: string;
   workflowStatus: string;
