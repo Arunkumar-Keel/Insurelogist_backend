@@ -20,7 +20,7 @@ import {
 } from "@nestjs/swagger";
 import { BaseResponse, ResponseFactory } from "@app/shared";
 import { MmvService } from "./mmv.service";
-import { CreateMakeDto, MakeResponseDto, UpdateMakeDto } from "./dtos/motor-make.dto";
+import { CreateMakeDto, ListMakeFilterDto, MakeResponseDto, UpdateMakeDto } from "./dtos/motor-make.dto";
 import { CreateModelDto, ListModelFilterDto, UpdateModelDto } from "./dtos/motor-model.dto";
 import { CreateVariantDto, ListVariantsDto, UpdateVariantDto } from "./dtos/motor-variant.dto";
 import { ParseVehicleResponseDto } from "./dtos/motor-mmv.dto";
@@ -42,19 +42,18 @@ export class BaseMakeResponse extends BaseResponse<MakeResponseDto> {
 }
 
 @Controller("reference/motor/mmv")
-
 export class MmvController {
-  constructor(private readonly mmvService: MmvService) { }
+  constructor(private readonly mmvService: MmvService) {}
 
-  @ApiBearerAuth('access-token')
+  @ApiBearerAuth("access-token")
   @UseGuards(JwtTokenGuard)
-  @Post('/make')
-  @ApiOperation({ summary: 'Create a new make' })
-  @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileInterceptor('logo'))
+  @Post("/make")
+  @ApiOperation({ summary: "Create a new make" })
+  @ApiConsumes("multipart/form-data")
+  @UseInterceptors(FileInterceptor("logo"))
   @ApiResponse({
     status: 201,
-    description: 'Make created successfully',
+    description: "Make created successfully",
     type: BaseMakeResponse,
   })
   async createMake(
@@ -66,13 +65,12 @@ export class MmvController {
     const make = await this.mmvService.createMake(dto, file, meta);
 
     if (!make) {
-      throw new Error('Failed to create make: response is undefined');
+      throw new Error("Failed to create make: response is undefined");
     }
 
-    return ResponseFactory.created(make, 'Make created successfully');
+    return ResponseFactory.created(make, "Make created successfully");
   }
 
- 
   @Get("/make/:id")
   @ApiOperation({ summary: "Get a make by ID" })
   @ApiResponse({
@@ -82,19 +80,19 @@ export class MmvController {
   })
   async getMake(
     @Param("id") id: string,
-    @Req() req: ExpressRequest
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<CreateMakeDto>> {
     const meta = extractMeta(req);
     const make = await this.mmvService.getMake(id, meta);
     return ResponseFactory.success(make, "Make retrieved successfully");
   }
 
-  @ApiBearerAuth('access-token')
+  @ApiBearerAuth("access-token")
   @UseGuards(JwtTokenGuard)
   @Put("/make/:id")
   @ApiOperation({ summary: "Update a make by ID" })
-  @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileInterceptor('logo'))
+  @ApiConsumes("multipart/form-data")
+  @UseInterceptors(FileInterceptor("logo"))
   @ApiResponse({
     status: 200,
     description: "Make updated successfully",
@@ -104,7 +102,7 @@ export class MmvController {
     @Param("id") id: string,
     @UploadedFile() file: Express.Multer.File,
     @Body() dto: UpdateMakeDto,
-    @Req() req: ExpressRequest
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<MakeResponseDto>> {
     try {
       const meta = extractMeta(req);
@@ -123,7 +121,6 @@ export class MmvController {
     }
   }
 
-
   @Get("/makes")
   @ApiOperation({ summary: "List all makes" })
   @ApiResponse({
@@ -131,16 +128,23 @@ export class MmvController {
     description: "Makes retrieved successfully",
     type: BaseResponse<CreateMakeDto[]>,
   })
-  async listMakes(
-    @Query() query: PaginationDto
-  ): Promise<BaseResponse<{
-    items: any[];
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
-  }>> {
-    const { page, limit, sortBy, sortOrder, dropdown = false, ...filters } = query;
+  async listMakes(@Query() query: ListMakeFilterDto): Promise<
+    BaseResponse<{
+      items: any[];
+      total: number;
+      page: number;
+      limit: number;
+      totalPages: number;
+    }>
+  > {
+    const {
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+      dropdown = false,
+      ...filters
+    } = query;
 
     const result = await this.mmvService.listMakes({
       page: Number(page),
@@ -159,12 +163,11 @@ export class MmvController {
         limit: result.limit,
         totalPages: result.totalPages,
       },
-      ResponseMessages.MAKE.FETCH_SUCCESS
+      ResponseMessages.MAKE.FETCH_SUCCESS,
     );
   }
 
-
-  @ApiBearerAuth('access-token')
+  @ApiBearerAuth("access-token")
   @UseGuards(JwtTokenGuard)
   @Post("/make-delete")
   @ApiOperation({ summary: "Delete a make by ID" })
@@ -175,7 +178,7 @@ export class MmvController {
   })
   async deleteMake(
     @Body() dto: DeleteDto,
-    @Req() req: ExpressRequest
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<null>> {
     const meta = extractMeta(req);
     await this.mmvService.deleteMake(dto, meta);
@@ -183,7 +186,7 @@ export class MmvController {
     return ResponseFactory.success(null, ResponseMessages.MAKE.DELETE_SUCCESS);
   }
 
-  @ApiBearerAuth('access-token')
+  @ApiBearerAuth("access-token")
   @UseGuards(JwtTokenGuard)
   @Post("/model")
   @ApiOperation({ summary: "Create a new model" })
@@ -198,11 +201,12 @@ export class MmvController {
   ): Promise<BaseResponse<VehicleModel>> {
     const meta = extractMeta(req);
     const model = await this.mmvService.createModel(dto, meta);
-    return ResponseFactory.created(model, ResponseMessages.MODEL.CREATE_SUCCESS);
+    return ResponseFactory.created(
+      model,
+      ResponseMessages.MODEL.CREATE_SUCCESS,
+    );
   }
 
-
-  
   @Get("/model/:id")
   @ApiOperation({ summary: "Get a model by ID" })
   @ApiResponse({
@@ -212,14 +216,14 @@ export class MmvController {
   })
   async getModel(
     @Param("id") id: string,
-    @Req() req: ExpressRequest
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<CreateModelDto>> {
     const meta = extractMeta(req);
     const model = await this.mmvService.getModel(id, meta);
     return ResponseFactory.created(model, ResponseMessages.MODEL.FETCH_SUCCESS);
   }
 
-  @ApiBearerAuth('access-token')
+  @ApiBearerAuth("access-token")
   @UseGuards(JwtTokenGuard)
   @Put("/model/:id")
   @ApiOperation({ summary: "Update a model by ID" })
@@ -231,13 +235,16 @@ export class MmvController {
   async updateModel(
     @Param("id") id: string,
     @Body() dto: UpdateModelDto,
-    @Req() req: ExpressRequest
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<CreateModelDto>> {
     const meta = extractMeta(req);
-    const updatedModel = await this.mmvService.updateModel({
-      ...dto,
-      id,
-    }, meta);
+    const updatedModel = await this.mmvService.updateModel(
+      {
+        ...dto,
+        id,
+      },
+      meta,
+    );
     return ResponseFactory.success(updatedModel, "Model updated successfully");
   }
 
@@ -249,16 +256,23 @@ export class MmvController {
     type: BaseResponse<CreateModelDto[]>,
   })
   @Get()
-  async listModels(
-    @Query() query: ListModelFilterDto
-  ): Promise<BaseResponse<{
-    items: any[];
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
-  }>> {
-    const { page, limit, sortBy, sortOrder, dropdown = false, ...filters } = query;
+  async listModels(@Query() query: ListModelFilterDto): Promise<
+    BaseResponse<{
+      items: any[];
+      total: number;
+      page: number;
+      limit: number;
+      totalPages: number;
+    }>
+  > {
+    const {
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+      dropdown = false,
+      ...filters
+    } = query;
 
     // Call the service like listMakes
     const result = await this.mmvService.listModels({
@@ -278,11 +292,11 @@ export class MmvController {
         limit: result.limit,
         totalPages: result.totalPages,
       },
-      ResponseMessages.MODEL.FETCH_SUCCESS
+      ResponseMessages.MODEL.FETCH_SUCCESS,
     );
   }
 
-  @ApiBearerAuth('access-token')
+  @ApiBearerAuth("access-token")
   @UseGuards(JwtTokenGuard)
   @Post("/model-delete")
   @ApiOperation({ summary: "Delete a model by ID" })
@@ -293,7 +307,7 @@ export class MmvController {
   })
   async deleteModel(
     @Body() dto: DeleteDto,
-    @Req() req: ExpressRequest
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<null>> {
     const meta = extractMeta(req);
     await this.mmvService.deleteModel(dto, meta);
@@ -301,7 +315,7 @@ export class MmvController {
   }
 
   // ------------------- VARIANT -------------------
-  @ApiBearerAuth('access-token')
+  @ApiBearerAuth("access-token")
   @UseGuards(JwtTokenGuard)
   @Post("/variant")
   @ApiOperation({ summary: "Create a new variant" })
@@ -312,14 +326,16 @@ export class MmvController {
   })
   async createVariant(
     @Body() dto: CreateVariantDto,
-    @Req() req: ExpressRequest
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<VehicleVariant>> {
     const meta = extractMeta(req);
     const variant = await this.mmvService.createVariant(dto, meta);
-    return ResponseFactory.created(variant, ResponseMessages.VARIANT.CREATE_SUCCESS);
+    return ResponseFactory.created(
+      variant,
+      ResponseMessages.VARIANT.CREATE_SUCCESS,
+    );
   }
 
- 
   @Get("/variant/:id")
   @ApiOperation({ summary: "Get a variant by ID" })
   @ApiResponse({
@@ -329,14 +345,17 @@ export class MmvController {
   })
   async getVariant(
     @Param("id") id: string,
-    @Req() req: ExpressRequest
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<VehicleVariant>> {
     const meta = extractMeta(req);
     const variant = await this.mmvService.getVariant(id, meta);
-    return ResponseFactory.success(variant, ResponseMessages.VARIANT.FETCH_SUCCESS);
+    return ResponseFactory.success(
+      variant,
+      ResponseMessages.VARIANT.FETCH_SUCCESS,
+    );
   }
 
-  @ApiBearerAuth('access-token')
+  @ApiBearerAuth("access-token")
   @UseGuards(JwtTokenGuard)
   @Put("/variant/:id")
   @ApiOperation({ summary: "Update a variant by ID" })
@@ -348,11 +367,17 @@ export class MmvController {
   async updateVariant(
     @Param("id") id: string,
     @Body() dto: UpdateVariantDto,
-    @Req() req: ExpressRequest
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<VehicleVariant>> {
     const meta = extractMeta(req);
-    const updatedVariant = await this.mmvService.updateVariant({ id, ...dto }, meta);
-    return ResponseFactory.success(updatedVariant, ResponseMessages.VARIANT.UPDATE_SUCCESS);
+    const updatedVariant = await this.mmvService.updateVariant(
+      { id, ...dto },
+      meta,
+    );
+    return ResponseFactory.success(
+      updatedVariant,
+      ResponseMessages.VARIANT.UPDATE_SUCCESS,
+    );
   }
   @Get("/variants")
   @ApiOperation({ summary: "List all variants" })
@@ -361,16 +386,23 @@ export class MmvController {
     description: ResponseMessages.VARIANT.FETCH_SUCCESS,
     type: BaseResponse<VehicleVariant[]>,
   })
-  async listVariants(
-    @Query() query: ListVariantsDto
-  ): Promise<BaseResponse<{
-    items: any[];
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
-  }>> {
-    const { page, limit, sortBy, sortOrder, dropdown = false, ...filters } = query;
+  async listVariants(@Query() query: ListVariantsDto): Promise<
+    BaseResponse<{
+      items: any[];
+      total: number;
+      page: number;
+      limit: number;
+      totalPages: number;
+    }>
+  > {
+    const {
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+      dropdown = false,
+      ...filters
+    } = query;
 
     // Call the service like listMakes
     const result = await this.mmvService.listVariants({
@@ -379,7 +411,7 @@ export class MmvController {
       sortBy,
       sortOrder,
       dropdown,
-      ...filters
+      ...filters,
     });
 
     return ResponseFactory.success(
@@ -390,11 +422,11 @@ export class MmvController {
         limit: result.limit,
         totalPages: result.totalPages,
       },
-      ResponseMessages.MODEL.FETCH_SUCCESS
+      ResponseMessages.MODEL.FETCH_SUCCESS,
     );
   }
 
-  @ApiBearerAuth('access-token')
+  @ApiBearerAuth("access-token")
   @UseGuards(JwtTokenGuard)
   @Post("/variant-delete")
   @ApiOperation({ summary: "Delete variants by IDs" })
@@ -405,11 +437,14 @@ export class MmvController {
   })
   async deleteVariant(
     @Body() dto: DeleteDto,
-    @Req() req: ExpressRequest
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<null>> {
     const meta = extractMeta(req);
     await this.mmvService.deleteVariant(dto, meta);
-    return ResponseFactory.success(null, ResponseMessages.VARIANT.DELETE_SUCCESS);
+    return ResponseFactory.success(
+      null,
+      ResponseMessages.VARIANT.DELETE_SUCCESS,
+    );
   }
 
   @Get("parse")
@@ -419,13 +454,12 @@ export class MmvController {
   @ApiResponse({ status: 200, type: BaseResponse<ParseVehicleResponseDto> })
   async parse(
     @Query("query") query: string,
-    @Query("top_k") topK?: string
+    @Query("top_k") topK?: string,
   ): Promise<BaseResponse<ParseVehicleResponseDto>> {
     const top_k_number = topK ? parseInt(topK, 10) : 1;
 
     const response: ParseVehicleResponseDto =
       await this.mmvService.parseVehicle(query, top_k_number);
-
 
     return ResponseFactory.success(response, "Vehicle parsed successfully");
   }

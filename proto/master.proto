@@ -250,9 +250,9 @@ message VehicleBodyType {
   int32 totalPages = 3;  
   int32 currentPage = 4;
   }
-message CreateMakeRequest { string name = 1; optional string logo = 2; bool isActive = 3;  RequestMetadata meta =4;}
+message CreateMakeRequest { string name = 1; optional string logo = 2; bool isActive = 3;  RequestMetadata meta =4; string motorCategoryId=5;}
 message GetMakeRequest { string id = 1;  RequestMetadata meta =2;}
-message UpdateMakeRequest {optional string id = 1;optional string name = 2;optional string logo = 3; optional bool isActive = 4;optional  bool isDeleted = 5; optional RequestMetadata meta =6; }
+message UpdateMakeRequest {optional string id = 1;optional string name = 2;optional string logo = 3; optional bool isActive = 4;optional  bool isDeleted = 5; optional RequestMetadata meta =6; string motorCategoryId=7; }
 message DeleteMakeRequest { string ids = 1;   RequestMetadata meta =2;}
 
 message CreateModelRequest { string name = 1; string motorCategoryId = 2; string motorMakeId = 3; bool isActive = 4;  RequestMetadata meta =5;}
@@ -281,6 +281,12 @@ message ListVariantRequest {
  optional string bodyTypeId=14;
  optional string bodyStyleId=15;
 }
+
+message CategoryResponse {
+  string id = 1;
+  string keyName = 2;
+  bool isActive = 3;
+}
 message MakeResponse {
   string id = 1;
   string name = 2;
@@ -288,6 +294,8 @@ message MakeResponse {
   bool isActive = 4;
   string createdAt = 5;
   string updatedAt = 6;
+  string motorCategoryId = 7;
+  CategoryResponse motorCategory = 8;
 }
 message ListModelRequest {
  optional int32 page = 1;
@@ -311,12 +319,6 @@ message ModelResponse { string id = 1;  string name = 2; string motorCategoryId 
    int32 total = 2;
   int32 page = 3;
   int32 limit = 4;
-}
-
-message CategoryResponse {
-  string id = 1;
-  string keyName = 2;
-  bool isActive = 3;
 }
 
 message VariantResponse {
@@ -370,6 +372,7 @@ optional  string sortBy = 7;
 optional  string sortOrder = 8;
 optional  string searchTerm = 9;
 optional  bool dropdown = 10;
+optional string motorCategoryId=11;
 }
 
 message ListMakesResponse {

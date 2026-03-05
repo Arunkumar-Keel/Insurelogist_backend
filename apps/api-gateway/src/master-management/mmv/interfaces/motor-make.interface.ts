@@ -2,9 +2,11 @@ export interface VehicleMake {
   id: string;
   name: string;
   logo?: string;
+  motorCategoryId?: string;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
+  motorCategory?: any;
 }
 
 export interface Listmakes {
@@ -21,7 +23,9 @@ export interface MakeResponse {
   id: string;
   name: string;
   logo: string;
+  motorCategoryId?: string;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+  motorCategory?: any;
 }

@@ -2,13 +2,15 @@ export interface VehicleMake {
   iplMakeId: string;
   name: string;
   logo?: string;  
+  motorCategoryId?: string;
   active: boolean;
 }
 
 export interface MotorMake {
   id: string;                  
   name?: string; 
-  logo?: string;                
+  logo?: string;       
+  motorCategoryId?: string;         
   isActive: boolean;          
   isDeleted: boolean;          
   createdBy?: string;          
