@@ -210,6 +210,9 @@ services:
       - NODE_ENV=development
       - LOCAL=false
       - NODE_OPTIONS=--max-old-space-size=768 --abort-on-uncaught-exception
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
     networks:
       - ipl-net
     mem_limit: 1g

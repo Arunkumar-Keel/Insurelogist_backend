@@ -15,11 +15,12 @@ export class VaanhanController {
   async getVaahanByVehicleNo(
     data: { vehicleno: string } & { meta?: any },
   ) {
+    console.log(data.vehicleno,"vehicleno")
     const result = await this.vaahanService.getByVehicleNo(
       data.vehicleno,
       data.meta,
     );
-
+console.log(result,"result")
     return result;
   }
 }

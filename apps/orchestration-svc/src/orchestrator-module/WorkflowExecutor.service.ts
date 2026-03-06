@@ -340,16 +340,31 @@ private areDependenciesSatisfied(
 
   for (const dependency of step.dependencies) {
 
-    // 1️⃣ Ensure dependency belongs to same insurer
+    // Skip cross-insurer dependencies
     if (
       dependency.iRegistryId &&
       dependency.iRegistryId !== workflowInstance.iRegistryId
     ) {
-      continue; // Ignore cross-insurer dependency
+      continue;
     }
 
-    // 2️⃣ Ensure dependency step completed
-    if (!completedSteps.has(dependency.stepCode)) {
+    // ✅ FIX: use dependsOnStep.stepCode not dependency.stepCode
+    const dependsOnStepCode = dependency.dependsOnStep?.stepCode;
+
+    if (!dependsOnStepCode) {
+      this.logger.warn('Dependency missing dependsOnStep.stepCode - skipping', {
+        stepCode: step.stepCode,
+        dependencyId: dependency.id,
+      });
+      continue;
+    }
+
+    if (!completedSteps.has(dependsOnStepCode)) {
+      this.logger.warn('Dependency not yet completed', {
+        step: step.stepCode,
+        waitingFor: dependsOnStepCode,
+        completedSoFar: [...completedSteps.keys()],
+      });
       return false;
     }
   }
@@ -360,42 +375,44 @@ private areDependenciesSatisfied(
    * Group consecutive steps with isParallel=true together into batches
    */
   private groupStepsForParallelExecution(steps: any[]): any[][] {
-    if (!steps || steps.length === 0) {
-      return [];
-    }
+  if (!steps || steps.length === 0) return [];
 
-    const batches: any[][] = [];
-    let currentBatch: any[] = [];
-    let currentBatchIsParallel: boolean | null = null;
+  const batches: any[][] = [];
+  let parallelBatch: any[] = [];
 
-    for (let i = 0; i < steps.length; i++) {
-      const step = steps[i];
-      const isParallel = step.isParallel ?? false;
+  for (const step of steps) {
+    const isParallel = step.isParallel ?? false;
 
-      // First step - start a new batch
-      if (currentBatch.length === 0) {
-        currentBatch.push(step);
-        currentBatchIsParallel = isParallel;
+    if (isParallel) {
+      // Collect parallel steps together
+      parallelBatch.push(step);
+    } else {
+      // Flush any accumulated parallel batch first
+      if (parallelBatch.length > 0) {
+        batches.push(parallelBatch);
+        parallelBatch = [];
       }
-      // Same parallel mode - add to current batch
-      else if (isParallel === currentBatchIsParallel) {
-        currentBatch.push(step);
-      }
-      // Different parallel mode - close current batch and start new one
-      else {
-        batches.push(currentBatch);
-        currentBatch = [step];
-        currentBatchIsParallel = isParallel;
-      }
+      // Each sequential step is its own solo batch
+      batches.push([step]);
     }
-
-    // Add the last batch
-    if (currentBatch.length > 0) {
-      batches.push(currentBatch);
-    }
-
-    return batches;
   }
+
+  // Flush remaining parallel batch
+  if (parallelBatch.length > 0) {
+    batches.push(parallelBatch);
+  }
+
+  this.logger.debug('Grouped steps into batches', {
+    totalBatches: batches.length,
+    batches: batches.map((b, i) => ({
+      batchIndex: i,
+      isParallel: b.length > 1 || (b[0]?.isParallel ?? false),
+      steps: b.map(s => s.stepCode)
+    }))
+  });
+
+  return batches;
+}
 // private groupStepsForParallelExecution(steps: any[]): any[][] {
 //   if (!steps || steps.length === 0) return [];
 
@@ -738,22 +755,25 @@ const stepInstances = await Promise.all(
    * Update step instance with result
    */
   private async updateStepInstance(stepInstanceId: string, result: any) {
-    try {
-      await this.prisma.workflowStepInstance.update({
-        where: { id: stepInstanceId },
-        data: {
-          stepStatus: result.success ? 'completed' : 'failed',
-          outputData: result.outputData || undefined,
-          errorMessage: result.error?.message || null,
-          completedAt: new Date()
-        }
-      });
-    } catch (error) {
-      this.logger.error('Failed to update step instance', {
-        stepInstanceId,
-        error: error.message
-      });
-      // Don't throw - this is cleanup
-    }
+  try {
+
+    const isSuccess = result.success && result?.metadata?.statusCode < 400;
+
+    await this.prisma.workflowStepInstance.update({
+      where: { id: stepInstanceId },
+      data: {
+        stepStatus: isSuccess ? 'completed' : 'failed',
+        outputData: result.outputData ?? undefined,
+        errorMessage: !isSuccess ? result?.outputData?.message : null,
+        completedAt: new Date()
+      }
+    });
+
+  } catch (error) {
+    this.logger.error('Failed to update step instance', {
+      stepInstanceId,
+      error: error.message
+    });
   }
+}
 }

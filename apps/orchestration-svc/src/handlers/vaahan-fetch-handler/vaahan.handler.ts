@@ -120,6 +120,7 @@ async handleWorkstep(data: any) {
             if (!vehicle) {
                 return null;
             }
+            console.log(vehicle,"vehiclenovehicleno")
             return vehicle;
         } catch (error) {
             throw error;
