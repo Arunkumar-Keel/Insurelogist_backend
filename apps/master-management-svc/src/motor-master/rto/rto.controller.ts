@@ -15,7 +15,6 @@ export class RtoController {
 
   @GrpcMethod('MasterManagementService', 'GetRTO')
   async getRTO(data: { id: string ;meta?: any}) {
-    console.log(data,"jnnjnjnjjn")
     const rto = await this.rtoService.getRTO(data.id,data.meta);
     return rto;
   }

@@ -329,7 +329,6 @@ export class MmvService {
         where.motorCategoryId = filters.motorCategoryId;
       }
 
-      console.log(filters, "sdjfhvbs")
 
       const queryOptions = buildQueryOptions({
         entityName: "motorMake",

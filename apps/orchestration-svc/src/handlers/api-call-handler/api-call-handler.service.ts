@@ -1,5 +1,4 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { PrismaService } from "../../prisma/prisma.service";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import {
   ApiCallExecutionResult,
@@ -27,6 +26,7 @@ export class ApiCallHandler implements IApiCallHandler {
     private readonly httpClient: HttpClientService,
     private readonly grpcValidation: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
+    
   ) {
   }
 
@@ -84,6 +84,7 @@ const workflowInstanceId =
         ? await this.resolveKeyValueName(apiEndpoint.authTypeId)
         : undefined;
 
+
       // console.log("workFlowInPutworkFlowInPut", workFlowInPut);
 
       // Step 5: Transform Request
@@ -120,7 +121,6 @@ const workflowInstanceId =
         apiEndpoint.retryPolicy,
         protocolName,
         authTypeName,
-        
       );
 
       // console.log('responseresponseresponse', response);

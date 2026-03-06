@@ -100,7 +100,6 @@ export class StatusService {
     const response : any = await firstValueFrom(
       this.grpcService.getWorkflowResult(payload),
     );
-
     // return {
     //   workflowInstanceId: response.workflowInstanceId,
     //   workflowStatus: response.workflowStatus,
@@ -121,7 +120,9 @@ export class StatusService {
   stepResults: response.stepResultsJson
     ? JSON.parse(response.stepResultsJson)
     : [],
-
+completeResults: response.completedStepOutputsJson 
+    ? JSON.parse(response.completedStepOutputsJson )
+    : [],
   error: response.errorJson
     ? JSON.parse(response.errorJson)
     : null,

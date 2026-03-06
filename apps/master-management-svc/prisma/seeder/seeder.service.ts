@@ -22,6 +22,27 @@ export class MasterSeederService extends BaseSeederService {
       } catch (err) {
         this.logger.error(`Seeder error → ${moduleName}`, err);
         skipped++;
+          this.logger.error({
+        msg: `Seeder error → ${moduleName}`,
+        error: {
+          message: err.message,
+          stack: err.stack,
+          code: err.code,
+          meta: err.meta,
+          // For Prisma errors
+          cause: err.cause,
+          // For PostgreSQL errors
+          detail: err.detail,
+          constraint: err.constraint,
+          table: err.table,
+          column: err.column,
+          data: row // Log the problematic data
+        }
+      });
+      console.error(`[${moduleName}] Failed to insert:`, {
+        error: err.message,
+        row: row // This will show you which row is causing the issue
+      }); 
       }
     }
 

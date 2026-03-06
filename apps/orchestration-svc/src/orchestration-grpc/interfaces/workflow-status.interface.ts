@@ -153,6 +153,8 @@ export class GetWorkflowResultResponseGrpc {
   stepResultsJson?: string;
   errorJson?: string;
   metadataJson: string;
+    completedStepOutputsJson ?:string;
+
 }
 
 export class GetWorkflowStepResultRequest {

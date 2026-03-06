@@ -126,70 +126,80 @@ export class MappingHandler {
   //   return output;
   // }
   async applyMappings(
-  internalData: any,
-  mappingRes: any[],
-  fieldDicts: any[]
-) {
-  const output: any = {};
-  const fieldDictMap = new Map<string, any>();
-  // Map fieldId → fieldDict
-  for (const fd of fieldDicts) fieldDictMap.set(fd.id, fd);
+    internalData: any,
+    mappingRes: any[],
+    fieldDicts: any[]
+  ) {
+    const output: any = {};
+    const fieldDictMap = new Map<string, any>();
 
-  for (const record of mappingRes) {
-    const { fieldId, externalFieldPath, transformFnId, mappingConfig } = record;
-    if (!externalFieldPath) continue;
+    for (const fd of fieldDicts) fieldDictMap.set(fd.id, fd);
 
-    const targetPath = externalFieldPath;
+    for (const record of mappingRes) {
+      const { fieldId, externalFieldPath, transformFnId, mappingConfig } = record;
+      if (!externalFieldPath) continue;
 
-    // Extract value dynamically from internalData
-//     let value: any = undefined;
-//     if (fieldId) {
-//       const fieldDict = fieldDictMap.get(fieldId);
-//       if (fieldDict) {
-//         // Look for flat key first (fieldDict.name)
-//         // value = internalData[fieldDict.name];
-// value = internalData[fieldDict.name];
+      const targetPath = externalFieldPath;
+      let value: any = undefined;
 
+      if (fieldId) {
+        // ✅ fieldId is present: resolve value ONLY from the mapped fieldDict.name key
+        // This is a deliberate mapping — do NOT fallback to path or recursive search
+        const fieldDict = fieldDictMap.get(fieldId);
+        if (fieldDict?.name) {
+          value = internalData[fieldDict.name];
+        }
+        // If fieldDict or fieldDict.name is missing, value stays undefined (intentional)
+      } else {
+        // ✅ No fieldId: resolve by externalFieldPath first (e.g. "root.arul" → internalData.root.arul)
+        value = this.extractValueByPath(internalData, externalFieldPath);
 
-//         // If not found, fallback to recursive search in internalData
-//         if (value === undefined || value === null) {
-//           const lastKey = targetPath.split(".").at(-1) || "";
-//           value = this.findValueRecursive(internalData, lastKey);
-//         }
-//       }
-//     }
-let value: any = undefined;
+        // ✅ Only if path-based lookup fails, fall back to recursive key search
+        // This scoped fallback avoids bleeding values across unrelated fields
+        if (value === undefined || value === null) {
+          const lastKey = externalFieldPath.split(".").at(-1) || "";
+          value = this.findValueRecursive(internalData, lastKey);
+        }
+      }
 
-value = this.extractValue(internalData, externalFieldPath);
-
-if ((value === undefined || value === null) && fieldId) {
-  const fieldDict = fieldDictMap.get(fieldId);
-  if (fieldDict?.name) {
-    value = internalData[fieldDict.name];
-  }
-}
-
-if (value === undefined || value === null) {
-  const lastKey = externalFieldPath.split(".").at(-1) || "";
-  value = this.findValueRecursive(internalData, lastKey);
-}
-    value = await resolveBySourceType(value, mappingConfig, this.grpcService, this.validator, targetPath,internalData);
-    // Apply transform function if configured
-    if (transformFnId) {
-      const fnResp: any = await this.grpcService.verify(
-        "api_engine",
-        "getTransformFnDictionary",
-        { id: transformFnId },
-        "TransformFnDictionary",
-        { returnData: true }
+      // Resolve by source type (e.g. static, dynamic, generated values)
+      value = await resolveBySourceType(
+        value,
+        mappingConfig,
+        this.grpcService,
+        this.validator,
+        targetPath,
+        internalData
       );
-      if (fnResp?.code) value = await this.dataTransformer.transform(value, fnResp.code, {});
+
+      // Apply transform function if configured
+      if (transformFnId) {
+        const fnResp: any = await this.grpcService.verify(
+          "api_engine",
+          "getTransformFnDictionary",
+          { id: transformFnId },
+          "TransformFnDictionary",
+          { returnData: true }
+        );
+        if (fnResp?.code) {
+          value = await this.dataTransformer.transform(value, fnResp.code, {});
+        }
+      }
+
+      this.setNestedValue(output, targetPath, value ?? "");
     }
-    // Set nested value dynamically in output
-    this.setNestedValue(output, targetPath, value ?? "");
+
+    return output;
   }
 
-  return output;
-}
+private extractValueByPath(internalData: any, externalFieldPath: string): any {
+    let value = getValue(internalData, externalFieldPath);
+    if (value !== undefined) return value;
 
+    const normalizedPath = normalizeFieldPath(externalFieldPath, internalData);
+    value = getValue(internalData, normalizedPath);
+    if (value !== undefined) return value;
+
+    return undefined;
+  }
 }

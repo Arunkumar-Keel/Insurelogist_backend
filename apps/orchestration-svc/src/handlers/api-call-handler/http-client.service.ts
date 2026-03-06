@@ -17,7 +17,8 @@ export class HttpClientService {
   private xmlParser: XMLParser;
   private xmlBuilder: XMLBuilder;
 
-  constructor(private readonly grpcValidation: DynamicGrpcValidationService) {
+  constructor(private readonly grpcValidation: DynamicGrpcValidationService,
+  ) {
     // Initialize XML parser with optimized settings
     this.xmlParser = new XMLParser({
       ignoreAttributes: false,
@@ -290,7 +291,7 @@ export class HttpClientService {
       operation.pathTemplate,
       data,
     );
-    const headers = this.buildHeaders(endpoint, operation, authTypeName);
+    const headers = await this.buildHeaders(endpoint, operation);  // ✅ add await
     const method = (
       await this.resolveKeyValueName(operation.httpMethodId || "POST")
     ).toUpperCase();
@@ -425,7 +426,7 @@ export class HttpClientService {
 
     // console.log("SOAP Request Envelope:", soapEnvelope);
 
-    const baseHeaders = this.buildHeaders(endpoint, operation, authTypeName);
+    const baseHeaders = await this.buildHeaders(endpoint, operation);
     delete baseHeaders["Content-Type"];
 
     // console.log("SOAP Request Headers:", {
@@ -591,7 +592,7 @@ export class HttpClientService {
       const response = await axios.post(endpoint.endpointUrl, graphqlQuery, {
         headers: {
           "Content-Type": "application/json",
-          ...this.buildHeaders(endpoint, operation, authTypeName),
+          ...this.buildHeaders(endpoint, operation),
         },
         timeout: endpoint.timeoutMs || 30000,
         validateStatus: () => true,
@@ -904,216 +905,216 @@ export class HttpClientService {
   /**
    * Parse SOAP XML response to JSON object
    */
- private parseSoapResponseToJson(xml: string): Record<string, any> {
-  try {
-    this.logger.debug("Parsing SOAP response", {
-      xmlLength: xml.length,
-      xmlPreview: xml.substring(0, 200),
-    });
-
-    // Parse outer SOAP XML to JSON
-    const parsed = this.xmlParser.parse(xml);
-
-    // console.log("=== SOAP RESPONSE PARSING DEBUG ===");
-    // console.log("Parsed keys:", Object.keys(parsed));
-
-    // Find SOAP Envelope
-    let envelope = null;
-    for (const key of Object.keys(parsed)) {
-      if (key === "Envelope" || key.endsWith(":Envelope")) {
-        envelope = parsed[key];
-        break;
-      }
-    }
-
-    if (!envelope) {
-      this.logger.error("SOAP envelope not found", {
-        availableKeys: Object.keys(parsed),
+  private parseSoapResponseToJson(xml: string): Record<string, any> {
+    try {
+      this.logger.debug("Parsing SOAP response", {
+        xmlLength: xml.length,
+        xmlPreview: xml.substring(0, 200),
       });
-      ResponseFactory.internalError("Invalid SOAP response: No envelope found");
-    }
 
-    // Find SOAP Body
-    let body = null;
-    for (const key of Object.keys(envelope)) {
-      if (key === "Body" || key.endsWith(":Body")) {
-        body = envelope[key];
-        break;
+      // Parse outer SOAP XML to JSON
+      const parsed = this.xmlParser.parse(xml);
+
+      // console.log("=== SOAP RESPONSE PARSING DEBUG ===");
+      // console.log("Parsed keys:", Object.keys(parsed));
+
+      // Find SOAP Envelope
+      let envelope = null;
+      for (const key of Object.keys(parsed)) {
+        if (key === "Envelope" || key.endsWith(":Envelope")) {
+          envelope = parsed[key];
+          break;
+        }
       }
-    }
 
-    if (!body) {
-      this.logger.error("SOAP body not found");
-      ResponseFactory.internalError("Invalid SOAP response: No body found");
-    }
-
-    // Check for SOAP Fault
-    let fault: any = null;
-    for (const key of Object.keys(body)) {
-      if (key === "Fault" || key.endsWith(":Fault")) {
-        fault = body[key];
-        break;
+      if (!envelope) {
+        this.logger.error("SOAP envelope not found", {
+          availableKeys: Object.keys(parsed),
+        });
+        ResponseFactory.internalError("Invalid SOAP response: No envelope found");
       }
-    }
 
-    if (fault) {
-      const faultCode =
-        (typeof fault.faultcode === "object"
-          ? fault.faultcode["#text"]
-          : fault.faultcode) ||
-        (typeof fault.Code === "object" ? fault.Code["#text"] : fault.Code) ||
-        "UNKNOWN";
+      // Find SOAP Body
+      let body = null;
+      for (const key of Object.keys(envelope)) {
+        if (key === "Body" || key.endsWith(":Body")) {
+          body = envelope[key];
+          break;
+        }
+      }
 
-      const faultString =
-        (typeof fault.faultstring === "object"
-          ? fault.faultstring["#text"]
-          : fault.faultstring) ||
-        (typeof fault.Reason === "object"
-          ? fault.Reason["#text"]
-          : fault.Reason) ||
-        "Unknown SOAP fault";
+      if (!body) {
+        this.logger.error("SOAP body not found");
+        ResponseFactory.internalError("Invalid SOAP response: No body found");
+      }
+
+      // Check for SOAP Fault
+      let fault: any = null;
+      for (const key of Object.keys(body)) {
+        if (key === "Fault" || key.endsWith(":Fault")) {
+          fault = body[key];
+          break;
+        }
+      }
+
+      if (fault) {
+        const faultCode =
+          (typeof fault.faultcode === "object"
+            ? fault.faultcode["#text"]
+            : fault.faultcode) ||
+          (typeof fault.Code === "object" ? fault.Code["#text"] : fault.Code) ||
+          "UNKNOWN";
+
+        const faultString =
+          (typeof fault.faultstring === "object"
+            ? fault.faultstring["#text"]
+            : fault.faultstring) ||
+          (typeof fault.Reason === "object"
+            ? fault.Reason["#text"]
+            : fault.Reason) ||
+          "Unknown SOAP fault";
+
+        return {
+          success: false,
+          error: {
+            type: "SOAP_FAULT",
+            code: faultCode,
+            message: faultString,
+            details: fault.detail || fault.Detail,
+          },
+        };
+      }
+
+      // Find response element
+      const responseKey = Object.keys(body).find((key) => {
+        if (key.startsWith("@_")) return false;
+        if (key.toLowerCase().includes("fault")) return false;
+        return true;
+      });
+
+      if (!responseKey) {
+        this.logger.warn("No response element found in SOAP body");
+        return {};
+      }
+
+      const responseData = body[responseKey];
+
+      // Clean parsed XML (remove @ attributes)
+      let cleanedResponse =
+        typeof responseData === "object" && responseData !== null
+          ? this.cleanParsedXml(responseData)
+          : { value: responseData };
+
+      // console.log("cleanedResponse (before inner XML parsing):", cleanedResponse);
+
+      // **NEW: Parse inner XML strings to JSON**
+      cleanedResponse = this.parseInnerXmlStrings(cleanedResponse);
+
+      // console.log("SOAP Parsed JSON Response:", JSON.stringify(cleanedResponse, null, 2));
+
+      return cleanedResponse;
+    } catch (error) {
+      this.logger.error("Failed to parse SOAP response", {
+        error: error.message,
+        stack: error.stack,
+      });
 
       return {
         success: false,
         error: {
-          type: "SOAP_FAULT",
-          code: faultCode,
-          message: faultString,
-          details: fault.detail || fault.Detail,
+          type: "PARSE_ERROR",
+          code: "XML_PARSE_FAILED",
+          message: error.message,
+          details: {
+            errorType: error.name,
+            xmlPreview: xml.substring(0, 500),
+          },
         },
       };
     }
-
-    // Find response element
-    const responseKey = Object.keys(body).find((key) => {
-      if (key.startsWith("@_")) return false;
-      if (key.toLowerCase().includes("fault")) return false;
-      return true;
-    });
-
-    if (!responseKey) {
-      this.logger.warn("No response element found in SOAP body");
-      return {};
-    }
-
-    const responseData = body[responseKey];
-
-    // Clean parsed XML (remove @ attributes)
-    let cleanedResponse =
-      typeof responseData === "object" && responseData !== null
-        ? this.cleanParsedXml(responseData)
-        : { value: responseData };
-
-    // console.log("cleanedResponse (before inner XML parsing):", cleanedResponse);
-
-    // **NEW: Parse inner XML strings to JSON**
-    cleanedResponse = this.parseInnerXmlStrings(cleanedResponse);
-
-    // console.log("SOAP Parsed JSON Response:", JSON.stringify(cleanedResponse, null, 2));
-
-    return cleanedResponse;
-  } catch (error) {
-    this.logger.error("Failed to parse SOAP response", {
-      error: error.message,
-      stack: error.stack,
-    });
-
-    return {
-      success: false,
-      error: {
-        type: "PARSE_ERROR",
-        code: "XML_PARSE_FAILED",
-        message: error.message,
-        details: {
-          errorType: error.name,
-          xmlPreview: xml.substring(0, 500),
-        },
-      },
-    };
   }
-}
-/**
- * Recursively parse any inner XML strings to JSON objects
- */
-private parseInnerXmlStrings(obj: any): any {
-  if (typeof obj === "string") {
-    // Check if this string is XML (plain or HTML-encoded)
-    if (this.looksLikeXml(obj)) {
-      try {
-        // Decode HTML entities if present
-        const decodedXml = this.decodeHtmlEntities(obj);
-        
-        // console.log("🔍 Detected inner XML string, parsing...");
-        // console.log("Original:", obj.substring(0, 100));
-        // console.log("Decoded:", decodedXml.substring(0, 100));
-        
-        // Parse the inner XML
-        const parsedInnerXml = this.xmlParser.parse(decodedXml);
-        
-        // Clean and recursively parse
-        const cleaned = this.cleanParsedXml(parsedInnerXml);
-        const result = this.parseInnerXmlStrings(cleaned);
-        
-        // console.log("✅ Parsed inner XML:", JSON.stringify(result, null, 2));
-        
-        return result;
-      } catch (error) {
-        console.warn("⚠️ Failed to parse inner XML, returning as string:", error.message);
-        return obj; // Return original string if parsing fails
+  /**
+   * Recursively parse any inner XML strings to JSON objects
+   */
+  private parseInnerXmlStrings(obj: any): any {
+    if (typeof obj === "string") {
+      // Check if this string is XML (plain or HTML-encoded)
+      if (this.looksLikeXml(obj)) {
+        try {
+          // Decode HTML entities if present
+          const decodedXml = this.decodeHtmlEntities(obj);
+
+          // console.log("🔍 Detected inner XML string, parsing...");
+          // console.log("Original:", obj.substring(0, 100));
+          // console.log("Decoded:", decodedXml.substring(0, 100));
+
+          // Parse the inner XML
+          const parsedInnerXml = this.xmlParser.parse(decodedXml);
+
+          // Clean and recursively parse
+          const cleaned = this.cleanParsedXml(parsedInnerXml);
+          const result = this.parseInnerXmlStrings(cleaned);
+
+          // console.log("✅ Parsed inner XML:", JSON.stringify(result, null, 2));
+
+          return result;
+        } catch (error) {
+          console.warn("⚠️ Failed to parse inner XML, returning as string:", error.message);
+          return obj; // Return original string if parsing fails
+        }
       }
+      return obj;
     }
+
+    if (Array.isArray(obj)) {
+      return obj.map((item) => this.parseInnerXmlStrings(item));
+    }
+
+    if (obj !== null && typeof obj === "object") {
+      const result: any = {};
+      for (const [key, value] of Object.entries(obj)) {
+        result[key] = this.parseInnerXmlStrings(value);
+      }
+      return result;
+    }
+
     return obj;
   }
 
-  if (Array.isArray(obj)) {
-    return obj.map((item) => this.parseInnerXmlStrings(item));
-  }
+  /**
+   * Check if a string looks like XML
+   */
+  private looksLikeXml(str: string): boolean {
+    if (typeof str !== "string") return false;
 
-  if (obj !== null && typeof obj === "object") {
-    const result: any = {};
-    for (const [key, value] of Object.entries(obj)) {
-      result[key] = this.parseInnerXmlStrings(value);
+    const trimmed = str.trim();
+
+    // Check for HTML-encoded XML: &lt;Root&gt; or &lt;root&gt;
+    if (trimmed.includes("&lt;") && trimmed.includes("&gt;")) {
+      return true;
     }
-    return result;
+
+    // Check for plain XML: <Root> or <root>
+    if (trimmed.startsWith("<") && trimmed.endsWith(">")) {
+      return true;
+    }
+
+    return false;
   }
 
-  return obj;
-}
 
-/**
- * Check if a string looks like XML
- */
-private looksLikeXml(str: string): boolean {
-  if (typeof str !== "string") return false;
-  
-  const trimmed = str.trim();
-  
-  // Check for HTML-encoded XML: &lt;Root&gt; or &lt;root&gt;
-  if (trimmed.includes("&lt;") && trimmed.includes("&gt;")) {
-    return true;
+  /**
+   * Decode HTML entities in a string
+   */
+  private decodeHtmlEntities(str: string): string {
+    return str
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&")
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&apos;/g, "'");
   }
-  
-  // Check for plain XML: <Root> or <root>
-  if (trimmed.startsWith("<") && trimmed.endsWith(">")) {
-    return true;
-  }
-  
-  return false;
-}
-
-
-/**
- * Decode HTML entities in a string
- */
-private decodeHtmlEntities(str: string): string {
-  return str
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&apos;/g, "'");
-}
 
 
   /**
@@ -1192,110 +1193,335 @@ private decodeHtmlEntities(str: string): string {
     return url;
   }
 
-  private buildHeaders(
+  // private async buildHeaders(
+  //   endpoint: ApiEndpointConfig,
+  //   operation: ApiOperationConfig,
+  //   authTypeName?: string,
+  // ): Promise<Record<string, string>> {
+  //   const headers: Record<string, string> = {
+  //     "User-Agent": "WorkflowEngine/1.0",
+  //   };
+
+  //   if (operation.headersConfig) {
+  //     if (typeof operation.headersConfig === "object" && !Array.isArray(operation.headersConfig)) {
+  //       Object.entries(operation.headersConfig).forEach(([key, value]) => {
+  //         if (value !== null && value !== undefined) headers[key] = String(value);
+  //       });
+  //     } else if (typeof operation.headersConfig === "string") {
+  //       try {
+  //         const parsed = JSON.parse(operation.headersConfig);
+  //         if (typeof parsed === "object") {
+  //           Object.entries(parsed).forEach(([key, value]) => {
+  //             if (value !== null && value !== undefined) headers[key] = String(value);
+  //           });
+  //         }
+  //       } catch (error) {
+  //         this.logger.warn("Failed to parse headersConfig", { error: error.message });
+  //       }
+  //     }
+  //   }
+
+  //   if (!headers["Content-Type"]) {
+  //     headers["Content-Type"] = "application/json";
+  //   }
+
+  //   const authConfig = this.normalizeAuthConfig(endpoint.authConfig);
+  //   if (!authConfig || !authTypeName) return headers;
+
+  //   const authType = authTypeName.toLowerCase();
+  //   console.log(authType, "authType");
+
+  //   switch (authType) {
+  //     case "bearer": {
+  //       if (!authConfig.token) {
+  //         ResponseFactory.validationError(
+  //           [
+  //             {
+  //               code: "AUTH_TOKEN_MISSING",
+  //               message: "Bearer token is required",
+  //             },
+  //           ],
+  //           "Invalid authentication configuration",
+  //         );
+  //       }
+  //       headers["Authorization"] = `Bearer ${authConfig.token}`;
+  //       break;
+  //     }
+
+  //     case "basic": {
+  //       if (!authConfig.username || !authConfig.password) {
+  //         ResponseFactory.validationError(
+  //           [{ code: "AUTH_CREDENTIALS_MISSING", message: "Username and password are required" }],
+  //           "Invalid authentication configuration for basic auth",
+  //         );
+  //       }
+  //       const credentials = Buffer.from(
+  //         `${authConfig.username}:${authConfig.password}`,
+  //       ).toString("base64");
+  //       headers["Authorization"] = `Basic ${credentials}`;
+  //       break;
+  //     }
+
+  //     case "api_key": {
+  //       if (!authConfig.apiKey) {
+  //         ResponseFactory.validationError(
+  //           [{ code: "API_KEY_MISSING", message: "API key is required" }],
+  //           "Invalid authentication configuration",
+  //         );
+  //       }
+  //       const headerName = authConfig.headerName || "X-API-Key";
+  //       headers[headerName] = authConfig.apiKey;
+  //       break;
+  //     }
+
+  //     default:
+  //       this.logger.warn(`Unknown authentication type: ${authType}`);
+  //   }
+
+  //   return headers;
+  // }
+  //   private async buildHeaders(endpoint: any, operation: any) {
+  //     const headers: Record<string, string> = {
+  //       "Content-Type": "application/json",
+  //       ...(operation.headers || {}),
+  //     };
+
+  //     const authData = await this.getAuthToken(endpoint);
+
+  //     if (authData) {
+  //       headers[authData.headerName] = authData.value;
+  //     }
+  // console.log(headers,"headersssss")
+  //     return headers;
+  //   }
+  private async buildHeaders(
     endpoint: ApiEndpointConfig,
     operation: ApiOperationConfig,
-    authTypeName?: string,
-  ): Record<string, string> {
+  ): Promise<Record<string, string>> {
+
     const headers: Record<string, string> = {
-      "User-Agent": "WorkflowEngine/1.0",
+      "Content-Type": "application/json",
+      ...(operation.headersConfig || {}),
     };
 
-    if (operation.headersConfig) {
-      if (
-        typeof operation.headersConfig === "object" &&
-        !Array.isArray(operation.headersConfig)
-      ) {
-        Object.entries(operation.headersConfig).forEach(([key, value]) => {
-          if (value !== null && value !== undefined) {
-            headers[key] = String(value);
-          }
-        });
-      } else if (typeof operation.headersConfig === "string") {
-        try {
-          const parsed = JSON.parse(operation.headersConfig);
-          if (typeof parsed === "object") {
-            Object.entries(parsed).forEach(([key, value]) => {
-              if (value !== null && value !== undefined) {
-                headers[key] = String(value);
-              }
-            });
-          }
-        } catch (error) {
-          this.logger.warn("Failed to parse headersConfig", {
-            error: error.message,
-          });
-        }
-      }
+    const authHeaders = await this.getAuthToken(endpoint);
+
+    if (authHeaders) {
+      Object.assign(headers, authHeaders);
     }
 
-    if (!headers["Content-Type"]) {
-      headers["Content-Type"] = "application/json";
-    }
+    this.logger.debug("Final request headers", {
+      headerKeys: Object.keys(headers),
+    });
+
+    return headers;
+  }
+  private tokenCache = new Map<
+    string,
+    { token: string; expiresAt: number; headerName: string }
+  >();
+  private async getAuthToken(
+    endpoint: ApiEndpointConfig,
+  ): Promise<Record<string, string> | null> {
 
     const authConfig = this.normalizeAuthConfig(endpoint.authConfig);
+    if (!authConfig) return null;
 
-    if (!authConfig || !authTypeName) {
-      return headers;
+    const tokenSource = authConfig.tokenSource?.toUpperCase();
+
+    // ===== NONE =====
+    if (!tokenSource || tokenSource === "NONE") {
+      return null;
     }
 
-    const authType = authTypeName.toLowerCase();
+    const cacheKey = `${endpoint.id}_${tokenSource}`;
+    const cached = this.tokenCache.get(cacheKey);
 
-    switch (authType) {
-      case "bearer": {
+    if (cached && cached.expiresAt > Date.now()) {
+      this.logger.debug("Using cached token", { cacheKey });
+      return { [cached.headerName]: cached.token };
+    }
+
+    let token: string;
+    let expiresIn = 3600;
+    let headerName = authConfig.headerName || "Authorization";
+    let scheme = authConfig.scheme || "Bearer";
+
+    switch (tokenSource) {
+
+      // =====================
+      // STATIC
+      // =====================
+      case "STATIC":
+      case "JWT": {
         if (!authConfig.token) {
           ResponseFactory.validationError(
-            [
-              {
-                code: "AUTH_TOKEN_MISSING",
-                message: "Bearer token is required",
-              },
-            ],
-            "Invalid authentication configuration",
+            [{ code: "TOKEN_MISSING", message: "token required" }],
+            "Invalid auth configuration",
           );
         }
-        headers["Authorization"] = `Bearer ${authConfig.token}`;
+        token = authConfig.token;
         break;
       }
 
-      case "basic": {
+      // =====================
+      // ENV
+      // =====================
+      case "ENV": {
+        if (!authConfig.envKey) {
+          ResponseFactory.validationError(
+            [{ code: "ENV_KEY_MISSING", message: "envKey required" }],
+            "Invalid auth configuration",
+          );
+        }
+
+        const envToken = process.env[authConfig.envKey];
+
+        if (!envToken) {
+          ResponseFactory.validationError(
+            [{ code: "ENV_TOKEN_MISSING", message: "ENV token not found" }],
+            "ENV token missing",
+          );
+        }
+
+        token = envToken;
+        break;
+      }
+
+      // =====================
+      // BASIC
+      // =====================
+      case "BASIC": {
         if (!authConfig.username || !authConfig.password) {
           ResponseFactory.validationError(
-            [
-              {
-                code: "AUTH_CREDENTIALS_MISSING",
-                message: "Username and password are required",
-              },
-            ],
-            "Invalid authentication configuration for basic auth",
+            [{ code: "BASIC_CREDENTIALS_MISSING", message: "username/password required" }],
+            "Invalid BASIC configuration",
           );
         }
-        const credentials = Buffer.from(
-          `${authConfig.username}:${authConfig.password}`,
+
+        const encoded = Buffer.from(
+          `${authConfig.username}:${authConfig.password}`
         ).toString("base64");
-        headers["Authorization"] = `Basic ${credentials}`;
+
+        scheme = "Basic";
+        token = encoded;
         break;
       }
 
-      case "api_key": {
+      // =====================
+      // API_KEY
+      // =====================
+      case "API_KEY": {
         if (!authConfig.apiKey) {
           ResponseFactory.validationError(
-            [{ code: "API_KEY_MISSING", message: "API key is required" }],
-            "Invalid authentication configuration",
+            [{ code: "API_KEY_MISSING", message: "apiKey required" }],
+            "Invalid API_KEY configuration",
           );
         }
-        const headerName = authConfig.headerName || "X-API-Key";
-        headers[headerName] = authConfig.apiKey;
+
+        headerName = authConfig.apiKeyHeaderName || "X-API-Key";
+        token = authConfig.apiKey;
+        scheme = ""; // no Bearer prefix
+        break;
+      }
+
+      // =====================
+      // OAUTH2
+      // =====================
+      case "OAUTH2": {
+
+        const axios = require("axios");
+
+        if (!authConfig.tokenUrl) {
+          ResponseFactory.validationError(
+            [{ code: "TOKEN_URL_MISSING", message: "tokenUrl required" }],
+            "Invalid OAuth2 configuration",
+          );
+        }
+
+        const tokenHeaders: Record<string, string> = {
+          ...(authConfig.headers || {}),
+        };
+
+        const tokenBody: Record<string, any> = {
+          grant_type: authConfig.grantType || "client_credentials",
+          ...(authConfig.body || {}),
+        };
+
+        // BASIC auth mode
+        if (authConfig.authMode === "BASIC") {
+          if (!authConfig.basicToken) {
+            ResponseFactory.validationError(
+              [{ code: "BASIC_TOKEN_MISSING", message: "basicToken required" }],
+              "Invalid OAuth2 configuration",
+            );
+          }
+
+          tokenHeaders["Authorization"] = `Basic ${authConfig.basicToken}`;
+        }
+
+        // BODY auth mode
+        if (authConfig.authMode === "BODY") {
+          tokenBody.client_id = authConfig.clientId;
+          tokenBody.client_secret = authConfig.clientSecret;
+        }
+
+        const isForm =
+          tokenHeaders["Content-Type"] ===
+          "application/x-www-form-urlencoded";
+
+        const response = await axios({
+          method: authConfig.method || "POST",
+          url: authConfig.tokenUrl,
+          headers: tokenHeaders,
+          data: isForm
+            ? new URLSearchParams(tokenBody).toString()
+            : tokenBody,
+        });
+
+        const tokenPath = authConfig.tokenPath || "access_token";
+        const expiresPath = authConfig.expiresInPath || "expires_in";
+
+        token = this.getValueByPath(response.data, tokenPath);
+        expiresIn =
+          this.getValueByPath(response.data, expiresPath) || 3600;
+
+        if (!token) {
+          ResponseFactory.internalError(
+            `OAuth2 token not found at path '${tokenPath}'`,
+          );
+        }
+
         break;
       }
 
       default:
-        this.logger.warn(`Unknown authentication type: ${authType}`);
+        this.logger.warn(`Unknown tokenSource: ${tokenSource}`);
+        return null;
     }
 
-    return headers;
-  }
+    const finalToken = scheme
+      ? `${scheme} ${token}`
+      : token;
 
+    // Cache token (5 sec early expiry)
+    this.tokenCache.set(cacheKey, {
+      token: finalToken,
+      expiresAt: Date.now() + expiresIn * 1000 - 5000,
+      headerName,
+    });
+
+    this.logger.debug("Token generated and cached", {
+      tokenSource,
+      headerName,
+      expiresIn,
+    });
+
+    return { [headerName]: finalToken };
+  }
+  private getValueByPath(obj: any, path: string): any {
+    return path.split(".").reduce((acc, key) => acc?.[key], obj);
+  }
   private handleRequestError(error: any, retryCount: number): never {
     const statusCode = error.response?.status;
     const errorMessage = error.response?.data?.message || error.message;

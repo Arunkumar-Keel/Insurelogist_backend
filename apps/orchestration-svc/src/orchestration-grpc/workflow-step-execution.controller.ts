@@ -78,14 +78,15 @@ export class WorkflowStepExecutionController {
   /**
    * Get detailed status
    */
-  @GrpcMethod('OrchestrationService', 'GetStatus')
-  async getStatus(request: GetStatusRequest): Promise<GetStatusResponse> {
-    this.logger.debug('gRPC method invoked: GetStatus', {
-      workflowInstanceId: request.id,
-    });
-
-    return this.workflowStepExecutionService.getDetailedStatus(request);
-  }
+  // @GrpcMethod('OrchestrationService', 'GetStatus')
+  // async getStatus(request: GetStatusRequest): Promise<GetStatusResponse> {
+  //   this.logger.debug('gRPC method invoked: GetStatus', {
+  //     workflowInstanceId: request.id,
+  //   });
+  //   let result=await this.workflowStepExecutionService.getDetailedStatus(request);
+  //   console.log(result,"result")
+  //   return result
+  // }
 
   /**
    * Get current step

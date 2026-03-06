@@ -24,26 +24,41 @@ export class StatusController {
     type: BaseResponse<any>,
   })
   async getStatus(
-    @Param("instanceId") id: string,
-    @Req() req: ExpressRequest
+  @Param("instanceId") id: string,
+  @Req() req: ExpressRequest
+): Promise<BaseResponse<any>> {
 
-  ): Promise<BaseResponse<any>> {
-    const meta = extractMeta(req);
-    const category = await this.statusService.getStatus(id, meta);
-    return ResponseFactory.success({
+  const meta = extractMeta(req);
+  const category = await this.statusService.getStatus(id, meta);
+
+  const parseJSON = (data: any) => {
+    if (typeof data !== "string") return data;
+    try {
+      return JSON.parse(data);
+    } catch {
+      return data;
+    }
+  };
+
+  return ResponseFactory.success(
+    {
       ...category,
+
+      steps: category.steps?.map((step) => ({
+        ...step,
+        outputData: parseJSON(step.outputData),
+      })),
+
       currentStep: category.currentStep
         ? {
-          ...category.currentStep,
-          outputData:
-            typeof category.currentStep.outputData === 'string'
-              ? JSON.parse(category.currentStep.outputData)
-              : category.currentStep.outputData,
-        
-        }
+            ...category.currentStep,
+            outputData: parseJSON(category.currentStep.outputData),
+          }
         : null,
-    }, ResponseMessages.STATUS.FETCH_SUCCESS);
-  }
+    },
+    ResponseMessages.STATUS.FETCH_SUCCESS
+  );
+}
 
   @ApiTags('CurrentStep')
   @Get("workflows/:instanceId/current-step")
