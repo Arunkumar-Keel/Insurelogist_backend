@@ -1,8 +1,7 @@
-version: "3.9"
-
 networks:
   ipl-net:
     driver: bridge
+
 services:
   api-gateway:
     build:
@@ -23,8 +22,24 @@ services:
       - SERVICE=api-gateway
       - NODE_ENV=development
       - LOCAL=false
+      - NODE_OPTIONS=--max-old-space-size=768 --abort-on-uncaught-exception
     networks:
       - ipl-net
+    mem_limit: 1g
+    memswap_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('net').createConnection(3000,'localhost').on('connect',function(){process.exit(0)}).on('error',function(){process.exit(1)})\""]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    depends_on:
+      master-management-svc:
+        condition: service_healthy
+      orchestration-svc:
+        condition: service_healthy
+      api-engine-svc:
+        condition: service_healthy
 
   master-management-svc:
     build:
@@ -45,8 +60,17 @@ services:
       - SERVICE=master-management-svc
       - NODE_ENV=development
       - LOCAL=false
+      - NODE_OPTIONS=--max-old-space-size=768 --abort-on-uncaught-exception
     networks:
       - ipl-net
+    mem_limit: 1g
+    memswap_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('net').createConnection(50052,'localhost').on('connect',function(){process.exit(0)}).on('error',function(){process.exit(1)})\""]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
 
   motor-insurance-svc:
     build:
@@ -67,10 +91,20 @@ services:
       - SERVICE=motor-insurance-svc
       - NODE_ENV=development
       - LOCAL=false
+      - NODE_OPTIONS=--max-old-space-size=768 --abort-on-uncaught-exception
     depends_on:
-      - master-management-svc
+      master-management-svc:
+        condition: service_healthy
     networks:
       - ipl-net
+    mem_limit: 1g
+    memswap_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('net').createConnection(50053,'localhost').on('connect',function(){process.exit(0)}).on('error',function(){process.exit(1)})\""]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
 
   api-engine-svc:
     build:
@@ -91,8 +125,17 @@ services:
       - SERVICE=api-engine-svc
       - NODE_ENV=development
       - LOCAL=false
+      - NODE_OPTIONS=--max-old-space-size=768 --abort-on-uncaught-exception
     networks:
       - ipl-net
+    mem_limit: 1g
+    memswap_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('net').createConnection(50054,'localhost').on('connect',function(){process.exit(0)}).on('error',function(){process.exit(1)})\""]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
 
   audit-svc:
     build:
@@ -113,10 +156,20 @@ services:
       - SERVICE=audit-svc
       - NODE_ENV=development
       - LOCAL=false
+      - NODE_OPTIONS=--max-old-space-size=768 --abort-on-uncaught-exception
     depends_on:
-      - rabbitmq
+      rabbitmq:
+        condition: service_healthy
     networks:
       - ipl-net
+    mem_limit: 1g
+    memswap_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('net').createConnection(50055,'localhost').on('connect',function(){process.exit(0)}).on('error',function(){process.exit(1)})\""]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
 
   # operation-svc:
   #   build:
@@ -156,8 +209,17 @@ services:
       - SERVICE=orchestration-svc
       - NODE_ENV=development
       - LOCAL=false
+      - NODE_OPTIONS=--max-old-space-size=768 --abort-on-uncaught-exception
     networks:
       - ipl-net
+    mem_limit: 1g
+    memswap_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('net').createConnection(50057,'localhost').on('connect',function(){process.exit(0)}).on('error',function(){process.exit(1)})\""]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
 
   insurelogist-svc:
     build:
@@ -178,8 +240,17 @@ services:
       - SERVICE=insurelogist-svc
       - NODE_ENV=development
       - LOCAL=false
+      - NODE_OPTIONS=--max-old-space-size=768 --abort-on-uncaught-exception
     networks:
       - ipl-net
+    mem_limit: 1g
+    memswap_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('net').createConnection(50058,'localhost').on('connect',function(){process.exit(0)}).on('error',function(){process.exit(1)})\""]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
 
   # postgres:
   #   image: postgres
@@ -196,6 +267,30 @@ services:
     ports:
       - "5672:5672"
       - "15672:15672"
+    networks:
+      - ipl-net
+    mem_limit: 512m
+    memswap_limit: 512m
+    restart: always
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # Monitors container health and restarts unhealthy containers automatically.
+  # This is critical because Docker Compose alone does NOT restart a container
+  # whose internal gRPC server has died while the process stays alive.
+  autoheal:
+    image: willfarrell/autoheal
+    restart: always
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - AUTOHEAL_CONTAINER_LABEL=all
+      - AUTOHEAL_INTERVAL=30
+      - AUTOHEAL_START_PERIOD=120
     networks:
       - ipl-net
 
