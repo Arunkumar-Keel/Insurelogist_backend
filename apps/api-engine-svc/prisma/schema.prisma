@@ -105,6 +105,8 @@ model ApiEngineKeyValueStore {
   operationProtocolRefs       ApiOperation[]              @relation("OperationProtocolRef")
   operationHttpMethodRefs     ApiOperation[]              @relation("OperationHttpMethodRef")
   operationGraphqlOpRefs      ApiOperation[]              @relation("OperationGraphqlOpRef")
+  authSchemeRefs              ApiAuthenticationConfig[]   @relation("AuthSchemeRef")
+  authConfigEnvRefs           ApiAuthenticationConfig[]   @relation("AuthConfigEnvRef")
 
   //@@unique([categoryId, keyName, parentKeyId, isDeleted])
   @@index([code])
@@ -282,6 +284,7 @@ model FieldDictionary {
   @@index([dataTypeId])
   @@index([widgetTypeId])
   @@index([isActive, isDeleted])
+  @@index([name], name: "idx_field_dictionary_name")
   @@map("field_dictionary")
 }
 
@@ -301,6 +304,9 @@ model FieldMapping {
   transformFnId       String?   @map("transform_fn_id") // date_fmt, to_upper, custom
   isExternalOnlyField Boolean   @default(false) @map("is_external_only_field")
   mappingConfig       Json?     @map("mapping_config") // enum maps, transforms
+  isArrayMapping       Boolean   @default(false) @map("is_array_mapping")
+  arrayDepth           Int       @default(0) @map("array_depth") // 0=scalar, 1=single array, 2=nested, 3+=deep
+  arrayMetadata        Json?     @map("array_metadata") // { iterationType, parentArrayPath, childArrayPath, groupingKey }
   version             String    @default("0.1")
   isActive            Boolean   @default(true) @map("is_active")
   isDeleted           Boolean   @default(false) @map("is_deleted")
@@ -322,6 +328,8 @@ model FieldMapping {
   @@index([apiCategoryId])
   @@index([transformFnId])
   @@index([dataDirectionId])
+   @@index([isArrayMapping], name: "idx_field_mapping_is_array")
+  @@index([arrayDepth], name: "idx_field_mapping_array_depth")
   @@index([isActive, isDeleted])
   @@map("field_mappings")
 }
@@ -793,6 +801,7 @@ model ApiRegistry {
   endpoints       ApiEndpoint[]          @relation("RegistryToEndpoints")
   operations      ApiOperation[]         @relation("RegistryToOperations")
   apiStatus       ApiEngineKeyValueStore @relation("ApiStatusRef", fields: [apiStatusId], references: [id])
+  authConfigs     ApiAuthenticationConfig[]
 
   //@@unique([iRegistryId, code, isDeleted])
   @@index([iRegistryId])
@@ -879,6 +888,10 @@ model ApiOperation {
   headersConfig          Json?     @map("headers_config")
   reqTemplate            String?   @map("req_template")
   version                String    @default("1.0")
+  // New encryption fields
+  requiresEncryption     Boolean   @default(false) @map("requires_encryption")
+  encryptionLayers       Json?     @map("encryption_layers")
+  // Example: ["RSA_API_KEY", "AES_PAYLOAD", "SHA256_CHECKSUM"]
   isActive               Boolean   @default(true) @map("is_active")
   isDeleted              Boolean   @default(false) @map("is_deleted")
   createdBy              String?   @map("created_by")
@@ -902,30 +915,73 @@ model ApiOperation {
   @@index([apiRegistryId])
   @@index([apiCategoryId])
   @@index([operationCode])
+  @@index([requiresEncryption])
   @@index([isActive, isDeleted])
   @@map("api_operations")
 }
 
+model ApiAuthenticationConfig {
+  id              String    @id @default(uuid())
+  apiRegistryId   String    @map("api_registry_id")
+  environmentId   String    @map("environment_id")
+  authSchemeId    String    @map("auth_scheme_id")
+
+  // Credentials
+  staticCredentials Json?   @map("static_credentials")
+  // Example: {"channelID": "2517", "appKey": "...", "srcSystemName": "CBOS"}
+
+  // Encryption configuration
+  encryptionConfig  Json?   @map("encryption_config")
+  // Example: {"rsaKeySize": 2048, "aesMode": "AES-CBC", "ivLength": 16, "hashAlgorithm": "SHA256"}
+
+  // Key rotation configuration
+  keyRotationConfig Json?   @map("key_rotation_config")
+  // Example: {"enabled": true, "scheduleTime": "05:05", "timezone": "UTC", "maxRetries": 3, "keyValidityDays": 1}
+
+  // Custom headers template
+  customHeaders     Json?   @map("custom_headers")
+  // Example: {"gh-client-context": "{{encodedContext}}", "apiKey": "{{encryptedApiKey}}", "checkSum": "{{sha256CheckSum}}"}
+
+  isActive    Boolean   @default(true) @map("is_active")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
+  createdBy   String?   @map("created_by")
+  updatedBy   String?   @map("updated_by")
+  deletedBy   String?   @map("deleted_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  apiRegistry   ApiRegistry            @relation(fields: [apiRegistryId], references: [id], onDelete: Cascade)
+  environment   ApiEngineKeyValueStore @relation("AuthConfigEnvRef", fields: [environmentId], references: [id])
+  authScheme    ApiEngineKeyValueStore @relation("AuthSchemeRef", fields: [authSchemeId], references: [id])
+
+  @@unique([apiRegistryId, environmentId, isDeleted], name: "uq_auth_config_registry_env")
+  @@index([apiRegistryId, environmentId], name: "idx_auth_config_api_registry_env")
+  @@index([isActive, isDeleted])
+  @@map("api_authentication_configs")
+}
+
+
 // model WorkflowDictionary {
-//   id                 String    @id @default(uuid())
-//   code               String
-//   name               String
-//   gProductId         String    @map("g_product_id") // Product - Motor, Health..etc
-//   gSubProductId      String?   @map("g_sub_product_id") // Sub-Product  - TW, FW..etc
-//   iRegistryId        String?   @map("i_registry_id")
-//   workflowCategoryId String?   @map("workflow_category_id") // quote, proposal, policy, claim
-//   description        String?
-//   version            String
-//   effectiveFrom      DateTime? @map("effective_from")
-//   effectiveTo        DateTime? @map("effective_to")
-//   isActive           Boolean   @default(true) @map("is_active")
-//   isDeleted          Boolean   @default(false) @map("is_deleted")
-//   createdBy          String?   @map("created_by")
-//   updatedBy          String?   @map("updated_by")
-//   deletedBy          String?   @map("deleted_by")
-//   createdAt          DateTime  @default(now()) @map("created_at")
-//   updatedAt          DateTime  @updatedAt @map("updated_at")
-//   deletedAt          DateTime? @map("deleted_at")
+// id                 String    @id @default(uuid())
+// code               String
+//  name               String
+//  gProductId         String    @map("g_product_id") // Product - Motor, Health..etc
+ // gSubProductId      String?   @map("g_sub_product_id") // Sub-Product  - TW, FW..etc
+ // iRegistryId        String?   @map("i_registry_id")
+ // workflowCategoryId String?   @map("workflow_category_id") // quote, proposal, policy, claim
+ // description        String?
+ // version            String
+ // effectiveFrom      DateTime? @map("effective_from")
+ // effectiveTo        DateTime? @map("effective_to")
+ // isActive           Boolean   @default(true) @map("is_active")
+ // isDeleted          Boolean   @default(false) @map("is_deleted")
+ // createdBy          String?   @map("created_by")
+ // updatedBy          String?   @map("updated_by")
+ // deletedBy          String?   @map("deleted_by")
+//  createdAt          DateTime  @default(now()) @map("created_at")
+ // updatedAt          DateTime  @updatedAt @map("updated_at")
+ // deletedAt          DateTime? @map("deleted_at")
 
 //   insurerRegistry  InsurerRegistry?        @relation("InsurerRegistryWorkFlowDict", fields: [iRegistryId], references: [id])
 //   steps            WorkflowStep[]

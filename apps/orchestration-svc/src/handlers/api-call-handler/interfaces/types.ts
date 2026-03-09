@@ -24,6 +24,7 @@ export interface ApiEndpointConfig {
   wsdlUrl?: string;
   authTypeId?: string;
   authConfig?: {
+    authConfigId?: string;
     token?: string;
     username?: string;
     password?: string;

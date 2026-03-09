@@ -35,7 +35,7 @@ async function main() {
     'apiRegistry',
     'apiEndpoint',
     'apiOperation',
-   
+    'apiAuthenticationConfig',
   ];
 
   const excelDir = path.join(__dirname, '..', '..', '..', 'seeders', 'api-engine');  
