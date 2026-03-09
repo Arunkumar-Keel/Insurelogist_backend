@@ -1,5 +1,11 @@
-export function buildNestedOverlay(flatOrder: Record<string, any>): any {
+export function buildNestedOverlay(flatOrder: string[] | Record<string, any>): any {
   const result: any = {};
+
+  
+  if (Array.isArray(flatOrder)) {
+    result.__order = flatOrder;
+    return result;
+  }
 
   for (const path of Object.keys(flatOrder)) {
     const keys = path.split(".");
@@ -27,16 +33,16 @@ export function reorderByOverlay(data: any, template: any): any {
   }
 
   const ordered: any = {};
-  const orderKeys: string[] = template?.__order || [];
+  const orderKeys: string[] = Array.isArray(template?.__order)
+    ? template.__order
+    : [];
 
-  // First: ordered keys
   for (const key of orderKeys) {
     if (Object.prototype.hasOwnProperty.call(data, key)) {
       ordered[key] = reorderByOverlay(data[key], template?.[key] || {});
     }
   }
 
-  // Then: remaining keys
   for (const key of Object.keys(data)) {
     if (!Object.prototype.hasOwnProperty.call(ordered, key)) {
       ordered[key] = reorderByOverlay(data[key], template?.[key] || {});
