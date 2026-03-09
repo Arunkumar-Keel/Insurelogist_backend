@@ -9,6 +9,7 @@ import { ResponseFactory } from "@app/shared";
 import { CircuitBreaker } from "@app/shared";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 import { XMLParser, XMLBuilder } from "fast-xml-parser";
+import { HybridAuthService } from "../../auth/hybrid-encryption/services/hybrid-auth.service";
 
 @Injectable()
 export class HttpClientService {
@@ -18,6 +19,7 @@ export class HttpClientService {
   private xmlBuilder: XMLBuilder;
 
   constructor(private readonly grpcValidation: DynamicGrpcValidationService,
+    private readonly hybridAuthService: HybridAuthService,
   ) {
     // Initialize XML parser with optimized settings
     this.xmlParser = new XMLParser({
@@ -291,7 +293,7 @@ export class HttpClientService {
       operation.pathTemplate,
       data,
     );
-    const headers = await this.buildHeaders(endpoint, operation);  // ✅ add await
+    // const headers = this.buildHeaders(endpoint, operation, authTypeName);
     const method = (
       await this.resolveKeyValueName(operation.httpMethodId || "POST")
     ).toUpperCase();
@@ -301,6 +303,70 @@ export class HttpClientService {
     if (!validMethods.includes(method)) {
       ResponseFactory.badRequest(`Invalid HTTP method: ${method}`);
     }
+
+     // ═══════════════════════════════════════════════════════════════
+    // HYBRID AUTH HANDLING
+    // ═══════════════════════════════════════════════════════════════
+    const authType = (authTypeName || "").toLowerCase();
+    const isHybridAuth = authType === "RSA_AES_HYBRID";
+
+    let headers: Record<string, string>;
+    let requestBody: any;
+
+    if (isHybridAuth) {
+      this.logger.debug("Using RSA/AES hybrid authentication", {
+        url,
+        method,
+        authConfigId: endpoint.authConfig?.authConfigId 
+      });
+
+      try {
+        // Get authConfigId from endpoint
+        const authConfigId : any = endpoint.authConfig?.authConfigId
+        if (!authConfigId) {
+          ResponseFactory.validationError(
+            [{ code: "AUTH_CONFIG_MISSING", message: "Auth config ID is required for hybrid auth" }],
+            "Invalid authentication configuration"
+          );
+        }
+
+        // Encrypt request using HybridAuthService
+        const { headers: authHeaders, encryptedPayload } = 
+          await this.hybridAuthService.getAuthHeaders(authConfigId, data);
+
+        // Use encrypted headers and payload
+        headers = {
+          ...authHeaders,
+          "Content-Type": "application/json",
+        };
+
+        requestBody = {
+          requestData: {
+            encryptedData: encryptedPayload,
+          },
+        };
+
+        this.logger.debug("Request encrypted successfully", {
+          headerCount: Object.keys(headers).length,
+          hasEncryptedPayload: !!encryptedPayload,
+        });
+      } catch (error) {
+        this.logger.error("Failed to encrypt request", {
+          error: error.message,
+          stack: error.stack,
+        });
+        throw ResponseFactory.internalError(
+          `Failed to encrypt request: ${error.message}`,
+        );
+      }
+    } else {
+      // Standard authentication (Bearer, Basic, API Key, etc.)
+      headers = await this.buildHeaders(endpoint, operation);
+      requestBody = data;
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+
 
     const config: any = {
       method,
@@ -386,11 +452,6 @@ export class HttpClientService {
   ): Promise<HttpResponse> {
     const axios = require("axios");
     const startTime = Date.now();
-
-    // console.log("=== SOAP REQUEST DATA DEBUG ===");
-    // console.log("Operation template type:", typeof operation.reqTemplate);
-    // console.log("Data received:", JSON.stringify(data, null, 2));
-    // console.log("Data keys:", Object.keys(data));
 
     if (!operation.soapAction) {
       ResponseFactory.validationError(

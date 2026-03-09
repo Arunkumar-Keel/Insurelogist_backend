@@ -14,6 +14,7 @@ import { DataDirectionService } from "./common/data-direction.service";
 import { buildMotorResolvedData } from "./motor/motor-resolver.service";
 import { buildStandardQuoteResponse } from "./motor/motor-standard-response.service";
 import { MotorEnrichmentService } from "./motor/motor-enrichment.service";
+import { ArrayMappingHandler } from "../transform/array-mapping.handler";
 
 
 
@@ -133,12 +134,34 @@ export class TransformService {
       )
     ).filter((f) => f && !isSafeError(f)) as FieldDictionary[];
 
+     /* ============================================================
+       NEW: SEPARATE SCALAR AND ARRAY MAPPINGS
+       Process array mappings BEFORE scalar mappings
+    ============================================================ */
+    const scalarMappings = mappingResTyped.items.filter((m) => !m.isArrayMapping);
+    const arrayMappings = mappingResTyped.items.filter((m) => m.isArrayMapping); 
+
+
+       // NEW: Process array mappings first using STATIC method
+    console.log(`[TRANSFORM] Processing ${arrayMappings.length} array mappings`);
+    for (const arrayMapping of arrayMappings) {
+      console.log(`[ARRAY MAPPING] Processing: ${arrayMapping.externalFieldPath}`);
+      if (arrayMapping.arrayMetadata) {
+        const result = ArrayMappingHandler.processArrayMapping(
+          resolvedData,
+          arrayMapping,
+          contextData
+        );
+        console.log(`[ARRAY MAPPING] Result:`, JSON.stringify(result, null, 2));
+      }
+    }
+
     const mappingContext = mappings.dataDirection === "response"
       ? { ...resolvedData, ...contextData, gInsurerId }  // contextData has  merged from internalData
       : { ...resolvedData, ...contextData, gInsurerId };
     const mappedOutput = await this.mappingHandler.applyMappings(
       mappingContext,
-      mappingResTyped.items,
+      scalarMappings,
       fieldDicts,
     );
 

@@ -18,6 +18,7 @@ import { GrpcHealthModule } from '@app/shared/health-check/health-check.module';
 import { ConfigService } from '@nestjs/config';
 import { ConfigModule } from '@nestjs/config';
 import { OrchestrationGrpcModule } from './orchestration-grpc/orchestration-grpc.module';
+import { SchedulerModule } from './scheduler/scheduler.module';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { OrchestrationGrpcModule } from './orchestration-grpc/orchestration-grpc
     StatusModule,
     PrismaModule,
     VaahanModule,
+    SchedulerModule, // ← Initialize scheduler
     GrpcHealthModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({

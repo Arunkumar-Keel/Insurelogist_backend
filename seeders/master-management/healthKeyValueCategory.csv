@@ -14,3 +14,5 @@ e2f7a4b9-6c13-4d8a-9b5e-1a3f7c2d6e21,Cover Type,CVRTYP_012,Classification of cov
 1c8a7e4d-5b62-4f93-9a1d-7e3c2b8f6a11,Cover Category,CVRCATG_013,Category of cover benefit,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 7e2b9c4a-3d15-4f8e-b6a2-9c1d7f5b8a22,Network Type,NTWRKTYP_014,Hospital network classification,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 a4f1c9b7-6d38-4e2a-8b5f-2d7c9a1e3b33,Sub Plan Type,SBPLNTYP_015,Sub-variant of the main plan,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+e4b7c2d9-6a1f-4b8e-9c3d-2f7a5e1d9021,Disease,DISEASE_047,Disease master category,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+

@@ -7,11 +7,12 @@ import { TransformModule } from "../transform-module/transform.module";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 import { AuditModule } from "@app/shared/audit-log/audit.module";
 import { PrismaModule } from "../../prisma/prisma.module";
+import { HybridEncryptionModule } from "../../auth/hybrid-encryption/hybrid-encryption.module";
 
 @Module({
   imports: [GrpcValidationModule,
      forwardRef(() => TransformModule) ,
-      AuditModule, PrismaModule],
+      AuditModule, PrismaModule, HybridEncryptionModule],
   providers: [
     ApiCallHandler,
     FieldMappingService,

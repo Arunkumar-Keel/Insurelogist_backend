@@ -155,6 +155,13 @@ rpc ListWorkflowStepFieldMapping(ListWorkflowStepMappingRequest) returns(Workflo
 
   rpc GetTransformFnDictionary(GetRequest) returns (TransformFnDictionaryResponse);
   rpc ListTransformFnDictionary(ListTransformFnDictionaryRequest) returns(ListTransformFnDictionaryResponse);
+
+
+  rpc CreateApiAuthenticationConfig(CreateApiAuthenticationConfigRequest) returns (ApiAuthenticationConfigResponse);
+  rpc GetApiAuthenticationConfig(GetRequest) returns (ApiAuthenticationConfigResponse);
+  rpc UpdateApiAuthenticationConfig(UpdateApiAuthenticationConfigRequest) returns (ApiAuthenticationConfigResponse);
+  rpc DeleteApiAuthenticationConfig(DeleteRequest) returns (Empty);
+  rpc ListApiAuthenticationConfigs(ListApiAuthenticationConfigsRequest) returns (ApiAuthenticationConfigListResponse);
 }
 
 //-------------------Insurer-registry -----------------------
@@ -1561,9 +1568,8 @@ optional bool isActive=16;
 optional string createdBy=17;
 optional string createdAt=18;
 RequestMetadata meta=19;
-
-
 }
+
 message updateApiOperationRequest{
   string id=1;
  optional string apiRegistryId=2;
@@ -2149,3 +2155,98 @@ message GetKeyName{
   string keyName=1;
 }
 
+//authenticationConfig
+
+message CreateApiAuthenticationConfigRequest {
+  string apiRegistryId = 1;
+  string environmentId = 2;
+  string authSchemeId = 3;
+  string staticCredentials = 4;      // JSON string
+  optional string encryptionConfig = 5;  // JSON string
+  optional string keyRotationConfig = 6; // JSON string
+  optional bool isActive = 7;
+  string createdBy = 8;
+  RequestMetadata meta = 9;
+}
+
+message UpdateApiAuthenticationConfigRequest {
+  string id = 1;
+  optional string apiRegistryId = 2;
+  optional string environmentId = 3;
+  optional string authSchemeId = 4;
+  optional string staticCredentials = 5;
+  optional string encryptionConfig = 6;
+  optional string keyRotationConfig = 7;
+  optional bool isActive = 8;
+  optional string updatedBy = 9;
+  RequestMetadata meta = 10;
+}
+
+message ListApiAuthenticationConfigsRequest {
+  optional int32 page = 1;
+  optional int32 limit = 2;
+  optional bool isActive = 3;
+  optional string createdBy = 4;
+  optional string updatedBy = 5;
+  optional bool isDeleted = 6;
+  optional string sortBy = 7;
+  optional string sortOrder = 8;
+  optional bool dropdown = 9;
+  optional string searchTerm = 10;
+  optional string apiRegistryId = 11;
+  optional string environmentId = 12;
+  optional string authSchemeId = 13;
+}
+
+// ──────────────────────────────────────────────────────────────────────────
+// Response Messages
+// ──────────────────────────────────────────────────────────────────────────
+
+message ApiAuthenticationConfigResponse {
+  string id = 1;
+  string apiRegistryId = 2;
+  string environmentId = 3;
+  string authSchemeId = 4;
+  string staticCredentials = 5;      // JSON string
+  string encryptionConfig = 6;       // JSON string
+  string keyRotationConfig = 7;      // JSON string
+  bool isActive = 8;
+  bool isDeleted = 9;
+  string createdBy = 10;
+  string updatedBy = 11;
+  string createdAt = 12;
+  string updatedAt = 13;
+  
+  // Nested objects
+  ApiRegistryDetails apiRegistry = 14;
+  EnvironmentDetails environment = 15;
+  AuthSchemeDetails authScheme = 16;
+}
+
+message ApiRegistryDetails {
+  string id = 1;
+  string name = 2;
+  string code = 3;
+  string baseUrlUat = 4;
+  string baseUrlProd = 5;
+  InsurerDetails insurerRegistry = 6;
+}
+
+message EnvironmentDetails {
+  string id = 1;
+  string keyName = 2;
+  string code = 3;
+}
+
+message AuthSchemeDetails {
+  string id = 1;
+  string keyName = 2;
+  string code = 3;
+}
+
+message ApiAuthenticationConfigListResponse {
+  repeated ApiAuthenticationConfigResponse items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}

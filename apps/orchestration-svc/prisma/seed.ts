@@ -23,7 +23,7 @@ async function main() {
         'workflowInstance',
         'workflowStepInstance',
         'insurerWorkflowConfig',
-
+        'scheduledJob',
     ];
 
     const excelDir = path.join(

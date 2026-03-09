@@ -26,9 +26,11 @@ import { GrpcValidationModule } from "@app/shared/grpc/validation/grpc-validatio
 import { PrismaModule } from "./prisma-service/prisma.module";
 import { GrpcHealthModule } from "@app/shared/health-check/health-check.module";
 import { ConfigService } from "@nestjs/config";
+import { ApiAuthenticationConfigModule } from "./api-authentication-config/api-authentication-config.module";
 
 @Module({
   imports: [
+    ApiAuthenticationConfigModule,
     AppConfigModule,
     GrpcValidationModule,
     InsurerRegistryModule,
