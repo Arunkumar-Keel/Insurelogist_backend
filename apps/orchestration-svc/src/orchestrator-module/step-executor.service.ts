@@ -39,12 +39,12 @@ export class StepExecutorService {
         ? JSON.parse(step.config)
         : step.config || {};
 
- 
+
 
       // Route to appropriate handler based on step type
       const stepType = step.stepType?.code;
       // console.log('stepTypestepTypestepType', stepType);
-if (stepType === 'RC_VAAHAN_FETCH') {
+      if (stepType === 'RC_VAAHAN_FETCH') {
         const vehicleNo = workFlowInPut.registrationNo || workFlowInPut.vehicleNo;
 
         if (!vehicleNo) {
@@ -100,29 +100,29 @@ if (stepType === 'RC_VAAHAN_FETCH') {
         //     workFlowInPut,
         //     executionContext
         //   );
-    //      case 'RC_VAAHAN_FETCH':
-    // // Check if vehicleNo is present in workFlowInPut
-    // const vehicleNo =
-    //   workFlowInPut.registrationNo || workFlowInPut.vehicleNo;
+        //      case 'RC_VAAHAN_FETCH':
+        // // Check if vehicleNo is present in workFlowInPut
+        // const vehicleNo =
+        //   workFlowInPut.registrationNo || workFlowInPut.vehicleNo;
 
-    // if (!vehicleNo) {
-    //   this.logger.log(
-    //     `Skipping RC_VAAHAN_FETCH step because no vehicle number provided`,
-    //     { stepInstanceId: stepInstance.id }
-    //   );
-    //   return {
-    //     success: true, // mark as success since skipping is intentional
-    //     outputData: null,
-    //     skipped: true // optional flag to track skipped steps
-    //   };
-    // }
+        // if (!vehicleNo) {
+        //   this.logger.log(
+        //     `Skipping RC_VAAHAN_FETCH step because no vehicle number provided`,
+        //     { stepInstanceId: stepInstance.id }
+        //   );
+        //   return {
+        //     success: true, // mark as success since skipping is intentional
+        //     outputData: null,
+        //     skipped: true // optional flag to track skipped steps
+        //   };
+        // }
 
-    // return await this.executeRcVaahanFetchStep(
-    //   stepInstance,
-    //   step,
-    //   workFlowInPut,
-    //   executionContext
-    // );
+        // return await this.executeRcVaahanFetchStep(
+        //   stepInstance,
+        //   step,
+        //   workFlowInPut,
+        //   executionContext
+        // );
         default:
           throw new Error(`Unsupported step type: ${stepType}`);
       }
@@ -146,56 +146,56 @@ if (stepType === 'RC_VAAHAN_FETCH') {
   }
 
   private async executeRcVaahanFetchStep(
-  stepInstance: any,
-  step: any,
-  workFlowInput: Record<string, any>,
-  executionContext: Record<string, any>
-) {
-  //   console.log(stepInstance,"stepInstancestepInstance")
-  // console.log(step,"stepstepstepstepstepstepstep")
+    stepInstance: any,
+    step: any,
+    workFlowInput: Record<string, any>,
+    executionContext: Record<string, any>
+  ) {
+    //   console.log(stepInstance,"stepInstancestepInstance")
+    // console.log(step,"stepstepstepstepstepstepstep")
 
-  // console.log(workFlowInput,"workFlowInput")
-  // console.log(executionContext,"executionContext");
-  
-  try {
-    const workflowInstanceId =
-      executionContext.workflowInstanceId 
-    const workflowDictionaryId =
-      step.workflowDictionaryId ||
-      step.workflow_dictionary_id;
+    // console.log(workFlowInput,"workFlowInput")
+    // console.log(executionContext,"executionContext");
 
-    const vehicleNo =
-      workFlowInput.registrationNo ||
-      workFlowInput.vehicleNo ||
-      workFlowInput.registrationNo ||
-      workFlowInput.vehicleNo;
-    if (!workflowInstanceId || !workflowDictionaryId || !vehicleNo) {
-      throw new Error(
-        'Missing workflowInstanceId, workflowDictionaryId or vehicleNo'
-      );
+    try {
+      const workflowInstanceId =
+        executionContext.workflowInstanceId
+      const workflowDictionaryId =
+        step.workflowDictionaryId ||
+        step.workflow_dictionary_id;
+
+      const vehicleNo =
+        workFlowInput.registrationNo ||
+        workFlowInput.vehicleNo ||
+        workFlowInput.registrationNo ||
+        workFlowInput.vehicleNo;
+      if (!workflowInstanceId || !workflowDictionaryId || !vehicleNo) {
+        throw new Error(
+          'Missing workflowInstanceId, workflowDictionaryId or vehicleNo'
+        );
+      }
+
+      const result = await this.vaahanFetchHandler.handleWorkstep({
+        workflowInstanceId,
+        workflowDictionaryId,
+        vehicleNo,
+      });
+
+      return {
+        success: true,
+        outputData: result,
+      };
+    } catch (error) {
+      return {
+        success: false,
+        outputData: null,
+        error: {
+          code: 'RC_VAAHAN_FETCH_ERROR',
+          message: error.message,
+        },
+      };
     }
-
-    const result = await this.vaahanFetchHandler.handleWorkstep({
-  workflowInstanceId,
-  workflowDictionaryId,
-  vehicleNo,
-});
-
-    return {
-      success: true,
-      outputData: result,
-    };
-  } catch (error) {
-    return {
-      success: false,
-      outputData: null,
-      error: {
-        code: 'RC_VAAHAN_FETCH_ERROR',
-        message: error.message,
-      },
-    };
   }
-}
   /**
    * Execute API call step
    */
@@ -206,7 +206,7 @@ if (stepType === 'RC_VAAHAN_FETCH') {
     config: any,
     executionContext: Record<string, any>
   ) {
-console.log(executionContext,"executionContext")
+    console.log(executionContext, "executionContext")
     try {
       this.logger.debug('Executing API call step', {
         stepCode: step.stepCode,

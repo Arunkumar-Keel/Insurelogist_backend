@@ -315,7 +315,178 @@ id,name,gProductId,apiCategoryId,version,jsonSchema,effectiveFrom,effectiveTo,is
   },
   ""additionalProperties"": false
 }","""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
-00b398d1-abd4-498b-aed8-a4250ec8889c,CHOLA_QUOTE_REQ,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""",,"""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+00b398d1-abd4-498b-aed8-a4250ec8889c,CHOLA_QUOTE_REQ,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{
+  ""type"": ""object"",
+  ""title"": ""CHOLA_QUOTE_REQUEST"",
+  ""required"": [
+    ""user_code"",
+    ""make"",
+    ""vehicle_model_code"",
+    ""rto_location_code"",
+    ""mobile_no"",
+    ""date_of_reg"",
+    ""product_id"",
+    ""sel_policy_type""
+  ],
+  ""properties"": {
+    ""user_code"": {
+      ""type"": ""string""
+    },
+    ""make"": {
+      ""type"": ""string""
+    },
+    ""vehicle_model_code"": {
+      ""type"": ""string""
+    },
+    ""rto_location_code"": {
+      ""type"": ""string""
+    },
+    ""frm_rto"": {
+      ""type"": ""string""
+    },
+    ""mobile_no"": {
+      ""type"": ""string"",
+      ""pattern"": ""^[0-9]{10}$""
+    },
+    ""phone_no"": {
+      ""type"": ""string"",
+      ""pattern"": ""^[0-9]{10}$""
+    },
+    ""email_id"": {
+      ""type"": ""string"",
+      ""format"": ""email""
+    },
+    ""authorizeChk"": {
+      ""type"": ""boolean""
+    },
+    ""YOR"": {
+      ""type"": [""number"", ""string""]
+    },
+    ""date_of_reg"": {
+      ""type"": [""number"", ""string""]
+    },
+    ""IMDState"": {
+      ""type"": ""string""
+    },
+    ""place_of_reg"": {
+      ""type"": ""string""
+    },
+    ""fuel_type"": {
+      ""type"": ""string"",
+      ""enum"": [""Petrol"", ""Diesel"", ""CNG"", ""Electric""]
+    },
+    ""cubic_capacity"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""Customertype"": {
+      ""type"": ""string"",
+      ""enum"": [""Individual"", ""Corporate""]
+    },
+    ""first_name"": {
+      ""type"": ""string""
+    },
+    ""fullName"": {
+      ""type"": ""string""
+    },
+    ""sel_policy_type"": {
+      ""type"": ""string"",
+      ""enum"": [""Long Term"", ""Short Term"", ""Comprehensive"", ""Third Party""]
+    },
+    ""product_id"": {
+      ""type"": ""string""
+    },
+    ""idv_input"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""city_of_reg"": {
+      ""type"": ""string""
+    },
+    ""state"": {
+      ""type"": ""string""
+    },
+    ""hypothecated"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""no_previous_insurer_chk"": {
+      ""type"": ""boolean""
+    },
+    ""no_prev_ins"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""covid19_addon"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""covid19_dcb_addon"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""covid19_lossofjob_addon"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""NilDepselected"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""consumables_cover_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""hydrostatic_lock_cover_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""key_replacement_cover_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""personal_belonging_cover_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""rsa_cover_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""ncb_protect_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""vehicle_replacement_advantage_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""externally_fitted_cng_lpg_opted"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""externally_fitted_cng_lpg_idv"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""non_elec_acc_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""elec_acc_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""non_elec_acc_idv"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""elec_acc_idv"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""pa_lt_dropdown"": {
+      ""type"": ""integer"",
+      ""enum"": [1, 2, 3]
+    }
+  },
+  ""additionalProperties"": true
+}","""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
 00b398d1-abd4-498b-aed8-a4250ec88891,CHOLA_IDV_REQ,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8289,"""1.0""","{
   ""type"": ""object"",
   ""required"": [
@@ -377,4 +548,190 @@ id,name,gProductId,apiCategoryId,version,jsonSchema,effectiveFrom,effectiveTo,is
     }
   },
   ""additionalProperties"": false
+}","""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+00b398d1-abd4-498b-aed8-a4250ec88892,CHOLA_PREMIMUM_CALC,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8299,"""1.0""","{
+  ""title"": ""CHOLA_PREMIMUM_REQUEST"",
+  ""type"": ""object"",
+  ""required"": [
+    ""user_code"",
+    ""make"",
+    ""vehicle_model_code"",
+    ""rto_location_code"",
+    ""mobile_no"",
+    ""product_id"",
+    ""sel_policy_type""
+  ],
+  ""properties"": {
+    ""user_code"": {
+      ""type"": ""string""
+    },
+    ""make"": {
+      ""type"": ""string""
+    },
+    ""vehicle_model_code"": {
+      ""type"": ""string""
+    },
+    ""rto_location_code"": {
+      ""type"": ""string""
+    },
+    ""frm_rto"": {
+      ""type"": ""string""
+    },
+    ""mobile_no"": {
+      ""type"": ""string"",
+      ""pattern"": ""^[0-9]{10}$""
+    },
+    ""phone_no"": {
+      ""type"": ""string"",
+      ""pattern"": ""^[0-9]{10}$""
+    },
+    ""email_id"": {
+      ""type"": ""string"",
+      ""format"": ""email""
+    },
+    ""authorizeChk"": {
+      ""type"": ""boolean""
+    },
+    ""YOR"": {
+      ""type"": ""number""
+    },
+    ""date_of_reg"": {
+      ""type"": ""number""
+    },
+    ""IMDState"": {
+      ""type"": ""string""
+    },
+    ""place_of_reg"": {
+      ""type"": ""string""
+    },
+    ""place_of_reg_short_code"": {
+      ""type"": ""string""
+    },
+    ""state"": {
+      ""type"": ""string""
+    },
+    ""fuel_type"": {
+      ""type"": ""string""
+    },
+    ""cubic_capacity"": {
+      ""type"": ""string""
+    },
+    ""Customertype"": {
+      ""type"": ""string"",
+      ""enum"": [""Individual"", ""Corporate""]
+    },
+    ""first_name"": {
+      ""type"": ""string""
+    },
+    ""fullName"": {
+      ""type"": ""string""
+    },
+    ""idv_input"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""product_id"": {
+      ""type"": ""string""
+    },
+    ""sel_policy_type"": {
+      ""type"": ""string""
+    },
+    ""city_of_reg"": {
+      ""type"": ""string""
+    },
+    ""no_previous_insurer_chk"": {
+      ""type"": ""boolean""
+    },
+    ""no_prev_ins"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""hypothecated"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""covid19_addon"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""covid19_dcb_addon"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""covid19_lossofjob_addon"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""PAAddon"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""unnamed_cover_opted"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""NilDepselected"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""consumables_cover_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""hydrostatic_lock_cover_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""key_replacement_cover_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""personal_belonging_cover_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""rsa_cover_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""ncb_protect_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""vehicle_replacement_advantage_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""non_elec_acc_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""elec_acc_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""externally_fitted_cng_lpg_opted"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No"", ""no""]
+    },
+    ""externally_fitted_cng_lpg_idv"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""non_elec_acc_idv"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""non_elec_acc_max_idv"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""elec_acc_idv"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""elec_acc_max_idv"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""pa_lt_dropdown"": {
+      ""type"": ""integer"",
+      ""enum"": [1, 2, 3]
+    }
+  },
+  ""additionalProperties"": true
 }","""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,

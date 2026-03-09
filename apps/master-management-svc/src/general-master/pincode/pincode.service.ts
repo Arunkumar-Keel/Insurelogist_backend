@@ -18,49 +18,49 @@ export class PincodeService {
     @Inject('LOGGER') private readonly logger: Logger,
   ) { }
 
- private mapPincode(item: any) {
-  return {
-    id: item.id,
-    cityId: item.cityId,
-    pincode: item.pincode,
-    isActive: item.isActive,
-    createdAt: item.createdAt,
-    updatedAt: item.updatedAt,
+  private mapPincode(item: any) {
+    return {
+      id: item.id,
+      cityId: item.cityId,
+      pincode: item.pincode,
+      isActive: item.isActive,
+      createdAt: item.createdAt,
+      updatedAt: item.updatedAt,
 
-    city: item.city
-      ? {
+      city: item.city
+        ? {
           id: item.city.id,
           name: item.city.name,
           displayName: item.city.displayName,
 
           district: item.city.district
             ? {
-                id: item.city.district.id,
-                name: item.city.district.name,
-                displayName: item.city.district.displayName,
+              id: item.city.district.id,
+              name: item.city.district.name,
+              displayName: item.city.district.displayName,
 
-                state: item.city.district.state
-                  ? {
-                      id: item.city.district.state.id,
-                      name: item.city.district.state.name,
-                      displayName: item.city.district.state.displayName,
+              state: item.city.district.state
+                ? {
+                  id: item.city.district.state.id,
+                  name: item.city.district.state.name,
+                  displayName: item.city.district.state.displayName,
 
-                      country: item.city.district.state.country
-                        ? {
-                            id: item.city.district.state.country.id,
-                            name: item.city.district.state.country.name,
-                            displayName:
-                              item.city.district.state.country.displayName,
-                          }
-                        : null,
+                  country: item.city.district.state.country
+                    ? {
+                      id: item.city.district.state.country.id,
+                      name: item.city.district.state.country.name,
+                      displayName:
+                        item.city.district.state.country.displayName,
                     }
-                  : null,
-              }
+                    : null,
+                }
+                : null,
+            }
             : null,
         }
-      : null,
-  };
-}
+        : null,
+    };
+  }
 
 
   async createGeneralPincode(dto: CreateGeneralPincodeDto, meta?: any) {
@@ -129,7 +129,7 @@ export class PincodeService {
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error('Audit log failed', err));
-       const mappedPincode = this.mapPincode(newPincode);
+      const mappedPincode = this.mapPincode(newPincode);
       return mappedPincode;
     } catch (error) {
       this.logger.error(
@@ -157,33 +157,26 @@ export class PincodeService {
 
   async getPincode(id: string, meta?: any) {
     try {
-      const pincode = await this.repo.findFirst<GeneralPincode>(
-    'generalPincode',
-    { id, isDeleted: false },
-    null,
-    {
-      city: {
-        where: { isDeleted: false },
-        include: {
-          district: {
-            where: { isDeleted: false },
+      const pincode = await this.repo.findActiveById<GeneralPincode>(
+        'generalPincode',
+        id,
+        null,
+        {
+          city: {
             include: {
-              state: {
-                where: { isDeleted: false },
+              district: {
                 include: {
-                  country: {
-                    where: { isDeleted: false },
+                  state: {
+                    include: {
+                      country: true,
+                    },
                   },
                 },
               },
             },
           },
-        },
-      },
-    }
-  );
-
-
+        }
+      );
       if (!pincode) {
         this.logger.warn(
           { action: 'GET_PINCODE_NOT_FOUND', pincodeId: id },
@@ -216,7 +209,7 @@ export class PincodeService {
         })
           .catch(err => console.error('Audit log failed', err));
       }
-       return this.mapPincode(pincode);
+      return this.mapPincode(pincode);
 
     } catch (error) {
       this.logger.error(
@@ -245,114 +238,114 @@ export class PincodeService {
     }
   }
 
- async listPincode(
-  page = 1,
-  limit = 10,
-  filters: Record<string, any> = {},
-  sortBy: string = "createdAt",
-  sortOrder: "asc" | "desc" = "desc",
-  searchTerm?: string,
-  dropdown: boolean = false
-) {
-  try {
-    // ---------- DROPDOWN ----------
-    if (dropdown) {
-      const where: any = { isDeleted: false };
+  async listPincode(
+    page = 1,
+    limit = 10,
+    filters: Record<string, any> = {},
+    sortBy: string = "createdAt",
+    sortOrder: "asc" | "desc" = "desc",
+    searchTerm?: string,
+    dropdown: boolean = false
+  ) {
+    try {
+      // ---------- DROPDOWN ----------
+      if (dropdown) {
+        const where: any = { isDeleted: false };
 
-      const items = await this.repo.findAll<GeneralPincode>("generalPincode", {
-        where,
-        select: {
-          id: true,
-          pincode: true,
-        },
-        orderBy: { pincode: "asc" },
-      });
+        const items = await this.repo.findAll<GeneralPincode>("generalPincode", {
+          where,
+          select: {
+            id: true,
+            pincode: true,
+          },
+          orderBy: { pincode: "asc" },
+        });
 
-      return { items, total: items.length, currentPage: 0, totalPages: 0, limit: 0 };
-    }
+        return { items, total: items.length, currentPage: 0, totalPages: 0, limit: 0 };
+      }
 
-    const parsedPage = Number(page) > 0 ? Number(page) : 1;
-    const parsedLimit = Number(limit) > 0 ? Number(limit) : 10;
-    const skip = (parsedPage - 1) * parsedLimit;
+      const parsedPage = Number(page) > 0 ? Number(page) : 1;
+      const parsedLimit = Number(limit) > 0 ? Number(limit) : 10;
+      const skip = (parsedPage - 1) * parsedLimit;
 
-    // ---------- BASE WHERE ----------
-    const where: any = {
-      isDeleted: false,
-    };
-
-    if (filters.pincode) where.pincode = filters.pincode;
-    if (filters.isActive !== undefined) where.isActive = filters.isActive;
-
-    if (searchTerm) {
-      where.pincode = { contains: searchTerm, mode: "insensitive" };
-    }
-
-    // ---------- RELATION FILTER ----------
-    where.city = {
-      isDeleted: false,
-      ...(filters.cityId && { id: filters.cityId }),
-      district: {
+      // ---------- BASE WHERE ----------
+      const where: any = {
         isDeleted: false,
-        ...(filters.districtId && { id: filters.districtId }),
-        state: {
+      };
+
+      if (filters.pincode) where.pincode = filters.pincode;
+      if (filters.isActive !== undefined) where.isActive = filters.isActive;
+
+      if (searchTerm) {
+        where.pincode = { contains: searchTerm, mode: "insensitive" };
+      }
+
+      // ---------- RELATION FILTER ----------
+      where.city = {
+        isDeleted: false,
+        ...(filters.cityId && { id: filters.cityId }),
+        district: {
           isDeleted: false,
-          ...(filters.stateId && { id: filters.stateId }),
-          country: {
+          ...(filters.districtId && { id: filters.districtId }),
+          state: {
             isDeleted: false,
-            ...(filters.countryId && { id: filters.countryId }),
+            ...(filters.stateId && { id: filters.stateId }),
+            country: {
+              isDeleted: false,
+              ...(filters.countryId && { id: filters.countryId }),
+            },
           },
         },
-      },
-    };
+      };
 
-    const orderBy = { [sortBy]: sortOrder };
+      const orderBy = { [sortBy]: sortOrder };
 
-    // ---------- QUERY ----------
-    const [pincodes, total] = await Promise.all([
-      this.repo.findAll<GeneralPincode>("generalPincode", {
-        where,
-        skip,
-        take: parsedLimit,
-        orderBy,
-        include: {
-          city: {
-            include: {
-              district: {
-                include: {
-                  state: {
-                    include: {
-                      country: true,
+      // ---------- QUERY ----------
+      const [pincodes, total] = await Promise.all([
+        this.repo.findAll<GeneralPincode>("generalPincode", {
+          where,
+          skip,
+          take: parsedLimit,
+          orderBy,
+          include: {
+            city: {
+              include: {
+                district: {
+                  include: {
+                    state: {
+                      include: {
+                        country: true,
+                      },
                     },
                   },
                 },
               },
             },
           },
-        },
-      }),
-      this.repo.count<GeneralPincode>("generalPincode", where),
-    ]);
+        }),
+        this.repo.count<GeneralPincode>("generalPincode", where),
+      ]);
 
-    return {
-      items: pincodes.map(p => this.mapPincode(p)),
-      total,
-      currentPage: parsedPage,
-      totalPages: Math.ceil(total / parsedLimit),
-      limit: parsedLimit,
-    };
-  } catch (error) {
-    this.logger.error(
-      {
-        action: "LIST_PINCODE_ERROR",
-        error: error.message,
-        stack: error.stack,
-        filters,
-      },
-      "Error occurred while listing general pincode"
-    );
-    throw error;
+      return {
+        items: pincodes.map(p => this.mapPincode(p)),
+        total,
+        currentPage: parsedPage,
+        totalPages: Math.ceil(total / parsedLimit),
+        limit: parsedLimit,
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_PINCODE_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+        },
+        "Error occurred while listing general pincode"
+      );
+      throw error;
+    }
   }
-}
 
 
   async updatePincode(id: string, dto: UpdateGeneralPincodeDto, meta?: any) {

@@ -212,6 +212,7 @@ export class MotorEnrichmentService {
           .then(r => { if (!isSafeError(r)) rtoMaster = r; })
         : Promise.resolve(),
     ]);
+    console.log(rtoMaster,"rtomasterrrrr")
     return {
       contextData,
       gInsurerId,

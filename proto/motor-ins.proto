@@ -36,6 +36,7 @@ service MotorInsuranceService {
   rpc ListInsurerStates(ListInsurerStateRequest) returns (ListInsurerStateResponse);
   rpc UpdateInsurerState(UpdateInsurerStateRequest) returns (InsurerStateResponse);
   rpc DeleteInsurerState(DeleteInsurerStateRequest) returns (Empty);
+  rpc GetStateByInsurer(GetStateByInsurerRequest) returns (InsurerState);
 
   rpc CreateInsurerDistrict(CreateInsurerDistrictRequest) returns (InsurerDistrictResponse);
   rpc GetInsurerDistrict(GetInsurerDistrictRequest) returns (InsurerDistrictResponse);
@@ -503,6 +504,7 @@ message InsurerState {
    string gInsurerName = 14;
    string gStateName = 15;
 }
+message GetStateByInsurerRequest {string gInsurerId=1;string gStateId=2;}
 message InsurerStateResponse { InsurerState state = 1; }
 message ListInsurerStateResponse {
   repeated InsurerState items = 1;

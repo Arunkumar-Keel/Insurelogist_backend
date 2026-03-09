@@ -258,6 +258,23 @@ export class InsurerStateService implements OnModuleInit {
     }
   }
 
+  async getStateByInsurerId(gInsurerId: string, gStateId: string) {
+    try{
+    const state = await this.repo.findFirst('insurerState', {
+      gInsurerId,
+      gStateId,
+
+    });
+console.log(state,"stateeee")
+    if (!state) {
+      throw ResponseFactory.notFound("State mapping not found");
+    }
+
+    return state;
+  }catch(err){
+    throw err
+  }
+  }
   async listStates(
     page: number = 1,
     limit: number = 10,
