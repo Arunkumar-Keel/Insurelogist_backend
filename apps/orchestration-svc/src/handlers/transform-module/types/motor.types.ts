@@ -18,6 +18,7 @@ export interface MotorEnrichmentContext {
   riskType: string | undefined;
   cpaYear: number | undefined;
   policyDates: PolicyDates | undefined;
+  policyTypeKeyName: string | null;
 }
 
 export interface PolicyDates {

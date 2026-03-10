@@ -59,9 +59,9 @@ export class MotorEnrichmentService {
     let previousInsurerMaster: any = null;
 
     const isRollover =
-  contextData?.rollOver === "Y" ||
-  contextData?.RollOver === "Y" ||
-  contextData?.PreviousInsDtls?.RollOver === "Y";
+      contextData?.rollOver === "Y" ||
+      contextData?.RollOver === "Y" ||
+      contextData?.PreviousInsDtls?.RollOver === "Y";
 
     if (isRollover && contextData?.prevInsurerId) {
       const res = await safeCall(
@@ -119,7 +119,7 @@ export class MotorEnrichmentService {
         : null;
 
     let coverCode: string | null = null;
-
+    let policyTypeKeyName: string | null = null;
     if (contextData?.policyTypeId) {
       const coverRes = await safeCall(
         () =>
@@ -133,6 +133,8 @@ export class MotorEnrichmentService {
 
       if (!isSafeError(coverRes)) {
         coverCode = (coverRes as any)?.code ?? null;
+        policyTypeKeyName = (coverRes as any)?.keyName ?? null;  
+
       }
     }
 
@@ -212,7 +214,6 @@ export class MotorEnrichmentService {
           .then(r => { if (!isSafeError(r)) rtoMaster = r; })
         : Promise.resolve(),
     ]);
-    console.log(rtoMaster,"rtomasterrrrr")
     return {
       contextData,
       gInsurerId,
@@ -233,6 +234,7 @@ export class MotorEnrichmentService {
       riskType,
       cpaYear,
       policyDates,
+      policyTypeKeyName,
     };
   }
 }

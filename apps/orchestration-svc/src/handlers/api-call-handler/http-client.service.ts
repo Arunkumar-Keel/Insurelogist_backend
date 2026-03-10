@@ -399,7 +399,51 @@ export class HttpClientService {
           },
         );
 
-        const response = await axios(config);
+      const response = await axios(config);
+
+        // ✅ Handle 401 — clear cache and retry once with fresh token
+        if (response.status === 401) {
+          this.logger.warn("Received 401 — clearing token cache and retrying", {
+            url,
+            attempt: attempt + 1,
+          });
+
+          for (const key of this.tokenCache.keys()) {
+            if (key.startsWith(endpoint.id)) {
+              this.tokenCache.delete(key);
+            }
+          }
+
+          const freshHeaders = await this.buildHeaders(endpoint, operation);
+          config.headers = freshHeaders;
+
+          const retryResponse = await axios(config);
+
+          if (retryResponse.status === 401) {
+            throw new Error(
+              retryResponse.data?.description ??
+              retryResponse.data?.message ??
+              "Authentication failed after token refresh"
+            );
+          }
+
+          return {
+            statusCode: retryResponse.status,
+            headers: retryResponse.headers || {},
+            body: retryResponse.data || {},
+            duration: Date.now() - startTime,
+            retryCount: retryCount + 1,
+          };
+        }
+
+        // ✅ Handle Chola-style 200 with error code in body
+        if (response.data?.code === "900901") {
+          throw new Error(
+            response.data?.description ??
+            response.data?.message ??
+            "Invalid credentials"
+          );
+        }
 
         this.logger.debug(`REST request completed`, {
           statusCode: response.status,
@@ -419,6 +463,8 @@ export class HttpClientService {
           duration: Date.now() - startTime,
           retryCount,
         };
+
+       
       } catch (error) {
         lastError = error;
         retryCount = attempt;

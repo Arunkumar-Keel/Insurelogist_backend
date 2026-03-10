@@ -1247,22 +1247,36 @@ private buildSuccessResponse(
       // ✅ Include completed step outputs even on failed workflows
       // e.g. FG_QUOTE_API_CALL completed but CHOLA_IDV_CALC failed —
       // the FG quote result should still be returned to the caller
-      const completedStepOutputs = stepInstances
-        .filter(
-          (si) =>
-            si.stepStatus === 'completed' &&
-            si.outputData !== null &&
-            si.outputData !== undefined,
-        )
-        .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))
-        .map((si) => ({
-          stepCode:    si.step?.stepCode  ?? null,
-          stepName:    si.step?.stepName  ?? null,
-          stepOrder:   si.step?.stepOrder ?? null,
-          completedAt: si.completedAt     ?? null,
-          outputData:  si.outputData,
-        }));
-
+      // const completedStepOutputs = stepInstances
+      //   .filter(
+      //     (si) =>
+      //       si.stepStatus === 'completed' &&
+      //       si.outputData !== null &&
+      //       si.outputData !== undefined,
+      //   )
+      //   .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))
+      //   .map((si) => ({
+      //     stepCode:    si.step?.stepCode  ?? null,
+      //     stepName:    si.step?.stepName  ?? null,
+      //     stepOrder:   si.step?.stepOrder ?? null,
+      //     completedAt: si.completedAt     ?? null,
+      //     outputData:  si.outputData,
+      //   }));
+const completedStepOutputs = stepInstances
+  .filter((si) => si.stepStatus === 'completed' && si.outputData != null)
+  .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))
+  .map((si) => {
+  const stepCode = si.step?.stepCode ?? null;
+  const rawStepOutput = workflowInstance?.contextData?.stepOutputs?.[stepCode] ?? null;
+  return {
+    stepCode,
+    stepName:    si.step?.stepName  ?? null,
+    stepOrder:   si.step?.stepOrder ?? null,
+    completedAt: si.completedAt     ?? null,
+    outputData:  si.outputData,
+    rawData:     rawStepOutput?.raw ?? null,
+  };
+});
       const response: GetWorkflowResultResponse = {
         workflowInstanceId:   workflowInstance.id,
         workflowStatus:       workflowInstance.workflowStatus,

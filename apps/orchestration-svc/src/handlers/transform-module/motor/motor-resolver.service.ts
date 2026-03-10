@@ -7,7 +7,7 @@ export function buildMotorResolvedData(
   motor: MotorEnrichmentContext,
 ): ResolvedData {
   const { variant, coverCode, businessKeyName, vehicleTypeCode, vehicleclass,
-    bodytypecode, contractType, riskType, cpaYear, policyDates } = motor;
+    bodytypecode, contractType, riskType, cpaYear, policyDates,policyTypeKeyName  } = motor;
   const vaahanData = contextData?.vaahanData || {};
   const v = variant;
   const isNew = businessKeyName === "New Business";
@@ -72,7 +72,7 @@ export function buildMotorResolvedData(
     RollOver: isRollover ? "Y" : "N", NewVehicle: isNew ? "Y" : "N",
     no_previous_insurer_chk: isNew ? true : false,
     no_prev_ins: isNew ? "Yes" : "No",
-    sel_policy_type: isNew ? "Long Term" : "Annual",
+    sel_policy_type: policyTypeKeyName ?? (isNew ? "Long Term" : "Comprehensive"),
     PolicyStartDate,
     PolicyEndDate,
     PreviousPolStartDt: previousPolStartDt ?? null,

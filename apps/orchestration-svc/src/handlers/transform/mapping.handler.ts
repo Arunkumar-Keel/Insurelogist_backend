@@ -39,19 +39,19 @@ export class MappingHandler {
       if (fieldDict?.name) {
         const value = internalData[fieldDict.name];
         if (value !== undefined) {
-          console.log(
-            `[VALUE EXTRACTION] Found via fieldDict.name: ${fieldDict.name}`
-          );
+          // console.log(
+          //   `[VALUE EXTRACTION] Found via fieldDict.name: ${fieldDict.name}`
+          // );
         } else {
-          console.log(
-            `[VALUE EXTRACTION] fieldDict.name key not found in internalData: ${fieldDict.name}`
-          );
+          // console.log(
+          //   `[VALUE EXTRACTION] fieldDict.name key not found in internalData: ${fieldDict.name}`
+          // );
         }
         return value;
       }
-      console.log(
-        `[VALUE EXTRACTION] fieldId present but no fieldDict.name available`
-      );
+      // console.log(
+      //   `[VALUE EXTRACTION] fieldId present but no fieldDict.name available`
+      // );
       return undefined;
     }
 
@@ -60,9 +60,9 @@ export class MappingHandler {
     // Strategy 1: Direct path lookup
     let value = getValue(internalData, externalFieldPath);
     if (value !== undefined) {
-      console.log(
-        `[VALUE EXTRACTION] Found via direct path: ${externalFieldPath}`
-      );
+      // console.log(
+      //   `[VALUE EXTRACTION] Found via direct path: ${externalFieldPath}`
+      // );
       return value;
     }
 
@@ -71,9 +71,9 @@ export class MappingHandler {
     if (normalizedPath !== externalFieldPath) {
       value = getValue(internalData, normalizedPath);
       if (value !== undefined) {
-        console.log(
-          `[VALUE EXTRACTION] Found via normalized path: ${externalFieldPath} → ${normalizedPath}`
-        );
+        // console.log(
+        //   `[VALUE EXTRACTION] Found via normalized path: ${externalFieldPath} → ${normalizedPath}`
+        // );
         return value;
       }
     }
@@ -82,9 +82,9 @@ export class MappingHandler {
     if (fieldDict?.name) {
       value = internalData[fieldDict.name];
       if (value !== undefined) {
-        console.log(
-          `[VALUE EXTRACTION] Found via field dictionary name: ${fieldDict.name}`
-        );
+        // console.log(
+        //   `[VALUE EXTRACTION] Found via field dictionary name: ${fieldDict.name}`
+        // );
         return value;
       }
     }
@@ -94,14 +94,11 @@ export class MappingHandler {
     if (lastKey) {
       value = this.findValueRecursive(internalData, lastKey);
       if (value !== undefined) {
-        console.log(
-          `[VALUE EXTRACTION] Found via recursive search: ${lastKey}`
-        );
+       
         return value;
       }
     }
 
-    console.log(`[VALUE EXTRACTION] NOT FOUND: ${externalFieldPath}`);
     return undefined;
   }
 
@@ -183,7 +180,7 @@ export class MappingHandler {
       const { fieldId, externalFieldPath, transformFnId, mappingConfig } = record;
 
       if (!externalFieldPath) {
-        console.warn("[MAPPING] Skipping record with no externalFieldPath");
+        // console.warn("[MAPPING] Skipping record with no externalFieldPath");
         continue;
       }
 
@@ -191,7 +188,7 @@ export class MappingHandler {
         const fieldDict = fieldDictMap.get(fieldId);
         const targetPath = externalFieldPath;
 
-        console.log(`\n[MAPPING] Processing: ${targetPath}${fieldId ? ` (fieldId: ${fieldId})` : ' (no fieldId)'}`);
+        // console.log(`\n[MAPPING] Processing: ${targetPath}${fieldId ? ` (fieldId: ${fieldId})` : ' (no fieldId)'}`);
 
         // ===== EXTRACT VALUE =====
         let value = this.extractValue(
@@ -202,7 +199,7 @@ export class MappingHandler {
         );
 
         if (isEmpty(value)) {
-          console.log(`[MAPPING] Value is empty for ${targetPath}`);
+          // console.log(`[MAPPING] Value is empty for ${targetPath}`);
         } else {
           // ===== VALIDATE CONSTRAINTS =====
           if (fieldDict?.constraints) {
@@ -212,14 +209,14 @@ export class MappingHandler {
               fieldDict.label || fieldDict.name
             );
             if (!validation.valid) {
-              console.warn(`[MAPPING] Validation failed for ${targetPath}: ${validation.error}`);
+              // console.warn(`[MAPPING] Validation failed for ${targetPath}: ${validation.error}`);
               // Log and continue — do not fail entire mapping
             }
           }
         }
 
         // ===== RESOLVE BY SOURCE TYPE =====
-        console.log(`[MAPPING] Resolving source type for ${targetPath}`);
+        // console.log(`[MAPPING] Resolving source type for ${targetPath}`);
         value = await resolveBySourceType(
           value,
           mappingConfig,
@@ -231,7 +228,7 @@ export class MappingHandler {
 
         // ===== APPLY TRANSFORMATION =====
         if (transformFnId) {
-          console.log(`[MAPPING] Applying transformation: ${transformFnId}`);
+          // console.log(`[MAPPING] Applying transformation: ${transformFnId}`);
           const fnResp: any = await this.grpcService.verify(
             "api_engine",
             "getTransformFnDictionary",
@@ -242,13 +239,13 @@ export class MappingHandler {
 
           if (fnResp?.code) {
             value = await this.dataTransformer.transform(value, fnResp.code, {});
-            console.log(`[MAPPING] After transformation: ${JSON.stringify(value)}`);
+            // console.log(`[MAPPING] After transformation: ${JSON.stringify(value)}`);
           }
         }
 
         // ===== SET IN OUTPUT =====
         this.setNestedValue(output, targetPath, value ?? "");
-        console.log(`[MAPPING] Set value at ${targetPath}`);
+        // console.log(`[MAPPING] Set value at ${targetPath}`);
 
       } catch (error) {
         console.error(
@@ -259,7 +256,7 @@ export class MappingHandler {
       }
     }
 
-    console.log("\n[MAPPING] Completed successfully\n");
+    // console.log("\n[MAPPING] Completed successfully\n");
     return output;
   }
 }
