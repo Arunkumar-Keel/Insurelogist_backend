@@ -137,7 +137,6 @@ export function buildStandardQuoteResponse(
 
   // Everything comes from mappedOutput — no hardcoded paths
   const quoteNumber   = mappedOutput?.ProposalNumber || mappedOutput?.QuotationNo || null;
-  const idv           = toNum(mappedOutput?.IDVofthevehicle ?? mappedOutput?.idv ?? 0);
   const ncbPercent    = mappedOutput?.NCBPercent ?? mappedOutput?.ncbamount ?? null;
   const ncbAmount     = toNum(mappedOutput?.ncbamount ?? 0);
 
@@ -157,7 +156,22 @@ export function buildStandardQuoteResponse(
   const makeName    = makeMaster?.name ?? makeMaster?.make?.name ?? null;
   const modelName   = modelMaster?.name ?? modelMaster?.model?.name ?? null;
   const variantName = variantMaster?.name ?? variantMaster?.variant?.name ?? variant?.variant?.variantName ?? null;
+// const recommendedIdv = toNum(
+//   mappedOutput?.IDVofthevehicle ??
+//   mappedOutput?.GetQuoteResult?.Root?.Policy?.VehicleIDV ??
+//   0
+// );
+const rawIdv =
+  (mappedOutput?.IDVofthevehicle || 0) > 0
+    ? mappedOutput.IDVofthevehicle
+    : mappedOutput?.GetQuoteResult?.Root?.Policy?.VehicleIDV ?? 0;
 
+const recommendedIdv = toNum(rawIdv);
+const lowerIdv  = recommendedIdv > 0 ? Math.round(recommendedIdv * 0.85) : 0;
+const higherIdv = recommendedIdv > 0 ? Math.round(recommendedIdv * 1.15) : 0;
+
+
+const selectedIdv = toNum(contextData?.IDV ?? recommendedIdv);
   return {
     insurerName: mappedOutput?.insurerName ?? insurerMaster?.name ?? null,
     logo: mappedOutput?.insurerLogo ?? insurerMaster?.logo ?? null,
@@ -187,9 +201,10 @@ export function buildStandardQuoteResponse(
       policyEndDate:          resolvedData.PolicyEndDate ?? null,
       previousPolicyStartDate: resolvedData.PreviousPolStartDt ?? null,
       previousPolicyEndDate:  resolvedData.PreviousPolExpDt ?? null,
-      lowerIdv:       idv,
-      higherIdv:      idv,
-      recommendedIdv: idv,
+      lowerIdv:       lowerIdv,
+      higherIdv:      higherIdv,
+      recommendedIdv: recommendedIdv,
+      selectedIdv:    selectedIdv,
       ncbPercent,
       ncbAmount,
       cpaYear:    cpaYear ?? null,
