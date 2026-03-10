@@ -52,6 +52,17 @@ export class InsurerMakeService {
 
   async createMake(dto: CreateInsurerMakeDto, meta?: any) {
     try {
+      const existing = await this.repo.findFirst("insurerMake", {
+        gInsurerId: dto.gInsurerId,
+        mMakeId: dto.mMakeId,
+        isDeleted: false,
+      });
+
+      if (existing) {
+        throw ResponseFactory.conflict(
+          "Make already exists for this insurer and make combination"
+        );
+      }
       const created: any = await this.repo.create("insurerMake", {
         gInsurerId: dto.gInsurerId,
         mMakeId: dto.mMakeId,
@@ -162,34 +173,34 @@ export class InsurerMakeService {
     }
   }
 
- async getByInsurerAndMakeId(gInsurerId: string, makeId: string) {
-  try {
-    const make = await this.repo.findFirst("insurerMake", { gInsurerId, mMakeId:makeId });
+  async getByInsurerAndMakeId(gInsurerId: string, makeId: string) {
+    try {
+      const make = await this.repo.findFirst("insurerMake", { gInsurerId, mMakeId: makeId });
 
-    // Not found check
-    if (!make) {
-      return ResponseFactory.notFound(
-        `Insurer Make not found for gInsurerId: ${gInsurerId}, mMakeId: ${makeId}`
-      );
+      // Not found check
+      if (!make) {
+        return ResponseFactory.notFound(
+          `Insurer Make not found for gInsurerId: ${gInsurerId}, mMakeId: ${makeId}`
+        );
+      }
+
+      // Enrich the data
+      const enriched = await this.enrichMake(make);
+
+      // Check if essential fields exist
+      if (!enriched.gInsurerName || !enriched.gVehicleMake) {
+        return ResponseFactory.notFound(
+          `Insurer Make data incomplete for gInsurerId: ${gInsurerId}, mMakeId: ${makeId}`
+        );
+      }
+
+      return enriched;
+    } catch (error) {
+      // Optionally log the error before throwing
+      console.error("Error fetching insurer make:", error);
+      throw error;
     }
-
-    // Enrich the data
-    const enriched = await this.enrichMake(make);
-
-    // Check if essential fields exist
-    if (!enriched.gInsurerName || !enriched.gVehicleMake) {
-      return ResponseFactory.notFound(
-        `Insurer Make data incomplete for gInsurerId: ${gInsurerId}, mMakeId: ${makeId}`
-      );
-    }
-
-    return enriched;
-  } catch (error) {
-    // Optionally log the error before throwing
-    console.error("Error fetching insurer make:", error);
-    throw error;
   }
-}
 
   async listMakes(filters: {
     page: number;

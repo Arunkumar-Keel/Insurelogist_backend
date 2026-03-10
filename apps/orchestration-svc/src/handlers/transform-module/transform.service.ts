@@ -67,8 +67,8 @@ export class TransformService {
   /* ======================= MAIN TRANSFORM ======================== */
   async transformData(internalData: any, mappings: any) {
     /* ---- Load workflow instance — contextData is the single source of truth ---- */
-    const workflowInstance = await this.repo.findActiveById("workflowInstance", 
-       mappings?.workflowInstanceId,
+    const workflowInstance = await this.repo.findActiveById("workflowInstance",
+      mappings?.workflowInstanceId,
     ) as any;
     // contextData drives everything. internalData is only used for API-response
     // fields that come back from the insurer (not pre-existing context).
@@ -87,14 +87,14 @@ export class TransformService {
     const isMotor = productCategory === "motor";
     let resolvedData: ResolvedData = { ...contextData };
     let motorCtx: MotorEnrichmentContext | null = null;
-    
+
     if (isMotor) {
       motorCtx =
         await this.motorEnrichmentService.buildMotorEnrichment(
           contextData,
           gInsurerId,
-        ); 
-        resolvedData = buildMotorResolvedData(contextData, motorCtx);
+        );
+      resolvedData = buildMotorResolvedData(contextData, motorCtx);
 
     }
     /* ---- Array configs ---- */
@@ -165,34 +165,88 @@ export class TransformService {
       fieldDicts,
     );
 
-  //   /* ---- Response direction: return standard quote ---- */
-    if (mappings.dataDirection === "response" && isMotor && motorCtx) {
-        const status   = mappedOutput?.Status;
-  const errMsg   = mappedOutput?.ErrorMessage;
-  const isFailed = typeof status === "string" &&
-    ["fail", "failure", "error"].includes(status.trim().toLowerCase());
+    //   /* ---- Response direction: return standard quote ---- */
+    //   if (mappings.dataDirection === "response" && isMotor && motorCtx) {
+    //       const status   = mappedOutput?.Status;
+    // const errMsg   = mappedOutput?.ErrorMessage;
+    // const isFailed = typeof status === "string" &&
+    //   ["fail", "failure", "error"].includes(status.trim().toLowerCase());
 
-  if (isFailed) {
-    return {
-      success: false,
-      error: {
-        status:  status.trim(),
-        message: errMsg ?? "Insurer API returned a failure response",
-      },
-    };
-  }
-      const standardResponse = buildStandardQuoteResponse(
-        mappedOutput,
-        resolvedData,
-        contextData,
-        motorCtx,
-      );
-      // console.log("STANDARD QUOTE RESPONSE:\n", JSON.stringify(standardResponse, null, 2));
-      return standardResponse;
-    }
+    // if (isFailed) {
+    //   return {
+    //     success: false,
+    //     error: {
+    //       status:  status.trim(),
+    //       message: errMsg ?? "Insurer API returned a failure response",
+    //     },
+    //   };
+    // }
+    //     const standardResponse = buildStandardQuoteResponse(
+    //       mappedOutput,
+    //       resolvedData,
+    //       contextData,
+    //       motorCtx,
+    //     );
+    //     // console.log("STANDARD QUOTE RESPONSE:\n", JSON.stringify(standardResponse, null, 2));
+    //     return standardResponse;
+    //   }
 
-    // For non-motor response or any other category response — return raw mapped output
+    //   // For non-motor response or any other category response — return raw mapped output
+    //   if (mappings.dataDirection === "response") {
+    //     return mappedOutput;
+    //   }
     if (mappings.dataDirection === "response") {
+
+
+      if (mappings?.workflowInstanceId && internalData?.Data) {
+        const idvPatch: Record<string, any> = {};
+
+        if (internalData.Data.idv_2 !== undefined) {
+          idvPatch.IDV = internalData.Data.idv_2;
+        }
+
+        if (Object.keys(idvPatch).length > 0) {
+          await this.repo.update(
+            "workflowInstance",
+            { id: mappings.workflowInstanceId },
+            {
+              contextData: {
+                ...(workflowInstance?.contextData ?? {}),
+                ...idvPatch,
+              },
+            },
+          );
+          console.log("contextData patched with IDV values:", idvPatch);
+        }
+      }
+
+      // ---- Motor response: check for failure then build standard quote ----
+      if (isMotor && motorCtx) {
+        const status = mappedOutput?.Status;
+        const errMsg = mappedOutput?.ErrorMessage;
+        const isFailed = typeof status === "string" &&
+          ["fail", "failure", "error"].includes(status.trim().toLowerCase());
+
+        if (isFailed) {
+          return {
+            success: false,
+            error: {
+              status: status.trim(),
+              message: errMsg ?? "Insurer API returned a failure response",
+            },
+          };
+        }
+
+        const standardResponse = buildStandardQuoteResponse(
+          mappedOutput,
+          resolvedData,
+          contextData,
+          motorCtx,
+        );
+        return standardResponse;
+      }
+
+      // Non-motor response — return raw mapped output
       return mappedOutput;
     }
 
