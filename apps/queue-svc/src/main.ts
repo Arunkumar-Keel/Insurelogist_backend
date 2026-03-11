@@ -1,11 +1,9 @@
 process.on("unhandledRejection", (reason: unknown): void => {
   console.error("[QUEUE_SERVICE] UNHANDLED REJECTION", reason);
-  process.exit(1);
 });
 
 process.on("uncaughtException", (error: Error): void => {
   console.error("[QUEUE_SERVICE] UNCAUGHT EXCEPTION", error);
-  process.exit(1);
 });
 
 import { NestFactory } from '@nestjs/core';
