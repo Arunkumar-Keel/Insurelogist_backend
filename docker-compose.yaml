@@ -28,7 +28,11 @@ services:
     mem_limit: 1g
     memswap_limit: 1g
     healthcheck:
-      test: ["CMD-SHELL", "node -e \"require('net').createConnection(3000,'localhost').on('connect',function(){process.exit(0)}).on('error',function(){process.exit(1)})\""]
+      test:
+        [
+          "CMD-SHELL",
+          'node -e "require(''net'').createConnection(3000,''localhost'').on(''connect'',function(){process.exit(0)}).on(''error'',function(){process.exit(1)})"',
+        ]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -66,7 +70,11 @@ services:
     mem_limit: 1g
     memswap_limit: 1g
     healthcheck:
-      test: ["CMD-SHELL", "node -e \"require('net').createConnection(50052,'localhost').on('connect',function(){process.exit(0)}).on('error',function(){process.exit(1)})\""]
+      test:
+        [
+          "CMD-SHELL",
+          'node -e "require(''net'').createConnection(50052,''localhost'').on(''connect'',function(){process.exit(0)}).on(''error'',function(){process.exit(1)})"',
+        ]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -100,7 +108,11 @@ services:
     mem_limit: 1g
     memswap_limit: 1g
     healthcheck:
-      test: ["CMD-SHELL", "node -e \"require('net').createConnection(50053,'localhost').on('connect',function(){process.exit(0)}).on('error',function(){process.exit(1)})\""]
+      test:
+        [
+          "CMD-SHELL",
+          'node -e "require(''net'').createConnection(50053,''localhost'').on(''connect'',function(){process.exit(0)}).on(''error'',function(){process.exit(1)})"',
+        ]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -131,7 +143,11 @@ services:
     mem_limit: 1g
     memswap_limit: 1g
     healthcheck:
-      test: ["CMD-SHELL", "node -e \"require('net').createConnection(50054,'localhost').on('connect',function(){process.exit(0)}).on('error',function(){process.exit(1)})\""]
+      test:
+        [
+          "CMD-SHELL",
+          'node -e "require(''net'').createConnection(50054,''localhost'').on(''connect'',function(){process.exit(0)}).on(''error'',function(){process.exit(1)})"',
+        ]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -165,7 +181,11 @@ services:
     mem_limit: 1g
     memswap_limit: 1g
     healthcheck:
-      test: ["CMD-SHELL", "node -e \"require('net').createConnection(50055,'localhost').on('connect',function(){process.exit(0)}).on('error',function(){process.exit(1)})\""]
+      test:
+        [
+          "CMD-SHELL",
+          'node -e "require(''net'').createConnection(50055,''localhost'').on(''connect'',function(){process.exit(0)}).on(''error'',function(){process.exit(1)})"',
+        ]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -218,7 +238,11 @@ services:
     mem_limit: 1g
     memswap_limit: 1g
     healthcheck:
-      test: ["CMD-SHELL", "node -e \"require('net').createConnection(50057,'localhost').on('connect',function(){process.exit(0)}).on('error',function(){process.exit(1)})\""]
+      test:
+        [
+          "CMD-SHELL",
+          'node -e "require(''net'').createConnection(50057,''localhost'').on(''connect'',function(){process.exit(0)}).on(''error'',function(){process.exit(1)})"',
+        ]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -249,7 +273,49 @@ services:
     mem_limit: 1g
     memswap_limit: 1g
     healthcheck:
-      test: ["CMD-SHELL", "node -e \"require('net').createConnection(50058,'localhost').on('connect',function(){process.exit(0)}).on('error',function(){process.exit(1)})\""]
+      test:
+        [
+          "CMD-SHELL",
+          'node -e "require(''net'').createConnection(50058,''localhost'').on(''connect'',function(){process.exit(0)}).on(''error'',function(){process.exit(1)})"',
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  queue-svc:
+    build:
+      context: .
+      dockerfile: ./apps/queue-svc/Dockerfile
+      target: development
+    command: pnpm run start:dev queue-svc
+    ports:
+      - "50059:50059"
+    restart: always
+    volumes:
+      - ./apps/queue-svc:/usr/src/ipl/apps/queue-svc
+      - ./libs:/usr/src/ipl/libs
+    env_file:
+      - ./.env.development
+      - ./apps/queue-svc/.env
+    environment:
+      - SERVICE=queue-svc
+      - NODE_ENV=development
+      - LOCAL=false
+      - NODE_OPTIONS=--max-old-space-size=768 --abort-on-uncaught-exception
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - ipl-net
+    mem_limit: 1g
+    memswap_limit: 1g
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'node -e "require(''net'').createConnection(50055,''localhost'').on(''connect'',function(){process.exit(0)}).on(''error'',function(){process.exit(1)})"',
+        ]
       interval: 30s
       timeout: 10s
       retries: 3
