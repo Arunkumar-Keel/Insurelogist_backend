@@ -1,367 +1,351 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CreateGeneralPincodeDto, UpdateGeneralPincodeDto } from './dto/pincode.dto';
 import { PrismaService } from '../../prisma/prisma.service';
-import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { ResponseFactory } from '@app/shared';
 import { GeneralCity } from '../city/interface/city.interface';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { GeneralPincode } from './interface/pincode.interface';
-import { GeneralDistrict } from '../district/interface/district.interface';
-import { GeneralState } from '../state/interface/state.interface';
-import { GeneralCountry } from '../country/interface/country.interface';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
 
 @Injectable()
 export class PincodeService {
-  private readonly repo: RepositoryService;
 
   constructor(private readonly prisma: PrismaService,
     private readonly auditHelper: AuditPublisher,
+    private readonly repo: RepositoryService,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
-async createGeneralPincode(dto: CreateGeneralPincodeDto,meta?: any) {
-  try{
-  const city = await this.repo.findFirst<GeneralCity>('generalCity', {
-    id: dto.cityId,
-    isDeleted: false,
-  });
+  ) { }
 
-  if (!city) {
-     this.logger.warn(
-        { action: 'CREATE_PINCODE_CITY_NOT_FOUND', cityId: dto.cityId },
-        'City not found while creating pincode'
+  private mapPincode(item: any) {
+    return {
+      id: item.id,
+      cityId: item.cityId,
+      pincode: item.pincode,
+      isActive: item.isActive,
+      createdAt: item.createdAt,
+      updatedAt: item.updatedAt,
+
+      city: item.city
+        ? {
+          id: item.city.id,
+          name: item.city.name,
+          displayName: item.city.displayName,
+
+          district: item.city.district
+            ? {
+              id: item.city.district.id,
+              name: item.city.district.name,
+              displayName: item.city.district.displayName,
+
+              state: item.city.district.state
+                ? {
+                  id: item.city.district.state.id,
+                  name: item.city.district.state.name,
+                  displayName: item.city.district.state.displayName,
+
+                  country: item.city.district.state.country
+                    ? {
+                      id: item.city.district.state.country.id,
+                      name: item.city.district.state.country.name,
+                      displayName:
+                        item.city.district.state.country.displayName,
+                    }
+                    : null,
+                }
+                : null,
+            }
+            : null,
+        }
+        : null,
+    };
+  }
+
+
+  async createGeneralPincode(dto: CreateGeneralPincodeDto, meta?: any) {
+    try {
+      const city = await this.repo.findFirst<GeneralCity>('generalCity', {
+        id: dto.cityId,
+        isDeleted: false,
+      });
+
+      if (!city) {
+        this.logger.warn(
+          { action: 'CREATE_PINCODE_CITY_NOT_FOUND', cityId: dto.cityId },
+          'City not found while creating pincode'
+        );
+
+        return ResponseFactory.notFound(
+          ResponseMessages.GENERAL_CITY.NOT_FOUND);
+      }
+
+      const existingPincode = await this.repo.findFirst<GeneralPincode>('generalPincode', {
+        cityId: dto.cityId,
+        pincode: dto.pincode,
+        isDeleted: false,
+      });
+
+      if (existingPincode) {
+        this.logger.warn(
+          { action: 'CREATE_PINCODE_DUPLICATE', cityId: dto.cityId, pincode: dto.pincode },
+          'Pincode already exists for this city'
+        );
+
+
+        return ResponseFactory.conflict(
+          ResponseMessages.GENERAL_PINCODE.ALREADY_EXISTS);
+      }
+
+      const data: Partial<GeneralPincode> = {
+        cityId: dto.cityId,
+        pincode: dto.pincode,
+        isActive: dto.isActive ?? true,
+        createdBy: meta?.createdBy,
+      };
+
+      const newPincode = await this.repo.create<GeneralPincode, Partial<GeneralPincode>>(
+        'generalPincode',
+        data
+      );
+      this.logger.info(
+        { action: 'CREATE_PINCODE_SUCCESS', pincodeId: newPincode.id, pincode: newPincode.pincode },
+        'Pincode created successfully'
       );
 
-    return ResponseFactory.notFound(
-ResponseMessages.GENERAL_CITY.NOT_FOUND    );
-  }
-
-  const existingPincode = await this.repo.findFirst<GeneralPincode>('generalPincode', {
-    cityId: dto.cityId,
-    pincode: dto.pincode,
-    isDeleted: false,
-  });
-
-  if (existingPincode) {
-    this.logger.warn(
-        { action: 'CREATE_PINCODE_DUPLICATE', cityId: dto.cityId, pincode: dto.pincode },
-        'Pincode already exists for this city'
+      // Audit log success
+      await this.auditHelper.log({
+        entityTypeId: 'generalPincode',
+        entityId: newPincode.id,
+        actionDesc: 'CREATE',
+        sourceService: 'master-management-svc',
+        severity: 'INFO',
+        deltaData: newPincode,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch(err => this.logger.error('Audit log failed', err));
+      const mappedPincode = this.mapPincode(newPincode);
+      return mappedPincode;
+    } catch (error) {
+      this.logger.error(
+        { action: 'CREATE_PINCODE_ERROR', error: error.message, stack: error.stack },
+        'Error while creating pincode'
       );
 
-    
-    return ResponseFactory.conflict(
-ResponseMessages.GENERAL_PINCODE.ALREADY_EXISTS    );
+      await this.auditHelper.log({
+        entityTypeId: 'generalPincode',
+        actionDesc: 'CREATE',
+        sourceService: 'master-management-svc',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch(err => this.logger.error('Audit log failed', err));
+      throw error;
+    }
   }
-
-  const data: Partial<GeneralPincode> = {
-    cityId: dto.cityId,
-    pincode: dto.pincode,
-    isActive: dto.isActive ?? true,
-    createdBy:meta?.createdBy,
-  };
-
-  const newPincode = await this.repo.create<GeneralPincode, Partial<GeneralPincode>>(
-    'generalPincode',
-    data
-  );
-   this.logger.info(
-      { action: 'CREATE_PINCODE_SUCCESS', pincodeId: newPincode.id, pincode: newPincode.pincode },
-      'Pincode created successfully'
-    );
-
-    // Audit log success
-    await this.auditHelper.log({
-      entityId: newPincode.id,
-      actionDesc: 'CREATE',
-      sourceService: 'master-service',
-      severity: 'INFO',
-      fullAfterData: {
-        id: newPincode.id,
-        cityId: newPincode.cityId,
-        pincode: newPincode.pincode,
-        isActive: newPincode.isActive,
-      },
-      requestId: meta?.requestId,
-      correlationId: meta?.correlationId,
-      ipAddress: meta?.ipAddress,
-      userAgent: meta?.userAgent,
-    }).catch(err => this.logger.error('Audit log failed', err));
-return newPincode
-}catch(error){
-  this.logger.error(
-      { action: 'CREATE_PINCODE_ERROR', error: error.message, stack: error.stack },
-      'Error while creating pincode'
-    );
-
-    await this.auditHelper.log({
-      actionDesc: 'CREATE',
-      sourceService: 'master-service',
-      severity: 'ERROR',
-      metadata: { error: error.message },
-      ...meta,
-    }).catch(err => this.logger.error('Audit log failed', err));
-    throw error;
-}
-}
-
-
-
 
   async getPincode(id: string, meta?: any) {
     try {
-      const pincode = await this.repo.findActiveById<GeneralPincode>('generalPincode', 
+      const pincode = await this.repo.findActiveById<GeneralPincode>(
+        'generalPincode',
         id,
+        null,
+        {
+          city: {
+            include: {
+              district: {
+                include: {
+                  state: {
+                    include: {
+                      country: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
+        }
       );
-
       if (!pincode) {
         this.logger.warn(
           { action: 'GET_PINCODE_NOT_FOUND', pincodeId: id },
           `Pincode with ID ${id} not found`
         );
 
-        await this.auditHelper
-          .log({
-            entityTypeId: 'generalPincode',
-            entityId: id,
-            actionDesc: 'VIEW',
-            sourceService: 'master-service',
-            severity: 'WARN',
-            metadata: { reason: `Pincode with ID ${id} not found` },
-            requestId: meta?.requestId,
-            correlationId: meta?.correlationId,
-            ipAddress: meta?.ipAddress,
-            userAgent: meta?.userAgent,
-          })
-          .catch(err => console.error('Audit log failed', err));
+
         return ResponseFactory.notFound(`Pincode with ID ${id} not found`);
       }
-      const city = pincode.cityId
-        ? await this.repo.findFirst<GeneralCity>('generalCity', {
-          id: pincode.cityId,
-          isDeleted: false,
-        })
-        : undefined;
-      const district = city?.districtId
-        ? await this.repo.findFirst<GeneralDistrict>('generalDistrict', {
-          id: city.districtId,
-          isDeleted: false,
-        })
-        : undefined;
-      const state = district?.stateId
-        ? await this.repo.findFirst<GeneralState>('generalState', {
-          id: district.stateId,
-          isDeleted: false,
-        })
-        : undefined;
-
-      const country = state?.countryId
-        ? await this.repo.findFirst<GeneralCountry>('generalCountry', {
-          id: state.countryId,
-          isDeleted: false,
-        })
-        : undefined;
-
-      const result = {
-        id: pincode.id,
-        cityId: pincode.cityId,
-        pincode: pincode.pincode,
-        isActive: pincode.isActive,
-        isDeleted: pincode.isDeleted,
-        createdAt: pincode.createdAt,
-        updatedAt: pincode.updatedAt,
-        city: city
-          ? {
-            id: city.id,
-            name: city.name,
-            displayName: city.displayName,
-            district: district
-              ? {
-                id: district.id,
-                name: district.name,
-                displayName: district.displayName,
-                state: state
-                  ? {
-                    id: state.id,
-                    name: state.name,
-                    displayName: state.displayName,
-                    country: country
-                      ? {
-                        id: country.id,
-                        name: country.name,
-                        displayName: country.displayName,
-                      }
-                      : null,
-                  }
-                  : null,
-              }
-              : null,
-          }
-          : null,
-      };
 
       this.logger.info(
         { action: 'GET_PINCODE_SUCCESS', pincodeId: id },
         'Fetched pincode successfully'
       );
-
-      await this.auditHelper
-        .log({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
           entityTypeId: 'generalPincode',
           entityId: id,
           actionDesc: 'VIEW',
-          sourceService: 'master-service',
+          sourceService: 'master-management-svc',
           severity: 'INFO',
-          fullAfterData: result,
+          deltaData: pincode,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
-        .catch(err => console.error('Audit log failed', err));
+          .catch(err => console.error('Audit log failed', err));
+      }
+      return this.mapPincode(pincode);
 
-      return result;
     } catch (error) {
       this.logger.error(
         { action: 'GET_PINCODE_ERROR', pincodeId: id, error: error.message },
         'Error fetching pincode details'
       );
-
-      await this.auditHelper
-        .log({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'generalPincode',
           entityId: id,
           actionDesc: 'VIEW',
-          sourceService: 'master-service',
+          sourceService: 'master-management-svc',
           severity: 'ERROR',
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
-        .catch(err => console.error('Audit log failed', err));
-
+          .catch(err => console.error('Audit log failed', err));
+      }
       throw error;
     }
   }
 
   async listPincode(
-    page?: number,
-    limit?: number,
+    page = 1,
+    limit = 10,
     filters: Record<string, any> = {},
     sortBy: string = "createdAt",
     sortOrder: "asc" | "desc" = "desc",
     searchTerm?: string,
     dropdown: boolean = false
   ) {
-    if (dropdown) {
-      const { where, orderBy, select } = buildQueryOptions({
-        entityName: "pincode",
-        filters,
-        sortBy,
-        sortOrder,
-        searchTerm,
-        dropdown: true,
-      });
-      where.isDeleted = false;
+    try {
+      // ---------- DROPDOWN ----------
+      if (dropdown) {
+        const where: any = { isDeleted: false };
 
-      const items = await this.repo.findAll<GeneralPincode>("generalPincode", {
-        where,
-        orderBy,
-        select,
-      });
+        const items = await this.repo.findAll<GeneralPincode>("generalPincode", {
+          where,
+          select: {
+            id: true,
+            pincode: true,
+          },
+          orderBy: { pincode: "asc" },
+        });
 
-      return { items, total: items.length, currentPage: 0, totalPages: 0, limit: 0 };
-    }
-
-    const parsedPage = page && page > 0 ? Number(page) : 1;
-    const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
-    const skip = (parsedPage - 1) * parsedLimit;
-
-    const where: any = { isDeleted: false };
-    if (filters.pincode) where.pincode = filters.pincode;
-    if (filters.isActive !== undefined) where.isActive = filters.isActive;
-    if (filters.cityId) where.cityId = filters.cityId;
-
-    if (filters.districtId || filters.stateId || filters.countryId) {
-      where.city = { isDeleted: false };
-      if (filters.districtId) {
-        where.city.district = { id: filters.districtId, isDeleted: false };
+        return { items, total: items.length, currentPage: 0, totalPages: 0, limit: 0 };
       }
-      if (filters.stateId || filters.countryId) {
-        where.city.district = where.city.district || { isDeleted: false };
-        where.city.district.state = { isDeleted: false };
-        if (filters.stateId) where.city.district.state.id = filters.stateId;
-        if (filters.countryId) where.city.district.state.countryId = filters.countryId;
+
+      const parsedPage = Number(page) > 0 ? Number(page) : 1;
+      const parsedLimit = Number(limit) > 0 ? Number(limit) : 10;
+      const skip = (parsedPage - 1) * parsedLimit;
+
+      // ---------- BASE WHERE ----------
+      const where: any = {
+        isDeleted: false,
+      };
+
+      if (filters.pincode) where.pincode = filters.pincode;
+      if (filters.isActive !== undefined) where.isActive = filters.isActive;
+
+      if (searchTerm) {
+        where.pincode = { contains: searchTerm, mode: "insensitive" };
       }
+
+      // ---------- RELATION FILTER ----------
+      where.city = {
+        isDeleted: false,
+        ...(filters.cityId && { id: filters.cityId }),
+        district: {
+          isDeleted: false,
+          ...(filters.districtId && { id: filters.districtId }),
+          state: {
+            isDeleted: false,
+            ...(filters.stateId && { id: filters.stateId }),
+            country: {
+              isDeleted: false,
+              ...(filters.countryId && { id: filters.countryId }),
+            },
+          },
+        },
+      };
+
+      const orderBy = { [sortBy]: sortOrder };
+
+      // ---------- QUERY ----------
+      const [pincodes, total] = await Promise.all([
+        this.repo.findAll<GeneralPincode>("generalPincode", {
+          where,
+          skip,
+          take: parsedLimit,
+          orderBy,
+          include: {
+            city: {
+              include: {
+                district: {
+                  include: {
+                    state: {
+                      include: {
+                        country: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        }),
+        this.repo.count<GeneralPincode>("generalPincode", where),
+      ]);
+
+      return {
+        items: pincodes.map(p => this.mapPincode(p)),
+        total,
+        currentPage: parsedPage,
+        totalPages: Math.ceil(total / parsedLimit),
+        limit: parsedLimit,
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_PINCODE_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+        },
+        "Error occurred while listing general pincode"
+      );
+      throw error;
     }
-
-    if (searchTerm) {
-      where.pincode = { contains: searchTerm, mode: "insensitive" };
-    }
-
-    const orderBy = { [sortBy]: sortOrder };
-
-    const [pincodes, total] = await Promise.all([
-      this.repo.findAll<GeneralPincode>("generalPincode", {
-        where,
-        orderBy,
-        skip,
-        take: parsedLimit,
-      }),
-      this.repo.count<GeneralPincode>("generalPincode", where),
-    ]);
-
-    const mappedItems = await Promise.all(
-      pincodes.map(async (p) => {
-        const city = p.cityId
-          ? await this.repo.findFirst<GeneralCity>("generalCity", { id: p.cityId, isDeleted: false })
-          : null;
-
-        const district = city?.districtId
-          ? await this.repo.findFirst<GeneralDistrict>("generalDistrict", { id: city.districtId, isDeleted: false })
-          : null;
-
-        const state = district?.stateId
-          ? await this.repo.findFirst<GeneralState>("generalState", { id: district.stateId, isDeleted: false })
-          : null;
-
-        const country = state?.countryId
-          ? await this.repo.findFirst<GeneralCountry>("generalCountry", { id: state.countryId, isDeleted: false })
-          : null;
-
-        return {
-          id: p.id,
-          cityId: p.cityId,
-          districtId: district?.id ?? null,
-          stateId: state?.id ?? null,
-          countryId: country?.id ?? null,
-          pincode: p.pincode,
-          isActive: p.isActive,
-          isDeleted: p.isDeleted,
-          createdAt: p.createdAt?.toISOString() ?? null,
-          updatedAt: p.updatedAt?.toISOString() ?? null,
-          city: city ? { id: city.id, name: city.name, displayName: city.displayName } : null,
-          district: district ? { id: district.id, name: district.name, displayName: district.displayName } : null,
-          state: state ? { id: state.id, name: state.name, displayName: state.displayName } : null,
-          country: country ? { id: country.id, name: country.name, displayName: country.displayName } : null,
-        };
-      })
-    );
-
-    return {
-      items: mappedItems,
-      total,
-      currentPage: parsedPage,
-      totalPages: Math.ceil(total / parsedLimit),
-      limit: parsedLimit,
-    };
   }
-
-
 
 
   async updatePincode(id: string, dto: UpdateGeneralPincodeDto, meta?: any) {
@@ -404,8 +388,8 @@ return newPincode
           pincode: finalPincode,
           cityId: finalCityId,
           isActive: dto.isActive ?? existing.isActive,
-          updatedAt:new Date(),
-          updatedBy:meta?.updatedBy
+          updatedAt: new Date(),
+          updatedBy: meta?.updatedBy
         }
       );
       this.logger.info({ action: 'UPDATE_PINCODE_SUCCESS', pincodeId: id }, 'Pincode updated successfully');
@@ -413,7 +397,7 @@ return newPincode
         entityTypeId: 'generalPincode',
         entityId: id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
         fullBeforeData: existing,
         fullAfterData: updated,
@@ -421,20 +405,27 @@ return newPincode
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
-      return updated;
+      return this.mapPincode(updated);;
     } catch (error) {
       this.logger.error({ action: 'UPDATE_PINCODE_ERROR', error: error.message, pincodeId: id });
       await this.auditHelper.log({
         entityTypeId: 'generalPincode',
         entityId: id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
@@ -469,7 +460,7 @@ return newPincode
       }
 
       // Soft delete all found pincodes
-      
+
       await this.repo.updateMany(
         'generalPincode',
         { id: { in: foundIds } },
@@ -479,18 +470,37 @@ return newPincode
           deletedBy: meta?.createdBy,
         }
       );
+      await this.auditHelper.log({
+        entityTypeId: 'generalPincode',
+        entityId: foundIds.join(','),
+        actionDesc: 'DELETE',
+        sourceService: 'master-management-svc',
+        severity: 'INFO',
+        deltaData: { deletedIds: foundIds },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
     }
     catch (error) {
       this.logger.error({ action: 'DELETE_PINCODE_ERROR', error: error.message, ids });
       await this.auditHelper.log({
+        entityTypeId: 'generalPincode',
         entityId: Array.isArray(ids) ? ids.join(',') : ids,
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
@@ -555,4 +565,5 @@ return newPincode
   //       totalPages: Math.ceil(total / limit),
   //     };
   //   }
+
 }

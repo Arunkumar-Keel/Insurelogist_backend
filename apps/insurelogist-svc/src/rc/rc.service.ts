@@ -1,0 +1,552 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { RawRCDto } from './dto/rc.dto';
+import type { Logger } from 'pino';
+import { RepositoryService } from '@app/shared/repositories/prisma.respository';
+import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
+import { ResponseFactory } from '@app/shared';
+import { RawRC, RcVehicle } from './interface/rc.interface';
+import { ExternalRcApiService } from './external-rc-api.service';
+import { DynamicGrpcValidationService } from '@app/shared/grpc/validation/dynamic-grpc-validation.service';
+@Injectable()
+export class RcService {
+  constructor(
+    private readonly repo: RepositoryService,
+    private readonly auditHelper: AuditPublisher,
+    private readonly grpcValidator: DynamicGrpcValidationService,
+    private readonly externalRcApiService: ExternalRcApiService,
+    @Inject('LOGGER') private readonly logger: Logger,
+
+  ) { }
+
+  private mapRawRc(rc: RawRC) {
+    return {
+      id: rc.id,
+      registrationNo: rc.registrationNo,
+      source: rc.source,
+      raw: rc.raw,
+      isActive: rc.isActive,
+      createdAt: rc.createdAt,
+    };
+  }
+  private mapToGrpc(vehicle: any) {
+    return {
+      id: vehicle.id ?? '',
+      registrationNo: vehicle.registrationNo ?? '',
+      ownerName: vehicle.ownerName ?? '',
+      fatherName: vehicle.fatherName ?? '',
+      permanentAddress: vehicle.permanentAddress ?? '',
+      presentAddress: vehicle.presentAddress ?? '',
+      registrationLocation: vehicle.registrationLocation ?? '',
+      rtoCodeExternal: vehicle.rtoCodeExternal ?? '',
+      stateCode: vehicle.stateCode ?? '',
+      stateName: vehicle.stateName ?? '',
+      mMakeName: vehicle.mMakeName ?? '',
+      mModelName: vehicle.mModelName ?? '',
+      mVariantName: vehicle.mVariantName ?? '',
+      makeNameVahan: vehicle.makeNameVahan ?? '',
+      modelNameVahan: vehicle.modelNameVahan ?? '',
+      bodyTypeDescription: vehicle.bodyTypeDescription ?? '',
+      fuelDescription: vehicle.fuelDescription ?? '',
+      vehicleType: vehicle.vehicleType ?? '',
+      vehicleCategory: vehicle.vehicleCategory ?? '',
+      vehicleClassDescription: vehicle.vehicleClassDescription ?? '',
+      vehicleColor: vehicle.vehicleColor ?? '',
+      manufactureMonth: vehicle.manufactureMonth ?? 0,
+      manufactureYear: vehicle.manufactureYear ?? 0,
+      cubicCapacity: vehicle.cubicCapacity ?? 0,
+      grossWeight: vehicle.grossWeight ?? 0,
+      unladenWeight: vehicle.unladenWeight ?? 0,
+      wheelbase: vehicle.wheelbase ?? 0,
+      seatingCapacity: vehicle.seatingCapacity ?? 0,
+      sleeperCapacity: vehicle.sleeperCapacity ?? 0,
+      standCapacity: vehicle.standCapacity ?? 0,
+      numberOfCylinders: vehicle.numberOfCylinders ?? 0,
+      engineNumber: vehicle.engineNumber ?? '',
+      chassisNumber: vehicle.chassisNumber ?? '',
+      insuranceCompany: vehicle.insuranceCompany ?? '',
+      insurancePolicyNumber: vehicle.insurancePolicyNumber ?? '',
+      rcStatus: vehicle.rcStatus ?? '',
+      vehicleAgeText: vehicle.vehicleAgeText ?? '',
+      financerName: vehicle.financerName ?? '',
+      error: '',
+      registrationDate: vehicle.registrationDate
+        ? vehicle.registrationDate.toISOString().split('T')[0]
+        : '',
+      mMakeId: vehicle.mMakeId ?? '',
+      mModelId: vehicle.mModelId ?? '',
+      mVariantId: vehicle.mVariantId ?? '',
+      mRtoId:vehicle.mRtoId??''
+    };
+  }
+
+  private extractModelAndVariant(modelRaw?: string): {
+    model?: string;
+    variant?: string;
+  } {
+    if (!modelRaw) return {};
+
+    const cleaned = modelRaw.trim().toLowerCase();
+
+    // Split by space
+    const parts = cleaned.split(/\s+/);
+
+    if (parts.length === 1) {
+      return {
+        model: this.capitalize(parts[0]),
+      };
+    }
+
+    // First word = model
+    const model = this.capitalize(parts[0]);
+
+    // Rest = variant
+    const variant = parts
+      .slice(1)
+      .map(p => this.capitalize(p))
+      .join(' ');
+
+    return { model, variant };
+  }
+
+  private capitalize(word: string): string {
+    return word.charAt(0).toUpperCase() + word.slice(1);
+  }
+
+  private cleanMakeName(make?: string): string | undefined {
+    if (!make) return undefined;
+
+    let cleaned = make.toLowerCase();
+
+    cleaned = cleaned.replace(
+      /\b(ltd|limited|pvt|private|inc|corp|corporation|motors|motor|auto|cars|india|co|company|llp)\b/g,
+      ''
+    );
+
+    cleaned = cleaned.replace(/[&]/g, ' ');
+    cleaned = cleaned.replace(/\s+/g, ' ').trim();
+
+    if (!cleaned) return undefined;
+
+    return cleaned
+      .split(' ')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ');
+  }
+
+
+  private normalizeForSearch(s: string): string {
+    return (s || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9 ]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+  private async fetchVariantById(mVariantId?: string) {
+    if (!mVariantId) return null;
+
+    try {
+      const variantResponse = await this.grpcValidator.verify(
+        'masters',
+        'GetVariant',
+        { id: mVariantId },
+        'motor variant',
+        { returnData: true }
+      );
+      // The variant data returned from gRPC
+      return variantResponse ?? null;
+    } catch (err) {
+      this.logger.warn({
+        action: 'FETCH_VARIANT_FAILED',
+        mVariantId,
+        error: err.message,
+      });
+      return null;
+    }
+  }
+  private async resolveAlias(vehicleQuery?: string) {
+    if (!vehicleQuery) return null;
+
+    const normalizedQuery = this.normalizeForSearch(vehicleQuery);
+    if (!normalizedQuery) return null;
+
+    //  GLOBAL alias lookup
+    const alias = await this.repo.findFirst<any>(
+      'MmvVariantAlias',
+      {
+        aliasText: normalizedQuery,
+        isActive: true,
+        isDeleted: false,
+      }
+    );
+
+    if (alias) {
+      return alias;
+    }
+
+    const mmvResponse = await this.grpcValidator.verify(
+      'masters',
+      'ParseVehicle',
+      { query: vehicleQuery, top_k: 1 },
+      'ParseVehicle',
+      { returnData: true }
+    );
+    const best = mmvResponse?.mmvs?.[0];
+    const confidence = Number(best?.confidence) || 0;
+
+    // if (!best || confidence < 0.3) return null;
+
+    return this.repo.create('MmvVariantAlias', {
+      aliasText: normalizedQuery,
+      mVariantId: best.variantId,
+
+      confidence,
+      source: 'AZLOGICS',
+      isActive: true,
+      isDeleted: false,
+    });
+  }
+
+private async resolveRtoIdByCode(rtoCode?: string): Promise<string | undefined> {
+  if (!rtoCode) return undefined;
+
+  try {
+    const rto = await this.grpcValidator.verify(
+      'masters',
+      'GetRTOByCode',   
+      { code: rtoCode },
+      'motor rto',
+      { returnData: true }
+    );
+
+    return rto?.id;
+  } catch (error) {
+    this.logger.warn({
+      action: 'RTO_LOOKUP_FAILED',
+      rtoCode,
+      error: error.message,
+    });
+    return undefined;
+  }
+}
+
+  async createRto(payload: { meta?: any } & RawRCDto) {
+
+    const { meta, ...dto } = payload;
+    try {
+
+      const existingRc = await this.repo.findFirst<RawRC>(
+        'rawRc',
+        { registrationNo: dto.registrationNo }
+      );
+
+      if (existingRc) {
+        return ResponseFactory.conflict('RC already exists');
+      }
+
+      const existingVehicle = await this.repo.findFirst<RcVehicle>(
+        'RcVehicle',
+        { registrationNo: dto.registrationNo }
+      );
+
+      if (existingVehicle) {
+        return ResponseFactory.conflict('Vehicle already exists');
+      }
+      const rcResponse = await this.externalRcApiService.fetchRc(dto.registrationNo);
+      const rcData = rcResponse?.data ?? {};
+      // const rcData =
+      // {
+      //   "client_id": "rc_HmzcKKTqmUuLshDbVRHn",
+      //   "rc_number": "TN02BA5197",
+      //   "fit_up_to": "2029-10-23",
+      //   "registration_date": "2014-10-24",
+      //   "owner_name": "SRINIVASAN R",
+      //   "father_name": "",
+      //   "present_address": "O NO 5 N NO 8, THIRUVADUDURAI ADHINAM STREET, ARUMBAKKAM CHENNAI, , Tamil Nadu, 600106",
+      //   "permanent_address": "O NO 5 N NO 8, THIRUVADUDURAI ADHINAM STREET, ARUMBAKKAM CHENNAI, , Tamil Nadu, 600106",
+      //   "mobile_number": "",
+      //   "vehicle_category": "2WN",
+      //   "vehicle_chasi_number": "MD2A57BZ2EWC19120",
+      //   "vehicle_engine_number": "PAZWEC03998",
+      //   "maker_description": "BAJAJ AUTO LTD",
+      //   "maker_model": "DISCOVER 125",
+      //   "body_type": "SOLO WITH PILLION",
+      //   "fuel_type": "PETROL",
+      //   "color": "RED",
+      //   "norms_type": "Not Available",
+      //   "financer": "HDFC BANK LTD",
+      //   "financed": true,
+      //   "insurance_company": "Acko General Insurance Limited",
+      //   "insurance_policy_number": "ABTA00454639505/00",
+      //   "insurance_upto": "2022-12-14",
+      //   "manufacturing_date": "7/2014",
+      //   "manufacturing_date_formatted": "2014-07",
+      //   "registered_at": "RTO CHENNAI (NORTH WEST), Tamil Nadu",
+      //   "latest_by": "2026-02-11",
+      //   "less_info": true,
+      //   "tax_upto": "2029-10-23",
+      //   "tax_paid_upto": "2029-10-23",
+      //   "cubic_capacity": "124.00",
+      //   "vehicle_gross_weight": "119",
+      //   "no_cylinders": "1",
+      //   "seat_capacity": "2",
+      //   "sleeper_capacity": "0",
+      //   "standing_capacity": "0",
+      //   "wheelbase": "1305",
+      //   "unladen_weight": "119",
+      //   "vehicle_category_description": "M-Cycle/Scooter(2WN)",
+      //   "pucc_number": "",
+      //   "pucc_upto": null,
+      //   "permit_number": "",
+      //   "permit_issue_date": null,
+      //   "permit_valid_from": null,
+      //   "permit_valid_upto": null,
+      //   "permit_type": "",
+      //   "national_permit_number": "",
+      //   "national_permit_upto": null,
+      //   "national_permit_issued_by": null,
+      //   "non_use_status": null,
+      //   "non_use_from": null,
+      //   "non_use_to": null,
+      //   "blacklist_status": "",
+      //   "noc_details": "",
+      //   "owner_number": "1",
+      //   "rc_status": "ACTIVE",
+      //   "masked_name": false,
+      //   "challan_details": null,
+      //   "variant": null,
+      //   "rto_code": "",
+      //   "response_metadata": {
+      //       "masked_chassis": false,
+      //       "masked_engine": false,
+      //       "masked_owner_name": false
+      //   }
+      // }
+      const rtoCode =
+        rcData.rto_code && rcData.rto_code.trim() !== ""
+          ? rcData.rto_code
+          : dto.registrationNo?.substring(0, 4);
+                  let mRtoId = await this.resolveRtoIdByCode(rtoCode);
+
+      const alias = await this.resolveAlias(rcData.maker_model);
+      const variantInfo = await this.fetchVariantById(alias?.mVariantId);
+      if (!alias) {
+        this.logger.warn({ msg: 'Vehicle alias not found', vehicle: rcData.maker_model });
+      }
+      const newRc = await this.repo.create<RawRC, Partial<RawRC>>('rawRc', {
+        registrationNo: dto.registrationNo,
+        raw: rcData,
+        isActive: dto.isActive ?? true,
+        createdBy: meta?.createdBy,
+      });
+
+
+
+
+      // const vehicleQuery = rcData.vehicle_make_model?.trim();
+      // const normalizedQuery = this.normalizeForSearch(vehicleQuery);
+      const cleanMake = this.cleanMakeName(rcData.maker_description);
+      const { model: cleanModel, variant: cleanVariant } =
+        this.extractModelAndVariant(rcData.maker_model);
+      const vehicleData: Partial<RcVehicle> = {
+        registrationNo: dto.registrationNo,
+        rawRc: {
+          connect: { id: newRc?.id }
+        } as any,
+
+        // Owner & address
+        ownerName: rcData.owner_name,
+        fatherName: rcData.father_name || undefined,
+        permanentAddress: rcData.permanent_address,
+        presentAddress: rcData.present_address,
+
+        // Registration & RTO
+        registrationDate: rcData.registration_date ? new Date(rcData.registration_date) : undefined,
+        registrationLocation: rcData.registered_at,
+        rtoCode: rtoCode,
+        mRtoId:mRtoId,
+        stateName: rcData.registered_at?.split(',').pop()?.trim(),
+        stateCode: undefined,
+
+        // Make / Model - REMOVED mMakeName, mModelName, mVariantName
+        makeNameVahan: rcData.maker_description,
+        modelNameVahan: rcData.maker_model,
+        mMakeId: variantInfo?.motorModel?.make?.id,
+        mModelId: variantInfo?.motorModel?.id,
+        mVariantId: variantInfo?.id,
+        bodyTypeDescription: rcData.body_type,
+        fuelDescription: rcData.fuel_type,
+        vehicleCategory: rcData.vehicle_category,
+        vehicleClassDescription: rcData.vehicle_category_description,
+        vehicleColor: rcData.color,
+
+        // Specs
+        manufactureMonth: rcData.manufacturing_date ? parseInt(rcData.manufacturing_date.split('/')[0]) : undefined,
+        manufactureYear: rcData.manufacturing_date ? parseInt(rcData.manufacturing_date.split('/')[1]) : undefined,
+        cubicCapacity: rcData.cubic_capacity ? parseInt(rcData.cubic_capacity) : undefined,
+        grossWeight: rcData.vehicle_gross_weight ? parseInt(rcData.vehicle_gross_weight) : undefined,
+        unladenWeight: rcData.unladen_weight ? parseInt(rcData.unladen_weight) : undefined,
+        wheelbase: rcData.wheelbase ? parseInt(rcData.wheelbase) : undefined,
+        seatingCapacity: rcData.seat_capacity ? parseInt(rcData.seat_capacity) : undefined,
+        sleeperCapacity: rcData.sleeper_capacity ? parseInt(rcData.sleeper_capacity) : undefined,
+        standCapacity: rcData.standing_capacity ? parseInt(rcData.standing_capacity) : undefined,
+        numberOfCylinders: rcData.no_cylinders ? parseInt(rcData.no_cylinders) : undefined,
+
+        engineNumber: rcData.vehicle_engine_number,
+        chassisNumber: rcData.vehicle_chasi_number,
+
+        insuranceCompany: rcData.insurance_company,
+        insurancePolicyNumber: rcData.insurance_policy_number,
+        insuranceExpiryDate: rcData.insurance_upto ? new Date(rcData.insurance_upto) : undefined,
+
+        rcFitUpto: rcData.fit_up_to ? new Date(rcData.fit_up_to) : undefined,
+        rcExpiryDate: rcData.tax_upto ? new Date(rcData.tax_upto) : undefined,
+
+        pucNo: rcData.pucc_number,
+        pucExpiryDate: rcData.pucc_upto ? new Date(rcData.pucc_upto) : undefined,
+
+        rcStatus: rcData.rc_status,
+        normsDescription: rcData.norms_type,
+        financerName: rcData.financer,
+
+        extra: {
+          clientId: rcData.client_id,
+          ownerNumber: rcData.owner_number,
+          financed: rcData.financed,
+          mobileNumber: rcData.mobile_number,
+          latestUpdatedAt: rcData.latest_by,
+          lessInfo: rcData.less_info,
+          taxPaidUpto: rcData.tax_paid_upto,
+          permitDetails: {
+            permitNumber: rcData.permit_number,
+            permitIssueDate: rcData.permit_issue_date,
+            permitValidFrom: rcData.permit_valid_from,
+            permitValidUpto: rcData.permit_valid_upto,
+            permitType: rcData.permit_type,
+          },
+          nationalPermitDetails: {
+            number: rcData.national_permit_number,
+            upto: rcData.national_permit_upto,
+            issuedBy: rcData.national_permit_issued_by,
+          },
+          nonUseDetails: {
+            status: rcData.non_use_status,
+            from: rcData.non_use_from,
+            to: rcData.non_use_to,
+          },
+          blacklistStatus: rcData.blacklist_status,
+          nocDetails: rcData.noc_details,
+          variant: rcData.variant,
+          challanDetails: rcData.challan_details,
+          responseMetadata: rcData.response_metadata,
+        },
+
+        isActive: dto.isActive ?? true,
+        createdBy: meta?.createdBy,
+      };
+
+
+
+      const createdVehicle = await this.repo.create<RcVehicle, Partial<RcVehicle>>('RcVehicle', vehicleData);
+
+      this.logger.info({
+        action: 'CREATE_RTO_SUCCESS',
+        registrationNo: dto.registrationNo,
+        vehicleId: createdVehicle.id,
+        mmv: {
+          normalized: {
+            make: cleanMake,
+            model: cleanModel,
+            variant: rcData.variant ?? cleanVariant,
+          },
+          vahan: {
+            make: rcData.maker_description,
+            model: rcData.maker_model,
+          },
+        },
+
+      });
+      await this.auditHelper
+        .log({
+          entityTypeId: 'rawRc',
+          entityId: newRc?.id,
+          actionDesc: 'CREATE',
+          sourceService: 'insurelogist-svc',
+          severity: 'INFO',
+          deltaData: newRc,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) =>
+          this.logger.error({
+            action: 'AUDIT_LOG_FAILED',
+            error: err.message,
+          })
+        );
+      return {
+        vehicle: createdVehicle,
+      };
+
+      // return this.mapRawRc(newRc);
+
+    } catch (error) {
+      this.logger.error({
+        action: 'CREATE_RTO_ERROR',
+        // registrationNo: dto?.registrationNo,
+        status: error?.response?.status,
+        data: error?.response?.data,
+        message: error?.message,
+        stack: error?.stack,
+      });
+      await this.auditHelper
+        .log({
+          entityTypeId: 'rawRc',
+          actionDesc: 'CREATE',
+          sourceService: 'insurelogist-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) =>
+          this.logger.error({
+            action: 'AUDIT_LOG_FAILED',
+            error: err.message,
+          })
+        );
+
+      if (error?.response?.status === 401) {
+        return ResponseFactory.unauthorized('RC API authentication failed');
+      }
+
+      throw error;
+    }
+  }
+
+  async getByRegistrationNo(registrationNo: string) {
+    try {
+      const result = await this.repo.findFirst<any>(
+        'RcVehicle',
+        { registrationNo }
+      );
+
+      if (!result) return null;
+      return this.mapToGrpc(result);
+    } catch (error) {
+      throw error;
+    }
+  }
+
+
+}
+
+

@@ -1,6 +1,6 @@
-import { Controller, Get, Post, Body, Param, Req, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Req, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiOperationService } from './api-operation.service';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { ApiOperationValue } from './interface/api-operation.interface';
@@ -8,8 +8,11 @@ import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
 import { CreateApiOperationDto, ListApiOperationDto, UpdateApiOperationDto } from './dto/api-operation.dto';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @Controller()
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class ApiOperationController {
   constructor(private readonly apiOperationService: ApiOperationService) { }
 
@@ -30,11 +33,8 @@ export class ApiOperationController {
       ...field,
       headersConfig: typeof field.headersConfig === 'string'
         ? JSON.parse(field.headersConfig)
-        : field.headersConfig,
-      payloadExample: typeof field.payloadExample === 'string'
-        ? JSON.parse(field.payloadExample)
-        : field.payloadExample,
-    };
+        : field.headersConfig
+          };
     return ResponseFactory.created(parsedResponse, ResponseMessages.API_OPERATION.CREATE_SUCCESS);
   }
 
@@ -57,11 +57,7 @@ export class ApiOperationController {
       ...apioperation,
       headersConfig: typeof apioperation.headersConfig === 'string'
         ? JSON.parse(apioperation.headersConfig)
-        : apioperation.headersConfig,
-      payloadExample: typeof apioperation.payloadExample === 'string'
-        ? JSON.parse(apioperation.payloadExample)
-        : apioperation.payloadExample,
-
+        : apioperation.headersConfig
     }, ResponseMessages.API_OPERATION.FETCH_SUCCESS);
   }
   @Put("api-engine/api-operation/:id")
@@ -90,12 +86,7 @@ export class ApiOperationController {
       headersConfig:
         typeof dto.headersConfig === "string"
           ? JSON.parse(dto.headersConfig)
-          : dto.headersConfig,
-      payloadExample:
-        typeof dto.payloadExample === "string"
-          ? JSON.parse(dto.payloadExample)
-          : dto.payloadExample,
-
+          : dto.headersConfig
     };
 
     const field = await this.apiOperationService.updateApiOperation(
@@ -108,12 +99,7 @@ export class ApiOperationController {
       headersConfig:
         typeof field.headersConfig === "string"
           ? JSON.parse(field.headersConfig)
-          : field.headersConfig,
-      payloadExample:
-        typeof field.payloadExample === "string"
-          ? JSON.parse(field.payloadExample)
-          : field.payloadExample,
-
+          : field.headersConfig
     };
 
     return ResponseFactory.success(
@@ -167,11 +153,7 @@ export class ApiOperationController {
       ...apioperation,
       headersConfig: typeof apioperation.headersConfig === 'string'
         ? JSON.parse(apioperation.headersConfig)
-        : apioperation.headersConfig,
-      payloadExample: typeof apioperation.payloadExample === 'string'
-        ? JSON.parse(apioperation.payloadExample)
-        : apioperation.payloadExample,
-
+        : apioperation.headersConfig
     }));
     return ResponseFactory.success(
       {

@@ -10,14 +10,15 @@ import {
   Body,
   Query,
   Param,
-  Req
+  Req,
+  UseGuards
 } from '@nestjs/common';
 import {
+  ApiBearerAuth,
   ApiOperation,
   ApiResponse,
   ApiTags
 } from '@nestjs/swagger';
-import { PaginationDto } from '../../master-management/dtos/pagination.dto';
 import {
   CreateInsurerFinancerDto,
   DeleteInsFinancerDto,
@@ -26,13 +27,15 @@ import {
 } from '../dtos/insurer-financer.dto';
 import { InsurerFinancer } from '../interfaces/insurer-financer.interface';
 import { InsurerFinancerService } from './insurer-financer.service';
-import { bool } from 'joi/lib';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 
 @ApiTags("Insurer-Financer")
 @Controller('reference/insurer/financer')
+ @ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class InsurerFinancerController {
   constructor(private readonly financerService: InsurerFinancerService) {}
 

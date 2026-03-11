@@ -1,17 +1,158 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { 
-  ApiEndpointConfig, 
-  ApiOperationConfig, 
-  HttpResponse, 
-  RetryPolicyConfig 
+import {
+  ApiEndpointConfig,
+  ApiOperationConfig,
+  HttpResponse,
+  RetryPolicyConfig,
 } from "./interfaces/types";
 import { ResponseFactory } from "@app/shared";
-import { CircuitBreaker } from '@app/shared';
+import { CircuitBreaker } from "@app/shared";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
+import { XMLParser, XMLBuilder } from "fast-xml-parser";
+import { HybridAuthService } from "../../auth/hybrid-encryption/services/hybrid-auth.service";
 
 @Injectable()
 export class HttpClientService {
   private readonly logger = new Logger(HttpClientService.name);
   private circuitBreakers = new Map<string, CircuitBreaker>();
+  private xmlParser: XMLParser;
+  private xmlBuilder: XMLBuilder;
+
+  constructor(private readonly grpcValidation: DynamicGrpcValidationService,
+    private readonly hybridAuthService: HybridAuthService,
+  ) {
+    // Initialize XML parser with optimized settings
+    this.xmlParser = new XMLParser({
+      ignoreAttributes: false,
+      attributeNamePrefix: "@_",
+      textNodeName: "#text",
+      parseAttributeValue: true,
+      parseTagValue: true,
+      trimValues: true,
+      removeNSPrefix: false,
+      processEntities: true,
+      htmlEntities: true,
+      cdataPropName: "__cdata",
+    });
+
+    // Initialize XML builder for SOAP requests
+    this.xmlBuilder = new XMLBuilder({
+      ignoreAttributes: false,
+      attributeNamePrefix: "@_",
+      textNodeName: "#text",
+      format: true,
+      indentBy: "  ",
+      suppressEmptyNode: true,
+      cdataPropName: "__cdata",
+    });
+  }
+
+  private normalizeAuthConfig(authConfig: any): Record<string, any> | null {
+    if (!authConfig) return null;
+
+    // If stored as JSON string (very common with Prisma Json)
+    if (typeof authConfig === "string") {
+      try {
+        return JSON.parse(authConfig);
+      } catch {
+        ResponseFactory.validationError(
+          [
+            {
+              code: "INVALID_AUTH_CONFIG",
+              message: "Auth config is not valid JSON",
+            },
+          ],
+          "Invalid authentication configuration",
+        );
+      }
+    }
+
+    // Prisma JsonValue / plain object
+    if (typeof authConfig === "object") {
+      return authConfig as Record<string, any>;
+    }
+
+    return null;
+  }
+
+
+  /**
+   * cleanTemplate method - handles database-stored templates with various escape sequences
+   */
+  private cleanTemplate(template: string): string {
+    if (!template) {
+      ResponseFactory.validationError(
+        [{ code: "INVALID_TEMPLATE", message: "Template is empty or null" }],
+        "Invalid SOAP template configuration",
+      );
+    }
+
+    let cleaned = template.trim();
+    let iterations = 0;
+    const maxIterations = 10;
+
+    // Step 1: Remove quote wrapping
+    while (iterations < maxIterations) {
+      iterations++;
+
+      if (cleaned.startsWith("<")) {
+        console.log(`Found XML after ${iterations} iterations`);
+        break;
+      }
+
+      // Remove outer quotes
+      if (
+        (cleaned.startsWith('"') && cleaned.endsWith('"')) ||
+        (cleaned.startsWith("'") && cleaned.endsWith("'"))
+      ) {
+        cleaned = cleaned.slice(1, -1);
+      }
+
+      // Unescape quotes only
+      const beforeUnescape = cleaned;
+      cleaned = cleaned.replace(/\\"/g, '"').replace(/\\'/g, "'");
+
+      cleaned = cleaned.trim();
+
+      if (cleaned === beforeUnescape) {
+        break;
+      }
+    }
+
+    cleaned = cleaned
+      .split("\\n")
+      .join("\n")
+      .split("\\t")
+      .join("\t")
+      .split("\\r")
+      .join("\r");
+
+
+    cleaned = cleaned
+      .replace(/\\ \n/g, "\n") // backslash + space + newline -> just newline
+      .replace(/\\\n/g, "\n") // backslash + newline -> just newline
+      .replace(/\\\t/g, "\t") // backslash + tab -> just tab
+      .replace(/\\\r/g, "\r") // backslash + carriage return -> just carriage return
+      .replace(/\\ /g, " "); // backslash + space -> just space
+
+    cleaned = cleaned
+      .split('\\"')
+      .join('"')
+      .split("\\'")
+      .join("'")
+      .split("\\\\")
+      .join("\\");
+
+    // Diagnostic: check for stray backslashes
+    const backslashNewlinePattern = /\\\n/;
+    const hasBackslashNewline = backslashNewlinePattern.test(cleaned);
+
+    if (hasBackslashNewline) {
+      console.warn("WARNING: Template still has backslashes before newlines");
+    }
+
+    return cleaned;
+  }
 
   async executeRequest(
     endpoint: ApiEndpointConfig,
@@ -19,7 +160,7 @@ export class HttpClientService {
     transformedData: Record<string, any>,
     retryPolicy?: RetryPolicyConfig,
     protocolName?: string,
-    authTypeName?: string
+    authTypeName?: string,
   ): Promise<HttpResponse> {
     // Validate inputs
     this.validateRequestInputs(endpoint, operation, transformedData);
@@ -27,22 +168,29 @@ export class HttpClientService {
     const circuitBreaker = this.getOrCreateCircuitBreaker(endpoint.id);
 
     try {
-      this.logger.debug(`Executing ${protocolName || 'REST'} request`, {
+      this.logger.debug(`Executing ${protocolName || "REST"} request`, {
         endpointId: endpoint.id,
         operationId: operation.id,
         url: endpoint.endpointUrl,
-        protocol: protocolName
+        protocol: protocolName,
       });
 
       return await circuitBreaker.execute(() =>
-        this.makeRequest(endpoint, operation, transformedData, retryPolicy, protocolName, authTypeName)
+        this.makeRequest(
+          endpoint,
+          operation,
+          transformedData,
+          retryPolicy,
+          protocolName,
+          authTypeName,
+        ),
       );
     } catch (error) {
       this.logger.error(`HTTP request failed`, {
         endpointId: endpoint.id,
         operationId: operation.id,
         error: error.message,
-        stack: error.stack
+        stack: error.stack,
       });
       throw error;
     }
@@ -51,26 +199,41 @@ export class HttpClientService {
   private validateRequestInputs(
     endpoint: ApiEndpointConfig,
     operation: ApiOperationConfig,
-    data: Record<string, any>
+    data: Record<string, any>,
   ): void {
     if (!endpoint || !endpoint.id || !endpoint.endpointUrl) {
       ResponseFactory.validationError(
-        [{ code: 'INVALID_ENDPOINT', message: 'Invalid API endpoint configuration' }],
-        'Invalid endpoint configuration'
+        [
+          {
+            code: "INVALID_ENDPOINT",
+            message: "Invalid API endpoint configuration",
+          },
+        ],
+        "Invalid endpoint configuration",
       );
     }
 
     if (!operation || !operation.id) {
       ResponseFactory.validationError(
-        [{ code: 'INVALID_OPERATION', message: 'Invalid API operation configuration' }],
-        'Invalid operation configuration'
+        [
+          {
+            code: "INVALID_OPERATION",
+            message: "Invalid API operation configuration",
+          },
+        ],
+        "Invalid operation configuration",
       );
     }
 
-    if (!data || typeof data !== 'object') {
+    if (!data || typeof data !== "object") {
       ResponseFactory.validationError(
-        [{ code: 'INVALID_REQUEST_DATA', message: 'Request data must be a valid object' }],
-        'Invalid request data'
+        [
+          {
+            code: "INVALID_REQUEST_DATA",
+            message: "Request data must be a valid object",
+          },
+        ],
+        "Invalid request data",
       );
     }
   }
@@ -81,17 +244,35 @@ export class HttpClientService {
     data: Record<string, any>,
     retryPolicy?: RetryPolicyConfig,
     protocolName?: string,
-    authTypeName?: string
+    authTypeName?: string,
   ): Promise<HttpResponse> {
-    const protocol = (protocolName || 'rest').toLowerCase();
-    
+    const protocol = (protocolName || "rest").toLowerCase();
+
     switch (protocol) {
-      case 'rest':
-        return this.executeRestRequest(endpoint, operation, data, retryPolicy, authTypeName);
-      case 'soap':
-        return this.executeSoapRequest(endpoint, operation, data, retryPolicy, authTypeName);
-      case 'graphql':
-        return this.executeGraphqlRequest(endpoint, operation, data, retryPolicy, authTypeName);
+      case "rest":
+        return this.executeRestRequest(
+          endpoint,
+          operation,
+          data,
+          retryPolicy,
+          authTypeName,
+        );
+      case "soap":
+        return this.executeSoapRequest(
+          endpoint,
+          operation,
+          data,
+          retryPolicy,
+          authTypeName,
+        );
+      case "graphql":
+        return this.executeGraphqlRequest(
+          endpoint,
+          operation,
+          data,
+          retryPolicy,
+          authTypeName,
+        );
       default:
         ResponseFactory.badRequest(`Unsupported protocol: ${protocol}`);
     }
@@ -102,33 +283,103 @@ export class HttpClientService {
     operation: ApiOperationConfig,
     data: Record<string, any>,
     retryPolicy?: RetryPolicyConfig,
-    authTypeName?: string
+    authTypeName?: string,
   ): Promise<HttpResponse> {
-    const axios = require('axios');
+    const axios = require("axios");
     const startTime = Date.now();
 
-    const url = this.buildUrl(endpoint.endpointUrl, operation.pathTemplate, data);
-    const headers = this.buildHeaders(endpoint, operation, authTypeName);
-    const method = (operation.httpMethodId || 'POST').toUpperCase();
+    const url = this.buildUrl(
+      endpoint.endpointUrl,
+      operation.pathTemplate,
+      data,
+    );
+    // const headers = this.buildHeaders(endpoint, operation, authTypeName);
+    const method = (
+      await this.resolveKeyValueName(operation.httpMethodId || "POST")
+    ).toUpperCase();
 
     // Validate HTTP method
-    const validMethods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
+    const validMethods = ["GET", "POST", "PUT", "PATCH", "DELETE"];
     if (!validMethods.includes(method)) {
       ResponseFactory.badRequest(`Invalid HTTP method: ${method}`);
     }
+
+     // ═══════════════════════════════════════════════════════════════
+    // HYBRID AUTH HANDLING
+    // ═══════════════════════════════════════════════════════════════
+    const authType = (authTypeName || "").toLowerCase();
+    const isHybridAuth = authType === "RSA_AES_HYBRID";
+
+    let headers: Record<string, string>;
+    let requestBody: any;
+
+    if (isHybridAuth) {
+      this.logger.debug("Using RSA/AES hybrid authentication", {
+        url,
+        method,
+        authConfigId: endpoint.authConfig?.authConfigId 
+      });
+
+      try {
+        // Get authConfigId from endpoint
+        const authConfigId : any = endpoint.authConfig?.authConfigId
+        if (!authConfigId) {
+          ResponseFactory.validationError(
+            [{ code: "AUTH_CONFIG_MISSING", message: "Auth config ID is required for hybrid auth" }],
+            "Invalid authentication configuration"
+          );
+        }
+
+        // Encrypt request using HybridAuthService
+        const { headers: authHeaders, encryptedPayload } = 
+          await this.hybridAuthService.getAuthHeaders(authConfigId, data);
+
+        // Use encrypted headers and payload
+        headers = {
+          ...authHeaders,
+          "Content-Type": "application/json",
+        };
+
+        requestBody = {
+          requestData: {
+            encryptedData: encryptedPayload,
+          },
+        };
+
+        this.logger.debug("Request encrypted successfully", {
+          headerCount: Object.keys(headers).length,
+          hasEncryptedPayload: !!encryptedPayload,
+        });
+      } catch (error) {
+        this.logger.error("Failed to encrypt request", {
+          error: error.message,
+          stack: error.stack,
+        });
+        throw ResponseFactory.internalError(
+          `Failed to encrypt request: ${error.message}`,
+        );
+      }
+    } else {
+      // Standard authentication (Bearer, Basic, API Key, etc.)
+      headers = await this.buildHeaders(endpoint, operation);
+      requestBody = data;
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+
 
     const config: any = {
       method,
       url,
       headers,
-      timeout: endpoint.timeoutMs || 30000, // Default 30 seconds
-      validateStatus: () => true // Handle all status codes
+      timeout: endpoint.timeoutMs || 30000,
+      validateStatus: () => true,
     };
 
     // Set request body or query params based on method
-    if (['POST', 'PUT', 'PATCH'].includes(method)) {
+    if (["POST", "PUT", "PATCH"].includes(method)) {
       config.data = data;
-    } else if (method === 'GET') {
+    } else if (method === "GET") {
       config.params = data;
     }
 
@@ -138,33 +389,82 @@ export class HttpClientService {
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       try {
-        this.logger.debug(`Making REST request (attempt ${attempt + 1}/${maxRetries + 1})`, {
-          method,
-          url,
-          hasData: !!config.data,
-          hasParams: !!config.params
-        });
+        this.logger.debug(
+          `Making REST request (attempt ${attempt + 1}/${maxRetries + 1})`,
+          {
+            method,
+            url,
+            hasData: !!config.data,
+            hasParams: !!config.params,
+          },
+        );
 
-        const response = await axios(config);
+      const response = await axios(config);
+
+        // ✅ Handle 401 — clear cache and retry once with fresh token
+        if (response.status === 401) {
+          this.logger.warn("Received 401 — clearing token cache and retrying", {
+            url,
+            attempt: attempt + 1,
+          });
+
+          for (const key of this.tokenCache.keys()) {
+            if (key.startsWith(endpoint.id)) {
+              this.tokenCache.delete(key);
+            }
+          }
+
+          const freshHeaders = await this.buildHeaders(endpoint, operation);
+          config.headers = freshHeaders;
+
+          const retryResponse = await axios(config);
+
+          if (retryResponse.status === 401) {
+            throw new Error(
+              retryResponse.data?.description ??
+              retryResponse.data?.message ??
+              "Authentication failed after token refresh"
+            );
+          }
+
+          return {
+            statusCode: retryResponse.status,
+            headers: retryResponse.headers || {},
+            body: retryResponse.data || {},
+            duration: Date.now() - startTime,
+            retryCount: retryCount + 1,
+          };
+        }
+
+        // ✅ Handle Chola-style 200 with error code in body
+        if (response.data?.code === "900901") {
+          throw new Error(
+            response.data?.description ??
+            response.data?.message ??
+            "Invalid credentials"
+          );
+        }
 
         this.logger.debug(`REST request completed`, {
           statusCode: response.status,
           duration: Date.now() - startTime,
-          attempt: attempt + 1
+          attempt: attempt + 1,
         });
 
         // Validate response structure
         if (!response || response.status === undefined) {
-          throw new Error('Invalid response structure from API');
+          throw new Error("Invalid response structure from API");
         }
 
         return {
           statusCode: response.status,
           headers: response.headers || {},
-          body: response.data,
+          body: response.data || {},
           duration: Date.now() - startTime,
-          retryCount
+          retryCount,
         };
+
+       
       } catch (error) {
         lastError = error;
         retryCount = attempt;
@@ -174,7 +474,7 @@ export class HttpClientService {
           this.logger.warn(`Request failed, retrying in ${delay}ms`, {
             attempt: attempt + 1,
             maxRetries,
-            error: error.message
+            error: error.message,
           });
           await this.sleep(delay);
           continue;
@@ -183,101 +483,184 @@ export class HttpClientService {
       }
     }
 
-    // Enhanced error handling
     this.handleRequestError(lastError, retryCount);
   }
 
-  private handleRequestError(error: any, retryCount: number): never {
-    const statusCode = error.response?.status;
-    const errorMessage = error.response?.data?.message || error.message;
-
-    if (error.code === 'ECONNREFUSED' || error.code === 'ENOTFOUND') {
-      ResponseFactory.serviceUnavailable(
-        `Unable to connect to external API: ${errorMessage}`
-      );
-    }
-
-    if (error.code === 'ETIMEDOUT' || error.code === 'ECONNABORTED') {
-      ResponseFactory.requestTimeout(
-        `Request timed out after ${retryCount + 1} attempts: ${errorMessage}`
-      );
-    }
-
-    if (statusCode === 400) {
-      ResponseFactory.badRequest(`API returned bad request: ${errorMessage}`);
-    }
-
-    if (statusCode === 401 || statusCode === 403) {
-      ResponseFactory.unauthorized(`API authentication failed: ${errorMessage}`);
-    }
-
-    if (statusCode === 404) {
-      ResponseFactory.notFound(`API resource not found: ${errorMessage}`);
-    }
-
-    if (statusCode === 429) {
-      ResponseFactory.error(
-        `Rate limit exceeded: ${errorMessage}`,
-        [{ code: 'RATE_LIMIT_EXCEEDED', message: errorMessage }],
-        429
-      );
-    }
-
-    if (statusCode >= 500) {
-      ResponseFactory.serviceUnavailable(
-        `External API server error: ${errorMessage}`
-      );
-    }
-
-    // Default error
-    ResponseFactory.internalError(
-      `External API call failed: ${errorMessage}`
-    );
-  }
-
+  /**
+   * Execute SOAP request using database-stored template with actual values
+   */
   private async executeSoapRequest(
     endpoint: ApiEndpointConfig,
     operation: ApiOperationConfig,
     data: Record<string, any>,
     retryPolicy?: RetryPolicyConfig,
-    authTypeName?: string
+    authTypeName?: string,
   ): Promise<HttpResponse> {
-    const axios = require('axios');
+    const axios = require("axios");
     const startTime = Date.now();
 
     if (!operation.soapAction) {
       ResponseFactory.validationError(
-        [{ code: 'SOAP_ACTION_MISSING', message: 'SOAP action is required for SOAP requests' }],
-        'Invalid SOAP configuration'
+        [
+          {
+            code: "SOAP_ACTION_MISSING",
+            message: "SOAP action is required for SOAP requests",
+          },
+        ],
+        "Invalid SOAP configuration",
       );
     }
 
-    const soapEnvelope = this.buildSoapEnvelope(operation.soapAction, data);
+    const test = operation.reqTemplate ? "with template" : "without template";
+
+    this.logger.debug(`Preparing SOAP request ${test}`, {
+      url: endpoint.endpointUrl,
+      soapAction: operation.soapAction,
+    });
+
+    // Build SOAP envelope from template (which now contains actual values)
+    // or fallback to generic envelope
+    const soapEnvelope = operation.reqTemplate
+      ? this.buildSoapEnvelopeFromTemplate(operation.reqTemplate, data)
+      : this.buildGenericSoapEnvelope(operation.soapAction, data);
 
     this.logger.debug(`Making SOAP request`, {
       url: endpoint.endpointUrl,
-      soapAction: operation.soapAction
+      soapAction: operation.soapAction,
+      hasTemplate: !!operation.reqTemplate,
+      envelopeLength: soapEnvelope.length,
     });
 
-    try {
-      const response = await axios.post(endpoint.endpointUrl, soapEnvelope, {
-        headers: {
-          'Content-Type': 'text/xml;charset=UTF-8',
-          'SOAPAction': operation.soapAction,
-          ...this.buildHeaders(endpoint, operation, authTypeName)
-        },
-        timeout: endpoint.timeoutMs || 30000
-      });
+    // console.log("SOAP Request Envelope:", soapEnvelope);
 
-      return {
-        statusCode: response.status,
-        headers: response.headers,
-        body: this.parseSoapResponse(response.data),
-        duration: Date.now() - startTime
-      };
-    } catch (error) {
-      this.handleRequestError(error, 0);
+    const baseHeaders = await this.buildHeaders(endpoint, operation);
+    delete baseHeaders["Content-Type"];
+
+    // console.log("SOAP Request Headers:", {
+    //   "Content-Type": "text/xml;charset=UTF-8",
+    //   SOAPAction: operation.soapAction.trim(),
+    //   ...baseHeaders,
+    // });
+
+    let lastError: any;
+    const maxRetries = retryPolicy?.maxRetries || 3;
+    let retryCount = 0;
+
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        const response = await axios.post(endpoint.endpointUrl, soapEnvelope, {
+          headers: {
+            "Content-Type": "text/xml;charset=UTF-8",
+            SOAPAction: `"${operation.soapAction.trim()}"`,
+            ...baseHeaders,
+          },
+          timeout: endpoint.timeoutMs || 30000,
+          validateStatus: () => true,
+        });
+
+        // console.log("SOAP Raw Response:", {
+        //   statusCode: response.status,
+        //   statusText: response.statusText,
+        //   headers: response.headers,
+        //   dataPreview: response.data?.substring(0, 500),
+        // });
+
+        this.logger.log(`SOAP request completed`, {
+          statusCode: response.status,
+          duration: Date.now() - startTime,
+          attempt: attempt + 1,
+        });
+
+        // Parse SOAP response to JSON with error handling
+        let jsonBody: any;
+        try {
+          jsonBody = this.parseSoapResponseToJson(response.data);
+          // console.log(
+          //   "✅ SOAP Parsed JSON Response:",
+          //   JSON.stringify(jsonBody, null, 2),
+          // );
+        } catch (parseError) {
+          console.error(" Failed to parse SOAP response to JSON:", {
+            error: parseError.message,
+            stack: parseError.stack,
+          });
+
+          // If parsing fails, return raw XML in a structured format
+          jsonBody = {
+            success: false,
+            error: {
+              type: "PARSE_ERROR",
+              code: "SOAP_PARSE_FAILED",
+              message: `Failed to parse SOAP response: ${parseError.message}`,
+              details: {
+                errorType: parseError.name,
+                stack: parseError.stack,
+              },
+              rawXml: response.data.substring(0, 1000), // First 1000 chars for debugging
+            },
+          };
+
+          console.error("Returning parse error as JSON:", jsonBody);
+        }
+
+        // Always return JSON body (whether success, fault, or parse error)
+        return {
+          statusCode: response.status,
+          headers: response.headers || {},
+          body: jsonBody,
+          duration: Date.now() - startTime,
+          retryCount,
+        };
+      } catch (error) {
+        lastError = error;
+        retryCount = attempt;
+
+        console.error("SOAP Request Error:", {
+          attempt: attempt + 1,
+          maxRetries,
+          error: error.message,
+          errorCode: error.code,
+          errorResponse: error.response?.data,
+          errorStatus: error.response?.status,
+        });
+
+        this.logger.error(`SOAP request failed`, {
+          attempt: attempt + 1,
+          maxRetries,
+          error: error.message,
+          errorCode: error.code,
+          statusCode: error.response?.status,
+          duration: Date.now() - startTime,
+        });
+
+        if (attempt < maxRetries && this.isRetryableError(error)) {
+          const delay = this.calculateBackoff(attempt, retryPolicy);
+
+          this.logger.warn(`SOAP request failed, retrying in ${delay}ms`, {
+            attempt: attempt + 1,
+            maxRetries,
+            error: error.message,
+          });
+
+          console.warn(
+            `Retrying SOAP request in ${delay}ms (attempt ${attempt + 1}/${maxRetries})`,
+          );
+
+          await this.sleep(delay);
+          continue;
+        }
+        break;
+      }
     }
+
+    console.error("SOAP Request Failed After All Retries:", {
+      totalRetries: retryCount,
+      maxRetries,
+      finalError: lastError.message,
+      duration: Date.now() - startTime,
+    });
+
+    this.handleRequestError(lastError, retryCount);
   }
 
   private async executeGraphqlRequest(
@@ -285,54 +668,622 @@ export class HttpClientService {
     operation: ApiOperationConfig,
     data: Record<string, any>,
     retryPolicy?: RetryPolicyConfig,
-    authTypeName?: string
+    authTypeName?: string,
   ): Promise<HttpResponse> {
-    const axios = require('axios');
+    const axios = require("axios");
     const startTime = Date.now();
 
     if (!operation.pathTemplate) {
       ResponseFactory.validationError(
-        [{ code: 'GRAPHQL_QUERY_MISSING', message: 'GraphQL query is required' }],
-        'Invalid GraphQL configuration'
+        [
+          {
+            code: "GRAPHQL_QUERY_MISSING",
+            message: "GraphQL query is required",
+          },
+        ],
+        "Invalid GraphQL configuration",
       );
     }
 
     const graphqlQuery = {
       query: operation.pathTemplate,
-      variables: data
+      variables: data,
     };
 
     this.logger.debug(`Making GraphQL request`, {
       url: endpoint.endpointUrl,
-      hasVariables: Object.keys(data).length > 0
+      hasVariables: Object.keys(data).length > 0,
     });
 
     try {
       const response = await axios.post(endpoint.endpointUrl, graphqlQuery, {
         headers: {
-          'Content-Type': 'application/json',
-          ...this.buildHeaders(endpoint, operation, authTypeName)
+          "Content-Type": "application/json",
+          ...this.buildHeaders(endpoint, operation),
         },
-        timeout: endpoint.timeoutMs || 30000
+        timeout: endpoint.timeoutMs || 30000,
+        validateStatus: () => true,
       });
 
-      // Check for GraphQL errors
+      // Handle GraphQL errors
       if (response.data?.errors) {
-        throw new Error(`GraphQL errors: ${JSON.stringify(response.data.errors)}`);
+        if (!response.data?.data) {
+          // Complete failure - no data returned
+          throw new Error(
+            `GraphQL errors: ${JSON.stringify(response.data.errors)}`,
+          );
+        }
+        // Partial errors - log but continue
+        this.logger.warn("GraphQL returned partial errors", {
+          errors: response.data.errors,
+        });
       }
 
       return {
         statusCode: response.status,
-        headers: response.headers,
-        body: response.data.data,
-        duration: Date.now() - startTime
+        headers: response.headers || {},
+        body: response.data?.data || {}, // Extract nested data
+        duration: Date.now() - startTime,
+        metadata: {
+          hasErrors: !!response.data?.errors,
+          errors: response.data?.errors,
+        },
       };
     } catch (error) {
       this.handleRequestError(error, 0);
     }
   }
 
-  private buildUrl(baseUrl: string, pathTemplate?: string, data?: Record<string, any>): string {
+  /**
+   * Build SOAP envelope from database-stored template that contains actual values
+   */
+  private buildSoapEnvelopeFromTemplate(
+    template: any,
+    data: Record<string, any>,
+  ): string {
+    // console.log("=== TEMPLATE DEBUG ===");
+    // console.log("1. Template type:", typeof template);
+    // console.log("2. Incoming data keys:", Object.keys(data));
+    // console.log("=====================");
+
+    this.logger.debug("Building SOAP envelope from XML template", {
+      templateType: typeof template,
+      dataKeys: Object.keys(data),
+    });
+
+    // Validate template is a string
+    if (typeof template !== "string") {
+      console.error("Invalid template type:", typeof template);
+      ResponseFactory.validationError(
+        [
+          {
+            code: "INVALID_TEMPLATE",
+            message: `Template must be an XML string, got ${typeof template}`,
+          },
+        ],
+        "Invalid SOAP template configuration",
+      );
+    }
+    // console.log("cleaning templateeeeeeeee");
+
+    const trimmed = this.cleanTemplate(template);
+    // console.log("trimmedtrimmedtrimmed", trimmed);
+
+    // Validate it's XML (starts with <)
+    if (!trimmed.startsWith("<")) {
+      console.error("Template does not start with <, not valid XML");
+      ResponseFactory.validationError(
+        [
+          {
+            code: "INVALID_TEMPLATE",
+            message: "Template must be valid XML starting with <",
+          },
+        ],
+        "Invalid SOAP template configuration",
+      );
+    }
+
+    // console.log("Template is XML STRING");
+    // console.log("Template length:", trimmed.length);
+    // console.log("Template preview:", trimmed.substring(0, 300));
+
+    // Check if template has {{XmlContent}} placeholder
+    if (!trimmed.includes("{{XmlContent}}")) {
+      // console.log("No {{XmlContent}} placeholder found, using template as-is");
+      return trimmed;
+    }
+
+    // console.log(
+    //   "Found {{XmlContent}} placeholder, generating XML from data...",
+    // );
+
+    // Generate XML content from data
+    let xmlContent: string;
+    const dataKeys = Object.keys(data);
+
+    if (dataKeys.length === 1 && typeof data[dataKeys[0]] === "object") {
+      // Data has single root key: { "Root": { "Uid": "...", ... } }
+      // Generate XML with that root element
+      const rootKey = dataKeys[0];
+      const rootData = data[rootKey];
+      xmlContent = this.buildXmlContentFromData(rootData, rootKey);
+      // console.log(
+      //   `Data has single root key "${rootKey}", generated XML with root element`,
+      // );
+    } else {
+      // Data has multiple keys at top level: { "Uid": "...", "VendorCode": "...", ... }
+      // Generate XML without wrapper
+      xmlContent = this.buildXmlContentFromData(data, null);
+      // console.log(
+      //   "Data has multiple top-level keys, generated XML without root wrapper",
+      // );
+    }
+
+    // console.log("Generated XML content length:", xmlContent.length);
+    // console.log("Generated XML content preview:", xmlContent.substring(0, 300));
+
+    // Replace {{XmlContent}} with generated XML
+    const result = trimmed.replace("{{XmlContent}}", xmlContent);
+
+    // console.log("Final envelope length:", result.length);
+    // console.log("Final envelope preview:", result.substring(0, 500));
+
+    this.logger.debug("SOAP envelope built from XML template", {
+      envelopeLength: result.length,
+      hasPlaceholder: true,
+    });
+
+    return result;
+  }
+
+  /**
+   * Inject incoming data into template
+   */
+  private injectDataIntoTemplate(
+    template: any,
+    data: Record<string, any>,
+  ): any {
+    if (typeof template === "string") {
+      // Check if this is a placeholder that needs replacement
+      if (template === "{{XmlContent}}") {
+        // This will be handled by the parent object that has @_rootElement
+        return template; // Keep placeholder for now
+      }
+
+      // Check for other placeholders and replace them
+      const placeholderMatch = template.match(/^{{(\w+)}}$/);
+      if (placeholderMatch) {
+        const key = placeholderMatch[1];
+        return data[key] !== undefined ? data[key] : template;
+      }
+
+      return template;
+    }
+
+    if (Array.isArray(template)) {
+      return template.map((item) => this.injectDataIntoTemplate(item, data));
+    }
+
+    if (template !== null && typeof template === "object") {
+      const result: any = {};
+
+      // Check if this object has both @_cdata and #text with {{XmlContent}}
+      if (
+        template["@_cdata"] === true &&
+        template["#text"] === "{{XmlContent}}"
+      ) {
+        const rootElement = template["@_rootElement"] || null; // Get root element name if specified
+        const xmlContent = this.buildXmlContentFromData(data, rootElement);
+
+        result["@_cdata"] = true;
+        result["#text"] = xmlContent;
+
+        // Don't copy @_rootElement to result (it's just metadata)
+        for (const [key, value] of Object.entries(template)) {
+          if (key !== "@_cdata" && key !== "#text" && key !== "@_rootElement") {
+            result[key] = this.injectDataIntoTemplate(value, data);
+          }
+        }
+
+        return result;
+      }
+
+      for (const [key, value] of Object.entries(template)) {
+        result[key] = this.injectDataIntoTemplate(value, data);
+      }
+
+      return result;
+    }
+
+    return template;
+  }
+
+  /**
+   * Build XML content from incoming JSON data
+   * @param data - The JSON data to convert
+   * @param rootElement - Optional root element name (e.g., "Root", "Request", "PolicyData")
+   */
+  private buildXmlContentFromData(
+    data: Record<string, any>,
+    rootElement?: string | null,
+  ): string {
+    const buildXmlNode = (obj: any, indentLevel: number = 0): string => {
+      const indent = "\t".repeat(indentLevel);
+      let xml = "";
+
+      if (typeof obj === "object" && obj !== null && !Array.isArray(obj)) {
+        for (const [key, value] of Object.entries(obj)) {
+          if (value === null || value === undefined || value === "") {
+            // Empty element
+            xml += `${indent}<${key}/>\n`;
+          } else if (typeof value === "object" && !Array.isArray(value)) {
+            // Nested object
+            xml += `${indent}<${key}>\n`;
+            xml += buildXmlNode(value, indentLevel + 1);
+            xml += `${indent}</${key}>\n`;
+          } else if (Array.isArray(value)) {
+            // Array - each item becomes a separate element with the same tag
+            value.forEach((item) => {
+              xml += `${indent}<${key}>\n`;
+              if (typeof item === "object") {
+                xml += buildXmlNode(item, indentLevel + 1);
+              } else {
+                xml += `${indent}\t${item}\n`;
+              }
+              xml += `${indent}</${key}>\n`;
+            });
+          } else {
+            // Simple value
+            xml += `${indent}<${key}>${value}</${key}>\n`;
+          }
+        }
+      }
+
+      return xml;
+    };
+
+    const innerXml = buildXmlNode(data, rootElement ? 1 : 0);
+
+    // Wrap in root element if specified
+    if (rootElement) {
+      return `<${rootElement}>\n${innerXml}</${rootElement}>`;
+    }
+
+    // No wrapper - return just the inner XML
+    return innerXml;
+  }
+
+  /**
+   * Process CDATA sections marked with @_cdata: true
+   */
+  private processCdataSections(obj: any): any {
+    if (Array.isArray(obj)) {
+      return obj.map((item) => this.processCdataSections(item));
+    }
+
+    if (obj !== null && typeof obj === "object") {
+      const result: any = {};
+
+      // Check if this node should be wrapped in CDATA
+      if (obj["@_cdata"] === true && obj["#text"]) {
+        // XMLBuilder will handle CDATA if we use __cdata property
+        return { __cdata: obj["#text"] };
+      }
+
+      for (const [key, value] of Object.entries(obj)) {
+        if (key === "@_cdata") continue; // Skip the marker
+        result[key] = this.processCdataSections(value);
+      }
+      return result;
+    }
+
+    return obj;
+  }
+
+  /**
+   * Build generic SOAP envelope (fallback when no template exists)
+   */
+  private buildGenericSoapEnvelope(
+    soapAction: string,
+    data: Record<string, any>,
+  ): string {
+    const envelope = {
+      "soap:Envelope": {
+        "@_xmlns:soap": "http://schemas.xmlsoap.org/soap/envelope/",
+        "@_xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+        "@_xmlns:xsd": "http://www.w3.org/2001/XMLSchema",
+        "soap:Body": {
+          [soapAction]: this.jsonToXmlObject(data),
+        },
+      },
+    };
+
+    const xmlString = this.xmlBuilder.build(envelope);
+
+    this.logger.debug("Built generic SOAP envelope", {
+      soapAction,
+      dataKeys: Object.keys(data),
+      envelopeLength: xmlString.length,
+    });
+
+    return `<?xml version="1.0" encoding="UTF-8"?>\n${xmlString}`;
+  }
+
+  /**
+   * Parse SOAP XML response to JSON object
+   */
+  private parseSoapResponseToJson(xml: string): Record<string, any> {
+    try {
+      this.logger.debug("Parsing SOAP response", {
+        xmlLength: xml.length,
+        xmlPreview: xml.substring(0, 200),
+      });
+
+      // Parse outer SOAP XML to JSON
+      const parsed = this.xmlParser.parse(xml);
+
+      // console.log("=== SOAP RESPONSE PARSING DEBUG ===");
+      // console.log("Parsed keys:", Object.keys(parsed));
+
+      // Find SOAP Envelope
+      let envelope = null;
+      for (const key of Object.keys(parsed)) {
+        if (key === "Envelope" || key.endsWith(":Envelope")) {
+          envelope = parsed[key];
+          break;
+        }
+      }
+
+      if (!envelope) {
+        this.logger.error("SOAP envelope not found", {
+          availableKeys: Object.keys(parsed),
+        });
+        ResponseFactory.internalError("Invalid SOAP response: No envelope found");
+      }
+
+      // Find SOAP Body
+      let body = null;
+      for (const key of Object.keys(envelope)) {
+        if (key === "Body" || key.endsWith(":Body")) {
+          body = envelope[key];
+          break;
+        }
+      }
+
+      if (!body) {
+        this.logger.error("SOAP body not found");
+        ResponseFactory.internalError("Invalid SOAP response: No body found");
+      }
+
+      // Check for SOAP Fault
+      let fault: any = null;
+      for (const key of Object.keys(body)) {
+        if (key === "Fault" || key.endsWith(":Fault")) {
+          fault = body[key];
+          break;
+        }
+      }
+
+      if (fault) {
+        const faultCode =
+          (typeof fault.faultcode === "object"
+            ? fault.faultcode["#text"]
+            : fault.faultcode) ||
+          (typeof fault.Code === "object" ? fault.Code["#text"] : fault.Code) ||
+          "UNKNOWN";
+
+        const faultString =
+          (typeof fault.faultstring === "object"
+            ? fault.faultstring["#text"]
+            : fault.faultstring) ||
+          (typeof fault.Reason === "object"
+            ? fault.Reason["#text"]
+            : fault.Reason) ||
+          "Unknown SOAP fault";
+
+        return {
+          success: false,
+          error: {
+            type: "SOAP_FAULT",
+            code: faultCode,
+            message: faultString,
+            details: fault.detail || fault.Detail,
+          },
+        };
+      }
+
+      // Find response element
+      const responseKey = Object.keys(body).find((key) => {
+        if (key.startsWith("@_")) return false;
+        if (key.toLowerCase().includes("fault")) return false;
+        return true;
+      });
+
+      if (!responseKey) {
+        this.logger.warn("No response element found in SOAP body");
+        return {};
+      }
+
+      const responseData = body[responseKey];
+
+      // Clean parsed XML (remove @ attributes)
+      let cleanedResponse =
+        typeof responseData === "object" && responseData !== null
+          ? this.cleanParsedXml(responseData)
+          : { value: responseData };
+
+      // console.log("cleanedResponse (before inner XML parsing):", cleanedResponse);
+
+      // **NEW: Parse inner XML strings to JSON**
+      cleanedResponse = this.parseInnerXmlStrings(cleanedResponse);
+
+      // console.log("SOAP Parsed JSON Response:", JSON.stringify(cleanedResponse, null, 2));
+
+      return cleanedResponse;
+    } catch (error) {
+      this.logger.error("Failed to parse SOAP response", {
+        error: error.message,
+        stack: error.stack,
+      });
+
+      return {
+        success: false,
+        error: {
+          type: "PARSE_ERROR",
+          code: "XML_PARSE_FAILED",
+          message: error.message,
+          details: {
+            errorType: error.name,
+            xmlPreview: xml.substring(0, 500),
+          },
+        },
+      };
+    }
+  }
+  /**
+   * Recursively parse any inner XML strings to JSON objects
+   */
+  private parseInnerXmlStrings(obj: any): any {
+    if (typeof obj === "string") {
+      // Check if this string is XML (plain or HTML-encoded)
+      if (this.looksLikeXml(obj)) {
+        try {
+          // Decode HTML entities if present
+          const decodedXml = this.decodeHtmlEntities(obj);
+
+          // console.log("🔍 Detected inner XML string, parsing...");
+          // console.log("Original:", obj.substring(0, 100));
+          // console.log("Decoded:", decodedXml.substring(0, 100));
+
+          // Parse the inner XML
+          const parsedInnerXml = this.xmlParser.parse(decodedXml);
+
+          // Clean and recursively parse
+          const cleaned = this.cleanParsedXml(parsedInnerXml);
+          const result = this.parseInnerXmlStrings(cleaned);
+
+          // console.log("✅ Parsed inner XML:", JSON.stringify(result, null, 2));
+
+          return result;
+        } catch (error) {
+          console.warn("⚠️ Failed to parse inner XML, returning as string:", error.message);
+          return obj; // Return original string if parsing fails
+        }
+      }
+      return obj;
+    }
+
+    if (Array.isArray(obj)) {
+      return obj.map((item) => this.parseInnerXmlStrings(item));
+    }
+
+    if (obj !== null && typeof obj === "object") {
+      const result: any = {};
+      for (const [key, value] of Object.entries(obj)) {
+        result[key] = this.parseInnerXmlStrings(value);
+      }
+      return result;
+    }
+
+    return obj;
+  }
+
+  /**
+   * Check if a string looks like XML
+   */
+  private looksLikeXml(str: string): boolean {
+    if (typeof str !== "string") return false;
+
+    const trimmed = str.trim();
+
+    // Check for HTML-encoded XML: &lt;Root&gt; or &lt;root&gt;
+    if (trimmed.includes("&lt;") && trimmed.includes("&gt;")) {
+      return true;
+    }
+
+    // Check for plain XML: <Root> or <root>
+    if (trimmed.startsWith("<") && trimmed.endsWith(">")) {
+      return true;
+    }
+
+    return false;
+  }
+
+
+  /**
+   * Decode HTML entities in a string
+   */
+  private decodeHtmlEntities(str: string): string {
+    return str
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&")
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&apos;/g, "'");
+  }
+
+
+  /**
+   * Clean parsed XML data by removing XML artifacts
+   */
+  private cleanParsedXml(obj: any): any {
+    if (Array.isArray(obj)) {
+      return obj.map((item) => this.cleanParsedXml(item));
+    }
+
+    if (obj !== null && typeof obj === "object") {
+      const cleaned: any = {};
+
+      for (const [key, value] of Object.entries(obj)) {
+        // Skip XML attributes unless they're important
+        if (key.startsWith("@_")) {
+          continue;
+        }
+
+        // Handle text nodes
+        if (key === "#text") {
+          return value;
+        }
+
+        // Handle CDATA
+        if (key === "__cdata") {
+          return value;
+        }
+
+        cleaned[key] = this.cleanParsedXml(value);
+      }
+
+      return cleaned;
+    }
+
+    return obj;
+  }
+
+  /**
+   * Convert JSON object to XML-compatible object structure (for generic envelope)
+   */
+  private jsonToXmlObject(obj: any): any {
+    if (Array.isArray(obj)) {
+      return obj.map((item) => this.jsonToXmlObject(item));
+    }
+
+    if (obj !== null && typeof obj === "object") {
+      const result: any = {};
+      for (const [key, value] of Object.entries(obj)) {
+        result[key] = this.jsonToXmlObject(value);
+      }
+      return result;
+    }
+
+    return obj;
+  }
+
+  private buildUrl(
+    baseUrl: string,
+    pathTemplate?: string,
+    data?: Record<string, any>,
+  ): string {
     if (!pathTemplate) return baseUrl;
 
     let url = `${baseUrl}${pathTemplate}`;
@@ -349,137 +1300,448 @@ export class HttpClientService {
     return url;
   }
 
-  private buildHeaders(
+  // private async buildHeaders(
+  //   endpoint: ApiEndpointConfig,
+  //   operation: ApiOperationConfig,
+  //   authTypeName?: string,
+  // ): Promise<Record<string, string>> {
+  //   const headers: Record<string, string> = {
+  //     "User-Agent": "WorkflowEngine/1.0",
+  //   };
+
+  //   if (operation.headersConfig) {
+  //     if (typeof operation.headersConfig === "object" && !Array.isArray(operation.headersConfig)) {
+  //       Object.entries(operation.headersConfig).forEach(([key, value]) => {
+  //         if (value !== null && value !== undefined) headers[key] = String(value);
+  //       });
+  //     } else if (typeof operation.headersConfig === "string") {
+  //       try {
+  //         const parsed = JSON.parse(operation.headersConfig);
+  //         if (typeof parsed === "object") {
+  //           Object.entries(parsed).forEach(([key, value]) => {
+  //             if (value !== null && value !== undefined) headers[key] = String(value);
+  //           });
+  //         }
+  //       } catch (error) {
+  //         this.logger.warn("Failed to parse headersConfig", { error: error.message });
+  //       }
+  //     }
+  //   }
+
+  //   if (!headers["Content-Type"]) {
+  //     headers["Content-Type"] = "application/json";
+  //   }
+
+  //   const authConfig = this.normalizeAuthConfig(endpoint.authConfig);
+  //   if (!authConfig || !authTypeName) return headers;
+
+  //   const authType = authTypeName.toLowerCase();
+  //   console.log(authType, "authType");
+
+  //   switch (authType) {
+  //     case "bearer": {
+  //       if (!authConfig.token) {
+  //         ResponseFactory.validationError(
+  //           [
+  //             {
+  //               code: "AUTH_TOKEN_MISSING",
+  //               message: "Bearer token is required",
+  //             },
+  //           ],
+  //           "Invalid authentication configuration",
+  //         );
+  //       }
+  //       headers["Authorization"] = `Bearer ${authConfig.token}`;
+  //       break;
+  //     }
+
+  //     case "basic": {
+  //       if (!authConfig.username || !authConfig.password) {
+  //         ResponseFactory.validationError(
+  //           [{ code: "AUTH_CREDENTIALS_MISSING", message: "Username and password are required" }],
+  //           "Invalid authentication configuration for basic auth",
+  //         );
+  //       }
+  //       const credentials = Buffer.from(
+  //         `${authConfig.username}:${authConfig.password}`,
+  //       ).toString("base64");
+  //       headers["Authorization"] = `Basic ${credentials}`;
+  //       break;
+  //     }
+
+  //     case "api_key": {
+  //       if (!authConfig.apiKey) {
+  //         ResponseFactory.validationError(
+  //           [{ code: "API_KEY_MISSING", message: "API key is required" }],
+  //           "Invalid authentication configuration",
+  //         );
+  //       }
+  //       const headerName = authConfig.headerName || "X-API-Key";
+  //       headers[headerName] = authConfig.apiKey;
+  //       break;
+  //     }
+
+  //     default:
+  //       this.logger.warn(`Unknown authentication type: ${authType}`);
+  //   }
+
+  //   return headers;
+  // }
+  //   private async buildHeaders(endpoint: any, operation: any) {
+  //     const headers: Record<string, string> = {
+  //       "Content-Type": "application/json",
+  //       ...(operation.headers || {}),
+  //     };
+
+  //     const authData = await this.getAuthToken(endpoint);
+
+  //     if (authData) {
+  //       headers[authData.headerName] = authData.value;
+  //     }
+  // console.log(headers,"headersssss")
+  //     return headers;
+  //   }
+  private async buildHeaders(
     endpoint: ApiEndpointConfig,
     operation: ApiOperationConfig,
-    authTypeName?: string
-  ): Record<string, string> {
+  ): Promise<Record<string, string>> {
+
     const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-      'User-Agent': 'WorkflowEngine/1.0',
-      ...operation.headersConfig
+      "Content-Type": "application/json",
+      ...(operation.headersConfig || {}),
     };
 
-    // Add authentication
-    if (endpoint.authConfig && authTypeName) {
-      const authType = authTypeName.toLowerCase();
+    const authHeaders = await this.getAuthToken(endpoint);
 
-      switch (authType) {
-        
-        case 'bearer':
-          if (!endpoint.authConfig.token) {
-            ResponseFactory.validationError(
-              [{ code: 'AUTH_TOKEN_MISSING', message: 'Bearer token is required' }],
-              'Invalid authentication configuration'
-            );
-          }
-          headers['Authorization'] = `Bearer ${endpoint.authConfig.token}`;
-          break;
-
-        case 'basic':
-          if (!endpoint.authConfig.username || !endpoint.authConfig.password) {
-            ResponseFactory.validationError(
-              [{ code: 'AUTH_CREDENTIALS_MISSING', message: 'Username and password are required' }],
-              'Invalid authentication configuration'
-            );
-          }
-          const credentials = Buffer.from(
-            `${endpoint.authConfig.username}:${endpoint.authConfig.password}`
-          ).toString('base64');
-          headers['Authorization'] = `Basic ${credentials}`;
-          break;
-
-        case 'api_key':
-          if (!endpoint.authConfig.apiKey) {
-            ResponseFactory.validationError(
-              [{ code: 'API_KEY_MISSING', message: 'API key is required' }],
-              'Invalid authentication configuration'
-            );
-          }
-          const headerName = endpoint.authConfig.headerName || 'X-API-Key';
-          headers[headerName] = endpoint.authConfig.apiKey;
-          break;
-
-        default:
-          this.logger.warn(`Unknown authentication type: ${authType}`);
-      }
+    if (authHeaders) {
+      Object.assign(headers, authHeaders);
     }
+
+    this.logger.debug("Final request headers", {
+      headerKeys: Object.keys(headers),
+    });
 
     return headers;
   }
+  private tokenCache = new Map<
+    string,
+    { token: string; expiresAt: number; headerName: string }
+  >();
+  private async getAuthToken(
+    endpoint: ApiEndpointConfig,
+  ): Promise<Record<string, string> | null> {
 
-  private buildSoapEnvelope(soapAction: string, data: Record<string, any>): string {
-    return `<?xml version="1.0" encoding="UTF-8"?>
-<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
-  <soap:Body>
-    <${soapAction}>
-      ${this.objectToXml(data)}
-    </${soapAction}>
-  </soap:Body>
-</soap:Envelope>`;
-  }
+    const authConfig = this.normalizeAuthConfig(endpoint.authConfig);
+    if (!authConfig) return null;
 
-  private objectToXml(obj: Record<string, any>, indent: string = '      '): string {
-    return Object.entries(obj)
-      .map(([key, value]) => {
-        if (typeof value === 'object' && !Array.isArray(value)) {
-          return `${indent}<${key}>\n${this.objectToXml(value, indent + '  ')}\n${indent}</${key}>`;
-        }
-        return `${indent}<${key}>${this.escapeXml(String(value))}</${key}>`;
-      })
-      .join('\n');
-  }
+    const tokenSource = authConfig.tokenSource?.toUpperCase();
 
-  private escapeXml(str: string): string {
-    return str
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&apos;');
-  }
-
-  private parseSoapResponse(xml: string): any {
-    // Simplified XML parsing - use a proper XML parser in production (e.g., fast-xml-parser)
-    const bodyMatch = xml.match(/<soap:Body>(.*?)<\/soap:Body>/s);
-    if (bodyMatch) {
-      return { rawXml: bodyMatch[1].trim() };
+    // ===== NONE =====
+    if (!tokenSource || tokenSource === "NONE") {
+      return null;
     }
-    return { rawXml: xml };
+
+    const cacheKey = `${endpoint.id}_${tokenSource}`;
+    const cached = this.tokenCache.get(cacheKey);
+
+    if (cached && cached.expiresAt > Date.now()) {
+      this.logger.debug("Using cached token", { cacheKey });
+      return { [cached.headerName]: cached.token };
+    }
+
+    let token: string;
+    let expiresIn = 3600;
+    let headerName = authConfig.headerName || "Authorization";
+    let scheme = authConfig.scheme || "Bearer";
+
+    switch (tokenSource) {
+
+      // =====================
+      // STATIC
+      // =====================
+      case "STATIC":
+      case "JWT": {
+        if (!authConfig.token) {
+          ResponseFactory.validationError(
+            [{ code: "TOKEN_MISSING", message: "token required" }],
+            "Invalid auth configuration",
+          );
+        }
+        token = authConfig.token;
+        break;
+      }
+
+      // =====================
+      // ENV
+      // =====================
+      case "ENV": {
+        if (!authConfig.envKey) {
+          ResponseFactory.validationError(
+            [{ code: "ENV_KEY_MISSING", message: "envKey required" }],
+            "Invalid auth configuration",
+          );
+        }
+
+        const envToken = process.env[authConfig.envKey];
+
+        if (!envToken) {
+          ResponseFactory.validationError(
+            [{ code: "ENV_TOKEN_MISSING", message: "ENV token not found" }],
+            "ENV token missing",
+          );
+        }
+
+        token = envToken;
+        break;
+      }
+
+      // =====================
+      // BASIC
+      // =====================
+      case "BASIC": {
+        if (!authConfig.username || !authConfig.password) {
+          ResponseFactory.validationError(
+            [{ code: "BASIC_CREDENTIALS_MISSING", message: "username/password required" }],
+            "Invalid BASIC configuration",
+          );
+        }
+
+        const encoded = Buffer.from(
+          `${authConfig.username}:${authConfig.password}`
+        ).toString("base64");
+
+        scheme = "Basic";
+        token = encoded;
+        break;
+      }
+
+      // =====================
+      // API_KEY
+      // =====================
+      case "API_KEY": {
+        if (!authConfig.apiKey) {
+          ResponseFactory.validationError(
+            [{ code: "API_KEY_MISSING", message: "apiKey required" }],
+            "Invalid API_KEY configuration",
+          );
+        }
+
+        headerName = authConfig.apiKeyHeaderName || "X-API-Key";
+        token = authConfig.apiKey;
+        scheme = ""; // no Bearer prefix
+        break;
+      }
+
+      // =====================
+      // OAUTH2
+      // =====================
+      case "OAUTH2": {
+
+        const axios = require("axios");
+
+        if (!authConfig.tokenUrl) {
+          ResponseFactory.validationError(
+            [{ code: "TOKEN_URL_MISSING", message: "tokenUrl required" }],
+            "Invalid OAuth2 configuration",
+          );
+        }
+
+        const tokenHeaders: Record<string, string> = {
+          ...(authConfig.headers || {}),
+        };
+
+        const tokenBody: Record<string, any> = {
+          grant_type: authConfig.grantType || "client_credentials",
+          ...(authConfig.body || {}),
+        };
+
+        // BASIC auth mode
+        if (authConfig.authMode === "BASIC") {
+          if (!authConfig.basicToken) {
+            ResponseFactory.validationError(
+              [{ code: "BASIC_TOKEN_MISSING", message: "basicToken required" }],
+              "Invalid OAuth2 configuration",
+            );
+          }
+
+          tokenHeaders["Authorization"] = `Basic ${authConfig.basicToken}`;
+        }
+
+        // BODY auth mode
+        if (authConfig.authMode === "BODY") {
+          tokenBody.client_id = authConfig.clientId;
+          tokenBody.client_secret = authConfig.clientSecret;
+        }
+
+        const isForm =
+          tokenHeaders["Content-Type"] ===
+          "application/x-www-form-urlencoded";
+
+        const response = await axios({
+          method: authConfig.method || "POST",
+          url: authConfig.tokenUrl,
+          headers: tokenHeaders,
+          data: isForm
+            ? new URLSearchParams(tokenBody).toString()
+            : tokenBody,
+        });
+
+        const tokenPath = authConfig.tokenPath || "access_token";
+        const expiresPath = authConfig.expiresInPath || "expires_in";
+
+        token = this.getValueByPath(response.data, tokenPath);
+        expiresIn =
+          this.getValueByPath(response.data, expiresPath) || 3600;
+
+        if (!token) {
+          ResponseFactory.internalError(
+            `OAuth2 token not found at path '${tokenPath}'`,
+          );
+        }
+
+        break;
+      }
+
+      default:
+        this.logger.warn(`Unknown tokenSource: ${tokenSource}`);
+        return null;
+    }
+
+    const finalToken = scheme
+      ? `${scheme} ${token}`
+      : token;
+
+    // Cache token (5 sec early expiry)
+    this.tokenCache.set(cacheKey, {
+      token: finalToken,
+      expiresAt: Date.now() + expiresIn * 1000 - 5000,
+      headerName,
+    });
+
+    this.logger.debug("Token generated and cached", {
+      tokenSource,
+      headerName,
+      expiresIn,
+    });
+
+    return { [headerName]: finalToken };
+  }
+  private getValueByPath(obj: any, path: string): any {
+    return path.split(".").reduce((acc, key) => acc?.[key], obj);
+  }
+  private handleRequestError(error: any, retryCount: number): never {
+    const statusCode = error.response?.status;
+    const errorMessage = error.response?.data?.message || error.message;
+
+    if (error.code === "ECONNREFUSED" || error.code === "ENOTFOUND") {
+      ResponseFactory.serviceUnavailable(
+        `Unable to connect to external API: ${errorMessage}`,
+      );
+    }
+
+    if (error.code === "ETIMEDOUT" || error.code === "ECONNABORTED") {
+      ResponseFactory.requestTimeout(
+        `Request timed out after ${retryCount + 1} attempts: ${errorMessage}`,
+      );
+    }
+
+    if (statusCode === 400) {
+      ResponseFactory.badRequest(`API returned bad request: ${errorMessage}`);
+    }
+
+    if (statusCode === 401 || statusCode === 403) {
+      ResponseFactory.unauthorized(
+        `API authentication failed: ${errorMessage}`,
+      );
+    }
+
+    if (statusCode === 404) {
+      ResponseFactory.notFound(`API resource not found: ${errorMessage}`);
+    }
+
+    if (statusCode === 429) {
+      ResponseFactory.error(
+        `Rate limit exceeded: ${errorMessage}`,
+        [{ code: "RATE_LIMIT_EXCEEDED", message: errorMessage }],
+        429,
+      );
+    }
+
+    if (statusCode >= 500) {
+      ResponseFactory.serviceUnavailable(
+        `External API server error: ${errorMessage}`,
+      );
+    }
+
+    ResponseFactory.internalError(`External API call failed: ${errorMessage}`);
   }
 
   private isRetryableError(error: any): boolean {
     if (error.response) {
       const status = error.response.status;
-      return status === 408 || status === 429 || status === 503 || status >= 500;
+      return (
+        status === 408 || status === 429 || status === 503 || status >= 500
+      );
     }
-    return ['ECONNRESET', 'ETIMEDOUT', 'ECONNABORTED', 'ENOTFOUND'].includes(error.code);
+    return ["ECONNRESET", "ETIMEDOUT", "ECONNABORTED", "ENOTFOUND"].includes(
+      error.code,
+    );
   }
 
-  private calculateBackoff(attempt: number, policy?: RetryPolicyConfig): number {
+  private calculateBackoff(
+    attempt: number,
+    policy?: RetryPolicyConfig,
+  ): number {
     const baseDelay = policy?.initialDelayMs || 1000;
     const multiplier = policy?.backoffMultiplier || 2;
-    const maxDelay = policy?.maxDelayMs || 30000; // Max 30 seconds
+    const maxDelay = policy?.maxDelayMs || 30000;
 
     const delay = Math.min(baseDelay * Math.pow(multiplier, attempt), maxDelay);
-    
-    // Add jitter to prevent thundering herd
+
     const jitter = Math.random() * 0.1 * delay;
     return Math.floor(delay + jitter);
   }
 
   private sleep(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
+    return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
   private getOrCreateCircuitBreaker(endpointId: string): CircuitBreaker {
     if (!this.circuitBreakers.has(endpointId)) {
-      this.circuitBreakers.set(endpointId, new CircuitBreaker({
-        failureThreshold: 5,
-        resetTimeout: 60000,
-        halfOpenMaxAttempts: 2
-      }));
+      this.circuitBreakers.set(
+        endpointId,
+        new CircuitBreaker({
+          failureThreshold: 5,
+          resetTimeout: 60000,
+          halfOpenMaxAttempts: 2,
+        }),
+      );
     }
     return this.circuitBreakers.get(endpointId)!;
+  }
+
+  private async resolveKeyValueName(kvId: string): Promise<string> {
+    try {
+      const result = await this.grpcValidation.execute<any>(
+        "api_engine",
+        "GetApiEngineKeyValueStore",
+        { id: kvId },
+      );
+
+      if (!result || !result.keyName) {
+        ResponseFactory.internalError(`Key-value entry not found: ${kvId}`);
+      }
+
+      return result.keyName.toLowerCase();
+    } catch (error) {
+      this.logger.error(`Failed to resolve key-value name`, {
+        kvId,
+        error: error.message,
+      });
+
+      ResponseFactory.internalError(
+        `Failed to resolve configuration: ${error.message}`,
+      );
+    }
   }
 }

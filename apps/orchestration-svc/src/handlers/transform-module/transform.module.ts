@@ -17,6 +17,9 @@ import { SanitizationService } from "@app/shared/data-transformers/sanitization.
 import { CryptoTransformService } from "@app/shared/data-transformers/crypto-transform.service";
 import { InsuranceTransformService } from "@app/shared/data-transformers/insurance-transform.service";
 import { TransformController } from "./transform.controller";
+import { ValidationHandler } from "../validation-handler/validation.handler";
+import { DataDirectionService } from "./common/data-direction.service";
+import { MotorEnrichmentService } from "./motor/motor-enrichment.service";
 
 @Module({
   imports: [
@@ -38,6 +41,10 @@ import { TransformController } from "./transform.controller";
     SanitizationService,
     CryptoTransformService,
     InsuranceTransformService,
+    ValidationHandler,
+    DataDirectionService,
+    MotorEnrichmentService
+
   ],
   exports: [
     TransformService,
@@ -52,7 +59,7 @@ import { TransformController } from "./transform.controller";
     SanitizationService,
     CryptoTransformService,
     InsuranceTransformService,
-    
+
   ],
 })
-export class TransformModule {}
+export class TransformModule { }

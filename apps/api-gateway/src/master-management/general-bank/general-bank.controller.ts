@@ -1,5 +1,5 @@
-import { Controller, Get, Post, Body, Param, Put, Query, UseInterceptors, UploadedFile, Req } from '@nestjs/common';
-import { ApiConsumes, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Post, Body, Param, Put, Query, UseInterceptors, UploadedFile, Req, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { bankResponseDto, CreateGeneralBankDto, UpdateGeneralBankDto } from '../dtos/general-bank.dto';
 import { GeneralBankService } from './general-bank.service';
@@ -10,12 +10,16 @@ import { FileUploadError } from '@app/shared/interfaces/file-upload.interface';
 import { RpcException } from '@nestjs/microservices';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @ApiTags("General Bank")
 @Controller("reference")
+
 export class GeneralBankController {
   constructor(private readonly vehicleService: GeneralBankService) { }
 
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Post("general/bank")
   @ApiOperation({ summary: "Create a new bank" })
   @ApiConsumes('multipart/form-data')
@@ -41,6 +45,7 @@ export class GeneralBankController {
     return ResponseFactory.created(bank, ResponseMessages.GENERALBANK.CREATE_SUCCESS);
   }
 
+ 
   @Get("general/bank/:id")
   @ApiOperation({ summary: "Get a bank by ID" })
   @ApiResponse({
@@ -57,6 +62,8 @@ export class GeneralBankController {
     return ResponseFactory.success(generalbank, ResponseMessages.GENERALBANK.FETCH_SUCCESS);
   }
 
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Put('general/bank/:id')
   @ApiOperation({ summary: 'Update a bank by ID' })
   @ApiConsumes('multipart/form-data')
@@ -89,6 +96,7 @@ export class GeneralBankController {
     }
   }
 
+
   @Get("general/bank")
   @ApiOperation({ summary: "List all general Bank with pagination" })
   @ApiResponse({
@@ -96,41 +104,42 @@ export class GeneralBankController {
     description: ResponseMessages.GENERALBANK.FETCH_SUCCESS,
     type: BaseResponse,
   })
- async listGeneralBank(
-  @Query() query: PaginationDto,
-): Promise<BaseResponse<any>> {
+  async listGeneralBank(
+    @Query() query: PaginationDto,
+  ): Promise<BaseResponse<any>> {
 
-  const {
-    page = 1,
-    limit = 10,
-    sortBy = 'createdAt',
-    sortOrder = 'desc',
-    dropdown = false,
-    isActive
-  } = query;
+    const {
+      page = 0,
+      limit = 0,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      dropdown = false,
+      isActive
+    } = query;
 
-  const result = await this.vehicleService.listGeneralBank({
-    page: Number(page) || 1,
-    limit: Number(limit) || 10,
-    sortBy,
-    sortOrder,
-    dropdown,
-    isActive, 
-  });
+    const result = await this.vehicleService.listGeneralBank({
+      page: Number(page) || 0,
+      limit: Number(limit) || 0,
+      sortBy,
+      sortOrder,
+      dropdown,
+      isActive,
+    });
 
-  return ResponseFactory.success(
-    {
-      items: result.items,
-      total: result.total,
-      page: result.currentPage,
-      limit,
-      totalPages: result.totalPages,
-    },
-    ResponseMessages.GENERALBANK.FETCH_SUCCESS,
-  );
-}
+    return ResponseFactory.success(
+      {
+        items: result.items,
+        total: result.total,
+        page: result.currentPage,
+        limit,
+        totalPages: result.totalPages,
+      },
+      ResponseMessages.GENERALBANK.FETCH_SUCCESS,
+    );
+  }
 
-
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Post("general/bank-delete")
   @ApiOperation({ summary: "Delete a bank by ID" })
   @ApiResponse({

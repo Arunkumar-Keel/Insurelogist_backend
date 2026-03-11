@@ -8,9 +8,10 @@ export class CountryController {
   constructor(private readonly countryService: CountryService) { }
 
   @GrpcMethod('MasterManagementService', 'CreateGeneralCountry')
-  async createGeneralCountry(data: CreateGeneralCountryDto) {
-    
-    const country = (await this.countryService.createGeneralCountry(data)) as any;
+  async createGeneralCountry(data: CreateGeneralCountryDto& { meta?: any }) {
+        const { meta, ...dto } = data;
+
+    const country = (await this.countryService.createGeneralCountry(dto,meta)) as any;
 
     return {
       id: country.id,
@@ -25,8 +26,9 @@ export class CountryController {
   }
 
   @GrpcMethod('MasterManagementService', 'GetGeneralCountry')
-  async getCountry({ id }: { id: string }) {
-    return this.countryService.getCountry(id);
+  async getCountry(payload: { id: string; meta?: any }) {
+    const { id, meta } = payload;
+    return this.countryService.getCountry(id,meta);
   }
 
   @GrpcMethod('MasterManagementService', 'ListGeneralCountries')
@@ -60,14 +62,14 @@ export class CountryController {
   }
 
   @GrpcMethod('MasterManagementService', 'UpdateGeneralCountry')
-  async updateCountry(data: { id: string } & UpdateGeneralCountryDto) {
-  const { id,  ...dto } = data;
-    return this.countryService.updateCountry(id, dto);
+  async updateCountry(data: { id: string, meta?: any } & UpdateGeneralCountryDto) {
+  const { id,meta,  ...dto } = data;
+    return this.countryService.updateCountry(id, dto,meta);
   }
 
   @GrpcMethod('MasterManagementService', 'DeleteGeneralCountry')
-  async deleteCountry(data: { ids: string[] }) {
-    await this.countryService.deleteCountry(data.ids);
+  async deleteCountry(data: { ids: string[],meta?: any }) {
+    await this.countryService.deleteCountry(data.ids,data.meta);
     return {};
   }
 }

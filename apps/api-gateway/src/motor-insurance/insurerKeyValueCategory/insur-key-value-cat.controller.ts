@@ -1,15 +1,17 @@
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { Controller, Get, Post, Put, Body, Query, Param, Req } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Post, Put, Body, Query, Param, Req, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { InsuranceKeyValueCatService } from './insur-key-value-cat.service';
-import { PaginationDto } from '../../master-management/dtos/pagination.dto';
 import { CreateInsurerKeyValueCategoryDto, DeleteInskeyValueCateg, InsurerKeyValueCatListDto, UpdateInsurerKeyValueCategoryDto } from '../dtos/insurer-key-value-category.dto';
 import { InsurerKeyValueCategory } from '../interfaces/insurer-key-value-category.interface';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @ApiTags("Insurer-Key-Value-Category")
 @Controller("reference/insurer/key-value-category")
+ @ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class InsuranceKeyValueCatController {
   constructor(private readonly keyValueCat: InsuranceKeyValueCatService) {}
 
@@ -26,7 +28,7 @@ export class InsuranceKeyValueCatController {
     
   ): Promise<BaseResponse<InsurerKeyValueCategory>> {
     const meta = extractMeta(req);
-    const createdCategory = await this.keyValueCat.createInsKeyvalue(dto);
+    const createdCategory = await this.keyValueCat.createInsKeyvalue(dto,meta);
     return ResponseFactory.created(createdCategory, "Category created successfully");
   }
 

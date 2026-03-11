@@ -19,15 +19,35 @@ import type { Logger } from "pino";
 
 @Injectable()
 export class GeneralKeyValueCategoryService {
-  private readonly repo: RepositoryService;
   private nodeCache = new Map<string, KeyValueNode[]>();
 
   constructor(
+    private readonly repo: RepositoryService,
     private readonly prisma: PrismaService,
     private readonly auditHelper: AuditPublisher,
     @Inject("LOGGER") private readonly logger: Logger
-  ) {
-    this.repo = new RepositoryService(prisma);
+  ) { }
+
+  private keyvaluecategoryToResponse(item: any): any {
+    return {
+      id: item?.id,
+      categoryName: item?.categoryName,
+      code: item?.code,
+      description: item?.description,
+      isActive: item?.isActive,
+      parentCategoryId: item?.parentCategoryId,
+      parent: item?.parent ? {
+        id: item?.parent?.id,
+        categoryName: item?.parent?.categoryName,
+        description: item?.parent?.description,
+        isActive: item?.parent?.isActive
+
+      } : null,
+      createdBy: item?.createdBy,
+      updatedBy: item?.updateBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt
+    };
   }
 
   async createGeneralKeyValueCategory(
@@ -143,21 +163,24 @@ export class GeneralKeyValueCategoryService {
       }
       await this.auditHelper
         .log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+          entityTypeId: 'generalKeyValueCategory',
           entityId: newCategory.id,
           actionDesc: "CREATE",
-          sourceService: "master-service",
+          sourceService: 'master-management-svc',
           severity: "INFO",
-          fullAfterData: newCategory,
+          deltaData: newCategory,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
         );
-      return newCategory;
+      return this.keyvaluecategoryToResponse(newCategory);
     } catch (error) {
       this.logger.error(
         { action: "CREATE_CATEGORY_ERROR", error: error.message },
@@ -165,15 +188,18 @@ export class GeneralKeyValueCategoryService {
       );
       await this.auditHelper
         .log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+          entityTypeId: 'generalKeyValueCategory',
           actionDesc: "CREATE",
-          sourceService: "master-service",
+          sourceService: 'master-management-svc',
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -195,52 +221,33 @@ export class GeneralKeyValueCategoryService {
 
       const parentRelation = await this.repo.findFirst<GeneralCategoryRelation>(
         "generalCategoryRelation",
-        { childCategoryId: id, isActive: true, isDeleted: false }
+        {
+          childCategoryId: id,
+          isActive: true,
+          isDeleted: false,
+        }
       );
 
       let parentCategory: GeneralKeyValueCategory | null = null;
 
-      if (parentRelation && parentRelation.parentCategoryId !== id) {
+      if (parentRelation?.parentCategoryId) {
         parentCategory = await this.repo.findFirst<GeneralKeyValueCategory>(
           "generalKeyValueCategory",
-          { id: parentRelation.parentCategoryId, isDeleted: false }
+          {
+            id: parentRelation.parentCategoryId,
+            isDeleted: false,
+          }
         );
       }
-      const childRelations = await this.repo.findAll<GeneralCategoryRelation>(
-        "generalCategoryRelation",
-        { where: { parentCategoryId: id, isActive: true, isDeleted: false } }
-      );
 
-      const children = await Promise.all(
-        childRelations.map((rel) =>
-          this.repo.findFirst<GeneralKeyValueCategory>(
-            "generalKeyValueCategory",
-            { id: rel.childCategoryId, isDeleted: false }
-          )
-        )
-      );
-
-      const result = {
-        id: category.id,
-        categoryName: category.categoryName,
-        code: category.code,
-        description: category.description,
-        isActive: category.isActive,
-        isDeleted: category.isDeleted,
-        createdAt: category.createdAt?.toISOString?.() || "",
-        updatedAt: category.updatedAt?.toISOString?.() || "",
+      const item = {
+        ...category,
         parentCategoryId: parentCategory?.id || null,
-        parent: parentCategory
-          ? {
-              id: parentCategory.id,
-              categoryName: parentCategory.categoryName,
-            }
-          : null,
-        children: children.map((c) => ({
-          id: c?.id,
-          categoryName: c?.categoryName,
-        })),
+        parent: parentCategory || null,
       };
+
+      const result = this.keyvaluecategoryToResponse(item);
+
       this.logger.info(
         {
           action: "GET_GENERAL_KEY_VALUE_CATEGORY_SUCCESS",
@@ -248,48 +255,59 @@ export class GeneralKeyValueCategoryService {
         },
         "Successfully fetched general key value category details"
       );
-      await this.auditHelper
-        .log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalKeyValueCategory'),
+
+      // Audit log
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: "generalKeyValueCategory",
           entityId: id,
           actionDesc: "VIEW",
-          sourceService: "master-service",
+          sourceService: "master-management-svc",
           severity: "INFO",
-          fullAfterData: result,
+          deltaData: result,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
-        })
-        .catch((err) =>
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: "DOMAIN",
+        }).catch(err =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
         );
+      }
+
       return result;
     } catch (error) {
       this.logger.error(
         {
           action: "VIEW",
-          financerId: id,
+          categoryId: id,
           error: error.message,
           stack: error.stack,
         },
         "Error fetching general key value category details"
       );
-      await this.auditHelper
-        .log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: "generalKeyValueCategory",
           actionDesc: "VIEW",
-          sourceService: "master-service",
+          sourceService: "master-management-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
-        })
-        .catch((err) =>
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: "DOMAIN",
+        }).catch(err =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
         );
+      }
+
       throw error;
     }
   }
@@ -303,159 +321,127 @@ export class GeneralKeyValueCategoryService {
     searchTerm?: string;
     dropdown?: boolean;
   }) {
-    const {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy = "createdAt",
-      sortOrder = "desc",
-      searchTerm,
-      dropdown = false,
-    } = pagination;
+    try {
+      const {
+        page = 1,
+        limit = 10,
+        filters = {},
+        sortBy = "createdAt",
+        sortOrder = "desc",
+        searchTerm,
+        dropdown = false,
+      } = pagination;
 
-    const { parentCategoryId, ...otherFilters } = filters;
-    let childIds: string[] | undefined;
+      const safeLimit = Math.min(limit, 100);
+      const safePage = Math.max(page, 1);
 
-    if (parentCategoryId) {
+      const { parentCategoryId, ...otherFilters } = filters;
+      let childIds: string[] | undefined;
+
+      // Parent filter
+      if (parentCategoryId) {
+        const parentRelations = await this.repo.findAll<GeneralCategoryRelation>(
+          "generalCategoryRelation",
+          { where: { parentCategoryId, isActive: true, isDeleted: false } }
+        );
+        childIds = parentRelations.map((r) => r.childCategoryId);
+        if (childIds.length === 0) {
+          return { items: [], total: 0, page: safePage, totalPages: 0, limit: safeLimit };
+        }
+      }
+
+      // Build query
+      const { where, orderBy, take, skip, select } = buildQueryOptions({
+        entityName: "generalKeyValueCategory",
+        filters: otherFilters,
+        searchTerm,
+        sortBy,
+        sortOrder,
+        page: safePage,
+        limit: safeLimit,
+        dropdown,
+        deletedField: "isDeleted",
+      });
+
+      where.isDeleted = false;
+      if (childIds) where.id = { in: childIds };
+
+      const query: any = { where, orderBy };
+      if (select && Object.keys(select).length > 0) query.select = select;
+      if (!dropdown) {
+        if (take) query.take = take;
+        if (skip) query.skip = skip;
+      }
+
+      const [items, total] = await Promise.all([
+        this.repo.findAll<GeneralKeyValueCategory>("generalKeyValueCategory", query),
+        this.repo.count<GeneralKeyValueCategory>("generalKeyValueCategory", where),
+      ]);
+
+      if (dropdown) {
+        return {
+          items: items.map((i) => ({
+            id: i.id,
+            categoryName: i.categoryName,
+            code: i.code,
+          })),
+          total,
+          page: safePage,
+          totalPages: Math.ceil(total / safeLimit),
+          limit: safeLimit,
+        };
+      }
+
+      // Fetch parent relations
+      const itemIds = items.map((i) => i.id);
       const parentRelations = await this.repo.findAll<GeneralCategoryRelation>(
         "generalCategoryRelation",
-        { where: { parentCategoryId, isActive: true, isDeleted: false } }
+        { where: { childCategoryId: { in: itemIds }, isDeleted: false } }
       );
 
-      childIds = parentRelations.map((r) => r.childCategoryId);
-      if (childIds.length === 0) {
-        return { items: [], total: 0, page, totalPages: 0, limit };
-      }
-    }
+      const parentIds = [...new Set(parentRelations.map((r) => r.parentCategoryId))];
 
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: "generalKeyValueCategory",
-      filters: otherFilters,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: "isDeleted",
-    });
-
-    where.isDeleted = false;
-
-    if (childIds) {
-      where.id = { in: childIds };
-    }
-
-    const query: any = { where, orderBy };
-    if (select && Object.keys(select).length > 0) query.select = select;
-
-    if (!dropdown) {
-      if (take) query.take = take;
-      if (skip) query.skip = skip;
-    }
-
-    const [items, total] = await Promise.all([
-      this.repo.findAll<GeneralKeyValueCategory>(
-        "generalKeyValueCategory",
-        query
-      ),
-      this.repo.count<GeneralKeyValueCategory>(
-        "generalKeyValueCategory",
-        where
-      ),
-    ]);
-
-    if (dropdown) {
-      return {
-        items: items.map((i) => ({
-          id: i.id,
-          categoryName: i.categoryName,
-          code: i.code,
-        })),
-        total,
-        page,
-        totalPages: Math.ceil(total / limit),
-        limit,
-      };
-    }
-
-    const parentRelations = await this.repo.findAll<GeneralCategoryRelation>(
-      "generalCategoryRelation",
-      {
-        where: {
-          childCategoryId: { in: items.map((i) => i.id) },
-          isActive: true,
-          isDeleted: false,
-        },
-      }
-    );
-
-    const parentIds = parentRelations.map((r) => r.parentCategoryId);
-    const parentCategories = parentIds.length
-      ? await this.repo.findAll<GeneralKeyValueCategory>(
-          "generalKeyValueCategory",
-          {
-            where: { id: { in: parentIds }, isDeleted: false },
-          }
-        )
-      : [];
-
-    const parentMap = Object.fromEntries(
-      parentCategories.map((p) => [p.id, p])
-    );
-
-    const itemsWithRelations = await Promise.all(
-      items.map(async (item) => {
-        const relation = parentRelations.find(
-          (r) => r.childCategoryId === item.id
-        );
-        const parent = relation ? parentMap[relation.parentCategoryId] : null;
-
-        const childRelations = await this.repo.findAll<GeneralCategoryRelation>(
-          "generalCategoryRelation",
-          {
-            where: {
-              parentCategoryId: item.id,
-              isActive: true,
-              isDeleted: false,
-            },
-          }
-        );
-
-        const children = await Promise.all(
-          childRelations.map((rel) =>
-            this.repo.findFirst<GeneralKeyValueCategory>(
-              "generalKeyValueCategory",
-              {
-                id: rel.childCategoryId,
-                isDeleted: false,
-              }
-            )
+      const parentCategories =
+        parentIds.length > 0
+          ? await this.repo.findAll<GeneralKeyValueCategory>(
+            "generalKeyValueCategory",
+            { where: { id: { in: parentIds }, isDeleted: false } }
           )
-        );
+          : [];
 
-        return {
+      const parentMap = new Map(parentCategories.map((p) => [p.id, p]));
+
+      // Map items safely
+      const itemsWithRelations = items.map((item) => {
+        const relation = parentRelations.find((r) => r.childCategoryId === item.id);
+        const parent = relation ? parentMap.get(relation.parentCategoryId) : null;
+        return this.keyvaluecategoryToResponse({
           ...item,
+          parent: parent || null,
           parentCategoryId: parent?.id || null,
-          parent: parent
-            ? { id: parent.id, categoryName: parent.categoryName }
-            : null,
-          children: children.map((c) => ({
-            id: c?.id,
-            categoryName: c?.categoryName,
-          })),
-        };
-      })
-    );
+        });
+      });
 
-    return {
-      items: itemsWithRelations,
-      total,
-      page,
-      totalPages: Math.ceil(total / limit),
-      limit,
-    };
+      return {
+        items: itemsWithRelations.filter(Boolean),
+        total,
+        page: safePage,
+        totalPages: Math.ceil(total / safeLimit),
+        limit: safeLimit,
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_GENERAL_KEY_VALUE_CATEGORY_ERROR",
+          error: error.message,
+          stack: error.stack,
+        },
+        "Error listing categories"
+      );
+      throw error;
+    }
   }
+
 
   async updateGeneralKeyValueCategory(
     id: string,
@@ -608,9 +594,10 @@ export class GeneralKeyValueCategoryService {
       );
       await this.auditHelper
         .log({
+          entityTypeId: 'generalKeyValueCategory',
           entityId: updated.id,
           actionDesc: "UPDATE",
-          sourceService: "master-service",
+          sourceService: 'master-management-svc',
           severity: "INFO",
           fullBeforeData: existing,
           fullAfterData: {
@@ -620,11 +607,16 @@ export class GeneralKeyValueCategoryService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedBy: meta?.createdBy,
+          performedByName: meta?.username,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
         );
-      return updated;
+
+
+      return this.keyvaluecategoryToResponse(updated);;
     } catch (error) {
       this.logger.error(
         { action: "UPDATE_CATEGORY_ERROR", error: error.message },
@@ -632,14 +624,18 @@ export class GeneralKeyValueCategoryService {
       );
       await this.auditHelper
         .log({
+          entityTypeId: 'generalKeyValueCategory',
           actionDesc: "UPDATE",
-          sourceService: "master-service",
+          sourceService: 'master-management-svc',
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedBy: meta?.createdBy,
+          performedByName: meta?.username,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -742,16 +738,19 @@ export class GeneralKeyValueCategoryService {
       );
       await this.auditHelper
         .log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+          entityTypeId: 'generalKeyValueCategory',
           entityId: foundIds.join(","),
           actionDesc: "DELETE",
-          sourceService: "master-service",
+          sourceService: 'master-management-svc',
           severity: "INFO",
-          metadata: { deletedIds: foundIds },
+          deltaData: { deletedIds: foundIds },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedBy: meta?.createdBy,
+          performedByName: meta?.username,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -759,14 +758,19 @@ export class GeneralKeyValueCategoryService {
     } catch (error) {
       await this.auditHelper
         .log({
+          entityTypeId: 'generalKeyValueCategory',
+          entityId: Array.isArray(ids) ? ids.join(',') : ids,
           actionDesc: "DELETE",
-          sourceService: "master-service",
+          sourceService: 'master-management-svc',
           severity: "ERROR",
-          metadata: { error: error.message },
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedBy: meta?.createdBy,
+          performedByName: meta?.username,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -848,7 +852,7 @@ export class GeneralKeyValueCategoryService {
         categoryId: true,
         sortOrder: true,
       }
-    )) as GeneralKeyValueStoreRecord | null;
+    ));
 
     if (!record) {
       this.nodeCache.set(itemId, []);
@@ -886,4 +890,6 @@ export class GeneralKeyValueCategoryService {
     this.nodeCache.set(cacheKey, [node]);
     return [node];
   }
+
+
 }

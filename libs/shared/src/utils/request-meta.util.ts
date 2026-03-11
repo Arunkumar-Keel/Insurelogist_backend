@@ -8,6 +8,7 @@ export const extractMeta = (req: Request) => ({
   userAgent: req.headers['user-agent'] as string,
   createdBy: req.headers['x-user-id'] as string || (req as any).user?.id || 'system',
   updatedBy: req.headers['x-user-id'] as string || (req as any).user?.id || 'system',
-  authorization: (req.headers['authorization'] as string) || null,
+  authorization: (req.headers['authorization'] as string) || undefined,
+  username:req.headers['x-user-name'] as string || (req as any).user?.username || 'system',
 
 });

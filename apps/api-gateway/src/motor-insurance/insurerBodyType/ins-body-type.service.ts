@@ -45,23 +45,20 @@ export class InsVehBodyTypeService implements OnModuleInit {
   }
 
   async list(pagination: any) {
-    const filters: Record<string, string> = {};
+      const { page, limit, ...rest } = pagination;
 
-    if (pagination.searchTerm) filters.searchTerm = pagination.searchTerm;
-    if (pagination.sortBy) filters.sortBy = pagination.sortBy;
-    if (pagination.sortOrder) filters.sortOrder = pagination.sortOrder;
-    if (pagination.active !== undefined) filters.active = String(pagination.active);
-    if (pagination.deleted !== undefined) filters.deleted = String(pagination.deleted);
-    if (pagination.dropdown !== undefined) filters.dropdown = String(pagination.dropdown);
-    if (pagination.createdBy) filters.createdBy = pagination.createdBy;
-    if (pagination.updatedBy) filters.updatedBy = pagination.updatedBy;
-
-    const grpcPayload = {
-      page: pagination.page || 1,
-      limit: pagination.limit || 10,
-      filters,
-    };
-
+   const filtersMap: Record<string, string> = {};
+  for (const [key, value] of Object.entries(rest)) {
+    if (value !== undefined && value !== null) {
+      filtersMap[key] = String(value);
+    }
+  }
+   const grpcPayload = {
+    page,
+    limit,
+    filters: filtersMap,
+  };
+    
     const res = await firstValueFrom(this.grpcService.ListInsVehBodyTypes(grpcPayload));
 
     return {

@@ -1,12 +1,16 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Controller, Get, Param, Query, Req, UseGuards } from '@nestjs/common';
 import { TransformFnDictionaryService } from './transform-fn-dictionary.service';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { transformFnDictionary } from './interface/transform-fn-dictionary.interface';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { ListTransformFnDictionaryDto } from './dto/transform-fn-dictionary.dto';
-
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 @Controller('api-engine')
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class TransformFnDictionaryController {
   constructor(private readonly transformFnDictionaryService: TransformFnDictionaryService) { }
 
@@ -18,9 +22,12 @@ export class TransformFnDictionaryController {
     type: BaseResponse<transformFnDictionary>,
   })
   async getTransformFnDictionary(
-    @Param("id") id: string
+    @Param("id") id: string,
+     @Req() req: ExpressRequest,
+    
   ): Promise<BaseResponse<transformFnDictionary>> {
-    const category = await this.transformFnDictionaryService.getTransformFnDictionary(id);
+    const meta = extractMeta(req);
+    const category = await this.transformFnDictionaryService.getTransformFnDictionary(id,meta);
     return ResponseFactory.success({
       ...category,
       sampleInput: typeof category.sampleInput === 'string'

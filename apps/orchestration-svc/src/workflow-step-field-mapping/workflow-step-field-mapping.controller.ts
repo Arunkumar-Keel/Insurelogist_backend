@@ -42,7 +42,7 @@ export class WorkflowStepFieldMappingController {
     const { id, meta, ...dto } = data;
     const parsedDto = {
       ...dto,
-      mappingConfig: typeof dto.mappingConfig === 'string' ? JSON.parse(dto.mappingConfig) : dto.mappingConfig || {},
+      mappingConfig: typeof dto.mappingConfig === 'string' ? JSON.parse(dto.mappingConfig) : dto.mappingConfig ,
 
     };
 

@@ -102,13 +102,24 @@ export class CreateApiOperationDto {
     @IsObject()
     headersConfig?: string;
 
-    @ApiPropertyOptional({
-        description: 'Example payload for this operation',
-        example: { name: 'John Doe', email: 'john@example.com', password: 'secret' }
-    })
-    @IsOptional()
-    @IsObject()
-    payloadExample?: string;
+@ApiPropertyOptional({
+  description: 'SOAP request template with placeholder support ({{variableName}})',
+  example: `
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"
+                  xmlns:tem="http://tempuri.org/">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <tem:GetQuote>
+         <tem:Product>Motor</tem:Product>
+         <tem:systemname>TCS Test</tem:systemname>
+         <tem:XML><![CDATA[{{XmlContent}}]]></tem:XML>
+      </tem:GetQuote>
+   </soapenv:Body>
+</soapenv:Envelope>
+`
+})
+@IsOptional()
+reqTemplate?: string;
 
     @ApiProperty({
         description: 'Version of the operation',
@@ -237,14 +248,25 @@ export class UpdateApiOperationDto {
     @IsObject()
     headersConfig?: string;
 
-    @ApiPropertyOptional({
-        type: Object,
-        description: 'Example payload for this operation',
-        example: { name: 'John Doe', email: 'john@example.com', password: 'secret' },
-    })
-    @IsOptional()
-    @IsObject()
-    payloadExample?: string;
+@ApiPropertyOptional({
+  description: 'SOAP request template with placeholder support ({{variableName}})',
+  example: `
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"
+                  xmlns:tem="http://tempuri.org/">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <tem:GetQuote>
+         <tem:Product>Motor</tem:Product>
+         <tem:systemname>TCS Test</tem:systemname>
+         <tem:XML><![CDATA[{{XmlContent}}]]></tem:XML>
+      </tem:GetQuote>
+   </soapenv:Body>
+</soapenv:Envelope>
+`
+})
+@IsOptional()
+reqTemplate?: string;
+
 
     @ApiPropertyOptional({
         type: String,

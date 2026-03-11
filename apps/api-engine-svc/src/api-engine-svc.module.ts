@@ -23,9 +23,14 @@ import { ApiEndpointsModule } from "./api-endpoints/api-endpoints.module";
 import { ApiOperationModule } from "./api-operation/api-operation.module";
 import { TransformFnDictionaryModule } from "./transform-fn-dictionary/transform-fn-dictionary.module";
 import { GrpcValidationModule } from "@app/shared/grpc/validation/grpc-validation.module";
+import { PrismaModule } from "./prisma-service/prisma.module";
+import { GrpcHealthModule } from "@app/shared/health-check/health-check.module";
+import { ConfigService } from "@nestjs/config";
+import { ApiAuthenticationConfigModule } from "./api-authentication-config/api-authentication-config.module";
 
 @Module({
   imports: [
+    ApiAuthenticationConfigModule,
     AppConfigModule,
     GrpcValidationModule,
     InsurerRegistryModule,
@@ -48,6 +53,19 @@ import { GrpcValidationModule } from "@app/shared/grpc/validation/grpc-validatio
     ApiEndpointsModule,
     ApiOperationModule,
     TransformFnDictionaryModule,
+    PrismaModule,
+    GrpcHealthModule.registerAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        port: Number(config.getOrThrow("GRPC_MOTOR_API_ENGINE_PORT")),
+        serviceName: config.getOrThrow("GRPC_MOTOR_API_ENGINE_NAME"),
+        // checkIntervalMs: config.get<number>("GRPC_CHECK_INTERVAL"),
+        // maxFailures: config.get<number>("GRPC_MAX_FAILURES"),
+        // timeoutMs: config.get<number>("GRPC_TIMEOUT"),
+        // initialDelayMs: config.get<number>("GRPC_INITIAL_DELAY"),
+      })
+    })
+
   ],
   providers: [PrismaService],
 })

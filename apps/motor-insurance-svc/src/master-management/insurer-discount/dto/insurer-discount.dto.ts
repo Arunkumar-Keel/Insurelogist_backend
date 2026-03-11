@@ -23,6 +23,10 @@ export class ListDiscountDto {
   searchTerm?: string;
   isActive?: boolean;
   dropdown?: boolean;
+  gDiscountId?:string;
+  gInsurerId?:string;
+  gPolicyTypeId?:string;
+  gProductId?:string;
 }
 
 export class DeleteDiscountDto {

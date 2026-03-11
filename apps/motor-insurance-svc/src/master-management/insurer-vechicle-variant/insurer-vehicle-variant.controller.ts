@@ -8,20 +8,29 @@ export class InsurerVariantController {
   constructor(private readonly variantService: InsurerVariantService) { }
 
   @GrpcMethod('MotorInsuranceService', 'CreateInsurerVariant')
-  async createVariant(data: CreateInsurerVariantDto) {
+  async createVariant(data: CreateInsurerVariantDto & { meta?: any }) {
     const create = await this.variantService.createVariant(data);
     return { variant: create };
   }
 
   @GrpcMethod('MotorInsuranceService', 'GetInsurerVariant')
-  async getVariant(data: { id: string }) {
-    const findById = await this.variantService.getVariant(data.id);
+  async getVariant(payload: { id: string, meta?: any }) {
+    const { id, meta } = payload;
+    const findById = await this.variantService.getVariant(id, meta);
     return { variant: findById };
   }
 
+  @GrpcMethod('MotorInsuranceService', 'GetInsurerVariantByInsurer')
+  async getInsurerVariant(payload: { variantId: string, gInsurerId: string }) {
+    const { variantId, gInsurerId } = payload;
+    const findById = await this.variantService.getInsurerVariant(variantId, gInsurerId);
+    return findById ;
+  }
+
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerVariant')
-  async updateVariant(data: { id: string } & UpdateInsurerVariantDto) {
-    const update = await this.variantService.updateVariant(data);
+  async updateVariant(data: { id: string, meta?: any } & UpdateInsurerVariantDto) {
+    const { id, meta, ...dto } = data;
+    const update = await this.variantService.updateVariant(id, dto, meta);
     return { variant: update };
   }
 
@@ -60,7 +69,7 @@ export class InsurerVariantController {
   }
 
   @GrpcMethod('MotorInsuranceService', 'DeleteInsurerVariant')
-  async deleteVariant(data: { ids: string[] }) {
-    return this.variantService.deleteVariant(data.ids);
+  async deleteVariant(data: { ids: string[], meta?: any }) {
+    return this.variantService.deleteVariant(data.ids, data.meta);
   }
 }

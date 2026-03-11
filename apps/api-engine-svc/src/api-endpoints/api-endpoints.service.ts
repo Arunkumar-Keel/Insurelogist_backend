@@ -12,13 +12,63 @@ import { ApiEngineKeyValueStore } from '../api-engine-key-value-store/interface/
 
 @Injectable()
 export class ApiEndpointsService {
-  private readonly repo: RepositoryService;
   constructor(private readonly prisma: PrismaService,
+    private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
 
-  ) {
-    this.repo = new RepositoryService(prisma);
+  ) { }
+
+  private mapApiEndpoint(item: any) {
+    return {
+      id: item?.id,
+      apiRegistryId: item?.apiRegistryId,
+      environmentId: item?.environmentId,
+      operationCode: item?.operationCode,
+      endpointUrl: item?.endpointUrl,
+      protocolId: item?.protocolId,
+      wsdlUrl: item?.wsdlUrl,
+      graphqlSchemaLocation: item?.graphqlSchemaLocation,
+      openapiSpecUrl: item?.openapiSpecUrl,
+      webhookUrl: item?.webhookUrl,
+      isActive: item?.isActive,
+      operationsConfig: item?.operationsConfig,
+      timeoutMs: item?.timeoutMs,
+      authConfig: item?.authConfig,
+      authTypeId: item?.authTypeId,
+      rateLimitConfig: item?.rateLimitConfig,
+      retryPolicy: item?.retryPolicy,
+      apiRegistry: item?.apiRegistry
+        ? {
+          id: item?.apiRegistry?.id,
+          name: item?.apiRegistry?.name,
+          code: item?.apiRegistry?.code,
+        }
+        : null,
+      protocol: item?.protocol
+        ? {
+          id: item?.protocol?.id,
+          keyName: item?.protocol?.keyName,
+        }
+        : null,
+
+      environment: item?.environment
+        ? {
+          id: item?.environment?.id,
+          keyName: item?.environment?.keyName,
+        }
+        : null,
+
+      authType: item?.authType
+        ? {
+          id: item?.authType?.id,
+          keyName: item?.authType?.keyName,
+        }
+        : null,
+       createdAt:item?.createdAt,
+       updatedAt:item?.updatedAt,
+    }
+
   }
 
 
@@ -104,32 +154,41 @@ export class ApiEndpointsService {
 
       this.logger.info(`Api EndPoints created successfully: ${newApiEndPoint.id}`);
       await this.auditHelper.log({
+        entityTypeId: 'apiEndpoint',
         entityId: newApiEndPoint.id,
         actionDesc: 'CREATE',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'INFO',
-        fullBeforeData: null,
-        fullAfterData: newApiEndPoint,
+        deltaData: newApiEndPoint,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
+      const mappedApiEndPoint = this.mapApiEndpoint(newApiEndPoint);
 
-      return newApiEndPoint;
+      return mappedApiEndPoint;
     } catch (error) {
       this.logger.error({ action: 'CREATE_API_ENDPOINT_ERROR', error: error.message, stack: error.stack });
 
       await this.auditHelper.log({
+        entityTypeId: 'apiEndpoint',
         actionDesc: 'CREATE',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'ERROR',
         fullBeforeData: null,
         fullAfterData: null,
         requestId: meta?.requestId,
+        metadata: { error: error.message, stack: error.stack },
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
 
@@ -141,7 +200,7 @@ export class ApiEndpointsService {
     try {
       const apipoint = await this.repo.findActiveById<ApiEndPointRelation>(
         'apiEndpoint',
-        id, 
+        id,
         undefined,
         {
           apiRegistry: true,
@@ -167,39 +226,50 @@ export class ApiEndpointsService {
         return ResponseFactory.notFound(ResponseMessages.API_ENDPOINT.NOT_FOUND)
 
       }
+      const mappedApiEndPoint = this.mapApiEndpoint(apipoint);
+
       await this.auditHelper.log({
+        entityTypeId: 'apiEndpoint',
         entityId: apipoint.id,
         actionDesc: 'VIEW',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'INFO',
         fullBeforeData: null,
-        fullAfterData: apipoint,
+        deltaData: apipoint,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       this.logger.info(`ApiEndpoint fetched successfully: ${apipoint.id}`);
-      return apipoint;
+      return mappedApiEndPoint;
     } catch (error) {
       this.logger.error({ action: 'GET_API_ENDPOINT_ERROR', error: error.message, stack: error.stack });
 
       await this.auditHelper.log({
+        entityTypeId: 'apiEndpoint',
+        entityId: id,
         actionDesc: 'VIEW',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'ERROR',
         fullBeforeData: null,
         fullAfterData: null,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
+        metadata: { error: error.message, stack: error.stack },
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
     }
   }
-
 
   async updateApiEndpoint(id: string, dto: UpdateApiEndPointDto, meta?: any) {
     try {
@@ -283,9 +353,10 @@ export class ApiEndpointsService {
       this.logger.info(`ApiEndpoint updated successfully: ${id}`);
 
       await this.auditHelper.log({
+        entityTypeId: 'apiEndpoint',
         entityId: id,
         actionDesc: 'UPDATE',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'INFO',
         fullBeforeData: existing,
         fullAfterData: updated,
@@ -293,9 +364,13 @@ export class ApiEndpointsService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error('Audit log failed', err));
+      const mappedApiEndPoint = this.mapApiEndpoint(updated);
 
-      return updated;
+      return mappedApiEndPoint;
     } catch (error) {
       this.logger.error(
         { action: 'UPDATE_API_ENDPOINT_ERROR', error: error.message, stack: error.stack },
@@ -303,18 +378,24 @@ export class ApiEndpointsService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'apiEndpoint',
         actionDesc: 'UPDATE',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'ERROR',
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        metadata: { error: error.message, stack: error.stack },
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error('Audit log failed', err));
 
       throw error;
     }
   }
+
   async deleteApiEndPoint(ids: string[] | string, meta?: any) {
     try {
       const idArray = Array.isArray(ids)
@@ -352,15 +433,19 @@ export class ApiEndpointsService {
         });
 
         await this.auditHelper.log({
+          entityTypeId: 'apiEndpoint',
           entityId: foundIds.join(','),
           actionDesc: 'DELETE',
-          sourceService: 'api-engine-service',
+          sourceService: 'api-engine-svc',
           severity: 'INFO',
-          fullAfterData: { deletedIds: foundIds },
+          deltaData: { deletedIds: foundIds },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         });
       });
 
@@ -376,15 +461,19 @@ export class ApiEndpointsService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'apiEndpoint',
         entityId: Array.isArray(ids) ? ids.join(',') : ids,
         actionDesc: 'DELETE',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err =>
         this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
       );
@@ -402,73 +491,87 @@ export class ApiEndpointsService {
     searchTerm?: string;
     dropdown?: boolean;
   }) {
-    const {
-      page = 0,
-      limit = 0,
-      filters = {},
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
-      searchTerm,
-      dropdown = false,
-    } = pagination;
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: 'apiendpoint',
-      filters,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: 'isDeleted',
-    });
+    try {
+      const {
+        page = 0,
+        limit = 0,
+        filters = {},
+        sortBy = 'createdAt',
+        sortOrder = 'desc',
+        searchTerm,
+        dropdown = false,
+      } = pagination;
+      const { where, orderBy, take, skip, select } = buildQueryOptions({
+        entityName: 'apiendpoint',
+        filters,
+        searchTerm,
+        sortBy,
+        sortOrder,
+        page,
+        limit,
+        dropdown,
+        deletedField: 'isDeleted',
+      });
 
-    where.isDeleted = false;
-    const finalWhere = {
-      ...where,
-      apiRegistry: { isDeleted: false },
-      environment: { isDeleted: false },
-      protocol: { isDeleted: false },
-      OR: [
-        { authTypeId: null },
-        { authType: { isDeleted: false } },
-      ],
-    };
-    const query: any = {
-      where: finalWhere,
-      orderBy,
-      ...(take !== undefined && { take }),
-      ...(skip !== undefined && { skip }),
-    }; if (select && Object.keys(select).length > 0) query.select = select;
-    if (dropdown) {
-      if (select && Object.keys(select).length > 0) {
-        query.select = select;
-      }
-    } else {
-      query.include = {
-        apiRegistry: true,
-        environment: true,
-        protocol: true,
-        authType: true
+      where.isDeleted = false;
+      const finalWhere = {
+        ...where,
+        apiRegistry: { isDeleted: false },
+        environment: { isDeleted: false },
+        protocol: { isDeleted: false },
+        OR: [
+          { authTypeId: null },
+          { authType: { isDeleted: false } },
+        ],
       };
-    }
-    const disablePagination = !page || !limit || limit <= 0;
-    if (!dropdown && !disablePagination) {
-      query.take = take;
-      query.skip = skip;
-    }
+      const query: any = {
+        where: finalWhere,
+        orderBy,
+        ...(take !== undefined && { take }),
+        ...(skip !== undefined && { skip }),
+      }; if (select && Object.keys(select).length > 0) query.select = select;
+      if (dropdown) {
+        if (select && Object.keys(select).length > 0) {
+          query.select = select;
+        }
+      } else {
+        query.include = {
+          apiRegistry: true,
+          environment: true,
+          protocol: true,
+          authType: true
+        };
+      }
+      const disablePagination = !page || !limit || limit <= 0;
+      if (!dropdown && !disablePagination) {
+        query.take = take;
+        query.skip = skip;
+      }
 
 
-    const [items, total] = await Promise.all([
-      this.repo.findAll<any>('apiEndpoint', query),
-      this.repo.count<any>('apiEndpoint', finalWhere),
-    ]);
-    return {
-      items: items,
-      total,
-      page,
-      totalPages: Math.ceil(total / (limit || 1)),
-      limit,
-    };
+      const [items, total] = await Promise.all([
+        this.repo.findAll<any>('apiEndpoint', query),
+        this.repo.count<any>('apiEndpoint', finalWhere),
+      ]);
+      const mappedItems = items?.map(item => this.mapApiEndpoint(item)) ?? [];
+      return {
+        items: mappedItems,
+        total,
+        page,
+        totalPages: Math.ceil(total / (limit || 1)),
+        limit,
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_API_ENDPOINT_ERROR",
+          error: error.message,
+          stack: error.stack,
+        },
+        "Error occurred while listing api endpoint"
+      );
+
+      throw error;
+    }
   }
 }

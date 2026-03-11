@@ -4,13 +4,18 @@ package orchestration_svc;
 import "google/protobuf/struct.proto";
 service OrchestrationService  {
  rpc TransformData (TransformRequest) returns (TransformResponse);
-  rpc WorkFlowOrchestrator(ExecuteApiCallRequest) returns (WorkFlowOrchestratorResponse);
+ rpc WorkFlowOrchestrator(ExecuteApiCallRequest) returns (WorkFlowOrchestratorResponse);
 
-    rpc GetWorkflowStatus (GetWorkflowStatusRequest) returns (GetWorkflowStatusResponse);
+  rpc GetStepStatus(StepStatusRequest) returns (StepStatusResponse);
+  rpc GetWorkflowStatus (GetWorkflowStatusRequest) returns (GetWorkflowStatusResponse);
   rpc ListWorkflows (ListWorkflowsRequest) returns (ListWorkflowsResponse);
   rpc ListWorkflowInstancesByEntity (ListWorkflowInstancesByEntityRequest) returns (ListWorkflowInstancesResponse);
   rpc CancelWorkflow (CancelWorkflowRequest) returns (CancelWorkflowResponse);
   rpc RetryWorkflowStep (RetryWorkflowStepRequest) returns (RetryWorkflowStepResponse);
+
+  rpc GetWorkflowCompletion(GetWorkflowCompletionRequest) returns (GetWorkflowCompletionResponse);
+rpc GetWorkflowSummary(GetWorkflowSummaryRequest) returns (GetWorkflowSummaryResponse);
+rpc IsWorkflowComplete(IsWorkflowCompleteRequest) returns (IsWorkflowCompleteResponse);
 
   rpc CreateWorkflowStepFieldMapping(createWorkflowStepFieldMappingRequest) returns (WorkflowStepFieldMappingResponse);
 rpc GetWorkflowStepFieldMapping(GetRequest) returns (WorkflowStepFieldMappingResponse);
@@ -23,6 +28,7 @@ rpc GetWorkflowBinding(GetRequest) returns (WorkflowBindingResponse);
 rpc UpdateWorkflowBinding(updateWorkflowBindingRequest) returns (WorkflowBindingResponse);
 rpc DeleteWorkflowBinding(DeleteRequest) returns (Empty);
 rpc ListWorkflowBinding(ListWorkflowBindingRequest) returns (WorkflowBindingListResponse);
+rpc GetWorkflowBindingData(GetWorkflowBindingRequest) returns (GetWorkflowBindingDataResponse);
 
 
 rpc CreateWorkflowStep(CreateWorkflowStepRequest) returns (WorkflowStep);
@@ -61,17 +67,22 @@ rpc CreateWorkflowStepDependency(CreateWorkflowStepDependencyRequest) returns (W
   rpc WorkflowResume(WorkflowResumeRequest) returns (GetStatusResponse);
   rpc WorkflowCancel(WorkflowCancelRequest) returns (GetStatusResponse);
   rpc WorkflowComplete(WorkflowCompleteRequest) returns (GetStatusResponse);
+  rpc GetWorkflowResult(GetWorkflowResultRequest) returns (GetWorkflowResultResponse);
+  rpc GetWorkflowStepResult(GetWorkflowStepResultRequest) returns (GetWorkflowStepResultResponse);
 
+  rpc CreateVaahan(CreateVaahan) returns (GetRcVehicleResponse);
+  rpc ExecuteWorkflowStep(ExecuteStepRequest) returns (ExecuteStepResponse);
 
-  
+ rpc GetVaahanByVehicleNo(getVaahan) returns (GetRcVehicleResponse);
+
 }
 
 message ExecuteApiCallRequest {
  string workflowCode = 1;
-  optional string insurerRegistryId = 2;
+  optional string insurerId = 2;
  optional string entityType = 3; 
   optional string entityId = 4;
-   string inputData = 5;  
+   string workFlowInPut = 5;  
 optional string metadata = 6;
 }
 message TransformRequest {
@@ -95,10 +106,19 @@ message WorkFlowOrchestratorResponse{
   Error error = 4;
   }
  message WorkflowExecution {
-  string workflowInstanceId = 1;
+   string workflowInstanceId = 1;
   bool success = 2;
   string outputData = 3; // JSON string
   Error error = 4;
+  
+  string status = 5; 
+  string mode = 6;
+  int32 queuedSteps = 7; 
+  int32 totalSteps = 8; 
+  string pollUrl = 9; 
+   repeated string stepCodes = 10;
+    string detailsMessage = 11;
+
 }
  
 
@@ -135,7 +155,7 @@ message WorkflowStatus {
 
  
 message StepStatus {
-   string stepId = 1;
+  string stepId = 1;
   string stepCode = 2;
   string stepName = 3;
   int32 stepOrder = 4;
@@ -213,6 +233,8 @@ message WorkflowDictionary {
   product workflowCategory=20;
   string gSubProductId=21;
   product gSubProduct=22;
+  product gProduct=23;
+
 }
 
 message insurer {
@@ -323,11 +345,12 @@ message RequestMetadata {
   string correlationId = 2;
   string ipAddress = 3;
   string userAgent = 4;
-  string createdBy = 5;
-  string updatedBy = 6;
-  map<string, string> additional = 7;
+  string createdBy=5;
+  string updatedBy=6;
+ string username=7;
+ string authorization=8;
+  map<string, string> additional = 9;  
 }
-
 message DeleteRequest {
   string ids = 1;
   RequestMetadata meta = 2;
@@ -458,6 +481,7 @@ message WorkflowBindingResponse{
   product bindingType = 13;
   product environment = 14;
    bindingData bindingData = 15;
+   
 }
 
 message bindingData{
@@ -468,12 +492,22 @@ message bindingData{
  string apiRegistryId=5;
  string apiEndpointId=6;
  string operationCode=7;
- string apiCategoryId=8;
- apiRegistry apiRegistry=9;
- endpoint endpoint=10;
+ string name=8;
+ string apiCategoryId=9;
+ apiRegistry apiRegistry=10;
+ endpoint endpoint=11;
+ ParentKeyValue apiCategory=12;
+  string gProductId = 16;
+  string schemaTypeId = 17;
+  string version = 18;
+  string jsonSchema = 19;
+  string effectiveFrom = 20;
 
 
+  ParentKeyValue product = 24;
+  ParentKeyValue schemaType = 25;
 }
+
 message apiRegistry{
   string id=1;
   string name=2;
@@ -483,6 +517,7 @@ message endpoint{
   string id=1;
   string apiRegistryId=2;
   apiRegistry apiRegistry=3;
+  string endpointUrl=4;
 
 }
 
@@ -527,6 +562,8 @@ message CreateWorkflowStepRequest {
   optional string schemaId = 9;
   bool isActive = 10;
   optional string createdBy = 11;
+    RequestMetadata meta =12;
+
 }
 
 message workflowDefinition{
@@ -537,6 +574,8 @@ message workflowDefinition{
 
 message GetWorkflowStepRequest {
   string id = 1;
+    RequestMetadata meta =2;
+
 }
 
 message UpdateWorkflowStepRequest {
@@ -552,6 +591,8 @@ message UpdateWorkflowStepRequest {
   optional string schemaId = 10;
   optional bool isActive = 11;
   optional string updated_by = 12;
+    RequestMetadata meta =13;
+
 }
 message WorkflowStepFilters {
   optional string workflowDictionaryId = 1;
@@ -579,6 +620,7 @@ message ListWorkflowStepsRequest {
   optional bool isOptional = 12;
   optional string schemaId = 13;
   optional bool isActive = 14;
+  optional string stepTypeId=15;
 }
 
 message ListWorkflowStepsResponse {
@@ -639,6 +681,8 @@ message CreateWorkflowDictionaryRequest {
   optional string effectiveTo = 9;
   optional bool isActive = 10;
   optional string gSubProductId=11;
+    RequestMetadata meta =12;
+
 }
 
 message UpdateWorkflowDictionaryRequest {
@@ -654,6 +698,8 @@ message UpdateWorkflowDictionaryRequest {
   optional string effective_to = 10;
   optional bool isActive = 11;
   optional string gSubProductId=12;
+    RequestMetadata meta =13;
+
 
 }
 
@@ -716,6 +762,8 @@ message CreateWorkflowStepDependencyRequest {
   optional string description = 5;
   bool isActive = 6;
   optional string createdBy = 7;
+    RequestMetadata meta =8;
+
 }
 
 
@@ -729,6 +777,8 @@ message UpdateWorkflowStepDependencyRequest {
   optional string description = 6;
   optional bool isActive = 7;
   optional string updated_by = 8;
+    RequestMetadata meta =9;
+
 }
 
 message WorkflowStepDependencyFilters {
@@ -753,7 +803,7 @@ message ListWorkflowStepDependenciesRequest {
 
 message DeleteWorkflowStepDependenciesRequest {
   repeated string ids = 1;
-  optional string deleted_by = 2;
+  RequestMetadata meta =2;
 }
 
 
@@ -920,21 +970,41 @@ message NextAction {
   string message = 3;
 }
 
+message StepSummary {
+  int32 completed = 1;
+  int32 running = 2;
+  int32 failed = 3;
+  int32 pending = 4;
+}
+
 message GetStatusResponse{
-  string workflowInstanceId=1;
-  string workflowCode=2;
-  string workflowStatus=3;
-  string currentStepCode=4;
-  int32 currentStepOrder=5;
-  string currentStepStatus=6;
-  int32 totalSteps=7;
-  repeated StepStatus steps=8;
-  NextAction  nextAction=9;
-  int32 completionPercentage=10;
-  int32 elapsedTime=11;
-  int32 estimatedTime=12;
-  string errors=13;
-  string currentStepName=14;
+  string workflowInstanceId = 1;
+  string workflowCode = 2;
+  string workflowStatus = 3;
+
+  string currentStepCode = 4;
+  int32 currentStepOrder = 5;
+  string currentStepStatus = 6;
+
+  int32 totalSteps = 7;
+  repeated StepStatus steps = 8;
+
+  NextAction nextAction = 9;
+
+  int32 completionPercentage = 10;
+  int32 elapsedTime = 11;
+  int32 estimatedTime = 12;
+
+  string errors = 13;
+  string currentStepName = 14;
+  StepStatus currentStep = 15;
+
+  // ⭐ ADD THESE
+  string overallStatus = 16;
+  int32 totalExpectedQuotes = 17;
+  int32 readyQuoteCount = 18;
+  int32 lastResultSequence = 19;
+  StepSummary stepSummary = 20;
 }
 
 message GetStepResponse {
@@ -974,3 +1044,333 @@ message WorkflowCompleteRequest{
 
 }
 
+// workflow get results
+
+message GetWorkflowResultRequest {
+  string workflowInstanceId = 1;
+  bool includeStepDetails = 2;
+  bool includeContextData = 3;
+  string meta = 4; // JSON stringified meta object
+}
+
+message GetWorkflowResultResponse {
+  string workflowInstanceId = 1;
+  string workflowStatus = 2;
+  string resultDataJson = 3; // JSON stringified WorkflowResultData
+  string stepResultsJson  = 4; 
+  string errorJson = 5; // JSON stringified WorkflowError
+  string metadata = 6; // JSON stringified WorkflowMetadata
+  string completedStepOutputsJson = 7;
+}
+
+// Note: These message types are for reference only
+// Actual data will be JSON stringified in the response
+
+message WorkflowResultData {
+  map<string, string> businessData = 1;
+  string entityType = 2;
+  string entityId = 3;
+}
+
+message WorkflowStepResult {
+  string stepId = 1;
+  string stepCode = 2;
+  string stepName = 3;
+  string stepStatus = 4;
+  string startedAt = 5;
+  string completedAt = 6;
+  string inputData = 7;
+  string outputData = 8;
+  string errorMessage = 9;
+  int32 retryCount = 10;
+}
+
+message WorkflowError {
+  string errorCode = 1;
+  string errorMessage = 2;
+  string userFriendlyMessage = 3;
+  string failedStepCode = 4;
+  string failedAt = 5;
+  map<string, string> errorDetails = 6;
+}
+
+message WorkflowMetadata {
+  string workflowCode = 1;
+  string workflowName = 2;
+  string version = 3;
+  string startedBy = 4;
+  string startedAt = 5;
+  string completedAt = 6;
+  string iRegistryId = 7;
+  string gProductId = 8;
+}
+
+
+// ============================================================================
+// GetWorkflowStepResult Messages
+// ============================================================================
+
+message GetWorkflowStepResultRequest {
+  string workflowInstanceId = 1;
+  string stepCode = 2;
+  string meta = 3; 
+}
+
+message GetWorkflowStepResultResponse {
+  string workflowInstanceId = 1;
+  string workflowStatus = 2;
+  string step = 3; 
+  string execution = 4;
+  string data = 5; 
+  string error = 6; 
+  string metadata = 7; 
+
+}
+
+// Note: These message types are for reference only
+// Actual data will be JSON stringified in the response
+
+message StepInfo {
+  string stepId = 1;
+  string stepCode = 2;
+  string stepName = 3;
+  int32 stepOrder = 4;
+  string stepType = 5;
+  string stepTypeCode = 6;
+  string config = 7;
+}
+
+message ExecutionInfo {
+  string status = 1;
+  string statusName = 2;
+  string startedAt = 3;
+  string completedAt = 4;
+  int64 executionDuration = 5; 
+  int32 retryCount = 6;
+}
+
+message StepData {
+  string inputData = 1;
+  string outputData = 2; 
+}
+
+message StepError {
+  string errorMessage = 1;
+  string errorCode = 2;
+  string userFriendlyMessage = 3;
+}
+
+message StepMetadata {
+  string createdAt = 1;
+  string updatedAt = 2; 
+}
+
+message CreateVaahan{
+  string workflowInstanceId=1;
+  string workflowDictionaryId=2;
+}
+message GetWorkflowBindingRequest{
+  string bindingTypeId=1;
+ optional  int32 page = 2;
+ optional int32 limit = 3;
+ optional string sortBy = 4;
+  optional string sortOrder = 5;
+  optional bool dropdown = 6;
+  optional string searchTerm = 7;
+}
+message GetWorkflowBindingDataResponse {
+  string bindingTypeId = 1;
+  string code = 2;
+  repeated bindingData items = 3;
+  int32 total = 4;
+  int32 page = 5;
+  int32 limit = 6;
+  int32 totalPages = 7;
+}
+message GetRcVehicleResponse {
+  string id = 1;
+  string registrationNo = 2;
+  string ownerName = 3;
+  string fatherName = 4;
+  string permanentAddress = 5;
+  string presentAddress = 6;
+
+  string registrationLocation = 7;
+  string rtoCodeExternal = 8;
+  string stateCode = 9;
+  string stateName = 10;
+
+  string mMakeName = 11;
+  string mModelName = 12;
+  string mVariantName = 13;
+
+  string makeNameVahan = 14;
+  string modelNameVahan = 15;
+  string bodyTypeDescription = 16;
+  string fuelDescription = 17;
+  string vehicleType = 18;
+  string vehicleCategory = 19;
+  string vehicleClassDescription = 20;
+  string vehicleColor = 21;
+
+  int32 manufactureMonth = 22;
+  int32 manufactureYear = 23;
+  int32 cubicCapacity = 24;
+  int32 grossWeight = 25;
+  int32 unladenWeight = 26;
+  int32 wheelbase = 27;
+  int32 seatingCapacity = 28;
+  int32 sleeperCapacity = 29;
+  int32 standCapacity = 30;
+  int32 numberOfCylinders = 31;
+
+  string engineNumber = 32;
+  string chassisNumber = 33;
+
+  string insuranceCompany = 34;
+  string insurancePolicyNumber = 35;
+  string rcStatus = 36;
+  string vehicleAgeText = 37;
+
+  string financerName = 38;
+
+  string error = 39; 
+  string registrationDate=40;
+   string mMakeId = 53;
+  string mModelId = 54;
+  string mVariantId = 55;
+  string mRtoId=56;
+}
+
+
+
+message ExecuteStepRequest {
+  string workflow_instance_id = 1;
+  string step_id = 2;
+  string step_instance_id = 3;
+  string step_code = 4;
+  string step_type = 5;
+  string input_json = 6;
+  string execution_context_json = 7;
+  string config_json = 8;
+  bool is_optional = 9;
+  int32 retry_count = 10;
+}
+
+message ExecuteStepResponse {
+  bool success = 1;
+  string output_data_json = 2;
+  StepExecutionError error = 3;
+  StepExecutionMetadata metadata = 4;
+  
+}
+
+message StepExecutionError {
+  string code = 1;
+  string message = 2;
+  string user_message = 3;
+  bool retryable = 4;
+  string details_json = 5;
+}
+
+message StepExecutionMetadata {
+  int64 duration_ms = 1;
+  int32 retry_count = 2;
+  int32 status_code = 3;
+  string timestamp = 4;
+}
+
+message StepStatusRequest {
+  string step_instance_id = 1;
+}
+
+message StepStatusResponse {
+  string status = 1;
+  string output_data_json = 2;
+  string error_message = 3;
+  string started_at = 4;
+  string completed_at = 5;
+}
+
+
+//Workflow Completion Messages
+
+message GetWorkflowCompletionRequest {
+  string workflowInstanceId = 1;
+}
+
+message GetWorkflowCompletionResponse {
+  string workflowInstanceId = 1;
+  string status = 2;
+  bool isComplete = 3;
+  CompletionProgressInfo progress = 4;
+  CompletionTimingInfo timing = 5;
+  repeated CompletionStepInfo steps = 6;
+  NextActionInfo nextAction = 7;
+}
+
+message CompletionProgressInfo {
+  int32 total = 1;
+  int32 completed = 2;
+  int32 failed = 3;
+  int32 pending = 4;
+  int32 running = 5;
+  int32 percentage = 6;
+}
+
+message CompletionTimingInfo {
+  string startedAt = 1;
+  string completedAt = 2;
+  int64 duration = 3;
+  string estimatedCompletion = 4;
+}
+
+message CompletionStepInfo {
+  string stepCode = 1;
+  string stepName = 2;
+  int32 stepOrder = 3;
+  string stepStatus = 4;
+  string startedAt = 5;
+  string completedAt = 6;
+  int64 duration = 7;
+  bool hasError = 8;
+  string errorMessage = 9;
+  string outputData = 10;
+}
+
+message NextActionInfo {
+  string type = 1;
+  string message = 2;
+  int32 pollAfterMs = 3;
+}
+
+message GetWorkflowSummaryRequest {
+  string workflowInstanceId = 1;
+}
+
+message GetWorkflowSummaryResponse {
+  string workflowInstanceId = 1;
+  string status = 2;
+  bool isComplete = 3;
+  int32 completionPercentage = 4;
+  int32 totalSteps = 5;
+  int32 completedSteps = 6;
+  int32 failedSteps = 7;
+  int32 pendingSteps = 8;
+  int32 runningSteps = 9;
+}
+
+message IsWorkflowCompleteRequest {
+  string workflowInstanceId = 1;
+}
+
+message IsWorkflowCompleteResponse {
+  string workflowInstanceId = 1;
+  bool isComplete = 2;
+  string status = 3;
+  CompletionProgressInfo progress = 4;
+}
+
+message getVaahan{
+  string vehicleno=1;
+}

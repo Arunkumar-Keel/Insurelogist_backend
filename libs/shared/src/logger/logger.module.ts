@@ -7,18 +7,28 @@ import { HttpLoggingInterceptor } from './http-logging.interceptor';
 const logDir = join(process.cwd(), 'logs');
 if (!fs.existsSync(logDir)) fs.mkdirSync(logDir, { recursive: true });
 
-
 const logger = pino({
-  level: process.env.LOG_LEVEL || 'info',
+  level: process.env.LOG_LEVEL || "info",
   transport: {
-    target: 'pino/file',
-    options: {
-      destination: join(logDir, `${process.env.SERVICE_NAME || 'app'}.log`),
-      mkdir: true,
-      append: true,
-    },
+    targets: [
+      {
+        target: "pino-pretty",
+        level: "info",
+        options: { colorize: true },
+      },
+      {
+        target: "pino/file",
+        level: "info",
+        options: {
+          destination: join(logDir, `${process.env.SERVICE_NAME || "app"}.log`),
+          mkdir: true,
+          append: true,
+        },
+      },
+    ],
   },
 });
+
 @Global()
 @Module({
   providers: [

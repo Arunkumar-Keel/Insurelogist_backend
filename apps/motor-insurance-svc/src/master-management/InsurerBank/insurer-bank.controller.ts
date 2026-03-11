@@ -5,24 +5,27 @@ import { CreateInsurerBankDto, UpdateInsurerBankDto } from '../model/dtos/insure
 
 @Controller()
 export class InsurerBankController {
-  constructor(private readonly bankService: InsurerBankService) {}
+  constructor(private readonly bankService: InsurerBankService) { }
 
   @GrpcMethod('MotorInsuranceService', 'CreateInsurerBank')
-  async createBank(data: CreateInsurerBankDto) {
+  async createBank(data: CreateInsurerBankDto & { meta?: any }) {
     const create = await this.bankService.createBank(data);
-    return {bank : create}
+    return { bank: create }
   }
 
   @GrpcMethod('MotorInsuranceService', 'GetInsurerBank')
-  async getBank(data: { id: string }) {
-    const findById = await this.bankService.getBank(data.id);
-    return {bank : findById}
+  async getBank(data: { id: string, meta?: any }) {
+    const { id, meta } = data;
+
+    const findById = await this.bankService.getBank(id, meta);
+    return { bank: findById }
   }
 
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerBank')
-  async updateBank(data: { id: string } & UpdateInsurerBankDto) {
-    const update =await this.bankService.updateBank(data);
-    return {bank : update}
+  async updateBank(data: { id: string, meta?: any } & UpdateInsurerBankDto) {
+    const { id, meta, ...dto } = data;
+    const update = await this.bankService.updateBank(id, dto, meta);
+    return { bank: update }
   }
 
   @GrpcMethod('MotorInsuranceService', 'ListInsurerBanks')
@@ -41,8 +44,8 @@ export class InsurerBankController {
       dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
       createdBy: filterMap.createdBy,
       updatedBy: filterMap.updatedBy,
-       gInsurerId : filterMap.gInsurerId,
-       gBankId : filterMap.gBankId,
+      gInsurerId: filterMap.gInsurerId,
+      gBankId: filterMap.gBankId,
     };
 
     const { items, totalItems } = await this.bankService.listBanks(servicePayload);

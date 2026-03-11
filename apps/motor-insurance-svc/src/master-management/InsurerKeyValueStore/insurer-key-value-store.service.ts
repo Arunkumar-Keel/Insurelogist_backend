@@ -17,19 +17,91 @@ import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynami
 
 @Injectable()
 export class InsuranceKeyValueStoreService {
-  private readonly repo: RepositoryService;
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly repo: RepositoryService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
     @Inject("LOGGER") private readonly logger: Logger
   ) {
-    this.repo = new RepositoryService(prisma);
+  }
+
+  private async resolveBaseKvs(baseKvsId?: string) {
+    if (!baseKvsId) return null;
+
+    // Try GENERAL KVS
+    try {
+      const general = await this.grpcValidator.verify(
+        "masters",
+        "GetGeneralKeyValueStore",
+        { id: baseKvsId },
+        "general key value store",
+        { returnData: true }
+      );
+      if (general) {
+        return {
+          source: "GENERAL",
+          id: general.id,
+          keyName: general.keyName,
+          category: general.category,
+          value: general.value,
+        };
+      }
+    } catch (_) { }
+
+    // Try MOTOR KVS
+    try {
+      const motor = await this.grpcValidator.verify(
+        "masters",
+        "GetKeyValueStore",
+        { id: baseKvsId },
+        "motor key value store",
+        { returnData: true }
+      );
+
+      if (motor) {
+        return {
+          source: "MOTOR",
+          id: motor.id,
+          keyName: motor.keyName,
+          category: motor.category,
+          value: motor.value,
+        };
+      }
+    } catch (_) { }
+
+    return null;
+  }
+
+  private async resolveBaseKvsForList(items: any[]) {
+    const uniqueIds = [
+      ...new Set(items.map(i => i.baseKvsId).filter(Boolean)),
+    ];
+
+    const map: Record<string, any> = {};
+
+    await Promise.all(
+      uniqueIds.map(async (id) => {
+        try {
+          map[id] = await this.resolveBaseKvs(id);
+        } catch {
+          map[id] = null;
+        }
+      })
+    );
+
+    return map;
   }
 
   private async enrichStoreData(store: any) {
-    const [gInsurerExists, categoryData, parentData] = await Promise.all([
+    const [
+      gInsurerExists,
+      baseKeyValue,
+      categoryData,
+      parentData,
+    ] = await Promise.all([
+      // Insurer
       this.grpcValidator
         .verify(
           "masters",
@@ -39,29 +111,71 @@ export class InsuranceKeyValueStoreService {
           { returnData: true }
         )
         .catch(() => null),
+
+      this.resolveBaseKvs(store.baseKvsId),
+
+      // Category
       this.prisma.insurerKeyValueCategory
         .findUnique({
-          where: { id: store.categoryId,isDeleted: false },
-          select: { categoryName: true},
+          where: { id: store.categoryId, isDeleted: false },
+          select: { categoryName: true },
         })
         .catch(() => null),
+
+      // Parent
       store.parentKeyId
-        ? this.prisma.insurerKeyValueStore
-          .findUnique({
-            where: { id: store.parentKeyId },
-            select: { keyName: true },
-          })
-          .catch(() => null)
+        ? this.prisma.insurerKeyValueStore.findUnique({
+          where: { id: store.parentKeyId },
+          select: { keyName: true },
+        }).catch(() => null)
         : Promise.resolve(null),
     ]);
-console.log(categoryData,"categoryyy")
+
     return {
       ...store,
       gInsurerName: gInsurerExists?.companyName || null,
+
+      baseKeyValue,
+
       iKeyValueCategory: categoryData?.categoryName || null,
       iStoreParentKey: parentData?.keyName || null,
     };
   }
+
+  private async validateBaseKvs(baseKvsId?: string) {
+    if (!baseKvsId) return null;
+
+    try {
+      const general = await this.grpcValidator.verify(
+        "masters",
+        "GetGeneralKeyValueStore",
+        { id: baseKvsId },
+        "general key value store",
+        { returnData: true }
+      );
+      if (general) {
+        return { source: "GENERAL", id: general.id };
+      }
+    } catch (_) { }
+
+    try {
+      const motor = await this.grpcValidator.verify(
+        "masters",
+        "GetKeyValueStore",
+        { id: baseKvsId },
+        "motor key value store",
+        { returnData: true }
+      );
+      if (motor) {
+        return { source: "MOTOR", id: motor.id };
+      }
+    } catch (_) { }
+
+    throw ResponseFactory.notFound(
+      `Base Key Value Store with ID ${baseKvsId} not found`
+    );
+  }
+
 
   async createStore(payload: { meta?: any } & CreateInsurerKeyValueStoreDto) {
     const { meta, ...dto } = payload;
@@ -101,7 +215,9 @@ console.log(categoryData,"categoryyy")
           );
         }
       }
-
+      if (dto.baseKvsId) {
+        await this.validateBaseKvs(dto.baseKvsId);
+      }
       const create: any = await this.repo.create("insurerKeyValueStore", {
         gInsurerId: dto.gInsurerId,
         categoryId: dto.categoryId,
@@ -119,16 +235,19 @@ console.log(categoryData,"categoryyy")
       );
       await this.auditHelper
         .log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalKeyValueStore'),
+          entityTypeId: 'insurerKeyValueStore',
           entityId: create.id,
           actionDesc: "CREATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
-          fullAfterData: create,
+          deltaData: create,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -151,15 +270,18 @@ console.log(categoryData,"categoryyy")
       );
       await this.auditHelper
         .log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalKeyValueStore'),
+          entityTypeId: 'insurerKeyValueStore',
           actionDesc: "CREATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -181,33 +303,36 @@ console.log(categoryData,"categoryyy")
         );
         throw ResponseFactory.notFound(`Store with ID ${id} not found`);
       }
-      await this.auditHelper
-        .log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'insurerKeyValueStore',
           entityId: store.id,
           actionDesc: "VIEW",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
-          fullAfterData: store,
+          deltaData: store,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
-        .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
-        );
+          .catch((err) =>
+            this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          );
+      }
       const enriched = await this.enrichStoreData(store);
-    
+
       if (enriched.gInsurerId && !enriched.gInsurerName) {
         return ResponseFactory.notFound(`Pincode with ID ${id} not found`);
 
       }
-    
-        if (enriched.iKeyValueCategory === null) {
-      throw ResponseFactory.notFound(`Category with ID ${id} not found or deleted`);
-    }
-    
+
+      if (enriched.iKeyValueCategory === null) {
+        throw ResponseFactory.notFound(`Category with ID ${id} not found or deleted`);
+      }
       return enriched;
     } catch (error) {
       this.logger.error(
@@ -218,22 +343,54 @@ console.log(categoryData,"categoryyy")
         },
         "Failed to fetch key value store"
       );
-      await this.auditHelper
-        .log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'insurerKeyValueStore',
           actionDesc: "VIEW",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
-        .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
-        );
+          .catch((err) =>
+            this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          );
+      }
       throw error;
+    }
+  }
+
+  async getPolicy(baseKvsId: string, gInsurerId?: string) {
+    try {
+      const store = await this.repo.findFirst("insurerKeyValueStore", {
+        baseKvsId,
+        gInsurerId,
+      });
+      if (!store) {
+        this.logger.warn(
+          { action: "GET_KEY_VALUE_STORE", baseKvsId, gInsurerId },
+          `Key value store not found for policyTypeId ${baseKvsId} and insurerId ${gInsurerId}`
+        );
+        throw ResponseFactory.notFound(`Store not found for policyTypeId ${baseKvsId}`);
+      }
+      const enriched = await this.enrichStoreData(store);
+      if (enriched.gInsurerId && !enriched.gInsurerName) {
+        throw ResponseFactory.notFound(`Insurer with ID ${gInsurerId} not found`);
+      }
+
+      if (enriched.iKeyValueCategory === null) {
+        throw ResponseFactory.notFound(`Category for policyTypeId ${baseKvsId} not found or deleted`);
+      }
+
+      return enriched;
+    } catch (error) {
+      throw error
     }
   }
 
@@ -280,7 +437,11 @@ console.log(categoryData,"categoryyy")
           );
         }
       }
-
+      if (dto.baseKvsId !== undefined) {
+        if (dto.baseKvsId) {
+          await this.validateBaseKvs(dto.baseKvsId);
+        }
+      }
       const updated = await this.repo.update(
         "insurerKeyValueStore",
         { id: dto.id },
@@ -305,10 +466,10 @@ console.log(categoryData,"categoryyy")
       );
       await this.auditHelper
         .log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalKeyValueStore'),
+          entityTypeId: 'insurerKeyValueStore',
           entityId: updated.id,
           actionDesc: "UPDATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
           fullBeforeData: existing,
           fullAfterData: updated,
@@ -316,6 +477,9 @@ console.log(categoryData,"categoryyy")
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -333,15 +497,19 @@ console.log(categoryData,"categoryyy")
       );
       await this.auditHelper
         .log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalKeyValueStore'),
+          entityTypeId: 'insurerKeyValueStore',
+          entityId: dto.id,
           actionDesc: "UPDATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -361,100 +529,217 @@ console.log(categoryData,"categoryyy")
     dropdown: boolean = false,
     parent?: boolean
   ) {
-    const parsedPage = page && page > 0 ? Number(page) : 1;
-    const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
-    const {
-      parentKeyId,
-      categoryId,
-      code,
-      keyName,
-      gInsurerId,
-      isActive,
-      isDeleted,
-      createdBy,
-      updatedBy,
-    } = filters;
+    try {
+      const parsedPage = page && page > 0 ? Number(page) : 0;
+      const parsedLimit = limit && limit > 0 ? Number(limit) : 0;
+      const {
+        parentKeyId,
+        categoryId,
+        code,
+        keyName,
+        gInsurerId,
+        isActive,
+        isDeleted,
+        createdBy,
+        updatedBy,
+      } = filters;
 
-    let items: any[] = [];
-    let total = 0;
+      let items: any[] = [];
+      let total = 0;
 
-    if (parent) {
-      if (!categoryId) {
-        return {
-          items: [],
-          total: 0,
-          currentPage: parsedPage,
-          totalPages: 0,
-          limit: parsedLimit,
-        };
-      }
-
-      const relation = await this.repo.findFirst<InsurerCategoryRelation>(
-        "insurerCategoryRelation",
-        {
-          childCategoryId: categoryId,
-          isActive: true,
+      if (parent) {
+        if (!categoryId) {
+          return {
+            items: [],
+            total: 0,
+            currentPage: parsedPage,
+            totalPages: 0,
+            limit: parsedLimit,
+          };
         }
-      );
 
-      if (!relation?.parentCategoryId) {
+        const relation = await this.repo.findFirst<InsurerCategoryRelation>(
+          "insurerCategoryRelation",
+          {
+            childCategoryId: categoryId,
+            isActive: true,
+          }
+        );
+
+        if (!relation?.parentCategoryId) {
+          return {
+            items: [],
+            total: 0,
+            currentPage: parsedPage,
+            totalPages: 0,
+            limit: parsedLimit,
+          };
+        }
+
+        const parentCategoryId = relation.parentCategoryId;
+
+        const where: any = {
+          categoryId: parentCategoryId,
+          isActive: true,
+          isDeleted: false,
+        };
+
+        // Dropdown mode
+        if (dropdown) {
+          const { select } = buildQueryOptions({
+            entityName: "insurerKeyValueStore",
+            dropdown: true,
+          });
+          items = await this.repo.findAll("insurerKeyValueStore", {
+            where,
+            select,
+            orderBy: { [sortBy]: sortOrder },
+          });
+          total = items.length;
+          return {
+            items,
+            total,
+            currentPage: parsedPage,
+            totalPages: Math.ceil(total / parsedLimit),
+            limit: parsedLimit,
+          };
+        }
+
+        // Paginated mode
+        const paginated = await this.repo.findAllPaginated<InsurerKeyValueStore>(
+          "insurerKeyValueStore",
+          {
+            where,
+            skip: (parsedPage - 1) * parsedLimit,
+            take: parsedLimit,
+            orderBy: { [sortBy]: sortOrder },
+            include: {
+              category: { select: { id: true, categoryName: true, code: true } },
+              parent: { select: { id: true, keyName: true } },
+            },
+          }
+        );
+        const baseKvsMap = await this.resolveBaseKvsForList(paginated.data);
+        const responseItems = paginated.data.map((store: any) => ({
+          id: store.id,
+          keyName: store.keyName,
+          categoryId: store.categoryId,
+          sortOrder: store.sortOrder,
+          baseKvsId: store.baseKvsId,
+          baseKeyValue: baseKvsMap[store.baseKvsId] || null,
+          isActive: store.isActive,
+          createdBy: store.createdBy,
+          updatedBy: store.updatedBy,
+          createdAt: store.createdAt,
+          updatedAt: store.updatedAt,
+          category: store.category
+            ? {
+              id: store.category.id,
+              categoryName: store.category.categoryName,
+              code: store.category.code,
+            }
+            : null,
+          parent: store.parent
+            ? { id: store.parent.id, keyName: store.parent.keyName }
+            : null,
+        }));
+
         return {
-          items: [],
-          total: 0,
+          items: responseItems,
+          total: paginated.total,
           currentPage: parsedPage,
-          totalPages: 0,
+          totalPages: Math.ceil(paginated.total / parsedLimit),
           limit: parsedLimit,
         };
       }
-
-      const parentCategoryId = relation.parentCategoryId;
 
       const where: any = {
-        categoryId: parentCategoryId,
-        isActive: true,
-        isDeleted: false,
+        ...(isActive === undefined ? {} : { isActive }),
+        ...(isDeleted === undefined ? { isDeleted: false } : { isDeleted }),
+        ...(gInsurerId ? { gInsurerId } : {}),
+        ...(categoryId ? { categoryId } : {}),
+        ...(code ? { category: { code } } : {}),
+        ...(parentKeyId ? { parentKeyId } : {}),
+        ...(keyName ? { keyName } : {}),
+        ...(createdBy ? { createdBy } : {}),
+        ...(updatedBy ? { updatedBy } : {}),
       };
 
-      // Dropdown mode
+      if (searchTerm) {
+        where.OR = [
+          { keyName: { contains: searchTerm, mode: "insensitive" } },
+          {
+            category: {
+              categoryName: { contains: searchTerm, mode: "insensitive" },
+            },
+          },
+        ];
+      }
+
       if (dropdown) {
         const { select } = buildQueryOptions({
           entityName: "insurerKeyValueStore",
           dropdown: true,
         });
+
         items = await this.repo.findAll("insurerKeyValueStore", {
           where,
           select,
           orderBy: { [sortBy]: sortOrder },
         });
         total = items.length;
-        return {
-          items,
-          total,
-          currentPage: parsedPage,
-          totalPages: Math.ceil(total / parsedLimit),
-          limit: parsedLimit,
-        };
+      } else {
+        const paginated = await this.repo.findAllPaginated<InsurerKeyValueStore>(
+          "insurerKeyValueStore",
+          {
+            where,
+            skip: (parsedPage - 1) * parsedLimit,
+            take: parsedLimit,
+            orderBy: { [sortBy]: sortOrder },
+            include: {
+              category: { select: { id: true, categoryName: true, code: true } },
+              parent: { select: { id: true, keyName: true } },
+            },
+          }
+        );
+
+        items = paginated.data;
+        total = paginated.total;
       }
 
-      // Paginated mode
-      const paginated = await this.repo.findAllPaginated<InsurerKeyValueStore>(
-        "insurerKeyValueStore",
-        {
-          where,
-          skip: (parsedPage - 1) * parsedLimit,
-          take: parsedLimit,
-          orderBy: { [sortBy]: sortOrder },
-          include: {
-            category: { select: { id: true, categoryName: true, code: true } },
-            parent: { select: { id: true, keyName: true } },
-          },
-        }
-      );
+      const uniqueInsurerIds = [
+        ...new Set(items.map((i) => i.gInsurerId).filter(Boolean)),
+      ];
 
-      const responseItems = paginated.data.map((store: any) => ({
+      const insurerMap: any = {};
+
+      await Promise.all(
+        uniqueInsurerIds.map(async (id) => {
+          try {
+            const data = await this.grpcValidator.verify(
+              "masters",
+              "GetInsurer",
+              { id },
+              "insurer master",
+              { returnData: true }
+            );
+            insurerMap[id] = data?.companyName || null;
+          } catch {
+            insurerMap[id] = null;
+          }
+        })
+      );
+      const baseKvsMap = await this.resolveBaseKvsForList(items);
+
+      const responseItems = items.map((store) => ({
         id: store.id,
-        keyName: store.keyName,
         categoryId: store.categoryId,
+        keyName: store.keyName,
+        parentKeyId: store.parentKeyId,
+        gInsurerId: store.gInsurerId,
+        baseKvsId: store.baseKvsId,
+        baseKeyValue: baseKvsMap[store.baseKvsId] || null,
+        gInsurerName: insurerMap[store.gInsurerId] || null,
         sortOrder: store.sortOrder,
         isActive: store.isActive,
         createdBy: store.createdBy,
@@ -475,122 +760,27 @@ console.log(categoryData,"categoryyy")
 
       return {
         items: responseItems,
-        total: paginated.total,
+        total,
         currentPage: parsedPage,
-        totalPages: Math.ceil(paginated.total / parsedLimit),
+        totalPages: Math.ceil(total / parsedLimit),
         limit: parsedLimit,
       };
     }
-
-    const where: any = {
-      ...(isActive === undefined ? {} : { isActive }),
-      ...(isDeleted === undefined ? { isDeleted: false } : { isDeleted }),
-      ...(gInsurerId ? { gInsurerId } : {}),
-      ...(categoryId ? { categoryId } : {}),
-      ...(code ? { category: { code } } : {}),
-      ...(parentKeyId ? { parentKeyId } : {}),
-      ...(keyName ? { keyName } : {}),
-      ...(createdBy ? { createdBy } : {}),
-      ...(updatedBy ? { updatedBy } : {}),
-    };
-
-    if (searchTerm) {
-      where.OR = [
-        { keyName: { contains: searchTerm, mode: "insensitive" } },
+    catch (error) {
+      this.logger.error(
         {
-          category: {
-            categoryName: { contains: searchTerm, mode: "insensitive" },
-          },
+          action: "LIST_INSURER_KEY_VALUE_STORE_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+          page,
+          limit,
         },
-      ];
-    }
-
-    if (dropdown) {
-      const { select } = buildQueryOptions({
-        entityName: "insurerKeyValueStore",
-        dropdown: true,
-      });
-
-      items = await this.repo.findAll("insurerKeyValueStore", {
-        where,
-        select,
-        orderBy: { [sortBy]: sortOrder },
-      });
-      total = items.length;
-    } else {
-      const paginated = await this.repo.findAllPaginated<InsurerKeyValueStore>(
-        "insurerKeyValueStore",
-        {
-          where,
-          skip: (parsedPage - 1) * parsedLimit,
-          take: parsedLimit,
-          orderBy: { [sortBy]: sortOrder },
-          include: {
-            category: { select: { id: true, categoryName: true, code: true } },
-            parent: { select: { id: true, keyName: true } },
-          },
-        }
+        "Error occurred while listing insurer key value store"
       );
 
-      items = paginated.data;
-      total = paginated.total;
+      throw error;
     }
-
-    const uniqueInsurerIds = [
-      ...new Set(items.map((i) => i.gInsurerId).filter(Boolean)),
-    ];
-
-    const insurerMap: any = {};
-
-    await Promise.all(
-      uniqueInsurerIds.map(async (id) => {
-        try {
-          const data = await this.grpcValidator.verify(
-            "masters",
-            "GetInsurer",
-            { id },
-            "insurer master",
-            { returnData: true }
-          );
-          insurerMap[id] = data?.companyName || null;
-        } catch {
-          insurerMap[id] = null;
-        }
-      })
-    );
-
-    const responseItems = items.map((store) => ({
-      id: store.id,
-      categoryId: store.categoryId,
-      keyName: store.keyName,
-      parentKeyId: store.parentKeyId,
-      gInsurerId: store.gInsurerId,
-      gInsurerName: insurerMap[store.gInsurerId] || null,
-      sortOrder: store.sortOrder,
-      isActive: store.isActive,
-      createdBy: store.createdBy,
-      updatedBy: store.updatedBy,
-      createdAt: store.createdAt,
-      updatedAt: store.updatedAt,
-      category: store.category
-        ? {
-          id: store.category.id,
-          categoryName: store.category.categoryName,
-          code: store.category.code,
-        }
-        : null,
-      parent: store.parent
-        ? { id: store.parent.id, keyName: store.parent.keyName }
-        : null,
-    }));
-
-    return {
-      items: responseItems,
-      total,
-      currentPage: parsedPage,
-      totalPages: Math.ceil(total / parsedLimit),
-      limit: parsedLimit,
-    };
   }
 
   async bulkDeleteStores(ids: string[], meta?: any) {
@@ -608,16 +798,19 @@ console.log(categoryData,"categoryyy")
       );
       await this.auditHelper
         .log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+          entityTypeId: 'insurerKeyValueStore',
           entityId: ids.join(","),
           actionDesc: "DELETE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
           metadata: { deletedIds: ids },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -637,14 +830,19 @@ console.log(categoryData,"categoryyy")
       );
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerKeyValueStore',
+          entityId: Array.isArray(ids) ? ids.join(",") : ids,
           actionDesc: "DELETE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
-          metadata: { error: error.message },
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -652,4 +850,7 @@ console.log(categoryData,"categoryyy")
       throw error;
     }
   }
+
+
+
 }

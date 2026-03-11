@@ -3,11 +3,11 @@ import { AuditSvcController } from './audit-svc.controller';
 import { AuditSvcService } from './audit-svc.service';
 import { AppConfigModule } from "@app/config";
 import { LoggerModule } from "nestjs-pino";
-import { PrismaService } from './prisma/prisma.service';
+import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
-  imports: [LoggerModule.forRoot(), AppConfigModule],
+  imports: [LoggerModule.forRoot(), AppConfigModule,PrismaModule],
   controllers: [AuditSvcController],
-  providers: [AuditSvcService, PrismaService],
+  providers: [AuditSvcService],
 })
 export class AuditSvcModule {}

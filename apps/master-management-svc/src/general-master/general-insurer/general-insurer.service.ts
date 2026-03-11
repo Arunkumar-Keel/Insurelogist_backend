@@ -1,7 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CreateInsurerDto, UpdateInsurerDto } from '../../motor-master/dtos/insurer-master.dto';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { PrismaService } from '../../prisma/prisma.service';
 import { ResponseFactory } from '@app/shared';
 import { GeneralInsurer } from './interface/general-insurer.interface';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
@@ -10,15 +9,35 @@ import type { Logger } from 'pino';
 
 @Injectable()
 export class GeneralInsurerService {
-  private readonly repo: RepositoryService;
 
   constructor(
-    private readonly prisma: PrismaService,
+      private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {
-    this.repo = new RepositoryService(prisma);
+  ) {}
+
+   private insurerResponse(item: any) {
+    return {
+      id: item?.id,
+      companyName: item?.companyName,
+      companyCode: item?.companyCode,
+      companyType: item?.companyType,
+      websiteUrl: item?.websiteUrl,
+      sortOrder: item?.sortOrder,
+      isActive: item?.isActive,
+      createdBy: item?.createdBy,
+      updatedBy: item?.updatedBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+      logo: item?.logo,
+    
+    };
   }
+
+  private transformListToResponse(items: any[]): any[] {
+  return items.map(item => this.insurerResponse(item));
+}
+
 
   async createInsurerMaster(payload: { meta?: any } & CreateInsurerDto) {
     const { meta, ...dto } = payload;
@@ -62,18 +81,21 @@ export class GeneralInsurerService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'generalInsurer',
         entityId: newInsurer.id,
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: newInsurer,
+        deltaData: newInsurer,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
-
-      return newInsurer;
+      return this.insurerResponse(newInsurer);
     } catch (error) {
       this.logger.error(
         { action: 'CREATE_INSURER_ERROR', error: error.message },
@@ -81,14 +103,18 @@ export class GeneralInsurerService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'generalInsurer',
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
@@ -113,37 +139,46 @@ export class GeneralInsurerService {
         { action: 'GET_INSURER_SUCCESS', insurerId: id },
         'Insurer fetched successfully',
       );
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'generalInsurer',
+          entityId: insurer.id,
+          actionDesc: 'VIEW',
+          sourceService: 'master-management-svc',
+          severity: 'INFO',
+          deltaData: insurer,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => console.error('Audit log failed', err));
+      }
+      return this.insurerResponse(insurer);
 
-      await this.auditHelper.log({
-        entityId: insurer.id,
-        actionDesc: 'VIEW',
-        sourceService: 'master-service',
-        severity: 'INFO',
-        fullAfterData: insurer,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
-
-      return insurer;
     } catch (error) {
       this.logger.error(
         { action: 'GET_INSURER_ERROR', insurerId: id, error: error.message },
         'Failed to fetch insurer',
       );
-
-      await this.auditHelper.log({
-        actionDesc: 'VIEW',
-        sourceService: 'master-service',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
-
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'generalInsurer',
+          actionDesc: 'VIEW',
+          sourceService: 'master-management-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => console.error('Audit log failed', err));
+      }
       throw error;
     }
   }
@@ -186,9 +221,10 @@ export class GeneralInsurerService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'generalInsurer',
         entityId: id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
         fullBeforeData: existing,
         fullAfterData: updated,
@@ -196,9 +232,13 @@ export class GeneralInsurerService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
-      return updated;
+      return this.insurerResponse(updated);
+
     } catch (error) {
       this.logger.error(
         { action: 'UPDATE_INSURER_ERROR', error: error.message },
@@ -206,14 +246,19 @@ export class GeneralInsurerService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'generalInsurer',
+        entityId: id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
@@ -231,60 +276,75 @@ export class GeneralInsurerService {
     iplIntegrated?: boolean;
     dropdown?: boolean;
   }) {
-    const {
-      page,
-      limit,
-      searchTerm,
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
-      isActive,
-      isDeleted = false,
-      dropdown = false,
-    } = filters;
+    try {
+      const {
+        page,
+        limit,
+        searchTerm,
+        sortBy = 'createdAt',
+        sortOrder = 'desc',
+        isActive,
+        isDeleted = false,
+        dropdown = false,
+      } = filters;
 
-    const enforcedFilters = {
-      isDeleted,
-      ...(isActive !== undefined && { isActive }),
-    };
+      const enforcedFilters = {
+        isDeleted,
+        ...(isActive !== undefined && { isActive }),
+      };
 
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: 'generalInsurer',
-      filters: enforcedFilters,
-      sortBy,
-      sortOrder,
-      searchTerm,
-      page,
-      limit,
-      dropdown,
-      deletedField: 'isDeleted',
-    });
-
-    let items: GeneralInsurer[] = [];
-    let total = 0;
-
-    if (dropdown && select) {
-      items = await this.repo.findAll<GeneralInsurer>('generalInsurer', {
-        where,
-        select,
-        orderBy,
+      const { where, orderBy, take, skip, select } = buildQueryOptions({
+        entityName: 'generalInsurer',
+        filters: enforcedFilters,
+        sortBy,
+        sortOrder,
+        searchTerm,
+        page,
+        limit,
+        dropdown,
+        deletedField: 'isDeleted',
       });
-      total = items.length;
-    } else {
-      items = await this.repo.findAll<GeneralInsurer>('generalInsurer', {
-        where,
-        orderBy,
-        take,
-        skip,
-      });
-      total = await this.repo.count('generalInsurer', where);
+
+      let items: GeneralInsurer[] = [];
+      let total = 0;
+
+      if (dropdown && select) {
+        items = await this.repo.findAll<GeneralInsurer>('generalInsurer', {
+          where,
+          select,
+          orderBy,
+        });
+        total = items.length;
+      } else {
+        items = await this.repo.findAll<GeneralInsurer>('generalInsurer', {
+          where,
+          orderBy,
+          take,
+          skip,
+        });
+        total = await this.repo.count('generalInsurer', where);
+      }
+
+      return {
+        items:this.transformListToResponse(items),
+        totalItems: total,
+        currentPage: dropdown ? 0 : page,
+        totalPages: dropdown ? 0 : Math.ceil(total / limit),
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_INSURER_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+
+        },
+        "Error occurred while listing insurer master"
+      );
+
+      throw error;
     }
-
-    return {
-      items,
-      totalItems: total,
-      currentPage: dropdown ? 0 : page,
-      totalPages: dropdown ? 0 : Math.ceil(total / limit),
-    };
   }
 
   async deleteInsurerMaster(ids: string[] | string, meta?: any) {
@@ -326,15 +386,19 @@ export class GeneralInsurerService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'generalInsurer',
         entityId: foundIds.join(','),
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
         metadata: { deletedIds: foundIds },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
     } catch (error) {
       this.logger.error(
@@ -343,17 +407,22 @@ export class GeneralInsurerService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'generalInsurer',
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
-        metadata: { error: error.message },
+        metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
     }
   }
+
 }

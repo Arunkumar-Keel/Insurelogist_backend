@@ -105,6 +105,7 @@ export class MmvService {
         logo: make.logo 
           ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_MAKES', make.logo) ?? undefined
           : undefined,
+        motorCategoryId: make.motorCategoryId,
         isActive: make.isActive,
         createdAt: make.createdAt,
         updatedAt: make.updatedAt,
@@ -148,12 +149,22 @@ export class MmvService {
     return {
       id: make.id,
       name: make.name,
-      logo: make.logo 
-        ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_MAKES', make.logo) ?? undefined
+      logo: make.logo
+        ? (this.fileUploadService.buildFileUrl(
+            "UPLOAD_PATH_MAKES",
+            make.logo,
+          ) ?? undefined)
         : undefined,
+      motorCategoryId: make.motorCategoryId,
       isActive: make.isActive,
       createdAt: make.createdAt,
       updatedAt: make.updatedAt,
+      motorCategory: make.motorCategory
+        ? {
+            id: make.motorCategory.id,
+            keyName: make.motorCategory.keyName,
+          }
+        : undefined,
     };
   }
 
@@ -231,12 +242,22 @@ async updateMake(
     const response: MakeResponseDto = {
       id: updatedMake.id,
       name: updatedMake.name,
-      logo: updatedMake.logo 
-        ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_MAKES', updatedMake.logo) ?? undefined
+      logo: updatedMake.logo
+        ? (this.fileUploadService.buildFileUrl(
+            "UPLOAD_PATH_MAKES",
+            updatedMake.logo,
+          ) ?? undefined)
         : undefined,
+      motorCategoryId: updatedMake.motorCategoryId,
       isActive: updatedMake.isActive,
       createdAt: updatedMake.createdAt,
       updatedAt: updatedMake.updatedAt,
+      motorCategory: updatedMake.motorCategory
+        ? {
+            id: updatedMake.motorCategory.id,
+            keyName: updatedMake.motorCategory.keyName,
+          }
+        : undefined,
     };
 
     this.logger.log(`Make updated successfully: ${updatedMake.id}`);
@@ -293,22 +314,35 @@ async updateMake(
       ...filters 
     };
 
+    console.log("Listing makes with payload:", grpcPayload);
     const res = await firstValueFrom(
       this.grpcService.listMakes(grpcPayload)
     );
 
     const total = res.total ?? 0;
 
-    const itemsWithUrls: MakeResponseDto[] = (res.items || []).map((item: any) => ({
-      id: item.id,
-      name: item.name,
-      logo: item.logo 
-        ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_MAKES', item.logo) ?? undefined
-        : undefined,
-      isActive: item.isActive,
-      createdAt: item.createdAt,
-      updatedAt: item.updatedAt,
-    }));
+    const itemsWithUrls: MakeResponseDto[] = (res.items || []).map(
+      (item: any) => ({
+        id: item.id,
+        name: item.name,
+        logo: item.logo
+          ? (this.fileUploadService.buildFileUrl(
+              "UPLOAD_PATH_MAKES",
+              item.logo,
+            ) ?? undefined)
+          : undefined,
+        motorCategoryId: item.motorCategoryId,
+        isActive: item.isActive,
+        createdAt: item.createdAt,
+        updatedAt: item.updatedAt,
+        motorCategory: item.motorCategory
+          ? {
+              id: item.motorCategory.id,
+              keyName: item.motorCategory.keyName,
+            }
+          : undefined,
+      }),
+    );
 
     return {
       items: itemsWithUrls,

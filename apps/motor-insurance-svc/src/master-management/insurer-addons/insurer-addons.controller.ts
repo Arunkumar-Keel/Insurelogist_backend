@@ -36,7 +36,7 @@ async listInsurerAddons(data: {
   sortOrder?: 'asc' | 'desc';
   searchTerm?: string;
   dropdown?: boolean;
-  active?: boolean;
+  isActive?: boolean;
   deleted?: boolean;
   gInsurerId?: string;
   gAddonId?: string;
@@ -46,7 +46,7 @@ async listInsurerAddons(data: {
   
   const filters: Record<string, any> = {};
 
-  if (data.active !== undefined) filters.isActive = data.active;
+  if (data.isActive !== undefined) filters.isActive = data.isActive;
   if (data.deleted !== undefined) filters.isDeleted = data.deleted;
   if (data.gInsurerId) filters.gInsurerId = data.gInsurerId;
   if (data.gAddonId) filters.gAddonId = data.gAddonId;

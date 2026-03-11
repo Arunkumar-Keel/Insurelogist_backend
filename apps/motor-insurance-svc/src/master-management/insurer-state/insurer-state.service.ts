@@ -12,14 +12,13 @@ import { ResponseFactory } from "@app/shared";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 @Injectable()
 export class InsurerStateService implements OnModuleInit {
-  private readonly repo: RepositoryService;
   constructor(
     private readonly prisma: PrismaService,
+    private readonly repo: RepositoryService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
     @Inject("LOGGER") private readonly logger: Logger
   ) {
-    this.repo = new RepositoryService(prisma);
   }
 
   onModuleInit() { }
@@ -63,6 +62,7 @@ export class InsurerStateService implements OnModuleInit {
       gStateName: state?.name || null,
     };
   }
+
 
 
   async createState(dto: CreateInsurerStateDto, meta?: any) {
@@ -113,19 +113,23 @@ export class InsurerStateService implements OnModuleInit {
         code: dto.code,
         stateCode: dto.stateCode,
         isActive: dto.isActive ?? true,
-        createdBy: "user001",
+        createdBy: meta?.createdBy,
       });
       this.auditHelper
         .log({
+          entityTypeId: 'insurerState',
           entityId: created.id,
           actionDesc: "CREATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
-          fullAfterData: created,
+          deltaData: created,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
       this.logger.info(
@@ -157,11 +161,18 @@ export class InsurerStateService implements OnModuleInit {
       );
       this.auditHelper
         .log({
+          entityTypeId: 'insurerState',
           actionDesc: "CREATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
-          metadata: { error: error.message },
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
@@ -196,21 +207,24 @@ export class InsurerStateService implements OnModuleInit {
         { action: "CREATE_STATE_SUCCESS", stateId: id },
         "State fetched successfully"
       );
-
-      this.auditHelper
-        .log({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'insurerState',
           entityId: id,
           actionDesc: "VIEW",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
           fullAfterData: state,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-
+          .catch((err) => console.error("Audit log failed", err));
+      }
       return {
         ...state,
         gInsurerName,
@@ -221,25 +235,46 @@ export class InsurerStateService implements OnModuleInit {
         { action: "VIEW", stateId: id, error: error.message },
         "Error fetching state"
       );
+      if (meta?.authorization) {
 
-      this.auditHelper
-        .log({
+        await this.auditHelper.log({
+          entityTypeId: 'insurerState',
           entityId: id,
           actionDesc: "VIEW",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
-          metadata: { error: error.message },
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-
+          .catch((err) => console.error("Audit log failed", err));
+      }
       throw error;
     }
   }
 
+  async getStateByInsurerId(gInsurerId: string, gStateId: string) {
+    try{
+    const state = await this.repo.findFirst('insurerState', {
+      gInsurerId,
+      gStateId,
+
+    });
+console.log(state,"stateeee")
+    if (!state) {
+      throw ResponseFactory.notFound("State mapping not found");
+    }
+
+    return state;
+  }catch(err){
+    throw err
+  }
+  }
   async listStates(
     page: number = 1,
     limit: number = 10,
@@ -250,82 +285,110 @@ export class InsurerStateService implements OnModuleInit {
     searchTerm?: string,
     dropdown: boolean = false
   ) {
-    const parsedPage = page && page > 0 ? Number(page) : 1;
-    const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
+    try {
+      const parsedPage = page && page > 0 ? Number(page) : 1;
+      const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
 
-    // Normalize filters
-    const normalizedFilters = { ...filters };
-    if ("active" in normalizedFilters) {
-      normalizedFilters.isActive = normalizedFilters.active;
-      delete normalizedFilters.active;
-    }
+      // Normalize filters
+      const normalizedFilters = { ...filters };
+      if ("active" in normalizedFilters) {
+        normalizedFilters.isActive = normalizedFilters.active;
+        delete normalizedFilters.active;
+      }
 
-    const allFilters = {
-      ...normalizedFilters,
-      iCountryId,
-    };
+      const allFilters = {
+        ...normalizedFilters,
+        iCountryId,
+      };
 
-    const { where, orderBy, take, skip } = buildQueryOptions({
-      entityName: "insurerState",
-      filters: allFilters,
-      sortBy,
-      sortOrder,
-      searchTerm,
-      page: parsedPage,
-      limit: parsedLimit,
-      dropdown,
-    });
-
-    let items: any[];
-
-    if (dropdown) {
-      items = await this.repo.findAll("insurerState", {
-        where,
-        orderBy,
-        take,
-        skip,
-        include: {
-          country: {
-            select: { id: true, name: true },
-          },
-        },
+      const { where, orderBy, take, skip } = buildQueryOptions({
+        entityName: "insurerState",
+        filters: allFilters,
+        sortBy,
+        sortOrder,
+        searchTerm,
+        page: parsedPage,
+        limit: parsedLimit,
+        dropdown,
       });
-    } else {
-      items = await this.prisma.insurerState.findMany({
-        where,
-        orderBy,
-        take,
-        skip,
-        include: {
-          country: true,
-        },
-      });
-    }
 
-   
-    const externalNames = await Promise.all(
-      items.map((state) =>
-        this.fetchExternalNames(state.gInsurerId, state.gStateId)
-      )
-    );
+      let items: any[];
 
-   
-    const validData = items
-      .map((state, index) => ({
-        state,
-        external: externalNames[index],
-      }))
-      .filter(
-        ({ external }) =>
-          external.gInsurerName && external.gStateName
-      );
-    const responseItems = validData.map(({ state, external }) => {
       if (dropdown) {
+        items = await this.repo.findAll("insurerState", {
+          where,
+          orderBy,
+          take,
+          skip,
+          include: {
+            country: {
+              select: { id: true, name: true },
+            },
+          },
+        });
+      } else {
+        items = await this.prisma.insurerState.findMany({
+          where,
+          orderBy,
+          take,
+          skip,
+          include: {
+            country: true,
+          },
+        });
+      }
+
+
+      const externalNames = await Promise.all(
+        items.map((state) =>
+          this.fetchExternalNames(state.gInsurerId, state.gStateId)
+        )
+      );
+
+
+      const validData = items
+        .map((state, index) => ({
+          state,
+          external: externalNames[index],
+        }))
+        .filter(
+          ({ external }) =>
+            external.gInsurerName && external.gStateName
+        );
+      const responseItems = validData.map(({ state, external }) => {
+        if (dropdown) {
+          return {
+            id: state.id,
+            name: state.name,
+            code: state.code,
+            iCountryId: state.iCountryId,
+            gInsurerName: external.gInsurerName,
+            gStateName: external.gStateName,
+            country: state.country
+              ? {
+                id: state.country.id,
+                name: state.country.name,
+              }
+              : null,
+          };
+        }
+
         return {
           id: state.id,
+          gInsurerId: state.gInsurerId,
+          gStateId: state.gStateId,
+          iCountryId: state.iCountryId,
           name: state.name,
           code: state.code,
-          iCountryId: state.iCountryId,
+          stateCode: state.stateCode,
+          isActive: state.isActive,
+          isDeleted: state.isDeleted,
+          createdBy: state.createdBy,
+          updatedBy: state.updatedBy,
+          deletedBy: state.deletedBy,
+          createdAt: state.createdAt,
+          updatedAt: state.updatedAt,
+          deletedAt: state.deletedAt,
           gInsurerName: external.gInsurerName,
           gStateName: external.gStateName,
           country: state.country
@@ -335,44 +398,32 @@ export class InsurerStateService implements OnModuleInit {
             }
             : null,
         };
-      }
+      });
+
+      const finalTotal = responseItems.length;
 
       return {
-        id: state.id,
-        gInsurerId: state.gInsurerId,
-        gStateId: state.gStateId,
-        iCountryId: state.iCountryId,
-        name: state.name,
-        code: state.code,
-        stateCode: state.stateCode,
-        isActive: state.isActive,
-        isDeleted: state.isDeleted,
-        createdBy: state.createdBy,
-        updatedBy: state.updatedBy,
-        deletedBy: state.deletedBy,
-        createdAt: state.createdAt,
-        updatedAt: state.updatedAt,
-        deletedAt: state.deletedAt,
-        gInsurerName: external.gInsurerName,
-        gStateName: external.gStateName,
-        country: state.country
-          ? {
-            id: state.country.id,
-            name: state.country.name,
-          }
-          : null,
+        items: responseItems,
+        total: finalTotal,
+        currentPage: parsedPage,
+        totalPages: Math.ceil(finalTotal / parsedLimit),
+        limit: parsedLimit,
       };
-    });
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_INSURER_STATE_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+          page,
+          limit,
+        },
+        "Error occurred while listing insurer state"
+      );
 
-    const finalTotal = responseItems.length;
-
-    return {
-      items: responseItems,
-      total: finalTotal,
-      currentPage: parsedPage,
-      totalPages: Math.ceil(finalTotal / parsedLimit),
-      limit: parsedLimit,
-    };
+      throw error;
+    }
   }
 
 
@@ -475,10 +526,10 @@ export class InsurerStateService implements OnModuleInit {
 
       await this.auditHelper
         .log({
-          entityTypeId: "generalState",
+          entityTypeId: 'insurerState',
           entityId: updated.id,
           actionDesc: "UPDATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
           fullBeforeData: existing,
           fullAfterData: updated,
@@ -486,6 +537,9 @@ export class InsurerStateService implements OnModuleInit {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -503,16 +557,19 @@ export class InsurerStateService implements OnModuleInit {
 
       await this.auditHelper
         .log({
-          entityTypeId: "generalState",
+          entityTypeId: 'insurerState',
           entityId: id,
           actionDesc: "UPDATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
-          metadata: { error: error.message },
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -565,16 +622,20 @@ export class InsurerStateService implements OnModuleInit {
       await Promise.all(
         existing.map((state) =>
           this.auditHelper.log({
-            entityId: state.id,
+            entityTypeId: 'insurerState',
+            entityId: foundIds.join(','),
             actionDesc: "DELETE",
-            sourceService: "insurer-service",
+            sourceService: "motor-insurance-svc",
             severity: "INFO",
-            fullBeforeData: state,
+            deltaData: { deletedIds: foundIds },
             fullAfterData: null,
             requestId: meta?.requestId,
             correlationId: meta?.correlationId,
             ipAddress: meta?.ipAddress,
             userAgent: meta?.userAgent,
+            performedByName: meta?.username,
+            performedBy: meta?.createdBy,
+            eventCategory: 'DOMAIN',
           })
         )
       );
@@ -590,9 +651,10 @@ export class InsurerStateService implements OnModuleInit {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerState',
           entityId: Array.isArray(ids) ? ids.join(",") : ids,
           actionDesc: "DELETE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
@@ -601,6 +663,9 @@ export class InsurerStateService implements OnModuleInit {
           userAgent: meta?.userAgent,
           fullBeforeData: null,
           fullAfterData: null,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })

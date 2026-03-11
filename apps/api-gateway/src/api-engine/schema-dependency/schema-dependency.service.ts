@@ -7,10 +7,10 @@ import type { ClientGrpc } from '@nestjs/microservices';
 
 interface IApiEngineServiceGrpc {
 
-  createSchemaDependency(data: CreateSchemaDependencyDto): Observable<SchemaDependency>;
-  getSchemaDependency(data: { id: string }): Observable<SchemaDependency>;
-  updateSchemaDependency(data: { id: string } & UpdateSchemaDependencyDto): Observable<SchemaDependency>;
-  deleteSchemaDependency(data: { ids: string[] }): Observable<{}>;
+  createSchemaDependency(data: CreateSchemaDependencyDto,meta?: Record<string, any>): Observable<SchemaDependency>;
+  getSchemaDependency(data: { id: string ,meta?: Record<string, any>}): Observable<SchemaDependency>;
+  updateSchemaDependency(data: { id: string,meta?: Record<string, any> } & UpdateSchemaDependencyDto): Observable<SchemaDependency>;
+  deleteSchemaDependency(data: { ids: string[],meta?: Record<string, any> }): Observable<{}>;
   listSchemaDependency(data: { page: number; limit: number }): Observable<{
     items: SchemaDependency[];
     total: number;
@@ -28,24 +28,25 @@ export class SchemaDependencyService {
   onModuleInit() {
     this.grpcService = this.client.getService<IApiEngineServiceGrpc>('ApiEngineService');
   }
-  async createSchemaDependency(dto: CreateSchemaDependencyDto) {
-    return await firstValueFrom(this.grpcService.createSchemaDependency(dto));
+  async createSchemaDependency(dto: CreateSchemaDependencyDto,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.createSchemaDependency(dto,meta));
   }
 
-  async getSchemaDependency(id: string) {
-    return await firstValueFrom(this.grpcService.getSchemaDependency({ id }));
+  async getSchemaDependency(id: string,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.getSchemaDependency({ id ,meta}));
   }
 
-  async updateSchemaDependency(dto: UpdateSchemaDependencyDto & { id: string }) {
+  async updateSchemaDependency(dto: UpdateSchemaDependencyDto & { id: string },meta?: Record<string, any>) {
     const payload = {
       ...dto,
+      meta
     };
     return await firstValueFrom(this.grpcService.updateSchemaDependency(payload));
   }
 
-  async deleteSchemaDependency(dto: DeleteDto) {
+  async deleteSchemaDependency(dto: DeleteDto,meta?: Record<string, any>) {
     return await firstValueFrom(
-      this.grpcService.deleteSchemaDependency({ ids: dto.ids })
+      this.grpcService.deleteSchemaDependency({ ids: dto.ids ,meta})
     );
   }
 

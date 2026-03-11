@@ -10,14 +10,13 @@ import { FormBinding } from '../interface/form-binding.interface';
 
 @Injectable()
 export class FormBindingService {
-  private readonly repo: RepositoryService;
 
   constructor(
     private readonly prisma: PrismaService,
+      private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
   ) {
-    this.repo = new RepositoryService(prisma);
   }
 
   async createFormBinding(payload: { meta?: any } & CreateFormBindingDto) {

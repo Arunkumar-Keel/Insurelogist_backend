@@ -6,16 +6,16 @@ import type { ClientGrpc } from '@nestjs/microservices';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 
 interface generalBankBranchGrpc {
-  createBranch(data: CreateBranchRequestDto): Observable<BranchWithAddress>;
-  getBranch(data: { id: string }): Observable<BranchWithAddress>;
+  createBranch(data: CreateBranchRequestDto,meta?: Record<string, any>): Observable<BranchWithAddress>;
+  getBranch(data: { id: string,meta?: Record<string, any> }): Observable<BranchWithAddress>;
   listBranches(data: { page: number; limit: number;   filters: Record<string, string>; }): Observable<{
     items: BranchWithAddress[];
     totalItems: number;
     currentPage: number;
     totalPages: number;
   }>;
-  UpdateBranch(data: UpdateBranchWithAddressDto): Observable<BranchWithAddress>;
-  DeleteBranch(data: { ids: string[] }): Observable<{}>;
+  UpdateBranch(data: UpdateBranchWithAddressDto,meta?: Record<string, any>): Observable<BranchWithAddress>;
+  DeleteBranch(data: { ids: string[],meta?: Record<string, any> }): Observable<{}>;
 }
 
 export class GeneralBankBranchService {
@@ -28,17 +28,17 @@ export class GeneralBankBranchService {
     this.grpcService = this.client.getService<generalBankBranchGrpc>('MasterManagementService');
   }
 
-  async createBranch(dto: CreateBranchWithAddressDto) {
-    const grpcRequest: CreateBranchRequestDto = { branchWithAddress: dto };
+  async createBranch(dto: CreateBranchWithAddressDto,meta?: Record<string, any>) {
+    const grpcRequest: CreateBranchRequestDto = { branchWithAddress: dto,meta };
     return await firstValueFrom(this.grpcService.createBranch(grpcRequest));
   }
 
 
-  async getBranch(id: string) {
-    return await firstValueFrom(this.grpcService.getBranch({ id }));
+  async getBranch(id: string,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.getBranch({ id ,meta}));
   }
 
-async updateBranch(id: string,dto: UpdateBranchWithAddressDto) {
+async updateBranch(id: string,dto: UpdateBranchWithAddressDto,meta?:Record<string,any>) {
 
   const grpcPayload = {
     branchWithAddress: {
@@ -46,11 +46,10 @@ async updateBranch(id: string,dto: UpdateBranchWithAddressDto) {
       address: dto.address,
       contacts: dto.contacts,
     },
+      meta
   };
-
   return await firstValueFrom(this.grpcService.UpdateBranch(grpcPayload as any));
 }
-
 
   async listBranches(pagination: ListInsurerBankBranchDto) {
       const filtersMap: Record<string, string> = {};
@@ -84,7 +83,7 @@ async updateBranch(id: string,dto: UpdateBranchWithAddressDto) {
     };
   }
 
-  async deleteBranch(dto:DeleteDto) {
-    return await firstValueFrom(this.grpcService.DeleteBranch({ ids: dto.ids}));
+  async deleteBranch(dto:DeleteDto,meta?:Record<string,any>) {
+    return await firstValueFrom(this.grpcService.DeleteBranch({ ids: dto.ids,meta}));
   }
 }

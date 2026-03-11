@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { firstValueFrom, Observable } from 'rxjs';
-import { CreateKeyValueCategoryDto, ListKeyValueCategoryFilterDto, UpdateKeyValueCategoryDto } from './dto/key-value-category.dto';
+import { CreateKeyValueCategoryDto, UpdateKeyValueCategoryDto } from './dto/key-value-category.dto';
 import { keyValueCategory, ListKeyvalue } from './interface/key-value-category.interface';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 import type { ClientGrpc } from '@nestjs/microservices';

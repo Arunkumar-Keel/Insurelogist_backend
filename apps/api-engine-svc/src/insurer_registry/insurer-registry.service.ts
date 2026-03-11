@@ -1,14 +1,18 @@
-import { Injectable } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma-service/prisma.service";
 import { ResponseFactory } from "@app/shared";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
+import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
+import type { Logger } from 'pino';
 
 @Injectable()
 export class InsurerRegistryService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly grpcValidator: DynamicGrpcValidationService
-  ) {}
+    private readonly grpcValidator: DynamicGrpcValidationService,
+    private readonly auditHelper: AuditPublisher,
+    @Inject('LOGGER') private readonly logger: Logger,
+  ) { }
 
   private async getInsurerCompanyName(gInsurerId: string): Promise<string> {
     try {
@@ -89,16 +93,16 @@ export class InsurerRegistryService {
     };
   }
 
-  
+
 
   /** CREATE */
-  async createInsurerRegistry(dto: any) {
+  async createInsurerRegistry(dto: any, meta?: any) {
     try {
       if (!dto.gInsurerId) {
         throw ResponseFactory.badRequest(
           "Missing required field 'gInsurerId'."
         );
-      }
+      }      
 
       if (
         !dto.products ||
@@ -126,7 +130,11 @@ export class InsurerRegistryService {
           isDeleted: false,
         },
       });
-
+      if (registry) {
+        throw ResponseFactory.conflict(
+          'Insurer registry already exists for this insurer.'
+        );
+      }
       // Create registry if doesn't exist
       if (!registry) {
         registry = await this.prisma.insurerRegistry.create({
@@ -176,17 +184,12 @@ export class InsurerRegistryService {
         }
 
         // Process environments array
-        const environments = productConfig.environments || [
-          {
-            environmentId: "ENV_DEV",
-            integrationStatusId: "STATUS_PENDING",
-          },
-        ];
+        const environments = productConfig.environments || [];
 
         for (const envConfig of environments) {
-          const environmentId = envConfig.environmentId || "ENV_DEV";
+          const environmentId = envConfig.environmentId;
           const integrationStatusId =
-            envConfig.integrationStatusId || "STATUS_PENDING";
+            envConfig.integrationStatusId;
 
           // Check if environment already exists for this product
           const existingEnv =
@@ -219,10 +222,39 @@ export class InsurerRegistryService {
       }
 
       // Fetch complete registry with all products
-      const completeRegistry = await this.getCompleteRegistry(registry.id);
-
+      const completeRegistry = await this.getCompleteRegistry(registry.id);      
+      await this.auditHelper.log({
+        entityTypeId: 'insurerRegistry',
+        entityId: dto.id,
+        actionDesc: 'CREATE',
+        sourceService: 'api-engine-svc',
+        severity: 'INFO',
+        deltaData: completeRegistry,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       return { insurer_registry: completeRegistry };
     } catch (error) {
+      await this.auditHelper.log({
+        entityTypeId: 'insurerRegistry',
+        entityId: dto.id,
+        actionDesc: 'CREATE',
+        sourceService: 'api-engine-svc',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       console.error("Service - Create Error:", error);
       throw ResponseFactory.internalError(
         error.message || "Create operation failed."
@@ -231,9 +263,9 @@ export class InsurerRegistryService {
   }
 
   /** GET BY ID */
-  async getInsurerRegistry(id: string) {
+  async getInsurerRegistry(id: string, meta?: any) {
     try {
-     
+
       const registry = await this.prisma.insurerRegistry.findFirst({
         where: {
           id: id,
@@ -248,68 +280,123 @@ export class InsurerRegistryService {
       }
 
       const completeRegistry = await this.getCompleteRegistry(registry.id);
-      console.log(completeRegistry,"completeRegistry")
-      if (completeRegistry?.gInsurerId &&!completeRegistry?. gInsurerName){
-         return ResponseFactory.notFound(
-          `InsurerRegistry with ID ${id} not found.`
-        );
-      }
-      if (completeRegistry.products && Array.isArray(completeRegistry.products)) {
-      for (const product of completeRegistry.products) {
-        if (product.gLobId && !product.gLobName) {
-          throw ResponseFactory.badRequest(
-            `Related LOB data not found for LOB ID: ${product.gLobId}`
-          );
-        }
-        
-        if (product.gProductId && !product.gProductName) {
-          throw ResponseFactory.badRequest(
-            `Related product data not found for product ID: ${product.gProductId}`
-          );
-        }
-        
-        if (product.gSubProductId && !product.gSubProductName) {
-          throw ResponseFactory.badRequest(
-            `Related sub-product data not found for sub-product ID: ${product.gSubProductId}`
-          );
-        }
-        
-        if (product.gVehicleCategoryId && !product.gVehicleCategoryName) {
-          throw ResponseFactory.badRequest(
-            `Related vehicle category data not found for category ID: ${product.gVehicleCategoryId}`
-          );
-        }
+      // if (completeRegistry?.gInsurerId && !completeRegistry?.gInsurerName) {
+      //   return ResponseFactory.notFound(
+      //     `InsurerRegistry with ID ${id} not found.`
+      //   );
+      // }
+      // if (completeRegistry.products && Array.isArray(completeRegistry.products)) {
+      //   for (const product of completeRegistry.products) {
+      //     if (product.gLobId && !product.gLobName) {
+      //       throw ResponseFactory.badRequest(
+      //         `Related LOB data not found for LOB ID: ${product.gLobId}`
+      //       );
+      //     }
 
-        // Check environment related data
-        if (product.environments && Array.isArray(product.environments)) {
-          for (const env of product.environments) {
-            if (env.environmentId && !env.environmentName) {
-              throw ResponseFactory.badRequest(
-                `Related environment data not found for environment ID: ${env.environmentId}`
-              );
-            }
-            
-            if (env.integrationStatusId && !env.integrationStatusName) {
-              throw ResponseFactory.badRequest(
-                `Related integration status data not found for status ID: ${env.integrationStatusId}`
-              );
-            }
-          }
-        }
-      }
-    }
+      //     if (product.gProductId && !product.gProductName) {
+      //       throw ResponseFactory.badRequest(
+      //         `Related product data not found for product ID: ${product.gProductId}`
+      //       );
+      //     }
 
-      return { insurer_registry: completeRegistry };
+      //     if (product.gSubProductId && !product.gSubProductName) {
+      //       throw ResponseFactory.badRequest(
+      //         `Related sub-product data not found for sub-product ID: ${product.gSubProductId}`
+      //       );
+      //     }
+
+      //     if (product.gVehicleCategoryId && !product.gVehicleCategoryName) {
+      //       throw ResponseFactory.badRequest(
+      //         `Related vehicle category data not found for category ID: ${product.gVehicleCategoryId}`
+      //       );
+      //     }
+
+      //     // Check environment related data
+      //     if (product.environments && Array.isArray(product.environments)) {
+      //       for (const env of product.environments) {
+      //         if (env.environmentId && !env.environmentName) {
+      //           throw ResponseFactory.badRequest(
+      //             `Related environment data not found for environment ID: ${env.environmentId}`
+      //           );
+      //         }
+
+      //         if (env.integrationStatusId && !env.integrationStatusName) {
+      //           throw ResponseFactory.badRequest(
+      //             `Related integration status data not found for status ID: ${env.integrationStatusId}`
+      //           );
+      //         }
+      //       }
+      //     }
+      //   }
+      // }
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'insurerRegistry',
+          entityId: id,
+          actionDesc: 'VIEW',
+          sourceService: 'api-engine-svc',
+          severity: 'INFO',
+          deltaData: completeRegistry,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      } return { insurer_registry: completeRegistry };
     } catch (error) {
-      console.error("Service - Get Error:", error);
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'insurerRegistry',
+          entityId: id,
+          actionDesc: 'VIEW',
+          sourceService: 'api-engine-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      } console.error("Service - Get Error:", error);
       throw ResponseFactory.internalError(
         error.message || "Get operation failed."
       );
     }
   }
 
+  async getInsurerRegistryByInsurer(gInsurerId: string) {
+    try {
+      if (!gInsurerId || !gInsurerId.trim()) {
+        throw ResponseFactory.badRequest("Invalid gInsurerId provided");
+      }
+      const registry = await this.prisma.insurerRegistry.findFirst({
+        where: {
+          gInsurerId: gInsurerId.trim(),
+          isDeleted: false,
+        },
+      });
+      if (!registry) {
+        throw ResponseFactory.notFound(
+          `InsurerRegistry with gInsurerId ${gInsurerId} not found.`
+        );
+      }
+      const completeRegistry = await this.getCompleteRegistry(registry.id);
+      return { insurer_registry: completeRegistry };
+    } catch (error) {
+      console.error("Service - Get By Insurer Error:", error);
+      throw ResponseFactory.internalError(
+        error.message || "Get By Insurer operation failed."
+      );
+    }
+  }
   /** UPDATE */
-  async updateInsurerRegistry(dto: any) {
+  async updateInsurerRegistry(dto: any, meta?: any) {
     try {
       if (!dto.id) {
         throw ResponseFactory.badRequest("ID is required for update");
@@ -452,8 +539,38 @@ export class InsurerRegistryService {
       const completeRegistry = await this.getCompleteRegistry(
         updatedRegistry.id
       );
+      await this.auditHelper.log({
+        entityTypeId: 'insurerRegistry',
+        entityId: dto.id,
+        actionDesc: 'UPDATE',
+        sourceService: 'api-engine-svc',
+        severity: 'INFO',
+        deltaData: completeRegistry,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       return { insurer_registry: completeRegistry };
     } catch (error) {
+      await this.auditHelper.log({
+        entityTypeId: 'insurerRegistry',
+        entityId: dto.id,
+        actionDesc: 'UPDATE',
+        sourceService: 'api-engine-svc',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       console.error("Service - Update Error:", error);
       throw ResponseFactory.internalError(
         error.message || "Update operation failed."
@@ -462,65 +579,164 @@ export class InsurerRegistryService {
   }
 
   /** LIST */
-async listInsurerRegistry(filters: {
-  page: number;
-  limit: number;
-  isActive?: boolean;
-  isDeleted?: boolean;
-  dropdown?: boolean;
-  gInsurerId?: string;
-  gLobId?: string;
-  gProductId?: string;
-  [key: string]: any;
-}) {
-  try {
-    const {
-      page,
-      limit,
-      isActive,
-      isDeleted = false,
-      dropdown,
-      gInsurerId,
-      gLobId,
-      gProductId,
-      ...otherFilters
-    } = filters;
+  async listInsurerRegistry(filters: {
+    page: number;
+    limit: number;
+    isActive?: boolean;
+    isDeleted?: boolean;
+    dropdown?: boolean;
+    gInsurerId?: string;
+    gLobId?: string;
+    gProductId?: string;
+    [key: string]: any;
+  }) {
+    try {
+      const {
+        page,
+        limit,
+        isActive,
+        isDeleted = false,
+        dropdown,
+        gInsurerId,
+        gLobId,
+        gProductId,
+        ...otherFilters
+      } = filters;
 
-    const where: any = { isDeleted };
+      const where: any = { isDeleted };
 
-    if (isActive !== undefined) {
-      where.isActive = isActive;
-    }
+      if (isActive !== undefined) {
+        where.isActive = isActive;
+      }
 
-    if (gInsurerId) {
-      where.gInsurerId = gInsurerId;
-    }
+      if (gInsurerId) {
+        where.gInsurerId = gInsurerId;
+      }
 
-    // For dropdown format
-    if (dropdown === true) {
-      const registries = await this.prisma.insurerRegistry.findMany({
-        where,
-        orderBy: { createdAt: "desc" },
-        select: {
-          id: true,
-          gInsurerId: true,
-          isActive: true,
-        },
-      });
+      // For dropdown format
+      if (dropdown === true) {
+        const registries = await this.prisma.insurerRegistry.findMany({
+          where,
+          orderBy: { createdAt: "desc" },
+          select: {
+            id: true,
+            gInsurerId: true,
+            isActive: true,
+          },
+        });
 
-      // Skip items where insurer company name cannot be fetched
+        // Skip items where insurer company name cannot be fetched
+        const items = await Promise.all(
+          registries.map(async (reg) => {
+            try {
+              const companyName = await this.getInsurerCompanyName(reg.gInsurerId);
+              return {
+                id: reg.id,
+                gInsurerId: reg.gInsurerId,
+                gInsurerName: companyName,
+                isActive: reg.isActive,
+              };
+            } catch (error) {
+              console.error(`Skipping registry ${reg.id} in dropdown: Insurer data missing for ID ${reg.gInsurerId}`);
+              return null;
+            }
+          })
+        );
+
+        const validItems = items.filter(item => item !== null);
+
+        return {
+          insurer_registries: validItems,
+          total_count: validItems.length,
+          page: 1,
+          page_size: validItems.length,
+        };
+      }
+
+      const skip = (page - 1) * limit;
+
+      // Build product filter
+      const productWhere: any = { isDeleted: false };
+      if (gLobId) productWhere.gLobId = gLobId;
+      if (gProductId) productWhere.gProductId = gProductId;
+
+      const [registries, totalItems] = await Promise.all([
+        this.prisma.insurerRegistry.findMany({
+          skip,
+          take: limit,
+          where,
+          orderBy: { createdAt: "desc" },
+          include: {
+            InsurerProductRegistry: {
+              where: productWhere,
+              orderBy: { createdAt: "desc" },
+              include: {
+                insurerProductRegistryEnvs: {
+                  where: { isDeleted: false },
+                  orderBy: { createdAt: "desc" },
+                  include: {
+                    environment: {
+                      select: { keyName: true }
+                    },
+                    integrationStatus: {
+                      select: { keyName: true }
+                    }
+                  }
+                },
+              },
+            },
+          },
+        }),
+        this.prisma.insurerRegistry.count({ where }),
+      ]);
+
+      // Process items and skip those with missing related data
       const items = await Promise.all(
         registries.map(async (reg) => {
           try {
+            const mappedRegistry = await this.mapRegistryToResponse(reg);
             const companyName = await this.getInsurerCompanyName(reg.gInsurerId);
+
+            if (!companyName) {
+              throw new Error(`Insurer data missing for ID ${reg.gInsurerId}`);
+            }
+
+            // Validate product data
+            if (mappedRegistry.products && Array.isArray(mappedRegistry.products)) {
+              for (const product of mappedRegistry.products) {
+                // if (product.gLobId && !product.gLobName) {
+                //   throw new Error(`LOB data missing for ID ${product.gLobId}`);
+                // }
+                // if (product.gProductId && !product.gProductName) {
+                //   throw new Error(`Product data missing for ID ${product.gProductId}`);
+                // }
+                // if (product.gSubProductId && !product.gSubProductName) {
+                //   throw new Error(`Sub-product data missing for ID ${product.gSubProductId}`);
+                // }
+                // if (product.gVehicleCategoryId && !product.gVehicleCategoryName) {
+                //   throw new Error(`Vehicle category data missing for ID ${product.gVehicleCategoryId}`);
+                // }
+
+                // Validate environment data
+                if (product.environments && Array.isArray(product.environments)) {
+                  for (const env of product.environments) {
+                    // if (env.environmentId && !env.environmentName) {
+                    //   throw new Error(`Environment data missing for ID ${env.environmentId}`);
+                    // }
+                    // if (env.integrationStatusId && !env.integrationStatusName) {
+                    //   throw new Error(`Integration status data missing for ID ${env.integrationStatusId}`);
+                    // }
+                  }
+                }
+              }
+            }
+
             return {
-              id: reg.id,
-              gInsurerId: reg.gInsurerId,
+              ...mappedRegistry,
               gInsurerName: companyName,
-              isActive: reg.isActive,
             };
           } catch (error) {
-            console.error(`Skipping registry ${reg.id} in dropdown: Insurer data missing for ID ${reg.gInsurerId}`);
+            console.error(`Skipping registry ${reg.id} in list:`, error.message);
             return null;
           }
         })
@@ -531,118 +747,19 @@ async listInsurerRegistry(filters: {
       return {
         insurer_registries: validItems,
         total_count: validItems.length,
-        page: 1,
-        page_size: validItems.length,
+        page,
+        page_size: Math.ceil(totalItems / limit),
       };
+    } catch (error) {
+      console.error("Service - List Error:", error);
+      throw ResponseFactory.internalError(
+        error.message || "List operation failed."
+      );
     }
-
-    const skip = (page - 1) * limit;
-
-    // Build product filter
-    const productWhere: any = { isDeleted: false };
-    if (gLobId) productWhere.gLobId = gLobId;
-    if (gProductId) productWhere.gProductId = gProductId;
-
-    const [registries, totalItems] = await Promise.all([
-      this.prisma.insurerRegistry.findMany({
-        skip,
-        take: limit,
-        where,
-        orderBy: { createdAt: "desc" },
-        include: {
-          InsurerProductRegistry: {
-            where: productWhere,
-            orderBy: { createdAt: "desc" },
-            include: {
-              insurerProductRegistryEnvs: {
-                where: { isDeleted: false },
-                orderBy: { createdAt: "desc" },
-                include: {
-                  environment: {
-                    select: { keyName: true }
-                  },
-                  integrationStatus: {
-                    select: { keyName: true }
-                  }
-                }
-              },
-            },
-          },
-        },
-      }),
-      this.prisma.insurerRegistry.count({ where }),
-    ]);
-
-    // Process items and skip those with missing related data
-    const items = await Promise.all(
-      registries.map(async (reg) => {
-        try {
-          const mappedRegistry = await this.mapRegistryToResponse(reg);
-          const companyName = await this.getInsurerCompanyName(reg.gInsurerId);
-          
-          if (!companyName) {
-            throw new Error(`Insurer data missing for ID ${reg.gInsurerId}`);
-          }
-          
-          // Validate product data
-          if (mappedRegistry.products && Array.isArray(mappedRegistry.products)) {
-            for (const product of mappedRegistry.products) {
-              if (product.gLobId && !product.gLobName) {
-                throw new Error(`LOB data missing for ID ${product.gLobId}`);
-              }
-              if (product.gProductId && !product.gProductName) {
-                throw new Error(`Product data missing for ID ${product.gProductId}`);
-              }
-              if (product.gSubProductId && !product.gSubProductName) {
-                throw new Error(`Sub-product data missing for ID ${product.gSubProductId}`);
-              }
-              if (product.gVehicleCategoryId && !product.gVehicleCategoryName) {
-                throw new Error(`Vehicle category data missing for ID ${product.gVehicleCategoryId}`);
-              }
-              
-              // Validate environment data
-              if (product.environments && Array.isArray(product.environments)) {
-                for (const env of product.environments) {
-                  if (env.environmentId && !env.environmentName) {
-                    throw new Error(`Environment data missing for ID ${env.environmentId}`);
-                  }
-                  if (env.integrationStatusId && !env.integrationStatusName) {
-                    throw new Error(`Integration status data missing for ID ${env.integrationStatusId}`);
-                  }
-                }
-              }
-            }
-          }
-          
-          return {
-            ...mappedRegistry,
-            gInsurerName: companyName,
-          };
-        } catch (error) {
-          console.error(`Skipping registry ${reg.id} in list:`, error.message);
-          return null;
-        }
-      })
-    );
-
-    const validItems = items.filter(item => item !== null);
-
-    return {
-      insurer_registries: validItems,
-      total_count: validItems.length,
-      page,
-      page_size: Math.ceil(totalItems / limit),
-    };
-  } catch (error) {
-    console.error("Service - List Error:", error);
-    throw ResponseFactory.internalError(
-      error.message || "List operation failed."
-    );
   }
-}
 
   /** DELETE */
-  async deleteInsurerRegistries(ids: string[], deletedBy?: string) {
+  async deleteInsurerRegistries(ids: string[], meta?: any) {
     try {
       const failedIds: string[] = [];
       let deletedCount = 0;
@@ -664,7 +781,7 @@ async listInsurerRegistry(filters: {
               where: { id },
               data: {
                 isDeleted: true,
-                deletedBy: deletedBy || "system",
+                deletedBy: meta?.createdBy,
                 deletedAt: new Date(),
               },
             });
@@ -680,7 +797,7 @@ async listInsurerRegistry(filters: {
                 where: { iRegistryId: id },
                 data: {
                   isDeleted: true,
-                  deletedBy: deletedBy || "system",
+                  deletedBy: meta?.createdBy,
                   deletedAt: new Date(),
                 },
               });
@@ -692,7 +809,7 @@ async listInsurerRegistry(filters: {
                 },
                 data: {
                   isDeleted: true,
-                  deletedBy: deletedBy || "system",
+                  deletedBy: meta?.createdBy,
                   deletedAt: new Date(),
                 },
               });
@@ -705,13 +822,42 @@ async listInsurerRegistry(filters: {
           failedIds.push(id);
         }
       }
-
+      await this.auditHelper.log({
+        entityTypeId: 'insurerRegistry',
+        entityId: ids.join(','),
+        actionDesc: 'DELETE',
+        sourceService: 'api-engine-svc',
+        severity: 'ERROR',
+        deltaData: { deletedIds: ids },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       return {
         success: deletedCount > 0,
         deleted_count: deletedCount,
         failed_ids: failedIds,
       };
     } catch (error) {
+      await this.auditHelper.log({
+        entityTypeId: 'insurerRegistry',
+        entityId: Array.isArray(ids) ? ids.join(',') : ids,
+        actionDesc: 'DELETE',
+        sourceService: 'api-engine-svc',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       console.error("Service - Delete Error:", error);
       throw ResponseFactory.internalError(
         error.message || "Delete operation failed."
@@ -731,19 +877,19 @@ async listInsurerRegistry(filters: {
             insurerProductRegistryEnvs: {
               where: { isDeleted: false },
               orderBy: { createdAt: "desc" },
-                include: {
-              environment: {
-                select: { keyName: true }
-              },
-              integrationStatus: {
-                select: { keyName: true }
+              include: {
+                environment: {
+                  select: { keyName: true }
+                },
+                integrationStatus: {
+                  select: { keyName: true }
+                }
               }
-            }
             },
           },
         },
       },
-    });
+    });    
     const mappedRegistry = await this.mapRegistryToResponse(registry);
 
     const companyName = await this.getInsurerCompanyName(registry.gInsurerId);
@@ -763,8 +909,8 @@ async listInsurerRegistry(filters: {
           productId: product.id,
           gLobId: product.gLobId,
           gProductId: product.gProductId,
-          gSubProductId: product.gSubProductId ,
-          gVehicleCategoryId: product.gVehicleCategoryId ,
+          gSubProductId: product.gSubProductId,
+          gVehicleCategoryId: product.gVehicleCategoryId,
           isActive: product.isActive,
           createdAt: product.createdAt ? product.createdAt.toISOString() : "",
           updatedAt: product.updatedAt ? product.updatedAt.toISOString() : "",

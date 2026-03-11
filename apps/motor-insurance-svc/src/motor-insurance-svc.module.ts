@@ -24,6 +24,9 @@ import { InsurerDiscountModule } from "./master-management/insurer-discount/insu
 import { InsurerVehicleVariantModule } from "./master-management/insurer-vechicle-variant/insurer-vehicle-module";
 import { AppLoggerModule } from "@app/shared/logger";
 import { GrpcValidationModule } from "@app/shared/grpc/validation/grpc-validation.module";
+import { PrismaModule } from "./prisma/prisma.module";
+import { GrpcHealthModule } from "@app/shared/health-check/health-check.module";
+import { ConfigService } from "@nestjs/config";
 
 @Module({
   imports: [
@@ -51,6 +54,18 @@ import { GrpcValidationModule } from "@app/shared/grpc/validation/grpc-validatio
     InsurerDiscountModule,
     InsurerVehicleVariantModule,
     AppLoggerModule,
+    PrismaModule,
+    GrpcHealthModule.registerAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        port: Number(config.getOrThrow("GRPC_MOTOR_INSURANCE_PORT")),
+        serviceName: config.getOrThrow("GRPC_MOTOR_INSURANCE_NAME"),
+        // checkIntervalMs: config.get<number>("GRPC_CHECK_INTERVAL"),
+        // maxFailures: config.get<number>("GRPC_MAX_FAILURES"),
+        // timeoutMs: config.get<number>("GRPC_TIMEOUT"),
+        // initialDelayMs: config.get<number>("GRPC_INITIAL_DELAY"),
+      }),
+    }),
   ],
   providers: [PrismaService],
 })

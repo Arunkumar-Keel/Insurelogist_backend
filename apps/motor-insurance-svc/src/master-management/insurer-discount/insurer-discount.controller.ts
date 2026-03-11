@@ -20,39 +20,26 @@ export class InsurerDiscountController {
   }
 
  @GrpcMethod('MotorInsuranceService', 'ListInsurerDiscounts')
-  async listInsurerDiscount(data: ListDiscountDto): Promise<{
-    items: any[];
-    total: number;
-    currentPage: number;
-    totalPages: number;
-  }> {
-    const {
-   page = 1,
-      limit = 10,
-      isActive,
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
-      searchTerm,
-      dropdown = false,
-    } = data;
+async listInsurerDiscount(data: ListDiscountDto) {
+  const filters: Record<string, any> = {};
 
- const result = await this.insurerDiscountService.listInsurerDiscounts(
-      page,
-      limit,
-      { isActive },
-      sortBy,
-      sortOrder,
-      searchTerm,
-      dropdown,
-    );
+  if (data.isActive !== undefined) filters.isActive = data.isActive;
+  if (data.gInsurerId) filters.gInsurerId = data.gInsurerId;
+  if (data.gDiscountId) filters.gDiscountId = data.gDiscountId;
+  if (data.gProductId) filters.gProductId = data.gProductId;
+  if (data.gPolicyTypeId) filters.gPolicyTypeId = data.gPolicyTypeId;
 
-    return {
-      items: result.items || [],
-      total: result.total || 0,
-      currentPage: result.currentPage || page,
-      totalPages: result.totalPages || Math.ceil((result.total || 0) / limit),
-    };
-  }
+  return this.insurerDiscountService.listInsurerDiscounts(
+    data.page,
+    data.limit,
+    filters,
+    data.sortBy,
+    data.sortOrder,
+    data.searchTerm,
+    data.dropdown
+  );
+}
+
 
 
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerDiscount')

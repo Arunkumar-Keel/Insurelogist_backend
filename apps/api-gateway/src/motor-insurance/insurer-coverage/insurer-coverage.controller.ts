@@ -1,18 +1,21 @@
-import { Controller, Get, Post, Body, Param, Query, Put, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, Put, Req, UseGuards } from '@nestjs/common';
 import { InsurerCoverageService } from './insurer-coverage.service';
 import { BaseResponse, ResponseFactory } from '@app/shared';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import {
   CreateInsurerCoverageDto,
   DeleteInsurerCoverageDto,
   UpdateInsurerCoverageDto,
+  ListInsurerCoverageDto
 } from './dto/insurer-coverage.dto';
 import { InsurerCoverageValue } from './interface/insurer-coverage.interface';
-import { ListInsurerCoverageDto } from './dto/insurer-coverage.dto';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @Controller('reference')
+ @ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class InsurerCoverageController {
   constructor(private readonly insurerCoverageService: InsurerCoverageService) {}
 

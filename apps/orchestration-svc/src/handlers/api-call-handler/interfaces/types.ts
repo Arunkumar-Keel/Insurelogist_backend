@@ -8,6 +8,7 @@ export interface ApiOperationConfig {
   httpMethodId?: string;
   graphqlOperationTypeId?: string;
   soapAction?: string;
+  reqTemplate?: string;
   pathTemplate?: string;
   requestSchemaId?: string;
   responseSchemaId?: string;
@@ -23,6 +24,7 @@ export interface ApiEndpointConfig {
   wsdlUrl?: string;
   authTypeId?: string;
   authConfig?: {
+    authConfigId?: string;
     token?: string;
     username?: string;
     password?: string;
@@ -46,6 +48,8 @@ export interface HttpResponse {
   body: any;
   duration: number;
   retryCount?: number;
+  metadata?: Record<string, any>;
+  isSoapFault?: boolean;
 }
 
 export interface WorkflowStepInstance {
@@ -64,4 +68,5 @@ export interface WorkflowStep {
   stepName: string;
   stepTypeId: string;
   config?: any;
+  workflowInstanceId:string
 }

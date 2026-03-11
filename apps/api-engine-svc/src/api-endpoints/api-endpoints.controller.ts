@@ -35,6 +35,10 @@ export class ApiEndpointsController {
   async getApiEndPoint(payload: { id: string; meta?: any }) {
     const { id, meta } = payload;
     const apiEndPoint = await this.apiEndpointsService.getApiEndPoint(id, meta);
+     if (!apiEndPoint ) {
+    return apiEndPoint; 
+  }
+
     return {
       ...apiEndPoint,
       operationsConfig: JSON.stringify(apiEndPoint.operationsConfig),

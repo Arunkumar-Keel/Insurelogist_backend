@@ -1,11 +1,14 @@
-import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Post, Body, Param, Put, Query, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { CreateFormUiSchemaDto, DeleteFormUiSchemaDto, ListFormUiSchemaDto, UpdateFormUiSchemaDto } from '../dtos/form-ui-schema.dto';
 import { FormUiSchemaGatewayService } from './form-ui-schema.service';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @ApiTags('Form UI Schema')
 @Controller('api-engine')
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class FormUiSchemaGatewayController {
   constructor(private readonly formUiSchemaService: FormUiSchemaGatewayService) {}
 

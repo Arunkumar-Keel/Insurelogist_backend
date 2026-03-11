@@ -9,8 +9,8 @@ import { CityValue } from './interface/insurer-city.interface';
 import { firstValueFrom, Observable } from 'rxjs';
 
 interface IMotorInsuranceServiceGrpc {
-  CreateInsurerCity(data: CreateInsurerCityDto,meta?: Record<string, any>): Observable<CityValue>;
-  GetInsurerCity(data: { id: string ,meta?: Record<string, any>}): Observable<CityValue>;
+  CreateInsurerCity(data: CreateInsurerCityDto, meta?: Record<string, any>): Observable<CityValue>;
+  GetInsurerCity(data: { id: string, meta?: Record<string, any> }): Observable<CityValue>;
   ListInsurerCities(data: {
     page: number;
     limit: number;
@@ -28,29 +28,29 @@ interface IMotorInsuranceServiceGrpc {
   }>;
 
   UpdateInsurerCity(
-    data: { id: string,meta?: Record<string, any> } & UpdateInsurerCityDto,
+    data: { id: string, meta?: Record<string, any> } & UpdateInsurerCityDto,
   ): Observable<CityValue>;
-  DeleteInsurerCity(data: { ids: string[],meta?: Record<string, any> }): Observable<{}>;
+  DeleteInsurerCity(data: { ids: string[], meta?: Record<string, any> }): Observable<{}>;
 }
 
 @Injectable()
 export class InsurerCityService {
   private grpcService: IMotorInsuranceServiceGrpc;
 
-  constructor(@Inject('MOTOR_INSURANCE') private readonly client: ClientGrpc) {}
+  constructor(@Inject('MOTOR_INSURANCE') private readonly client: ClientGrpc) { }
 
   onModuleInit() {
     this.grpcService =
       this.client.getService<IMotorInsuranceServiceGrpc>('MotorInsuranceService');
   }
 
-  async createInsurerCity(dto: CreateInsurerCityDto,meta?: Record<string, any>) {
-      const payload = { ...dto, meta };  
+  async createInsurerCity(dto: CreateInsurerCityDto, meta?: Record<string, any>) {
+    const payload = { ...dto, meta };
     return await firstValueFrom(this.grpcService.CreateInsurerCity(payload));
   }
 
-  async getCity(id: string,meta?: Record<string, any>) {
-    return await firstValueFrom(this.grpcService.GetInsurerCity({ id,meta }));
+  async getCity(id: string, meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.GetInsurerCity({ id, meta }));
   }
 
   async listCity(
@@ -58,8 +58,9 @@ export class InsurerCityService {
       page: number;
       limit: number;
       searchTerm?: string;
-      active?: boolean;
+      isActive?: boolean;
       gInsurerId?: string;
+      iDistrictId?: string;
     },
     sortBy: string = 'createdAt',
     sortOrder: 'asc' | 'desc' = 'desc',
@@ -83,7 +84,6 @@ export class InsurerCityService {
       searchTerm,
       dropdown,
     };
-
     const res: any = await firstValueFrom(
       this.grpcService.ListInsurerCities(payload),
     );
@@ -99,13 +99,13 @@ export class InsurerCityService {
     };
   }
 
-  async updateCity(dto: UpdateInsurerCityDto & { id: string },meta?: any) {
+  async updateCity(dto: UpdateInsurerCityDto & { id: string }, meta?: any) {
     return await firstValueFrom(this.grpcService.UpdateInsurerCity({ ...dto, meta }));
   }
 
-  async deleteCity(dto: DeleteCityDto,meta?: Record<string, any>) {
+  async deleteCity(dto: DeleteCityDto, meta?: Record<string, any>) {
     return await firstValueFrom(
-      this.grpcService.DeleteInsurerCity({ ids: dto.ids,meta }),
+      this.grpcService.DeleteInsurerCity({ ids: dto.ids, meta }),
     );
   }
 }

@@ -1,18 +1,21 @@
-import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { WorkflowBindingService } from './workflow-binding.service';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { WorkflowBinding } from './interface/workflow-binding.interface';
 import { CreateWorkflowBindingDto, ListWorkflowBindingDto, UpdateWorkflowBindingDto } from './dto/workflow-binding.dto';
-import { DeleteDto } from '@app/shared/dtos/pagination.dto';
+import { DeleteDto, PaginationDto } from '@app/shared/dtos/pagination.dto';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @Controller('orchestration')
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class WorkflowBindingController {
-  constructor(private readonly workflowBindingService: WorkflowBindingService) {}
- @Post("workflow-binding")
+  constructor(private readonly workflowBindingService: WorkflowBindingService) { }
+  @Post("workflow-binding")
   @ApiOperation({ summary: "Create a new workflow binding" })
   @ApiResponse({
     status: 201,
@@ -22,15 +25,15 @@ export class WorkflowBindingController {
   async createWorkflowBinding(
     @Body() dto: CreateWorkflowBindingDto,
     @Req() req: ExpressRequest,
-    
+
   ): Promise<BaseResponse<WorkflowBinding>> {
     const meta = extractMeta(req);
-    const workflow = await this.workflowBindingService.createWorkflowBinding(dto,meta);
+    const workflow = await this.workflowBindingService.createWorkflowBinding(dto, meta);
     const parsedResponse = {
       ...workflow,
       bindingConfig:
         typeof workflow.bindingConfig === "string" ? JSON.parse(workflow.bindingConfig) : workflow.bindingConfig,
-     
+
     };
     return ResponseFactory.created(parsedResponse, ResponseMessages.WORKFLOW_BINDING.CREATE_SUCCESS);
   }
@@ -49,7 +52,7 @@ export class WorkflowBindingController {
 
   ): Promise<BaseResponse<WorkflowBinding>> {
     const meta = extractMeta(req);
-    const keyValue = await this.workflowBindingService.getWorkflowBinding(id,meta) as any;
+    const keyValue = await this.workflowBindingService.getWorkflowBinding(id, meta) as any;
     return ResponseFactory.success({
       ...keyValue,
       bindingConfig: keyValue.bindingConfig ? JSON.parse(keyValue.bindingConfig) : {},
@@ -68,15 +71,15 @@ export class WorkflowBindingController {
     @Req() req: ExpressRequest
 
   ): Promise<BaseResponse<WorkflowBinding>> {
-        const meta = extractMeta(req);
+    const meta = extractMeta(req);
 
-    const workflow = await this.workflowBindingService.updateWorkflowBinding({ ...dto, id },meta);
+    const workflow = await this.workflowBindingService.updateWorkflowBinding({ ...dto, id }, meta);
 
     const parsedResponse = {
       ...workflow,
       bindingConfig:
         typeof workflow.bindingConfig === "string" ? JSON.parse(workflow.bindingConfig) : workflow.bindingConfig,
-     
+
     };
     return ResponseFactory.success(parsedResponse, ResponseMessages.WORKFLOW_BINDING.UPDATE_SUCCESS);
   }
@@ -90,9 +93,9 @@ export class WorkflowBindingController {
   })
   async deleteWorkflowBinding(@Body() dto: DeleteDto, @Req() req: ExpressRequest
   ): Promise<BaseResponse<null>> {
-        const meta = extractMeta(req);
+    const meta = extractMeta(req);
 
-    await this.workflowBindingService.deleteWorkflowBinding(dto,meta);
+    await this.workflowBindingService.deleteWorkflowBinding(dto, meta);
 
     return ResponseFactory.success(null, ResponseMessages.WORKFLOW_BINDING.DELETE_SUCCESS);
   }
@@ -130,7 +133,7 @@ export class WorkflowBindingController {
         typeof item.bindingConfig === 'string'
           ? JSON.parse(item.bindingConfig)
           : item.bindingConfig,
-     
+
     }));
     const { items = [], total = 0, currentPage = page, limit: responseLimit = limit, totalPages = 0 } = result;
     return ResponseFactory.success(
@@ -139,5 +142,34 @@ export class WorkflowBindingController {
       ResponseMessages.WORKFLOW_BINDING.FETCH_SUCCESS
     );
   }
- 
+
+  @Get("binding-types/:bindingTypeId/bindings")
+  @ApiOperation({ summary: "Get workflow binding data by type with pagination" })
+  @ApiResponse({
+    status: 200,
+    description: ResponseMessages.WORKFLOW_BINDING.FETCH_SUCCESS,
+    type: BaseResponse<any>,
+  })
+  async getWorkflowBindingData(
+    @Param("bindingTypeId") bindingTypeId: string,
+    @Query() query: PaginationDto
+  ): Promise<BaseResponse<any>> {
+    const {
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+      dropdown = false,
+    } = query;
+    const result = await this.workflowBindingService.getWorkflowBindingData(bindingTypeId, {
+      page: Number(page),
+      limit: Number(limit),
+      sortBy,
+      sortOrder,
+      dropdown,
+    });
+
+    return ResponseFactory.success(result, ResponseMessages.WORKFLOW_BINDING.FETCH_SUCCESS);
+  }
+
 }

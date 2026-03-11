@@ -5,16 +5,16 @@ import { CreateInsurerRtoDto, IRtoPaginationFilters, UpdateInsurerRtoDto } from 
 import { InsurerRtoValueInterface } from './interface/insurer-rto-master.interface';
 
 interface IMotorInsuranceServiceGrpc {
-  CreateInsurerRto(data: CreateInsurerRtoDto): Observable<InsurerRtoValueInterface>;
-  GetInsurerRto(data: { id: string }): Observable<InsurerRtoValueInterface>;
+  CreateInsurerRto(data: CreateInsurerRtoDto,meta?: Record<string, any>): Observable<InsurerRtoValueInterface>;
+  GetInsurerRto(data: { id: string ,meta?: Record<string, any>}): Observable<InsurerRtoValueInterface>;
   ListInsurerRtos(data: { page: number; limit: number ;   filters: Record<string, string>;}): Observable<{
     items: InsurerRtoValueInterface[];
     totalItems: number;
     currentPage: number;
     totalPages: number;
   }>;
-  UpdateInsurerRto(data: { id: string } & UpdateInsurerRtoDto): Observable<InsurerRtoValueInterface>;
-  DeleteInsurerRto(data: { ids: string[] }): Observable<{}>;
+  UpdateInsurerRto(data: { id: string,meta?: Record<string, any> } & UpdateInsurerRtoDto): Observable<InsurerRtoValueInterface>;
+  DeleteInsurerRto(data: { ids: string[],meta?: Record<string, any> }): Observable<{}>;
 }
 
 @Injectable()
@@ -27,12 +27,12 @@ export class InsurerRtoMasterService implements OnModuleInit {
     this.grpcService = this.client.getService<IMotorInsuranceServiceGrpc>('MotorInsuranceService');
   }
 
-  async createRto(dto: CreateInsurerRtoDto) {
-    return await firstValueFrom(this.grpcService.CreateInsurerRto(dto));
+  async createRto(dto: CreateInsurerRtoDto,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.CreateInsurerRto(dto,meta));
   }
 
-  async getRto(id: string) {
-    return await firstValueFrom(this.grpcService.GetInsurerRto({ id }));
+  async getRto(id: string,meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.GetInsurerRto({ id ,meta}));
   }
 
   async listRto(pagination:IRtoPaginationFilters) {
@@ -67,11 +67,11 @@ export class InsurerRtoMasterService implements OnModuleInit {
     };
   }
 
-  async updateRto(dto: UpdateInsurerRtoDto & { id: string }) {
-    return await firstValueFrom(this.grpcService.UpdateInsurerRto(dto));
+  async updateRto(dto: UpdateInsurerRtoDto & { id: string },meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.UpdateInsurerRto({...dto,meta}));
   }
 
-  async bulkDeleteRto(ids: string[]) {
-    return await firstValueFrom(this.grpcService.DeleteInsurerRto({ ids }));
+  async bulkDeleteRto(ids: string[],meta?: Record<string, any>) {
+    return await firstValueFrom(this.grpcService.DeleteInsurerRto({ ids ,meta}));
   }
 }

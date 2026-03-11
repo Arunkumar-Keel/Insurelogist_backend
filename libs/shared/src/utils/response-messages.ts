@@ -395,7 +395,15 @@ LEAD: {
     BRANCH:"Branch not found",
   BRANCH_CONTACT_ALREADY_EXIST: "Contact with the same type already exists for this branch",
 
+  },
+
+  WORKFLOW_RESULT:{
+    FETCH_SUCCESS: 'Workflow result retrieved successfully.',
+  },
+  RTO:{
+        CREATESUCCESS : 'RTO Created Successfully',
+        ALREADY_EXISTS:'RTO Registration No already Exist'
+
   }
-  
 
 };

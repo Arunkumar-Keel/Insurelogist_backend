@@ -12,16 +12,15 @@ import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynami
 
 @Injectable()
 export class InsurerCoverageService {
-  private readonly repo: RepositoryService;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
+    private readonly repo: RepositoryService,
+
     @Inject("LOGGER") private readonly logger: Logger
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) {}
 
   async createInsurerCoverage(
     payload: { meta?: any } & CreateInsurerCoverageDto
@@ -114,16 +113,19 @@ export class InsurerCoverageService {
         );
         await this.auditHelper
           .log({
+            entityTypeId: 'insurerCoverage',
             entityId: create.id,
             actionDesc: "CREATE",
-            sourceService: "insurer-service",
+            sourceService: "motor-insurance-svc",
             severity: "INFO",
-            fullAfterData: create,
-            metadata: { mappingId: create.id },
+            deltaData: create,
             requestId: meta?.requestId,
             correlationId: meta?.correlationId,
             ipAddress: meta?.ipAddress,
             userAgent: meta?.userAgent,
+            performedByName: meta?.username,
+            performedBy: meta?.createdBy,
+            eventCategory: 'DOMAIN',
           })
           .catch((err) =>
             this.logger.error({
@@ -152,14 +154,18 @@ export class InsurerCoverageService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerCoverage',
           actionDesc: "CREATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
-          metadata: { error: error.message },
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -204,22 +210,26 @@ export class InsurerCoverageService {
       if (enriched.gPolicyTypeId && !enriched.gPolicyTypeName) {
         return ResponseFactory.notFound(`Coverage with ID ${id} not found`);
       }
-      await this.auditHelper
-        .log({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'insurerCoverage',
           entityId: id,
           actionDesc: "VIEW",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
-          fullAfterData: coverage,
+          deltaData: coverage,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
-        .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
-        );
-
+          .catch((err) =>
+            this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          );
+      }
       return this.enrichWithNames(coverage);
     } catch (error) {
       this.logger.error(
@@ -231,21 +241,26 @@ export class InsurerCoverageService {
         },
         "Error occurred while fetching coverage"
       );
-
-      await this.auditHelper
-        .log({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'insurerCoverage',
+          entityId: id,
           actionDesc: "VIEW",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
-        .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
-        );
+          .catch((err) =>
+            this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          );
+      }
       throw error
     }
   }
@@ -259,93 +274,109 @@ export class InsurerCoverageService {
     searchTerm?: string,
     dropdown = false
   ) {
-    const validatedPage = Math.max(1, Number(page) || 1);
-    const validatedLimit = Math.max(1, Number(limit) || 10);
-    const skip = (validatedPage - 1) * validatedLimit;
+    try {
+      const validatedPage = Math.max(1, Number(page) || 1);
+      const validatedLimit = Math.max(1, Number(limit) || 10);
+      const skip = (validatedPage - 1) * validatedLimit;
 
-    const where: Record<string, any> = { isDeleted: false };
+      const where: Record<string, any> = { isDeleted: false };
 
-    if (filters.gInsurerId) where.gInsurerId = filters.gInsurerId;
-    if (filters.gCoverageTypeId) where.gCoverageTypeId = filters.gCoverageTypeId;
-    if (filters.isActive !== undefined) where.isActive = filters.isActive;
-    if (filters.deleted !== undefined) where.isDeleted = filters.deleted;
-    if (filters.createdBy) where.createdBy = filters.createdBy;
-    if (filters.updatedBy) where.updatedBy = filters.updatedBy;
+      if (filters.gInsurerId) where.gInsurerId = filters.gInsurerId;
+      if (filters.gCoverageTypeId) where.gCoverageTypeId = filters.gCoverageTypeId;
+      if (filters.isActive !== undefined) where.isActive = filters.isActive;
+      if (filters.deleted !== undefined) where.isDeleted = filters.deleted;
+      if (filters.createdBy) where.createdBy = filters.createdBy;
+      if (filters.updatedBy) where.updatedBy = filters.updatedBy;
 
-    if (searchTerm && searchTerm.trim()) {
-      where.OR = [
-        { name: { contains: searchTerm, mode: "insensitive" } },
-        { code: { contains: searchTerm, mode: "insensitive" } },
-      ];
-    }
+      if (searchTerm && searchTerm.trim()) {
+        where.OR = [
+          { name: { contains: searchTerm, mode: "insensitive" } },
+          { code: { contains: searchTerm, mode: "insensitive" } },
+        ];
+      }
 
-    const allItems = await this.repo.findAll<any>("insurerCoverage", {
-      where,
-      orderBy: { [sortBy]: sortOrder },
-    });
+      const allItems = await this.repo.findAll<any>("insurerCoverage", {
+        where,
+        orderBy: { [sortBy]: sortOrder },
+      });
 
 
-    const processedItems = (
-      await Promise.all(
-        allItems.map(async (item: any) => {
-          try {
-            if (dropdown) {
-              const [insurer, coverage] = await Promise.all([
-                this.grpcValidator.verify(
-                  "masters",
-                  "GetInsurer",
-                  { id: item.gInsurerId },
-                  "insurer master",
-                  { returnData: true }
-                ).catch(() => null),
-                this.grpcValidator.verify(
-                  "masters",
-                  "GetGeneralCoverage",
-                  { id: item.gCoverageId },
-                  "general coverage",
-                  { returnData: true }
-                ).catch(() => null),
-              ]);
+      const processedItems = (
+        await Promise.all(
+          allItems.map(async (item: any) => {
+            try {
+              if (dropdown) {
+                const [insurer, coverage] = await Promise.all([
+                  this.grpcValidator.verify(
+                    "masters",
+                    "GetInsurer",
+                    { id: item.gInsurerId },
+                    "insurer master",
+                    { returnData: true }
+                  ).catch(() => null),
+                  this.grpcValidator.verify(
+                    "masters",
+                    "GetGeneralCoverage",
+                    { id: item.gCoverageId },
+                    "general coverage",
+                    { returnData: true }
+                  ).catch(() => null),
+                ]);
 
-              if (!insurer || !coverage) {
-                return null;
+                if (!insurer || !coverage) {
+                  return null;
+                }
+                return { id: item.id, name: item.name };
+              } else {
+                const enriched = await this.enrichWithNames(item);
+
+                if (!enriched?.gInsurerName || !enriched?.gCoverageName) {
+                  return null;
+                }
+
+                return enriched;
               }
-              return { id: item.id, name: item.name };
-            } else {
-              const enriched = await this.enrichWithNames(item);
-
-              if (!enriched?.gInsurerName || !enriched?.gCoverageName) {
-                return null;
-              }
-
-              return enriched;
+            } catch (error: any) {
+              return null;
             }
-          } catch (error: any) {
-            return null;
-          }
-        })
-      )
-    ).filter(Boolean);
+          })
+        )
+      ).filter(Boolean);
 
-    if (!dropdown) {
-      const total = processedItems.length;
-      const startIndex = skip;
-      const endIndex = skip + validatedLimit;
-      const paginatedItems = processedItems.slice(startIndex, endIndex);
+      if (!dropdown) {
+        const total = processedItems.length;
+        const startIndex = skip;
+        const endIndex = skip + validatedLimit;
+        const paginatedItems = processedItems.slice(startIndex, endIndex);
+        return {
+          items: paginatedItems,
+          total,
+          currentPage: validatedPage,
+          totalPages: Math.ceil(total / validatedLimit),
+        };
+      }
+
       return {
-        items: paginatedItems,
-        total,
-        currentPage: validatedPage,
-        totalPages: Math.ceil(total / validatedLimit),
+        items: processedItems,
+        total: processedItems.length,
+        currentPage: 0,
+        totalPages: 0,
       };
-    }
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_COVERAGE_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+          page,
+          limit,
+        },
+        "Error occurred while listing insurer coverage"
+      );
 
-    return {
-      items: processedItems,
-      total: processedItems.length,
-      currentPage: 0,
-      totalPages: 0,
-    };
+      throw error;
+    }
   }
 
   async updateInsurerCoverage(
@@ -476,9 +507,10 @@ export class InsurerCoverageService {
         );
         await this.auditHelper
           .log({
+            entityTypeId: 'insurerCoverage',
             entityId: id,
             actionDesc: "UPDATE",
-            sourceService: "insurer-service",
+            sourceService: "motor-insurance-svc",
             severity: "INFO",
             fullBeforeData: existing,
             fullAfterData: updated,
@@ -486,6 +518,9 @@ export class InsurerCoverageService {
             correlationId: meta?.correlationId,
             ipAddress: meta?.ipAddress,
             userAgent: meta?.userAgent,
+            performedByName: meta?.username,
+            performedBy: meta?.createdBy,
+            eventCategory: 'DOMAIN',
           })
           .catch((err) =>
             this.logger.error({
@@ -511,14 +546,19 @@ export class InsurerCoverageService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerCoverage',
+          entityId: id,
           actionDesc: "UPDATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -581,14 +621,19 @@ export class InsurerCoverageService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerCoverage',
+          entityId: foundIds.join(','),
           actionDesc: "DELETE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
-          metadata: { deletedIds: foundIds },
+          deltaData: { deletedIds: foundIds },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -609,14 +654,19 @@ export class InsurerCoverageService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerCoverage',
+          entityId: Array.isArray(ids) ? ids.join(",") : ids,
           actionDesc: "DELETE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
-          metadata: { error: error.message },
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -714,4 +764,7 @@ export class InsurerCoverageService {
       };
     }
   }
+
+
+
 }

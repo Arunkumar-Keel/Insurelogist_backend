@@ -1,6 +1,5 @@
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { Inject, Injectable } from "@nestjs/common";
-import { PrismaService } from "../prisma/prisma.service";
 import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 import type { Logger } from "pino";
 import {
@@ -16,14 +15,43 @@ import { safe } from "@app/shared/utils/safe-execute";
 
 @Injectable()
 export class WorkflowStepFieldMappingService {
-  private readonly repo: RepositoryService;
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     private readonly grpcValidator: DynamicGrpcValidationService,
     @Inject("LOGGER") private readonly logger: Logger
   ) {
-    this.repo = new RepositoryService(prisma);
+  }
+  private WorkflowStepFieldMappingResponse(item) {
+    return {
+      id: item?.id,
+      workflowStepId: item?.workflowStepId,
+      workflowStep: item?.workflowStep ? {
+        id: item?.workflowStep?.id,
+        stepCode: item?.workflowStep?.stepCode,
+        stepName: item?.workflowStep?.stepName,
+        stepTypeId: item?.workflowStep?.stepTypeId,
+        stepOrder: item?.workflowStep?.stepOrder,
+      } : null,
+      fieldId: item?.fieldId,
+      field: item?.field ? {
+        id: item?.field?.id,
+        name: item?.field?.name,
+        label: item?.field?.label,
+      } : null,
+      externalField: item?.externalField,
+      dataDirectionId: item?.dataDirectionId,
+      mappingConfig: item?.mappingConfig,
+      isActive: item?.isActive,
+      createdBy: item?.createdBy,
+      updatedBy: item?.updatedBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+      dataDirection: item?.dataDirection ? {
+        id: item?.dataDirection?.id,
+        keyName: item?.dataDirection?.keyName
+      } : null,
+    }
   }
 
   async createWorkflowStepFieldMapping(
@@ -106,26 +134,24 @@ export class WorkflowStepFieldMappingService {
       );
       await this.auditHelper
         .log({
+          entityTypeId: 'workflowStepFieldMapping',
           entityId: newWorkflowBinding.id,
           actionDesc: "CREATE",
-          sourceService: "api-engine-service",
+          sourceService: 'orchestration-svc',
           severity: "INFO",
           fullBeforeData: null,
-          fullAfterData: newWorkflowBinding,
+          deltaData: newWorkflowBinding,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
-          metadata: {
-            workflowStepId: dto.workflowStepId,
-            fieldId: dto.fieldId,
-            dataDirectionId: dto.dataDirectionId,
-            createdBy: meta?.createdBy,
-          },
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
-      return newWorkflowBinding;
+      return this.WorkflowStepFieldMappingResponse(newWorkflowBinding);
     } catch (error) {
       this.logger.error({
         action: "CREATE_WORKFLOW_BINDING_ERROR",
@@ -135,22 +161,20 @@ export class WorkflowStepFieldMappingService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'workflowStepFieldMapping',
           actionDesc: "CREATE",
-          sourceService: "api-engine-service",
+          sourceService: 'orchestration-svc',
           severity: "ERROR",
+          metadata: { error: error.message, stack: error.stack },
           fullBeforeData: null,
           fullAfterData: null,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
-          metadata: {
-            payload: dto,
-            workflowStepId: dto.workflowStepId,
-            fieldId: dto.fieldId,
-            dataDirectionId: dto.dataDirectionId,
-            errorMessage: error.message,
-          },
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
@@ -162,7 +186,7 @@ export class WorkflowStepFieldMappingService {
     try {
       const workflow = await this.repo.findActiveById<any>(
         'workflowStepFieldMapping',
-         id,
+        id,
         undefined,
         { workflowStep: true }
       );
@@ -220,23 +244,27 @@ export class WorkflowStepFieldMappingService {
         { action: 'GET_WORKFLOW_STEP_FIELD_MAPPING_SUCCESS', id },
         'Workflow step field mapping details fetched successfully'
       );
-
-      await this.auditHelper.log({
-        entityId: id,
-        actionDesc: 'VIEW',
-        sourceService: 'api-engine-service',
-        severity: 'INFO',
-        fullBeforeData: null,
-        fullAfterData: workflow,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err =>
-        this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
-      );
-
-      return result;
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'workflowStepFieldMapping',
+          entityId: id,
+          actionDesc: 'VIEW',
+          sourceService: 'orchestration-svc',
+          severity: 'INFO',
+          fullBeforeData: null,
+          deltaData: workflow,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err =>
+          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
+        );
+      }
+      return this.WorkflowStepFieldMappingResponse(result);
     } catch (error) {
       this.logger.error(
         {
@@ -247,11 +275,12 @@ export class WorkflowStepFieldMappingService {
         },
         'Error while fetching workflow step field mapping'
       );
-
-      await this.auditHelper
-        .log({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'workflowStepFieldMapping',
+          entityId: id,
           actionDesc: "VIEW",
-          sourceService: "api-engine-service",
+          sourceService: 'orchestration-svc',
           severity: "ERROR",
           fullBeforeData: null,
           fullAfterData: null,
@@ -259,9 +288,12 @@ export class WorkflowStepFieldMappingService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-
+          .catch((err) => console.error("Audit log failed", err));
+      }
       throw error;
     }
   }
@@ -376,9 +408,10 @@ export class WorkflowStepFieldMappingService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'workflowStepFieldMapping',
           entityId: id,
           actionDesc: "UPDATE",
-          sourceService: "api-engine-service",
+          sourceService: 'orchestration-svc',
           severity: "INFO",
           fullBeforeData: existing,
           fullAfterData: updatedWorkflow,
@@ -386,16 +419,15 @@ export class WorkflowStepFieldMappingService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
-          metadata: {
-            updatedFields: dto,
-            updatedBy: meta?.updatedBy,
-          },
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", err: err.message })
         );
 
-      return updatedWorkflow;
+      return this.WorkflowStepFieldMappingResponse(updatedWorkflow);
     } catch (error) {
       this.logger.error(
         {
@@ -409,9 +441,10 @@ export class WorkflowStepFieldMappingService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'workflowStepFieldMapping',
           entityId: id,
           actionDesc: "UPDATE",
-          sourceService: "api-engine-service",
+          sourceService: 'orchestration-svc',
           severity: "ERROR",
           fullBeforeData: null,
           fullAfterData: null,
@@ -419,16 +452,17 @@ export class WorkflowStepFieldMappingService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
-          metadata: {
-            payload: dto,
-            errorMessage: error.message,
-          },
+          metadata: { error: error.message, stack: error.stack },
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
       throw error;
     }
   }
+
   async deleteWorkflowStepFieldMapping(ids: string[] | string, meta?: any) {
     try {
       let idArray: string[] = [];
@@ -483,15 +517,19 @@ export class WorkflowStepFieldMappingService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'workflowStepFieldMapping',
         entityId: foundIds.join(","),
         actionDesc: "DELETE",
-        sourceService: "api-engine-service",
+        sourceService: 'orchestration-svc',
         severity: "INFO",
-        fullAfterData: { deletedIds: foundIds },
+        deltaData: { deletedIds: foundIds },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
 
       this.logger.info(
@@ -514,15 +552,19 @@ export class WorkflowStepFieldMappingService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'workflowStepFieldMapping',
           entityId: Array.isArray(ids) ? ids.join(",") : ids,
           actionDesc: "DELETE",
-          sourceService: "api-engine-service",
+          sourceService: 'orchestration-svc',
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -541,101 +583,117 @@ export class WorkflowStepFieldMappingService {
     searchTerm?: string;
     dropdown?: boolean;
   }) {
-    let {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy = "createdAt",
-      sortOrder = "desc",
-      searchTerm,
-      dropdown = false,
-    } = pagination;
+    try {
+      let {
+        page = 1,
+        limit = 10,
+        filters = {},
+        sortBy = "createdAt",
+        sortOrder = "desc",
+        searchTerm,
+        dropdown = false,
+      } = pagination;
 
 
-    const { where, orderBy, take, skip } = buildQueryOptions({
-      entityName: "workflowStepFieldMapping",
-      filters,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: "isDeleted",
-    });
+      const { where, orderBy, take, skip } = buildQueryOptions({
+        entityName: "workflowStepFieldMapping",
+        filters,
+        searchTerm,
+        sortBy,
+        sortOrder,
+        page,
+        limit,
+        dropdown,
+        deletedField: "isDeleted",
+      });
 
-    where.isDeleted = false;
+      where.isDeleted = false;
 
-    const query: any = {
-      where,
-      orderBy,
-      include: {
-        workflowStep: true
-      },
-    };
+      const query: any = {
+        where,
+        orderBy,
+        include: {
+          workflowStep: true
+        },
+      };
 
-    if (!dropdown && take) query.take = take;
-    if (!dropdown && skip) query.skip = skip;
+      if (!dropdown && take) query.take = take;
+      if (!dropdown && skip) query.skip = skip;
 
 
-    const [items] = await Promise.all([
-      this.repo.findAll<any>("workflowStepFieldMapping", query),
-      this.repo.count<any>("workflowStepFieldMapping", where),
-    ]);
+      const [items] = await Promise.all([
+        this.repo.findAll<any>("workflowStepFieldMapping", query),
+        this.repo.count<any>("workflowStepFieldMapping", where),
+      ]);
 
-    const validatedItems = (
-      await Promise.all(
-        items.map(async (item: any) => {
-          if (!item.workflowStep) return null;
+      const validatedItems = (
+        await Promise.all(
+          items.map(async (item: any) => {
+            if (!item.workflowStep) return null;
 
-          const [fieldData, dataDirection] = await Promise.all([
-            item.fieldId
-              ? safe(
-                this.grpcValidator.verify(
-                  "api_engine",
-                  "GetFieldDictionary",
-                  { id: item.fieldId },
-                  "fieldDictionary",
-                  { returnData: true }
+            const [fieldData, dataDirection] = await Promise.all([
+              item.fieldId
+                ? safe(
+                  this.grpcValidator.verify(
+                    "api_engine",
+                    "GetFieldDictionary",
+                    { id: item.fieldId },
+                    "fieldDictionary",
+                    { returnData: true }
+                  )
                 )
-              )
-              : null,
+                : null,
 
-            item.dataDirectionId
-              ? this.repo.findFirst("orchestKeyValueStore", {
-                id: item.dataDirectionId,
-                isDeleted: false,
-              })
-              : null,
-          ]);
+              item.dataDirectionId
+                ? this.repo.findFirst("orchestKeyValueStore", {
+                  id: item.dataDirectionId,
+                  isDeleted: false,
+                })
+                : null,
+            ]);
 
-          if (
-            (item.fieldId && !fieldData) ||
-            (item.dataDirectionId && !dataDirection)
-          ) {
-            return null;
-          }
+            if (
+              (item.fieldId && !fieldData) ||
+              (item.dataDirectionId && !dataDirection)
+            ) {
+              return null;
+            }
 
-          return {
-            ...item,
-            field: fieldData ?? null,
-            dataDirection: dataDirection ?? null,
-          };
-        })
-      )
-    ).filter(Boolean);
-    const responseItems = dropdown
-      ? validatedItems.map((i) => ({ id: i.id, workflowStepId: i.workflowStepId, fieldId: i.fieldId, externalField: i.externalField }))
-      : validatedItems;
+            return {
+              ...item,
+              field: fieldData ?? null,
+              dataDirection: dataDirection ?? null,
+            };
+          })
+        )
+      ).filter(Boolean);
+      const responseItems = dropdown
+        ? validatedItems.map((i) => ({ id: i.id, workflowStepId: i.workflowStepId, fieldId: i.fieldId, externalField: i.externalField }))
+        : validatedItems;
 
-    const total = responseItems.length;
-    return {
-      items: responseItems,
-      total,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit),
-    };
+      const total = responseItems.length;
+      return {
+        items: responseItems?.map(item => this.WorkflowStepFieldMappingResponse(item)),
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_WORKFLOW_STEP_FIELD_MAPPING_ERROR",
+          error: error.message,
+          stack: error.stack,
+
+        },
+        "Error occurred while listing workflow step mapping"
+      );
+
+      throw error;
+    }
   }
+
+
 
 }

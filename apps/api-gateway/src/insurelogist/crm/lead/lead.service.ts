@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CreateLeadDto, CreateLeadRequestDto, ListLeadRequestDto } from './dto/lead.dto';
+import { CreateLeadDto, CreateLeadRequestDto } from './dto/lead.dto';
 import { firstValueFrom, Observable } from 'rxjs';
 import { Lead, ListLead } from './interface/lead.interface';
 import type { ClientGrpc } from '@nestjs/microservices';

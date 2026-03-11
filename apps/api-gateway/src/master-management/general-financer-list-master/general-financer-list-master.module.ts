@@ -3,9 +3,10 @@ import { GeneralFinancerListMasterService } from "./general-financer-list-master
 import { GeneralFinancerListMasterController } from "./general-financer-list-master.controller";
 import { FileUploadModule } from "@app/shared/uploads/file-upload/file-upload.module";
 import { GrpcModule } from "@app/shared";
+import { HttpModule } from "@nestjs/axios";
 
 @Module({
-  imports: [GrpcModule, FileUploadModule],
+  imports: [GrpcModule, FileUploadModule,HttpModule],
   controllers: [GeneralFinancerListMasterController],
   providers: [GeneralFinancerListMasterService],
 })

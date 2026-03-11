@@ -1,12 +1,18 @@
-import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { SchemaOverlayService } from './schema-overlay.service';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { CreateSchemaOverlayDto, ListSchemaoverlay, UpdateSchemaOverlayDto } from './dto/schema-overlay.dto';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @Controller()
+ @ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
+
 export class SchemaOverlayController {
   constructor(private readonly schemaOverlayService: SchemaOverlayService) {}
 
@@ -18,9 +24,11 @@ export class SchemaOverlayController {
        type: BaseResponse<CreateSchemaOverlayDto>,
      })
      async createSchemaOverlay(
-       @Body() dto: CreateSchemaOverlayDto
+       @Body() dto: CreateSchemaOverlayDto,
+       @Req() req: ExpressRequest,
      ): Promise<BaseResponse<CreateSchemaOverlayDto>> {
-       const category = await this.schemaOverlayService.createSchemaOverlay(dto);
+        const meta = extractMeta(req);
+       const category = await this.schemaOverlayService.createSchemaOverlay(dto,meta);
        const parsedResponse = {
       ...category,
       overlaySchema: typeof category.overlaySchema === 'string'
@@ -38,9 +46,11 @@ export class SchemaOverlayController {
        type: BaseResponse<CreateSchemaOverlayDto>,
      })
      async getSchemaOveralay(
-       @Param("id") id: string
+       @Param("id") id: string,
+        @Req() req: ExpressRequest
      ): Promise<BaseResponse<CreateSchemaOverlayDto>> {
-       const category = await this.schemaOverlayService.getSchemaOverlay(id);
+          const meta = extractMeta(req);
+       const category = await this.schemaOverlayService.getSchemaOverlay(id,meta);
       return ResponseFactory.success(
   {
     ...category,
@@ -107,8 +117,10 @@ export class SchemaOverlayController {
      })
      async updateSchemaOveralay(
        @Param("id") id: string,
-       @Body() dto: UpdateSchemaOverlayDto
+       @Body() dto: UpdateSchemaOverlayDto,
+      @Req() req: ExpressRequest
      ): Promise<BaseResponse<UpdateSchemaOverlayDto>> {
+        const meta = extractMeta(req);
        const parsedDto = {
       ...dto,
       overlaySchema:
@@ -120,7 +132,7 @@ export class SchemaOverlayController {
     };
        const updatedSchemaOveralay = await this.schemaOverlayService.updateSchemaOverlay({
         ...parsedDto, id
-       });
+       },meta);
   const parsedResponse = {
   ...updatedSchemaOveralay,
   overlaySchema:
@@ -143,9 +155,10 @@ export class SchemaOverlayController {
        description:ResponseMessages.SCHEMA_OVERLAY.DELETE_SUCCESS,
        type: BaseResponse<null>,
      })
-     async deleteSchemaOveralay(@Body() dto: DeleteDto
+     async deleteSchemaOveralay(@Body() dto: DeleteDto, @Req() req: ExpressRequest
      ): Promise<BaseResponse<null>> {
-       await this.schemaOverlayService.deleteSchemaOverlay(dto);
+        const meta = extractMeta(req);
+       await this.schemaOverlayService.deleteSchemaOverlay(dto,meta);
    
        return ResponseFactory.success(null, ResponseMessages.SCHEMA_OVERLAY.DELETE_SUCCESS);
      }

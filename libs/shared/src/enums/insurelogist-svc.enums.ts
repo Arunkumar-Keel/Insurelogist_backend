@@ -8,3 +8,13 @@ export enum ContactType {
   website = 'website',
   other = 'other',
 }
+
+export enum RcDataSource {
+  SUREPASS = 'SUREPASS',
+}
+
+export enum MmvAliasSource {
+  VAHAN = 'VAHAN',
+  AZLOGICS = 'AZLOGICS',
+  SYSTEM = 'SYSTEM',
+}

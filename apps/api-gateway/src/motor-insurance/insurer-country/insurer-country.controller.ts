@@ -1,12 +1,15 @@
-import { Controller, Get, Post, Put, Body, Param, Query, Req } from '@nestjs/common';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { Controller, Get, Post, Put, Body, Param, Query, Req, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { InsurerCountryService } from './insurer-country.service';
 import { InsurerCountryValue } from './interface/insurer-country.interface';
 import { CreateInsurerCountryDto, DeleteCountriesDto, PaginationDto, UpdateInsurerCountryDto } from './dto/insurer-country.dto';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 @Controller('reference')
+ @ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class InsurerCountryController {
   constructor(private readonly insurerCountryService: InsurerCountryService) {}
 

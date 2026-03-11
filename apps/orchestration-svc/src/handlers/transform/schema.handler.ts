@@ -4,30 +4,46 @@ import { getValue } from './utils/path-utils';
 import { ResponseFactory } from '@app/shared';
 
 export function parseInput(input: any): any {
-  if (typeof input === 'object') return input;
-  if (typeof input !== 'string') return input;
+  if (typeof input === "object") return input;
+  if (typeof input !== "string") return input;
 
   const trimmed = input.trim();
 
-  // JSON
-  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
-    try { return JSON.parse(trimmed); } catch { return input; }
+  // JSON input
+  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+    try {
+      return JSON.parse(trimmed);
+    } catch {
+      return input;
+    }
   }
 
-  // XML / SOAP
-  if (trimmed.startsWith('<')) {
+  // XML / SOAP input
+  if (trimmed.startsWith("<")) {
     const parser = new XMLParser({ ignoreAttributes: false, parseAttributeValue: true });
     try {
       const parsed = parser.parse(trimmed);
       const body =
-        parsed['soap:Envelope']?.['soap:Body'] ||
-        parsed['Envelope']?.['Body'] ||
-        parsed['SOAP-ENV:Envelope']?.['SOAP-ENV:Body'];
+        parsed["soapenv:Envelope"]?.["soapenv:Body"] ||
+        parsed["Envelope"]?.["Body"] ||
+        parsed["SOAP-ENV:Envelope"]?.["SOAP-ENV:Body"];
 
       if (!body) return parsed;
-      const first = Object.values(body)[0] as any;
-      return first?.internalData || first;
-    } catch {
+
+      const firstKey = Object.keys(body)[0];
+      let internalData = body[firstKey];
+
+      // If there's a <tem:XML> inside, extract CDATA and parse again
+      if (internalData?.["tem:XML"]) {
+        const cdataXml = internalData["tem:XML"];
+        // Parse inner XML
+        const innerParser = new XMLParser({ ignoreAttributes: false, parseAttributeValue: true });
+        internalData = innerParser.parse(cdataXml)?.Root || innerParser.parse(cdataXml);
+      }
+
+      return internalData;
+    } catch (err) {
+      console.error("Error parsing SOAP:", err);
       return input;
     }
   }
@@ -36,19 +52,19 @@ export function parseInput(input: any): any {
 }
 
 
+
 export function validateRequiredFields(schema: any, data: any) {
   const jsonSchema = schema?.jsonSchema || {};
   const required = jsonSchema.required || [];
   const properties = jsonSchema.properties || {};
-
   const errors: string[] = [];
 
   const missing = required.filter(
     (field: string) => isEmpty(getValue(data, field))
   );
-  if (missing.length) {
+ if (missing.length) {
     errors.push(`Missing required fields: ${missing.join(', ')}`);
-  }
+}
 
   validateProperties(properties, data, '', errors);
 
@@ -56,7 +72,7 @@ export function validateRequiredFields(schema: any, data: any) {
     return ResponseFactory.notFound(errors.join(' | '));
   }
 }
-function validateProperties(
+export function validateProperties(
   properties: any,
   data: any,
   parentPath: string,
@@ -106,3 +122,41 @@ function validateProperties(
     }
   }
 }
+export function validateNoExtraFieldsStrict(
+  schemaNode: any,
+  dataNode: any,
+  currentPath: string,
+  errors: string[]
+) {
+  if (
+    !schemaNode ||
+    typeof dataNode !== 'object' ||
+    dataNode === null ||
+    Array.isArray(dataNode)
+  ) {
+    return;
+  }
+
+  const schemaProperties = schemaNode.properties || {};
+  const additionalAllowed = schemaNode.additionalProperties !== false;
+
+  for (const key of Object.keys(dataNode)) {
+    const fullPath = currentPath ? `${currentPath}.${key}` : key;
+
+    if (!schemaProperties[key]) {
+      if (!additionalAllowed) {
+        errors.push(`Field is not allowed: ${fullPath}`);
+      }
+      continue;
+    }
+
+    validateNoExtraFieldsStrict(
+      schemaProperties[key],
+      dataNode[key],
+      fullPath,
+      errors
+    );
+  }
+}
+
+

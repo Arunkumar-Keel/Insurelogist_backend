@@ -13,15 +13,14 @@ import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynami
 
 @Injectable()
 export class InsurerCountryService {
-  private readonly repo: RepositoryService;
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly repo: RepositoryService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
     @Inject("LOGGER") private readonly logger: Logger
   ) {
-    this.repo = new RepositoryService(prisma);
 
   }
 
@@ -126,15 +125,19 @@ export class InsurerCountryService {
       // Fire-and-forget audit for success
       this.auditHelper
         .log({
+          entityTypeId: 'insurerCountry',
           entityId: created.id,
           actionDesc: "CREATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
-          fullAfterData: created,
+          deltaData: created,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
@@ -143,19 +146,22 @@ export class InsurerCountryService {
         gInsurerName: insurer.companyName,
         gCountryName: country.name,
       });
-      console.log(result, "result")
       return result
     } catch (err: any) {
       this.auditHelper
         .log({
+          entityTypeId: 'insurerCountry',
           actionDesc: "CREATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: err.message },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
@@ -189,39 +195,49 @@ export class InsurerCountryService {
         throw ResponseFactory.notFound(`Country with ID ${id} not found`);
 
       }
-      this.auditHelper
-        .log({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'insurerCountry',
           entityId: country.id,
           actionDesc: "VIEW",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
-          fullAfterData: country,
+          deltaData: country,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-      return await this.enrichCountryItem(country);
+          .catch((err) => console.error("Audit log failed", err));
+      } return await this.enrichCountryItem(country);
 
     } catch (error) {
       this.logger.error(
         { action: "GET_COUNTRY_ERROR", id, error: error.message },
         "Error fetching country"
       );
-      this.auditHelper
-        .log({
+      if (meta?.authorization) {
+
+        await this.auditHelper.log({
+          entityTypeId: 'insurerCountry',
+          entityId: id,
           actionDesc: "VIEW",
-          sourceService: "master-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
-          metadata: { error: error.message },
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-
+          .catch((err) => console.error("Audit log failed", err));
+      }
       throw error;
     }
   }
@@ -235,70 +251,84 @@ export class InsurerCountryService {
     searchTerm?: string,
     dropdown: boolean = false
   ) {
-    const parsedPage = page && page > 0 ? Number(page) : 0;
-    const parsedLimit = limit && limit > 0 ? Number(limit) : 0;
+    try {
+      const parsedPage = page && page > 0 ? Number(page) : 0;
+      const parsedLimit = limit && limit > 0 ? Number(limit) : 0;
 
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: "insurerCountry",
-      filters,
-      sortBy,
-      sortOrder,
-      searchTerm,
-      page: parsedPage,
-      limit: parsedLimit,
-      dropdown,
-    });
-
-    let items: any[];
-    let total: number;
-
-    if (dropdown) {
-      items = await this.repo.findAll("insurerCountry", {
-        where,
-        orderBy,
-        take,
-        skip,
-        select,
+      const { where, orderBy, take, skip, select } = buildQueryOptions({
+        entityName: "insurerCountry",
+        filters,
+        sortBy,
+        sortOrder,
+        searchTerm,
+        page: parsedPage,
+        limit: parsedLimit,
+        dropdown,
       });
-      total = items.length;
-    } else {
-      [items, total] = await this.prisma.$transaction([
-        this.prisma.insurerCountry.findMany({
+
+      let items: any[];
+      let total: number;
+
+      if (dropdown) {
+        items = await this.repo.findAll("insurerCountry", {
           where,
           orderBy,
           take,
           skip,
-        }),
-        this.prisma.insurerCountry.count({ where }),
-      ]);
-    }
+          select,
+        });
+        total = items.length;
+      } else {
+        [items, total] = await this.prisma.$transaction([
+          this.prisma.insurerCountry.findMany({
+            where,
+            orderBy,
+            take,
+            skip,
+          }),
+          this.prisma.insurerCountry.count({ where }),
+        ]);
+      }
 
-    const enrichmentResults = await Promise.allSettled(
-      items.map((country) => this.enrichCountryItem(country))
-    );
-
-    const enrichedItems = enrichmentResults
-      .filter(
-        (result): result is PromiseFulfilledResult<any> =>
-          result.status === "fulfilled"
-      )
-      .map((result) => result.value)
-      .filter(
-        (item) =>
-          !(item.gInsurerId && !item.gInsurerName) &&
-          !(item.gCountryId && !item.gCountryName)
+      const enrichmentResults = await Promise.allSettled(
+        items.map((country) => this.enrichCountryItem(country))
       );
 
-    return {
-      items: enrichedItems,
-      total,
-      currentPage: parsedPage,
-      totalPages: parsedLimit > 0 ? Math.ceil(total / parsedLimit) : 1,
-      limit: parsedLimit,
-    };
+      const enrichedItems = enrichmentResults
+        .filter(
+          (result): result is PromiseFulfilledResult<any> =>
+            result.status === "fulfilled"
+        )
+        .map((result) => result.value)
+        .filter(
+          (item) =>
+            !(item.gInsurerId && !item.gInsurerName) &&
+            !(item.gCountryId && !item.gCountryName)
+        );
+
+      return {
+        items: enrichedItems,
+        total,
+        currentPage: parsedPage,
+        totalPages: parsedLimit > 0 ? Math.ceil(total / parsedLimit) : 1,
+        limit: parsedLimit,
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_COUNTRY_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+          page,
+          limit,
+        },
+        "Error occurred while listing insurer countries"
+      );
+
+      throw error;
+    }
   }
-
-
 
   async updateCountry(id: string, dto: UpdateInsurerCountryDto, meta?: any) {
     try {
@@ -395,9 +425,10 @@ export class InsurerCountryService {
       // Fire-and-forget audit for success
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerCountry',
           entityId: id,
           actionDesc: "UPDATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
           fullBeforeData: existing,
           fullAfterData: updatedCountry,
@@ -405,6 +436,9 @@ export class InsurerCountryService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => this.logger.error({ err }, "Audit log failed"));
 
@@ -418,15 +452,19 @@ export class InsurerCountryService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerCountry',
           entityId: id,
           actionDesc: "UPDATE",
-          sourceService: "master-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
-          metadata: { error: error.message },
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
@@ -479,15 +517,19 @@ export class InsurerCountryService {
         existingCountries.map((country) =>
           this.auditHelper
             .log({
+              entityTypeId: 'insurerCountry',
               entityId: country.id,
               actionDesc: "DELETE",
-              sourceService: "master-service",
+              sourceService: "motor-insurance-svc",
               severity: "INFO",
-              fullBeforeData: country,
+              deltaData: { deletedIds: foundIds },
               requestId: meta?.requestId,
               correlationId: meta?.correlationId,
               ipAddress: meta?.ipAddress,
               userAgent: meta?.userAgent,
+              performedByName: meta?.username,
+              performedBy: meta?.createdBy,
+              eventCategory: 'DOMAIN',
             })
             .catch((err) => console.error("Audit log failed", err))
         )
@@ -504,15 +546,19 @@ export class InsurerCountryService {
         foundIds.map((id) =>
           this.auditHelper
             .log({
+              entityTypeId: 'insurerCountry',
               entityId: id,
               actionDesc: "DELETE",
-              sourceService: "master-service",
+              sourceService: "motor-insurance-svc",
               severity: "ERROR",
-              metadata: { error: error.message },
+              metadata: { error: error.message, stack: error.stack },
               requestId: meta?.requestId,
               correlationId: meta?.correlationId,
               ipAddress: meta?.ipAddress,
               userAgent: meta?.userAgent,
+              performedByName: meta?.username,
+              performedBy: meta?.createdBy,
+              eventCategory: 'DOMAIN',
             })
             .catch((err) => console.error("Audit log failed", err))
         )
@@ -521,4 +567,7 @@ export class InsurerCountryService {
       throw error;
     }
   }
+
+
+
 }

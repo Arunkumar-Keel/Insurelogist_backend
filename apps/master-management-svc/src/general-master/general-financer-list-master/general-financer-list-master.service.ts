@@ -11,42 +11,40 @@ import type { Logger } from 'pino';
 import { FileUploadService } from '@app/shared/uploads/file-upload/file-upload.service';
 @Injectable()
 export class GeneralFinancerListMasterService {
-    private readonly repo: RepositoryService;
-  private readonly PATH_KEY = 'UPLOAD_PATH_GENERAL_FINANCER';
+    private readonly PATH_KEY = 'UPLOAD_PATH_GENERAL_FINANCER';
 
     constructor(private readonly prisma: PrismaService,
+        private readonly repo: RepositoryService,
         private readonly auditHelper: AuditPublisher,
         @Inject('LOGGER') private readonly logger: Logger,
-          private readonly fileUploadService: FileUploadService,
-    ) {
-        this.repo = new RepositoryService(prisma);
+        private readonly fileUploadService: FileUploadService,
+    ) {}
+
+    private buildFinancerLogoUrl(logoFilename?: string): string | undefined {
+        return logoFilename
+            ? this.fileUploadService.buildFileUrl(this.PATH_KEY, logoFilename) ?? undefined
+            : undefined;
     }
 
-     private buildFinancerLogoUrl(logoFilename?: string): string | undefined {
-    return logoFilename 
-      ? this.fileUploadService.buildFileUrl(this.PATH_KEY, logoFilename) ?? undefined 
-      : undefined;
-  }
+    /**
+     * Transform raw DB entity to response DTO with logo URL
+     */
+    private transformToResponse(financer: GeneralFinancerList): any {
+        return {
+            id: financer?.id,
+            name: financer?.name,
+            logo: this.buildFinancerLogoUrl(financer?.logo),
+            sortOrder: financer?.sortOrder,
+            isActive: financer?.isActive as boolean,
+            isDeleted: financer?.isDeleted ?? false,
+            createdAt: financer?.createdAt as Date,
+            updatedAt: financer?.updatedAt as Date,
+        };
+    }
 
-  /**
-   * Transform raw DB entity to response DTO with logo URL
-   */
-  private transformToResponse(financer: GeneralFinancerList): any {
-    return {
-      id: financer.id,
-      name: financer.name,
-      logo: this.buildFinancerLogoUrl(financer.logo),
-      sortOrder: financer.sortOrder,
-      isActive: financer.isActive as boolean,
-      isDeleted: financer.isDeleted ?? false,
-      createdAt: financer.createdAt as Date,
-      updatedAt: financer.updatedAt as Date,
-    };
-  }
-
-   private transformListToResponse(items: GeneralFinancerList[]): any[] {
-    return items.map(item => this.transformToResponse(item));
-  }
+    private transformListToResponse(items: GeneralFinancerList[]): any[] {
+        return items.map(item => this.transformToResponse(item));
+    }
 
 
     async createGeneralFinancerListMaster(payload: { meta?: any } & CreateGeneralFinancerListDto) {
@@ -65,11 +63,11 @@ export class GeneralFinancerListMasterService {
                 return ResponseFactory.conflict(ResponseMessages.GENERALFINANCERLISTMASTER.ALREADY_EXISTS);
             }
 
-            const newFinancer :any = await this.prisma.generalFinancerList.create({
+            const newFinancer: any = await this.prisma.generalFinancerList.create({
                 data: {
                     name: dto.name,
                     sortOrder: dto.sortOrder ?? 0,
-                    logo : dto.logo ?? '',
+                    logo: dto.logo ?? '',
                     isActive: dto.isActive ?? true,
                     createdBy: meta?.createdBy,
                 },
@@ -79,19 +77,22 @@ export class GeneralFinancerListMasterService {
                 'New financer list entry created successfully'
             );
             await this.auditHelper.log({
-                // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+                entityTypeId: 'generalFinancerList',
                 entityId: newFinancer.id,
                 actionDesc: 'CREATE',
-                sourceService: 'master-service',
+                sourceService: 'master-management-svc',
                 severity: 'INFO',
-                fullAfterData: newFinancer,
+                deltaData: newFinancer,
                 requestId: meta?.requestId,
                 correlationId: meta?.correlationId,
                 ipAddress: meta?.ipAddress,
                 userAgent: meta?.userAgent,
+                performedByName: meta?.username,
+                performedBy: meta?.createdBy,
+                eventCategory: 'DOMAIN',
             }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      const test =  this.transformToResponse(newFinancer);
-      return test
+            const test = this.transformToResponse(newFinancer);
+            return test
         } catch (error) {
             this.logger.error(
                 {
@@ -103,15 +104,18 @@ export class GeneralFinancerListMasterService {
                 'Error occurred while creating financer list entry'
             );
             await this.auditHelper.log({
-                // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+                entityTypeId: 'generalFinancerList',
                 actionDesc: 'CREATE',
-                sourceService: 'master-service',
+                sourceService: 'master-management-svc',
                 severity: 'ERROR',
                 metadata: { error: error.message, stack: error.stack },
                 requestId: meta?.requestId,
                 correlationId: meta?.correlationId,
                 ipAddress: meta?.ipAddress,
                 userAgent: meta?.userAgent,
+                performedByName: meta?.username,
+                performedBy: meta?.createdBy,
+                eventCategory: 'DOMAIN',
             }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
             throw error;
 
@@ -119,15 +123,11 @@ export class GeneralFinancerListMasterService {
 
     }
 
-
-
-
-
     async getGeneralFinancerListMaster(id: string, meta?: any) {
         try {
             const financer = await this.repo.findActiveById<GeneralFinancerList>(
                 'generalFinancerList',
-                 id
+                id
             );
 
             if (!financer) {
@@ -143,19 +143,23 @@ export class GeneralFinancerListMasterService {
                 financerId: financer.id,
                 financerName: financer.name,
             }, 'Fetched financer successfully');
-            await this.auditHelper.log({
-                // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
-                entityId: financer.id,
-                actionDesc: 'VIEW',
-                sourceService: 'master-service',
-                severity: 'INFO',
-                fullAfterData: financer,
-                requestId: meta?.requestId,
-                correlationId: meta?.correlationId,
-                ipAddress: meta?.ipAddress,
-                userAgent: meta?.userAgent,
-            }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      return this.transformToResponse(financer);
+            if (meta?.authorization) {
+                await this.auditHelper.log({
+                    entityTypeId: 'generalFinancerList',
+                    entityId: financer.id,
+                    actionDesc: 'VIEW',
+                    sourceService: 'master-management-svc',
+                    severity: 'INFO',
+                    deltaData: financer,
+                    requestId: meta?.requestId,
+                    correlationId: meta?.correlationId,
+                    ipAddress: meta?.ipAddress,
+                    userAgent: meta?.userAgent,
+                    performedByName: meta?.username,
+                    performedBy: meta?.createdBy,
+                    eventCategory: 'DOMAIN',
+                }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+            } return this.transformToResponse(financer);
 
         } catch (error) {
             this.logger.error({
@@ -164,18 +168,22 @@ export class GeneralFinancerListMasterService {
                 error: error.message,
                 stack: error.stack,
             }, 'Error fetching financer details');
-            await this.auditHelper.log({
-                // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
-                actionDesc: 'VIEW',
-                sourceService: 'master-service',
-                severity: 'ERROR',
-                metadata: { error: error.message, stack: error.stack },
-                requestId: meta?.requestId,
-                correlationId: meta?.correlationId,
-                ipAddress: meta?.ipAddress,
-                userAgent: meta?.userAgent,
-            }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-            throw error;
+            if (meta?.authorization) {
+                await this.auditHelper.log({
+                    entityTypeId: 'generalFinancerList',
+                    actionDesc: 'VIEW',
+                    sourceService: 'master-management-svc',
+                    severity: 'ERROR',
+                    metadata: { error: error.message, stack: error.stack },
+                    requestId: meta?.requestId,
+                    correlationId: meta?.correlationId,
+                    ipAddress: meta?.ipAddress,
+                    userAgent: meta?.userAgent,
+                    performedByName: meta?.username,
+                    performedBy: meta?.createdBy,
+                    eventCategory: 'DOMAIN',
+                }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+            } throw error;
 
         }
     }
@@ -195,48 +203,63 @@ export class GeneralFinancerListMasterService {
         searchTerm?: string,
         dropdown: boolean = false
     ) {
-        const enforcedFilters = {
-            ...filters,
-            isDeleted: false,
-        };
+        try {
+            const enforcedFilters = {
+                ...filters,
+                isDeleted: false,
+            };
 
-        const { where, orderBy, take, skip, select } = buildQueryOptions({
-            entityName: 'financer',
-            filters: enforcedFilters,
-            sortBy,
-            sortOrder,
-            searchTerm,
-            page,
-            limit,
-            dropdown,
-            deletedField: 'isDeleted',
-        });
-
-        let items: GeneralFinancerList[] = [];
-        let total = 0;
-
-        if (dropdown && select) {
-            items = await this.repo.findAll<GeneralFinancerList>('generalFinancerList', {
-                where,
-                select,
-                orderBy,
+            const { where, orderBy, take, skip, select } = buildQueryOptions({
+                entityName: 'financer',
+                filters: enforcedFilters,
+                sortBy,
+                sortOrder,
+                searchTerm,
+                page,
+                limit,
+                dropdown,
+                deletedField: 'isDeleted',
             });
-            total = items.length;
-        } else {
-            items = await this.repo.findAll<GeneralFinancerList>('generalFinancerList', {
-                where,
-                orderBy,
-                take,
-                skip,
-            });
-            total = await this.repo.count('generalFinancerList', where);
-        }
-    const itemsWithUrls = this.transformListToResponse(items);
 
-        return {
-            items : itemsWithUrls, totalItems: total, currentPage: dropdown ? 0 : page, totalPages: dropdown ? 0 : Math.ceil(total / limit),
-        }
+            let items: GeneralFinancerList[] = [];
+            let total = 0;
 
+            if (dropdown && select) {
+                items = await this.repo.findAll<GeneralFinancerList>('generalFinancerList', {
+                    where,
+                    select,
+                    orderBy,
+                });
+                total = items.length;
+            } else {
+                items = await this.repo.findAll<GeneralFinancerList>('generalFinancerList', {
+                    where,
+                    orderBy,
+                    take,
+                    skip,
+                });
+                total = await this.repo.count('generalFinancerList', where);
+            }
+            const itemsWithUrls = this.transformListToResponse(items);
+
+            return {
+                items: itemsWithUrls, totalItems: total, currentPage: dropdown ? 0 : page, totalPages: dropdown ? 0 : Math.ceil(total / limit),
+            }
+
+        } catch (error) {
+            this.logger.error(
+                {
+                    action: "LIST_FINANCER_LIST_MASTER_ERROR",
+                    error: error.message,
+                    stack: error.stack,
+                    filters,
+                    page,
+                    limit,
+                },
+                "Error occurred while listing financer list master"
+            );
+            throw error;
+        }
     }
 
 
@@ -277,7 +300,7 @@ export class GeneralFinancerListMasterService {
                 { id },
                 {
                     name: dto.name ?? existing.name,
-                    logo : dto.logo ?? existing.logo,
+                    logo: dto.logo ?? existing.logo,
                     sortOrder: dto.sortOrder ?? existing.sortOrder,
                     isActive: dto.isActive ?? existing.isActive,
                     updatedAt: new Date(),
@@ -290,10 +313,10 @@ export class GeneralFinancerListMasterService {
                 updatedFields: dto,
             }, 'Financer updated successfully');
             await this.auditHelper.log({
-                // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+                entityTypeId: 'generalFinancerList',
                 entityId: updated.id,
                 actionDesc: 'UPDATE',
-                sourceService: 'master-service',
+                sourceService: 'master-management-svc',
                 severity: 'INFO',
                 fullBeforeData: existing,
                 fullAfterData: updated,
@@ -301,9 +324,12 @@ export class GeneralFinancerListMasterService {
                 correlationId: meta?.correlationId,
                 ipAddress: meta?.ipAddress,
                 userAgent: meta?.userAgent,
+                performedByName: meta?.username,
+                performedBy: meta?.createdBy,
+                eventCategory: 'DOMAIN',
             }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
-      return this.transformToResponse(updated);
+            return this.transformToResponse(updated);
         } catch (error) {
             this.logger.error({
                 action: 'UPDATE_GENERAL_FINANCER_ERROR',
@@ -313,15 +339,19 @@ export class GeneralFinancerListMasterService {
             }, 'Error updating financer record');
 
             await this.auditHelper.log({
-                // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+                entityTypeId: 'generalFinancerList',
+                entityId: id,
                 actionDesc: 'UPDATE',
-                sourceService: 'master-service',
+                sourceService: 'master-management-svc',
                 severity: 'ERROR',
                 metadata: { error: error.message, stack: error.stack },
                 requestId: meta?.requestId,
                 correlationId: meta?.correlationId,
                 ipAddress: meta?.ipAddress,
                 userAgent: meta?.userAgent,
+                performedByName: meta?.username,
+                performedBy: meta?.createdBy,
+                eventCategory: 'DOMAIN',
             }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
             throw error;
@@ -378,27 +408,33 @@ export class GeneralFinancerListMasterService {
             }, 'Financer(s) soft deleted successfully');
 
             await this.auditHelper.log({
-                // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+                entityTypeId: 'generalFinancerList',
                 entityId: foundIds.join(','),
                 actionDesc: 'DELETE',
-                sourceService: 'master-service',
+                sourceService: 'master-management-svc',
                 severity: 'INFO',
                 metadata: { deletedIds: foundIds },
                 requestId: meta?.requestId,
                 correlationId: meta?.correlationId,
                 ipAddress: meta?.ipAddress,
                 userAgent: meta?.userAgent,
+                performedByName: meta?.username,
+                performedBy: meta?.createdBy,
+                eventCategory: 'DOMAIN',
             }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
         } catch (error) {
             await this.auditHelper.log({
                 actionDesc: 'DELETE',
-                sourceService: 'master-service',
+                sourceService: 'master-management-svc',
                 severity: 'ERROR',
                 metadata: { error: error.message },
                 requestId: meta?.requestId,
                 correlationId: meta?.correlationId,
                 ipAddress: meta?.ipAddress,
                 userAgent: meta?.userAgent,
+                performedByName: meta?.username,
+                performedBy: meta?.createdBy,
+                eventCategory: 'DOMAIN',
             }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
             throw error;
         }

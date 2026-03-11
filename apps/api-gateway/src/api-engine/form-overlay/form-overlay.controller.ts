@@ -1,5 +1,5 @@
-import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Post, Body, Param, Put, Query, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import {
   CreateFormOverlayDto,
@@ -8,9 +8,12 @@ import {
   FormOverlayListDto,
 } from '../dtos/form-overlay.dto';
 import { FormOverlayService } from './form-overlat.service';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @ApiTags('Form Overlay')
 @Controller('reference/api-engine')
+ @ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class FormOverlayController {
   constructor(private readonly formOverlayService: FormOverlayService) {}
 

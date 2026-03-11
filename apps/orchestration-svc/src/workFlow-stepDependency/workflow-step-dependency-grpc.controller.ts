@@ -8,21 +8,21 @@ export class WorkflowStepDependencyGrpcController {
   constructor(private readonly workflowStepDependencyService: WorkflowStepDependencyService) {}
 
   @GrpcMethod('OrchestrationService', 'CreateWorkflowStepDependency')
-  async createWorkflowStepDependency(data: any) {  
+  async createWorkflowStepDependency(data: any &{meta?:any}) {  
       const workflowStepDependency = await this.workflowStepDependencyService.createWorkflowStepDependency(data);      
       return workflowStepDependency;
     } 
 
   @GrpcMethod('OrchestrationService', 'GetWorkflowStepDependency')
-  async getWorkflowStepDependency(data: { id: string }) {
-    const workflowStepDependency = await this.workflowStepDependencyService.getWorkflowStepDependency(data.id);
+  async getWorkflowStepDependency(data: { id: string;meta?:any }) {
+    const workflowStepDependency = await this.workflowStepDependencyService.getWorkflowStepDependency(data.id,data.meta);
     return  workflowStepDependency ;
   }
 
   @GrpcMethod('OrchestrationService', 'UpdateWorkflowStepDependency')
-  async updateWorkflowStepDependency(data: any) {
-    const { id, ...dto } = data;
-    const workflowStepDependency = await this.workflowStepDependencyService.updateWorkflowStepDependency(id, dto);
+  async updateWorkflowStepDependency(data: { id: string; meta?: any } & any) {
+    const { id,meta, ...dto } = data;
+    const workflowStepDependency = await this.workflowStepDependencyService.updateWorkflowStepDependency(id, dto,meta);
     return  workflowStepDependency;
   }
 
@@ -73,10 +73,10 @@ async listWorkflowStepDependencies(payload: any): Promise<{
 
 
   @GrpcMethod('OrchestrationService', 'DeleteWorkflowStepDependencies')
-  async deleteWorkflowStepDependencies(data: { ids: string[]; deleted_by?: string }) {
+  async deleteWorkflowStepDependencies(data: { ids: string[]; meta?: any }) {
     return await this.workflowStepDependencyService.deleteWorkflowStepDependencies(
       data.ids,
-      data.deleted_by,
+      data.meta,
     );
   }
 }

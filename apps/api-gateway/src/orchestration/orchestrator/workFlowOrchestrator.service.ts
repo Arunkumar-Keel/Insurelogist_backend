@@ -5,15 +5,30 @@ import { CreateWorkflowDto } from './dto/Orchestrator.dto';
 
 interface ExecuteWorkflowRequest {
   workflowCode: string;
-  insurerRegistryId?: string;
+  insurerId?: string;
   entityTypeId?: string;
   entityId?: string;
-  inputData: string; // JSON stringified
+  workFlowInPut: string; // JSON stringified
   metadata?: string; // JSON stringified
+}
+
+interface GetWorkflowCompletionRequest {
+  workflowInstanceId: string;
+}
+
+interface GetWorkflowSummaryRequest {
+  workflowInstanceId: string;
+}
+
+interface IsWorkflowCompleteRequest {
+  workflowInstanceId: string;
 }
 
 interface OrchestratorServiceGrpc {
   WorkFlowOrchestrator(data: ExecuteWorkflowRequest): Observable<any>;
+  GetWorkflowCompletion(data: GetWorkflowCompletionRequest): Observable<any>;
+  GetWorkflowSummary(data: GetWorkflowSummaryRequest): Observable<any>;
+  IsWorkflowComplete(data: IsWorkflowCompleteRequest): Observable<any>;
 }
 
 @Injectable()
@@ -30,13 +45,119 @@ export class OrchestratorService {
     // Transform DTO to gRPC request format
     const grpcRequest: ExecuteWorkflowRequest = {
       workflowCode: dto.workflowCode,
-      insurerRegistryId: dto.insurerRegistryId,
+      insurerId: dto.insurerId,
       entityTypeId: dto.entityTypeId,
       entityId: dto.entityId,
-      inputData: JSON.stringify(dto.inputData),
+      workFlowInPut: JSON.stringify(dto.workFlowInPut),
       metadata: dto.metadata ? JSON.stringify(dto.metadata) : undefined
     };
 
     return await firstValueFrom(this.grpcService.WorkFlowOrchestrator(grpcRequest));
+  }
+
+
+
+  /**
+   * Get workflow completion status
+   */
+  async getWorkflowCompletion(workflowInstanceId: string): Promise<any> {
+    const grpcRequest: GetWorkflowCompletionRequest = {
+      workflowInstanceId,
+    };
+
+    const response = await firstValueFrom(
+      this.grpcService.GetWorkflowCompletion(grpcRequest),
+    );
+
+    // Parse step details from response
+    return {
+      workflowInstanceId: response.workflowInstanceId,
+      status: response.status,
+      isComplete: response.isComplete,
+      progress: {
+        total: response.progress.total,
+        completed: response.progress.completed,
+        failed: response.progress.failed,
+        pending: response.progress.pending,
+        running: response.progress.running,
+        percentage: response.progress.percentage,
+      },
+      timing: {
+        startedAt: response.timing.startedAt,
+        completedAt: response.timing.completedAt,
+        duration: response.timing.duration,
+        estimatedCompletion: response.timing.estimatedCompletion,
+      },
+      steps: response.steps.map((step: any) => ({
+        stepCode: step.stepCode,
+        stepName: step.stepName,
+        stepOrder: step.stepOrder,
+        stepStatus: step.stepStatus,
+        startedAt: step.startedAt,
+        completedAt: step.completedAt,
+        duration: step.duration,
+        hasError: step.hasError,
+        errorMessage: step.errorMessage,
+         outputData: step.outputData ? JSON.parse(step.outputData) : null,
+      })),
+      nextAction: response.nextAction
+        ? {
+            type: response.nextAction.type,
+            message: response.nextAction.message,
+            pollAfterMs: response.nextAction.pollAfterMs,
+          }
+        : null,
+    };
+  }
+
+  /**
+   * Get workflow summary
+   */
+  async getWorkflowSummary(workflowInstanceId: string): Promise<any> {
+    const grpcRequest: GetWorkflowSummaryRequest = {
+      workflowInstanceId,
+    };
+
+    const response = await firstValueFrom(
+      this.grpcService.GetWorkflowSummary(grpcRequest),
+    );
+
+    return {
+      workflowInstanceId: response.workflowInstanceId,
+      status: response.status,
+      isComplete: response.isComplete,
+      completionPercentage: response.completionPercentage,
+      totalSteps: response.totalSteps,
+      completedSteps: response.completedSteps,
+      failedSteps: response.failedSteps,
+      pendingSteps: response.pendingSteps,
+      runningSteps: response.runningSteps,
+    };
+  }
+
+  /**
+   * Check if workflow is complete
+   */
+  async isWorkflowComplete(workflowInstanceId: string): Promise<any> {
+    const grpcRequest: IsWorkflowCompleteRequest = {
+      workflowInstanceId,
+    };
+
+    const response = await firstValueFrom(
+      this.grpcService.IsWorkflowComplete(grpcRequest),
+    );
+
+    return {
+      workflowInstanceId: response.workflowInstanceId,
+      isComplete: response.isComplete,
+      status: response.status,
+      progress: {
+        completedSteps: response.progress.completed,
+        totalSteps: response.progress.total,
+        failedSteps: response.progress.failed,
+        pendingSteps: response.progress.pending,
+        percentage: response.progress.percentage,
+      },
+    };
   }
 }

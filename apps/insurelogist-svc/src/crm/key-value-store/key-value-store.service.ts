@@ -12,12 +12,39 @@ import { KeyValueStore } from './interface/key-value-store.interface';
 
 @Injectable()
 export class KeyValueStoreService {
-  private readonly repo: RepositoryService;
   constructor(private readonly prisma: PrismaService,
+      private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {
-    this.repo = new RepositoryService(prisma);
+  ) {}
+
+   private keyvaluestoreToResponse(item: any): any {
+    return {
+      id: item?.id,
+      categoryId: item?.categoryId,
+      keyName: item?.keyName,
+      parentKeyId: item?.parentKeyId,
+      sortOrder: item?.sortOrder,
+      categoryName: item?.categoryName,
+      code: item?.code,
+      isActive: item?.isActive,
+      parentCategoryId: item?.parentCategoryId,
+      category: item?.category ? {
+        id: item?.category?.id,
+        categoryName: item?.category?.categoryName,
+        code: item?.category?.code
+      } : null,
+      parent: item?.parent ? {
+        id: item?.parent?.id,
+        keyName: item?.parent?.keyName,
+        isActive: item?.parent?.isActive
+
+      } : null,
+      createdBy: item?.createdBy,
+      updatedBy: item?.updatedBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt
+    };
   }
 
   async createKeyValueStore(payload: { meta?: any } & CreateKeyValueStoreDto) {
@@ -92,17 +119,21 @@ export class KeyValueStoreService {
         categoryId: dto.categoryId,
       }, 'key value store created successfully');
       await this.auditHelper.log({
+        entityTypeId: 'keyValueStore',
         entityId: newStore.id,
         actionDesc: 'CREATE',
-        sourceService: 'insurelogist-service',
+        sourceService: 'insurelogist-svc',
         severity: 'INFO',
-        fullAfterData: newStore,
+        deltaData: newStore,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      return newStore;
+      return this.keyvaluestoreToResponse(newStore);
     } catch (error) {
       this.logger.error({
         action: 'CREATE_KEY_VALUE_STORE_ERROR',
@@ -111,14 +142,18 @@ export class KeyValueStoreService {
         stack: error.stack,
       }, 'Error occurred while creating  key value store');
       await this.auditHelper.log({
+        entityTypeId: 'keyValueStore',
         actionDesc: 'CREATE',
-        sourceService: 'insurelogist-service',
+        sourceService: 'insurelogist-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
@@ -131,7 +166,13 @@ export class KeyValueStoreService {
       const store = await this.repo.findActiveById<KeyValueStore>(
         'keyValueStore',
         id,
+       undefined,
+        {
+          category: { select: { id: true, categoryName: true, description: true, code: true } },
+          parent: { select: { id: true, keyName: true, sortOrder: true, isActive: true } },
+        }
       );
+
 
       if (!store) {
         this.logger.warn(
@@ -143,100 +184,64 @@ export class KeyValueStoreService {
         );
       }
 
-      const category = await this.repo.findFirst<KeyValueCategory>(
-        'keyValueCategory',
-        { id: store.categoryId, isDeleted: false }
-      );
-      this.logger.info(
-        { action: 'GET_KEY_VALUE_STORE_SUCCESS', storeId: id },
-        'key value store fetched successfully',
-      );
-      if (!category) {
-        this.logger.warn(
-          { action: 'GET_KEY_VALUE_STORE', storeId: id },
-          `Category for key value store ID ${id} not found`
-        );
-        return ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND);
-      }
-      let parent: KeyValueStore | null = null;
-      if (store.parentKeyId) {
-        parent = await this.repo.findFirst<KeyValueStore>(
-          'keyValueStore',
-          { id: store.parentKeyId, isDeleted: false }
-        );
-      }
-      const result = {
-        id: store.id,
-        categoryId: store.categoryId,
-        keyName: store.keyName,
-        code: store.code,
-        parentKeyId: store.parentKeyId,
-        sortOrder: store.sortOrder,
-        isActive: store.isActive,
-        createdAt: store.createdAt?.toISOString() ?? '',
-        updatedAt: store.updatedAt?.toISOString() ?? '',
-        category: category
-          ? {
-            id: category.id,
-            categoryName: category.categoryName,
-            description: category.description ?? '',
-          }
-          : null,
-        parent: parent
-          ? {
-            id: parent.id,
-            keyName: parent.keyName,
-            sortOrder: parent.sortOrder,
-            isActive: parent.isActive,
-          }
-          : null,
-        keyValues: [],
-      };
-      await this.auditHelper.log({
-        entityId: result.id,
-        actionDesc: 'VIEW',
-        sourceService: 'insurelogist-service',
-        severity: 'INFO',
-        fullAfterData: result,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      return result
+          const result = this.keyvaluestoreToResponse(store);
+
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'keyValueStore',
+          entityId: result.id,
+          actionDesc: 'VIEW',
+          sourceService: 'insurelogist-svc',
+          severity: 'INFO',
+          deltaData: result,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      } return result
     } catch (error) {
       this.logger.error(
         { action: 'GET_KEY_VALUE_STORE_ERROR', storeId: id, error: error.message },
         'Failed to fetch key value store',
       );
-      await this.auditHelper.log({
-        actionDesc: 'VIEW',
-        sourceService: 'insurelogist-service',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      throw error;
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'keyValueStore',
+          entityId: id,
+          actionDesc: 'VIEW',
+          sourceService: 'insurelogist-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      } throw error;
     }
   }
 
 
-  async listKeyValueStoreAll(
-
-    page: number,
-    limit: number,
-    filters: Record<string, any> = {},
-    sortBy: string = 'createdAt',
-    sortOrder: 'asc' | 'desc' = 'desc',
-    searchTerm?: string,
-    dropdown: boolean = false,
-    parent?: boolean,
-  ) {
-    const parsedPage = page && page > 0 ? Number(page) : 1;
-    const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
+ async listKeyValueStoreAll(
+  page: number,
+  limit: number,
+  filters: Record<string, any> = {},
+  sortBy: string = "createdAt",
+  sortOrder: "asc" | "desc" = "desc",
+  searchTerm?: string,
+  dropdown = false,
+  parent = false,
+) {
+  try {
+    const parsedPage = page > 0 ? Number(page) : 1;
+    const parsedLimit = limit > 0 ? Number(limit) : 10;
 
     const {
       parentKeyId,
@@ -249,10 +254,7 @@ export class KeyValueStoreService {
       updatedBy,
     } = filters;
 
-    let items: any[] = [];
-    let total = 0;
-
-
+  
     if (parent) {
       if (!categoryId) {
         return {
@@ -264,12 +266,11 @@ export class KeyValueStoreService {
         };
       }
 
-      //  Find parent category for given categoryId
       const relation = await this.repo.findFirst<CategoryRelation>(
-        'categoryRelation',
+        "categoryRelation",
         {
-          childCategoryId: categoryId, isActive: true,
-          // select: { parentCategoryId: true },
+          childCategoryId: categoryId,
+          isActive: true,
         },
       );
 
@@ -283,42 +284,35 @@ export class KeyValueStoreService {
         };
       }
 
-      const parentCategoryId = relation.parentCategoryId;
-
-      //  Fetch key-value stores for parent category
-      const where: any = {
-        categoryId: parentCategoryId,
+      const where = {
+        categoryId: relation.parentCategoryId,
         isActive: true,
         isDeleted: false,
       };
 
-      //  Dropdown mode
       if (dropdown) {
         const { select } = buildQueryOptions({
-          entityName: 'KeyValueStore',
+          entityName: "KeyValueStore",
           dropdown: true,
         });
 
-        items = await this.repo.findAll('KeyValueStore', {
+        const items = await this.repo.findAll("KeyValueStore", {
           where,
           select,
           orderBy: { [sortBy]: sortOrder },
         });
 
-        total = items.length;
-
         return {
           items,
-          total,
+          total: items.length,
           currentPage: parsedPage,
-          totalPages: Math.ceil(total / parsedLimit),
+          totalPages: Math.ceil(items.length / parsedLimit),
           limit: parsedLimit,
         };
       }
 
-      //  Paginated mode
       const paginated = await this.repo.findAllPaginated<KeyValueStore>(
-        'KeyValueStore',
+        "KeyValueStore",
         {
           where,
           skip: (parsedPage - 1) * parsedLimit,
@@ -331,30 +325,8 @@ export class KeyValueStoreService {
         },
       );
 
-      const responseItems = paginated.data.map((store: any) => ({
-        id: store.id,
-        keyName: store.keyName,
-        categoryId: store.categoryId,
-        sortOrder: store.sortOrder,
-        isActive: store.isActive,
-        createdBy: store.createdBy,
-        updatedBy: store.updatedBy,
-        createdAt: store.createdAt,
-        updatedAt: store.updatedAt,
-        category: store.category
-          ? {
-            id: store.category.id,
-            categoryName: store.category.categoryName,
-            code: store.category.code,
-          }
-          : null,
-        parent: store.parent
-          ? { id: store.parent.id, keyName: store.parent.keyName }
-          : null,
-      }));
-
       return {
-        items: responseItems,
+        items: this.mapStores(paginated.data),
         total: paginated.total,
         currentPage: parsedPage,
         totalPages: Math.ceil(paginated.total / parsedLimit),
@@ -362,10 +334,10 @@ export class KeyValueStoreService {
       };
     }
 
-    //  Normal (non-parent) KeyValueStore listing
+   
     const where: any = {
-      ...(isActive === undefined ? {} : { isActive }),
-      ...(isDeleted === undefined ? { isDeleted: false } : { isDeleted }),
+      ...(isActive !== undefined ? { isActive } : {}),
+      ...(isDeleted !== undefined ? { isDeleted } : { isDeleted: false }),
       ...(categoryId ? { categoryId } : {}),
       ...(parentKeyId ? { parentKeyId } : {}),
       ...(keyName ? { keyName } : {}),
@@ -377,84 +349,100 @@ export class KeyValueStoreService {
       },
     };
 
-
-    // Search condition
     if (searchTerm) {
       where.OR = [
-        { keyName: { contains: searchTerm, mode: 'insensitive' } },
+        { keyName: { contains: searchTerm, mode: "insensitive" } },
         {
           category: {
-            categoryName: { contains: searchTerm, mode: 'insensitive' },
+            categoryName: { contains: searchTerm, mode: "insensitive" },
           },
         },
       ];
     }
 
-    //  Dropdown mode for normal flow
     if (dropdown) {
       const { select } = buildQueryOptions({
-        entityName: 'KeyValueStore',
+        entityName: "KeyValueStore",
         dropdown: true,
       });
 
-      items = await this.repo.findAll('keyValueStore', {
+      const items = await this.repo.findAll("KeyValueStore", {
         where,
         select,
         orderBy: { [sortBy]: sortOrder },
       });
-      total = items.length;
-    } else {
-      //  Paginated normal mode
-      const paginated = await this.repo.findAllPaginated<KeyValueStore>(
-        'KeyValueStore',
-        {
-          where,
-          skip: (parsedPage - 1) * parsedLimit,
-          take: parsedLimit,
-          orderBy: { [sortBy]: sortOrder },
-          include: {
-            category: { select: { id: true, categoryName: true, code: true } },
-            parent: { select: { id: true, keyName: true } },
-          },
-        },
-      );
 
-      items = paginated.data;
-      total = paginated.total;
+      return {
+        items,
+        total: items.length,
+        currentPage: parsedPage,
+        totalPages: Math.ceil(items.length / parsedLimit),
+        limit: parsedLimit,
+      };
     }
-    //  Final unified response mapping
-    const responseItems = items.map((store) => ({
-      id: store.id,
-      categoryId: store.categoryId,
-      keyName: store.keyName,
-      parentKeyId: store.parentKeyId,
-      sortOrder: store.sortOrder,
-      isActive: store.isActive,
-      createdBy: store.createdBy,
-      updatedBy: store.updatedBy,
-      createdAt: store.createdAt,
-      updatedAt: store.updatedAt,
-      category: store.category
-        ? {
+
+    const paginated = await this.repo.findAllPaginated<KeyValueStore>(
+      "KeyValueStore",
+      {
+        where,
+        skip: (parsedPage - 1) * parsedLimit,
+        take: parsedLimit,
+        orderBy: { [sortBy]: sortOrder },
+        include: {
+          category: { select: { id: true, categoryName: true, code: true } },
+          parent: { select: { id: true, keyName: true } },
+        },
+      },
+    );
+
+    return {
+      items: this.mapStores(paginated.data),
+      total: paginated.total,
+      currentPage: parsedPage,
+      totalPages: Math.ceil(paginated.total / parsedLimit),
+      limit: parsedLimit,
+    };
+  } catch (error) {
+    this.logger.error(
+      {
+        action: "LIST_KEY_VALUE_STORE_ERROR",
+        error: error.message,
+        stack: error.stack,
+        filters,
+        page,
+        limit,
+      },
+      "Error occurred while listing key value store",
+    );
+    throw error;
+  }
+}
+
+
+private mapStores(stores: any[]) {
+  return stores.map((store) => ({
+    id: store.id,
+    categoryId: store.categoryId,
+    keyName: store.keyName,
+    parentKeyId: store.parentKeyId,
+    sortOrder: store.sortOrder,
+    isActive: store.isActive,
+    createdBy: store.createdBy,
+    updatedBy: store.updatedBy,
+    createdAt: store.createdAt,
+    updatedAt: store.updatedAt,
+    category: store.category
+      ? {
           id: store.category.id,
           categoryName: store.category.categoryName,
           code: store.category.code,
         }
-        : null,
-      parent: store.parent
-        ? { id: store.parent.id, keyName: store.parent.keyName }
-        : null,
-    }));
-
-    return {
-      items: responseItems,
-      total,
-      currentPage: parsedPage,
-      totalPages: Math.ceil(total / parsedLimit),
-      limit: parsedLimit,
-    };
-  }
-
+      : null,
+    parent: store.parent
+      ? { id: store.parent.id, keyName: store.parent.keyName }
+      : null,
+  }));
+}
 
 
   async updateKeyValueStore(id: string, dto: UpdateKeyValueStoreDto, meta?: any) {
@@ -544,9 +532,10 @@ export class KeyValueStoreService {
         'Key value store updated successfully'
       );
       await this.auditHelper.log({
+        entityTypeId: 'keyValueStore',
         entityId: updated.id,
         actionDesc: 'UPDATE',
-        sourceService: 'insurelogist-service',
+        sourceService: 'insurelogist-svc',
         severity: 'INFO',
         fullBeforeData: existing,
         fullAfterData: updated,
@@ -556,21 +545,26 @@ export class KeyValueStoreService {
         userAgent: meta?.userAgent,
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
-      return updated;
+      return this.keyvaluestoreToResponse(updated);
     } catch (error) {
       this.logger.error(
         { action: 'UPDATE_KEY_VALUE_STORE_ERROR', storeId: id, error: error.message },
         'Error updating key value store'
       );
       await this.auditHelper.log({
+        entityTypeId: 'keyValueStore',
+        entityId: id,
         actionDesc: 'UPDATE',
-        sourceService: 'insurelogist-service',
+        sourceService: 'insurelogist-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
@@ -643,15 +637,19 @@ export class KeyValueStoreService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'keyValueStore',
           entityId: existingIds.join(','),
           actionDesc: 'DELETE',
-          sourceService: 'insurelogist-service',
+          sourceService: 'insurelogist-svc',
           severity: 'INFO',
-          metadata: { deletedIds: existingIds },
+          deltaData: { deletedIds: existingIds },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({
@@ -676,14 +674,19 @@ export class KeyValueStoreService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'keyValueStore',
+          entityId: Array.isArray(ids) ? ids.join(',') : ids,
           actionDesc: 'DELETE',
-          sourceService: 'insurelogist-service',
+          sourceService: 'insurelogist-svc',
           severity: 'ERROR',
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })

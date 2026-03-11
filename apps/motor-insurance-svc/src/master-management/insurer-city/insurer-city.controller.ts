@@ -26,7 +26,7 @@ export class InsurerCityController {
     limit?: number;
     gInsurerId?: string;
     iDistrictId?: string;
-    active?: boolean;
+    isActive?: boolean;
     sortBy?: string;
     sortOrder?: 'asc' | 'desc';
     searchTerm?: string;
@@ -37,15 +37,14 @@ export class InsurerCityController {
       limit = 10,
       gInsurerId,
       iDistrictId,
-      active,
+      isActive,
       sortBy = 'createdAt',
       sortOrder = 'desc',
       searchTerm,
       dropdown = false,
     } = payload;
 
-    const filters = { gInsurerId, iDistrictId, active };
-
+    const filters = { gInsurerId, iDistrictId, isActive };
     const result = await this.insurerCityService.listCity(
       page,
       limit,
