@@ -39,6 +39,7 @@ export interface StandardQuoteResponse {
   insurerName: string | null;
   logo: string | null;
   quoteNumber: string | null;
+  
   riskDetails: Record<string, any>;
   policyDetails: Record<string, any>;
   premium: Record<string, any>;

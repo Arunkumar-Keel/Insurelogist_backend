@@ -15,8 +15,6 @@ export function resolveMotorContractDetails(
   const tpExpiry = contextData?.tpExpiryDate;
   const odExpiry = contextData?.odExpiryDate;
   const isNew = businessKeyName === "New Business";
-  const isRollover = businessKeyName === "Rollover"; // or however rollover is keyed
-
   // New Business — always starts today
   if (isNew) {
     // Two-wheeler new: 5yr TP
