@@ -50,6 +50,19 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       message = exception.message;
       errors = this.extractErrorDetails(exception.getResponse());
     } 
+    // Handle Prisma Execptions
+    else if (
+      exception && 
+      typeof exception === 'object' && 
+      'code' in exception && 
+      'meta' in exception && 
+      (exception as any).constructor?.name === 'PrismaClientKnownRequestError'
+    ) {
+      const prismaMapped = this.mapPrismaError(exception as any);
+      status = prismaMapped.status;
+      message = prismaMapped.message;
+      errors = [{ code: (exception as any).code, message }];
+    }
     // Handle generic Error
     else if (exception instanceof Error) {
       const errorInfo = this.parseErrorMessage(exception.message);
@@ -125,8 +138,33 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     return [];
   }
 
+  private mapPrismaError(error: any): { status: number, message: string } {
+    switch (error.code) {
+      case 'P2002':
+        return { 
+          status: HttpStatus.CONFLICT, 
+          message: `Unique constraint failed on the fields: ${(error.meta?.target as string[])?.join(', ') || 'unknown'}` 
+        };
+      case 'P2025':
+        return { 
+          status: HttpStatus.NOT_FOUND, 
+          message: 'Record to update/delete not found or is inactive' 
+        };
+      case 'P2003':
+        return { 
+          status: HttpStatus.BAD_REQUEST, 
+          message: `Foreign key constraint failed on the field: ${error.meta?.field_name || 'unknown'}` 
+        };
+      default:
+        return { 
+          status: HttpStatus.INTERNAL_SERVER_ERROR, 
+          message: 'Database relationship constraint error' 
+        };
+    }
+  }
+
   private parseErrorMessage(errorMessage: string): { status: number; message: string; errors: ErrorDetail[] } {
-    // Normalize gRPC style message if present
+    // Normalize gRPC style message if present (e.g., "5 NOT_FOUND: User does not exist")
     const match = errorMessage.match(/^(\d+)\s+([A-Z_]+):\s+(.+)$/);
 
     if (match) {
@@ -144,11 +182,27 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       };
     }
 
+    // Try text-matching standard raw Error string content to recover
+    const lowerMessage = errorMessage.toLowerCase();
+    let status = HttpStatus.INTERNAL_SERVER_ERROR;
+    let code = 'INTERNAL_ERROR';
+
+    if (lowerMessage.includes('not found') || lowerMessage.includes('does not exist')) {
+      status = HttpStatus.NOT_FOUND;
+      code = 'NOT_FOUND';
+    } else if (lowerMessage.includes('already exists') || lowerMessage.includes('duplicate')) {
+      status = HttpStatus.CONFLICT;
+      code = 'ALREADY_EXISTS';
+    } else if (lowerMessage.includes('invalid') || lowerMessage.includes('validation')) {
+      status = HttpStatus.BAD_REQUEST;
+      code = 'BAD_REQUEST';
+    }
+
     return {
-      status: HttpStatus.INTERNAL_SERVER_ERROR,
+      status,
       message: errorMessage,
       errors: [{
-        code: 'INTERNAL_ERROR',
+        code,
         message: errorMessage
       }]
     };
