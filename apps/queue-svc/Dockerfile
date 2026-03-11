@@ -13,7 +13,7 @@ COPY nest-cli.json ./
 COPY tsconfig.json ./
 # COPY apps/audit-svc/prisma ./prisma
 
-COPY apps/queue-svc/package.json ./apps/queue-svc/
+# COPY apps/queue-svc/package.json ./apps/queue-svc/
 COPY apps/queue-svc/tsconfig.app.json ./apps/queue-svc/
 
 RUN pnpm install

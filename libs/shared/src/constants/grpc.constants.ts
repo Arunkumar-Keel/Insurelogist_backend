@@ -35,9 +35,9 @@ export const GRPC_CLIENT_OPTIONS = {
       {
         name: [{}],
         retryPolicy: {
-          maxAttempts: 4,
-          initialBackoff: "0.1s",
-          maxBackoff: "1s",
+          maxAttempts: 5,
+          initialBackoff: "1s",
+          maxBackoff: "5s",
           backoffMultiplier: 2,
           retryableStatusCodes: [
             "UNAVAILABLE",
