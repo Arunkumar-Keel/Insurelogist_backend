@@ -131,83 +131,97 @@ export function buildStandardQuoteResponse(
   motor: MotorEnrichmentContext,
 ): StandardQuoteResponse {
   const { insurerMaster, previousInsurerMaster, makeMaster, modelMaster,
-    variantMaster, variant, coverCode, businessKeyName,
+    variantMaster, variant, policyTypeKeyName, businessKeyName,
     riskType, cpaYear } = motor;
   const toNum = (val: any): number => { const n = Number(val); return isNaN(n) ? 0 : n; };
 
-  // Everything comes from mappedOutput — no hardcoded paths
-  const quoteNumber   = mappedOutput?.ProposalNumber || mappedOutput?.QuotationNo || null;
-  const ncbPercent    = mappedOutput?.NCBPercent ?? mappedOutput?.ncbamount ?? null;
-  const ncbAmount     = toNum(mappedOutput?.ncbamount ?? 0);
+  // Safe nested accessor — never throws
+  const d = mappedOutput?.Data ?? {};
 
-  const odPremium      = toNum(mappedOutput?.NetODPremium ?? 0);
-  const tpPremium      = toNum(mappedOutput?.NetTPPremium ?? 0);
-  const basicODPremium = toNum(mappedOutput?.basicODPremium ?? odPremium);
+  // quoteNumber
+  const quoteNumber =
+    mappedOutput?.QuotationNo ||
+    mappedOutput?.ProposalNumber ||
+    d?.quote_id ||
+    null;
+
+  // NCB — flat mapped keys first, then nested Data fallback
+  const ncbPercent = mappedOutput?.NCBPercent ?? d?.NCB_percentage ?? null;
+  const ncbAmount = toNum(mappedOutput?.ncbamount ?? d?.No_Claim_Bonus ?? 0);
+
+  // Premium — flat mapped keys first (FG), then nested Data fallback (Chola until mappings fixed)
+  const odPremium = toNum(mappedOutput?.NetODPremium ?? d?.Own_Damage_Premium_after_Discount ?? 0);
+  const tpPremium = toNum(mappedOutput?.NetTPPremium ?? d?.Basic_Third_Party_Premium ?? 0);
+  const basicODPremium = toNum(mappedOutput?.basicODPremium ?? d?.Basic_Own_Damage_CNG_Elec_Non_Elec ?? odPremium);
   const basicTPPremium = toNum(mappedOutput?.basicTPPremium ?? tpPremium);
-  const grossODPremium = toNum(mappedOutput?.GrossODPremium ?? odPremium);
+  const grossODPremium = toNum(mappedOutput?.GrossODPremium ?? d?.Own_Damage ?? odPremium);
   const grossTPPremium = toNum(mappedOutput?.GrossTPPremium ?? tpPremium);
-  const addonPremium   = toNum(mappedOutput?.AddonPremium ?? 0);
+  const addonPremium = toNum(mappedOutput?.AddonPremium ?? 0);
   const discountAmount = toNum(mappedOutput?.DiscountAmount ?? 0);
-  const sgst           = toNum(mappedOutput?.SGST ?? 0);
-  const cgst           = toNum(mappedOutput?.CGST ?? 0);
-  const igst           = toNum(mappedOutput?.IGST ?? 0);
-  const totalTax       = sgst + cgst + igst;
-  const totalPremium   = toNum(mappedOutput?.TotalPremium ?? 0);
-  const makeName    = makeMaster?.name ?? makeMaster?.make?.name ?? null;
-  const modelName   = modelMaster?.name ?? modelMaster?.model?.name ?? null;
+  const sgst = toNum(mappedOutput?.SGST ?? 0);
+  const cgst = toNum(mappedOutput?.CGST ?? 0);
+  const igst = toNum(mappedOutput?.IGST ?? d?.GST ?? 0);
+  const totalTax = toNum(mappedOutput?.totalTax ?? (sgst + cgst + igst));
+  // const totalPremium   = toNum(mappedOutput?.TotalPremium      ?? d?.Total_Premium ?? 0);
+  const totalPremium = (() => {
+    const mapped = toNum(mappedOutput?.TotalPremium ?? d?.Total_Premium ?? 0);
+    if (mapped > 0) return mapped;
+    // FG fallback — compute from gross premiums + tax
+    const computed = grossODPremium + grossTPPremium + sgst + cgst + igst + addonPremium;
+    return computed > 0 ? computed : 0;
+  })();
+  console.log(mappedOutput, "idvvv")
+  // IDV
+  const rawIdv =
+    (mappedOutput?.IDVofthevehicle || 0) > 0
+      ? mappedOutput.IDVofthevehicle
+      : mappedOutput?.GetQuoteResult?.Root?.Policy?.VehicleIDV ?? contextData?.IDV ?? 0;
+  const recommendedIdv = toNum(rawIdv);
+  const lowerIdv = recommendedIdv > 0 ? Math.round(recommendedIdv * 0.85) : 0;
+  const higherIdv = recommendedIdv > 0 ? Math.round(recommendedIdv * 1.15) : 0;
+  const selectedIdv = toNum(contextData?.IDV ?? recommendedIdv);
+
+  // Names
+  const makeName = makeMaster?.name ?? makeMaster?.make?.name ?? null;
+  const modelName = modelMaster?.name ?? modelMaster?.model?.name ?? null;
   const variantName = variantMaster?.name ?? variantMaster?.variant?.name ?? variant?.variant?.variantName ?? null;
-// const recommendedIdv = toNum(
-//   mappedOutput?.IDVofthevehicle ??
-//   mappedOutput?.GetQuoteResult?.Root?.Policy?.VehicleIDV ??
-//   0
-// );
-const rawIdv =
-  (mappedOutput?.IDVofthevehicle || 0) > 0
-    ? mappedOutput.IDVofthevehicle
-    : mappedOutput?.GetQuoteResult?.Root?.Policy?.VehicleIDV ?? 0;
 
-const recommendedIdv = toNum(rawIdv);
-const lowerIdv  = recommendedIdv > 0 ? Math.round(recommendedIdv * 0.85) : 0;
-const higherIdv = recommendedIdv > 0 ? Math.round(recommendedIdv * 1.15) : 0;
-
-
-const selectedIdv = toNum(contextData?.IDV ?? recommendedIdv);
   return {
     insurerName: mappedOutput?.insurerName ?? insurerMaster?.name ?? null,
     logo: mappedOutput?.insurerLogo ?? insurerMaster?.logo ?? null,
     quoteNumber,
     riskDetails: {
-      registrationNo:       resolvedData.registrationNo,
-      make:                 { id: resolvedData.makeId, name: makeName },
-      model:                { id: resolvedData.modelId, name: modelName },
-      variant:              { id: resolvedData.variantId, name: variantName },
-      fuelType:             variantMaster?.fuelType,
-      cubicCapacity:        resolvedData.CubicCapacity,
-      seatingCapacity:      resolvedData.SeatingCapacity,
-      carryingCapacity:     resolvedData.CarryingCapacity,
-      bodyType:             resolvedData.bodyType,
-      manufactureYear:      resolvedData.manufactureYear,
-      registrationDate:     resolvedData.registrationDate,
-      engineNumber:         resolvedData.engineNumber,
-      chassisNumber:        resolvedData.chassisNumber,
-      previousPolicNumber:  resolvedData.previousPolicyNumber,
-      previousInsurerName:  previousInsurerMaster?.name ?? null,
+      registrationNo: resolvedData.registrationNo,
+      make: { id: resolvedData.makeId, name: makeName },
+      model: { id: resolvedData.modelId, name: modelName },
+      variant: { id: resolvedData.variantId, name: variantName },
+      fuelType: variantMaster?.fuelType,
+      cubicCapacity: resolvedData.CubicCapacity,
+      seatingCapacity: resolvedData.SeatingCapacity,
+      carryingCapacity: resolvedData.CarryingCapacity,
+      bodyType: resolvedData.bodyType,
+      manufactureYear: resolvedData.manufactureYear,
+      registrationDate: resolvedData.registrationDate,
+      engineNumber: resolvedData.engineNumber,
+      chassisNumber: resolvedData.chassisNumber,
+      previousPolicNumber: resolvedData.previousPolicyNumber,
+      previousInsurerName: previousInsurerMaster?.name ?? null,
     },
     policyDetails: {
-      businessType:           businessKeyName ?? null,
-      policyType:             coverCode ?? null,
-      riskType:               riskType ?? null,
-      policyStartDate:        resolvedData.PolicyStartDate ?? null,
-      policyEndDate:          resolvedData.PolicyEndDate ?? null,
+      businessType: businessKeyName ?? null,
+      policyType: policyTypeKeyName ?? null,
+      riskType: riskType ?? null,
+      policyStartDate: resolvedData.PolicyStartDate ?? null,
+      policyEndDate: resolvedData.PolicyEndDate ?? null,
       previousPolicyStartDate: resolvedData.PreviousPolStartDt ?? null,
-      previousPolicyEndDate:  resolvedData.PreviousPolExpDt ?? null,
-      lowerIdv:       lowerIdv,
-      higherIdv:      higherIdv,
-      recommendedIdv: recommendedIdv,
-      selectedIdv:    selectedIdv,
+      previousPolicyEndDate: resolvedData.PreviousPolExpDt ?? null,
+      lowerIdv,
+      higherIdv,
+      recommendedIdv,
+      selectedIdv,
       ncbPercent,
       ncbAmount,
-      cpaYear:    cpaYear ?? null,
+      cpaYear: cpaYear ?? null,
     },
     premium: {
       netODPremium: odPremium,

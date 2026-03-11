@@ -76,11 +76,17 @@ export class TransformService {
       ...(workflowInstance?.contextData ?? {}),
       ...internalData,  // internalData wins on conflict
     };
-    console.log(JSON.stringify(contextData, null, 2), "internalDatainternalData")
+    const makeId = contextData?.makeId ?? contextData?.vaahanData?.mMakeId;
+const modelId = contextData?.modelId ?? contextData?.vaahanData?.mModelId;
+
+if (makeId || modelId) {
+  console.log(JSON.stringify(contextData, null, 2), "internalDatainternalData");
+}
+    
     /* ---- Insurer Registry ---- */
     const insurer = await this.getInsurerRegistry(mappings.iRegistryId);
     const gInsurerId: string = insurer?.insurerRegistry?.gInsurerId;
-
+    
     /* ---- Category-specific enrichment ---- */
     // Extend this switch for health, life, etc.
     const productCategory = contextData?.productCategory ?? mappings?.productCategory;
@@ -97,6 +103,7 @@ export class TransformService {
       resolvedData = buildMotorResolvedData(contextData, motorCtx);
 
     }
+  
     /* ---- Array configs ---- */
     const arrayConfigs: ArrayConfig[] = mappings.arrayConfigs || [];
     for (const cfg of arrayConfigs) {
@@ -121,9 +128,10 @@ export class TransformService {
       "MAPPING",
       directionItem.id,
     );
+  
     if (isSafeError(mappingRes) || !(mappingRes as any).items?.length) return mappingRes;
     const mappingResTyped = mappingRes as { items: FieldMapping[] };
-
+  
     /* ---- Field dictionaries ---- */
     const mappingsWithFieldId = mappingResTyped.items.filter((item) => item.fieldId);
     const fieldDicts: FieldDictionary[] = (
@@ -155,7 +163,6 @@ export class TransformService {
         console.log(`[ARRAY MAPPING] Result:`, JSON.stringify(result, null, 2));
       }
     }
-
     const mappingContext = mappings.dataDirection === "response"
       ? { ...resolvedData, ...contextData, gInsurerId }  // contextData has  merged from internalData
       : { ...resolvedData, ...contextData, gInsurerId };

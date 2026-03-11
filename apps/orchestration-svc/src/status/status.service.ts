@@ -950,14 +950,26 @@ async getStatus(instanceId: string, meta: any) {
     try {
       // Step 1: Fetch workflow instance
       const workflowInstance = await this.repo.findFirst<any>(
-        'workflowInstance',
-        { id, isDeleted: false },
-        undefined,
-        {
-          workflowDefinition: true,
-          entityType: true,
+      'workflowInstance',
+      { id, isDeleted: false },
+      undefined,
+      {
+        workflowDefinition: {
+          include: {
+            steps: {
+              where: { isActive: true, isDeleted: false },
+              include: {
+                dependents: {
+                  where: { isActive: true, isDeleted: false },
+                },
+              },
+            },
+          },
         },
-      );
+        entityType: true,
+      },
+    );
+
       if (!workflowInstance) {
         this.logger.warn({ instanceId: id, meta }, 'Workflow instance not found');
 
@@ -1175,6 +1187,130 @@ async getStatus(instanceId: string, meta: any) {
   //     return ResponseFactory.internalError('Failed to build workflow result');
   //   }
   // }
+// private buildSuccessResponse(
+//   workflowInstance: any,
+//   stepInstances: any[],
+//   includeStepDetails: boolean,
+//   includeContextData: boolean,
+// ): GetWorkflowResultResponse {
+//   try {
+//     const businessData = this.extractBusinessData(workflowInstance.contextData);
+
+//     // ── Completed step outputs — always included regardless of includeStepDetails ──
+//     // Each completed step that has outputData is collected, ordered by stepOrder.
+//     // This gives the caller all quote/result payloads without needing includeStepDetails=true.
+//     const completedStepOutputs = stepInstances
+//       .filter((si) => si.stepStatus === 'completed' && si.outputData !== null && si.outputData !== undefined)
+//       .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))
+//       .map((si) => ({
+//         stepCode:    si.step?.stepCode   ?? null,
+//         stepName:    si.step?.stepName   ?? null,
+//         stepOrder:   si.step?.stepOrder  ?? null,
+//         completedAt: si.completedAt      ?? null,
+//         outputData:  si.outputData,                // raw object — consumer can parse as needed
+//       }));
+
+//     const response: GetWorkflowResultResponse = {
+//       workflowInstanceId: workflowInstance.id,
+//       workflowStatus:     workflowInstance.workflowStatus,
+
+//       // ✅ Top-level completed outputs — always present
+//       completedStepOutputs,
+
+//       resultData: {
+//         businessData: includeContextData
+//           ? businessData
+//           : this.sanitizeBusinessData(businessData),
+//         entityType: workflowInstance.entityType?.name,
+//         entityId:   workflowInstance.entityId,
+//       },
+//       metadata: this.buildMetadata(workflowInstance),
+//     };
+
+//     // Full step details only when explicitly requested
+//     if (includeStepDetails) {
+//       response.stepResults = this.mapStepResults(stepInstances);
+//     }
+
+//     return response;
+//   } catch (error) {
+//     this.logger.error(
+//       { workflowInstanceId: workflowInstance.id, error: error.message },
+//       'Failed to build success response',
+//     );
+//     return ResponseFactory.internalError('Failed to build workflow result');
+//   }
+// }
+//   /**
+//    * Builds error response with failure details
+//    */
+//  private buildErrorResponse(
+//     workflowInstance: any,
+//     stepInstances: any[],
+//     includeStepDetails: boolean,
+//   ): GetWorkflowResultResponse {
+//     try {
+//       const failedStep = stepInstances.find(
+//         (step) => step.stepStatus === 'failed',
+//       );
+
+//       const errorDetails = this.buildErrorDetails(workflowInstance, failedStep);
+
+//       // ✅ Include completed step outputs even on failed workflows
+//       // e.g. FG_QUOTE_API_CALL completed but CHOLA_IDV_CALC failed —
+//       // the FG quote result should still be returned to the caller
+//       // const completedStepOutputs = stepInstances
+//       //   .filter(
+//       //     (si) =>
+//       //       si.stepStatus === 'completed' &&
+//       //       si.outputData !== null &&
+//       //       si.outputData !== undefined,
+//       //   )
+//       //   .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))
+//       //   .map((si) => ({
+//       //     stepCode:    si.step?.stepCode  ?? null,
+//       //     stepName:    si.step?.stepName  ?? null,
+//       //     stepOrder:   si.step?.stepOrder ?? null,
+//       //     completedAt: si.completedAt     ?? null,
+//       //     outputData:  si.outputData,
+//       //   }));
+// const completedStepOutputs = stepInstances
+//   .filter((si) => si.stepStatus === 'completed' && si.outputData != null)
+//   .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))
+//   .map((si) => {
+//   const stepCode = si.step?.stepCode ?? null;
+//   const rawStepOutput = workflowInstance?.contextData?.stepOutputs?.[stepCode] ?? null;
+//   return {
+//     stepCode,
+//     stepName:    si.step?.stepName  ?? null,
+//     stepOrder:   si.step?.stepOrder ?? null,
+//     completedAt: si.completedAt     ?? null,
+//     outputData:  si.outputData,
+//     rawData:     rawStepOutput?.raw ?? null,
+//   };
+// });
+//       const response: GetWorkflowResultResponse = {
+//         workflowInstanceId:   workflowInstance.id,
+//         workflowStatus:       workflowInstance.workflowStatus,
+//         error:                errorDetails,
+//         // ✅ Partial results from steps that succeeded before the failure
+//         completedStepOutputs,
+//         metadata:             this.buildMetadata(workflowInstance),
+//       };
+
+//       if (includeStepDetails) {
+//         response.stepResults = this.mapStepResults(stepInstances);
+//       }
+
+//       return response;
+//     } catch (error) {
+//       this.logger.error(
+//         { workflowInstanceId: workflowInstance.id, error: error.message },
+//         'Failed to build error response',
+//       );
+//       return ResponseFactory.internalError('Failed to build workflow error details');
+//     }
+//   }
 private buildSuccessResponse(
   workflowInstance: any,
   stepInstances: any[],
@@ -1184,27 +1320,34 @@ private buildSuccessResponse(
   try {
     const businessData = this.extractBusinessData(workflowInstance.contextData);
 
-    // ── Completed step outputs — always included regardless of includeStepDetails ──
-    // Each completed step that has outputData is collected, ordered by stepOrder.
-    // This gives the caller all quote/result payloads without needing includeStepDetails=true.
+    // ── Terminal steps = steps that no other step depends on ──
+    const allSteps = workflowInstance.workflowDefinition?.steps ?? [];
+    const terminalStepCodes = new Set(
+      allSteps
+        .filter((s: any) => (s.dependents ?? []).length === 0)
+        .map((s: any) => s.stepCode)
+    );
+
+    // ── Only include terminal step outputs ──
     const completedStepOutputs = stepInstances
-      .filter((si) => si.stepStatus === 'completed' && si.outputData !== null && si.outputData !== undefined)
+      .filter((si) =>
+        si.stepStatus === 'completed' &&
+        si.outputData != null &&
+        terminalStepCodes.has(si.step?.stepCode)
+      )
       .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))
       .map((si) => ({
-        stepCode:    si.step?.stepCode   ?? null,
-        stepName:    si.step?.stepName   ?? null,
-        stepOrder:   si.step?.stepOrder  ?? null,
-        completedAt: si.completedAt      ?? null,
-        outputData:  si.outputData,                // raw object — consumer can parse as needed
+        stepCode:    si.step?.stepCode  ?? null,
+        stepName:    si.step?.stepName  ?? null,
+        stepOrder:   si.step?.stepOrder ?? null,
+        completedAt: si.completedAt     ?? null,
+        outputData:  si.outputData,
       }));
 
     const response: GetWorkflowResultResponse = {
       workflowInstanceId: workflowInstance.id,
       workflowStatus:     workflowInstance.workflowStatus,
-
-      // ✅ Top-level completed outputs — always present
       completedStepOutputs,
-
       resultData: {
         businessData: includeContextData
           ? businessData
@@ -1215,7 +1358,6 @@ private buildSuccessResponse(
       metadata: this.buildMetadata(workflowInstance),
     };
 
-    // Full step details only when explicitly requested
     if (includeStepDetails) {
       response.stepResults = this.mapStepResults(stepInstances);
     }
@@ -1229,77 +1371,60 @@ private buildSuccessResponse(
     return ResponseFactory.internalError('Failed to build workflow result');
   }
 }
-  /**
-   * Builds error response with failure details
-   */
- private buildErrorResponse(
-    workflowInstance: any,
-    stepInstances: any[],
-    includeStepDetails: boolean,
-  ): GetWorkflowResultResponse {
-    try {
-      const failedStep = stepInstances.find(
-        (step) => step.stepStatus === 'failed',
-      );
 
-      const errorDetails = this.buildErrorDetails(workflowInstance, failedStep);
+private buildErrorResponse(
+  workflowInstance: any,
+  stepInstances: any[],
+  includeStepDetails: boolean,
+): GetWorkflowResultResponse {
+  try {
+    const failedStep = stepInstances.find((step) => step.stepStatus === 'failed');
+    const errorDetails = this.buildErrorDetails(workflowInstance, failedStep);
 
-      // ✅ Include completed step outputs even on failed workflows
-      // e.g. FG_QUOTE_API_CALL completed but CHOLA_IDV_CALC failed —
-      // the FG quote result should still be returned to the caller
-      // const completedStepOutputs = stepInstances
-      //   .filter(
-      //     (si) =>
-      //       si.stepStatus === 'completed' &&
-      //       si.outputData !== null &&
-      //       si.outputData !== undefined,
-      //   )
-      //   .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))
-      //   .map((si) => ({
-      //     stepCode:    si.step?.stepCode  ?? null,
-      //     stepName:    si.step?.stepName  ?? null,
-      //     stepOrder:   si.step?.stepOrder ?? null,
-      //     completedAt: si.completedAt     ?? null,
-      //     outputData:  si.outputData,
-      //   }));
-const completedStepOutputs = stepInstances
-  .filter((si) => si.stepStatus === 'completed' && si.outputData != null)
-  .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))
-  .map((si) => {
-  const stepCode = si.step?.stepCode ?? null;
-  const rawStepOutput = workflowInstance?.contextData?.stepOutputs?.[stepCode] ?? null;
-  return {
-    stepCode,
-    stepName:    si.step?.stepName  ?? null,
-    stepOrder:   si.step?.stepOrder ?? null,
-    completedAt: si.completedAt     ?? null,
-    outputData:  si.outputData,
-    rawData:     rawStepOutput?.raw ?? null,
-  };
-});
-      const response: GetWorkflowResultResponse = {
-        workflowInstanceId:   workflowInstance.id,
-        workflowStatus:       workflowInstance.workflowStatus,
-        error:                errorDetails,
-        // ✅ Partial results from steps that succeeded before the failure
-        completedStepOutputs,
-        metadata:             this.buildMetadata(workflowInstance),
-      };
+    // ── Terminal steps only ──
+    const allSteps = workflowInstance.workflowDefinition?.steps ?? [];
+    const terminalStepCodes = new Set(
+      allSteps
+        .filter((s: any) => (s.dependents ?? []).length === 0)
+        .map((s: any) => s.stepCode)
+    );
 
-      if (includeStepDetails) {
-        response.stepResults = this.mapStepResults(stepInstances);
-      }
+    const completedStepOutputs = stepInstances
+      .filter((si) =>
+        si.stepStatus === 'completed' &&
+        si.outputData != null &&
+        terminalStepCodes.has(si.step?.stepCode)
+      )
+      .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))
+      .map((si) => ({
+        stepCode:    si.step?.stepCode  ?? null,
+        stepName:    si.step?.stepName  ?? null,
+        stepOrder:   si.step?.stepOrder ?? null,
+        completedAt: si.completedAt     ?? null,
+        outputData:  si.outputData,
+      }));
 
-      return response;
-    } catch (error) {
-      this.logger.error(
-        { workflowInstanceId: workflowInstance.id, error: error.message },
-        'Failed to build error response',
-      );
-      return ResponseFactory.internalError('Failed to build workflow error details');
+    const response: GetWorkflowResultResponse = {
+      workflowInstanceId:  workflowInstance.id,
+      workflowStatus:      workflowInstance.workflowStatus,
+      error:               errorDetails,
+      completedStepOutputs,
+      metadata:            this.buildMetadata(workflowInstance),
+    };
+
+    if (includeStepDetails) {
+      response.stepResults = this.mapStepResults(stepInstances);
     }
-  }
 
+    return response;
+  } catch (error) {
+    this.logger.error(
+      { workflowInstanceId: workflowInstance.id, error: error.message },
+      'Failed to build error response',
+    );
+    return ResponseFactory.internalError('Failed to build workflow error details');
+  }
+}
   /**
    * Extracts business data from contextData
    */

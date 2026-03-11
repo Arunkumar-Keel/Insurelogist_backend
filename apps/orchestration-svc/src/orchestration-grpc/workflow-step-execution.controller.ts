@@ -153,15 +153,15 @@ export class WorkflowStepExecutionController {
   /**
    * Get workflow result
    */
-  @GrpcMethod('OrchestrationService', 'GetWorkflowResult')
-  async getWorkflowResult(
-    request: GetWorkflowResultRequest,
-  ): Promise<GetWorkflowResultResponseGrpc> {
-    this.logger.debug('gRPC method invoked: GetWorkflowResult', {
-      workflowInstanceId: request.workflowInstanceId,
-    });
-    return this.workflowStepExecutionService.getWorkflowResult(request);
-  }
+  // @GrpcMethod('OrchestrationService', 'GetWorkflowResult')
+  // async getWorkflowResult(
+  //   request: GetWorkflowResultRequest,
+  // ): Promise<GetWorkflowResultResponseGrpc> {
+  //   this.logger.debug('gRPC method invoked: GetWorkflowResult', {
+  //     workflowInstanceId: request.workflowInstanceId,
+  //   });
+  //   return this.workflowStepExecutionService.getWorkflowResult(request);
+  // }
 
   /**
    * Get workflow step result
