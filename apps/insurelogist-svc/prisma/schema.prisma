@@ -285,7 +285,7 @@ model RcVehicle {
 
   @@index([registrationNo])
   @@index([mRtoId])
-  @@index([gPrevInsuranceId])  
+  @@index([gPrevInsuranceId])
   @@index([gFincancerId])
   @@index([mMakeId])
   @@index([mModelId])
@@ -401,4 +401,23 @@ model Lead {
   @@index([pospId, pospType])
   @@index([statusId, createdAt])
   @@map("leads")
+}
+
+model Page {
+  id          String    @id @default(uuid())
+  pageName    String
+  pageCode    String
+  description String?
+  isActive    Boolean   @default(true) @map("is_active")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
+  createdBy   String?   @map("created_by")
+  updatedBy   String?   @map("updated_by")
+  deletedBy   String?   @map("deleted_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  @@index([isActive])
+  @@index([isDeleted])
+  @@map("pages")
 }
