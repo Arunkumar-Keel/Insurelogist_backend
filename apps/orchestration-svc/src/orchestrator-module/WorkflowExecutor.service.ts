@@ -726,43 +726,84 @@ const stepInstances = await Promise.all(
   /**
    * Create step instance in database
    */
-  private async createStepInstance(
-    workflowInstanceId: string,
-    workflowStepId: string
-  ) {
-    try {
-      const stepInstance = await this.prisma.workflowStepInstance.create({
+  // private async createStepInstance(
+  //   workflowInstanceId: string,
+  //   workflowStepId: string
+  // ) {
+  //   try {
+  //     const stepInstance = await this.prisma.workflowStepInstance.create({
+  //       data: {
+  //         workflowInstanceId,
+  //         workflowStepId,
+  //         stepStatus: "pending",
+  //         retryCount: 0,
+  //         startedAt: new Date()
+  //       }
+  //     });
+  //     return stepInstance;
+  //   } catch (error) {
+  //     this.logger.error('Failed to create step instance', {
+  //       workflowInstanceId,
+  //       workflowStepId,
+  //       error: error.message
+  //     });
+  //     throw error;
+  //   }
+  // }
+ private async createStepInstance(
+  workflowInstanceId: string,
+  workflowStepId: string
+) {
+  try {
+    const existing = await this.prisma.workflowStepInstance.findFirst({
+      where: { workflowInstanceId, workflowStepId },
+    });
+
+    if (existing) {
+      // Reset for re-execution on resume
+      return await this.prisma.workflowStepInstance.update({
+        where: { id: existing.id },
         data: {
           workflowInstanceId,
-          workflowStepId,
-          stepStatus: "pending",
-          retryCount: 0,
-          startedAt: new Date()
-        }
+        workflowStepId,
+        stepStatus: 'pending',
+        retryCount: 0,
+        startedAt:  new Date(),
+        },
       });
-      return stepInstance;
-    } catch (error) {
-      this.logger.error('Failed to create step instance', {
+    }
+
+    return await this.prisma.workflowStepInstance.create({
+      data: {
         workflowInstanceId,
         workflowStepId,
-        error: error.message
-      });
-      throw error;
-    }
+        stepStatus: 'pending',
+        retryCount: 0,
+        startedAt:  new Date(),
+      },
+    });
+  } catch (error) {
+    this.logger.error('Failed to create/update step instance', {
+      workflowInstanceId,
+      workflowStepId,
+      error: error.message,
+    });
+    throw error;
   }
- 
+}
   /**
    * Update step instance with result
    */
   private async updateStepInstance(stepInstanceId: string, result: any) {
   try {
 
-    const isSuccess = result.success && result?.metadata?.statusCode < 400;
+ const isSuccess = result.success === true && 
+      (result?.metadata?.statusCode == null || result?.metadata?.statusCode < 400);
 
     await this.prisma.workflowStepInstance.update({
       where: { id: stepInstanceId },
       data: {
-        stepStatus: isSuccess ? 'completed' : 'failed',
+        stepStatus:   isSuccess ? 'completed' : 'failed',
         outputData: result.outputData ?? undefined,
         errorMessage: !isSuccess ? result?.outputData?.message : null,
         completedAt: new Date()
