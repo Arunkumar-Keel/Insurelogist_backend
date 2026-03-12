@@ -54,6 +54,6 @@ import { VaahanModule } from "../handlers/vaahan-fetch-handler/vaahan.module";
     WorkflowPublisher,
     WorkflowCompletionService,
   ],
-  exports: [WorkflowOrchestratorService, WorkflowCompletionService],
+  exports: [WorkflowOrchestratorService, WorkflowCompletionService,WorkflowExecutorService],
 })
 export class WorkflowOrchestratorModule {}

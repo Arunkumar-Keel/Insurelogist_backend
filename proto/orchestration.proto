@@ -1017,6 +1017,7 @@ message WorkflowPauseRequest{
   string pausedBy=2;
   optional string pausedReason=3;
   RequestMetadata meta = 4;
+  int32 IDV=5;
 
 }
 

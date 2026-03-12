@@ -103,14 +103,14 @@ export class WorkflowStepExecutionController {
   /**
    * Pause workflow
    */
-  @GrpcMethod('OrchestrationService', 'WorkflowPause')
-  async workflowPause(request: WorkflowPause): Promise<WorkflowPauseResponse> {
-    this.logger.debug('gRPC method invoked: WorkflowPause', {
-      workflowInstanceId: request.id,
-    });
+  // @GrpcMethod('OrchestrationService', 'WorkflowPause')
+  // async workflowPause(request: WorkflowPause): Promise<WorkflowPauseResponse> {
+  //   this.logger.debug('gRPC method invoked: WorkflowPause', {
+  //     workflowInstanceId: request.id,
+  //   });
 
-    return this.workflowStepExecutionService.pauseWorkflow(request);
-  }
+  //   return this.workflowStepExecutionService.pauseWorkflow(request);
+  // }
 
   /**
    * Resume workflow
