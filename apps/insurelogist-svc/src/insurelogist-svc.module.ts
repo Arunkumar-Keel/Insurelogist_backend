@@ -7,6 +7,7 @@ import { PrismaModule } from './prisma-service/prisma.module';
 import { RcModule } from './rc/rc.module';
 import { GrpcHealthModule } from '@app/shared/health-check/health-check.module';
 import { ConfigService } from '@nestjs/config';
+import { PageModule } from './page/page.module';
 
 
 @Module({
@@ -26,6 +27,7 @@ import { ConfigService } from '@nestjs/config';
         // initialDelayMs: config.get<number>("GRPC_INITIAL_DELAY"),
       }),
     }),
+    PageModule,
   ],
   controllers: [InsurelogistSvcController],
   providers: [InsurelogistSvcService],

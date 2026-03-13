@@ -29,7 +29,7 @@ async function bootstrap() {
   const origins =
     rawOrigins && rawOrigins.trim().length > 0
       ? rawOrigins.split(",").map((o) => o.trim())
-      : ["http://localhost:3001"];
+      : ["http://localhost:3000"];
 
   app.enableCors({
     origin: origins,
@@ -78,7 +78,7 @@ async function bootstrap() {
     ],
   });
 
-  const port = configService.get<number>("PORT") ?? 3001;
+  const port = configService.get<number>("PORT") ?? 3000;
 
   SwaggerDocumentationConfig.setupSwagger(app, configService);
 
