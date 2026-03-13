@@ -403,6 +403,10 @@ LEAD: {
   RTO:{
         CREATESUCCESS : 'RTO Created Successfully',
         ALREADY_EXISTS:'RTO Registration No already Exist'
+  },
+
+  Page:{
+        ALREADY_EXISTS: 'page already exists.',
 
   }
 
