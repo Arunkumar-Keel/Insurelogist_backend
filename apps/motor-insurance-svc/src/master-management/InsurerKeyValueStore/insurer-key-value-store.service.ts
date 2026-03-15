@@ -367,11 +367,14 @@ export class InsuranceKeyValueStoreService {
   }
 
   async getPolicy(baseKvsId: string, gInsurerId?: string) {
+          console.log(baseKvsId,gInsurerId,"'bhhhbbhjnnjnj")
+
     try {
       const store = await this.repo.findFirst("insurerKeyValueStore", {
         baseKvsId,
         gInsurerId,
       });
+      console.log(store,"jnnjnj")
       if (!store) {
         this.logger.warn(
           { action: "GET_KEY_VALUE_STORE", baseKvsId, gInsurerId },
@@ -387,7 +390,6 @@ export class InsuranceKeyValueStoreService {
       if (enriched.iKeyValueCategory === null) {
         throw ResponseFactory.notFound(`Category for policyTypeId ${baseKvsId} not found or deleted`);
       }
-
       return enriched;
     } catch (error) {
       throw error
