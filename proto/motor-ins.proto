@@ -1062,6 +1062,11 @@ message InsVariant {
   string gInsurerName = 24;
   string mVariantName = 25;
   string iFuelTypeCode=26;
+   int32 mengineCapacity = 27;
+  int32 mseatCapacity = 28;
+  int32 mcarryingCapacity = 29;
+  int32 mwheels = 30;
+  int32 mlaunchYear = 31;
   
 }
 message InsVariantResponse { InsVariant variant = 1; }
