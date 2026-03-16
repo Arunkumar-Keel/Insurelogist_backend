@@ -56,19 +56,19 @@ export class MotorEnrichmentService {
     /* ---- Previous Insurer ---- */
     let previousInsurerMaster: any = null;
 
-    const isRollover =
-      contextData?.rollOver === "Y" ||
-      contextData?.RollOver === "Y" ||
-      contextData?.PreviousInsDtls?.RollOver === "Y";
+    // const isRollover =
+    //   contextData?.rollOver === "Y" ||
+    //   contextData?.RollOver === "Y" ||
+    //   contextData?.PreviousInsDtls?.RollOver === "Y";
 
-    if (isRollover && contextData?.prevInsurerId) {
-      const res = await safeCall(
-        () => this.getPreviousInsurer(contextData.prevInsurerId),
-        "PREV_INSURER",
-        contextData.prevInsurerId,
-      );
-      if (!isSafeError(res)) previousInsurerMaster = res;
-    }
+    // if (isRollover && contextData?.prevInsurerId) {
+    //   const res = await safeCall(
+    //     () => this.getPreviousInsurer(contextData.prevInsurerId),
+    //     "PREV_INSURER",
+    //     contextData.prevInsurerId,
+    //   );
+    //   if (!isSafeError(res)) previousInsurerMaster = res;
+    // }
     console.log(contextData?.ncbId,"contextData?.ncbId")
    const NCB_PROGRESSION: Record<number, number> = {
   0: 20,
@@ -250,7 +250,7 @@ console.log(`[NCB] lastYearNCB=${lastYearNCB} → ncbPercent=${ncbPercent}`);
       vehicleTypeCode,
       vehicleclass,
       bodytypecode,
-      contractType,
+      // contractType,
       riskType,
       cpaYear,
       policyDates,

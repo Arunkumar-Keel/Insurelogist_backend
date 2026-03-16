@@ -50,6 +50,7 @@ export class ApiOperationController {
 
   @GrpcMethod('ApiEngineService', 'getApiSchemaResponse')
   async getApiSchemaResponse(payload: { responseSchemaId: string; apiCategoryId: string }) {
+    console.log(payload,"responseSchemaId")
     const { responseSchemaId, apiCategoryId } = payload;
     const apiOperation = await this.apiOperationService.getApiOperationResponseSchema(responseSchemaId, apiCategoryId);
      if (!apiOperation) {
