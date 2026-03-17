@@ -14,7 +14,7 @@ export interface MotorEnrichmentContext {
   vehicleTypeCode: string | null;
   vehicleclass: string | null;
   bodytypecode: string | null;
-  contractType: string | undefined;
+  // contractType: string | undefined;
   riskType: string | undefined;
   cpaYear: number | undefined;
   policyDates: PolicyDates | undefined;

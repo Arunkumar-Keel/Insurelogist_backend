@@ -216,7 +216,6 @@ if (apiEndpoint.apiRegistryId) {
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
         );
-
       return {
         success: true,
         outputData: transformedResponse,

@@ -1200,11 +1200,6 @@ message GetRcVehicleResponse {
   string rtoCodeExternal = 8;
   string stateCode = 9;
   string stateName = 10;
-
-  string mMakeName = 11;
-  string mModelName = 12;
-  string mVariantName = 13;
-
   string makeNameVahan = 14;
   string modelNameVahan = 15;
   string bodyTypeDescription = 16;
@@ -1241,9 +1236,18 @@ message GetRcVehicleResponse {
   string mModelId = 54;
   string mVariantId = 55;
   string mRtoId=56;
+  variant variant=57;
+  variant rto =58;
+  variant model=59;
+  variant make=60;
+
+
 }
 
-
+message variant{
+  string id=1;
+  string name=2;
+}
 
 message ExecuteStepRequest {
   string workflow_instance_id = 1;

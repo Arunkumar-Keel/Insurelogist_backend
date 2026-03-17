@@ -4,18 +4,14 @@ import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynami
 import { DataTransformerService } from "@app/shared/data-transformers/data-tranformer.service";
 import { ValidationHandler } from "../validation-handler/validation.handler";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
-import { MotorEnrichmentContext } from "./types/motor.types";
 import { ArrayConfig, ResolvedData } from "./types/transform.types";
 import { FieldDictionary, FieldMapping } from "./types/mapping.types";
 import { buildNestedOverlay, reorderByOverlay } from "./common/schema-overlay.util";
 import { isSafeError, safeCall } from "./common/safe-call.util";
 import { resolveArrayField } from "./common/array-resolver.util";
 import { DataDirectionService } from "./common/data-direction.service";
-import { buildMotorResolvedData } from "./motor/motor-resolver.service";
-import { buildStandardQuoteResponse } from "./motor/motor-standard-response.service";
 import { MotorEnrichmentService } from "./motor/motor-enrichment.service";
 import { ArrayMappingHandler } from "../transform/array-mapping.handler";
-
 
 
 @Injectable()
@@ -51,9 +47,24 @@ export class TransformService {
   private getFieldMapping = (iRegistryId: string, apiCategoryId: string, dataDirectionId: string) =>
     this.grpc.verify("api_engine", "getFieldMap", { iRegistryId, apiCategoryId, dataDirectionId }, "getFieldMapping", { returnData: true });
 
-  private getSchemaResponse = (requestSchemaId: string, apiCategoryId: string) =>
-    this.grpc.verify("api_engine", "getApiSchema", { requestSchemaId, apiCategoryId }, "apiOperation", { returnData: true });
-
+  private fetchApiSchema = (schemaId: string, apiCategoryId: string, direction: "request" | "response") => {
+    if (direction === "response") {
+      return this.grpc.verify(
+        "api_engine",
+        "getApiSchemaResponse",
+        { responseSchemaId: schemaId, apiCategoryId },
+        "apiOperation",
+        { returnData: true }
+      );
+    }
+    return this.grpc.verify(
+      "api_engine",
+      "getApiSchema",
+      { requestSchemaId: schemaId, apiCategoryId },
+      "apiOperation",
+      { returnData: true }
+    );
+  };
   private getSchemaOverlay = (baseSchemaId: string, iRegistryId: string) =>
     this.grpc.verify("api_engine", "GetSchemaOverlayTransform", { baseSchemaId, iRegistryId }, "schemaOverlay", { returnData: true });
 
@@ -76,34 +87,57 @@ export class TransformService {
       ...(workflowInstance?.contextData ?? {}),
       ...internalData,  // internalData wins on conflict
     };
-    const makeId = contextData?.makeId ?? contextData?.vaahanData?.mMakeId;
-const modelId = contextData?.modelId ?? contextData?.vaahanData?.mModelId;
-
-if (makeId || modelId) {
-  console.log(JSON.stringify(contextData, null, 2), "internalDatainternalData");
-}
-    
+   
     /* ---- Insurer Registry ---- */
     const insurer = await this.getInsurerRegistry(mappings.iRegistryId);
     const gInsurerId: string = insurer?.insurerRegistry?.gInsurerId;
-    
+
     /* ---- Category-specific enrichment ---- */
     // Extend this switch for health, life, etc.
     const productCategory = contextData?.productCategory ?? mappings?.productCategory;
     const isMotor = productCategory === "motor";
+  if (isMotor) {
+  // Motor-specific IDs
+  const makeId = contextData?.makeId ?? contextData?.vaahanData?.mMakeId;
+  const modelId = contextData?.modelId ?? contextData?.vaahanData?.mModelId;
+  const rtoId = contextData?.rtoId ?? contextData?.vaahanData?.mRtoId;
+  const variantId = contextData?.variantId ?? contextData?.vaahanData?.mVariantId;
+
+  if (makeId) contextData.makeId = makeId;
+  if (modelId) contextData.modelId = modelId;
+  if (rtoId) contextData.rtoId = rtoId;
+  if (variantId) contextData.variantId = variantId;
+
+  console.log(JSON.stringify(contextData, null, 2), "Motor internalData");
+
+  // Fetch insurer key-value mappings
+  const getKvs = (baseKvsId: string) =>
+    this.grpc.verify(
+      "motor_insurer",
+      "GetInsurerKeyValueByPolicy",
+      { baseKvsId, gInsurerId },
+      "kvs",
+      { returnData: true }
+    );
+
+  const [businessRes, policyTypeRes, subProductRes] = await Promise.all([
+    contextData.businessTypeId ? getKvs(contextData.businessTypeId) : null,
+    contextData.policyTypeId ? getKvs(contextData.policyTypeId) : null,
+    contextData.subProductId ? getKvs(contextData.subProductId) : null,
+  ]);
+
+  contextData.businessKeyName = businessRes?.keyName ?? null;
+  contextData.cover = (policyTypeRes as any)?.code ?? null;
+  contextData.vehicleTypeCode = subProductRes?.code ?? null;
+  contextData.policyTypeKeyName = (policyTypeRes as any)?.keyName ?? null;
+  contextData.subProductKeyName = (subProductRes as any)?.keyName ?? null;
+  console.log(contextData.subProductKeyName,"subProductKeyName")
+  contextData.ncbId = contextData.ncbId ?? null; 
+}
     let resolvedData: ResolvedData = { ...contextData };
-    let motorCtx: MotorEnrichmentContext | null = null;
 
-    if (isMotor) {
-      motorCtx =
-        await this.motorEnrichmentService.buildMotorEnrichment(
-          contextData,
-          gInsurerId,
-        );
-      resolvedData = buildMotorResolvedData(contextData, motorCtx);
+   
 
-    }
-  
     /* ---- Array configs ---- */
     const arrayConfigs: ArrayConfig[] = mappings.arrayConfigs || [];
     for (const cfg of arrayConfigs) {
@@ -128,10 +162,10 @@ if (makeId || modelId) {
       "MAPPING",
       directionItem.id,
     );
-  
+
     if (isSafeError(mappingRes) || !(mappingRes as any).items?.length) return mappingRes;
     const mappingResTyped = mappingRes as { items: FieldMapping[] };
-  
+
     /* ---- Field dictionaries ---- */
     const mappingsWithFieldId = mappingResTyped.items.filter((item) => item.fieldId);
     const fieldDicts: FieldDictionary[] = (
@@ -142,15 +176,15 @@ if (makeId || modelId) {
       )
     ).filter((f) => f && !isSafeError(f)) as FieldDictionary[];
 
-     /* ============================================================
-       NEW: SEPARATE SCALAR AND ARRAY MAPPINGS
-       Process array mappings BEFORE scalar mappings
-    ============================================================ */
+    /* ============================================================
+      NEW: SEPARATE SCALAR AND ARRAY MAPPINGS
+      Process array mappings BEFORE scalar mappings
+   ============================================================ */
     const scalarMappings = mappingResTyped.items.filter((m) => !m.isArrayMapping);
-    const arrayMappings = mappingResTyped.items.filter((m) => m.isArrayMapping); 
+    const arrayMappings = mappingResTyped.items.filter((m) => m.isArrayMapping);
 
 
-       // NEW: Process array mappings first using STATIC method
+    // NEW: Process array mappings first using STATIC method
     console.log(`[TRANSFORM] Processing ${arrayMappings.length} array mappings`);
     for (const arrayMapping of arrayMappings) {
       console.log(`[ARRAY MAPPING] Processing: ${arrayMapping.externalFieldPath}`);
@@ -164,7 +198,7 @@ if (makeId || modelId) {
       }
     }
     const mappingContext = mappings.dataDirection === "response"
-      ? { ...resolvedData, ...contextData, gInsurerId }  // contextData has  merged from internalData
+      ? { ...resolvedData, ...contextData, gInsurerId }  
       : { ...resolvedData, ...contextData, gInsurerId };
     const mappedOutput = await this.mappingHandler.applyMappings(
       mappingContext,
@@ -172,36 +206,8 @@ if (makeId || modelId) {
       fieldDicts,
     );
 
-    //   /* ---- Response direction: return standard quote ---- */
-    //   if (mappings.dataDirection === "response" && isMotor && motorCtx) {
-    //       const status   = mappedOutput?.Status;
-    // const errMsg   = mappedOutput?.ErrorMessage;
-    // const isFailed = typeof status === "string" &&
-    //   ["fail", "failure", "error"].includes(status.trim().toLowerCase());
-
-    // if (isFailed) {
-    //   return {
-    //     success: false,
-    //     error: {
-    //       status:  status.trim(),
-    //       message: errMsg ?? "Insurer API returned a failure response",
-    //     },
-    //   };
-    // }
-    //     const standardResponse = buildStandardQuoteResponse(
-    //       mappedOutput,
-    //       resolvedData,
-    //       contextData,
-    //       motorCtx,
-    //     );
-    //     // console.log("STANDARD QUOTE RESPONSE:\n", JSON.stringify(standardResponse, null, 2));
-    //     return standardResponse;
-    //   }
-
-    //   // For non-motor response or any other category response — return raw mapped output
-    //   if (mappings.dataDirection === "response") {
-    //     return mappedOutput;
-    //   }
+    
+  
     if (mappings.dataDirection === "response") {
 
 
@@ -226,69 +232,46 @@ if (makeId || modelId) {
           console.log("contextData patched with IDV values:", idvPatch);
         }
       }
+    }
+   
+    /* ---- Request direction: apply schema overlay + validation ---- */
+    let output = mappedOutput;
+    if (mappings.dataDirection === "request") {
+      const schemaIdToFetch = mappings.requestSchemaId;
 
-      // ---- Motor response: check for failure then build standard quote ----
-      if (isMotor && motorCtx) {
-        const status = mappedOutput?.Status;
-        const errMsg = mappedOutput?.ErrorMessage;
-        const isFailed = typeof status === "string" &&
-          ["fail", "failure", "error"].includes(status.trim().toLowerCase());
+      const schemaRes = await safeCall(
+        () => this.fetchApiSchema(schemaIdToFetch, mappings.apiCategoryId, mappings.dataDirection),
+        "SCHEMA",
+        schemaIdToFetch
+      );
+      if (isSafeError(schemaRes)) return schemaRes;
 
-        if (isFailed) {
-          return {
-            success: false,
-            error: {
-              status: status.trim(),
-              message: errMsg ?? "Insurer API returned a failure response",
-            },
-          };
-        }
+      const schemaOverlayRes = await safeCall(
+        () => this.getSchemaOverlay(schemaRes.requestSchemaId!, mappings.iRegistryId),
+        "SCHEMA_OVERLAY",
+        schemaRes.requestSchemaId,
+      ) as any;
 
-        const standardResponse = buildStandardQuoteResponse(
-          mappedOutput,
-          resolvedData,
-          contextData,
-          motorCtx,
-        );
-        return standardResponse;
+      const overlayRaw = schemaOverlayRes?.overlaySchema;
+      const overlayParsed = typeof overlayRaw === "string" ? JSON.parse(overlayRaw) : overlayRaw;
+
+      if (overlayParsed?.order) {
+        const nestedOrder = buildNestedOverlay(overlayParsed.order);
+        output = reorderByOverlay(output, nestedOrder);
       }
 
-      // Non-motor response — return raw mapped output
-      return mappedOutput;
-    }
+      const resolvedSchemaId = schemaRes.requestSchemaId || mappings.requestSchemaId;
+      const schema = await safeCall(() => this.getSchema(resolvedSchemaId), "SCHEMA", resolvedSchemaId) as any;
+      if (isSafeError(schema)) return schema;
 
-    /* ---- Request direction: apply schema overlay + validation ---- */
-    const schemaRes = await safeCall(
-      () => this.getSchemaResponse(mappings.requestSchemaId, mappings.apiCategoryId),
-      "SCHEMA",
-      mappings.requestSchemaId,
-    ) as any;
-    if (isSafeError(schemaRes)) return schemaRes;
-
-    const schemaOverlayRes = await safeCall(
-      () => this.getSchemaOverlay(schemaRes.requestSchemaId!, mappings.iRegistryId),
-      "SCHEMA_OVERLAY",
-      schemaRes.requestSchemaId,
-    ) as any;
-
-    const overlayRaw = schemaOverlayRes?.overlaySchema;
-    const overlayParsed = typeof overlayRaw === "string" ? JSON.parse(overlayRaw) : overlayRaw;
-
-    let output = mappedOutput;
-    if (overlayParsed?.order) {
-      const nestedOrder = buildNestedOverlay(overlayParsed.order);
-      output = reorderByOverlay(output, nestedOrder);
-    }
-
-    const schemaId = schemaRes.requestSchemaId || mappings.requestSchemaId;
-    const schema = await safeCall(() => this.getSchema(schemaId), "SCHEMA", schemaId) as any;
-    if (isSafeError(schema)) return schema;
-
-    if (schema?.jsonSchema && typeof schema.jsonSchema === "string") {
-      schema.jsonSchema = JSON.parse(schema.jsonSchema);
+      if (schema?.jsonSchema && typeof schema.jsonSchema === "string") {
+        schema.jsonSchema = JSON.parse(schema.jsonSchema);
+      }
     }
 
     console.log("FINAL REQUEST OUTPUT:\n", JSON.stringify(output, null, 2));
     return output;
   }
+
+ 
 }

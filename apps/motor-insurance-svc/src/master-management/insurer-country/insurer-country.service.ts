@@ -82,7 +82,101 @@ export class InsurerCountryService {
       gCountryName,
     };
   }
+private async enrichRcVehicle(vehicle: any) {
 
+  let make;
+  let model;
+  let variant;
+  let rto;
+
+  try {
+    const makeRes = await this.grpcValidator.verify(
+      "masters",
+      "GetMotorMake",
+      { id: vehicle.mMakeId },
+      "motor make",
+      { returnData: true }
+    );
+
+    make = makeRes
+      ? { id: vehicle.mMakeId, name: makeRes.name }
+      : null;
+
+  } catch (error) {
+    this.logger.warn(
+      { mMakeId: vehicle.mMakeId, error: error.message },
+      "Failed to fetch make"
+    );
+  }
+
+  try {
+    const modelRes = await this.grpcValidator.verify(
+      "masters",
+      "GetMotorModel",
+      { id: vehicle.mModelId },
+      "motor model",
+      { returnData: true }
+    );
+
+    model = modelRes
+      ? { id: vehicle.mModelId, name: modelRes.name }
+      : null;
+
+  } catch (error) {
+    this.logger.warn(
+      { mModelId: vehicle.mModelId, error: error.message },
+      "Failed to fetch model"
+    );
+  }
+
+  try {
+    const variantRes = await this.grpcValidator.verify(
+      "masters",
+      "GetMotorVariant",
+      { id: vehicle.mVariantId },
+      "motor variant",
+      { returnData: true }
+    );
+
+    variant = variantRes
+      ? { id: vehicle.mVariantId, name: variantRes.name }
+      : null;
+
+  } catch (error) {
+    this.logger.warn(
+      { mVariantId: vehicle.mVariantId, error: error.message },
+      "Failed to fetch variant"
+    );
+  }
+
+  try {
+    const rtoRes = await this.grpcValidator.verify(
+      "masters",
+      "GetMotorRto",
+      { id: vehicle.mRtoId },
+      "motor rto",
+      { returnData: true }
+    );
+
+    rto = rtoRes
+      ? { id: vehicle.mRtoId, name: rtoRes.name }
+      : null;
+
+  } catch (error) {
+    this.logger.warn(
+      { mRtoId: vehicle.mRtoId, error: error.message },
+      "Failed to fetch rto"
+    );
+  }
+
+  return {
+    ...vehicle,
+    make,
+    model,
+    variant,
+    rto
+  };
+}
   async createCountry(payload: { meta?: any } & CreateInsurerCountryDto) {
     const { meta, ...dto } = payload;
     try {
