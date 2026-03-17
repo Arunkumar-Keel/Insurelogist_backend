@@ -75,7 +75,28 @@ const workflowInstanceId =
         apiOperation.apiEndpointId,
       );
 
-      // Step 4: Resolve protocol and auth type
+      if(apiEndpoint.apiRegistryId !== apiOperation.apiRegistryId) {
+        this.logger.error("API registry ID mismatch between operation and endpoint", {
+          apiOperationId: apiOperation.id,  
+          apiEndpointId: apiEndpoint.id,
+          operationRegistryId: apiOperation.apiRegistryId,
+          endpointRegistryId: apiEndpoint.apiRegistryId,
+        });
+      }
+
+let apiRegistryData :  any;
+
+if (apiEndpoint.apiRegistryId) {
+  apiRegistryData = await this.grpcValidation.verify(
+    "api_engine",
+    "GetApiRegistry",
+    { id: apiEndpoint.apiRegistryId },
+    "API registry",
+    { returnData: true },
+  );
+}
+
+    // Step 4: Resolve protocol and auth type
       const protocolName = await this.resolveKeyValueName(
         apiOperation.protocolId,
       );
@@ -94,7 +115,8 @@ const workflowInstanceId =
           apiOperation?.apiRegistry?.iRegistryId,
           apiOperation.apiCategoryId,
           apiOperation.requestSchemaId ?? "",
-          workflowInstanceId
+          workflowInstanceId,
+          apiRegistryData.gSubProductId 
         );
 
 
@@ -159,7 +181,8 @@ const workflowInstanceId =
           insurerRegistryId,
           apiOperation.apiCategoryId,
           apiOperation.responseSchemaId ?? "",
-          workflowInstanceId
+          workflowInstanceId,
+          apiRegistryData?.gSubProductId
         );
 
     
