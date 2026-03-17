@@ -238,6 +238,7 @@ export class HttpClientService {
     }
   }
 
+
   private async makeRequest(
     endpoint: ApiEndpointConfig,
     operation: ApiOperationConfig,
@@ -247,6 +248,19 @@ export class HttpClientService {
     authTypeName?: string,
   ): Promise<HttpResponse> {
     const protocol = (protocolName || "rest").toLowerCase();
+
+    //  NEW: detect XML request
+    const isXmlRequest = operation.reqTemplate && !operation.soapAction;
+
+    if (protocol === "rest" && isXmlRequest) {
+      return this.executeXmlRequest(
+        endpoint,
+        operation,
+        data,
+        retryPolicy,
+        authTypeName,
+      );
+    }
 
     switch (protocol) {
       case "rest":
@@ -278,6 +292,74 @@ export class HttpClientService {
     }
   }
 
+  private async executeXmlRequest(
+    endpoint: ApiEndpointConfig,
+    operation: ApiOperationConfig,
+    data: Record<string, any>,
+    retryPolicy?: RetryPolicyConfig,
+    authTypeName?: string,
+  ): Promise<HttpResponse> {
+
+    const axios = require("axios");
+    const startTime = Date.now();
+
+    this.logger.debug("Processing REST XML request", {
+      url: endpoint.endpointUrl,
+    });
+
+    //  Clean template
+    //  Ensure template exists
+    if (!operation.reqTemplate) {
+      throw new Error(`reqTemplate is required for XML request: ${operation.operationCode}`);
+    }
+
+    // Clean template
+    const template = this.cleanTemplate(operation.reqTemplate);
+
+    //  Build XML body
+    const xmlBody = template.includes("{{XmlContent}}")
+      ? template.replace(
+        "{{XmlContent}}",
+        this.buildXmlContentFromData(data)
+      )
+      : template;
+
+    // Build headers
+    const headers = await this.buildHeaders(endpoint, operation);
+
+    headers["Content-Type"] = "application/xml";
+
+    this.logger.debug("XML Request Prepared", {
+      xmlLength: xmlBody.length,
+    });
+
+    try {
+      const response = await axios.post(endpoint.endpointUrl, xmlBody, {
+        headers,
+        timeout: endpoint.timeoutMs || 30000,
+        validateStatus: () => true,
+      });
+
+      //  Parse XML response → JSON
+      let parsedResponse: any;
+
+      try {
+        parsedResponse = this.xmlParser.parse(response.data);
+      } catch {
+        parsedResponse = response.data;
+      }
+
+      return {
+        statusCode: response.status,
+        headers: response.headers || {},
+        body: parsedResponse,
+        duration: Date.now() - startTime,
+      };
+
+    } catch (error) {
+      this.handleRequestError(error, 0);
+    }
+  }
   private async executeRestRequest(
     endpoint: ApiEndpointConfig,
     operation: ApiOperationConfig,
@@ -304,7 +386,7 @@ export class HttpClientService {
       ResponseFactory.badRequest(`Invalid HTTP method: ${method}`);
     }
 
-     // ═══════════════════════════════════════════════════════════════
+    // ═══════════════════════════════════════════════════════════════
     // HYBRID AUTH HANDLING
     // ═══════════════════════════════════════════════════════════════
     const authType = (authTypeName || "").toLowerCase();
@@ -317,12 +399,12 @@ export class HttpClientService {
       this.logger.debug("Using RSA/AES hybrid authentication", {
         url,
         method,
-        authConfigId: endpoint.authConfig?.authConfigId 
+        authConfigId: endpoint.authConfig?.authConfigId
       });
 
       try {
         // Get authConfigId from endpoint
-        const authConfigId : any = endpoint.authConfig?.authConfigId
+        const authConfigId: any = endpoint.authConfig?.authConfigId
         if (!authConfigId) {
           ResponseFactory.validationError(
             [{ code: "AUTH_CONFIG_MISSING", message: "Auth config ID is required for hybrid auth" }],
@@ -331,7 +413,7 @@ export class HttpClientService {
         }
 
         // Encrypt request using HybridAuthService
-        const { headers: authHeaders, encryptedPayload } = 
+        const { headers: authHeaders, encryptedPayload } =
           await this.hybridAuthService.getAuthHeaders(authConfigId, data);
 
         // Use encrypted headers and payload
@@ -399,7 +481,7 @@ export class HttpClientService {
           },
         );
 
-      const response = await axios(config);
+        const response = await axios(config);
 
         // ✅ Handle 401 — clear cache and retry once with fresh token
         if (response.status === 401) {
@@ -464,7 +546,7 @@ export class HttpClientService {
           retryCount,
         };
 
-       
+
       } catch (error) {
         lastError = error;
         retryCount = attempt;
