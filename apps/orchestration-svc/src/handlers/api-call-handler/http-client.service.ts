@@ -1401,28 +1401,45 @@ export class HttpClientService {
   // console.log(headers,"headersssss")
   //     return headers;
   //   }
-  private async buildHeaders(
-    endpoint: ApiEndpointConfig,
-    operation: ApiOperationConfig,
-  ): Promise<Record<string, string>> {
+private async buildHeaders(
+  endpoint: ApiEndpointConfig,
+  operation: ApiOperationConfig,
+): Promise<Record<string, string>> {
 
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-      ...(operation.headersConfig || {}),
-    };
+  let parsedHeaders: Record<string, string> = {};
 
-    const authHeaders = await this.getAuthToken(endpoint);
+if (operation.headersConfig) {
+  if (typeof operation.headersConfig === "string") {
+    let temp = JSON.parse(operation.headersConfig);
 
-    if (authHeaders) {
-      Object.assign(headers, authHeaders);
+    // if still string → parse again
+    if (typeof temp === "string") {
+      temp = JSON.parse(temp);
     }
 
-    this.logger.debug("Final request headers", {
-      headerKeys: Object.keys(headers),
-    });
-
-    return headers;
+    parsedHeaders = temp;
+  } else {
+    parsedHeaders = operation.headersConfig;
   }
+}
+
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...parsedHeaders, 
+  };
+
+  const authHeaders = await this.getAuthToken(endpoint);
+
+  if (authHeaders) {
+    Object.assign(headers, authHeaders);
+  }
+
+  this.logger.debug("Final request headers", {
+    headerKeys: Object.keys(headers),
+  });
+
+  return headers;
+}
   private tokenCache = new Map<
     string,
     { token: string; expiresAt: number; headerName: string }
