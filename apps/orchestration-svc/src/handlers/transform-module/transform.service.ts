@@ -48,7 +48,7 @@ export class TransformService {
   iRegistryId: string,
   apiCategoryId: string,
   dataDirectionId: string,
-  gSubProductId?: string, // optional
+  gSubProductId?: string, 
 ) =>
   this.grpc.verify(
     "api_engine",
@@ -62,6 +62,7 @@ export class TransformService {
     "getFieldMapping",
     { returnData: true }
   );
+
   private fetchApiSchema = (schemaId: string, apiCategoryId: string, direction: "request" | "response") => {
     if (direction === "response") {
       return this.grpc.verify(
@@ -80,6 +81,7 @@ export class TransformService {
       { returnData: true }
     );
   };
+
   private getSchemaOverlay = (baseSchemaId: string, iRegistryId: string) =>
     this.grpc.verify("api_engine", "GetSchemaOverlayTransform", { baseSchemaId, iRegistryId }, "schemaOverlay", { returnData: true });
 
@@ -143,6 +145,7 @@ export class TransformService {
       ]);
 
       contextData.businessKeyName = businessRes?.keyName ?? null;
+      contextData.businesscode = businessRes?.code ?? null;
       contextData.cover = (policyTypeRes as any)?.code ?? null;
       contextData.vehicleTypeCode = subProductRes?.code ?? null;
       contextData.policyTypeKeyName = (policyTypeRes as any)?.keyName ?? null;

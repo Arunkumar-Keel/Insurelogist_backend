@@ -45,3 +45,4 @@ c7d9e1f2-a52f-4734-d5e6-7f8a9b0c1016,HNI Customer,HNI_043,High Networth Individu
 d8e0f2a3-b63a-4845-e6f7-8a9b0c1d2017,NRI Flag,NRIFLAG_044,Non-Resident Indian flag,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 e9f1a3b4-c74b-4956-f7a8-9b0c1d2e3018,Yes No,YSNFLAG_045,Generic Yes / No flag,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 9f2c6a41-3b7e-4d8f-a9c2-6e1b5d7f8a90,Title,TTL_046,Salutation / Title for individuals and organizations,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+9f2c6a41-3b7e-4d8f-a9c2-6e1b5d7f8a45,Client Type,CL_049,Client Type,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
