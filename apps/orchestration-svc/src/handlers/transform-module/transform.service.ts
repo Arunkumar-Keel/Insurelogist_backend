@@ -44,9 +44,24 @@ export class TransformService {
   private getFieldDictionary = (id: string) =>
     this.grpc.verify("api_engine", "getFieldDictionary", { id }, "FieldDictionary", { returnData: true });
 
-  private getFieldMapping = (iRegistryId: string, apiCategoryId: string, dataDirectionId: string) =>
-    this.grpc.verify("api_engine", "getFieldMap", { iRegistryId, apiCategoryId, dataDirectionId }, "getFieldMapping", { returnData: true });
-
+  private getFieldMapping = (
+  iRegistryId: string,
+  apiCategoryId: string,
+  dataDirectionId: string,
+  gSubProductId?: string, // optional
+) =>
+  this.grpc.verify(
+    "api_engine",
+    "getFieldMap",
+    {
+      iRegistryId,
+      apiCategoryId,
+      dataDirectionId,
+      ...(gSubProductId ? { gSubProductId } : {}), 
+    },
+    "getFieldMapping",
+    { returnData: true }
+  );
   private fetchApiSchema = (schemaId: string, apiCategoryId: string, direction: "request" | "response") => {
     if (direction === "response") {
       return this.grpc.verify(
@@ -87,56 +102,56 @@ export class TransformService {
       ...(workflowInstance?.contextData ?? {}),
       ...internalData,  // internalData wins on conflict
     };
-   
+
     /* ---- Insurer Registry ---- */
     const insurer = await this.getInsurerRegistry(mappings.iRegistryId);
     const gInsurerId: string = insurer?.insurerRegistry?.gInsurerId;
-
+    const gSubProductId = mappings?.gSubProductId;
+    const isValidGSubProductId = gSubProductId !== undefined && gSubProductId !== null && gSubProductId !== "";
     /* ---- Category-specific enrichment ---- */
     // Extend this switch for health, life, etc.
     const productCategory = contextData?.productCategory ?? mappings?.productCategory;
     const isMotor = productCategory === "motor";
-  if (isMotor) {
-  // Motor-specific IDs
-  const makeId = contextData?.makeId ?? contextData?.vaahanData?.mMakeId;
-  const modelId = contextData?.modelId ?? contextData?.vaahanData?.mModelId;
-  const rtoId = contextData?.rtoId ?? contextData?.vaahanData?.mRtoId;
-  const variantId = contextData?.variantId ?? contextData?.vaahanData?.mVariantId;
+    if (isMotor) {
+      // Motor-specific IDs
+      const makeId = contextData?.makeId ?? contextData?.vaahanData?.mMakeId;
+      const modelId = contextData?.modelId ?? contextData?.vaahanData?.mModelId;
+      const rtoId = contextData?.rtoId ?? contextData?.vaahanData?.mRtoId;
+      const variantId = contextData?.variantId ?? contextData?.vaahanData?.mVariantId;
 
-  if (makeId) contextData.makeId = makeId;
-  if (modelId) contextData.modelId = modelId;
-  if (rtoId) contextData.rtoId = rtoId;
-  if (variantId) contextData.variantId = variantId;
+      if (makeId) contextData.makeId = makeId;
+      if (modelId) contextData.modelId = modelId;
+      if (rtoId) contextData.rtoId = rtoId;
+      if (variantId) contextData.variantId = variantId;
 
-  console.log(JSON.stringify(contextData, null, 2), "Motor internalData");
+      console.log(JSON.stringify(contextData, null, 2), "Motor internalData");
 
-  // Fetch insurer key-value mappings
-  const getKvs = (baseKvsId: string) =>
-    this.grpc.verify(
-      "motor_insurer",
-      "GetInsurerKeyValueByPolicy",
-      { baseKvsId, gInsurerId },
-      "kvs",
-      { returnData: true }
-    );
+      // Fetch insurer key-value mappings
+      const getKvs = (baseKvsId: string) =>
+        this.grpc.verify(
+          "motor_insurer",
+          "GetInsurerKeyValueByPolicy",
+          { baseKvsId, gInsurerId },
+          "kvs",
+          { returnData: true }
+        );
 
-  const [businessRes, policyTypeRes, subProductRes] = await Promise.all([
-    contextData.businessTypeId ? getKvs(contextData.businessTypeId) : null,
-    contextData.policyTypeId ? getKvs(contextData.policyTypeId) : null,
-    contextData.subProductId ? getKvs(contextData.subProductId) : null,
-  ]);
+      const [businessRes, policyTypeRes, subProductRes] = await Promise.all([
+        contextData.businessTypeId ? getKvs(contextData.businessTypeId) : null,
+        contextData.policyTypeId ? getKvs(contextData.policyTypeId) : null,
+        contextData.subProductId ? getKvs(contextData.subProductId) : null,
+      ]);
 
-  contextData.businessKeyName = businessRes?.keyName ?? null;
-  contextData.cover = (policyTypeRes as any)?.code ?? null;
-  contextData.vehicleTypeCode = subProductRes?.code ?? null;
-  contextData.policyTypeKeyName = (policyTypeRes as any)?.keyName ?? null;
-  contextData.subProductKeyName = (subProductRes as any)?.keyName ?? null;
-  console.log(contextData.subProductKeyName,"subProductKeyName")
-  contextData.ncbId = contextData.ncbId ?? null; 
-}
+      contextData.businessKeyName = businessRes?.keyName ?? null;
+      contextData.cover = (policyTypeRes as any)?.code ?? null;
+      contextData.vehicleTypeCode = subProductRes?.code ?? null;
+      contextData.policyTypeKeyName = (policyTypeRes as any)?.keyName ?? null;
+      contextData.subProductKeyName = (subProductRes as any)?.keyName ?? null;
+      contextData.ncbId = contextData.ncbId ?? null;
+    }
     let resolvedData: ResolvedData = { ...contextData };
 
-   
+
 
     /* ---- Array configs ---- */
     const arrayConfigs: ArrayConfig[] = mappings.arrayConfigs || [];
@@ -158,10 +173,22 @@ export class TransformService {
 
     /* ---- Field mappings ---- */
     const mappingRes = await safeCall<{ items: FieldMapping[] }>(
-      () => this.getFieldMapping(mappings.iRegistryId, mappings.apiCategoryId, directionItem.id),
-      "MAPPING",
-      directionItem.id,
-    );
+  () =>
+    isValidGSubProductId
+      ? this.getFieldMapping(
+          mappings.iRegistryId,
+          mappings.apiCategoryId,
+          directionItem.id,
+          gSubProductId
+        )
+      : this.getFieldMapping(
+          mappings.iRegistryId,
+          mappings.apiCategoryId,
+          directionItem.id
+        ),
+  "MAPPING",
+  directionItem.id
+);
 
     if (isSafeError(mappingRes) || !(mappingRes as any).items?.length) return mappingRes;
     const mappingResTyped = mappingRes as { items: FieldMapping[] };
@@ -198,7 +225,7 @@ export class TransformService {
       }
     }
     const mappingContext = mappings.dataDirection === "response"
-      ? { ...resolvedData, ...contextData, gInsurerId }  
+      ? { ...resolvedData, ...contextData, gInsurerId }
       : { ...resolvedData, ...contextData, gInsurerId };
     const mappedOutput = await this.mappingHandler.applyMappings(
       mappingContext,
@@ -206,8 +233,8 @@ export class TransformService {
       fieldDicts,
     );
 
-    
-  
+
+
     if (mappings.dataDirection === "response") {
 
 
@@ -233,7 +260,7 @@ export class TransformService {
         }
       }
     }
-   
+
     /* ---- Request direction: apply schema overlay + validation ---- */
     let output = mappedOutput;
     if (mappings.dataDirection === "request") {
@@ -273,5 +300,5 @@ export class TransformService {
     return output;
   }
 
- 
+
 }
