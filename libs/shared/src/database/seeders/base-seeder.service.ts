@@ -199,7 +199,7 @@ protected normalizeRow(row: any) {
     }
 
     // version must stay string
-   const forceStringFields = ['version', 'apiVersion', 'scheduleExpression', 'cron','name' , 'cronExpression','pincode','pinCode','code','keyName'];
+   const forceStringFields = ['version', 'apiVersion', 'scheduleExpression', 'cron','name' , 'cronExpression','pincode','pinCode','code','keyName','stateCode'];
 
 if (forceStringFields.includes(key)) {
   newRow[key] = val;

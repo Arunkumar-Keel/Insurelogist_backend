@@ -133,7 +133,6 @@ export class MmvService {
         { motorCategory: true },
       );
 
-      console.log("Fetched make from DB:", make);
       if (!make) {
         this.logger.warn({
           action: "GET_MAKE_NOT_FOUND",

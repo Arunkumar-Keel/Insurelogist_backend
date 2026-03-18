@@ -14,7 +14,6 @@ export class MmvController {
 async createMake(data: CreateMakeDto & { meta?: any }) {
   const make = (await this.vehicleService.createMake(data)) as any;
 
-  console.log("Received make from service:", make);
 
   return {
     id: make.id,

@@ -41,47 +41,69 @@ export class InsurerRtoMasterService {
       { returnData: true }
     )),
   ]);
-
   return {
     gInsurerName: insurer?.companyName || null,
     gRtoName: rto?.name || null,
 
     iDistrictName: rto?.city?.district?.name || null,
     iStateName: rto?.city?.district?.state?.name || null,
+
   };
 }
 
-  private async fetchInternalNames(
-    iRtoRegionId: string,
-    iRtoZoneId: string,
-    iCityId: string
-  ) {
-    const [region, zone, city]: any = await Promise.all([
-      iRtoRegionId
-        ? safe(this.repo.findUnique("insurerKeyValueStore", {
+ private async fetchInternalNames(
+  iRtoRegionId: string,
+  iRtoZoneId: string,
+  iCityId: string
+) {
+  const [region, zone, city]: any = await Promise.all([
+    iRtoRegionId
+      ? safe(this.repo.findUnique("insurerKeyValueStore", {
           where: { id: iRtoRegionId, isDeleted: false },
           select: { keyName: true },
         }))
-        : null,
-      iRtoZoneId
-        ? safe(this.repo.findUnique("insurerKeyValueStore", {
+      : null,
+    iRtoZoneId
+      ? safe(this.repo.findUnique("insurerKeyValueStore", {
           where: { id: iRtoZoneId, isDeleted: false },
           select: { keyName: true },
         }))
-        : null,
-      iCityId
-        ? safe(this.repo.findUnique("insurerCity", {
+      : null,
+    iCityId
+      ? safe(this.repo.findUnique("insurerCity", {
           where: { id: iCityId, isDeleted: false },
-          select: { name: true },
+          select: {
+            name: true,
+            code: true,
+            district: {           // ← traverse to district
+              select: {
+                name: true,
+                code: true,
+                state: {          // ← traverse to state
+                  select: {
+                    name: true,
+                    code: true,
+                    stateCode: true,
+                  },
+                },
+              },
+            },
+          },
         }))
-        : null,
-    ]);
-    return {
-      iRtoRegionName: region?.keyName || null,
-      iRtoZoneName: zone?.keyName || null,
-      iCityName: city?.name || null,
-    };
-  }
+      : null,
+  ]);
+console.log(city,"hbbbhbhhbhb")
+  return {
+    iRtoRegionName: region?.keyName || null,
+    iRtoZoneName: zone?.keyName || null,
+    iCityName: city?.name || null,
+    iCityCode: city?.code || null,
+    iDistrictName: city?.district?.name || null,
+    iDistrictCode: city?.district?.code || null,
+    iStateName: city?.district?.state?.name || null,
+    iStateCode: city?.district?.state?.stateCode || null,
+  };
+}
 
   private async enrichRto(item: any) {
     try {
@@ -305,7 +327,10 @@ export class InsurerRtoMasterService {
     );
   }
 
-  return await this.enrichRto(rto);
+  let result= await this.enrichRto(rto);
+  console.log(result,"jnjnjn")
+    return result
+  
 }
   async listRto(filters: any) {
     try {

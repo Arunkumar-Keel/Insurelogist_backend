@@ -317,21 +317,35 @@ export class HttpClientService {
     const template = this.cleanTemplate(operation.reqTemplate);
 
     //  Build XML body
-    const xmlBody = template.includes("{{XmlContent}}")
-      ? template.replace(
-        "{{XmlContent}}",
-        this.buildXmlContentFromData(data)
-      )
-      : template;
+    // const xmlBody = template.includes("{{XmlContent}}")
+    //   ? template.replace(
+    //     "{{XmlContent}}",
+    //     this.buildXmlContentFromData(data)
+    //   )
+    //   : template;
+let xmlContent: string;
+const dataKeys = Object.keys(data);
 
-    // Build headers
+if (dataKeys.length === 1 && typeof data[dataKeys[0]] === 'object') {
+  // data = { PolicyDetails: {...} } → unwrap, template already has <PolicyDetails>
+  xmlContent = this.buildXmlContentFromData(data[dataKeys[0]], null);
+} else {
+  xmlContent = this.buildXmlContentFromData(data, null);
+}
+
+const xmlBody = template.includes("{{XmlContent}}")
+  ? template.replace("{{XmlContent}}", xmlContent)
+  : template;
+
+// Add this to see the final XML before sending
+console.log('📤 FULL XML BODY SENT:\n', xmlBody);    
     const headers = await this.buildHeaders(endpoint, operation);
 
     headers["Content-Type"] = "application/xml";
 
-    this.logger.debug("XML Request Prepared", {
-      xmlLength: xmlBody.length,
-    });
+    // this.logger.debug("XML Request Prepared", {
+    //   xmlLength: xmlBody.length,
+    // });
 
     try {
       const response = await axios.post(endpoint.endpointUrl, xmlBody, {
@@ -348,12 +362,15 @@ export class HttpClientService {
       } catch {
         parsedResponse = response.data;
       }
-
+ 
       return {
         statusCode: response.status,
         headers: response.headers || {},
         body: parsedResponse,
         duration: Date.now() - startTime,
+        metadata: {
+          inputDataKeys: Object.keys(data),
+        },
       };
 
     } catch (error) {
@@ -515,6 +532,9 @@ export class HttpClientService {
             body: retryResponse.data || {},
             duration: Date.now() - startTime,
             retryCount: retryCount + 1,
+            metadata: {
+              inputDataKeys: Object.keys(data),
+            },
           };
         }
 
@@ -538,12 +558,24 @@ export class HttpClientService {
           throw new Error("Invalid response structure from API");
         }
 
+        let bodyData = response.data;
+        if (typeof bodyData === 'string') {
+          try {
+            bodyData = this.parseHybridResponse(bodyData);
+          } catch (e) {
+            this.logger.error("Error parsing hybrid response", { error: e.message });
+          }
+        }
+
         return {
           statusCode: response.status,
           headers: response.headers || {},
-          body: response.data || {},
+          body: bodyData || {},
           duration: Date.now() - startTime,
           retryCount,
+          metadata: {
+            inputDataKeys: Object.keys(data),
+          },
         };
 
 
@@ -595,10 +627,10 @@ export class HttpClientService {
 
     const test = operation.reqTemplate ? "with template" : "without template";
 
-    this.logger.debug(`Preparing SOAP request ${test}`, {
-      url: endpoint.endpointUrl,
-      soapAction: operation.soapAction,
-    });
+    // this.logger.debug(`Preparing SOAP request ${test}`, {
+    //   url: endpoint.endpointUrl,
+    //   soapAction: operation.soapAction,
+    // });
 
     // Build SOAP envelope from template (which now contains actual values)
     // or fallback to generic envelope
@@ -692,6 +724,9 @@ export class HttpClientService {
           body: jsonBody,
           duration: Date.now() - startTime,
           retryCount,
+          metadata: {
+            inputDataKeys: Object.keys(data),
+          },
         };
       } catch (error) {
         lastError = error;
@@ -849,8 +884,10 @@ export class HttpClientService {
     // console.log("cleaning templateeeeeeeee");
 
     const trimmed = this.cleanTemplate(template);
-    // console.log("trimmedtrimmedtrimmed", trimmed);
-
+    console.log("trimmedtrimmedtrimmed", trimmed);
+console.log('🧹 CLEANED TEMPLATE:', JSON.stringify(trimmed.substring(0, 500)));
+console.log('🧹 STARTS WITH <:', trimmed.startsWith('<'));
+console.log('🧹 HAS PLACEHOLDER:', trimmed.includes('{{XmlContent}}'));
     // Validate it's XML (starts with <)
     if (!trimmed.startsWith("<")) {
       console.error("Template does not start with <, not valid XML");
@@ -1089,6 +1126,58 @@ export class HttpClientService {
     });
 
     return `<?xml version="1.0" encoding="UTF-8"?>\n${xmlString}`;
+  }
+
+  /**
+   * Parse unusual Hybrid XML+JSON Responses that some APIs (like Reliance) return
+   */
+  private parseHybridResponse(data: any): any {
+    if (typeof data !== 'string') return data;
+    
+    const trimmed = data.trim();
+    if (!trimmed) return {};
+
+    // Check for concatenated XML and JSON like: <PolicyDetails>...</PolicyDetails>{ "CoverageList": [...] }
+    const match = trimmed.match(/(>)\s*([{\[])/);
+    if (match) {
+      this.logger.warn("Detected concatenated XML+JSON response. Attempting to split and parse.");
+      const splitIndex = match.index! + 1;
+      const xmlString = trimmed.substring(0, splitIndex).trim();
+      const jsonString = trimmed.substring(splitIndex).trim();
+      
+      try {
+        const parsedXml = this.cleanParsedXml(this.xmlParser.parse(xmlString));
+        const parsedJson = JSON.parse(jsonString);
+        return {
+          ...parsedXml,
+          ...parsedJson
+        };
+      } catch (e) {
+        this.logger.error("Failed to parse split XML+JSON response", { error: e.message });
+        return data;
+      }
+    }
+    
+    // Check if it's pure XML that Axios didn't parse
+    if (trimmed.startsWith('<') && trimmed.endsWith('>')) {
+      try {
+        const parsedXml = this.xmlParser.parse(trimmed);
+        return this.cleanParsedXml(parsedXml);
+      } catch (e) {
+        return data; 
+      }
+    }
+    
+    // Check if it's pure JSON that Axios failed to parse
+    if ((trimmed.startsWith('{') && trimmed.endsWith('}')) || (trimmed.startsWith('[') && trimmed.endsWith(']'))) {
+      try {
+        return JSON.parse(trimmed);
+      } catch (e) {
+        return data;
+      }
+    }
+    
+    return data;
   }
 
   /**
