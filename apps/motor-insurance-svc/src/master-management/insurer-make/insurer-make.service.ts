@@ -193,7 +193,6 @@ export class InsurerMakeService {
           `Insurer Make data incomplete for gInsurerId: ${gInsurerId}, mMakeId: ${makeId}`
         );
       }
-      console.log(enriched,"jnnjnjjn")
 
       return enriched;
     } catch (error) {

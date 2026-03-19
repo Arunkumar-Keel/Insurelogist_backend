@@ -27,16 +27,26 @@ export class CreateAddonsDto {
   @IsBoolean()
   isActive?: boolean;
 
-  @ApiProperty({ example: 'uuid-of-product', description: 'ID of the product' })
-  @IsUUID()
-  productId: string;
+    @ApiProperty({
+    example: ['uuid-of-product-1', 'uuid-of-product-2'],
+    description: 'IDs of the products',
+    type: [String],
+  })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsUUID('all', { each: true })
+  productIds: string[];
 
+  @ApiProperty({
+    example: ['uuid-of-policy-type-1', 'uuid-of-policy-type-2'],
+    description: 'IDs of the policy types',
+    type: [String],
+  })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsUUID('all', { each: true })
+  policyTypeIds: string[];
 
-
-
-  @ApiProperty({ example: 'uuid-of-policy-type', description: 'ID of the policy type' })
-  @IsUUID()
-  policyTypeId: string;
 
  
 }

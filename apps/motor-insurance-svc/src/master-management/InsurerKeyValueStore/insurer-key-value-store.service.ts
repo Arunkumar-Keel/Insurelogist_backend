@@ -298,7 +298,7 @@ export class InsuranceKeyValueStoreService {
       });
       if (!store) {
         this.logger.warn(
-          { action: "GET_KEY_VALUE_STORE", storeId: id },
+          { action: "GET_INSURER_KEY_VALUE_STORE", storeId: id },
           `Key value store with ID ${id} not found`
         );
         throw ResponseFactory.notFound(`Store with ID ${id} not found`);
@@ -337,7 +337,7 @@ export class InsuranceKeyValueStoreService {
     } catch (error) {
       this.logger.error(
         {
-          action: "GET_KEY_VALUE_STORE_ERROR",
+          action: "GET_INSURER_KEY_VALUE_STORE_ERROR",
           storeId: id,
           error: error.message,
         },
@@ -367,17 +367,15 @@ export class InsuranceKeyValueStoreService {
   }
 
   async getPolicy(baseKvsId: string, gInsurerId?: string) {
-          console.log(baseKvsId,gInsurerId,"'bhhhbbhjnnjnj")
 
     try {
       const store = await this.repo.findFirst("insurerKeyValueStore", {
         baseKvsId,
         gInsurerId,
       });
-      console.log(store,"jnnjnj")
       if (!store) {
         this.logger.warn(
-          { action: "GET_KEY_VALUE_STORE", baseKvsId, gInsurerId },
+          { action: "GET_INSURER_KEY_VALUE_STORE", baseKvsId, gInsurerId },
           `Key value store not found for policyTypeId ${baseKvsId} and insurerId ${gInsurerId}`
         );
         throw ResponseFactory.notFound(`Store not found for policyTypeId ${baseKvsId}`);
