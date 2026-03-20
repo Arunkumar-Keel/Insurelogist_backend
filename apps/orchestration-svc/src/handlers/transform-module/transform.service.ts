@@ -156,7 +156,7 @@ export class TransformService {
       if (rtoId) contextData.rtoId = rtoId;
       if (variantId) contextData.variantId = variantId;
 
-      // console.log(JSON.stringify(contextData, null, 2), "Motor internalData");
+      console.log(JSON.stringify(contextData, null, 2), "Motor internalData");
 
       // Fetch insurer key-value mappings
       const getKvs = (baseKvsId: string) =>
@@ -180,6 +180,8 @@ export class TransformService {
       contextData.vehicleTypeCode = subProductRes?.code ?? null;
       contextData.policyTypeKeyName = (policyTypeRes as any)?.keyName ?? null;
       contextData.subProductKeyName = (subProductRes as any)?.keyName ?? null;
+      contextData.subProductCode = (subProductRes as any)?.code ?? null;
+
       contextData.ncbId = contextData.ncbId ?? null;
 //              console.log("FINAL VALUES USED IN CONDITION:", {
 //   subProductKeyName: contextData.subProductKeyName,
@@ -289,32 +291,59 @@ for (const arrayMapping of arrayMappings) {
 
 
 
-    if (mappings.dataDirection === "response") {
+    // if (mappings.dataDirection === "response") {
 
 
-      if (mappings?.workflowInstanceId && internalData?.Data) {
-        const idvPatch: Record<string, any> = {};
+    //   if (mappings?.workflowInstanceId && internalData?.Data) {
+    //     const idvPatch: Record<string, any> = {};
 
-        if (internalData.Data.idv_2 !== undefined) {
-          idvPatch.IDV = internalData.Data.idv_2;
-        }
+    //     if (internalData.Data.idv_2 !== undefined) {
+    //       idvPatch.IDV = internalData.Data.idv_2;
+    //     }
 
-        if (Object.keys(idvPatch).length > 0) {
-          await this.repo.update(
-            "workflowInstance",
-            { id: mappings.workflowInstanceId },
-            {
-              contextData: {
-                ...(workflowInstance?.contextData ?? {}),
-                ...idvPatch,
-              },
-            },
-          );
-          // console.log("contextData patched with IDV values:", idvPatch);
-        }
-      }
+    //     if (Object.keys(idvPatch).length > 0) {
+    //       await this.repo.update(
+    //         "workflowInstance",
+    //         { id: mappings.workflowInstanceId },
+    //         {
+    //           contextData: {
+    //             ...(workflowInstance?.contextData ?? {}),
+    //             ...idvPatch,
+    //           },
+    //         },
+    //       );
+    //       // console.log("contextData patched with IDV values:", idvPatch);
+    //     }
+    //   }
+    // }
+if (mappings.dataDirection === "response") {
+  const idvPatch: Record<string, any> = {};
+
+  // ✅ Chola IDV patch
+  if (mappings?.workflowInstanceId && internalData?.Data) {
+    if (internalData.Data.idv_2 !== undefined) {
+      idvPatch.IDV = internalData.Data.idv_2;
     }
+  }
 
+  // ✅ Shriram IDV patch
+  if (mappings?.workflowInstanceId && internalData?.GetQuotResult?.VehicleIDV) {
+    idvPatch.shriramIDV = internalData.GetQuotResult.VehicleIDV;
+  }
+
+  if (mappings?.workflowInstanceId && Object.keys(idvPatch).length > 0) {
+    await this.repo.update(
+      "workflowInstance",
+      { id: mappings.workflowInstanceId },
+      {
+        contextData: {
+          ...(workflowInstance?.contextData ?? {}),
+          ...idvPatch,
+        },
+      },
+    );
+  }
+}
     /* ---- Request direction: apply schema overlay + validation ---- */
     let output = mappedOutput;
     if (mappings.dataDirection === "request") {

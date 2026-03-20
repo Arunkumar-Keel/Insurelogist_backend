@@ -625,7 +625,7 @@ function toExcelSerial(value: any): number | null {
 ========================= */
 function applyTransformFn(
   value: any,
-  transformFn?: { type: string; format?: string; factor?: number; round?: boolean, map?: Record<string, any>; default?: any; }
+  transformFn?: { type: string; format?: string; factor?: number; round?: boolean, map?: Record<string, any>; default?: any;separator?: string; index?: number; }
 ): any {
   if (value === null || value === undefined || !transformFn) return value;
 
@@ -654,7 +654,13 @@ function applyTransformFn(
       return typeof value === 'string'
         ? Number(value.replace('%', '').trim())
         : Number(value);
-
+ case 'split': {
+      if (typeof value !== 'string') return value;
+      const separator = transformFn.separator ?? '-';
+      const parts = value.split(separator);
+      const index = transformFn.index ?? 0;
+      return parts[index]?.trim() ?? '';
+    }
     default:
       return value;
   }
