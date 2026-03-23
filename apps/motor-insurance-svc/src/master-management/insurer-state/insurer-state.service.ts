@@ -265,7 +265,6 @@ export class InsurerStateService implements OnModuleInit {
       gStateId,
 
     });
-console.log(state,"stateeee")
     if (!state) {
       throw ResponseFactory.notFound("State mapping not found");
     }

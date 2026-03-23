@@ -749,6 +749,7 @@ message InsurerRto {
   string iCityName = 22;
   string iDistrictName=23;
   string iStateName=24;
+  string iStateCode=25;
 }
 message GetRtoRequest{ string gInsurerId=1;string rtoId=2;}
 message InsurerRtoResponse { InsurerRto rto = 1; }

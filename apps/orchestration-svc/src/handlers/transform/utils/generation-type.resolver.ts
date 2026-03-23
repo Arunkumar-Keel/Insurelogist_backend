@@ -269,12 +269,13 @@ export async function resolveBySourceType(
       /* =========================
          CONDITIONAL LOGIC HANDLER
       ========================= */
+     
       // function resolveConditionalLogic(
       //   inputValue: any,
       //   conditions: any[],
       //   validator: ValidationHandler,
       //   fieldPath?: string,
-      //   contextData?: any    // ← added
+      //   contextData?: any
       // ): any {
       //   if (!Array.isArray(conditions)) {
       //     validator.addSimple(
@@ -287,73 +288,89 @@ export async function resolveBySourceType(
       //   }
 
       //   for (const condition of conditions) {
-      //     const { when, field, equals, then } = condition;
-      //     // If "field" is specified → read from contextData
-      //     // Otherwise → use inputValue
+      //     const { when, field, equals, and, then } = condition;
+
+      //     // DEFAULT — fallback, always matches
+      //     if (when === 'DEFAULT') return then;
+
       //     const compareValue = field
       //       ? getNestedValue(contextData, field)
       //       : inputValue;
 
-      //     if (when === 'EQUALS' && compareValue === equals) {
-      //       return then;
+      //     const normalised = typeof compareValue === 'string'
+      //       ? Number(compareValue)
+      //       : compareValue;
+
+      //     let matches = when === 'EQUALS' &&
+      //       (compareValue === equals || normalised === equals);
+
+      //     // AND conditions — all must match
+      //     if (matches && Array.isArray(and)) {
+      //       for (const andCond of and) {
+      //         const andVal = getNestedValue(contextData, andCond.field);
+      //         const andNorm = typeof andVal === 'string' ? Number(andVal) : andVal;
+      //         if (andCond.when === 'EQUALS' &&
+      //           andVal !== andCond.equals &&
+      //           andNorm !== andCond.equals) {
+      //           matches = false;
+      //           break;
+      //         }
+      //       }
       //     }
+
+      //     if (matches) return then;
       //   }
 
       //   return null;
       // }
+
       function resolveConditionalLogic(
-        inputValue: any,
-        conditions: any[],
-        validator: ValidationHandler,
-        fieldPath?: string,
-        contextData?: any
-      ): any {
-        if (!Array.isArray(conditions)) {
-          validator.addSimple(
-            ValidationStage.GENERATION,
-            'Invalid conditions format',
-            fieldPath,
-            conditions
-          );
-          return null;
-        }
+  inputValue: any,
+  conditions: any[],
+  validator: ValidationHandler,
+  fieldPath?: string,
+  contextData?: any
+): any {
+  if (!Array.isArray(conditions)) return null;
 
-        for (const condition of conditions) {
-          const { when, field, equals, and, then } = condition;
+  for (const condition of conditions) {
+    const { when, field, equals, and, conditions: nestedConditions, then } = condition;
 
-          // DEFAULT — fallback, always matches
-          if (when === 'DEFAULT') return then;
+    // ✅ DEFAULT
+    if (when === 'DEFAULT') return then;
 
-          const compareValue = field
-            ? getNestedValue(contextData, field)
-            : inputValue;
+    let matches = false;
 
-          const normalised = typeof compareValue === 'string'
-            ? Number(compareValue)
-            : compareValue;
+    // ✅ SIMPLE EQUALS
+    if (when === 'EQUALS') {
+      const value = field
+        ? getNestedValue(contextData, field)
+        : inputValue;
 
-          let matches = when === 'EQUALS' &&
-            (compareValue === equals || normalised === equals);
+      matches = value === equals;
+    }
 
-          // AND conditions — all must match
-          if (matches && Array.isArray(and)) {
-            for (const andCond of and) {
-              const andVal = getNestedValue(contextData, andCond.field);
-              const andNorm = typeof andVal === 'string' ? Number(andVal) : andVal;
-              if (andCond.when === 'EQUALS' &&
-                andVal !== andCond.equals &&
-                andNorm !== andCond.equals) {
-                matches = false;
-                break;
-              }
-            }
-          }
+    // ✅ SUPPORT "AND" WITH conditions (YOUR JSON)
+    if (when === 'AND' && Array.isArray(nestedConditions)) {
+      matches = nestedConditions.every((c: any) => {
+        const val = getNestedValue(contextData, c.field);
+        return val === c.equals;
+      });
+    }
 
-          if (matches) return then;
-        }
+    // ✅ SUPPORT "and" (OLD FORMAT)
+    if (matches && Array.isArray(and)) {
+      matches = and.every((c: any) => {
+        const val = getNestedValue(contextData, c.field);
+        return val === c.equals;
+      });
+    }
 
-        return null;
-      }
+    if (matches) return then;
+  }
+
+  return null;
+}
     /* =========================
        INTERNAL GENERATION
     ========================== */
@@ -608,7 +625,7 @@ function toExcelSerial(value: any): number | null {
 ========================= */
 function applyTransformFn(
   value: any,
-  transformFn?: { type: string; format?: string; factor?: number; round?: boolean, map?: Record<string, any>; default?: any; }
+  transformFn?: { type: string; format?: string; factor?: number; round?: boolean, map?: Record<string, any>; default?: any;separator?: string; index?: number; }
 ): any {
   if (value === null || value === undefined || !transformFn) return value;
 
@@ -637,7 +654,13 @@ function applyTransformFn(
       return typeof value === 'string'
         ? Number(value.replace('%', '').trim())
         : Number(value);
-
+ case 'split': {
+      if (typeof value !== 'string') return value;
+      const separator = transformFn.separator ?? '-';
+      const parts = value.split(separator);
+      const index = transformFn.index ?? 0;
+      return parts[index]?.trim() ?? '';
+    }
     default:
       return value;
   }

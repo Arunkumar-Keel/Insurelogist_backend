@@ -98,6 +98,36 @@ export class TransformService {
     const workflowInstance = await this.repo.findActiveById("workflowInstance",
       mappings?.workflowInstanceId,
     ) as any;
+//     internalData = {
+//   CoverageList: [
+//     {
+//       CoverageName: "Electrical Accessories",
+//       CoverageID: "1",
+//       Ismandatory: "False",
+//       ListValues: []
+//     },
+//     {
+//       CoverageName: "Non Electrical Accessories",
+//       CoverageID: "2",
+//       Ismandatory: "False",
+//       ListValues: []
+//     },
+//     {
+//       CoverageName: "Voluntary Deductible",
+//       CoverageID: "3",
+//       Ismandatory: "False",
+//       ListValues: [
+//         { Amount: "2500.0" },
+//         { Amount: "5000.0" }
+//       ]
+//     }
+//   ],
+//   TraceID: "E2311M03261764403",
+//   LstAddonCovers: [],
+//   PAShieldCoverageList: [],
+//   lstPACoverBenefits: [],
+//   PAShieldBundlingApplicable: true
+// };
     // contextData drives everything. internalData is only used for API-response
     // fields that come back from the insurer (not pre-existing context).
     const contextData: Record<string, any> = {
@@ -150,7 +180,15 @@ export class TransformService {
       contextData.vehicleTypeCode = subProductRes?.code ?? null;
       contextData.policyTypeKeyName = (policyTypeRes as any)?.keyName ?? null;
       contextData.subProductKeyName = (subProductRes as any)?.keyName ?? null;
+      contextData.subProductCode = (subProductRes as any)?.code ?? null;
+
       contextData.ncbId = contextData.ncbId ?? null;
+//              console.log("FINAL VALUES USED IN CONDITION:", {
+//   subProductKeyName: contextData.subProductKeyName,
+//   businessKeyName: contextData.businessKeyName,
+//   policyTypeKeyName: contextData.policyTypeKeyName
+// });
+
     }
     let resolvedData: ResolvedData = { ...contextData };
 
@@ -211,22 +249,37 @@ export class TransformService {
       Process array mappings BEFORE scalar mappings
    ============================================================ */
     const scalarMappings = mappingResTyped.items.filter((m) => !m.isArrayMapping);
-    const arrayMappings = mappingResTyped.items.filter((m) => m.isArrayMapping);
-
+const arrayMappings = mappingResTyped.items.filter(
+  (m) => m.isArrayMapping || m.is_array_mapping
+);
 
     // NEW: Process array mappings first using STATIC method
-    console.log(`[TRANSFORM] Processing ${arrayMappings.length} array mappings`);
-    for (const arrayMapping of arrayMappings) {
-      console.log(`[ARRAY MAPPING] Processing: ${arrayMapping.externalFieldPath}`);
-      if (arrayMapping.arrayMetadata) {
-        const result = ArrayMappingHandler.processArrayMapping(
-          resolvedData,
-          arrayMapping,
-          contextData
-        );
-        console.log(`[ARRAY MAPPING] Result:`, JSON.stringify(result, null, 2));
-      }
+    // console.log(`[TRANSFORM] Processing ${arrayMappings.length} array mappings`);
+ // CURRENT — result is computed but never stored
+for (const arrayMapping of arrayMappings) {
+  if (arrayMapping.arrayMetadata) {
+    const result = ArrayMappingHandler.processArrayMapping(
+      resolvedData,
+      arrayMapping,
+      contextData
+    );
+    // ❌ result is discarded!
+  }
+}
+
+// FIX — merge result back into resolvedData
+for (const arrayMapping of arrayMappings) {
+  if (arrayMapping.arrayMetadata) {
+    const result = ArrayMappingHandler.processArrayMapping(
+      resolvedData,
+      arrayMapping,
+      contextData
+    );
+    if (result && typeof result === 'object') {
+      Object.assign(resolvedData, result); // ✅ store the mapped arrays
     }
+  }
+}
     const mappingContext = mappings.dataDirection === "response"
       ? { ...resolvedData, ...contextData, gInsurerId }
       : { ...resolvedData, ...contextData, gInsurerId };
@@ -238,32 +291,59 @@ export class TransformService {
 
 
 
-    if (mappings.dataDirection === "response") {
+    // if (mappings.dataDirection === "response") {
 
 
-      if (mappings?.workflowInstanceId && internalData?.Data) {
-        const idvPatch: Record<string, any> = {};
+    //   if (mappings?.workflowInstanceId && internalData?.Data) {
+    //     const idvPatch: Record<string, any> = {};
 
-        if (internalData.Data.idv_2 !== undefined) {
-          idvPatch.IDV = internalData.Data.idv_2;
-        }
+    //     if (internalData.Data.idv_2 !== undefined) {
+    //       idvPatch.IDV = internalData.Data.idv_2;
+    //     }
 
-        if (Object.keys(idvPatch).length > 0) {
-          await this.repo.update(
-            "workflowInstance",
-            { id: mappings.workflowInstanceId },
-            {
-              contextData: {
-                ...(workflowInstance?.contextData ?? {}),
-                ...idvPatch,
-              },
-            },
-          );
-          console.log("contextData patched with IDV values:", idvPatch);
-        }
-      }
+    //     if (Object.keys(idvPatch).length > 0) {
+    //       await this.repo.update(
+    //         "workflowInstance",
+    //         { id: mappings.workflowInstanceId },
+    //         {
+    //           contextData: {
+    //             ...(workflowInstance?.contextData ?? {}),
+    //             ...idvPatch,
+    //           },
+    //         },
+    //       );
+    //       // console.log("contextData patched with IDV values:", idvPatch);
+    //     }
+    //   }
+    // }
+if (mappings.dataDirection === "response") {
+  const idvPatch: Record<string, any> = {};
+
+  // ✅ Chola IDV patch
+  if (mappings?.workflowInstanceId && internalData?.Data) {
+    if (internalData.Data.idv_2 !== undefined) {
+      idvPatch.IDV = internalData.Data.idv_2;
     }
+  }
 
+  // ✅ Shriram IDV patch
+  if (mappings?.workflowInstanceId && internalData?.GetQuotResult?.VehicleIDV) {
+    idvPatch.shriramIDV = internalData.GetQuotResult.VehicleIDV;
+  }
+
+  if (mappings?.workflowInstanceId && Object.keys(idvPatch).length > 0) {
+    await this.repo.update(
+      "workflowInstance",
+      { id: mappings.workflowInstanceId },
+      {
+        contextData: {
+          ...(workflowInstance?.contextData ?? {}),
+          ...idvPatch,
+        },
+      },
+    );
+  }
+}
     /* ---- Request direction: apply schema overlay + validation ---- */
     let output = mappedOutput;
     if (mappings.dataDirection === "request") {
