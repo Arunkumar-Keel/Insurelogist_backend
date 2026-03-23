@@ -286,7 +286,6 @@ export class InsurerVariantService {
           )
         : null,
     ]);
-
     if (!insurer?.companyName || !masterVariant?.name) {
       return ResponseFactory.notFound(`Variant with ID ${variantId} not found`);
     }
@@ -318,7 +317,8 @@ export class InsurerVariantService {
         eventCategory: "DOMAIN",
       }).catch((err) => console.error("Audit log failed", err));
     }
-    return {
+
+    let result= {
       ...variant,
       iModelName: variant.model?.name || null,
       iFuelTypeName: variant.fuelType?.keyName || null,
@@ -327,7 +327,16 @@ export class InsurerVariantService {
       iBodyStyleName: variant.bodyStyle?.name || null,
       gInsurerName: insurer?.companyName || null,
       mVariantName: masterVariant?.name || null,
+      mseatCapacity:masterVariant?.seatCapacity||null,
+      mcarryingCapacity:masterVariant?.carryingCapacity||null,
+      miibCode:masterVariant?.iibCode||null,
+      mwheels:masterVariant?.wheels||null,
+      mengineCapacity:masterVariant?.engineCapacity||null,
+
+      
     };
+    return result;
+
   } catch (error) {
     if (meta?.authorization) {
       await this.auditHelper.log({

@@ -1,11 +1,9 @@
 process.on("unhandledRejection", (reason) => {
   console.error("[API_ENGINE] UNHANDLED REJECTION", reason);
-  process.exit(1);
 });
 
 process.on("uncaughtException", (error) => {
   console.error("[API_ENGINE] UNCAUGHT EXCEPTION", error);
-  process.exit(1);
 });
 
 import { NestFactory } from "@nestjs/core";
@@ -31,7 +29,7 @@ async function bootstrap() {
   const origins =
     rawOrigins && rawOrigins.trim().length > 0
       ? rawOrigins.split(",").map((o) => o.trim())
-      : ["http://localhost:3001"];
+      : ["http://localhost:3000"];
 
   app.enableCors({
     origin: origins,
@@ -80,9 +78,11 @@ async function bootstrap() {
     ],
   });
 
-  const port = configService.get<number>("PORT") ?? 3001;
+  const port = configService.get<number>("PORT") ?? 3000;
 
   SwaggerDocumentationConfig.setupSwagger(app, configService);
+
+  app.enableShutdownHooks();
 
   await app.listen(port);
   console.log(`API Gateway running at http://localhost:${port}`);

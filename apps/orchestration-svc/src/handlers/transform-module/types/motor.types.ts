@@ -14,7 +14,7 @@ export interface MotorEnrichmentContext {
   vehicleTypeCode: string | null;
   vehicleclass: string | null;
   bodytypecode: string | null;
-  contractType: string | undefined;
+  // contractType: string | undefined;
   riskType: string | undefined;
   cpaYear: number | undefined;
   policyDates: PolicyDates | undefined;
@@ -39,6 +39,7 @@ export interface StandardQuoteResponse {
   insurerName: string | null;
   logo: string | null;
   quoteNumber: string | null;
+  
   riskDetails: Record<string, any>;
   policyDetails: Record<string, any>;
   premium: Record<string, any>;

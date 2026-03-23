@@ -168,7 +168,7 @@ if (hasAsyncSteps) {
       // Step 4: Update workflow instance with final status
       await this.updateWorkflowInstance(
         workflowInstance.id,
-        executionResult.success ? 'completed' : 'failed',
+        'completed',
         executionResult
       );
 

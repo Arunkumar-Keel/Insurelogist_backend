@@ -103,14 +103,14 @@ export class WorkflowStepExecutionController {
   /**
    * Pause workflow
    */
-  @GrpcMethod('OrchestrationService', 'WorkflowPause')
-  async workflowPause(request: WorkflowPause): Promise<WorkflowPauseResponse> {
-    this.logger.debug('gRPC method invoked: WorkflowPause', {
-      workflowInstanceId: request.id,
-    });
+  // @GrpcMethod('OrchestrationService', 'WorkflowPause')
+  // async workflowPause(request: WorkflowPause): Promise<WorkflowPauseResponse> {
+  //   this.logger.debug('gRPC method invoked: WorkflowPause', {
+  //     workflowInstanceId: request.id,
+  //   });
 
-    return this.workflowStepExecutionService.pauseWorkflow(request);
-  }
+  //   return this.workflowStepExecutionService.pauseWorkflow(request);
+  // }
 
   /**
    * Resume workflow
@@ -153,15 +153,15 @@ export class WorkflowStepExecutionController {
   /**
    * Get workflow result
    */
-  @GrpcMethod('OrchestrationService', 'GetWorkflowResult')
-  async getWorkflowResult(
-    request: GetWorkflowResultRequest,
-  ): Promise<GetWorkflowResultResponseGrpc> {
-    this.logger.debug('gRPC method invoked: GetWorkflowResult', {
-      workflowInstanceId: request.workflowInstanceId,
-    });
-    return this.workflowStepExecutionService.getWorkflowResult(request);
-  }
+  // @GrpcMethod('OrchestrationService', 'GetWorkflowResult')
+  // async getWorkflowResult(
+  //   request: GetWorkflowResultRequest,
+  // ): Promise<GetWorkflowResultResponseGrpc> {
+  //   this.logger.debug('gRPC method invoked: GetWorkflowResult', {
+  //     workflowInstanceId: request.workflowInstanceId,
+  //   });
+  //   return this.workflowStepExecutionService.getWorkflowResult(request);
+  // }
 
   /**
    * Get workflow step result

@@ -52,26 +52,48 @@ export class MotorEnrichmentService {
       "INSURER_MASTER",
       gInsurerId,
     );
-
     const insurerMaster = !isSafeError(insurerRes) ? insurerRes : null;
-
     /* ---- Previous Insurer ---- */
     let previousInsurerMaster: any = null;
 
-    const isRollover =
-      contextData?.rollOver === "Y" ||
-      contextData?.RollOver === "Y" ||
-      contextData?.PreviousInsDtls?.RollOver === "Y";
+    // const isRollover =
+    //   contextData?.rollOver === "Y" ||
+    //   contextData?.RollOver === "Y" ||
+    //   contextData?.PreviousInsDtls?.RollOver === "Y";
 
-    if (isRollover && contextData?.prevInsurerId) {
-      const res = await safeCall(
-        () => this.getPreviousInsurer(contextData.prevInsurerId),
-        "PREV_INSURER",
-        contextData.prevInsurerId,
-      );
-      if (!isSafeError(res)) previousInsurerMaster = res;
-    }
+    // if (isRollover && contextData?.prevInsurerId) {
+    //   const res = await safeCall(
+    //     () => this.getPreviousInsurer(contextData.prevInsurerId),
+    //     "PREV_INSURER",
+    //     contextData.prevInsurerId,
+    //   );
+    //   if (!isSafeError(res)) previousInsurerMaster = res;
+    // }
+    console.log(contextData?.ncbId,"contextData?.ncbId")
+   const NCB_PROGRESSION: Record<number, number> = {
+  0: 20,
+  20: 25,
+  25: 35,
+  35: 45,
+  45: 50,
+  50: 50,
+};
 
+let ncbPercent: string ;
+
+if (contextData?.ncbId) {
+  const ncbRes = await safeCall(
+    () => this.getInsurerKeyValueStore(contextData.ncbId, gInsurerId),
+    "INSURER_NCB",
+    contextData.ncbId,
+  );
+  if (!isSafeError(ncbRes)) {
+   const rawCode = (ncbRes as any)?.code ?? "0";
+const lastYearNCB = Number(rawCode.toString().replace("%", "").trim());
+ncbPercent = `${NCB_PROGRESSION[lastYearNCB] ?? 0}%`;
+console.log(`[NCB] lastYearNCB=${lastYearNCB} → ncbPercent=${ncbPercent}`);
+  }
+}
     /* ---- Variant ---- */
     const variantId =
       contextData?.variantId ??
@@ -133,7 +155,7 @@ export class MotorEnrichmentService {
 
       if (!isSafeError(coverRes)) {
         coverCode = (coverRes as any)?.code ?? null;
-        policyTypeKeyName = (coverRes as any)?.keyName ?? null;  
+        policyTypeKeyName = (coverRes as any)?.keyName ?? null;
 
       }
     }
@@ -175,12 +197,10 @@ export class MotorEnrichmentService {
         businessKeyName,
         contextData,
       );
-
     /* ---- Make / Model / Variant Master ---- */
     const makeId =
       contextData?.makeId ??
       contextData?.vaahanData?.mMakeId;
-
     const modelId =
       contextData?.modelId ??
       contextData?.vaahanData?.mModelId;
@@ -230,7 +250,7 @@ export class MotorEnrichmentService {
       vehicleTypeCode,
       vehicleclass,
       bodytypecode,
-      contractType,
+      // contractType,
       riskType,
       cpaYear,
       policyDates,

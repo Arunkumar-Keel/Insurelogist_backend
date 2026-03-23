@@ -7,31 +7,31 @@ export function buildMotorResolvedData(
   motor: MotorEnrichmentContext,
 ): ResolvedData {
   const { variant, coverCode, businessKeyName, vehicleTypeCode, vehicleclass,
-    bodytypecode, contractType, riskType, cpaYear, policyDates,policyTypeKeyName  } = motor;
+    bodytypecode, riskType, cpaYear, policyDates,policyTypeKeyName  } = motor;
   const vaahanData = contextData?.vaahanData || {};
   const v = variant;
   const isNew = businessKeyName === "New Business";
-  const isRollover =
-    businessKeyName === "Roll Over" ||
-    businessKeyName === "Rollover" ||
-    businessKeyName === "Renewal";
+  // const isRollover =
+  //   businessKeyName === "Roll Over" ||
+  //   businessKeyName === "Rollover" ||
+  //   businessKeyName === "Renewal";
   // Derive rollover policy dates from expiry (rollover overrides calculated dates)
   let derivedPolicyStart: string | undefined;
   let derivedPolicyEnd: string | undefined;
   let previousPolStartDt: string | undefined;
   let previousPolExpDt: string | undefined;
 
-  if (isRollover) {
-    const expiryStr = contextData?.tpExpiryDate || contextData?.odExpiryDate;
-    if (expiryStr) {
-      const mExp = moment(expiryStr, ["DD/MM/YYYY", "YYYY-MM-DD"]);
-      previousPolExpDt = mExp.format("DD/MM/YYYY");
-      previousPolStartDt = mExp.clone().subtract(1, "year").add(1, "day").format("DD/MM/YYYY");
-      const pStart = mExp.clone().add(1, "day");
-      derivedPolicyStart = pStart.format("DD/MM/YYYY");
-      derivedPolicyEnd = pStart.clone().add(1, "year").subtract(1, "day").format("DD/MM/YYYY");
-    }
-  }
+  // if (isRollover) {
+  //   const expiryStr = contextData?.tpExpiryDate || contextData?.odExpiryDate;
+  //   if (expiryStr) {
+  //     const mExp = moment(expiryStr, ["DD/MM/YYYY", "YYYY-MM-DD"]);
+  //     previousPolExpDt = mExp.format("DD/MM/YYYY");
+  //     previousPolStartDt = mExp.clone().subtract(1, "year").add(1, "day").format("DD/MM/YYYY");
+  //     const pStart = mExp.clone().add(1, "day");
+  //     derivedPolicyStart = pStart.format("DD/MM/YYYY");
+  //     derivedPolicyEnd = pStart.clone().add(1, "year").subtract(1, "day").format("DD/MM/YYYY");
+  //   }
+  // }
   const PolicyStartDate = derivedPolicyStart ?? policyDates?.PolicyStartDate ?? contextData?.policyStartDate;
   const PolicyEndDate = derivedPolicyEnd ?? policyDates?.PolicyEndDate ?? contextData?.policyEndDate;
 
@@ -64,12 +64,13 @@ export function buildMotorResolvedData(
     cover: coverCode,
     vehicleclass,
     vehicleType: vehicleTypeCode,
-    contractTypeResolved: contractType,
+    // contractTypeResolved: contractType,
     riskTypeResolved: riskType,
     cpaYear,
     CPAReq: cpaYear && cpaYear > 0 ? "Y" : "N",
     ValidPUC: isNew ? "N" : "Y",
-    RollOver: isRollover ? "Y" : "N", NewVehicle: isNew ? "Y" : "N",
+    // RollOver: isRollover ? "Y" : "N",
+     NewVehicle: isNew ? "Y" : "N",
     no_previous_insurer_chk: isNew ? true : false,
     no_prev_ins: isNew ? "Yes" : "No",
     sel_policy_type: policyTypeKeyName ?? (isNew ? "Long Term" : "Comprehensive"),

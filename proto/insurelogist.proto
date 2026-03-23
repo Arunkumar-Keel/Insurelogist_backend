@@ -28,6 +28,12 @@ service InsurelogistService  {
 
   rpc CreateRto(CreateRtoRequest) returns (RawRcResponse);
   rpc GetRcVehicle (GetRcVehicleRequest) returns (GetRcVehicleResponse);
+
+  rpc CreatePage(CreatePageRequest) returns (PageResponse);
+  rpc GetPage(GetRequest) returns (PageResponse);
+  rpc UpdatePage(UpdatePageRequest)returns (PageResponse);
+  rpc DeletePage(DeleteRequest)returns (PageResponse);
+  rpc ListPage(ListPageRequest) returns (ListPageResponse);
 }
 
 
@@ -369,10 +375,7 @@ message RawRcResponse {
   string stateName = 16;
   string registrationDate = 17;
 
-  // MMV normalized data
-  string mMakeName = 18;
-  string mModelName = 19;
-  string mVariantName = 20;
+  
 
   // Vahan labels (from RC)
   string makeNameVahan = 21;
@@ -423,7 +426,19 @@ message RawRcResponse {
   string mModelId = 54;
   string mVariantId = 55;
   string mRtoId=56;
+variant variant=57;
+  variant rto =58;
+  variant model=59;
+  variant make=60;
+
+
 }
+
+message variant{
+  string id=1;
+  string name=2;
+}
+
 
 message GetRcVehicleRequest {
   string registrationNo = 1; 
@@ -483,3 +498,68 @@ message GetRcVehicleResponse {
   string mMakeId=44;
   string mRtoId=45;
 }
+message UpdatePageRequest{
+  optional string id=1;
+  optional string pageName=2;
+ optional string pageCode=3;
+  optional string description=4;
+  optional bool isActive=5;
+  optional bool isDeleted=6;
+  optional string updatedBy=7;
+  optional string updatedAt=8;
+}
+message CreatePageRequest{
+  string pageName=1;
+  string pageCode=2;
+  optional string description=3;
+  optional bool isActive=4;
+  optional bool isDeleted=5;
+  string createdBy=6;
+  string updatedBy=7;
+  optional string deletedBy=8;
+  string createdAt=9;
+  string updatedAt=10;
+  string deletedAt=11;
+
+}
+
+message PageResponse{
+  string id=1;
+  string pageName=2;
+  string pageCode=3;
+  string description=4;
+  bool isActive=5;
+  bool isDeleted=6;
+  string createdBy=7;
+  string updatedBy=8;
+  string deletedBy=9;
+  string createdAt=10;
+  string updatedAt=11;
+  string deletedAt=12;
+
+}
+
+message ListPageRequest {
+  optional int32 page = 1;
+ optional int32 limit = 2;
+ optional bool isActive = 3;
+  optional string createdBy = 4;
+  optional string updatedBy = 5;
+  optional bool dropdown = 6;
+  optional string searchTerm = 7;
+  optional string sortBy = 8;
+  optional string sortOrder = 9;
+  optional string pageCode=10;
+    RequestMetadata meta =11;
+    optional string pageName=12;
+
+}
+
+
+message ListPageResponse {
+  repeated PageResponse items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+

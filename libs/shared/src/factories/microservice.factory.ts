@@ -45,6 +45,7 @@ export async function createGrpcMicroservice(config: MicroserviceConfig) {
   );
   
   app.useGlobalFilters(new PrismaExceptionFilter());  
+  app.enableShutdownHooks();
 
   await app.listen();
 

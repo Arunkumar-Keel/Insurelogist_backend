@@ -9,6 +9,7 @@ export interface TransformationConfig {
   requestSchemaId?: string;
   responseSchemaId?: string;
   workflowInstanceId?: string;
+  gSubProductId?: string;
 }
 interface ValidationError {
   code: string;
@@ -29,6 +30,7 @@ export class FieldMappingService {
     apiCategoryId: string,
     requestSchemaId: string,
     workflowInstanceId:string,
+    gSubProductId?:string
   ): Promise<Record<string, any>> {
 
     this.logger.error("Transform input debug", {
@@ -36,7 +38,8 @@ export class FieldMappingService {
       insurerRegistryId,
       apiCategoryId,
       requestSchemaId,
-      workflowInstanceId
+      workflowInstanceId,
+      gSubProductId
     });
 
     // Validate inputs
@@ -53,7 +56,8 @@ export class FieldMappingService {
       apiCategoryId,
       requestSchemaId,
       dataDirection: "request",
-      workflowInstanceId
+      workflowInstanceId,
+      gSubProductId
     });
   }
 
@@ -62,7 +66,8 @@ export class FieldMappingService {
     insurerRegistryId: string,
     apiCategoryId: string,
     responseSchemaId: string,
-    workflowInstanceId:string
+    workflowInstanceId:string,
+    gSubProductId?:string
   ): Promise<Record<string, any>> {
     // Validate inputs
     this.validateTransformInputs(
@@ -78,7 +83,8 @@ export class FieldMappingService {
       apiCategoryId,
       responseSchemaId,
       dataDirection: "response",
-      workflowInstanceId
+      workflowInstanceId,
+      gSubProductId
     });
   }
 
