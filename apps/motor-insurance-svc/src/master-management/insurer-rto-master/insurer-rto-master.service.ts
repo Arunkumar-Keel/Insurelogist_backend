@@ -92,7 +92,6 @@ export class InsurerRtoMasterService {
         }))
       : null,
   ]);
-console.log(city,"hbbbhbhhbhb")
   return {
     iRtoRegionName: region?.keyName || null,
     iRtoZoneName: zone?.keyName || null,
@@ -328,7 +327,6 @@ console.log(city,"hbbbhbhhbhb")
   }
 
   let result= await this.enrichRto(rto);
-  console.log(result,"jnjnjn")
     return result
   
 }
