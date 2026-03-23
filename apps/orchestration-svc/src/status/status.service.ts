@@ -221,45 +221,21 @@ export class StatusService {
 
       // ── Merge defined steps with runtime status ───────────────────────────
       // outputData is serialized to JSON string — proto StepStatus.outputData is `string`
-      // const allStepsDetail = steps.map((step: any) => {
-      //   const si = stepStatusMap.get(step.stepCode);
-      //   const rawOutput = si?.outputData ?? null;
-      //   return {
-      //     stepCode: step.stepCode,
-      //     stepName: step.stepName,
-      //     stepOrder: step.stepOrder,
-      //     status: si?.stepStatus ?? 'pending',
-      //     startedAt: si?.startedAt ?? null,
-      //     completedAt: si?.completedAt ?? null,
-      //     outputData: rawOutput !== null ? JSON.stringify(rawOutput) : null,
-      //     errorMessage: si?.errorMessage ?? null,
-      //   };
-      // });
-const allStepsDetail = steps
-  .map((step: any) => {
-    const si = stepStatusMap.get(step.stepCode);
-    const rawOutput = si?.outputData ?? null;
+      const allStepsDetail = steps.map((step: any) => {
+        const si = stepStatusMap.get(step.stepCode);
+        const rawOutput = si?.outputData ?? null;
+        return {
+          stepCode: step.stepCode,
+          stepName: step.stepName,
+          stepOrder: step.stepOrder,
+          status: si?.stepStatus ?? 'pending',
+          startedAt: si?.startedAt ?? null,
+          completedAt: si?.completedAt ?? null,
+          outputData: rawOutput !== null ? JSON.stringify(rawOutput) : null,
+          errorMessage: si?.errorMessage ?? null,
+        };
+      });
 
-    return {
-      stepCode: step.stepCode,
-      stepName: step.stepName,
-      stepOrder: step.stepOrder,
-      status: si?.stepStatus ?? 'pending',
-      startedAt: si?.startedAt ?? null,
-      completedAt: si?.completedAt ?? null,
-      rawOutput,
-      outputData: rawOutput !== null ? JSON.stringify(rawOutput) : null,
-      errorMessage: si?.errorMessage ?? null,
-    };
-  })
-  .filter(step => {
-    if (step.status === 'failed') return false;
-
-    if (step.rawOutput?.Status === 'Fail') return false;
-
-    return true;
-  })
-  .map(({ rawOutput, ...rest }) => rest); // 👈 remove rawOutput from final response
       // ── Aggregate counts ──────────────────────────────────────────────────
       const completedSteps = allStepsDetail.filter((s) => s.status === 'completed');
       const failedSteps = allStepsDetail.filter((s) => s.status === 'failed');
@@ -373,7 +349,6 @@ const allStepsDetail = steps
       throw error;
     }
   }
-
   async getCurrentStep(instanceId: string, meta: any) {
     try {
       const instance = await this.repo.findActiveById<any>(

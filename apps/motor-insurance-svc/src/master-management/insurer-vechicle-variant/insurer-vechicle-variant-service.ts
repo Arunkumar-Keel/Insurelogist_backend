@@ -259,7 +259,6 @@ export class InsurerVariantService {
         bodyStyle: { select: { name: true, isDeleted: true } },
       }
     );
-console.log(variant,"varianttt")
     if (!variant) throw ResponseFactory.notFound(`Variant with ID ${variantId} not found`);
 
     const [insurer, masterVariant] = await Promise.all([
@@ -335,7 +334,6 @@ console.log(variant,"varianttt")
 
       
     };
-    console.log(result,"resultttt")
     return result;
 
   } catch (error) {

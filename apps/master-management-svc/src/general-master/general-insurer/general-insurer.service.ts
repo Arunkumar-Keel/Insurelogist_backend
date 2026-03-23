@@ -17,7 +17,6 @@ export class GeneralInsurerService {
   ) {}
 
    private insurerResponse(item: any) {
-    console.log("Payload:", item);
     return {
       id: item?.id,
       companyName: item?.companyName,

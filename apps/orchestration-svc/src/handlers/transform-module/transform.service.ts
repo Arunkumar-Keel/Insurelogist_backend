@@ -183,7 +183,6 @@ export class TransformService {
       contextData.subProductCode = (subProductRes as any)?.code ?? null;
 
       contextData.ncbId = contextData.ncbId ?? null;
-      console.log(contextData,"contextData")
 //              console.log("FINAL VALUES USED IN CONDITION:", {
 //   subProductKeyName: contextData.subProductKeyName,
 //   businessKeyName: contextData.businessKeyName,
