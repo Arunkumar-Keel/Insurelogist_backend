@@ -4436,8 +4436,18 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d2091,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d2
   ""sourceType"": ""USER_INPUT""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d2092,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,objPolicyEntryETT.VehicleCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""sourceType"": ""STATIC_VALUE"",
-  ""value"": ""UL8010""
+  ""resolver"": {
+    ""type"": ""GRPC"",
+    ""method"": ""GetInsurerVariantByInsurer"",
+    ""params"": [
+      ""gInsurerId"",
+      ""variantId""
+    ],
+    ""service"": ""motor_insurer"",
+    ""description"": ""Fetch vehicle variant code from id"",
+    ""responseKey"": ""code""
+  },
+  ""sourceType"": ""MASTER_TABLE_LOOKUP""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d2093,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,objPolicyEntryETT.VehicleType,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourceType"": ""CONDITIONAL_LOGIC"",
@@ -4457,38 +4467,25 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d2093,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d2
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d2094,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,objPolicyEntryETT.ChassisNo,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d2095,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,objPolicyEntryETT.EngineNo,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d2096,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,objPolicyEntryETT.PAYEAR,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""conditions"": [
     {
-      ""and"": [
-        {
-          ""when"": ""EQUALS"",
-          ""field"": ""vehicleTypeCode"",
-          ""equals"": ""T""
-        }
-      ],
-      ""then"": ""5"",
-      ""when"": ""EQUALS"",
-      ""field"": ""businessKeyName"",
-      ""equals"": ""New Business""
-    },
-    {
-      ""then"": ""3"",
-      ""when"": ""EQUALS"",
-      ""field"": ""businessKeyName"",
-      ""equals"": ""New Business""
-    },
-    {
-      ""then"": ""5"",
       ""when"": ""EQUALS"",
       ""field"": ""vehicleTypeCode"",
-      ""equals"": ""T""
+      ""equals"": ""W"",
+      ""then"": ""MOT-PRD-001""
     },
     {
-      ""then"": ""1"",
-      ""when"": ""DEFAULT""
+      ""when"": ""EQUALS"",
+      ""field"": ""vehicleTypeCode"",
+      ""equals"": ""T"",
+      ""then"": ""MOT-PRD-002""
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": ""MOT-PRD-001""
     }
-  ],
-  ""sourceType"": ""CONDITIONAL_LOGIC""
+  ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d2097,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,objPolicyEntryETT.PolicyFromDt,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""conditions"": [
