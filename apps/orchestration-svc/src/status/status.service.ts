@@ -1231,22 +1231,30 @@ export class StatusService {
         includeStepDetails || false,
       );
 
-     stepInstances = stepInstances.filter((step: any) => {
+      stepInstances = stepInstances.filter((step: any) => {
 
-      const stepCode = step.step?.stepCode || step.stepCode;
-      const output = step.outputData || {};
+        const stepCode = step.step?.stepCode || step.stepCode;
+        const output = step.outputData || {};
 
-      // remove VAAHAN step
-      if (stepCode === "VAAHAN_FETCH") {
-        return false;
-      }
+        // remove VAAHAN step
+        if (stepCode === "VAAHAN_FETCH") {
+          return false;
+        }
 
-      if (output.success === false) {
-        return false;
-      }
+        if (output.success === false) {
+          return false;
+        }
+        if (
+          output.success === false ||
+          (typeof output.Status === "string" &&
+            output.Status.toLowerCase() === "fail")
+        ) {
+          return false;
+        }
 
-      return true;
-    });
+        return true;
+      });
+
       let result: GetWorkflowResultResponse;
 
       if (workflowInstance.workflowStatus === "completed") {
@@ -1912,8 +1920,8 @@ export class StatusService {
           config: stepInstance.step.config,
         },
         execution: {
-          status: stepInstance.stepStatus ?? null, 
-          statusName: stepInstance.stepStatus ?? null,  
+          status: stepInstance.stepStatus ?? null,
+          statusName: stepInstance.stepStatus ?? null,
           startedAt: stepInstance.startedAt?.toISOString() ?? null,
           completedAt: stepInstance.completedAt?.toISOString() ?? null,
           executionDuration: executionDuration,
@@ -1988,7 +1996,7 @@ export class StatusService {
           this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
         );
 
-     
+
       if (error instanceof NotFoundException) {
         throw error;
       }
