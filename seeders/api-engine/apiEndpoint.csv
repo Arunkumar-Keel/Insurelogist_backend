@@ -64,3 +64,20 @@ d1f6a8c2-3b94-4e7f-9c5a-2d0b8e6f1a56,b2af7736-1293-4213-9323-8641aae4131f,18bbb0
 d1f6a8c2-3b94-4e7f-9c5a-2d0b8e6f1a55,b2af7736-1293-4213-9323-8641aae4139f,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://api.brobotinsurance.com/smartzone-motor1/API/Service/CoverageDetailsForMotor,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,,15000,,,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",
 2e4a9c6b-7d13-4f8a-9c5e-1b7d3a2f6c90,f3b9c2f4-9c5e-4b5a-8f6a-6c4e2e8c1a71,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://api.brobotinsurance.com/smartzone-health1/api/Services/PremiumCalulationForHealth,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,,3000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 9f1b6e2c-4a7d-4c88-b2f1-5d3e9a6c7b44,7a1d0f6e-3d92-4c8e-9fbb-2e6a4a5d7c19,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://api.brobotinsurance.com/smartzone-health1/API/HealthInfinityAPIService/PremiumCalulationForHealthInfinity,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,,3000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+d1f6a8c2-3b94-4e7f-9c5a-2d0b8e6f1a57,b2af7736-1293-4213-9323-8641aae4132f,18bbb0bb-828f-4bed-9d3e-cf9d1fb4d8bd,https://preprod-oneapi.godigit.com/OneAPI/v1/executor,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
+  ""tokenSource"": ""OAUTH2"",
+  ""method"": ""POST"",
+  ""tokenUrl"": ""https://preprod-oneapi.godigit.com/OneAPI/digit/generateAuthKey"",
+  ""authMode"": ""BODY"",
+  ""body"": {
+    ""username"": ""35327650"",
+    ""password"": ""Digit@123$""
+  },
+  ""headers"": {
+    ""Content-Type"": ""application/json""
+  },
+  ""tokenPath"": ""access_token"",
+  ""expiresInPath"": ""expiresIn"",
+  ""headerName"": ""Authorization"",
+  ""scheme"": ""Bearer""
+}",15000,,,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",

@@ -472,3 +472,181 @@ id,baseSchemaId,iRegistryId,overlayName,overlaySchema,apiVersion,priority,effect
       ]
     }
   }","""1.0""",1,"""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,f1ba92e5-5163-44c3-abf6-10a7215d26e7
+6bd4be51-236a-4e2d-ae8d-00476ffaeba8,00b398d1-abd4-498b-aed8-a4250ec88895,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,Godigit Quote Field Order,"
+{
+  ""order"": {
+    ""root"": [
+      ""enquiryId"",
+      ""contract"",
+      ""vehicle"",
+      ""persons"",
+      ""nominee"",
+      ""netPremium"",
+      ""grossPremium"",
+      ""previousInsurer"",
+      ""motorQuestions"",
+      ""kyc""
+    ],
+
+    ""root.contract"": [
+      ""insuranceProductCode"",
+      ""subInsuranceProductCode"",
+      ""startDate"",
+      ""endDate"",
+      ""policyHolderType"",
+      ""quotationDate"",
+      ""coverages""
+    ],
+
+    ""root.contract.coverages"": [
+      ""thirdPartyLiability"",
+      ""ownDamage"",
+      ""personalAccident"",
+      ""addons""
+    ],
+
+    ""root.contract.coverages.thirdPartyLiability"": [
+      ""netPremium"",
+      ""isTPPD""
+    ],
+
+    ""root.contract.coverages.ownDamage"": [
+      ""netPremium"",
+      ""traiffPremium"",
+      ""withZeroDepNetPremium"",
+      ""ncbDiscountWithZeroDep"",
+      ""policyNetPremiumWithZeroDep"",
+      ""policyGrossPremiumWithZeroDep"",
+      ""withoutZeroDepNetPremium"",
+      ""ncbDiscountWithoutZeroDep"",
+      ""policyNetPremiumWithoutZeroDep"",
+      ""policyGrossPremiumWithoutZeroDep"",
+      ""discount""
+    ],
+
+    ""root.contract.coverages.ownDamage.discount"": [
+      ""userSpecialDiscountPercent"",
+      ""defaultSpecialDiscountPercent"",
+      ""effectiveSpecialDiscountPercent"",
+      ""effectiveSpecialDiscountPercentWithZeroDep"",
+      ""effectiveSpecialDiscountPercentWithoutZeroDep"",
+      ""minSpecialDiscountPercent"",
+      ""maxSpecialDiscountPercent"",
+      ""discounts"",
+      ""discountsWithZeroDep"",
+      ""discountsWithoutZeroDep""
+    ],
+
+    ""root.contract.coverages.personalAccident"": [
+      ""selection"",
+      ""coverTerm"",
+      ""coverAvailability"",
+      ""netPremium""
+    ],
+
+    ""root.contract.coverages.addons"": [
+      ""partsDepreciation"",
+      ""roadSideAssistance"",
+      ""engineProtection"",
+      ""returnToInvoice"",
+      ""consumables""
+    ],
+
+    ""root.contract.coverages.addons.partsDepreciation"": [
+      ""claimsCovered"",
+      ""selection"",
+      ""coverAvailability"",
+      ""netPremium""
+    ],
+
+    ""root.contract.coverages.addons.roadSideAssistance"": [
+      ""selection"",
+      ""coverAvailability"",
+      ""netPremium""
+    ],
+
+    ""root.vehicle"": [
+      ""isVehicleNew"",
+      ""vehicleMaincode"",
+      ""licensePlateNumber"",
+      ""vehicleIdentificationNumber"",
+      ""engineNumber"",
+      ""manufactureDate"",
+      ""registrationDate"",
+      ""vehicleIDV"",
+      ""trailers"",
+      ""make"",
+      ""model""
+    ],
+
+    ""root.vehicle.vehicleIDV"": [
+      ""idv""
+    ],
+
+    ""root.persons"": [
+      ""addresses"",
+      ""communications"",
+      ""dateOfBirth"",
+      ""firstName"",
+      ""gender"",
+      ""identificationDocuments"",
+      ""isDriver"",
+      ""isInsuredPerson"",
+      ""isPolicyHolder"",
+      ""isVehicleOwner"",
+      ""lastName"",
+      ""middleName"",
+      ""personType""
+    ],
+
+    ""root.persons.addresses"": [
+      ""addressType"",
+      ""city"",
+      ""country"",
+      ""district"",
+      ""flatNumber"",
+      ""pincode"",
+      ""state"",
+      ""street"",
+      ""streetNumber""
+    ],
+
+    ""root.persons.communications"": [
+      ""communicationId"",
+      ""communicationType"",
+      ""isPrefferedCommunication""
+    ],
+
+    ""root.previousInsurer"": [
+      ""previousInsurerCode"",
+      ""previousPolicyNumber"",
+      ""previousPolicyExpiryDate"",
+      ""previousNoClaimBonus"",
+      ""previousPolicyType"",
+      ""originalPreviousPolicyType"",
+      ""previousNoClaimBonusValue"",
+      ""currentThirdPartyPolicy"",
+      ""isPreviousInsurerKnown"",
+      ""isClaimInLastYear""
+    ],
+
+    ""root.motorQuestions"": [
+      ""furtherAgreement"",
+      ""selfInspection"",
+      ""financer""
+    ],
+
+    ""root.kyc"": [
+      ""isKYCDone"",
+      ""ckycReferenceDocId"",
+      ""ckycReferenceNumber"",
+      ""dateOfBirth"",
+      ""photo"",
+      ""idVerificationDocType"",
+      ""idVerificationDoc"",
+      ""addressVerificationDocType"",
+      ""addressVerificationDoc"",
+      ""isPartnerKYCVerified""
+    ]
+  }
+}","""1.0""",1,"""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,f1ba92e5-5163-44c3-abf6-10a7215d26e7,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,

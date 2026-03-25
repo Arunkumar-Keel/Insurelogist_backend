@@ -513,7 +513,7 @@ export class TransformService {
       if (rtoId) contextData.rtoId = rtoId;
       if (variantId) contextData.variantId = variantId;
 
-      console.log(JSON.stringify(contextData, null, 2), "Motor internalData");
+      // console.log(JSON.stringify(contextData, null, 2), "Motor internalData");
 
       const getKvs = (baseKvsId: string) =>
         this.grpc.verify(
@@ -548,6 +548,7 @@ export class TransformService {
       resolvedData = buildMotorResolvedData(contextData, motorCtx);
     }
 
+    /* ---- Array configs ---- */
     const arrayConfigs: ArrayConfig[] = mappings.arrayConfigs || [];
     for (const cfg of arrayConfigs) {
       resolvedData[cfg.outputField] = resolveArrayField(

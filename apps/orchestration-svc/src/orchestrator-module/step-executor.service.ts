@@ -176,7 +176,12 @@ export class StepExecutorService {
       for (const si of completedStepInstances) {
         const output = si.outputData as Record<string, any>;
         if (!output) continue;
-
+        if (output?.Status === 'Fail') {
+          this.logger.warn('Skipping failed step for IDV calc', {
+            stepCode: si.step?.stepCode,
+          });
+          continue;
+        }
         const policyDetails = output?.policyDetails;
         if (!policyDetails) continue;
 

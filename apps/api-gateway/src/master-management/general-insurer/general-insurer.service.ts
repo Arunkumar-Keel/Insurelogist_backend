@@ -56,7 +56,7 @@ export class InsurerMasterService implements OnModuleInit {
 
         const uploadResult = await this.fileUploadService.uploadFile(
           file,
-          'general_insurer',
+          'UPLOAD_PATH_GENERAL_INSURER',
           true,
         );
 
@@ -86,7 +86,7 @@ export class InsurerMasterService implements OnModuleInit {
         companyCode: generalInsurer.companyCode,
         companyType: generalInsurer.companyType,
         logo: generalInsurer.logo
-          ? this.fileUploadService.buildFileUrl('general_insurer', generalInsurer.logo) ?? undefined
+          ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_GENERAL_INSURER', generalInsurer.logo) ?? undefined
           : undefined,
         websiteUrl: generalInsurer.websiteUrl,
         sortOrder: generalInsurer.sortOrder,
@@ -122,7 +122,7 @@ export class InsurerMasterService implements OnModuleInit {
       companyCode: generalInsurer.companyCode,
       companyType: generalInsurer.companyType,
       logo: generalInsurer.logo
-        ? this.fileUploadService.buildFileUrl('general_insurer', generalInsurer.logo) ?? undefined
+        ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_GENERAL_INSURER', generalInsurer.logo) ?? undefined
         : undefined,
       websiteUrl: generalInsurer.websiteUrl,
       sortOrder: generalInsurer.sortOrder,
@@ -159,7 +159,7 @@ export class InsurerMasterService implements OnModuleInit {
 
         const uploadResult = await this.fileUploadService.uploadFile(
           file,
-          'general_insurer',
+          'UPLOAD_PATH_GENERAL_INSURER',
           true,
         );
         uploadedFilename = uploadResult.filename;
@@ -192,7 +192,7 @@ export class InsurerMasterService implements OnModuleInit {
         companyCode: updatedInsurer.companyCode,
         companyType: updatedInsurer.companyType,
         logo: updatedInsurer.logo
-          ? this.fileUploadService.buildFileUrl('general_insurer', updatedInsurer.logo) ?? undefined
+          ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_GENERAL_INSURER', updatedInsurer.logo) ?? undefined
           : undefined,
         websiteUrl: updatedInsurer.websiteUrl,
         sortOrder: updatedInsurer.sortOrder,
@@ -252,7 +252,7 @@ export class InsurerMasterService implements OnModuleInit {
       companyCode: item.companyCode,
       companyType: item.companyType,
       logo: item.logo
-        ? this.fileUploadService.buildFileUrl('general_insurer', item.logo) ?? undefined
+        ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_GENERAL_INSURER', item.logo) ?? undefined
         : undefined,
       websiteUrl: item.websiteUrl,
       sortOrder: item.sortOrder,

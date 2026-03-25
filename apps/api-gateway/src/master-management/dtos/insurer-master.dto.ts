@@ -23,8 +23,7 @@ export class CreateInsurerDto {
     description: 'Logo file for the insurer (optional)',
   })
   @IsOptional()
-  @IsString()
-  logo?: string;
+  logo?: any;
 
   @ApiPropertyOptional({ example: 'https://www.abcinsurance.com', description: 'Website URL of the insurer' })
   @IsOptional()
@@ -71,8 +70,7 @@ export class UpdateInsurerDto {
     description: 'Update logo file for the insurer (optional)',
   })
   @IsOptional()
-  @IsString()
-  logo?: string;
+  logo?: any;
 
   @ApiPropertyOptional({ example: 'https://www.xyzinsurance.com', description: 'Updated website URL' })
   @IsOptional()

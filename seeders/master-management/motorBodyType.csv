@@ -1,2 +1,3 @@
 id,name,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
 0e4e7eea-c8f9-461c-a59d-d1a9ab57c3ab,ABC,TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",
+024174fc-2962-4ffd-b455-afc0ec3a821d,Scooter,TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",
