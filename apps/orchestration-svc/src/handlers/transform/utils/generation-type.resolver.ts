@@ -6,6 +6,100 @@ import { ValidationStage } from "../../validation-handler/validation.types";
 import { getValue as getNestedValue } from "../utils/path-utils";
 import moment from "moment";
 
+/* =========================
+   DEEP PATH RESOLVER
+   Generic, index-free recursive walker.
+
+   Given a path like "members.memberDetails.gender" and an object
+   that has members as an array, it will:
+     - walk plain object keys normally
+     - when it hits an array, fan-out into every element and
+       continue resolving the remaining path on each one
+     - return a single value if only one result, or an array of
+       values if multiple (e.g. one per member)
+
+   Never assumes or requires numeric indexes in the path.
+========================== */
+function resolvePath(obj: any, path: string): any {
+  if (obj === null || obj === undefined || path === "" || path === undefined) {
+    return undefined;
+  }
+
+  const dotIndex = path.indexOf(".");
+  const key     = dotIndex === -1 ? path : path.slice(0, dotIndex);
+  const rest    = dotIndex === -1 ? ""   : path.slice(dotIndex + 1);
+
+  if (Array.isArray(obj)) {
+    // Fan-out: resolve this same path segment across every element
+    const results = obj
+      .map((el: any) => resolvePath(el, path))
+      .filter((v: any) => v !== undefined && v !== null && v !== "");
+
+    if (results.length === 0) return undefined;
+    if (results.length === 1) return results[0];
+    return results; // array of values — caller decides what to do with it
+  }
+
+  if (typeof obj !== "object") return undefined;
+
+  const value = obj[key];
+
+  if (rest === "") return value;
+  return resolvePath(value, rest);
+}
+
+/* =========================
+   PAYLOAD KEY HELPER
+   Last segment of a dot path becomes the GRPC payload key
+   when no explicit payloadKey is configured.
+   "members.memberDetails.gender" → "gender"
+========================== */
+function resolveFinalKey(path: string): string {
+  const parts = path.split(".").filter(Boolean);
+  return parts[parts.length - 1] ?? path;
+}
+
+/* =========================
+   PARAM RESOLVER HELPER
+   Resolves a single param entry against contextData / inputValue.
+   param shape:
+     - plain string:  "members.memberDetails.gender"
+     - object:        { path: "members.memberDetails.gender", key: "gender" }
+========================== */
+function resolveParam(
+  param: string | { path: string; key: string },
+  payloadKeyOverride: string | undefined,
+  contextData: any,
+  inputValue: any,
+  isSingleParam: boolean,
+): { key: string; value: any } {
+  const paramPath = typeof param === "object" ? param.path : param;
+  const payloadKey =
+    typeof param === "object"
+      ? param.key
+      : payloadKeyOverride || resolveFinalKey(paramPath);
+
+  // 1. Walk contextData with the generic recursive resolver
+  let val = resolvePath(contextData, paramPath);
+
+  // 2. Fallback: original shallow utility (preserves existing simple-path behaviour)
+  if (val === undefined) {
+    val = getNestedValue(contextData, paramPath);
+  }
+
+  // 3. Fallback: try inputValue when it's an object
+  if (val === undefined && inputValue && typeof inputValue === "object") {
+    val = resolvePath(inputValue, paramPath);
+  }
+
+  // 4. Last resort for single-param resolvers: use inputValue as-is
+  if (val === undefined && isSingleParam) {
+    val = inputValue;
+  }
+
+  return { key: payloadKey, value: val };
+}
+
 export async function resolveBySourceType(
   inputValue: any,
   mappingConfig: string | any,
@@ -55,7 +149,8 @@ export async function resolveBySourceType(
     ========================== */
     case "USER_INPUT":
       if (config.sourcePath) {
-        resolvedValue = getNestedValue(contextData, config.sourcePath);
+        resolvedValue = resolvePath(contextData, config.sourcePath)
+          ?? getNestedValue(contextData, config.sourcePath);
       } else {
         resolvedValue = inputValue;
       }
@@ -78,78 +173,109 @@ export async function resolveBySourceType(
 
       try {
         // -------------------------------------------------------
-        // MULTI-SOURCE: if "sources" array exists
-        // supports responseKey (single) OR responseKeys (multi-field)
-        // from same GRPC call via cache
+        // Shared GRPC cache across all calls in this lookup
         // -------------------------------------------------------
+        const grpcCache: Record<string, any> = {};
 
+        // -------------------------------------------------------
+        // buildParamRows
+        //
+        // Resolves each param. If a param value is an array (because
+        // resolvePath fanned out across e.g. members[]), we zip rows
+        // by index — not cross-join.
+        //
+        // Scalar values are broadcast to every row.
+        //
+        // Example:
+        //   param "gender"     → ["uuid-m", "uuid-f"]   (2 members)
+        //   param "insurerId"  → "INS-001"               (scalar)
+        //   → row 0: { gender: "uuid-m", insurerId: "INS-001" }
+        //   → row 1: { gender: "uuid-f", insurerId: "INS-001" }
+        // -------------------------------------------------------
+        function buildParamRows(
+          params: any[],
+          payloadKeyOverride: string | undefined,
+        ): Record<string, any>[] {
+            console.log('[buildParamRows] params:', JSON.stringify(params), 'contextData keys:', Object.keys(contextData ?? {}));
+
+          const resolved = params.map((param) => {
+            const { key, value } = resolveParam(
+              param,
+              payloadKeyOverride,
+              contextData,
+              inputValue,
+              params.length === 1,
+            );
+            return { key, values: Array.isArray(value) ? value : [value] };
+          });
+
+          const maxLen = Math.max(...resolved.map((r) => r.values.length), 1);
+          const rows: Record<string, any>[] = [];
+          for (let i = 0; i < maxLen; i++) {
+            const row: Record<string, any> = {};
+            for (const { key, values } of resolved) {
+              row[key] = values[i] ?? values[0]; // broadcast scalar
+            }
+            rows.push(row);
+          }
+          return rows;
+        }
+
+        // -------------------------------------------------------
+        // cachedGrpc — single GRPC call with dedup cache
+        // -------------------------------------------------------
+        async function cachedGrpc(
+          service: string,
+          method: string,
+          params: Record<string, any>,
+        ): Promise<any> {
+          const cacheKey = `${service}|${method}|${JSON.stringify(params)}`;
+          if (!(cacheKey in grpcCache)) {
+            grpcCache[cacheKey] = await grpc.verify(service, method, params, method, { returnData: true });
+          }
+          return grpcCache[cacheKey];
+        }
+
+        // -------------------------------------------------------
+        // normalise — unwrap single-element arrays
+        // -------------------------------------------------------
+        function normalise(results: any[]): any {
+          return results.length === 1 ? results[0] : results;
+        }
+
+        // -------------------------------------------------------
+        // MULTI-SOURCE: config.sources[]
+        // -------------------------------------------------------
         if (Array.isArray(config.sources) && config.sources.length > 0) {
           const resolvedParts: Record<string, any> = {};
-          const grpcCache: Record<string, any> = {};
 
           for (const source of config.sources) {
-            const grpcParams: Record<string, any> = {};
+            const rows = Array.isArray(source.resolver?.params)
+              ? buildParamRows(source.resolver.params, source.resolver.payloadKey)
+              : [{}];
 
-            if (Array.isArray(source.resolver?.params)) {
-              for (const param of source.resolver.params) {
-                let val = getNestedValue(contextData, param);
-
-                if (
-                  val === undefined &&
-                  inputValue &&
-                  typeof inputValue === "object"
-                ) {
-                  val = inputValue[param];
-                }
-                if (val === undefined && source.resolver.params.length === 1) {
-                  val = inputValue;
-                }
-
-                const payloadKey = source.resolver.payloadKey || param;
-                grpcParams[payloadKey] = val;
-              }
+            const rowResults: any[] = [];
+            for (const row of rows) {
+              rowResults.push(await cachedGrpc(source.resolver.service, source.resolver.method, row));
             }
 
-            // Cache key to avoid duplicate GRPC calls for same method+params
-            const cacheKey = `${source.resolver.service}|${source.resolver.method}|${JSON.stringify(grpcParams)}`;
-
-            if (!grpcCache[cacheKey]) {
-              grpcCache[cacheKey] = await grpc.verify(
-                source.resolver.service,
-                source.resolver.method,
-                grpcParams,
-                source.resolver.method,
-                { returnData: true },
-              );
-            }
-
-            const res = grpcCache[cacheKey];
-
-            // responseKeys: extract multiple fields from one GRPC response
             if (Array.isArray(source.resolver.responseKeys)) {
               for (const rk of source.resolver.responseKeys) {
-                resolvedParts[rk.key] = res?.[rk.responseKey];
+                resolvedParts[rk.key] = normalise(rowResults.map((r) => r?.[rk.responseKey]));
               }
             } else {
-              // responseKey: single field (existing behaviour)
-              resolvedParts[source.key] = source.resolver.responseKey
-                ? res?.[source.resolver.responseKey]
-                : res;
+              resolvedParts[source.key] = normalise(
+                rowResults.map((r) => (source.resolver.responseKey ? r?.[source.resolver.responseKey] : r)),
+              );
             }
           }
 
-          // -------------------------------------------------------
-          // CONCAT with per-field separators + suffix support
-          // e.g. "BALENO - ALTURA / PETROL / 1590 CC"
-          // separators : [" - ", " / ", " / "]  (between each field)
-          // suffix      : { "engineCapacity": " CC" }
-          // -------------------------------------------------------
+          // CONCAT transform — unchanged behaviour
           const tfn = config.transformFn;
-
           if (tfn?.type === "concat" && Array.isArray(tfn.fields)) {
             const separators: string[] = tfn.separators ?? [];
             const defaultSep: string = tfn.separator ?? " / ";
-            const prefix: Record<string, string> = tfn.prefix ?? {}; // ← NEW
+            const prefix: Record<string, string> = tfn.prefix ?? {};
             const suffix: Record<string, string> = tfn.suffix ?? {};
 
             const validFields = tfn.fields.filter(
@@ -162,14 +288,12 @@ export async function resolveBySourceType(
             resolvedValue = validFields
               .map((f: string, i: number) => {
                 const val = resolvedParts[f];
-                const wrapped = `${prefix[f] ?? ""}${val}${suffix[f] ?? ""}`; // ← wrap with prefix+suffix
-                return i === 0
-                  ? wrapped
-                  : `${separators[i - 1] ?? defaultSep}${wrapped}`;
+                const wrapped = `${prefix[f] ?? ""}${val}${suffix[f] ?? ""}`;
+                return i === 0 ? wrapped : `${separators[i - 1] ?? defaultSep}${wrapped}`;
               })
               .join("");
 
-            transformFn = undefined; // prevent applyTransformFn re-processing
+            transformFn = undefined;
           } else {
             resolvedValue = resolvedParts;
           }
@@ -177,42 +301,21 @@ export async function resolveBySourceType(
         }
 
         // -------------------------------------------------------
-        // SINGLE SOURCE: existing logic unchanged
+        // SINGLE SOURCE — fan-out GRPC per row, collect results
         // -------------------------------------------------------
-        const grpcParams: Record<string, any> = {};
+        const rows = Array.isArray(resolver.params)
+          ? buildParamRows(resolver.params, resolver.payloadKey)
+          : [{}];
 
-        if (Array.isArray(resolver.params)) {
-          for (const param of resolver.params) {
-            let val = getNestedValue(contextData, param);
-
-            if (
-              val === undefined &&
-              inputValue &&
-              typeof inputValue === "object"
-            ) {
-              val = inputValue[param];
-            }
-            if (val === undefined && resolver.params.length === 1) {
-              val = inputValue;
-            }
-
-            const payloadKey = resolver.payloadKey || param;
-            grpcParams[payloadKey] = val;
-          }
+        const rowResults: any[] = [];
+        for (const row of rows) {
+          const res = await cachedGrpc(resolver.service, resolver.method, row);
+          rowResults.push(resolver.responseKey ? res?.[resolver.responseKey] : res);
         }
 
-        const res = await grpc.verify(
-          resolver.service,
-          resolver.method,
-          grpcParams,
-          resolver.method,
-          { returnData: true },
-        );
-
-        resolvedValue = resolver.responseKey
-          ? res?.[resolver.responseKey]
-          : res;
+        resolvedValue = normalise(rowResults);
       } catch (err) {
+        console.error('[MASTER_TABLE_LOOKUP ERROR]', fieldPath, JSON.stringify(err?.message ?? err));
         validator.add({
           stage: ValidationStage.GENERATION,
           fieldPath,
@@ -244,14 +347,11 @@ export async function resolveBySourceType(
           conditions,
           validator,
           fieldPath,
-          contextData, // ← pass contextData so "field" lookup works
+          contextData,
         );
         if (thenResult === null || thenResult === undefined) {
-          // condition matched with null then → field is empty
           resolvedValue = null;
         } else if (typeof thenResult === "object" && thenResult.sourceType) {
-          // nested config → resolve recursively
-          // e.g. { sourceType: 'USER_INPUT', transformFn: { type: 'date_format', format: 'DD-MM-YYYY' } }
           resolvedValue = await resolveBySourceType(
             inputValue,
             thenResult,
@@ -261,130 +361,11 @@ export async function resolveBySourceType(
             contextData,
           );
         } else {
-          // primitive value (string, number, boolean)
           resolvedValue = thenResult;
         }
         break;
       }
 
-      /* =========================
-         CONDITIONAL LOGIC HANDLER
-      ========================= */
-     
-      // function resolveConditionalLogic(
-      //   inputValue: any,
-      //   conditions: any[],
-      //   validator: ValidationHandler,
-      //   fieldPath?: string,
-      //   contextData?: any
-      // ): any {
-      //   if (!Array.isArray(conditions)) {
-      //     validator.addSimple(
-      //       ValidationStage.GENERATION,
-      //       'Invalid conditions format',
-      //       fieldPath,
-      //       conditions
-      //     );
-      //     return null;
-      //   }
-
-      //   for (const condition of conditions) {
-      //     const { when, field, equals, and, then } = condition;
-
-      //     // DEFAULT — fallback, always matches
-      //     if (when === 'DEFAULT') return then;
-
-      //     const compareValue = field
-      //       ? getNestedValue(contextData, field)
-      //       : inputValue;
-
-      //     const normalised = typeof compareValue === 'string'
-      //       ? Number(compareValue)
-      //       : compareValue;
-
-      //     let matches = when === 'EQUALS' &&
-      //       (compareValue === equals || normalised === equals);
-
-      //     // AND conditions — all must match
-      //     if (matches && Array.isArray(and)) {
-      //       for (const andCond of and) {
-      //         const andVal = getNestedValue(contextData, andCond.field);
-      //         const andNorm = typeof andVal === 'string' ? Number(andVal) : andVal;
-      //         if (andCond.when === 'EQUALS' &&
-      //           andVal !== andCond.equals &&
-      //           andNorm !== andCond.equals) {
-      //           matches = false;
-      //           break;
-      //         }
-      //       }
-      //     }
-
-      //     if (matches) return then;
-      //   }
-
-      //   return null;
-      // }
-
-function resolveConditionalLogic(
-  inputValue: any,
-  conditions: any[],
-  validator: ValidationHandler,
-  fieldPath?: string,
-  contextData?: any,
-): any {
-  if (!Array.isArray(conditions)) {
-    validator.addSimple(
-      ValidationStage.GENERATION,
-      "Invalid conditions format",
-      fieldPath,
-      conditions,
-    );
-    return null;
-  }
-
-  for (const condition of conditions) {
-    const { when, field, equals, and, conditions: nestedConditions, then } = condition;
-
-    // DEFAULT — fallback, always matches
-    if (when === "DEFAULT") return then;
-
-    let matches = false;
-
-    // Simple EQUALS check
-    if (when === "EQUALS") {
-      const compareValue = field
-        ? getNestedValue(contextData, field)
-        : inputValue;
-
-      const normalised =
-        typeof compareValue === "string" ? Number(compareValue) : compareValue;
-
-      matches = compareValue === equals || normalised === equals;
-    }
-
-    // AND with nested conditions array (new format)
-    if (when === "AND" && Array.isArray(nestedConditions)) {
-      matches = nestedConditions.every((c: any) => {
-        const val = getNestedValue(contextData, c.field);
-        const norm = typeof val === "string" ? Number(val) : val;
-        return val === c.equals || norm === c.equals;
-      });
-    }
-
-    // AND with inline and array (old format)
-    if (matches && Array.isArray(and)) {
-      matches = and.every((c: any) => {
-        const val = getNestedValue(contextData, c.field);
-        const norm = typeof val === "string" ? Number(val) : val;
-        return val === c.equals || norm === c.equals;
-      });
-    }
-
-    if (matches) return then;
-  }
-
-  return null;
-}
     /* =========================
        INTERNAL GENERATION
     ========================== */
@@ -401,8 +382,10 @@ function resolveConditionalLogic(
         return null;
       }
       break;
+
     case "DATE_ARITHMETIC": {
-      const baseDate = getNestedValue(contextData, config.sourcePath);
+      const baseDate = resolvePath(contextData, config.sourcePath)
+        ?? getNestedValue(contextData, config.sourcePath);
       if (!baseDate) {
         resolvedValue = null;
         break;
@@ -424,7 +407,6 @@ function resolveConditionalLogic(
         m.subtract(config.amount, config.unit);
       }
 
-      // Optional: chain second operation
       if (config.then) {
         if (config.then.operation === "add") {
           m.add(config.then.amount, config.then.unit);
@@ -436,6 +418,7 @@ function resolveConditionalLogic(
       resolvedValue = m.format(config.format ?? "DD/MM/YYYY");
       break;
     }
+
     /* =========================
        COMPUTED FIELD
     ========================== */
@@ -452,7 +435,9 @@ function resolveConditionalLogic(
 
       if (formula === "minDOBFromMembers") {
         const members =
+          resolvePath(contextData, "members") ??
           getNestedValue(contextData, "members") ??
+          resolvePath(contextData, "quoteRequest.members") ??
           getNestedValue(contextData, "quoteRequest.members") ??
           [];
         if (Array.isArray(members) && members.length > 0) {
@@ -481,11 +466,12 @@ function resolveConditionalLogic(
         }> = [];
 
         for (const entry of diseaseMap) {
-          // UUID from frontend — empty means disease not selected
-          const uuid = getNestedValue(contextData, entry.field);
-          if (!uuid || uuid === "") continue; // ← correct check: non-empty UUID = selected
+          const uuid =
+            resolvePath(contextData, entry.field) ??
+            getNestedValue(contextData, entry.field);
+          if (!uuid || uuid === "") continue;
 
-          let diseaseCode = uuid; // fallback if GRPC fails
+          let diseaseCode = uuid;
 
           if (resolver && grpc) {
             try {
@@ -493,8 +479,9 @@ function resolveConditionalLogic(
                 resolver.service,
                 resolver.method,
                 {
-                  gInsurerId: getNestedValue(contextData, "gInsurerId"),
-                  baseKvsId: uuid, // ← the UUID IS the baseKvsId
+                  gInsurerId: resolvePath(contextData, "gInsurerId")
+                    ?? getNestedValue(contextData, "gInsurerId"),
+                  baseKvsId: uuid,
                 },
                 resolver.method,
                 { returnData: true },
@@ -524,11 +511,12 @@ function resolveConditionalLogic(
         const values: Record<string, any> = {};
         if (Array.isArray(dependsOn)) {
           for (const dep of dependsOn) {
-            values[dep] = getNestedValue(contextData, dep) ?? 0;
+            values[dep] =
+              resolvePath(contextData, dep) ??
+              getNestedValue(contextData, dep) ??
+              0;
           }
         }
-        // Unsafe eval alternative: new Function
-        // formula is expected like: "field1 + field2"
         resolvedValue = new Function(
           "values",
           `with(values){ return ${formula} }`,
@@ -566,7 +554,8 @@ function resolveConditionalLogic(
         });
 
         if (responsePath) {
-          resolvedValue = getNestedValue(response.data, responsePath);
+          resolvedValue = resolvePath(response.data, responsePath)
+            ?? getNestedValue(response.data, responsePath);
         } else {
           resolvedValue = response.data;
         }
@@ -581,6 +570,7 @@ function resolveConditionalLogic(
         return null;
       }
       break;
+
     case "ARRAY_FILTER":
       if (!config.arrayPath || !config.filters || !config.returnField) {
         validator.addSimple(
@@ -592,10 +582,10 @@ function resolveConditionalLogic(
         return null;
       }
       try {
-        const arr = getNestedValue(contextData, config.arrayPath);
+        const arr =
+          resolvePath(contextData, config.arrayPath) ??
+          getNestedValue(contextData, config.arrayPath);
         if (Array.isArray(arr)) {
-          //  Filter all matches, then pick the one with highest BOValue
-          // This avoids picking discount/zero rows when multiple rows share the same Code
           const matches = arr.filter((el: any) =>
             Object.entries(config.filters).every(
               ([key, val]) => el[key] === val,
@@ -606,7 +596,6 @@ function resolveConditionalLogic(
           if (matches.length === 1) {
             item = matches[0];
           } else if (matches.length > 1) {
-            // Pick the row with the highest BOValue to avoid zero/discount rows
             item = matches.reduce((best: any, curr: any) =>
               (curr[config.returnField] ?? 0) > (best[config.returnField] ?? 0)
                 ? curr
@@ -628,9 +617,10 @@ function resolveConditionalLogic(
         return null;
       }
       break;
+
     /* =========================
-     MULTI ARRAY FILTER SUM
-  ========================== */
+       MULTI ARRAY FILTER SUM
+    ========================== */
     case "MULTI_ARRAY_FILTER_SUM": {
       if (!Array.isArray(config.filterGroups)) {
         validator.addSimple(
@@ -644,7 +634,9 @@ function resolveConditionalLogic(
       try {
         let total = 0;
         for (const filterConfig of config.filterGroups) {
-          const arr = getNestedValue(contextData, filterConfig.arrayPath);
+          const arr =
+            resolvePath(contextData, filterConfig.arrayPath) ??
+            getNestedValue(contextData, filterConfig.arrayPath);
           if (Array.isArray(arr)) {
             const match = arr.find((el: any) =>
               Object.entries(filterConfig.filters).every(
@@ -669,8 +661,8 @@ function resolveConditionalLogic(
     }
 
     /* =========================
-     UNKNOWN SOURCE TYPE
-  ========================== */
+       UNKNOWN SOURCE TYPE
+    ========================== */
     default:
       validator.addSimple(
         ValidationStage.GENERATION,
@@ -680,6 +672,7 @@ function resolveConditionalLogic(
       );
       return null;
   }
+
   if (
     (resolvedValue === undefined ||
       resolvedValue === null ||
@@ -688,12 +681,76 @@ function resolveConditionalLogic(
   ) {
     resolvedValue = config.default;
   }
+
   /* =========================
      APPLY TRANSFORM LAST
   ========================== */
   return applyTransformFn(resolvedValue, transformFn);
 }
 
+/* =========================
+   CONDITIONAL LOGIC HANDLER
+========================== */
+function resolveConditionalLogic(
+  inputValue: any,
+  conditions: any[],
+  validator: ValidationHandler,
+  fieldPath?: string,
+  contextData?: any,
+): any {
+  if (!Array.isArray(conditions)) {
+    validator.addSimple(
+      ValidationStage.GENERATION,
+      "Invalid conditions format",
+      fieldPath,
+      conditions,
+    );
+    return null;
+  }
+
+  for (const condition of conditions) {
+    const { when, field, equals, and, conditions: nestedConditions, then } = condition;
+
+    if (when === "DEFAULT") return then;
+
+    let matches = false;
+
+    if (when === "EQUALS") {
+      const compareValue = field
+        ? (resolvePath(contextData, field) ?? getNestedValue(contextData, field))
+        : inputValue;
+
+      const normalised =
+        typeof compareValue === "string" ? Number(compareValue) : compareValue;
+
+      matches = compareValue === equals || normalised === equals;
+    }
+
+    if (when === "AND" && Array.isArray(nestedConditions)) {
+      matches = nestedConditions.every((c: any) => {
+        const val = resolvePath(contextData, c.field) ?? getNestedValue(contextData, c.field);
+        const norm = typeof val === "string" ? Number(val) : val;
+        return val === c.equals || norm === c.equals;
+      });
+    }
+
+    if (matches && Array.isArray(and)) {
+      matches = and.every((c: any) => {
+        const val = resolvePath(contextData, c.field) ?? getNestedValue(contextData, c.field);
+        const norm = typeof val === "string" ? Number(val) : val;
+        return val === c.equals || norm === c.equals;
+      });
+    }
+
+    if (matches) return then;
+  }
+
+  return null;
+}
+
+/* =========================
+   EXCEL SERIAL DATE
+========================== */
 function toExcelSerial(value: any): number | null {
   if (!value) return null;
 
@@ -702,7 +759,6 @@ function toExcelSerial(value: any): number | null {
   if (value instanceof Date) {
     date = value;
   } else if (typeof value === "string") {
-    // Handle DD/MM/YYYY
     const parts = value.split("/");
     if (parts.length === 3 && parts[2].length === 4) {
       date = new Date(
@@ -711,7 +767,6 @@ function toExcelSerial(value: any): number | null {
         parseInt(parts[0]),
       );
     } else {
-      // Handle YYYY-MM-DD or ISO strings
       date = new Date(value);
     }
   } else {
@@ -720,8 +775,7 @@ function toExcelSerial(value: any): number | null {
 
   if (isNaN(date.getTime())) return null;
 
-  // Excel epoch: Jan 1, 1900 = serial 1
-  const excelEpoch = new Date(1899, 11, 30); // Dec 30, 1899
+  const excelEpoch = new Date(1899, 11, 30);
   const msPerDay = 24 * 60 * 60 * 1000;
   const serial = Math.round((date.getTime() - excelEpoch.getTime()) / msPerDay);
 
@@ -730,10 +784,19 @@ function toExcelSerial(value: any): number | null {
 
 /* =========================
    TRANSFORM FUNCTION
-========================= */
+========================== */
 function applyTransformFn(
   value: any,
-  transformFn?: { type: string; format?: string; factor?: number; round?: boolean, map?: Record<string, any>; default?: any;separator?: string; index?: number; }
+  transformFn?: {
+    type: string;
+    format?: string;
+    factor?: number;
+    round?: boolean;
+    map?: Record<string, any>;
+    default?: any;
+    separator?: string;
+    index?: number;
+  },
 ): any {
   if (value === null || value === undefined || !transformFn) return value;
 
@@ -762,37 +825,36 @@ function applyTransformFn(
       return typeof value === "string"
         ? Number(value.replace("%", "").trim())
         : Number(value);
- case 'split': {
-      if (typeof value !== 'string') return value;
-      const separator = transformFn.separator ?? '-';
+    case "split": {
+      if (typeof value !== "string") return value;
+      const separator = transformFn.separator ?? "-";
       const parts = value.split(separator);
       const index = transformFn.index ?? 0;
-      return parts[index]?.trim() ?? '';
+      return parts[index]?.trim() ?? "";
     }
     default:
       return value;
   }
 }
 
+/* =========================
+   DATE FORMATTER
+========================== */
 function formatDate(value: any, format?: string): string | null {
   if (!value) return null;
 
   let date: Date;
 
-  // If value is already a Date
   if (value instanceof Date) {
     date = value;
   } else if (typeof value === "string") {
-    // Detect DD/MM/YYYY
     const parts = value.split("/");
     if (parts.length === 3 && parts[2].length === 4) {
-      // DD/MM/YYYY
       const day = parseInt(parts[0], 10);
-      const month = parseInt(parts[1], 10) - 1; // month is 0-indexed
+      const month = parseInt(parts[1], 10) - 1;
       const year = parseInt(parts[2], 10);
       date = new Date(year, month, day);
     } else {
-      // fallback for other formats
       date = new Date(value);
     }
   } else {

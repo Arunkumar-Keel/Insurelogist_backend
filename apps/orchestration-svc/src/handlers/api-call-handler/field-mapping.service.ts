@@ -132,8 +132,6 @@ console.log('gSubProductIdgSubProductIdgSubProductId', gSubProductId);
     config: TransformationConfig
   ): Promise<Record<string, any>> {
     
-    
-    
     try {
       this.logger.debug(`Starting ${config.dataDirection} transformation`, {
         iRegistryId: config.insurerRegistryId,

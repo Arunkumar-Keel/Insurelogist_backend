@@ -482,7 +482,7 @@ console.log('apiRegistryDataapiRegistryData',apiRegistryData);
         "API operation",
         { returnData: true },
       );
-      // console.log('resultresultresult', result);
+      console.log('resultresultresult', result);
       
 
       if (!result) {
@@ -510,6 +510,10 @@ console.log('apiRegistryDataapiRegistryData',apiRegistryData);
 
       return result;
     } catch (error) {
+
+
+      console.log('i came inside errorrrrrrrrrrrrrrrrrrrrrrr', error);
+      
       if (error.name === "RpcException") {
         throw error;
       }

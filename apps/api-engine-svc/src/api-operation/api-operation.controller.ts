@@ -37,8 +37,11 @@ export class ApiOperationController {
 
   @GrpcMethod('ApiEngineService', 'getApiSchema')
   async getApiSchema(payload: { requestSchemaId: string; apiCategoryId: string }) {
+    console.log('Loading API schema', payload);
     const { requestSchemaId, apiCategoryId } = payload;
     const apiOperation = await this.apiOperationService.getApiOperationSchema(requestSchemaId, apiCategoryId);
+    console.log('apiOperationapiOperation', apiOperation);
+    
     if (!apiOperation) {
       throw new Error('API Operation not found');
     }
