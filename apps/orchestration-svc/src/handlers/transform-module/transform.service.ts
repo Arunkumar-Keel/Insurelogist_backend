@@ -156,7 +156,7 @@ export class TransformService {
       if (rtoId) contextData.rtoId = rtoId;
       if (variantId) contextData.variantId = variantId;
 
-      console.log(JSON.stringify(contextData, null, 2), "Motor internalData");
+      // console.log(JSON.stringify(contextData, null, 2), "Motor internalData");
 
       // Fetch insurer key-value mappings
       const getKvs = (baseKvsId: string) =>
@@ -191,7 +191,6 @@ export class TransformService {
 
     }
     let resolvedData: ResolvedData = { ...contextData };
-
 
 
     /* ---- Array configs ---- */

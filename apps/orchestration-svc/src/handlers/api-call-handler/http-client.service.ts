@@ -96,7 +96,7 @@ export class HttpClientService {
       iterations++;
 
       if (cleaned.startsWith("<")) {
-        console.log(`Found XML after ${iterations} iterations`);
+        // console.log(`Found XML after ${iterations} iterations`);
         break;
       }
 
