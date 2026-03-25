@@ -4,15 +4,12 @@ import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynami
 import { DataTransformerService } from "@app/shared/data-transformers/data-tranformer.service";
 import { ValidationHandler } from "../validation-handler/validation.handler";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
-import { MotorEnrichmentContext } from "./types/motor.types";
 import { ArrayConfig, ResolvedData } from "./types/transform.types";
 import { FieldDictionary, FieldMapping } from "./types/mapping.types";
 import { buildNestedOverlay, reorderByOverlay } from "./common/schema-overlay.util";
 import { isSafeError, safeCall } from "./common/safe-call.util";
 import { resolveArrayField } from "./common/array-resolver.util";
 import { DataDirectionService } from "./common/data-direction.service";
-import { buildMotorResolvedData } from "./motor/motor-resolver.service";
-import { MotorEnrichmentService } from "./motor/motor-enrichment.service";
 import { ArrayMappingHandler } from "../transform/array-mapping.handler";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -456,7 +453,6 @@ export class TransformService {
     private readonly validator: ValidationHandler,
     private readonly repo: RepositoryService,
     private readonly dataDirectionService: DataDirectionService,
-    private readonly motorEnrichmentService: MotorEnrichmentService
   ) {
     this.mappingHandler = new MappingHandler(this.dataTransformer, this.grpc, this.validator);
   }
@@ -517,8 +513,6 @@ export class TransformService {
     this.grpc.verify("api_engine", "GetSchemaOverlayTransform", { baseSchemaId, iRegistryId }, "schemaOverlay", { returnData: true });
 
   async transformData(internalData: any, mappings: any) {
-    console.log(internalData, "internalDatainternalData");
-console.log('mappingsmappings', mappings);
 
     const workflowInstance = await this.repo.findActiveById(
       "workflowInstance", mappings?.workflowInstanceId
@@ -528,55 +522,59 @@ console.log('mappingsmappings', mappings);
       ...internalData,
     };
 
-    const makeId = contextData?.makeId ?? contextData?.vaahanData?.mMakeId;
-    const modelId = contextData?.modelId ?? contextData?.vaahanData?.mModelId;
-    if (makeId || modelId) {
-      console.log(JSON.stringify(contextData, null, 2), "internalDatainternalData");
-    }
 
     const insurer = await this.getInsurerRegistry(mappings.iRegistryId);
     const gInsurerId: string = insurer?.insurerRegistry?.gInsurerId;
-
-    const productCategory = contextData?.productCategory ?? mappings?.productCategory;
-    const isMotor = productCategory === "motor";
-
+ const gSubProductId = mappings?.gSubProductId;
+    const isValidGSubProductId = gSubProductId !== undefined && gSubProductId !== null && gSubProductId !== "";
+    /* ---- Category-specific enrichment ---- */
+    // Extend this switch for health, life, etc.
+    const productCategory = contextData?.productCategory ?? mappings?.productCategory;
+    const isMotor = productCategory === "motor";
     if (isMotor) {
-      const makeId = contextData?.makeId ?? contextData?.vaahanData?.mMakeId;
-      const modelId = contextData?.modelId ?? contextData?.vaahanData?.mModelId;
-      const rtoId = contextData?.rtoId ?? contextData?.vaahanData?.mRtoId;
-      const variantId = contextData?.variantId ?? contextData?.vaahanData?.mVariantId;
-
-      if (makeId) contextData.makeId = makeId;
-      if (modelId) contextData.modelId = modelId;
-      if (rtoId) contextData.rtoId = rtoId;
-      if (variantId) contextData.variantId = variantId;
-
-      console.log(JSON.stringify(contextData, null, 2), "Motor internalData");
-
-      const getKvs = (baseKvsId: string) =>
-        this.grpc.verify(
-          "motor_insurer",
-          "GetInsurerKeyValueByPolicy",
-          { baseKvsId, gInsurerId },
-          "kvs",
-          { returnData: true }
-        );
-
-      const [businessRes, policyTypeRes, subProductRes] = await Promise.all([
-        contextData.businessTypeId ? getKvs(contextData.businessTypeId) : null,
-        contextData.policyTypeId ? getKvs(contextData.policyTypeId) : null,
-        contextData.subProductId ? getKvs(contextData.subProductId) : null,
-      ]);
-
-      contextData.businessKeyName = businessRes?.keyName ?? null;
-      contextData.businesscode = businessRes?.code ?? null;
-      contextData.cover = (policyTypeRes as any)?.code ?? null;
-      contextData.vehicleTypeCode = subProductRes?.code ?? null;
-      contextData.policyTypeKeyName = (policyTypeRes as any)?.keyName ?? null;
-      contextData.subProductKeyName = (subProductRes as any)?.keyName ?? null;
-      contextData.subProductCode = (subProductRes as any)?.code ?? null;
-      contextData.ncbId = contextData.ncbId ?? null;
-    }else if(productCategory === "health"){
+      // Motor-specific IDs
+      const makeId = contextData?.makeId ?? contextData?.vaahanData?.mMakeId;
+      const modelId = contextData?.modelId ?? contextData?.vaahanData?.mModelId;
+      const rtoId = contextData?.rtoId ?? contextData?.vaahanData?.mRtoId;
+      const variantId = contextData?.variantId ?? contextData?.vaahanData?.mVariantId;
+ 
+      if (makeId) contextData.makeId = makeId;
+      if (modelId) contextData.modelId = modelId;
+      if (rtoId) contextData.rtoId = rtoId;
+      if (variantId) contextData.variantId = variantId;
+ 
+      console.log(JSON.stringify(contextData, null, 2), "Motor internalData");
+ 
+      // Fetch insurer key-value mappings
+      const getKvs = (baseKvsId: string) =>
+        this.grpc.verify(
+          "motor_insurer",
+          "GetInsurerKeyValueByPolicy",
+          { baseKvsId, gInsurerId },
+          "kvs",
+          { returnData: true }
+        );
+ 
+      const [businessRes, policyTypeRes, subProductRes] = await Promise.all([
+        contextData.businessTypeId ? getKvs(contextData.businessTypeId) : null,
+        contextData.policyTypeId ? getKvs(contextData.policyTypeId) : null,
+        contextData.subProductId ? getKvs(contextData.subProductId) : null,
+      ]);
+ 
+      contextData.businessKeyName = businessRes?.keyName ?? null;
+      contextData.businesscode = businessRes?.code ?? null;
+      contextData.cover = (policyTypeRes as any)?.code ?? null;
+      contextData.vehicleTypeCode = subProductRes?.code ?? null;
+      contextData.policyTypeKeyName = (policyTypeRes as any)?.keyName ?? null;
+      contextData.subProductKeyName = (subProductRes as any)?.keyName ?? null;
+      contextData.subProductCode = (subProductRes as any)?.code ?? null;
+ //              console.log("FINAL VALUES USED IN CONDITION:", {
+//   subProductKeyName: contextData.subProductKeyName,
+//   businessKeyName: contextData.businessKeyName,
+//   policyTypeKeyName: contextData.policyTypeKeyName
+// });
+ 
+    }else if(productCategory === "health"){
 console.log("Full Health Context Data:", JSON.stringify(contextData, null, 2));      
       const maritalStatus = contextData?.basicDetails?.maritalStatus
       console.log('Marital Status ID:', maritalStatus);
@@ -603,12 +601,8 @@ console.log(contextData,"contextDatacontextDatacontextDatacontextData")
     }
 
     let resolvedData: ResolvedData = { ...contextData };
-    let motorCtx: MotorEnrichmentContext | null = null;
 
-    if (isMotor) {
-      motorCtx = await this.motorEnrichmentService.buildMotorEnrichment(contextData, gInsurerId);
-      resolvedData = buildMotorResolvedData(contextData, motorCtx);
-    }
+
 
     const arrayConfigs: ArrayConfig[] = mappings.arrayConfigs || [];
     for (const cfg of arrayConfigs) {
@@ -623,8 +617,6 @@ console.log(contextData,"contextDatacontextDatacontextDatacontextData")
     if (isSafeError(directionItem)) return directionItem;
      
 
-const gSubProductId = mappings?.gSubProductId;
-const isValidGSubProductId = gSubProductId !== undefined && gSubProductId !== null && gSubProductId !== "";
 
 const mappingRes = await safeCall<{ items: FieldMapping[] }>(
   () =>
@@ -725,25 +717,7 @@ const mappingRes = await safeCall<{ items: FieldMapping[] }>(
       }
     }
 
-    if (isMotor && motorCtx) {
-      const status = mappedOutput?.Status;
-      const errMsg = mappedOutput?.ErrorMessage;
-      const isFailed =
-        typeof status === "string" &&
-        ["fail", "failure", "error"].includes(status.trim().toLowerCase());
 
-      if (isFailed) {
-        return {
-          success: false,
-          error: { status: status.trim(), message: errMsg ?? "Insurer API returned a failure response" },
-        };
-      }
-
-      return mappedOutput
-    }
-
-    console.log('mappingsmappingsmappings', mappings);
- 
     let output = mappedOutput;
  // 🔥 QUICK FIX (premium + members)
 if (
