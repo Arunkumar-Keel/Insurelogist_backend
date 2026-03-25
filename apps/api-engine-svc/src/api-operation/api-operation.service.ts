@@ -188,6 +188,9 @@ export class ApiOperationService {
   }
 
   async getApiOperation(id: string, meta?: any) {
+
+    console.log('hey im thereeeeeeeeeeee');
+    
     try {
       const apiOperation = await this.repo.findActiveById<ApiOperationRelation>(
         'apiOperation',
@@ -276,6 +279,9 @@ export class ApiOperationService {
 
   async getApiOperationSchema(requestSchemaId: string, apiCategoryId: string) {
     try {
+
+      console.log('requestSchemaIdrequestSchemaId', requestSchemaId , 'apiCategoryIdapiCategoryId', apiCategoryId);
+      
       const apiOperation = await this.repo.findFirst<ApiOperationValue>(
         'apiOperation',
         { requestSchemaId, apiCategoryId, isDeleted: false },

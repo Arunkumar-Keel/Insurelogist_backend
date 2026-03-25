@@ -1,6 +1,8 @@
 id,gInsurerId,lastCheckedAt,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
 45a8c1a0-7e2d-485f-aa2c-6066b59cdb8f,f23a0720-4b87-4c41-a344-5a45c1ad52ef,,TRUE,FALSE,,,,"""2025-12-04T15:03:05.709Z""","""2025-12-04T15:03:05.709Z""",
 45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,3db5afb8-3f7f-4977-a7b4-d0e2c1128de5,,TRUE,FALSE,,,,"""2025-12-04T15:03:05.709Z""","""2025-12-04T15:03:05.709Z""",
-45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,eba73a84-bfb1-4fee-9c00-8e67d14b35d10,,TRUE,FALSE,,,,"""2025-12-04T15:03:05.709Z""","""2025-12-04T15:03:05.709Z""",
+45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,eba73a84-bfb1-4fee-9c00-8e67d14b35d10,,TRUE,FALSE,,,,"""2025-12-04T15:03:05.709Z""","""2025-12-04T15:03:05.709Z""",	
+b6e2d4f9-1a7c-4f8e-92d5-6c3a0b7e5f21,eba73a84-bfb1-4fee-9c00-8e67d14b35dc,2025-12-18 10:00:00,true,false,system,system,system,"""2025-12-04T15:03:05.709Z""","""2025-12-04T15:03:05.709Z""",
+3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,7e3f8a7b-2f9a-4d9b-9c8d-3a1e6f5c2b41,2025-12-18 10:00:00,true,false,system,system,system,"""2025-12-04T15:03:05.709Z""","""2025-12-04T15:03:05.709Z""",
 45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,eba73a84-bfb1-4fee-9c00-8e67d14b35d11,,TRUE,FALSE,,,,"""2025-12-04T15:03:05.709Z""","""2025-12-04T15:03:05.709Z""",
 45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,eba73a84-bfb1-4fee-9c00-8e67d14b35d12,,TRUE,FALSE,,,,"""2025-12-04T15:03:05.709Z""","""2025-12-04T15:03:05.709Z""",

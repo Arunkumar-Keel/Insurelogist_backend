@@ -333,30 +333,47 @@ export class ArrayMappingHandler {
    * Extract array from data by path (STATIC)
    * Handles paths like: "Root.members", "Root.members[0]", "data.items"
    */
-  private static extractArray(data: any, path: string): any[] {
-    try {
-      const cleanPath = path
-        .replace(/\[\*\]/g, '') // Remove array notation [*]
-        .replace(/\[\d+\]/g, '') // Remove index notation [0]
-        .split('.')
-        .filter((p) => p.length > 0);
+private static extractArray(data: any, path: string): any[] {
+  // 1. Try exact path
+  const direct = this.traverseByPath(data, path);
+  if (Array.isArray(direct) && direct.length > 0) return direct;
 
-      let current = data;
-      for (const segment of cleanPath) {
-        if (current && typeof current === 'object') {
-          current = current[segment];
-        } else {
-          console.warn(`[ARRAY MAPPING] Path segment "${segment}" not found in data`);
-          return [];
-        }
-      }
+  // 2. Fallback: strip first segment
+  // "quoteRequest.members" → "members"  (health CSV prefixes with quoteRequest.)
+  const stripped = path.split('.').slice(1).join('.');
+  if (stripped && stripped !== path) {
+    const fallback = this.traverseByPath(data, stripped);
+    if (Array.isArray(fallback) && fallback.length > 0) return fallback;
+  }
 
-      return Array.isArray(current) ? current : [];
-    } catch (error) {
-      console.error(`[ARRAY MAPPING] Error extracting array from path "${path}": ${error}`);
-      return [];
+  // 3. Try last segment only  "quoteRequest.members" → "members"
+  const lastSeg = path.split('.').pop() ?? '';
+  if (lastSeg && lastSeg !== stripped) {
+    const last = this.traverseByPath(data, lastSeg);
+    if (Array.isArray(last) && last.length > 0) return last;
+  }
+
+  console.warn(`[ARRAY MAPPING] extractArray: no array found at "${path}"`);
+  return [];
+}
+
+private static traverseByPath(data: any, path: string): any {
+  const segments = path
+    .replace(/\[\*\]/g, '')
+    .replace(/\[\d+\]/g, '')
+    .split('.')
+    .filter((s) => s.length > 0);
+
+  let current = data;
+  for (const seg of segments) {
+    if (current != null && typeof current === 'object') {
+      current = current[seg];
+    } else {
+      return undefined;
     }
   }
+  return current;
+}
 
   /**
    * Extract nested array from parent item (STATIC)

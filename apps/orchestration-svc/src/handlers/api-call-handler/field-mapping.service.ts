@@ -50,6 +50,7 @@ export class FieldMappingService {
       "request",
       workflowInstanceId
     );
+console.log('gSubProductIdgSubProductIdgSubProductId', gSubProductId);
 
     return this.transform(workFlowInPut, {
       insurerRegistryId,
@@ -130,6 +131,7 @@ export class FieldMappingService {
     data: Record<string, any>,
     config: TransformationConfig
   ): Promise<Record<string, any>> {
+    
     try {
       this.logger.debug(`Starting ${config.dataDirection} transformation`, {
         iRegistryId: config.insurerRegistryId,
@@ -142,6 +144,7 @@ export class FieldMappingService {
         inputDataKeys: Object.keys(data),
         workflowInstanceId: config.workflowInstanceId,
       });
+    console.log('configconfigconfig', config);
 
       const mappings = {
         iRegistryId: config.insurerRegistryId,
@@ -150,7 +153,7 @@ export class FieldMappingService {
         requestSchemaId: config.requestSchemaId,
         responseSchemaId: config.responseSchemaId,
         workflowInstanceId: config.workflowInstanceId,
-
+        gSubProductId: config.gSubProductId
       };
 
       const output = await this.transformService.transformData(data, mappings);

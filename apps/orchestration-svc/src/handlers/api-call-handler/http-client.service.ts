@@ -1093,6 +1093,10 @@ private async executeRestRequest(
       }
 
       let bodyData = response.data;
+
+       console.log('response.dataaaaaaaaaaaaa', response.data);
+       console.log('responseeeeeeeeeeee', response);
+           
       if (typeof bodyData === 'string') {
         try {
           bodyData = this.parseHybridResponse(bodyData);

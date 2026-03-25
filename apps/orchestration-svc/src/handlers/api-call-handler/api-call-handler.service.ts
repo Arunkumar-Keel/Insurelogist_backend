@@ -44,7 +44,6 @@ export class ApiCallHandler implements IApiCallHandler {
     const startTime = Date.now();
     let retryCount = 0;
     let apiOperation: any = null;
-
     try {
 const workflowInstanceId =
   workflowStepInstance.workflowInstanceId ||
@@ -68,7 +67,7 @@ const workflowInstanceId =
 
       // Step 2: Load API Operation
       apiOperation = await this.loadApiOperationFromBinding(binding);
-        // console.log('apiOperationapiOperation', apiOperation);
+        console.log('apiOperationapiOperation', apiOperation);
         
       // Step 3: Load API Endpoint
       const apiEndpoint = await this.loadApiEndpoint(
@@ -95,6 +94,7 @@ if (apiEndpoint.apiRegistryId) {
     { returnData: true },
   );
 }
+console.log('apiRegistryDataapiRegistryData',apiRegistryData);
 
     // Step 4: Resolve protocol and auth type
       const protocolName = await this.resolveKeyValueName(
@@ -106,7 +106,7 @@ if (apiEndpoint.apiRegistryId) {
         : undefined;
 
 
-      // console.log("workFlowInPutworkFlowInPut", workFlowInPut);
+      console.log("workFlowInPutworkFlowInPut", workFlowInPut);
 
       // Step 5: Transform Request
       const transformedRequest =
@@ -119,7 +119,7 @@ if (apiEndpoint.apiRegistryId) {
           apiRegistryData.gSubProductId 
         );
 
-
+        this.logger.debug(`TransformeddddddddddddddddReqqqqqqqqqqqqqqqq`,  transformedRequest );
 
       this.logger.debug(`Transformed request`, {
         inputKeys: Object.keys(workFlowInPut),
@@ -145,7 +145,7 @@ if (apiEndpoint.apiRegistryId) {
         authTypeName,
       );
 
-      // console.log('responseresponseresponse', response);
+      console.log('responseresponseresponse', response);
       
 
       retryCount = response.retryCount || 0;
@@ -482,7 +482,7 @@ if (apiEndpoint.apiRegistryId) {
         "API operation",
         { returnData: true },
       );
-      // console.log('resultresultresult', result);
+      console.log('resultresultresult', result);
       
 
       if (!result) {
@@ -510,6 +510,10 @@ if (apiEndpoint.apiRegistryId) {
 
       return result;
     } catch (error) {
+
+
+      console.log('i came inside errorrrrrrrrrrrrrrrrrrrrrrr', error);
+      
       if (error.name === "RpcException") {
         throw error;
       }
