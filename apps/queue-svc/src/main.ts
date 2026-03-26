@@ -32,7 +32,9 @@ async function bootstrap(): Promise<void> {
 
   try {
     // Create application context to access config
-    const appContext = await NestFactory.createApplicationContext(QueueServiceModule);
+    const appContext = await NestFactory.createApplicationContext(QueueServiceModule, {
+      logger: ["error", "warn"],
+    });
     const configService: ConfigService = appContext.get(ConfigService);
 
     // Get RabbitMQ configuration
@@ -63,6 +65,7 @@ async function bootstrap(): Promise<void> {
     const app: INestMicroservice = await NestFactory.createMicroservice<MicroserviceOptions>(
       QueueServiceModule,
       {
+        logger: ["error", "warn"],
         transport: Transport.RMQ,
         options: {
           urls: [rmqUrl],

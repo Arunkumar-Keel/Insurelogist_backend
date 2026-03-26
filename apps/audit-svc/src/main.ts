@@ -12,7 +12,9 @@ import { MicroserviceOptions, Transport } from "@nestjs/microservices";
 import { ConfigService } from "@nestjs/config";
 
 async function bootstrap() {
-  const appContext = await NestFactory.createApplicationContext(AuditSvcModule);
+  const appContext = await NestFactory.createApplicationContext(AuditSvcModule, {
+    logger: ["error", "warn"],
+  });
   const configService = appContext.get(ConfigService);
 
   const rmqUser = configService.get<string>("RMQ_USER");
@@ -24,6 +26,7 @@ async function bootstrap() {
   const app = await NestFactory.createMicroservice<MicroserviceOptions>(
     AuditSvcModule,
     {
+      logger: ["error", "warn"],
       transport: Transport.RMQ,
       options: {
         urls: [`amqp://${rmqUser}:${rmqPass}@${rmqHost}:${rmqPort}`],

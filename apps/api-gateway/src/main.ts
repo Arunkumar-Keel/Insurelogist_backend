@@ -22,7 +22,9 @@ import * as express from "express";
 import { join } from "path";
 
 async function bootstrap() {
-  const app = await NestFactory.create(ApiGatewayModule);
+  const app = await NestFactory.create(ApiGatewayModule, {
+    logger: ["error", "warn"],
+  });
   const configService = app.get(ConfigService);
 
   const rawOrigins = configService.get<string>("ALLOWED_ORIGINS");
